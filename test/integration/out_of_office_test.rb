@@ -9,15 +9,15 @@ require "test_helper"
 class OutOfOfficeTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
 
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
-    [ @user, @autre ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    [ @user, @other_one ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     @set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @set, recordable: Todolist.new, title: "Sprint")
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @set, recordable: Todolist.new, title: "Sprint")
   end
 
   # ── AC 1 : déclarer son absence ─────────────────────────────────────────
@@ -61,51 +61,51 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
 
   # ── AC 2 : le badge, pendant la période et pas avant ─────────────────────
   test "le badge apparaît sur l'avatar pendant la période, et pas en dehors" do
-    @autre.update!(full_name: "Louis Berger", away_from: Date.current + 3, away_until: Date.current + 6)
+    @other_one.update!(full_name: "Louis Berger", away_from: Date.current + 3, away_until: Date.current + 6)
 
     get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=avatar-away-badge]", 0, "une absence à venir n'est pas une absence"
 
-    @autre.update!(away_from: Date.current - 1, away_until: Date.current + 1)
+    @other_one.update!(away_from: Date.current - 1, away_until: Date.current + 1)
     get project_path(@project, ancienne: 1)
     assert_select "[data-testid=avatar-away-badge]", { minimum: 1 }
     assert_match "de retour le", response.body
 
-    @autre.update!(away_from: Date.current - 5, away_until: Date.current - 1)
+    @other_one.update!(away_from: Date.current - 5, away_until: Date.current - 1)
     get project_path(@project, ancienne: 1)
     assert_select "[data-testid=avatar-away-badge]", 0, "une absence terminée non plus"
   end
 
   test "les bornes sont incluses des deux côtés" do
-    @autre.update!(away_from: Date.current, away_until: Date.current)
-    assert @autre.away?, "« du 26 au 26 » est une absence d'un jour, pas rien"
+    @other_one.update!(away_from: Date.current, away_until: Date.current)
+    assert @other_one.away?, "« du 26 au 26 » est une absence d'un jour, pas rien"
   end
 
   # ── AC 3 : l'avertissement doux à l'assignation ──────────────────────────
   test "assigner à une personne absente avertit sans bloquer" do
-    @autre.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
+    @other_one.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
 
-    post todolist_todos_path(@liste), params: { todo: { title: "Tailler les fruitiers", assignee_ids: [ @autre.id ] } }
+    post todolist_todos_path(@selected_list), params: { todo: { title: "Tailler les fruitiers", assignee_ids: [ @other_one.id ] } }
 
     task = Recording.where(recordable_type: "Todo").order(:created_at, :id).last
-    assert_equal [ @autre.id ], task.recordable.assignee_ids, "la tâche est assignée QUAND MÊME"
+    assert_equal [ @other_one.id ], task.recordable.assignee_ids, "la tâche est assignée QUAND MÊME"
     assert_match "Louis", flash[:alert].to_s # #1063 — un avertissement d'interface nomme par le prénom
     assert_match "de retour le", flash[:alert].to_s
     assert_equal I18n.t("flash.todos.added"), flash[:notice], "le succès se dit aussi"
   end
 
   test "assigner à une personne présente n'avertit de rien" do
-    post todolist_todos_path(@liste), params: { todo: { title: "Tailler les fruitiers", assignee_ids: [ @autre.id ] } }
+    post todolist_todos_path(@selected_list), params: { todo: { title: "Tailler les fruitiers", assignee_ids: [ @other_one.id ] } }
     assert_nil flash[:alert]
   end
 
   test "réassigner une tâche existante à une personne absente avertit aussi" do
-    @autre.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
-    task = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    @other_one.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
+    task = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                recordable: Todo.new, title: "Commander les greffons")
 
-    patch todo_path(task), params: { todo: { assignee_ids: [ @autre.id ] } }
+    patch todo_path(task), params: { todo: { assignee_ids: [ @other_one.id ] } }
     assert_match "Louis", flash[:alert].to_s # #1063 — un avertissement d'interface nomme par le prénom
   end
 
@@ -116,30 +116,30 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
   # rapport (« Louis Berger est absent » au milieu de la compta). L'avertissement
   # ne se pose donc que si la réponse REDIRIGE.
   test "l'édition en ligne n'abandonne pas un avertissement pour l'écran suivant" do
-    @autre.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
-    task = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    @other_one.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
+    task = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                recordable: Todo.new, title: "Commander les greffons")
 
-    patch todo_path(task), params: { contexte: "todoset", todo: { assignee_ids: [ @autre.id ] } },
+    patch todo_path(task), params: { contexte: "todoset", todo: { assignee_ids: [ @other_one.id ] } },
           headers: { "Turbo-Frame" => "todo_line_#{task.id}" }
     assert_response :success
-    assert_equal [ @autre.id ], task.recordable.reload.assignee_ids, "la tâche est bien assignée"
+    assert_equal [ @other_one.id ], task.recordable.reload.assignee_ids, "la tâche est bien assignée"
     assert_nil flash[:alert], "aucun flash ne doit rester en réserve"
 
     # Et l'écran suivant est propre.
-    get todoset_path(@liste.ancestor_todoset, ancienne: 1)
+    get todoset_path(@selected_list.ancestor_todoset, ancienne: 1)
     assert_no_match(/Louis/, flash[:alert].to_s)
   end
 
   # ── AC 4 : les notifications de l'absent·e sont INCHANGÉES ───────────────
   test "l'absence ne coupe aucune notification — écart assumé avec Basecamp" do
-    @autre.update!(away_from: Date.current, away_until: Date.current + 4)
+    @other_one.update!(away_from: Date.current, away_until: Date.current + 4)
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     message = Recording.compose!(bucket: @project, creator: @user, parent: board,
                                  recordable: Message.new, title: "Sujet")
 
-    assert_difference -> { Notification.where(recipient: @autre).count }, 1 do
-      message.comment!(creator: @user, body: "<div>@two coucou</div>", mentioned: [ @autre ])
+    assert_difference -> { Notification.where(recipient: @other_one).count }, 1 do
+      message.comment!(creator: @user, body: "<div>@two coucou</div>", mentioned: [ @other_one ])
     end
   end
 end

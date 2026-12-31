@@ -73,7 +73,7 @@ class Library < ApplicationRecord
         bucket: self,
         creator: creator,
         recordable: MessageBoard.new,
-        title: MessagesDuCollectif.titre
+        title: CollectiveMessages.titre
       )
       update!(message_board_recording: board)
       board
@@ -85,24 +85,24 @@ class Library < ApplicationRecord
   def seed_message_categories
     seed = hub.seed_message_categories.dup
     [ { emoji: "🔭", name: I18n.t("messages_du_collectif.categories.veille") },
-      { emoji: "📣", name: MySemisto::NouvellesDuMois.categorie } ].each do |extra|
+      { emoji: "📣", name: MySemisto::MonthlyNews.categorie } ].each do |extra|
       seed << extra unless seed.any? { |c| c[:name].to_s.casecmp?(extra[:name]) }
     end
     seed
   end
 
   # Même signature que Project#writable_by? — la garde de spine s'y adosse.
-  def writable_by?(user) = Bibliotheque.membre_actif?(user, hub)
+  def writable_by?(user) = LibraryAccess.active_member?(user, hub)
 
-  # La réciproque, lue par les écrans des tâches (`TachesDuProjet`).
+  # La réciproque, lue par les écrans des tâches (`ProjectTasks`).
   def read_only_for?(user) = !writable_by?(user)
 
   # Qui peut-on assigner, prévenir, mentionner : tous les membres actifs du
   # hub, sans restriction (Michael, 2026-12-15). Même rôle que
   # `Project#assignable_users`, la borne de `TodoComposer`.
-  def assignable_users = Bibliotheque.membres_actifs(hub).par_nom
+  def assignable_users = LibraryAccess.membres_actifs(hub).par_nom
 
-  def mentionable_users = Bibliotheque.membres_actifs(hub)
+  def mentionable_users = LibraryAccess.membres_actifs(hub)
 
   def people_candidates = assignable_users.to_a
 

@@ -11,7 +11,7 @@ class AcademioUpcomingEmailsTest < ActiveSupport::TestCase
     @type = @hub.training_types.create!(name: "Stage", color: "#22C55E")
     @activity = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", creator: @user, training_type: @type)
     @today = Date.new(2026, 10, 16)
-    @seance = ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 7, 9), ends_at: Time.zone.local(2026, 11, 7, 17))
+    @class_session = ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 7, 9), ends_at: Time.zone.local(2026, 11, 7, 17))
     @contact = Contact.create!(hub: @hub, kind: "person", first_name: "Léa", last_name: "Martin")
   end
 
@@ -21,14 +21,14 @@ class AcademioUpcomingEmailsTest < ActiveSupport::TestCase
     pa
   end
 
-  def items(participants, sessions: [ @seance ])
+  def items(participants, sessions: [ @class_session ])
     Academio::UpcomingEmails.for(@activity, sessions: sessions, participants: participants, today: @today)
                             .to_h { |i| [ i.kind, i.date ] }
   end
 
   test "le rappel J-7 et la demande de retour du lendemain, aux dates du job" do
     got = items([ participant ])
-    assert_equal AcademyLifecycleEmailsJob.reminder_date_for(@seance), got["reminder"]
+    assert_equal AcademyLifecycleEmailsJob.reminder_date_for(@class_session), got["reminder"]
     assert_equal Date.new(2026, 10, 31), got["reminder"]
     assert_equal Date.new(2026, 11, 8), got["feedback"]
     assert_nil got["balance"], "personne ne doit d'argent : pas de relance de solde annoncée"

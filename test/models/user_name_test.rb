@@ -161,7 +161,7 @@ class UserNameTest < ActiveSupport::TestCase
     hub.memberships.create!(user: target, role: "member")
 
     [ "%marie%", "%van den berg%", "%Marie-Claire Van den Berg%", "%mc-1063%" ].each do |reason|
-      assert_includes hub.users.nom_ou_email_like(reason).to_a, target, "motif #{reason}"
+      assert_includes hub.users.name_or_email_like(reason).to_a, target, "motif #{reason}"
     end
   end
 
@@ -169,6 +169,6 @@ class UserNameTest < ActiveSupport::TestCase
     hub = hubs(:wallonie)
     nova = User.nova
     hub.memberships.find_or_create_by!(user: nova) { |m| m.role = "member" }
-    assert_includes hub.users.nom_ou_email_like("%nova%").to_a, nova
+    assert_includes hub.users.name_or_email_like("%nova%").to_a, nova
   end
 end

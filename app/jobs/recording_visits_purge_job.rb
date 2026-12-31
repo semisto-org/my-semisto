@@ -1,5 +1,5 @@
 # #822 — la purge du journal de consultation. Chaque personne garde ses
-# `RecordingVisit::GARDE` dernières visites ; le reste part.
+# `RecordingVisit::GUARD` dernières visites ; le reste part.
 #
 # Un job plutôt qu'une purge en ligne dans `touch_visit` : la visite s'écrit à
 # CHAQUE ouverture d'écran de détail, et y accrocher un DELETE ferait payer à

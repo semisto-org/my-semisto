@@ -22,7 +22,7 @@
     nom (« Nom · organise » sur la grappe du calendrier du hub). Absent, rien
     ne change. %>
 <% titre = local_assigns[:title] if local_assigns[:title].present? %>
-<% precharger_avatar(user) %>
+<% preload_avatar(user) %>
 <% has_avatar = user.respond_to?(:avatar) && user.avatar.attached? && user.avatar.variable? %>
 <% variant_path = (cached_representation_path(user.avatar_variant) if has_avatar) rescue nil %>
 <% if variant_path %>

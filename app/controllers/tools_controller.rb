@@ -58,14 +58,14 @@ class ToolsController < ApplicationController
 
     @tool = @project.tools.find(params[:id])
     # v2 (2026-12) : « Réglages de l'outil » est un écran React, pour les outils des onglets ET pour le Chat et le
-    # Calendrier (`ReglagesDuProjet#outils_hors_onglets`). La page v1 reste servie sur `?ancienne=1` (les bancs qui la
+    # Calendrier (`ProjectSettings#outils_hors_onglets`). La page v1 reste servie sur `?ancienne=1` (les bancs qui la
     # lisent), en prise d'identité (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre), dans un cadre Turbo,
     # pour un gabarit ou le projet du Builder (sans écran React) et pour un outil que l'écran ne montre pas (masqué
     # par le hub). La garde (`manageable_by?`, `find` dans le hub) a déjà tranché : un refus reste un refus.
     return if turbo_frame_request? || @project.is_template?
-    return unless ReglagesDuProjet.regle_en_react?(@project, @tool, current_hub)
+    return unless ProjectSettings.rule_in_react?(@project, @tool, current_hub)
 
-    redirige_ecran_du_hub_vers_react(id: @tool.id, projet: @project.id)
+    redirects_hub_screen_to_react(id: @tool.id, projet: @project.id)
   end
 
   # 1076 — suppression d'un lien externe (DELETE dédié).

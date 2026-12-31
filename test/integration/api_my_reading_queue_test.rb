@@ -1,7 +1,7 @@
 require "test_helper"
 
 # v2, le bloc « À lire » de l'accueil des projets (GET /api/v1/my/reading-queue).
-# La file est celle de la v1 (`ReadingQueue`, `home_a_lire_test` pour l'écran v1) : ce banc
+# La file est celle de la v1 (`ReadingQueue`, `home_to_read_test` pour l'écran v1) : ce banc
 # garde sa forme JSON et ses règles à travers l'API.
 #   - rien à lire : zéro ligne, zéro total ;
 #   - une conversation et un salon avec du nouveau : leurs lignes (id de la conversation, id du
@@ -17,41 +17,41 @@ require "test_helper"
 class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    sign_in_as @moi
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
+    sign_in_as @me
   end
 
   def projet(name = "Chantier", hub: @hub)
-    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre)
-    p.project_memberships.create!(user: @autre)
-    p.project_memberships.create!(user: @moi).update_column(:created_at, 3.days.ago)
+    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one)
+    p.project_memberships.create!(user: @other_one)
+    p.project_memberships.create!(user: @me).update_column(:created_at, 3.days.ago)
     p
   end
 
   def salon(p, nom: "Chat")
-    tool = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
+    tool = p.install_tool!(kind: "campfire", name: nom, creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => false })
     tool.root_recording.subscriptions.destroy_all
     tool.root_recording
   end
 
   def ligne(recording, corps: "Coucou")
-    recording.recordable.lines.create!(creator: @autre, body: corps)
+    recording.recordable.lines.create!(creator: @other_one, body: corps)
   end
 
   def groupe(name, hub: @hub)
     conv = PingConversation.create!(hub: hub, name: name)
-    [ @moi, @autre ].each { |u| conv.ping_participants.create!(user: u) }
+    [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
     conv
   end
 
   def poster(conv, corps: "Tu as vu ?")
-    conv.ping_messages.create!(creator: @autre, body: corps)
+    conv.ping_messages.create!(creator: @other_one, body: corps)
   end
 
-  def compte_requetes
+  def query_count
     n = 0
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA"
@@ -65,14 +65,14 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
-  def lire(**headers)
+  def read(**headers)
     get "/api/v1/my/reading-queue", headers: { "X-Hub-Id" => @hub.id.to_s }.merge(headers)
     assert_response :success
     JSON.parse(response.body)["reading_queue"]
   end
 
   test "rien à lire : aucune ligne" do
-    f = lire
+    f = read
     assert_equal 0, f["total"]
     assert_equal [], f["conversations"]
     assert_equal [], f["salons"]
@@ -86,15 +86,15 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     conv = groupe("Les jardiniers")
     poster(conv, corps: "Tu as vu le devis ?")
 
-    f = lire
+    f = read
     assert_equal 2, f["total"]
     c = f["conversations"].sole
     assert_equal conv.id, c["id"]
     assert_equal "Les jardiniers", c["nom"]
     assert_equal 1, c["non_lus"]
     assert_equal "Tu as vu le devis ?", c["extrait"]
-    assert_equal @autre.display_name, c["auteur"]
-    assert_equal [ @autre.id ], c["participants"].map { _1["id"] }
+    assert_equal @other_one.display_name, c["auteur"]
+    assert_equal [ @other_one.id ], c["participants"].map { _1["id"] }
     assert c["groupe"]
     sl = f["salons"].sole
     assert_equal s.id, sl["id"], "l'id d'un salon est celui de son recording"
@@ -106,36 +106,36 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
   test "un salon en sourdine ne s'invite pas dans « À lire »" do
     s = salon(projet)
     ligne(s)
-    assert_equal 1, lire["salons"].size
+    assert_equal 1, read["salons"].size
 
-    ChannelMute.create!(user: @moi, channel: s.recordable)
-    f = lire
+    ChannelMute.create!(user: @me, channel: s.recordable)
+    f = read
     assert_equal [], f["salons"]
     assert_equal 0, f["total"]
   end
 
   test "huit lignes au plus par liste, le reste est compté" do
     10.times { |i| poster(groupe("Groupe #{i}")) }
-    f = lire
-    assert_equal ReadingQueue::LIMITE, f["conversations"].size
+    f = read
+    assert_equal ReadingQueue::LIMIT, f["conversations"].size
     assert_equal 2, f["conversations_autres"]
     assert_equal 10, f["total"]
   end
 
   test "l'ordre suit le dernier message : le plus récent en tête" do
     10.times { |i| poster(groupe("Groupe #{i}"), corps: "Message #{i}").update_column(:created_at, i.minutes.ago) }
-    f = lire
+    f = read
     assert_equal "Groupe 0", f["conversations"].first["nom"], "le plus récent en tête"
     assert_equal %w[Groupe\ 0 Groupe\ 1 Groupe\ 2], f["conversations"].first(3).map { _1["nom"] }
   end
 
   test "sans texte, l'extrait est nul et le contenu du fichier ne fuit jamais" do
     conv = groupe("Devis serre")
-    m = conv.ping_messages.new(creator: @autre)
+    m = conv.ping_messages.new(creator: @other_one)
     m.files.attach(io: StringIO.new("secret du fichier"), filename: "notes.txt", content_type: "text/plain")
     m.save!
 
-    f = lire
+    f = read
     assert_nil f["conversations"].sole["extrait"]
     assert_not_includes response.body, "secret du fichier"
   end
@@ -143,30 +143,30 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
   test "aucun N+1 : passer de 3 à 16 lignes ne coûte pas treize requêtes de plus" do
     2.times { |i| poster(groupe("Petit #{i}")) }
     ligne(salon(projet("Petit chat")))
-    lire # préchauffage : schéma chargé
-    small = compte_requetes { lire }
+    read # préchauffage : schéma chargé
+    small = query_count { read }
 
     6.times { |i| poster(groupe("Encore #{i}")) }
     7.times { |i| ligne(salon(projet("Chat #{i}")), corps: "L#{i}") }
-    large = compte_requetes { lire }
+    large = query_count { read }
 
     assert_operator large - small, :<=, 12, "le coût ne doit pas suivre le nombre de lignes"
   end
 
   test "le hub est celui de X-Hub-Id : rien d'un autre hub ne fuit" do
     elsewhere = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
-    Membership.find_or_create_by!(user: @autre, hub: elsewhere) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @me, hub: elsewhere) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: elsewhere) { |m| m.role = "member" }
     poster(groupe("Wallonie seulement"))
     secret = PingConversation.create!(hub: elsewhere, name: "Huerta secrète")
-    [ @moi, @autre ].each { |u| secret.ping_participants.create!(user: u) }
+    [ @me, @other_one ].each { |u| secret.ping_participants.create!(user: u) }
     poster(secret, corps: "Con mucho gusto")
 
-    at_us = lire("X-Hub-Id" => @hub.id.to_s)
+    at_us = read("X-Hub-Id" => @hub.id.to_s)
     assert_equal [ "Wallonie seulement" ], at_us["conversations"].map { _1["nom"] }
     assert_not_includes response.body, "Huerta"
 
-    at_them = lire("X-Hub-Id" => elsewhere.id.to_s)
+    at_them = read("X-Hub-Id" => elsewhere.id.to_s)
     assert_equal [ "Huerta secrète" ], at_them["conversations"].map { _1["nom"] }
     assert_not_includes response.body, "Wallonie seulement"
   end
@@ -186,7 +186,7 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
 
   test "un jeton Bearer sans le scope projecto : 403" do
     reset!
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: %w[network]).raw_token
     get "/api/v1/my/reading-queue", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :forbidden
   end

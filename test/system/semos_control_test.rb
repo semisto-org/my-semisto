@@ -5,7 +5,7 @@ require "application_system_test_case"
 # que « Mes Semos » dit à la personne dont une ligne attend. Captures desktop
 # + mobile.
 class SemosControlSystemTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   include FinancioTestHelper
 
   setup do
@@ -37,7 +37,7 @@ class SemosControlSystemTest < ApplicationSystemTestCase
     JS
   end
 
-  def cliquer(item) = item.execute_script("this.click()")
+  def press(item) = item.execute_script("this.click()")
 
   # Le champ est contrôlé par React : la valeur passe par le setter natif, puis
   # l'événement que React écoute.
@@ -51,7 +51,7 @@ class SemosControlSystemTest < ApplicationSystemTestCase
   test "Finances › Semos : relire, valider, écarter avec un mot" do
     sign_in_as @admin
     visit financio_semos_path
-    assert_selector "[data-testid=finances-semos-flag]", count: 2, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-flag]", count: 2, wait: SERVER_WAIT
     assert_selector "[data-testid=finances-semos-flag]", text: "au-delà de 12 h dans une journée"
     assert_selector "[data-testid=finances-semos-flag]", text: "La même ligne existe déjà"
     freeze_animations
@@ -60,20 +60,20 @@ class SemosControlSystemTest < ApplicationSystemTestCase
     # Les captures émulent un téléphone puis rendent la main : on repart d'un
     # écran frais pour les gestes.
     visit financio_semos_path
-    assert_selector "[data-testid=finances-semos-flag]", count: 2, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-flag]", count: 2, wait: SERVER_WAIT
     # Sous `travel_to`, ni le clic ni la frappe natifs de Selenium n'atteignent
     # la page v2 (aucun pointerdown, mesuré) : les gestes passent par le DOM,
     # qui déclenche les mêmes gestionnaires React.
-    cliquer(first("[data-testid=finances-semos-flag-clear]"))
-    assert_selector "[data-testid=finances-semos-flag]", count: 1, wait: ATTENTE_SERVEUR
+    press(first("[data-testid=finances-semos-flag-clear]"))
+    assert_selector "[data-testid=finances-semos-flag]", count: 1, wait: SERVER_WAIT
     assert_selector "[data-testid=finances-semos-flag-reviewed]", count: 1
     assert_selector "[data-testid=finances-semos-status]", text: "Ligne validée", visible: :all
     within("[data-testid=finances-semos-flag]") do
-      cliquer(find("[data-testid=finances-semos-flag-reject]"))
+      press(find("[data-testid=finances-semos-flag-reject]"))
       ecrire(find_field("Un mot pour la personne"), "Deux fois la même taille ? Je t'appelle.")
-      cliquer(find("[data-testid=finances-semos-flag-reject-submit]"))
+      press(find("[data-testid=finances-semos-flag-reject-submit]"))
     end
-    assert_selector "[data-testid=finances-semos-status]", text: "Ligne écartée", visible: :all, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-status]", text: "Ligne écartée", visible: :all, wait: SERVER_WAIT
     assert_selector "[data-testid=finances-semos-flags-empty]"
     assert_selector "[data-testid=finances-semos-flag-reviewed]", count: 2
     freeze_animations
@@ -85,7 +85,7 @@ class SemosControlSystemTest < ApplicationSystemTestCase
   # travel_to, il expirait le 15 novembre 2026, et Chrome le jetait dès qu'on
   # dépassait cette date. On se connecte donc à la vraie date, puis on revient
   # au jour du décor pour lire l'écran.
-  def se_connecter_au_portail(member)
+  def sign_in_to_portal(member)
     setup_day = Time.current
     travel_back
     visit my_semisto_verify_path(token: MySemisto::Token.login_link(member))
@@ -95,7 +95,7 @@ class SemosControlSystemTest < ApplicationSystemTestCase
   end
 
   test "« Mes Semos » dit ce qui attend une relecture" do
-    se_connecter_au_portail @member
+    sign_in_to_portal @member
     visit my_semisto_semos_path
     assert_selector "[data-testid=semos-held]", text: "17 Semos attendent une relecture"
     freeze_animations

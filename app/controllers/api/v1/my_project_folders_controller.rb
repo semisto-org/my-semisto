@@ -3,7 +3,7 @@ module Api
     # v2: the folders of a project's « Docs & fichiers » vaults, resolved like
     # the other project pages (`ProjectHubResolution`): create (`vault_folders#
     # create`), rename and move (the v1 selection bar, `VaultBulk`). A folder
-    # must live under a visible vault of the project (`CoffresDuProjet`); the
+    # must live under a visible vault of the project (`ProjectVaults`); the
     # vault's root is the tool itself and is neither renamed nor moved here.
     #
     # A move goes where v1's bar sends it: a sibling folder, or one level up.
@@ -66,7 +66,7 @@ module Api
         in_project_hub do |project, hub|
           next render_read_only_project unless project.writable_by?(Current.user)
 
-          yield CoffresDuProjet.new(project, hub)
+          yield ProjectVaults.new(project, hub)
         end
       end
 

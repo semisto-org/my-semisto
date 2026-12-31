@@ -3,7 +3,7 @@
 <% place = event_registration_place(entry) %>
 <dl class="mt-6 grid gap-3 rounded-2xl bg-loam-50/70 px-5 py-4 text-sm ring-1 ring-inset ring-loam-200/70 sm:grid-cols-[auto_1fr] sm:gap-x-5" data-testid="event-registration-facts">
   <dt class="font-semibold text-loam-500"><%= t("public.event_registration.when") %></dt>
-  <dd class="text-loam-800" data-testid="event-registration-when"><%= inscription_seance_when(entry) %></dd>
+  <dd class="text-loam-800" data-testid="event-registration-when"><%= registration_class_session_when(entry) %></dd>
   <% if place %>
     <dt class="font-semibold text-loam-500"><%= t("public.event_registration.where") %></dt>
     <dd class="text-loam-800" data-testid="event-registration-where">

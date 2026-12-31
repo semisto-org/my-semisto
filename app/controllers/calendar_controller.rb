@@ -14,7 +14,7 @@ class CalendarController < ApplicationController
   # #1382 (ISC-1477) — la clé de filtre des projets SANS pôle : la pastille
   # « Transversal », toujours la dernière. Les autres clés sont les
   # identifiants des `Pole` (en texte, comme ils voyagent dans l'URL).
-  TRANSVERSAL = "none"
+  CROSS_CUTTING = "none"
 
   # #1379 (ISC-1466) — « Plus tard » : quatre entrées au plus. La colonne « À
   # venir » annonce ce qui arrive, elle ne remplace pas l'agenda.
@@ -27,7 +27,7 @@ class CalendarController < ApplicationController
   # optionally, dated to-dos) across every project the user can access. Mirrors
   # Basecamp 5's global Calendar (article 1120). ISC-49..56.
   def index
-    return if redirige_calendrier_vers_react
+    return if redirects_calendar_to_react
 
     @month        = parse_month(params[:month])
     # ISC-1079 (#1171) — le scope se sauve, par utilisateur, exactement comme le
@@ -169,7 +169,7 @@ class CalendarController < ApplicationController
     end
     # La page pleine redirige vers le composer React (le jour visé, le hub courant) ; la modale Turbo du
     # calendrier v1 (`?ancienne=1`) reste servie.
-    return if !turbo_frame_request? && redirige_ecran_du_hub_vers_react(hub: current_hub.id, date: date_iso(params[:date]))
+    return if !turbo_frame_request? && redirects_hub_screen_to_react(hub: current_hub.id, date: date_iso(params[:date]))
     @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
     # Participants sélectionnables : les membres de tous les projets accessibles du
     # hub (le projet cible n'étant pas encore choisi). `assign_participants` ne fait
@@ -236,7 +236,7 @@ class CalendarController < ApplicationController
     # #1382 (ISC-1477) — c'est `poles[]` (le vrai pôle), plus `kinds[]`. Les
     # clés valides sont les pôles ACTIVÉS du hub et `none` : une clé inconnue
     # (ou celle d'un autre hub) ne filtre rien.
-    valid = hub.poles.where(enabled: true).pluck(:id).map(&:to_s) + [ TRANSVERSAL ]
+    valid = hub.poles.where(enabled: true).pluck(:id).map(&:to_s) + [ CROSS_CUTTING ]
     poles = Array(params[:poles]).map(&:to_s) & valid
     task_ids &= active_member_projects.select { |p| poles.include?(pole_key(p)) }.map(&:id) if poles.any?
     range = (Date.current.beginning_of_month - 1.month)..(Date.current + 1.year)
@@ -257,8 +257,8 @@ class CalendarController < ApplicationController
   # la page v1 (jamais la valeur brute de la requête) : le mois, « ce qui me concerne », la personne du hub, les
   # projets que la personne lit (un id d'un autre hub tombe), les pôles du hub (leur clé React), la recherche
   # (100 signes), « Événements / Tâches » ; les clés de la requête qu'on n'emporte pas sont retirées (nil).
-  # `?ancienne=1` garde la page v1 (`redirige_ecran_du_hub_vers_react`).
-  def redirige_calendrier_vers_react
+  # `?ancienne=1` garde la page v1 (`redirects_hub_screen_to_react`).
+  def redirects_calendar_to_react
     return false if params[:ancienne].present?
 
     @projects = readable_projects
@@ -266,7 +266,7 @@ class CalendarController < ApplicationController
     # Un filtre de projets qui ne retient rien (ids étrangers) reste un filtre : jamais « tous ».
     ids = [ 0 ] if params[:project_ids].present? && ids.empty?
     month = params[:month].present? ? parse_month(params[:month]) : nil
-    redirige_ecran_du_hub_vers_react(
+    redirects_hub_screen_to_react(
       # La semaine est le défaut de l'Agenda React (#381) : le mois ne s'écrit que si la page v1 le demandait, par sa
       # grille choisie (`view=calendar`) ou par un mois visé sans vue choisie (un lien `calendar_path(month:)`).
       vue: (params[:view] == "calendar" || (params[:view].blank? && month) ? "mois" : nil),
@@ -285,7 +285,7 @@ class CalendarController < ApplicationController
   # pôle ACTIVÉ du hub courant, `pole-<id>` pour un pôle propre au hub, `transversal` pour « sans pôle ».
   def poles_react(requests)
     keys = current_hub.poles.where(enabled: true, id: requests.grep(/\A\d+\z/)).order(:id).map { |po| po.canonical_key.presence || "pole-#{po.id}" }
-    keys << "transversal" if requests.include?(TRANSVERSAL)
+    keys << "transversal" if requests.include?(CROSS_CUTTING)
     keys.uniq.join(",").presence
   end
 
@@ -373,7 +373,7 @@ class CalendarController < ApplicationController
   def readable_projects
     @readable_projects ||=
       Project.readable_in_hub(Current.user, current_hub)
-             .or(Project.academy_vitrine_in_hub(current_hub)) # la vitrine Academy (2026-10-05)
+             .or(Project.academy_showcase_in_hub(current_hub)) # la vitrine Academy (2026-10-05)
              .with_calendar.includes(:pole).order(:name).to_a
   end
 
@@ -456,12 +456,12 @@ class CalendarController < ApplicationController
   # Zéro requête : le pôle est préchargé sur toutes les listes de projets.
   def event_pole_key(recording)
     pole = recording.recordable.pole || recording.bucket.pole
-    pole&.enabled? && pole.hub_id == current_hub.id ? pole.id.to_s : TRANSVERSAL
+    pole&.enabled? && pole.hub_id == current_hub.id ? pole.id.to_s : CROSS_CUTTING
   end
 
   def pole_key(project)
     pole = project.pole
-    pole&.enabled? && pole.hub_id == current_hub.id ? pole.id.to_s : TRANSVERSAL
+    pole&.enabled? && pole.hub_id == current_hub.id ? pole.id.to_s : CROSS_CUTTING
   end
 
   # Le `Pole` d'une clé de pastille (nil pour « Transversal »), lu parmi les
@@ -477,8 +477,8 @@ class CalendarController < ApplicationController
   # Une pastille pour un pôle sans projet serait un filtre qui ne filtre rien.
   def present_pole_keys
     keys = @projects.map { |p| pole_key(p) }.uniq
-    poles = (keys - [ TRANSVERSAL ]).map { |k| pole_of_key(k) }.sort_by { |po| [ po.position, po.id ] }
-    poles.map { |po| po.id.to_s } + (keys.include?(TRANSVERSAL) ? [ TRANSVERSAL ] : [])
+    poles = (keys - [ CROSS_CUTTING ]).map { |k| pole_of_key(k) }.sort_by { |po| [ po.position, po.id ] }
+    poles.map { |po| po.id.to_s } + (keys.include?(CROSS_CUTTING) ? [ CROSS_CUTTING ] : [])
   end
 
   # Les pôles allumés d'après l'URL, bornés aux pôles présents. Tous allumés

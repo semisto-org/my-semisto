@@ -14,8 +14,8 @@ namespace :apercus do
     messages = 0
     [ CampfireLine, PingMessage ].each do |template|
       template.where(link_preview_masque: false).where("body ~* ?", reason).find_each do |message|
-        links = message.liens_externes
-        next if links.none? { |link| GoogleDrive::Lien.depuis(link) }
+        links = message.external_links
+        next if links.none? { |link| GoogleDrive::LinkItem.depuis(link) }
         # Déjà servi : la carte du premier lien est posée, et chaque lien a la sienne.
         next if message.link_preview_id && LinkPreview.where(url_digest: links.map { |l| LinkPreview.digest(l) }).count == links.size
 
@@ -25,7 +25,7 @@ namespace :apercus do
     end
 
     cards = LinkPreview.where("url ~* ?", reason).select(&:google)
-    cards.each(&:rafraichir!) unless dry_run
+    cards.each(&:refresh!) unless dry_run
 
     puts "[apercus:google] #{dry_run ? "À BLANC (CONFIRM=oui-apercus pour écrire)" : "ÉCRIT"} — " \
          "#{messages} message(s) à compléter · #{cards.size} carte(s) Google " \
@@ -42,17 +42,17 @@ namespace :apercus do
   desc "Répare les accents cassés des aperçus de liens. À blanc sans CONFIRM=oui-apercus."
   task accents: :environment do
     dry_run = ENV["CONFIRM"] != "oui-apercus"
-    suspect = LinkPreview.where(LinkPreview::TEXTES.map { |field| "#{field} ~ '[ÂÃâ]'" }.join(" OR "))
+    suspect = LinkPreview.where(LinkPreview::TEXTS.map { |field| "#{field} ~ '[ÂÃâ]'" }.join(" OR "))
 
     repaired = 0
     suspect.find_each do |card|
       before = card.title
       if dry_run
-        next if LinkPreview::TEXTES.all? { |field| LinkPreview.reparer_accents(card[field]) == card[field] }
+        next if LinkPreview::TEXTS.all? { |field| LinkPreview.repair_accents(card[field]) == card[field] }
 
-        puts "  #{card.url} — « #{before} » → « #{LinkPreview.reparer_accents(before)} »"
+        puts "  #{card.url} — « #{before} » → « #{LinkPreview.repair_accents(before)} »"
         repaired += 1
-      elsif card.reparer_accents!
+      elsif card.repair_accents!
         puts "  #{card.url} — « #{before} » → « #{card.title} »"
         repaired += 1
       end

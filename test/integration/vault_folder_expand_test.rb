@@ -76,7 +76,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
     closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             access: "invite_only", creator: users(:two))
     closed.project_memberships.find_or_create_by!(user: users(:two))
-    folder = ecrire_en_tant_que(users(:two)) do
+    folder = write_as(users(:two)) do
       vault = closed.install_tool!(kind: "vault", name: "Docs", creator: users(:two)).root_recording
       Recording.compose!(bucket: closed, creator: users(:two), parent: vault,
                          recordable: Vault.new, title: "Privé")

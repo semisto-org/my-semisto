@@ -55,7 +55,7 @@ class ActivityWebTest < ActionDispatch::IntegrationTest
     secret = Project.create!(hub: @hub, name: "Projet confidentiel", kind: "circle", creator: other, access: "invite_only")
     secret.project_memberships.find_or_create_by!(user: other)
     # #1170 — le décor est écrit par son membre.
-    ecrire_en_tant_que(other) do
+    write_as(other) do
       board = secret.install_tool!(kind: "message_board", name: "Annonces", creator: other).root_recording
       Recording.compose!(bucket: secret, creator: other, parent: board,
                          recordable: Message.new, title: "Secret bien gardé").record_event!(actor: other, action: "created")

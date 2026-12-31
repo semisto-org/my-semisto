@@ -27,7 +27,7 @@ class ScheduleParticipantsTest < ApplicationSystemTestCase
 
     sign_in_as @user
     visit edit_schedule_entry_path(rec, ancienne: 1)
-    assert_selector "[data-testid='participants-field']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='participants-field']", wait: SERVER_WAIT
     within "[data-testid='participants-field']" do
       # Le jeton est rendu PAR LE SERVEUR : sans lui, rouvrir un formulaire
       # d'édition et enregistrer effacerait les participants déjà choisis.
@@ -40,7 +40,7 @@ class ScheduleParticipantsTest < ApplicationSystemTestCase
   test "le champ filtre à la frappe — avec accent — et pose un jeton" do
     sign_in_as @user
     visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
-    assert_selector "[data-testid='participants-input']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='participants-input']", wait: SERVER_WAIT
 
     # « mailys » sans accent doit trouver « Maïlys » : c'est l'une des qualités
     # d'ISC-630 que le composant unique devait conserver.
@@ -58,7 +58,7 @@ class ScheduleParticipantsTest < ApplicationSystemTestCase
   test "les organisateurs utilisent LE MÊME champ, sur un autre paramètre" do
     sign_in_as @user
     visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
-    assert_selector "[data-testid='organizers-input']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='organizers-input']", wait: SERVER_WAIT
 
     find("[data-testid='organizers-input']").click
     find("[data-testid='organizers-input']").send_keys("Michael")

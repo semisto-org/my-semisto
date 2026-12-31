@@ -24,14 +24,14 @@ class ParticipantsController < ApplicationController
   def edit
     # v2 (2026-12) : la fiche d'une inscription est un écran React : `/app/academy/sessions/:liste/registrations/:id`
     # pour une activité (session Academy), `/app/projects/:projet/participants/:liste/registrations/:id` pour un outil
-    # Participants posé sur un autre projet (`LienV2.page_de_session` et `page_de_participants` le disent). Redirigée
+    # Participants posé sur un autre projet (`LinkV2.session_page` et `participants_page` le disent). Redirigée
     # APRÈS la garde de la spine (`visible_recording!`, hub compris) : un autre hub ou un projet fermé reste un 404.
     # `?ancienne=1` et un cadre Turbo gardent la page v1, comme un gabarit, le projet du Builder
     # et un outil éteint ou masqué (l'écran React y répondrait 404).
     recording = visible_recording!("Participant", params[:id])
-    if !turbo_frame_request? && (LienV2.page_de_session(recording) || LienV2.page_de_participants(recording))
+    if !turbo_frame_request? && (LinkV2.session_page(recording) || LinkV2.participants_page(recording))
       # `projet` est toujours posé (ou retiré) ici : jamais celui de la requête.
-      return if redirige_ecran_du_hub_vers_react(id: recording.id, liste: recording.root_recording.id,
+      return if redirects_hub_screen_to_react(id: recording.id, liste: recording.root_recording.id,
                                                  projet: (recording.bucket.academy? ? nil : recording.bucket_id))
     end
 
@@ -43,12 +43,12 @@ class ParticipantsController < ApplicationController
   def create_payment
     recording = visible_recording!("Participant", params[:id])
     if recording.recordable.create_balance_payment!
-      redirect_to fiche_path(recording), notice: t("flash.participants.payment_created")
+      redirect_to record_path(recording), notice: t("flash.participants.payment_created")
     else
-      redirect_to fiche_path(recording), alert: t("flash.participants.nothing_due")
+      redirect_to record_path(recording), alert: t("flash.participants.nothing_due")
     end
   rescue Participant::BalancePaymentRefused => e
-    redirect_to fiche_path(recording), alert: e.message
+    redirect_to record_path(recording), alert: e.message
   end
 
   # Paylink — envoie par e-mail au contact le lien de paiement du Payment en attente.
@@ -57,9 +57,9 @@ class ParticipantsController < ApplicationController
     participant = recording.recordable
     # La trace (#1018) et l'envoi vivent au modèle — partagés avec l'API.
     if participant.send_payment_link!
-      redirect_to fiche_path(recording), notice: t("flash.participants.payment_link_sent", email: participant.contact.email)
+      redirect_to record_path(recording), notice: t("flash.participants.payment_link_sent", email: participant.contact.email)
     else
-      redirect_to fiche_path(recording), alert: t("flash.participants.no_pending_payment")
+      redirect_to record_path(recording), alert: t("flash.participants.no_pending_payment")
     end
   end
 
@@ -103,9 +103,9 @@ class ParticipantsController < ApplicationController
     # qu'on ne peut pas reprendre (un e-mail parti) ne précède jamais l'écriture
     # qui l'autorise. L'ordre est tenu par `Participant#resend_confirmation!`.
     if participant.resend_confirmation!
-      redirect_to fiche_path(recording), notice: t("flash.participants.confirmation_resent", email: participant.contact.email)
+      redirect_to record_path(recording), notice: t("flash.participants.confirmation_resent", email: participant.contact.email)
     else
-      redirect_to fiche_path(recording), alert: t("flash.participants.no_email")
+      redirect_to record_path(recording), alert: t("flash.participants.no_email")
     end
   end
 
@@ -117,9 +117,9 @@ class ParticipantsController < ApplicationController
     recording = visible_recording!("Participant", params[:id])
     payment = recording.recordable.payments.find(params[:payment_id])
     payment.refund!(manual: params[:manual].present?)
-    redirect_to fiche_path(recording), notice: t("flash.payments.refunded", amount: helpers.eur_cents(payment.amount_cents))
+    redirect_to record_path(recording), notice: t("flash.payments.refunded", amount: helpers.eur_cents(payment.amount_cents))
   rescue Payment::NotRefundable => e
-    redirect_to fiche_path(recording), alert: e.message
+    redirect_to record_path(recording), alert: e.message
   end
 
   def update
@@ -136,7 +136,7 @@ class ParticipantsController < ApplicationController
   private
 
   # La fiche d'où part un geste : la page v1 demandée en `?ancienne=1` (bancs) y revient ; sinon l'écran React.
-  def fiche_path(recording) = edit_participant_path(recording, ancienne: params[:ancienne].presence)
+  def record_path(recording) = edit_participant_path(recording, ancienne: params[:ancienne].presence)
 
   def registration_params
     params.require(:participant).permit(:participant_category_id, *Participant::EDITABLE_ATTRIBUTES)

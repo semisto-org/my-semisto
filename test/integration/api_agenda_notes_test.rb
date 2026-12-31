@@ -7,25 +7,25 @@ require "test_helper"
 # ici, PAS de garde organisateur : la note est celle de la réunion.
 class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @participant ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @other_hub = hubs(:catalunya)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @participant ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.hours.ago, ends_at: 2.hours.from_now),
       title: "Point Academy")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
 
-    Current.user = @orga
+    Current.user = @organizer
     @budget = @entry.agenda_items.create!(kind: "point", title: "Budget pépinière", position: 0)
     @pause = @entry.agenda_items.create!(kind: "pause", position: 1, duration_minutes: 20)
     Current.user = nil
 
-    @auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @orga, hub: @hub, name: 'cli-orga').raw_token}" }
+    @auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @organizer, hub: @hub, name: 'cli-orga').raw_token}" }
     @auth_participant = { "Authorization" => "Bearer #{ApiToken.create!(user: @participant, hub: @hub, name: 'cli-part').raw_token}" }
   end
 
@@ -68,7 +68,7 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "la sérialisation d'un POINT expose has_note et note_excerpt" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Trois cents plants</div>")
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>Trois cents plants</div>")
     get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth
     assert_response :success
     items = JSON.parse(response.body)["agenda_items"]
@@ -98,8 +98,8 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
 
   test "404 — un point d'un AUTRE hub, et un point qui n'existe pas" do
     outside = User.create!(email_address: "dehors@example.com", password: "password123")
-    @autre_hub.memberships.create!(user: outside)
-    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: outside, hub: @autre_hub, name: 'cli-cat').raw_token}" }
+    @other_hub.memberships.create!(user: outside)
+    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: outside, hub: @other_hub, name: 'cli-cat').raw_token}" }
 
     get chemin, headers: auth
     assert_response :not_found
@@ -114,7 +114,7 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "403 sans le scope projecto" do
-    token = ApiToken.create!(user: @orga, hub: @hub, name: "cli-etroit", scopes: [ "academio" ])
+    token = ApiToken.create!(user: @organizer, hub: @hub, name: "cli-etroit", scopes: [ "academio" ])
     get chemin, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -123,7 +123,7 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   # ── La règle de l'ISA passe aussi par l'API ─────────────────────────────────
 
   test "UNE SAUVEGARDE DE FOND NE VIDE JAMAIS LA NOTE, même par l'API" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Écrit la veille</div>")
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>Écrit la veille</div>")
 
     put chemin, headers: @auth, params: { body_html: "", background: "1" }
 

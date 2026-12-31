@@ -1,5 +1,5 @@
 fr:
-  # v2 (C5) : la navigation des Réglages du hub (`HubReglagesVue#cadre`), d'après
+  # v2 (C5) : la navigation des Réglages du hub (`HubSettingsView#cadre`), d'après
   # la maquette HubReglages.
   hub_reglages:
     groupes:

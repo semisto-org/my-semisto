@@ -6,21 +6,21 @@ require "test_helper"
 # les liens précédent/suivant du même type.
 class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
   setup do
-    @organisateur = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
-                               creator: @organisateur, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                                     recordable: ScheduleEntry.new(starts_at: 2.days.from_now),
                                     title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @organisateur.id ])
+    @entry.designate_organizers!([ @organizer.id ])
     @entry.designate_participants!([ @participant.id ])
   end
 
-  def connecte(user)
+  def connected(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
@@ -29,7 +29,7 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
 
   test "le composer offre les types existants, sans création ; le choix pose le type et la fiche l'affiche" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    connecte(@organisateur)
+    connected(@organizer)
     get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_select "[data-testid=meeting-type-row]"
     assert_select "[data-testid=meeting-type-select] option", text: "Semisto Day"
@@ -48,7 +48,7 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
   # ── Statut manuel (ISC-818/D9/D14) ───────────────────────────────────────────
 
   test "démarrer puis terminer : les horodatages sont posés, la fiche est celle de React" do
-    connecte(@organisateur)
+    connected(@organizer)
     post meeting_start_schedule_entry_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
     assert_not_nil @entry.reload.meeting_started_at
@@ -61,23 +61,23 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un POST forgé d'un non-organisateur est refusé — la garde tient sans le bouton" do
-    connecte(@participant)
+    connected(@participant)
     post meeting_start_schedule_entry_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
     assert_equal I18n.t("flash.schedule_entries.meeting_organizers_only"), flash[:alert]
     assert_nil @entry.reload.meeting_started_at
 
-    @entry.start_meeting!(@organisateur)
+    @entry.start_meeting!(@organizer)
     post meeting_end_schedule_entry_path(@recording)
     assert_equal I18n.t("flash.schedule_entries.meeting_organizers_only"), flash[:alert]
     assert_nil @entry.reload.meeting_ended_at
   end
 
   test "une transition illégale redevient une phrase, rien ne bouge" do
-    @entry.start_meeting!(@organisateur)
+    @entry.start_meeting!(@organizer)
     first = @entry.meeting_started_at
 
-    connecte(@organisateur)
+    connected(@organizer)
     post meeting_start_schedule_entry_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
     assert_equal I18n.t("flash.schedule_entries.meeting_wrong_state"), flash[:alert]

@@ -149,10 +149,10 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # l'app utilise pour son switcher. Un lens ajouté à `Interface::SHELLS` entre
   # donc dans la probe sans qu'on y pense — c'est ce qui la rend complète.
   test "chaque lentille porte sa barre, dans son panneau" do
-    ouvrir_toutes_les_lentilles
+    open_all_lenses
 
-    missing = (LENTILLES - COQUILLES_PROPRES).reject do |key|
-      atteindre ecran_v1(key)
+    missing = (LENSES - OWN_SHELLS).reject do |key|
+      reach v1_screen(key)
       response.successful? && css_select("[data-panel] [data-testid=perma-toolbar]").size == 1
     end
 
@@ -164,11 +164,11 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "Administratif porte sa propre barre, qui dit où l'on est" do
-    ouvrir_toutes_les_lentilles
-    COQUILLES_PROPRES.each do |key|
+    open_all_lenses
+    OWN_SHELLS.each do |key|
       # La racine d'Administratif mène à l'accueil React (v2) ; la barre se lit
       # sur un écran v1 encore servi.
-      atteindre key == "administratio" ? "/administratio/deadlines?ancienne=1" : Interface.path(key)
+      reach key == "administratio" ? "/administratio/deadlines?ancienne=1" : Interface.path(key)
       assert response.successful?, key
       assert_select "[data-testid=administratio-barre] [aria-current=page]", minimum: 1
       assert_select "[data-testid=perma-toolbar]", 0
@@ -176,7 +176,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "une lentille entièrement en v2 mène à son app React, et à rien d'autre" do
-    ouvrir_toutes_les_lentilles
+    open_all_lenses
     assert_not_empty Interface::SPA_SHELLS
     Interface::SPA_SHELLS.each do |key|
       assert_includes Interface::SHELLS, key, "#{key} n'est pas une lentille du registre"
@@ -189,10 +189,10 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Le fil doit dire le nom de la lentille — c'est le minimum exigé par #577.
   # Une barre vide passerait la probe ci-dessus tout en n'apprenant rien.
   test "le fil de chaque lentille nomme la lentille" do
-    ouvrir_toutes_les_lentilles
+    open_all_lenses
 
-    muted = (LENTILLES - COQUILLES_PROPRES).reject do |key|
-      atteindre ecran_v1(key)
+    muted = (LENSES - OWN_SHELLS).reject do |key|
+      reach v1_screen(key)
       css_select("[data-testid=perma-crumbs]").text.include?(I18n.t("interface.#{key}"))
     end
 
@@ -204,7 +204,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   test "Contacto : l'édition d'une fiche, son seul écran v1, porte son retour et non la barre permanente" do
     InterfaceGrant.find_or_create_by!(user: @user, interface: "contacto", hub: @hub)
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")
-    atteindre edit_contacto_contact_path(contact, ancienne: 1)
+    reach edit_contacto_contact_path(contact, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=perma-toolbar]", 0
     assert_select "a[href=?]", contacto_contact_path(contact), text: /Léa/
@@ -224,18 +224,18 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # d'une fiche) n'a PAS de barre permanente, par construction (il porte son lien
   # de retour). Ce n'est pas un oubli : le test « Contacto : l'édition d'une fiche »
   # ci-dessous le tient, et la My Bar comme le cadre de cette page sont mesurés par
-  # `my_bar_layouts_test` et `cadre_test`.
-  LENTILLES = (Interface::SHELLS - %w[projecto contacto] - Interface::SPA_SHELLS).freeze
+  # `my_bar_layouts_test` et `frame_test`.
+  LENSES = (Interface::SHELLS - %w[projecto contacto] - Interface::SPA_SHELLS).freeze
   # Administratif façon Stripe (2026-10-20) — Administratif a sa propre coquille :
   # sa barre latérale dit où l'on est, il n'a ni panneau ni barre permanente.
-  COQUILLES_PROPRES = %w[administratio].freeze
+  OWN_SHELLS = %w[administratio].freeze
 
   # Chaque lentille a sa propre porte : grant hub-scopé pour les cinq du
   # registre, lecture ouverte pour Planto, superadmin pour Réseau. Sans ça la
   # probe mesurerait des redirections vers la racine, pas des écrans.
-  def ouvrir_toutes_les_lentilles
+  def open_all_lenses
     # Une liste vide ferait passer les deux probes sans rien mesurer.
-    assert_not_empty LENTILLES, "aucune lentille trouvée : les probes ne prouveraient rien"
+    assert_not_empty LENSES, "aucune lentille trouvée : les probes ne prouveraient rien"
     Interface::GRANT_SHELLS.each do |key|
       InterfaceGrant.find_or_create_by!(user: @user, interface: key, hub: @hub)
     end
@@ -253,14 +253,14 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # (/network → /app/network/hubs) ; l'édition d'un savoir global reste un écran v1.
   # Academio : toutes ses pages de lecture mènent à React ; l'écran v1 encore
   # servi est celui des Documents (le coffre du pôle, lu en `?ancienne=1`).
-  def ecran_v1(key)
+  def v1_screen(key)
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>"), ancienne: 1) if key == "network"
     return academio_documents_path(ancienne: 1) if key == "academio"
 
     Interface.path(key)
   end
 
-  def atteindre(path)
+  def reach(path)
     get path
     3.times { break unless response.redirect?; follow_redirect! }
   end
@@ -272,11 +272,11 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Installe l'outil et rend le chemin de son écran. Les routes suivent toutes
   # `<kind>_path(recording_racine)` — sauf l'outil `plan`, dont la scène est un
   # Concept depuis D15 (route `concepts#show`).
-  def lien_outil(kind) = kind == "designer_map" ? "#{SemistoDesigner.base_url}/maps/1" : "https://example.org"
+  def tool_link(kind) = kind == "designer_map" ? "#{SemistoDesigner.base_url}/maps/1" : "https://example.org"
 
   def tool_screen_path(kind)
     tool = @projet.tools.find_by(kind: kind) ||
-           @projet.install_tool!(kind: kind, creator: @user, url: (lien_outil(kind) if Tool::URL_KINDS.include?(kind)))
+           @projet.install_tool!(kind: kind, creator: @user, url: (tool_link(kind) if Tool::URL_KINDS.include?(kind)))
     # La racine de l'outil « Rétrospective » est la liste des rétros (2026-10-27).
     route_kind = { "plan" => "concept", "retrospective" => "retrospective_board" }.fetch(kind, kind)
     # `?ancienne=1` : la racine d'un outil est la page v1 que mesure cette sonde (l'outil a son écran React).

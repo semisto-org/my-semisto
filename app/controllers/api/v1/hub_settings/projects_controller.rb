@@ -25,7 +25,7 @@ module Api
           project = actifs.find(params[:id])
           project.archive!
           render json: { project: project_json(project) }
-        rescue Project::HqProtege
+        rescue Project::ProtectedHq
           render_error("hq_protected", :unprocessable_content)
         end
 

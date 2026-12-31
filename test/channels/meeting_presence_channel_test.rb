@@ -10,25 +10,25 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
   include ActiveJob::TestHelper
 
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @lecteur = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
-                               creator: @orga, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                                     recordable: ScheduleEntry.new(starts_at: 2.hours.from_now),
                                     title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
-  def flux_meeting = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :meeting ])
+  def meeting_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :meeting ])
 
   test "s'abonner enregistre la présence et rediffuse la section Participants" do
     stub_connection current_user: @lecteur
 
-    assert_broadcasts(flux_meeting, 1) do
+    assert_broadcasts(meeting_stream, 1) do
       subscribe recording_id: @recording.id
     end
     assert subscription.confirmed?
@@ -40,14 +40,14 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
     subscribe recording_id: @recording.id
 
     # Croisière : rien ne change à l'écran, on ne broadcast pas la page en boucle.
-    assert_broadcasts(flux_meeting, 0) { perform :beat }
+    assert_broadcasts(meeting_stream, 0) { perform :beat }
     assert_equal [], @entry.attended_users.pluck(:id), "avant la réunion, pas de présent réel"
 
     # La réunion démarre alors qu'elle est en croisière depuis plus que la
     # grâce : le battement suivant allume « présent réel » → rediffusion.
     travel(ScheduleEntry::PRESENCE_GRACE + 5.seconds) do
-      @entry.start_meeting!(@orga)
-      assert_broadcasts(flux_meeting, 1) { perform :beat }
+      @entry.start_meeting!(@organizer)
+      assert_broadcasts(meeting_stream, 1) { perform :beat }
     end
     assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id)
   end
@@ -58,13 +58,13 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
     subscribe recording_id: @recording.id
     assert_equal [], @entry.attended_users.pluck(:id)
 
-    @entry.start_meeting!(@orga)
+    @entry.start_meeting!(@organizer)
     assert_equal [ @lecteur.id ], @entry.attended_users.pluck(:id), "sans attendre le battement suivant"
   end
 
   test "v2 : l'arrivée pendant la réunion relit la page React chez tous, la croisière non" do
     @entry.update!(meeting_mode: true)
-    @entry.start_meeting!(@orga)
+    @entry.start_meeting!(@organizer)
     stub_connection current_user: @lecteur
 
     assert_broadcasts(@entry.meeting_live_stream, 1) { subscribe recording_id: @recording.id }
@@ -74,9 +74,9 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
 
   test "un recording invisible (projet fermé) est rejeté — et n'apprend rien" do
     private = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
-                            creator: @orga, access: "invite_only")
-    agenda_private = private.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    cache = Recording.compose!(bucket: private, creator: @orga, parent: agenda_private,
+                            creator: @organizer, access: "invite_only")
+    agenda_private = private.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    cache = Recording.compose!(bucket: private, creator: @organizer, parent: agenda_private,
                                recordable: ScheduleEntry.new(starts_at: 1.day.from_now),
                                title: "Réunion du comité")
 
@@ -88,7 +88,7 @@ class MeetingPresenceChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un recording qui n'est pas un événement est rejeté" do
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @orga).root_recording
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @organizer).root_recording
     stub_connection current_user: @lecteur
 
     subscribe recording_id: board.id

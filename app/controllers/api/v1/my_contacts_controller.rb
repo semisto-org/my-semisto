@@ -13,7 +13,7 @@ module Api
     #   DELETE /my/contacts/:id/emails/:id  retirer une autre adresse
     #   POST   /my/contacts/:id/comments    commenter, comme `#comment`
     #   GET    /my/contacts/vat?number=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
-    #   GET    /my/contacts/duplicates        les groupes de doublons (C3, `Contacto::DoublonsController#index`)
+    #   GET    /my/contacts/duplicates        les groupes de doublons (C3, `Contacto::DuplicatesController#index`)
     #   GET    /my/contacts/merge          le choix et la comparaison (C3, `Contacto::MergesController#new`)
     #   POST   /my/contacts/merge          une fiche gardée absorbe une ou plusieurs fiches (C3)
     #
@@ -21,7 +21,7 @@ module Api
     # Contacto du hub à chaque requête. Tout se lit et s'écrit dans le hub
     # courant ; un contact d'un autre hub est un 404. Une ligne ou une fiche
     # porte ce que l'écran v1 montre à la même personne, rien de plus
-    # (`ContactsListe`, `ContactFicheResource`) ; l'écriture passe par la même
+    # (`ContactsList`, `ContactRecordResource`) ; l'écriture passe par la même
     # liste blanche que la v1 (`ContactAttributesWritable`).
     class MyContactsController < BaseController
       include ContactAttributesWritable
@@ -36,7 +36,7 @@ module Api
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
       # Un export lit tout le filtre d'un coup : 10 par minute et par personne.
-      rate_limit to: 10, within: 1.minute, only: :export, store: ContactsListe::Cadence, name: "export",
+      rate_limit to: 10, within: 1.minute, only: :export, store: ContactsList::Cadence, name: "export",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
@@ -44,42 +44,42 @@ module Api
         render json: { contacts_liste: liste.as_json }
       end
 
-      # Au-delà de `ContactsListe.export_max` lignes, l'export est refusé : on
+      # Au-delà de `ContactsList.export_max` lignes, l'export est refusé : on
       # affine le filtre (l'écran le dit avant même le clic).
       def export
         unless liste.exportable?
           return render_error("export_trop_grand", :unprocessable_content,
-                              messages: [ I18n.t("api_contacts.export_trop_grand", max: ActiveSupport::NumberHelper.number_to_delimited(ContactsListe.export_max, delimiter: " ")) ])
+                              messages: [ I18n.t("api_contacts.export_trop_grand", max: ActiveSupport::NumberHelper.number_to_delimited(ContactsList.export_max, delimiter: " ")) ])
         end
 
-        send_data liste.to_csv, filename: liste.nom_fichier, type: "text/csv; charset=utf-8", disposition: "attachment"
+        send_data liste.to_csv, filename: liste.file_name, type: "text/csv; charset=utf-8", disposition: "attachment"
       end
 
       def show
         contact = current_hub.contacts.includes(:tags, :member).find(params[:id])
         admin = Current.user.memberships.exists?(hub: current_hub, role: "admin")
-        render json: ContactFicheResource.fiche(contact, academy: historique_academy(contact), admin: admin)
+        render json: ContactRecordResource.fiche(contact, academy: academy_history(contact), admin: admin)
       end
 
       def new
         @contact = current_hub.contacts.new(kind: Contact::KINDS.include?(params[:kind]) ? params[:kind] : "person")
-        render json: ContactFicheResource.formulaire(@contact, organisations: [], etiquettes_du_hub: etiquettes_du_hub)
+        render json: ContactRecordResource.formulaire(@contact, organisations: [], etiquettes_du_hub: etiquettes_du_hub)
       end
 
       def edit
         @contact = current_hub.contacts.includes(:tags).find(params[:id])
-        render json: ContactFicheResource.formulaire(@contact, organisations: linkable_organisations.to_a, etiquettes_du_hub: etiquettes_du_hub)
+        render json: ContactRecordResource.formulaire(@contact, organisations: linkable_organisations.to_a, etiquettes_du_hub: etiquettes_du_hub)
       end
 
       def create
         @contact = current_hub.contacts.new(contact_params)
-        enregistrer(:created, :created)
+        store(:created, :created)
       end
 
       def update
         @contact = current_hub.contacts.find(params[:id])
         @contact.assign_attributes(contact_params)
-        enregistrer(:updated, :ok)
+        store(:updated, :ok)
       end
 
       # Comme l'écran : la fiche est SUPPRIMÉE (`Contact#destroy`).
@@ -123,11 +123,11 @@ module Api
       end
 
       def doublons
-        render json: { contacts_doublons: fusion.doublons_json }
+        render json: { contacts_doublons: fusion.duplicates_json }
       end
 
-      def comparaison
-        render json: { contacts_fusion: fusion.comparaison_json(contact_id: params[:contact_id].presence, q: params[:q]) }
+      def comparison
+        render json: { contacts_fusion: fusion.comparison_json(contact_id: params[:contact_id].presence, q: params[:q]) }
       end
 
       # Définitif, et tout ou rien : la confirmation se demande à l'écran, avant
@@ -137,9 +137,9 @@ module Api
         render json: {
           message: I18n.t("contacto_doublons.fusionnes", count: names.size, nom: kept.display_name),
           absorbees: names,
-          gardee: fusion.fiche(kept, ContactDoublons.liens_par_contact([ kept.id ])[kept.id])
+          gardee: fusion.fiche(kept, ContactDuplicates.links_by_contact([ kept.id ])[kept.id])
         }
-      rescue ContactsFusion::RienACocher
+      rescue ContactsMerge::NothingToCheck
         render_error("nothing_to_merge", :unprocessable_content, message: I18n.t("contacts_fusion.rien_coche"))
       rescue Contact::MergeError => e
         render_error("merge_refused", :unprocessable_content, message: e.message)
@@ -147,7 +147,7 @@ module Api
 
       # The logo of an organisation (`OrganisationLogo`): search it on the website
       # now, the person is waiting for it ; send a picture ; remove it.
-      rate_limit to: 20, within: 1.minute, only: %i[search_logo update_logo], store: ContactsListe::Cadence, name: "logo",
+      rate_limit to: 20, within: 1.minute, only: %i[search_logo update_logo], store: ContactsList::Cadence, name: "logo",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
@@ -197,27 +197,27 @@ module Api
 
       def contact_params
         attributes = super
-        exiger_corps_relisible!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
+        require_readable_body!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
         if attributes[:notes].present?
-          attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: current_hub,
-                                                            existants: CorpsRicheAvecPieces.sgids_de(@contact&.notes))
+          attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: current_hub,
+                                                            existants: RichBodyWithAttachments.sgids_of(@contact&.notes))
         end
         attributes
       end
 
       def fusion
-        @fusion ||= ContactsFusion.new(hub: Current.hub)
+        @merge ||= ContactsMerge.new(hub: Current.hub)
       end
 
       def liste
-        @liste ||= ContactsListe.new(hub: Current.hub, user: Current.user, params: params)
+        @selected_list ||= ContactsList.new(hub: Current.hub, user: Current.user, params: params)
       end
 
       def etiquettes_du_hub = current_hub.tags.order(:name).pluck(:name)
 
       # La fiche, ses étiquettes et ses organisations : tout ou rien.
-      def enregistrer(message, status)
-        aligner_les_etiquettes!
+      def store(message, status)
+        align_labels!
         ok = Contact.transaction do
           raise ActiveRecord::Rollback unless @contact.save
 
@@ -236,7 +236,7 @@ module Api
 
       # Une étiquette nommée dans une autre casse (« academy » pour « Academy »)
       # reprend le nom du hub, sinon `sync_associations!` en créerait une seconde.
-      def aligner_les_etiquettes!
+      def align_labels!
         return unless params[:contact].respond_to?(:key?) && params[:contact].key?(:tag_list)
 
         names = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
@@ -246,7 +246,7 @@ module Api
 
       # L'historique Academy de la personne (sessions suivies et animées), pour
       # qui a AUSSI la lentille Academy : la fiche Academy le lui montre déjà.
-      def historique_academy(contact)
+      def academy_history(contact)
         return nil unless @current_api_token.scope?(:academio, Current.hub)
 
         story = ::Academio::PeopleHistory.new(accessible_projects.where(kind: "academy", is_template: false, status: %w[active archived]))

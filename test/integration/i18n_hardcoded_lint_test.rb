@@ -17,7 +17,7 @@ class I18nHardcodedLintTest < ActiveSupport::TestCase
   #   • noms propres et marques — ils ne se traduisent pas ;
   #   • unités et symboles — « km » est du SI, pas du français ;
   #   • adresses techniques (email de contact affiché tel quel).
-  LITTERAUX_AUTORISES = [
+  ALLOWED_LITERALS = [
     "Semisto",                  # marque (sidebar My Semisto)
     "Wikipédia",                # nom propre (lien fiche genre Planto)
     "LinkedIn",                 # nom propre (fiche contact)
@@ -47,7 +47,7 @@ class I18nHardcodedLintTest < ActiveSupport::TestCase
         t = run.strip.gsub(/\s+/, " ")
         next if t.empty?
         next unless t =~ /[[:alpha:]]{2,}/
-        next if LITTERAUX_AUTORISES.include?(t)
+        next if ALLOWED_LITERALS.include?(t)
         offenders << "#{Pathname(f).relative_path_from(Rails.root)} : « #{t[0, 70]} »"
       end
     end

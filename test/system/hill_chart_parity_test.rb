@@ -56,12 +56,12 @@ class HillChartParityTest < ApplicationSystemTestCase
 
   def board!
     visit todoset_path(@set, ancienne: 1)
-    assert_selector "h1", text: @set.title, wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: @set.title, wait: SERVER_WAIT
   end
 
   # Attend qu'un bloc renvoie une valeur truthy (fin d'un POST Turbo côté DB) sans
   # interroger le DOM — utile quand une transition de frame casse les requêtes selenium.
-  def wait_until(timeout: ATTENTE_SERVEUR)
+  def wait_until(timeout: SERVER_WAIT)
     deadline = Time.now + timeout
     loop do
       result = yield
@@ -89,9 +89,9 @@ class HillChartParityTest < ApplicationSystemTestCase
     click_button "Suivre sur le Hill Chart"
     # Le geste ramène à la racine des Tâches, que la v1 ne sert plus que sous `?ancienne=1` : on attend l'écriture,
     # puis on relit la page v1.
-    attendre_en_base!("la liste n'est pas suivie") { list.recordable.reload.tracked_on_hill? }
+    wait_for_database!("la liste n'est pas suivie") { list.recordable.reload.tracked_on_hill? }
     board!
-    assert_selector "[data-testid='hill-chart']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='hill-chart']", wait: SERVER_WAIT
     assert_button "Ne plus suivre sur le Hill Chart"   # bascule
     within "[data-testid='hill-chart']" do
       assert_text "Conception"                          # ISC-138 label = nom de la liste
@@ -148,7 +148,7 @@ class HillChartParityTest < ApplicationSystemTestCase
     # SVG draggable du composer — bug selenium — donc on cible p/label/inputs.)
     assert_link "Mettre à jour"
     click_link "Mettre à jour"
-    assert_selector "[data-testid='hill-composer'] p", text: /Glisse chaque point pour ajuster sa position/, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='hill-composer'] p", text: /Glisse chaque point pour ajuster sa position/, wait: SERVER_WAIT
 
     within "[data-testid='hill-composer']" do
       # ISC-140 — note RICHE (éditeur ActionText/Trix partagé, ISC-145 ; remplace
@@ -195,7 +195,7 @@ class HillChartParityTest < ApplicationSystemTestCase
     # On attend la fin du POST Turbo côté DB, SANS interroger le DOM : pendant le swap
     # du turbo-frame, le SVG draggable du composer déclenche un bug de calcul de
     # visibilité selenium (« toLowerCase »). Le côté serveur reste la preuve fiable.
-    snapshot = wait_until(timeout: ATTENTE_SERVEUR) { @set.children.where(recordable_type: "HillChartSnapshot").order(:created_at).last }
+    snapshot = wait_until(timeout: SERVER_WAIT) { @set.children.where(recordable_type: "HillChartSnapshot").order(:created_at).last }
     assert snapshot, "l'update crée un snapshot horodaté"
     assert_equal before + 1, HillChartSnapshot.count
     assert_equal 15, list.recordable.reload.hill_position   # inchangé sans drag (manuel only)
@@ -246,7 +246,7 @@ class HillChartParityTest < ApplicationSystemTestCase
     within("[data-testid='hill-chart']") { click_link "Voir l'historique" }
 
     # ISC-142 — page « Hill Chart Progress ».
-    assert_selector "h1", text: "Historique du Hill Chart", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Historique du Hill Chart", wait: SERVER_WAIT
     assert_link "Mettre à jour le Hill Chart"
     assert_selector "[data-testid='hill-history-entry']"           # entrée datée
     assert_text @user.display_name                                 # avatar + nom
@@ -259,18 +259,18 @@ class HillChartParityTest < ApplicationSystemTestCase
     # screenshot ; on attend que Turbo Drive ait posé la page avant de cliquer (sinon
     # le clic est avalé pendant l'installation du drive).
     visit hill_chart_history_path(@set)
-    assert_selector "[data-testid='hill-history-entry']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='hill-history-entry']", wait: SERVER_WAIT
     # Clic dispatché en JS (Turbo l'intercepte) : le clic natif selenium est peu fiable
     # après les redimensionnements multi-viewport du screenshot précédent.
     # #1350 — c'est `js_click` : même geste, plus le garde de hit-testing (#1073)
     # et la reprise sur nœud périmé (#1344). Il vise par le texte depuis #1094.
     js_click :link, "Discuter"
-    # La page de discussion est celle de React (`LienV2`) : la v1 y redirige.
-    assert_current_path %r{/app/projects/\d+/tasks/hill-chart/snapshots/\d+}, wait: ATTENTE_SERVEUR
-    assert_selector "h1", text: "Hill Chart", wait: ATTENTE_SERVEUR
+    # La page de discussion est celle de React (`LinkV2`) : la v1 y redirige.
+    assert_current_path %r{/app/projects/\d+/tasks/hill-chart/snapshots/\d+}, wait: SERVER_WAIT
+    assert_selector "h1", text: "Hill Chart", wait: SERVER_WAIT
     fill_in "Ajouter un commentaire", with: "Bien joué, on continue"
     click_button "Commenter"
-    assert_text "Bien joué, on continue", wait: ATTENTE_SERVEUR
+    assert_text "Bien joué, on continue", wait: SERVER_WAIT
     screenshot_responsive "hillchart-05-discuss"
   end
 
@@ -287,9 +287,9 @@ class HillChartParityTest < ApplicationSystemTestCase
       "document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}))"
     )
     # Le raccourci mène aux feuilles de temps de « Chiffres » ; la grille v1 reste lisible en `?ancienne=1`.
-    assert_current_path "/app/finances/timesheets", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/finances/timesheets", wait: SERVER_WAIT
     visit reports_path(ancienne: 1)
-    assert_selector "[data-testid='hilltop-view']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='hilltop-view']", wait: SERVER_WAIT
     assert_current_path reports_path(ancienne: 1)
 
     within "[data-testid='hilltop-view']" do

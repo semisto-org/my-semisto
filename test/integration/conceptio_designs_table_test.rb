@@ -29,13 +29,13 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
     InterfaceGrant.find_or_create_by!(user: @user, hub: @hub, interface: "conceptio")
 
     @pole = Pole.create!(hub: @hub, canonical_key: "design_lab", label: "Design Lab")
-    @chantier = Project.create!(hub: @hub, name: "Beauvechain", kind: "design", creator: @user,
+    @worksite = Project.create!(hub: @hub, name: "Beauvechain", kind: "design", creator: @user,
                                 access: "all_access", design_phase: "detailed_design",
                                 design_area_m2: 8200, design_next_step: "Valider la palette avec Wendy",
                                 pole: @pole)
     contact = Contact.create!(hub: @hub, first_name: "Wendy", last_name: "Wilmotte")
-    @chantier.project_holders.create!(contact: contact)
-    garnir!(@chantier)
+    @worksite.project_holders.create!(contact: contact)
+    garnir!(@worksite)
 
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -65,7 +65,7 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
     get conceptio_designs_path
 
     assert_select "[data-testid=design-row-link]", text: "Beauvechain"
-    assert_select "[data-testid=design-row-link][href=?]", project_conception_path(@chantier)
+    assert_select "[data-testid=design-row-link][href=?]", project_conception_path(@worksite)
     assert_select "[data-testid=row-phase]", text: "Design détaillé"
     assert_select "[data-testid=row-holders]", text: "Wendy WILMOTTE" # #1176 (ISC-1104)
     assert_select "[data-testid=row-pole]", text: "Design Lab"
@@ -121,7 +121,7 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-953 : l'état vide reste celui d'avant" do
-    @chantier.update!(design_phase: "reception") # il repasse en demande : plus rien à suivre
+    @worksite.update!(design_phase: "reception") # il repasse en demande : plus rien à suivre
     get conceptio_designs_path
     assert_select "[data-testid=designs-table]", count: 0
     assert_select "[data-testid=designs-empty]", count: 1
@@ -155,10 +155,10 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-954 : la prochaine étape s'écrit depuis une ligne et revient à la liste" do
-    patch project_design_path(@chantier, return_to: "designs"),
+    patch project_design_path(@worksite, return_to: "designs"),
           params: { project: { design_next_step: "Wendy chiffre la strate arbustive" } }
     assert_redirected_to conceptio_designs_path
-    assert_equal "Wendy chiffre la strate arbustive", @chantier.reload.design_next_step
+    assert_equal "Wendy chiffre la strate arbustive", @worksite.reload.design_next_step
 
     follow_redirect!
     assert_select "[data-testid=design-row] [data-testid=next-step-input][value=?]",

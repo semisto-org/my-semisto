@@ -105,7 +105,7 @@ class AcademyFinancesResource
     end
   end
 
-  attribute(:liens) { |_| { administratif_depenses: Academio::LiensReact.depenses } }
+  attribute(:liens) { |_| { administratif_depenses: Academio::ReactLinks.depenses } }
 
   def self.envelope(rows)
     { activities: rows.size, revenue_cents: rows.sum(&:revenue_cents), expenses_cents: rows.sum(&:expenses_cents),
@@ -119,6 +119,6 @@ class AcademyFinancesResource
   end
 
   def self.activite(project)
-    { id: project.id, nom: project.name, url: AcademyActivitiesResource.lien_session(project) }
+    { id: project.id, nom: project.name, url: AcademyActivitiesResource.session_link(project) }
   end
 end

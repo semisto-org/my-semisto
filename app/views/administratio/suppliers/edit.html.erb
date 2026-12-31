@@ -9,7 +9,7 @@
       locals: { labelledby: "fournisseur-edit-title", testid: "fournisseur-edit-drawer", piece_id: c.id, url: fiche } do %>
   <%= render layout: "administratio/drawer_form",
         locals: { title: t("administratio.fournisseurs.tiroir.modifier_titre"), title_id: "fournisseur-edit-title", testid: "fournisseur-edit",
-                  back_path: fiche, meta: c.nom_civil } do %>
+                  back_path: fiche, meta: c.civil_name } do %>
     <%= tn_form_with model: c, url: administratio_fournisseur_path(c, periode), method: :patch, class: "space-y-3",
           data: vat_lookup_data.merge(testid: "fournisseur-edit-form") do |f| %>
       <% if c.errors.any? %>

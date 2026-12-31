@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
 import { sendFile } from "./directUpload";
 
-// GET /api/v1/my/notebooks et /my/notebooks/:id (app/models/carnets_membre.rb) :
+// GET /api/v1/my/notebooks et /my/notebooks/:id (app/models/member_notebooks.rb) :
 // les carnets de l'Espace Membre, pour MA fiche membre, tous hubs (aucun
 // X-Hub-Id). Les phrases arrivent écrites, dans les clés `carnets.*` de la v1.
 // Le PDF et la couverture sont servis par le portail (/my/notebooks/:id/…).

@@ -17,7 +17,7 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
 
   def refuse(url, dns = {}, &transport)
     f, calls = fetcher(dns, &transport)
-    assert_raises(LinkPreview::Fetcher::Refus, url) { f.get(url, accepte: PAGE, max_octets: 1000) }
+    assert_raises(LinkPreview::Fetcher::Refusal, url) { f.get(url, accepte: PAGE, max_octets: 1000) }
     calls
   end
 
@@ -55,7 +55,7 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
     resolved = []
     f = LinkPreview::Fetcher.new(resolveur: ->(host) { resolved << host; [ "93.184.216.34" ] }, transport: ->(*) { HTML.call })
     [ "http://#{"a" * 64}.exemple.org/", "http://#{([ "abc" ] * 70).join(".")}.org/" ].each do |url|
-      assert_raises(LinkPreview::Fetcher::Refus, url) { f.get(url, accepte: PAGE, max_octets: 1000) }
+      assert_raises(LinkPreview::Fetcher::Refusal, url) { f.get(url, accepte: PAGE, max_octets: 1000) }
     end
     assert_empty resolved
     assert f.get("https://#{"a" * 63}.exemple.org/", accepte: PAGE, max_octets: 1000)

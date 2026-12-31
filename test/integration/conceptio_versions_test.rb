@@ -109,7 +109,7 @@ class ConceptioVersionsTest < ActionDispatch::IntegrationTest
     # La timeline se lit SUR une scène : sans outil `plan`, il n'y a rien à lire
     # et le refus ne dirait plus rien de la porte.
     # #1170 — le décor est posé par le membre du chantier fermé.
-    ecrire_en_tant_que(users(:two)) { other.install_tool!(kind: "plan", creator: users(:two)) }
+    write_as(users(:two)) { other.install_tool!(kind: "plan", creator: users(:two)) }
 
     get conception_versions_path(design_id: other.id)
     assert_response :success

@@ -4,7 +4,7 @@ import type { Cursor, ActivityRow, DayClocking } from "./projectActivity";
 import type { PoleProject } from "./myProjects";
 
 // GET /api/v1/my/hub/activity : le fil d'activité du hub, par tranches
-// (app/models/activite_du_hub.rb, moteur v1 `ActivityDays`). Mêmes lignes que
+// (app/models/hub_activity.rb, moteur v1 `ActivityDays`). Mêmes lignes que
 // l'onglet « Activité » d'un projet, rangées par projet dans chaque journée.
 
 export type HubActivityFilters = { project_id: number | null; person_id: number | null; q: string };

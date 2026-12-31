@@ -14,8 +14,8 @@ class ProjectActivityFeedTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    @taches = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
-    @coffre = @project.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
+    @tasks = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
+    @vault = @project.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
 
     # 130 événements : la première tranche s'arrête à 100, la suite en ramène 30.
     # Répartis sur deux journées, pour que la frontière tombe DANS une journée.
@@ -33,8 +33,8 @@ class ProjectActivityFeedTest < ApplicationSystemTestCase
     # Deux journées plus anciennes, et les TROUS entre elles : c'est ce qui fait
     # apparaître les marqueurs de silence et prouve, à la capture, que la page du
     # projet rend bien la vue par journées et non une liste plate.
-    set.call(@taches, Array.new(3) { |i| base - 4.days - (i * 20).minutes })
-    set.call(@coffre, Array.new(2) { |i| base - 12.days - (i * 35).minutes })
+    set.call(@tasks, Array.new(3) { |i| base - 4.days - (i * 20).minutes })
+    set.call(@vault, Array.new(2) { |i| base - 12.days - (i * 35).minutes })
   end
 
   test "le fil du projet arrive sous les onglets, et sa suite se charge en descendant" do

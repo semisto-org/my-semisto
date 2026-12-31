@@ -49,7 +49,7 @@ class TerranovaAlertsTest < ActionDispatch::IntegrationTest
   end
 
   test "takes those who proved the address, and moves their Messagerie" do
-    assert_broadcast_on(Messagerie::Diffusion.personnel(@user, @hub), { type: "map", id: 12 }) do
+    assert_broadcast_on(MessagingHub::Diffusion.personal(@user, @hub), { type: "map", id: 12 }) do
       tell person(@user.email_address.upcase), person("inconnue@exemple.org", id: 8)
     end
     assert_response :success

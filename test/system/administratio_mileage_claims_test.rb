@@ -3,8 +3,8 @@ require "application_system_test_case"
 # Issue #372 : notes de frais kilométriques. Rendu réel de l'écran React
 # (`/app/administration/mileage`) + capture PR. Le calcul, les gestes d'admin, la
 # correction, la suppression, le journal et la reprise Notion sont prouvés par
-# `FraisKm.test.tsx` et `api_my_administratif_frais_km_test.rb` (les anciennes
-# pages v1 y mènent : `redirections_react_test.rb`).
+# `FraisKm.test.tsx` et `api_my_administration_mileage_test.rb` (les anciennes
+# pages v1 y mènent : `react_redirects_test.rb`).
 class AdministratioMileageClaimsTest < ApplicationSystemTestCase
   setup do
     @user = users(:one) # admin du hub

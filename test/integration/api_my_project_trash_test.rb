@@ -11,36 +11,36 @@ require "test_helper"
 # - la liste des projets archivés : ceux que je peux ouvrir, la corbeille aux
 #   seuls admins du hub, Désarchiver aux seuls gestionnaires.
 class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
-    @projet = Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @autre, access: "invite_only")
-      p.project_memberships.find_or_create_by!(user: @autre).update!(role: "admin")
-      p.project_memberships.find_or_create_by!(user: @moi).update!(role: "member")
+    @projet = Current.set(user: @other_one, hub: @hub) do
+      p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @other_one, access: "invite_only")
+      p.project_memberships.find_or_create_by!(user: @other_one).update!(role: "admin")
+      p.project_memberships.find_or_create_by!(user: @me).update!(role: "member")
       p
     end
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @autre, parent: @board, recordable: Message.new, title: "Plan de plantation")
-    sign_in_as @moi
+    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording
+    @message = Recording.compose!(bucket: @projet, creator: @other_one, parent: @board, recordable: Message.new, title: "Plan de plantation")
+    sign_in_as @me
   end
 
-  def lire(path, key)
+  def read(path, key)
     get "/api/v1#{path}", headers: { "X-Hub-Id" => @hub.id.to_s }
     JSON.parse(response.body)[key]
   end
 
   test "la corbeille liste ce qui est jeté, du plus récent au plus ancien, avec le délai de purge" do
-    former = Recording.compose!(bucket: @projet, creator: @autre, parent: @board, recordable: Message.new, title: "Ancien")
+    former = Recording.compose!(bucket: @projet, creator: @other_one, parent: @board, recordable: Message.new, title: "Ancien")
     former.trash!
     travel 1.minute do
       @message.trash!
     end
-    r = lire("/my/projects/#{@projet.id}/trash", "project_trash")
+    r = read("/my/projects/#{@projet.id}/trash", "project_trash")
     assert_response :success
     assert_equal [ "Plan de plantation", "Ancien" ], r["elements"].map { _1["title"] }
     assert_equal TrashPurgeJob::RETENTION.in_days.to_i, r["retention_jours"]
@@ -50,23 +50,23 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
 
   test "un élément actif ou archivé n'est pas dans la corbeille, et inversement" do
     @message.archive!
-    assert_empty lire("/my/projects/#{@projet.id}/trash", "project_trash")["elements"]
-    assert_equal [ "Plan de plantation" ], lire("/my/projects/#{@projet.id}/archived", "project_archived")["elements"].map { _1["title"] }
+    assert_empty read("/my/projects/#{@projet.id}/trash", "project_trash")["elements"]
+    assert_equal [ "Plan de plantation" ], read("/my/projects/#{@projet.id}/archived", "project_archived")["elements"].map { _1["title"] }
   end
 
   test "restaurer un élément jeté passe par la porte des recordings et le remet actif" do
     @message.trash!
-    post "/api/v1/recordings/#{@message.id}/restore", headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s), as: :json
+    post "/api/v1/recordings/#{@message.id}/restore", headers: ORIGIN.merge("X-Hub-Id" => @hub.id.to_s), as: :json
     assert_response :success
     assert_equal "active", @message.reload.status
-    assert_empty lire("/my/projects/#{@projet.id}/trash", "project_trash")["elements"]
+    assert_empty read("/my/projects/#{@projet.id}/trash", "project_trash")["elements"]
   end
 
   test "un projet fermé à qui n'y a pas accès, ou d'un autre hub, est un 404" do
-    closed = Current.set(user: @autre, hub: @hub) do
-      Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: @autre, access: "invite_only")
+    closed = Current.set(user: @other_one, hub: @hub) do
+      Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: @other_one, access: "invite_only")
     end
-    closed.project_memberships.find_or_create_by!(user: @autre)
+    closed.project_memberships.find_or_create_by!(user: @other_one)
     get "/api/v1/my/projects/#{closed.id}/trash"
     assert_response :not_found
     get "/api/v1/my/projects/#{closed.id}/archived"
@@ -74,17 +74,17 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
 
     # Un hub dont je ne suis pas membre : le projet n'existe pas pour moi.
     foreign = Hub.create!(name: "Hub étranger", slug: "hub-etranger")
-    elsewhere = Project.create!(hub: foreign, name: "Ailleurs", kind: "circle", creator: @autre, access: "all_access")
+    elsewhere = Project.create!(hub: foreign, name: "Ailleurs", kind: "circle", creator: @other_one, access: "all_access")
     get "/api/v1/my/projects/#{elsewhere.id}/trash"
     assert_response :not_found
   end
 
   test "un admin du hub lit la corbeille d'un projet fermé ; un projet ouvert se lit sans en être membre" do
-    closed = Current.set(user: @autre, hub: @hub) do
-      Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: @autre, access: "invite_only")
+    closed = Current.set(user: @other_one, hub: @hub) do
+      Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: @other_one, access: "invite_only")
     end
-    open = Current.set(user: @autre, hub: @hub) do
-      Project.create!(hub: @hub, name: "Cercle ouvert", kind: "circle", creator: @autre, access: "all_access")
+    open = Current.set(user: @other_one, hub: @hub) do
+      Project.create!(hub: @hub, name: "Cercle ouvert", kind: "circle", creator: @other_one, access: "all_access")
     end
     get "/api/v1/my/projects/#{open.id}/trash"
     assert_response :success
@@ -101,12 +101,12 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
   end
 
   test "les archivés : un élément parti avec son parent nomme ce parent" do
-    tool = @projet.install_tool!(kind: "card_table", name: "Tableau", creator: @autre).root_recording
+    tool = @projet.install_tool!(kind: "card_table", name: "Tableau", creator: @other_one).root_recording
     column = tool.children.where(recordable_type: "CardColumn").find { _1.recordable.normal? }
-    Recording.compose!(bucket: @projet, creator: @autre, parent: column, recordable: Card.new, title: "Carte A")
+    Recording.compose!(bucket: @projet, creator: @other_one, parent: column, recordable: Card.new, title: "Carte A")
     column.archive_with_children!
 
-    items = lire("/my/projects/#{@projet.id}/archived", "project_archived")["elements"]
+    items = read("/my/projects/#{@projet.id}/archived", "project_archived")["elements"]
     card = items.find { _1["title"] == "Carte A" }
     assert_equal column.title, card["avec_parent"]
     assert_nil items.find { _1["title"] == column.title }["avec_parent"]
@@ -115,16 +115,16 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
   # ── Projets archivés du hub ────────────────────────────────────────────────
   test "les projets archivés : ceux que je peux ouvrir, Désarchiver pour qui gère" do
     folder = @hub.folders.create!(name: "Vergers")
-    managed = Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: "Géré", kind: "circle", creator: @autre, access: "all_access", folder: folder)
-      p.project_memberships.find_or_create_by!(user: @moi).update!(role: "admin")
+    managed = Current.set(user: @other_one, hub: @hub) do
+      p = Project.create!(hub: @hub, name: "Géré", kind: "circle", creator: @other_one, access: "all_access", folder: folder)
+      p.project_memberships.find_or_create_by!(user: @me).update!(role: "admin")
       p
     end
-    open = Current.set(user: @autre, hub: @hub) { Project.create!(hub: @hub, name: "Ouvert", kind: "circle", creator: @autre, access: "all_access") }
-    closed = Current.set(user: @autre, hub: @hub) { Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @autre, access: "invite_only") }
+    open = Current.set(user: @other_one, hub: @hub) { Project.create!(hub: @hub, name: "Ouvert", kind: "circle", creator: @other_one, access: "all_access") }
+    closed = Current.set(user: @other_one, hub: @hub) { Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @other_one, access: "invite_only") }
     [ managed, open, closed ].each { _1.update!(status: "archived") }
 
-    r = lire("/my/project_archives", "project_archives")
+    r = read("/my/project_archives", "project_archives")
     assert_response :success
     assert_equal [ "Géré", "Ouvert" ], r["archives"].map { _1["name"] }
     assert_equal [ true, false ], r["archives"].map { _1["peut_desarchiver"] }
@@ -132,23 +132,23 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     assert_match(/\A#[0-9a-f]{6}\z/, r["archives"].first["pole_color"])
     assert_empty r["corbeille"]
 
-    filter = lire("/my/project_archives?folder_id=#{folder.id}", "project_archives")
+    filter = read("/my/project_archives?folder_id=#{folder.id}", "project_archives")
     assert_equal [ "Géré" ], filter["archives"].map { _1["name"] }
     assert_equal folder.id, filter["dossier"]["id"]
 
-    write = ->(id, status) { patch "/api/v1/projects/#{id}", params: { status: status }, headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s), as: :json }
+    write = ->(id, status) { patch "/api/v1/projects/#{id}", params: { status: status }, headers: ORIGIN.merge("X-Hub-Id" => @hub.id.to_s), as: :json }
     write.call(managed.id, "active")
     assert_response :success
     assert_equal "active", managed.reload.status
   end
 
   test "la corbeille des projets n'est visible que des admins du hub" do
-    discarded = Current.set(user: @autre, hub: @hub) { Project.create!(hub: @hub, name: "Jeté", kind: "circle", creator: @autre, access: "all_access") }
+    discarded = Current.set(user: @other_one, hub: @hub) { Project.create!(hub: @hub, name: "Jeté", kind: "circle", creator: @other_one, access: "all_access") }
     discarded.trash!
-    assert_empty lire("/my/project_archives", "project_archives")["corbeille"]
+    assert_empty read("/my/project_archives", "project_archives")["corbeille"]
 
     memberships(:one_wallonie).update_column(:role, "admin")
-    r = lire("/my/project_archives", "project_archives")
+    r = read("/my/project_archives", "project_archives")
     assert_equal [ "Jeté" ], r["corbeille"].map { _1["name"] }
     assert r["admin_du_hub"]
   end

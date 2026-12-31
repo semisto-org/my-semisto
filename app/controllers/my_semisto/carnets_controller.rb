@@ -10,16 +10,16 @@ module MySemisto
   #   cover    → la couverture des cartes : la première page, en image.
   class CarnetsController < BaseController
     before_action :require_asbl_member!
-    before_action :set_carnet, only: %i[show document cover thank]
+    before_action :set_notebook, only: %i[show document cover thank]
 
     def index
       # Le dépôt du manuscrit d'une proposition se fait dans l'écran React (`Carnets.tsx`, usage
       # `notebook_manuscript`, ouvert à la session du portail) : la page redirige toujours.
-      return if redirige_vers_react_sauf_ancienne
+      return if redirects_to_react_unless_former
 
-      @carnets = Carnet.visible_to(current_member).recent_first
+      @notebooks = Carnet.visible_to(current_member).recent_first
                        .includes(:authors, :rich_text_description).with_attached_pdf.to_a
-      @manager = carnets_manager?
+      @manager = notebooks_manager?
       # Phase 2 — ses propositions qui ne sont pas (ou plus) en ligne, et le
       # nombre de demandes ouvertes.
       @proposals = Carnet.proposed_by_member(current_member).drafts.with_attached_manuscript.limit(20).to_a
@@ -31,18 +31,18 @@ module MySemisto
     end
 
     def show
-      return if redirige_vers_react(id: @carnet.id)
+      return if redirects_to_react(id: @notebook.id)
 
-      @carnet.record_read!(current_member) unless impersonating?
+      @notebook.record_read!(current_member) unless impersonating?
       set_thanks
     end
 
     # « Remercier Patrick » : 0,1 Semos du lecteur vers les auteurs (`CarnetThank`).
     def thank
-      back = my_semisto_path("/notebooks/#{@carnet.id}") + "#merci"
+      back = my_semisto_path("/notebooks/#{@notebook.id}") + "#merci"
       return redirect_to(back, alert: t("carnets.impersonation_refused")) if impersonating?
 
-      CarnetThank.thank!(@carnet, current_member)
+      CarnetThank.thank!(@notebook, current_member)
       redirect_to back, notice: t("carnets.thanks.flash.sent")
     rescue CarnetThank::Refused, Semos::Ledger::Error => e
       redirect_to back, alert: e.message
@@ -52,19 +52,19 @@ module MySemisto
     # la liseuse) ramène à la liseuse : le PDF ne s'affiche que dessiné par elle.
     # `no-store` : le navigateur ne le garde pas en cache.
     def document
-      return redirect_to(my_semisto_path("/notebooks/#{@carnet.id}")) if request.headers["Sec-Fetch-Dest"] == "document"
+      return redirect_to(my_semisto_path("/notebooks/#{@notebook.id}")) if request.headers["Sec-Fetch-Dest"] == "document"
 
       response.headers["Cache-Control"] = "no-store"
-      send_data @carnet.pdf.download, type: "application/pdf", disposition: "inline"
+      send_data @notebook.pdf.download, type: "application/pdf", disposition: "inline"
     end
 
     # La couverture passe par ici et non par une adresse ActiveStorage : celle
     # d'une représentation porte l'identifiant signé du PDF lui-même, qui
     # suffirait à en reconstruire le lien de téléchargement.
     def cover
-      return head(:not_found) unless @carnet.cover_available?
+      return head(:not_found) unless @notebook.cover_available?
 
-      preview = @carnet.pdf.representation(Carnet::COVER_VARIANT).processed
+      preview = @notebook.pdf.representation(Carnet::COVER_VARIANT).processed
       expires_in 1.day, public: false
       send_data preview.download, type: preview.content_type, disposition: "inline"
     end
@@ -73,23 +73,23 @@ module MySemisto
 
     # Le pied de la liseuse : qui remercier, et si c'est déjà fait.
     def set_thanks
-      others = @carnet.authors.reject { _1.id == current_member.id }
-      @thank_authors = others.any? ? CarnetThank.recipients(@carnet, current_member) : nil
+      others = @notebook.authors.reject { _1.id == current_member.id }
+      @thank_authors = others.any? ? CarnetThank.recipients(@notebook, current_member) : nil
       @thank_others = others
-      @thanked = @carnet.thanks.find_by(member: current_member)
+      @thanked = @notebook.thanks.find_by(member: current_member)
       @wallet_active = SemosAccount.wallet_of(current_member)&.active?
-      @thanks_count = @carnet.thanks.count
+      @thanks_count = @notebook.thanks.count
     end
 
-    def set_carnet
-      @carnet = Carnet.visible_to(current_member).find_by(id: params[:id])
-      head :not_found unless @carnet
+    def set_notebook
+      @notebook = Carnet.visible_to(current_member).find_by(id: params[:id])
+      head :not_found unless @notebook
     end
 
     # Le lien « Gérer les carnets » : pour un admin d'un hub du membre, hors
     # prise d'identité (l'admin qui se met dans la peau d'un membre voit ce que
     # ce membre voit).
-    def carnets_manager?
+    def notebooks_manager?
       return false if impersonating?
       user = current_member.user
       user.present? && user.memberships.where(role: "admin").exists?

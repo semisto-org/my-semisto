@@ -16,14 +16,14 @@ module Api
     class MyAcademySessionFeedbacksController < TrainingToolController
       def show
         list = liste!
-        render json: AcademySessionRetoursResource.call(::Academio::PageSession.new(list), scope: openable_recordings, lecture: lecture?)
+        render json: AcademySessionFeedbackResource.call(::Academio::PageSession.new(list), scope: openable_recordings, lecture: lecture?)
       end
 
       def create
         list = liste!
         activity = list.bucket
         ensure_writable!(activity)
-        class_session = AcademySessionRetoursResource.seances(activity, openable_recordings).find(params.require(:seance_id)).recordable
+        class_session = AcademySessionFeedbackResource.seances(activity, openable_recordings).find(params.require(:seance_id)).recordable
         back = SessionFeedback.new(schedule_entry: class_session, rating: Integer(params[:rating].to_s.strip, 10, exception: false), comment: params[:comment].to_s.strip,
                                      would_recommend: recommandation(params[:would_recommend]))
         # Validé AVANT la composition, comme en v1 : une note hors barème se dit
@@ -38,7 +38,7 @@ module Api
       private
 
       def liste!
-        @liste ||= begin
+        @selected_list ||= begin
           list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
           raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
           raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(list.tool_kind)

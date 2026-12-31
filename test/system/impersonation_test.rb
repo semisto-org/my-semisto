@@ -13,9 +13,9 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     @target = User.create!(email_address: "camille.delvaux@example.com", password: "s3cret-pass",
                            full_name: "Camille Delvaux")
     Membership.create!(user: @target, hub: hubs(:wallonie), role: "member")
-    @autre = User.create!(email_address: "noe.delvaux@example.com", password: "s3cret-pass",
+    @other_one = User.create!(email_address: "noe.delvaux@example.com", password: "s3cret-pass",
                           full_name: "Noé Delvaux")
-    Membership.create!(user: @autre, hub: hubs(:catalunya), role: "admin")
+    Membership.create!(user: @other_one, hub: hubs(:catalunya), role: "admin")
   end
 
   test "la surface d'impersonation cherche, et ne liste rien avant qu'on cherche; screenshots" do
@@ -40,7 +40,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     # À 390 px, rien ne déborde — MESURÉ, pas regardé. La première capture
     # mobile de cette PR montrait `camille.delvaux@example.com`, mot insécable,
     # passant sous la pastille de rôle ; la rangée se plie depuis.
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
       debord = page.evaluate_script(<<~JS)
         (() => {
@@ -71,7 +71,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     end
     # Au téléphone, le bandeau reste dans le flux : collant, il prendrait une
     # grande part de l'écran et cacherait l'élément qui reçoit le focus.
-    en_mobile do
+    on_mobile do
       assert_equal "static", page.evaluate_script(
         "getComputedStyle(document.querySelector('[data-testid=prise-identite-bandeau]')).position"
       )
@@ -81,9 +81,9 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=prise-identite-bandeau]"
     # Repliée, la languette garde sa place dans le flux : elle ne recouvre
     # jamais le titre de la page, ni au bureau ni au téléphone.
-    assert_languette_au_dessus_du_titre "1280 px"
-    en_mobile { assert_languette_au_dessus_du_titre "390 px" }
-    en_mobile(largeur: 320) { assert_languette_au_dessus_du_titre "320 px" }
+    assert_tab_above_title "1280 px"
+    on_mobile { assert_tab_above_title "390 px" }
+    on_mobile(largeur: 320) { assert_tab_above_title "320 px" }
     # La v1 lit le même état de session : la languette, pas le bandeau complet.
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=impersonation-tab]"
@@ -94,10 +94,10 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     assert_current_path "/app/network/impersonations"
     assert_selector "[data-testid=prises-identite-recherche]"
     assert_no_selector "[data-testid=prise-identite-bandeau]"
-    attendre_en_base!("session encore ouverte") { ImpersonationSession.open.none? }
+    wait_for_database!("session encore ouverte") { ImpersonationSession.open.none? }
   end
 
-  def assert_languette_au_dessus_du_titre(context)
+  def assert_tab_above_title(context)
     assert_selector "h1"
     gap = page.evaluate_script(<<~JS)
       (() => {
@@ -126,7 +126,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
   # mais hors cadre satisfait `assert_selector` et reste inatteignable au doigt.
   # `elementFromPoint` est ce que fait un clic — c'est la méthode déjà retenue
   # par `conceptio_editor_test` pour le verrou de calque (ISC-495).
-  class SousPriseDidentite < ApplicationSystemTestCase
+  class UnderImpersonation < ApplicationSystemTestCase
     setup do
       @super = users(:one).tap { |u| u.update!(superadmin: true) }
       @hub = hubs(:wallonie)
@@ -142,7 +142,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     end
 
     test "sous prise d'identité, le bas de l'éditeur reste atteignable et le bandeau se replie" do
-      prendre_lidentite_de_gaetan!
+      take_gaetan_identity!
       visit project_conception_editor_path(@design)
 
       assert_selector "[data-testid=impersonation-banner]"
@@ -151,8 +151,8 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       # ── ISC-1363, déplié : le dernier pixel de la bande basse est DANS le
       # cadre, et un clic l'atteint. Avant le correctif, il vivait ~24 px sous la
       # ligne de flottaison d'un conteneur qui ne défile pas.
-      assert_bas_de_leditateur_atteignable "bandeau déplié"
-      capture_de_leditateur "impersonation-editeur-bandeau-deploye"
+      assert_editor_bottom_reachable "bandeau déplié"
+      editor_capture "impersonation-editeur-bandeau-deploye"
 
       # ── ISC-1364 : « Réduire » → la languette, et rien d'autre.
       js_click "[data-testid=impersonation-collapse]"
@@ -163,9 +163,9 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       # quitter — jamais de sortie par accident.
       assert_no_selector "[data-testid=impersonation-quit]"
       # Repliée, elle ne prend aucune hauteur : le bas reste atteignable.
-      assert_bas_de_leditateur_atteignable "bandeau replié"
-      assert_languette_hors_du_chrome "1440 px, replié"
-      capture_de_leditateur "impersonation-editeur-bandeau-replie"
+      assert_editor_bottom_reachable "bandeau replié"
+      assert_tab_outside_chrome "1440 px, replié"
+      editor_capture "impersonation-editeur-bandeau-replie"
 
       # ── Un clic sur la languette rouvre le bandeau complet.
       js_click "[data-testid=impersonation-tab]"
@@ -179,7 +179,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     # bandeau de prise d'identité : deux bandes en haut, et le bas doit rester
     # atteignable — déplié comme replié.
     test "lecteur ET prise d'identité en même temps : le bas de l'éditeur reste atteignable" do
-      prendre_lidentite_de_gaetan!
+      take_gaetan_identity!
       visit project_conception_editor_path(@design)
       assert_selector "[data-testid=impersonation-banner]"
 
@@ -187,17 +187,17 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       find("[data-testid=role-reader]").click
       assert_selector "[data-testid=reader-banner]", text: "Mode lecteur : consultation seule."
       assert_selector "[data-testid=impersonation-banner]"
-      assert_bas_de_leditateur_atteignable "lecteur + bandeau déplié"
+      assert_editor_bottom_reachable "lecteur + bandeau déplié"
 
       js_click "[data-testid=impersonation-collapse]"
       assert_selector "[data-testid=impersonation-tab]"
       assert_selector "[data-testid=reader-banner]"
-      assert_bas_de_leditateur_atteignable "lecteur + bandeau replié"
-      capture_de_leditateur "impersonation-editeur-lecteur-replie"
+      assert_editor_bottom_reachable "lecteur + bandeau replié"
+      editor_capture "impersonation-editeur-lecteur-replie"
     end
 
     test "l'état replié survit à la navigation, et la languette ne fait pas déborder le mobile" do
-      prendre_lidentite_de_gaetan!
+      take_gaetan_identity!
       visit root_path(ancienne: 1)
       js_click "[data-testid=impersonation-collapse]"
       assert_selector "[data-testid=impersonation-tab]"
@@ -207,26 +207,26 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       visit project_conception_editor_path(@design)
       assert_selector "[data-testid=impersonation-tab]"
       assert_no_selector "[data-testid=impersonation-banner]"
-      assert_bas_de_leditateur_atteignable "après navigation, replié"
+      assert_editor_bottom_reachable "après navigation, replié"
 
-      en_mobile do |viewport|
+      on_mobile do |viewport|
         assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
         assert_selector "[data-testid=impersonation-tab]"
         debord = page.evaluate_script(
           "document.documentElement.scrollWidth - document.documentElement.clientWidth"
         )
         assert_operator debord, :<=, 0, "la languette fait déborder la page à 390 px"
-        assert_bas_de_leditateur_atteignable "390 px, replié"
-        assert_languette_hors_du_chrome "390 px, replié"
-        capture_de_leditateur "impersonation-editeur-390-replie"
+        assert_editor_bottom_reachable "390 px, replié"
+        assert_tab_outside_chrome "390 px, replié"
+        editor_capture "impersonation-editeur-390-replie"
 
         # Rouvert au téléphone : le bandeau complet prend sa hauteur naturelle
         # (il peut passer sur deux lignes) et le bas reste atteignable — c'est
         # précisément ce que garantit la colonne flex d'ISC-1363.
         js_click "[data-testid=impersonation-tab]"
         assert_selector "[data-testid=impersonation-banner]"
-        assert_bas_de_leditateur_atteignable "390 px, déplié"
-        capture_de_leditateur "impersonation-editeur-390-deploye"
+        assert_editor_bottom_reachable "390 px, déplié"
+        editor_capture "impersonation-editeur-390-deploye"
       end
     end
 
@@ -234,7 +234,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
 
     # Le vrai chemin, pas un raccourci de session : on cherche la personne dans
     # la surface superadmin et on clique « Entrer ». C'est ce que Michael a fait.
-    def prendre_lidentite_de_gaetan!
+    def take_gaetan_identity!
       sign_in_as @super
       visit "/app/network/impersonations?q=gaetan.impersonne"
       assert_selector "[data-testid=prise-identite-entrer]", count: 1
@@ -246,7 +246,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     # Deux mesures, pas une : la géométrie (le nœud est-il DANS le cadre ?) et le
     # hit-testing (un clic l'atteint-il ?). La première nomme le défaut d'ISC-1363
     # en clair ; la seconde est celle qui compte pour un doigt.
-    def assert_bas_de_leditateur_atteignable(context)
+    def assert_editor_bottom_reachable(context)
       measure = page.evaluate_script(<<~JS)
         (() => {
           const z = document.querySelector('[data-testid=canvas-zoom]')
@@ -279,7 +279,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     # l'espace vide entre le titre et les boutons. On le MESURE : aucun des
     # éléments utiles du chrome ne croise son rectangle, et un clic au centre de
     # chacun l'atteint encore.
-    def assert_languette_hors_du_chrome(context)
+    def assert_tab_outside_chrome(context)
       measure = page.evaluate_script(<<~JS)
         (() => {
           const tab = document.querySelector('[data-testid=impersonation-tab]')
@@ -303,12 +303,12 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
         "#{context} : la languette (x #{measure['languette'].join('→')}) recouvre #{measure['chevauches'].join(', ')}"
     end
 
-    def capture_de_leditateur(name)
+    def editor_capture(name)
       dir = Rails.root.join("tmp", "screenshots")
       FileUtils.mkdir_p(dir)
       width = page.evaluate_script("document.documentElement.clientWidth").to_i
       height = page.evaluate_script("window.innerHeight").to_i
-      capturer_cadre!(dir.join("#{name}.png").to_s,
+      capture_frame!(dir.join("#{name}.png").to_s,
                       { "x" => 0, "y" => 0, "width" => width, "height" => height })
     end
   end

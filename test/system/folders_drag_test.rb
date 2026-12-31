@@ -12,7 +12,7 @@ class FoldersDragTest < ApplicationSystemTestCase
   # Le geste arrêté AU MILIEU : `dragstart` puis `dragover`, sans lâcher. Il vit
   # en constante depuis #1350, pour que les deux `find` qui le nourrissent
   # tiennent sur la même ligne d'appel, sous la reprise partagée.
-  GLISSEMENT_SANS_LACHER = <<~JS.freeze
+  DRAG_WITHOUT_RELEASE = <<~JS.freeze
     const [from, to] = [arguments[0], arguments[1]]
     const dt = new DataTransfer()
     from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }))
@@ -29,7 +29,7 @@ class FoldersDragTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger de Purnode", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @clients = @hub.folders.create!(name: "Clients 2026", icon: "🌱", color: "#6d7a00")
-    @interne = @hub.folders.create!(name: "Interne", color: "#5b5781")
+    @internal = @hub.folders.create!(name: "Interne", color: "#5b5781")
     sign_in_as @user
   end
 
@@ -88,7 +88,7 @@ class FoldersDragTest < ApplicationSystemTestCase
     # puis dragover, sans lâcher) se rejoue entier si l'une des deux meurt, et il
     # ne dépose rien, donc rien ne peut partir deux fois.
     sur_le_noeud_vivant!("glissement de la carte sur le dossier") do
-      page.execute_script(GLISSEMENT_SANS_LACHER,
+      page.execute_script(DRAG_WITHOUT_RELEASE,
                           find("[data-testid='project-card-#{@project.id}']"),
                           find("[data-testid='folder-card-#{@clients.id}']"))
     end
@@ -103,11 +103,11 @@ class FoldersDragTest < ApplicationSystemTestCase
     assert_equal [ "Clients 2026", "Interne" ], @hub.folders.ordered.map(&:name)
 
     # « Interne » (second) se dépose sur « Clients 2026 » (premier).
-    drag "[data-testid='folder-card-#{@interne.id}']", "[data-testid='folder-card-#{@clients.id}']"
+    drag "[data-testid='folder-card-#{@internal.id}']", "[data-testid='folder-card-#{@clients.id}']"
     assert_eventually([ "Interne", "Clients 2026" ]) { @hub.folders.ordered.reload.map(&:name) }
 
     visit root_path(ancienne: 1)
     cards = all("[data-folders-board-target='folder']").map { |c| c["data-folder-id"].to_i }
-    assert_equal [ @interne.id, @clients.id ], cards
+    assert_equal [ @internal.id, @clients.id ], cards
   end
 end

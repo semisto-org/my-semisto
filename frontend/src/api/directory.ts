@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/my/directory et /my/directory/:id (app/models/annuaire_membres.rb) :
+// GET /api/v1/my/directory et /my/directory/:id (app/models/member_directory.rb) :
 // l'annuaire de l'Espace Membre, les membres qui ont choisi d'y figurer, tous
 // hubs. Réservé aux membres de l'association (403 not_a_member).
 

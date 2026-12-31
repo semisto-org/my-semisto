@@ -12,39 +12,39 @@ module HubSettings
   #                      lui (phase 2) ; il est prévenu par email.
   #   destroy          → le supprimer avec son PDF.
   class CarnetsController < BaseController
-    before_action :set_carnet, only: %i[show edit update destroy publish unpublish decline]
+    before_action :set_notebook, only: %i[show edit update destroy publish unpublish decline]
     before_action :set_candidates, only: %i[new create edit update]
 
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     # L'écran React des carnets (`/app/hub/settings/notebooks`) ouvre sur place le formulaire, le dépôt du PDF, les
     # auteurs et les lecteurs : « Nouveau », « Modifier » et les lecteurs d'un carnet y redirigent, après la garde admin
     # et la recherche du carnet dans le hub. « Modifier » reste servi pour un descriptif que l'éditeur ne sait pas garder.
     def show
-      redirige_vers_react
+      redirects_to_react
     end
 
     def new
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create
-      @carnet = current_hub.carnets.new(created_by: Current.user)
-      if @carnet.apply(carnet_params, pdf: params.dig(:carnet, :pdf), author_ids: author_ids, publish: publish_param)
-        redirect_to hub_settings_carnets_path, notice: t("carnets.admin.flash.#{@carnet.published? ? "published" : "created"}")
+      @notebook = current_hub.carnets.new(created_by: Current.user)
+      if @notebook.apply(notebook_params, pdf: params.dig(:carnet, :pdf), author_ids: author_ids, publish: publish_param)
+        redirect_to hub_settings_carnets_path, notice: t("carnets.admin.flash.#{@notebook.published? ? "published" : "created"}")
       else
         render :new, status: :unprocessable_entity
       end
     end
 
     def edit
-      redirige_vers_react if EditeurRiche.relisible_avec_pieces?(@carnet.description)
+      redirects_to_react if RichEditor.readable_back_with_attachments?(@notebook.description)
     end
 
     def update
-      if @carnet.apply(carnet_params, pdf: params.dig(:carnet, :pdf), author_ids: author_ids)
+      if @notebook.apply(notebook_params, pdf: params.dig(:carnet, :pdf), author_ids: author_ids)
         redirect_to hub_settings_carnets_path, notice: t("carnets.admin.flash.updated")
       else
         render :edit, status: :unprocessable_entity
@@ -52,41 +52,41 @@ module HubSettings
     end
 
     def publish
-      @carnet.publish!
+      @notebook.publish!
       redirect_to hub_settings_carnets_path, notice: t("carnets.admin.flash.published")
     rescue ActiveRecord::RecordInvalid
       # Une proposition sans carnet mis en forme : c'est l'atelier qui la publie.
-      redirect_to hub_settings_carnets_path, alert: @carnet.errors.full_messages.to_sentence
+      redirect_to hub_settings_carnets_path, alert: @notebook.errors.full_messages.to_sentence
     end
 
     def unpublish
-      @carnet.unpublish!
+      @notebook.unpublish!
       redirect_to hub_settings_carnets_path, notice: t("carnets.admin.flash.unpublished")
     end
 
     def decline
-      @carnet.decline!(params[:decline_note])
+      @notebook.decline!(params[:decline_note])
       redirect_to hub_settings_carnets_path, notice: t("carnets.admin.flash.declined")
     rescue Carnet::Editorial::StepRefused
       redirect_to hub_settings_carnets_path, alert: t("carnets.workshop.flash.stale")
     end
 
     def destroy
-      @carnet.destroy!
+      @notebook.destroy!
       redirect_to hub_settings_carnets_path, notice: t("carnets.admin.flash.deleted")
     end
 
     private
 
-    def set_carnet
-      @carnet = current_hub.carnets.find(params[:id])
+    def set_notebook
+      @notebook = current_hub.carnets.find(params[:id])
     end
 
     def set_candidates
       @candidates = Carnet.author_candidates(current_hub)
     end
 
-    def carnet_params
+    def notebook_params
       params.fetch(:carnet, {}).permit(*Carnet::EDITABLE_ATTRIBUTES)
     end
 

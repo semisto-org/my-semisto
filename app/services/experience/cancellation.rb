@@ -67,7 +67,7 @@ module Experience
     # Ce que la coordination doit lire : qui a été remboursé, qui reste à
     # rembourser à la main (et pourquoi). Des valeurs simples, pour le job.
     def summary
-      line = ->(payment) { { name: payment.participant&.contact&.nom_civil.to_s, amount_cents: payment.amount_cents.to_i } }
+      line = ->(payment) { { name: payment.participant&.contact&.civil_name.to_s, amount_cents: payment.amount_cents.to_i } }
       { refunded: result.refunded.map(&line), manual: result.manual.map(&line), failed: result.failed.map(&line) }
     end
   end

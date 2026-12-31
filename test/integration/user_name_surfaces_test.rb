@@ -13,15 +13,15 @@ require "test_helper"
 class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @moi.update!(first_name: "Michael", last_name: "Brasseur")
+    @me = users(:one)
+    @me.update!(first_name: "Michael", last_name: "Brasseur")
     @coequipiere = users(:two)
     @coequipiere.update!(first_name: "Marie-Claire", last_name: "Van den Berg")
 
     @projet = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
-                              creator: @moi, access: "all_access")
-    [ @moi, @coequipiere ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    sign_in_as @moi
+                              creator: @me, access: "all_access")
+    [ @me, @coequipiere ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    sign_in_as @me
     # `users(:one)` est admin des DEUX hubs fixtures : sans ce geste, la session
     # atterrit sur Semisto Catalunya et tous les écrans de ce banc rendent 404.
     post switch_hub_path(@hub)
@@ -63,8 +63,8 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
 
   test "« Mon compte » enregistre les deux champs" do
     patch account_path, params: { user: { first_name: "Michaël", last_name: "Brasseur-Dupont" } }
-    assert_equal [ "Michaël", "Brasseur-Dupont" ], [ @moi.reload.first_name, @moi.last_name ]
-    assert_equal "Michaël Brasseur-Dupont", @moi.full_name
+    assert_equal [ "Michaël", "Brasseur-Dupont" ], [ @me.reload.first_name, @me.last_name ]
+    assert_equal "Michaël Brasseur-Dupont", @me.full_name
   end
 
   # ── ISC-966 — l'invitation en masse accepte les deux formes ───────────────
@@ -98,7 +98,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   # ── ISC-968 (b) — ce qui SORT de l'application ────────────────────────────
 
   test "un e-mail d'invitation nomme l'invité et l'invitant en entier" do
-    email = InvitationMailer.invite(@coequipiere, @hub, @moi, "Bienvenue !")
+    email = InvitationMailer.invite(@coequipiere, @hub, @me, "Bienvenue !")
 
     # Les DEUX parties du multipart, pas seulement celle qu'on regarde : un
     # gabarit texte oublié est un e-mail sortant qui dit « Bonjour Michael ».
@@ -110,7 +110,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   end
 
   test "un e-mail d'invitation à un projet nomme l'invitant en entier" do
-    email = ProjectInvitationMailer.invite(@coequipiere, @projet, @moi)
+    email = ProjectInvitationMailer.invite(@coequipiere, @projet, @me)
     email.parts.each do |part|
       assert_includes part.body.decoded, "Michael Brasseur", "partie #{part.content_type}"
     end

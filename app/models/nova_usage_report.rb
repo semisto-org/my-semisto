@@ -5,21 +5,21 @@
 # autre hub n'entre dans le calcul.
 #
 # Les montants sortent en euros (taux `NovaPricing.eur_per_usd`), les tokens en
-# entiers. La plage est plafonnée à `MAX_JOURS` : la tendance rend un point par
+# entiers. La plage est plafonnée à `MAX_DAYS` : la tendance rend un point par
 # jour, une plage de dix ans ne doit pas pouvoir l'allonger sans fin.
 class NovaUsageReport
-  MAX_JOURS = 366
-  DEFAUT_JOURS = 30
+  MAX_DAYS = 366
+  DEFAULT_DAYS_BACK = 30
 
   attr_reader :hub, :start_date, :end_date
 
   def initialize(hub:, start_date: nil, end_date: nil)
     @hub = hub
     finish = parse(end_date) || Date.current
-    start = parse(start_date) || (finish - (DEFAUT_JOURS - 1).days)
+    start = parse(start_date) || (finish - (DEFAULT_DAYS_BACK - 1).days)
     start, finish = finish, start if start > finish
     @end_date = finish
-    @start_date = [ start, finish - (MAX_JOURS - 1).days ].max
+    @start_date = [ start, finish - (MAX_DAYS - 1).days ].max
   end
 
   def as_json(*)

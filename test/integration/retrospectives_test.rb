@@ -7,22 +7,22 @@ require "test_helper"
 class RetrospectivesTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     # La page v1 d'une rétro, son formulaire « nouvelle » et ses post-its redirigent vers l'app React
-    # (`RedirectionReact`, prouvé dans `redirections_react_test.rb` ; `Retrospective*.test.tsx` pour
+    # (`ReactRedirect`, prouvé dans `react_redirects_test.rb` ; `Retrospective*.test.tsx` pour
     # l'écran), SAUF pour une session Academy : c'est là que ce banc mesure la page v1.
     @project = Project.create!(hub: @hub, name: "Jardin de l'école", kind: "academy", creator: @user,
                                starts_on: Date.new(2026, 3, 1), ends_on: Date.new(2026, 9, 30))
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     @tool = @project.install_tool!(kind: "retrospective", creator: @user)
     @board = @tool.root_recording
     sign_in_as @user
     post switch_hub_path(@hub)
   end
 
-  def nouvelle_retro(**attrs) = Retrospective.start!(@board, creator: @user, **attrs)
+  def new_retro(**attrs) = Retrospective.start!(@board, creator: @user, **attrs)
 
   test "l'outil s'ajoute à un projet et sa tuile mène à la liste des rétros" do
     assert_includes Tool.dock_installable_kinds_for(@hub), "retrospective"
@@ -47,17 +47,17 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { Recording.where(recordable_type: "Retrospective").count }, 1 do
       post retrospective_board_retrospectives_path(@board),
-           params: { retrospective: { kind: "end_of_project", title: "", held_on: "2026-11-10", facilitator_id: @autre.id } }
+           params: { retrospective: { kind: "end_of_project", title: "", held_on: "2026-11-10", facilitator_id: @other_one.id } }
     end
     recording = Recording.where(recordable_type: "Retrospective").order(:id).last
     assert_redirected_to retrospective_path(recording)
     retro = recording.recordable
     assert_equal "Rétro de fin de projet", recording.title
-    assert_equal @autre, retro.facilitator
+    assert_equal @other_one, retro.facilitator
     assert_equal Date.new(2026, 11, 10), retro.held_on
     assert_equal "Jardin de l'école", retro.sheet(:client, :planned)
     assert_match "01/03/2026", retro.sheet(:dates, :planned)
-    assert_match @autre.display_name, retro.sheet(:team, :planned)
+    assert_match @other_one.display_name, retro.sheet(:team, :planned)
 
     get retrospective_path(recording)
     assert_response :success
@@ -81,7 +81,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
   end
 
   test "les champs s'enregistrent un par un, les clés inconnues sont ignorées" do
-    recording = nouvelle_retro
+    recording = new_retro
     patch retrospective_path(recording), as: :json, params: {
       retrospective: { aar: { time_budget: { why: "Devis trop serré", pirate: "x" } }, tensions: "La palette",
                        checklist: { archive: "1", thanks: "0" }, project_sheet: { hours: { planned: "40 h" } } }
@@ -98,7 +98,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
   end
 
   test "les post-its se collent, et chacun a trois gommettes par rétro" do
-    recording = nouvelle_retro
+    recording = new_retro
     post retrospective_retro_notes_path(recording), params: { retro_note: { kind: "high", text: "Visite de terrain" } }
     assert_redirected_to retrospective_path(recording, step: "timeline")
     %w[keep improve start stop].each_with_index do |kind, i|
@@ -123,17 +123,17 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
   end
 
   test "une action décidée devient une tâche du projet, trois au plus" do
-    recording = nouvelle_retro(title: "Rétro École")
+    recording = new_retro(title: "Rétro École")
     assert_difference -> { Recording.where(recordable_type: "Todo", bucket: @project).count }, 1 do
       post retrospective_retro_actions_path(recording),
-           params: { retro_action: { title: "Faire valider la palette", assignee_ids: [ @autre.id ], due_on: "2026-12-01" } }
+           params: { retro_action: { title: "Faire valider la palette", assignee_ids: [ @other_one.id ], due_on: "2026-12-01" } }
     end
     retro = recording.reload.recordable
     list = retro.actions_list
     assert_equal "Tâches : Rétro École", list.title
     assert_equal "Todoset", list.parent.recordable_type, "le projet sans To-dos en reçoit un"
     action = retro.actions.first
-    assert_equal [ @autre ], action.recordable.assignees.to_a
+    assert_equal [ @other_one ], action.recordable.assignees.to_a
     assert_equal Date.new(2026, 12, 1), action.recordable.due_on
 
     2.times { |i| post retrospective_retro_actions_path(recording), params: { retro_action: { title: "Action #{i}", due_on: "2026-12-02" } } }
@@ -145,7 +145,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
   end
 
   test "une action ne se pose pas sur quelqu'un qui ne voit pas le projet, même par un formulaire forgé" do
-    recording = nouvelle_retro(title: "Rétro École")
+    recording = new_retro(title: "Rétro École")
     elsewhere = User.create!(email_address: "catalunya-seulement@exemple.org", full_name: "Jordi Exemple", password: SecureRandom.hex(16))
     hubs(:catalunya).memberships.create!(user: elsewhere, role: "member")
     assert_no_difference -> { Recording.where(recordable_type: "Todo").count } do
@@ -157,7 +157,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
   end
 
   test "la rétro de suivi reprend la trame à la date de la visite" do
-    recording = nouvelle_retro
+    recording = new_retro
     recording.recordable.update!(follow_up_on: Date.new(2027, 10, 1))
     post follow_up_retrospective_path(recording)
     followed = Recording.where(recordable_type: "Retrospective").order(:id).last
@@ -171,7 +171,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
   end
 
   test "un post-it retiré revient à sa rétro" do
-    recording = nouvelle_retro
+    recording = new_retro
     note = recording.recordable.add_note!(kind: "low", text: "Retard", creator: @user)
     patch trash_recording_path(note)
     assert_redirected_to retrospective_path(recording, step: "timeline")
@@ -202,11 +202,11 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     post "/api/v1/recordings", headers: auth, params: { type: "RetroNote", project_id: @project.id, parent_id: @board.id, kind: "start", title: "X" }
     assert_response :unprocessable_content
 
-    post "/api/v1/recordings", headers: auth, params: { type: "Todo", project_id: @project.id, parent_id: id, title: "Envoyer le CR", due_on: "2026-12-01", assignee_ids: [ @autre.id ] }
+    post "/api/v1/recordings", headers: auth, params: { type: "Todo", project_id: @project.id, parent_id: id, title: "Envoyer le CR", due_on: "2026-12-01", assignee_ids: [ @other_one.id ] }
     assert_response :created
     get "/api/v1/recordings/#{id}", headers: auth
     actions = response.parsed_body.dig("recording", "retrospective", "actions")
     assert_equal [ "Envoyer le CR" ], actions.map { _1["title"] }
-    assert_equal [ @autre.id ], actions.first["assignee_ids"]
+    assert_equal [ @other_one.id ], actions.first["assignee_ids"]
   end
 end

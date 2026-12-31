@@ -2,7 +2,7 @@ require "test_helper"
 
 # v2, les gestes des carnets de l'Espace Membre, jumeaux des écrans My Semisto
 # `MySemisto::CarnetProposalsController`, `CarnetRequestsController` et
-# `CarnetWorkshopController` (dont `CarnetsPhase2Test` garde les vues). Ce que
+# `CarnetWorkshopController` (dont `NotebooksPhase2Test` garde les vues). Ce que
 # ce banc gèle :
 # - proposer un sujet dans un de mes hubs (relecteurs prévenus), envoyer mon
 #   document par envoi direct, retirer ma proposition ; jamais celle d'un autre ;
@@ -15,7 +15,7 @@ require "test_helper"
 class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
@@ -320,15 +320,15 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/notebooks/requests"
     assert_response :success
     assert_no_difference -> { Carnet.count } do
-      post "/api/v1/my/notebooks/proposals", headers: ORIGINE, as: :json, params: { title: "En son nom" }
+      post "/api/v1/my/notebooks/proposals", headers: ORIGIN, as: :json, params: { title: "En son nom" }
     end
     assert_response :forbidden
     assert_equal "impersonation_refused", code
-    delete "/api/v1/my/notebooks/proposals/#{notebook.id}", headers: ORIGINE
+    delete "/api/v1/my/notebooks/proposals/#{notebook.id}", headers: ORIGIN
     assert_response :forbidden
-    post "/api/v1/my/notebooks/requests/#{request.id}/vote", headers: ORIGINE
+    post "/api/v1/my/notebooks/requests/#{request.id}/vote", headers: ORIGIN
     assert_response :forbidden
-    post "/api/v1/my/notebooks/requests", headers: ORIGINE, as: :json, params: { title: "En son nom" }
+    post "/api/v1/my/notebooks/requests", headers: ORIGIN, as: :json, params: { title: "En son nom" }
     assert_response :forbidden
   end
 

@@ -10,7 +10,7 @@ class RecordingVisit < ApplicationRecord
 
   # Ce qu'on garde par personne. Au-delà, le jump n'en propose de toute façon
   # qu'une poignée, et la table grossirait sans que personne ne la lise.
-  GARDE = 60
+  GUARD = 60
 
   def self.touch_visit(user:, recording:)
     # `record_timestamps` remplit created_at/updated_at — les passer ici
@@ -32,7 +32,7 @@ class RecordingVisit < ApplicationRecord
   # Un job plutôt qu'une purge en ligne dans `touch_visit` : la visite s'écrit à
   # CHAQUE ouverture d'écran de détail, et y accrocher un DELETE ferait payer à
   # chaque page une dette qui se règle très bien une fois par nuit.
-  def self.prune!(keep: GARDE)
+  def self.prune!(keep: GUARD)
     distinct.pluck(:user_id).sum do |user_id|
       kept = where(user_id: user_id).order(visited_at: :desc, id: :desc).limit(keep).pluck(:id)
       where(user_id: user_id).where.not(id: kept).delete_all

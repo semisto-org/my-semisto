@@ -13,26 +13,26 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Printemps")
-    @autre_liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @other_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                       recordable: Todolist.new, title: "Automne")
-    @taches = 3.times.map do |i|
-      Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    @tasks = 3.times.map do |i|
+      Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                          recordable: Todo.new(due_on: Date.new(2026, 9, 1) + i),
                          title: "Tâche #{i}")
     end
   end
 
   def bulk(action, **params)
-    post bulk_todoset_todos_path(@todoset), params: { bulk_action: action, ids: @taches.map(&:id), **params }
+    post bulk_todoset_todos_path(@todoset), params: { bulk_action: action, ids: @tasks.map(&:id), **params }
   end
 
   # LE geste de l'issue.
   test "décaler de 7 jours décale les trois échéances" do
     bulk("shift", days: 7)
     assert_equal [ Date.new(2026, 9, 8), Date.new(2026, 9, 9), Date.new(2026, 9, 10) ],
-                 @taches.map { |t| t.recordable.reload.due_on }
+                 @tasks.map { |t| t.recordable.reload.due_on }
     # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
     get response.location, params: { ancienne: 1 }
     assert_match "3 tâches décalées", response.body
@@ -40,7 +40,7 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
 
   # Inventer une échéance à une tâche qui n'en a pas serait décider à sa place.
   test "une tâche sans échéance n'est pas touchée par un décalage" do
-    without = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    without = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                               recordable: Todo.new, title: "Sans date")
     post bulk_todoset_todos_path(@todoset), params: { bulk_action: "shift", days: 7, ids: [ without.id ] }
     assert_nil without.recordable.reload.due_on
@@ -51,38 +51,38 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
 
   test "poser une échéance sur tout le lot" do
     bulk("due", due_on: "2026-10-15")
-    assert_equal [ Date.new(2026, 10, 15) ] * 3, @taches.map { |t| t.recordable.reload.due_on }
+    assert_equal [ Date.new(2026, 10, 15) ] * 3, @tasks.map { |t| t.recordable.reload.due_on }
   end
 
   test "assigner tout le lot" do
     other = users(:two)
     @project.project_memberships.find_or_create_by!(user: other)
     bulk("assign", assignee_ids: [ other.id ])
-    assert_equal [ [ other.id ] ] * 3, @taches.map { |t| t.recordable.reload.assignee_ids }
+    assert_equal [ [ other.id ] ] * 3, @tasks.map { |t| t.recordable.reload.assignee_ids }
   end
 
   test "déplacer le lot vers une autre liste" do
-    bulk("move", target_id: @autre_liste.id)
-    assert_equal [ @autre_liste.id ] * 3, @taches.map { |t| t.reload.parent_id }
+    bulk("move", target_id: @other_list.id)
+    assert_equal [ @other_list.id ] * 3, @tasks.map { |t| t.reload.parent_id }
   end
 
   test "déplacer vers un GROUPE, comme le geste unitaire sait le faire" do
-    group = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    group = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                 recordable: TodoGroup.new, title: "Verger")
     bulk("move", target_id: group.id)
-    assert_equal [ group.id ] * 3, @taches.map { |t| t.reload.parent_id }
+    assert_equal [ group.id ] * 3, @tasks.map { |t| t.reload.parent_id }
   end
 
   test "archiver le lot" do
     bulk("archive")
-    assert_equal [ "archived" ] * 3, @taches.map { |t| t.reload.status }
+    assert_equal [ "archived" ] * 3, @tasks.map { |t| t.reload.status }
   end
 
   # Règle Michael du 2026-08-05, tenue par le SERVEUR : une confirmation qui ne
   # vit que dans un dialogue client n'est pas une confirmation.
   test "la corbeille sans confirmation est refusée" do
     bulk("trash")
-    assert_equal [ "active" ] * 3, @taches.map { |t| t.reload.status }
+    assert_equal [ "active" ] * 3, @tasks.map { |t| t.reload.status }
     # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
     get response.location, params: { ancienne: 1 }
     assert_match "demande une confirmation", response.body
@@ -90,7 +90,7 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
 
   test "la corbeille confirmée passe" do
     bulk("trash", confirmed: "1")
-    assert_equal [ "trashed" ] * 3, @taches.map { |t| t.reload.status }
+    assert_equal [ "trashed" ] * 3, @tasks.map { |t| t.reload.status }
   end
 
   # Le fil d'activité doit lire comme si les gestes avaient été faits un par un.
@@ -101,8 +101,8 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   end
 
   test "un geste inconnu ou une sélection vide ne fait rien" do
-    post bulk_todoset_todos_path(@todoset), params: { bulk_action: "exploser", ids: @taches.map(&:id) }
-    assert_equal [ "active" ] * 3, @taches.map { |t| t.reload.status }
+    post bulk_todoset_todos_path(@todoset), params: { bulk_action: "exploser", ids: @tasks.map(&:id) }
+    assert_equal [ "active" ] * 3, @tasks.map { |t| t.reload.status }
     # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
     get response.location, params: { ancienne: 1 }
     assert_match "Aucune tâche sélectionnée", response.body
@@ -120,7 +120,7 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
                                    recordable: Todo.new(due_on: Date.new(2026, 9, 1)), title: "Pas à toi")
 
     post bulk_todoset_todos_path(@todoset),
-         params: { bulk_action: "shift", days: 7, ids: @taches.map(&:id) + [ foreign.id ] }
+         params: { bulk_action: "shift", days: 7, ids: @tasks.map(&:id) + [ foreign.id ] }
     assert_equal Date.new(2026, 9, 1), foreign.recordable.reload.due_on, "elle n'appartient pas à ce todoset"
   end
 
@@ -135,7 +135,7 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   # Une accomplie est du travail fini, une série est un planning : ni l'une ni
   # l'autre n'entre dans un lot.
   test "les accomplies et les séries n'ont pas de case" do
-    @taches.first.recordable.complete!(by: @user)
+    @tasks.first.recordable.complete!(by: @user)
     get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=todo-select-box]", 2
   end
@@ -150,6 +150,6 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
     end
     assert_response :redirect
     assert_equal I18n.t("flash.todos.assignees_not_members"), flash[:alert]
-    assert(@taches.all? { |t| t.recordable.reload.assignee_ids.empty? })
+    assert(@tasks.all? { |t| t.recordable.reload.assignee_ids.empty? })
   end
 end

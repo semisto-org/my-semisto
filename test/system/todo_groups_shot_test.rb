@@ -11,13 +11,13 @@ class TodoGroupsShotTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Préparation du terrain")
-    Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                        recordable: Todo.new, title: "Commander les plants")
     { "Montée" => [ "Décompacter la bande nord", "Cartographier les sources" ],
       "Descente" => [ "Poser le paillage" ] }.each_with_index do |(name, tasks), i|
-      group = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+      group = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                   recordable: TodoGroup.new, title: name, position: i)
       tasks.each { |t| Recording.compose!(bucket: @project, creator: @user, parent: group,
                                            recordable: Todo.new, title: t) }

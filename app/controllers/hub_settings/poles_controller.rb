@@ -1,7 +1,7 @@
 module HubSettings
   class PolesController < BaseController
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

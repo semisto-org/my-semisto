@@ -22,7 +22,7 @@ module Calendar
   # identique à celui du premier. Il n'y a pas de marqueur à poser — l'état de
   # la donnée EST le marqueur.
   class HqConsolidation
-    Resultat = Struct.new(:source, :cible, :avant_source, :avant_cible, :deplaces,
+    Outcome = Struct.new(:source, :cible, :avant_source, :avant_cible, :deplaces,
                           :restants, :apres_cible, :corbeille, keyword_init: true) do
       def to_h = super.transform_values { |v| v.respond_to?(:name) ? v.name : v }
     end
@@ -61,9 +61,9 @@ module Calendar
       raise "décompte faux : #{after} dans le QG, #{expected} attendus (#{remaining} restants dans la source)" \
         if after != expected || remaining != 0
 
-      trash = @trash_source && moved >= 0 ? mettre_a_la_corbeille!(source) : false
+      trash = @trash_source && moved >= 0 ? move_to_trash!(source) : false
 
-      Resultat.new(source: source, cible: target, avant_source: before_source, avant_cible: before_target,
+      Outcome.new(source: source, cible: target, avant_source: before_source, avant_cible: before_target,
                    deplaces: moved, restants: remaining, apres_cible: after, corbeille: trash)
     end
 
@@ -96,7 +96,7 @@ module Calendar
     # À la CORBEILLE, pas détruit : le geste reste réversible depuis la corbeille
     # du hub. Un projet dont on vient de sortir tout le contenu n'est pas un
     # projet qu'on efface.
-    def mettre_a_la_corbeille!(source)
+    def move_to_trash!(source)
       return false if source.trashed?
 
       # `Project#trash!` et non un `update!` maison : c'est lui qui porte le

@@ -17,7 +17,7 @@ require "test_helper"
 class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
   # Le client de sonde : aucun banc n'a d'instance Immich. Il HÉRITE du vrai —
   # ce sont les méthodes du produit qu'on éprouve, pas un double.
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     def initialize(medias: [])
       super(url: "https://photos.test", api_key: "cle-de-sonde")
       @medias = medias
@@ -55,22 +55,22 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
                             latitude: lat, longitude: lng)
   end
 
-  def geolocalisee(id) = media(id, lat: 50.3281, lng: 4.8801)
+  def geolocated(id) = media(id, lat: 50.3281, lng: 4.8801)
 
-  def avec_immich(medias:)
-    client = ClientDeSonde.new(medias: medias)
+  def with_immich(medias:)
+    client = ProbeClient.new(medias: medias)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) { yield client }
   end
 
-  def voir(medias:)
-    avec_immich(medias: medias) { get project_worksite_photos_path(@design) }
+  def see(medias:)
+    with_immich(medias: medias) { get project_worksite_photos_path(@design) }
     assert_response :success
   end
 
   # ── Le tiroir nomme ce qui manque ─────────────────────────────────────────
 
   test "le tiroir NOMME les photos sans position au lieu de les laisser disparaître" do
-    voir(medias: [ geolocalisee("gps-1"), media("sans-1"), media("sans-2") ])
+    see(medias: [ geolocated("gps-1"), media("sans-1"), media("sans-2") ])
 
     assert_select "[data-testid=unplaced-title]", text: I18n.t("conceptio.worksite.unplaced_title", count: 2)
     assert_select "[data-testid=place-sans-1]", 1, "la photo sans position doit porter le geste qui la place"
@@ -80,7 +80,7 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
 
   test "une photo posée QUITTE le tiroir — sans quoi le compte ne baisserait jamais" do
     @scene.place_media!(asset_id: "sans-1", x: 0.4, y: 0.6)
-    voir(medias: [ media("sans-1"), media("sans-2") ])
+    see(medias: [ media("sans-1"), media("sans-2") ])
 
     assert_select "[data-testid=unplaced-title]", text: I18n.t("conceptio.worksite.unplaced_title", count: 1)
     assert_select "[data-testid=placed-title]", text: I18n.t("conceptio.worksite.placed_title", count: 1)
@@ -89,7 +89,7 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
 
   test "sans scène calée, le tiroir le DIT au lieu d'offrir un geste qui ne peut pas aboutir" do
     @scene.update!(width_m: nil, height_m: nil)
-    voir(medias: [ media("sans-1") ])
+    see(medias: [ media("sans-1") ])
 
     assert_select "[data-testid=unplaced-block]", text: /#{Regexp.escape(I18n.t('conceptio.worksite.unplaced_hint_uncalibrated'))}/
     assert_select "[data-testid=place-sans-1][disabled]", 1
@@ -105,7 +105,7 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
     assert_equal({ "x" => 0.25, "y" => 0.75 }, @scene.reload.album_position_for("sans-1"),
                  "la position est écrite dans Terranova, clée par l'identifiant Immich")
 
-    voir(medias: [ media("sans-1") ])
+    see(medias: [ media("sans-1") ])
     assert_select "[data-testid=pin-sans-1]", 1, "la photo déposée porte désormais une épingle"
   end
 
@@ -121,14 +121,14 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
     # sans point GPS. Une épingle posée à la main n'en dépend pas — sinon le
     # geste serait mort exactement là où il sert le plus.
     @scene.place_media!(asset_id: "sans-1", x: 0.3, y: 0.3)
-    voir(medias: [ media("sans-1"), media("sans-2") ])
+    see(medias: [ media("sans-1"), media("sans-2") ])
 
     assert_select "[data-testid=pin-sans-1] polygon", 1
   end
 
   test "la visionneuse connaît la photo posée, sinon son épingle ouvrirait une autre photo" do
     @scene.place_media!(asset_id: "sans-1", x: 0.3, y: 0.3)
-    voir(medias: [ geolocalisee("gps-1"), media("sans-1") ])
+    see(medias: [ geolocated("gps-1"), media("sans-1") ])
 
     ids = JSON.parse(css_select("#worksite-media").first["data-medias"]).map { |m| m["id"] }
     assert_includes ids, "sans-1"
@@ -149,7 +149,7 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
     assert_operator @scene.reload.album_synced_at, :>, freshness_before,
                     "le décor doit vraiment avoir relu l'album, sinon la probe ne prouve rien"
 
-    voir(medias: [ media("sans-1"), media("sans-2") ])
+    see(medias: [ media("sans-1"), media("sans-2") ])
     assert_select "[data-testid=pin-sans-1]", 1, "la position doit survivre à la relecture de l'album"
     assert_equal({ "x" => 0.25, "y" => 0.75 }, @scene.reload.album_position_for("sans-1"))
   end
@@ -167,7 +167,7 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
 
   test "une position posée à la main NE RESSEMBLE PAS à une position GPS" do
     @scene.place_media!(asset_id: "sans-1", x: 0.3, y: 0.3)
-    voir(medias: [ geolocalisee("gps-1"), media("sans-1") ])
+    see(medias: [ geolocated("gps-1"), media("sans-1") ])
 
     # La FORME d'abord : un losange contre un disque. C'est le signe qui tient
     # sans la couleur — donc en noir et blanc, et pour un œil qui les confond.
@@ -189,27 +189,27 @@ class ConceptioWorksitePlacementTest < ActionDispatch::IntegrationTest
   end
 
   test "sans aucune position manuelle, la légende ne s'invite pas" do
-    voir(medias: [ geolocalisee("gps-1") ])
+    see(medias: [ geolocated("gps-1") ])
     assert_select "[data-testid=pin-legend]", 0
   end
 
   test "une position posée se RETIRE, et la photo retourne dans le tiroir" do
     @scene.place_media!(asset_id: "sans-1", x: 0.25, y: 0.75)
-    voir(medias: [ media("sans-1") ])
+    see(medias: [ media("sans-1") ])
     assert_select "[data-testid=unplace-sans-1]", 1, "le retrait doit être offert là où la position se lit"
 
     patch project_worksite_photos_path(@design), params: { unplace_asset_id: "sans-1" }
     assert_response :see_other
     assert_nil @scene.reload.album_position_for("sans-1")
 
-    voir(medias: [ media("sans-1") ])
+    see(medias: [ media("sans-1") ])
     assert_select "[data-testid=pin-sans-1]", 0
     assert_select "[data-testid=place-sans-1]", 1
   end
 
   test "une position affirmée bat la position devinée par le téléphone" do
     @scene.place_media!(asset_id: "gps-1", x: 0.1, y: 0.9)
-    voir(medias: [ geolocalisee("gps-1") ])
+    see(medias: [ geolocated("gps-1") ])
 
     assert_select "[data-testid=pin-gps-1] polygon", 1, "on corrige un GPS faux, on ne double pas son épingle"
     assert_select "[data-testid=pin-gps-1] circle", 0

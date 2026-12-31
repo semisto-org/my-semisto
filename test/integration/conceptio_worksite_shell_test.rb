@@ -22,8 +22,8 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   # Un client de sonde : le vrai parle à une instance Immich, qu'aucun banc n'a.
   # Il hérite du vrai pour garder `web_url` / `album_web_url` — ce sont EUX qu'on
   # éprouve (ISC-929), les réécrire ici prouverait le double, pas le produit.
-  class ClientDeSonde < ImmichClient
-    attr_accessor :derniere_plage
+  class ProbeClient < ImmichClient
+    attr_accessor :last_range
 
     def initialize(medias: [], chunk: :absent)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
@@ -38,7 +38,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     def thumbnail(_asset_id) = { body: "octets", content_type: "image/jpeg" }
 
     def video_chunk(_asset_id, range: nil)
-      self.derniere_plage = range
+      self.last_range = range
       raise ImmichClient::Error, "pas de vidéo dans ce décor" if @chunk == :absent
       @chunk
     end
@@ -59,10 +59,10 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def avec_immich(medias: [], chunk: :absent)
-    client = ClientDeSonde.new(medias: medias, chunk: chunk)
-    # L'ORDRE COMPTE : `ClientDeSonde` hérite d'`ImmichClient`, donc de ses
-    # méthodes de classe. Stubber `new` d'abord ferait boucler `ClientDeSonde.new`
+  def with_immich(medias: [], chunk: :absent)
+    client = ProbeClient.new(medias: medias, chunk: chunk)
+    # L'ORDRE COMPTE : `ProbeClient` hérite d'`ImmichClient`, donc de ses
+    # méthodes de classe. Stubber `new` d'abord ferait boucler `ProbeClient.new`
     # sur lui-même. On construit, PUIS on stubbe.
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) { yield client }
   end
@@ -157,7 +157,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   test "les trois gestes d'album vivent dans le menu ···, dans l'ordre, et non dans l'en-tête" do
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
 
-    avec_immich(medias: [ media("a") ]) do
+    with_immich(medias: [ media("a") ]) do
       get project_worksite_photos_path(@design)
     end
     assert_response :success
@@ -181,7 +181,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
 
   test "les trois gestes gardent leur méthode, leur cible et la confirmation du détachement" do
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
-    avec_immich(medias: [ media("a") ]) { get project_worksite_photos_path(@design) }
+    with_immich(medias: [ media("a") ]) { get project_worksite_photos_path(@design) }
 
     refresh = css_select("[data-testid=refresh-album]").first
     assert_equal "button", refresh.name, "« Rafraîchir » reste un PATCH, pas un lien"
@@ -220,7 +220,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
     clip = media("vid-1", kind: "VIDEO", duration: "00:01:23.450000", caption: "La haie après taille")
 
-    avec_immich(medias: [ clip ]) { get project_worksite_photos_path(@design) }
+    with_immich(medias: [ clip ]) { get project_worksite_photos_path(@design) }
     assert_response :success
 
     # La visionneuse a une surface vidéo — avant, elle n'avait qu'un `<img>` et
@@ -243,10 +243,10 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     tranche = ImmichClient::VideoChunk.new(status: 206, body: "OCTETS", content_type: "video/mp4",
                                            content_range: "bytes 0-5/1024", total_bytes: 1024)
 
-    avec_immich(chunk: tranche) do |client|
+    with_immich(chunk: tranche) do |client|
       get video_project_worksite_photos_path(@design, asset_id: "vid-1"),
           headers: { "Range" => "bytes=0-" }
-      assert_equal "bytes=0-", client.derniere_plage, "la plage du navigateur doit arriver telle quelle au client"
+      assert_equal "bytes=0-", client.last_range, "la plage du navigateur doit arriver telle quelle au client"
     end
 
     assert_response :partial_content
@@ -259,7 +259,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
 
   test "une vidéo qu'Immich refuse de servir répond 502, jamais un lecteur muet" do
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
-    avec_immich(chunk: nil) do
+    with_immich(chunk: nil) do
       get video_project_worksite_photos_path(@design, asset_id: "vid-1")
     end
     assert_response :bad_gateway
@@ -271,7 +271,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     foreign = Project.create!(hub: other_hub, name: "Ailleurs", kind: "design",
                                creator: users(:two), access: "all_access")
 
-    avec_immich(chunk: nil) do
+    with_immich(chunk: nil) do
       get video_project_worksite_photos_path(foreign, asset_id: "vid-1")
     end
     assert_response :not_found
@@ -282,7 +282,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
   test "la visionneuse porte un lien vers la PHOTO dans Immich, et aucun champ d'édition" do
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
 
-    avec_immich(medias: [ media("asset-9", caption: "Le talus, mai") ]) do
+    with_immich(medias: [ media("asset-9", caption: "Le talus, mai") ]) do
       get project_worksite_photos_path(@design)
     end
     assert_response :success
@@ -325,7 +325,7 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
 
   test "une photo sans légende se voit annoncer son invite, jamais un vide" do
     @scene.link_album!(id: "album-123", name: "Chantier 2026")
-    avec_immich(medias: [ media("asset-nu") ]) { get project_worksite_photos_path(@design) }
+    with_immich(medias: [ media("asset-nu") ]) { get project_worksite_photos_path(@design) }
 
     assert_equal I18n.t("conceptio.worksite.no_caption"),
                  css_select("#worksite-media").first["data-no-caption-label"],

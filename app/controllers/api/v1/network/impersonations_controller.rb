@@ -71,7 +71,7 @@ module Api
           # La page rechargée le dit, comme en v1 (flash ; repris par l'app s'il le faut).
           request.flash[:notice] = message
           render json: { redirect: "/app", message: message }, status: :created
-        rescue ImpersonationGestures::ImpersonationEmpilee
+        rescue ImpersonationGestures::StackedImpersonation
           render_error("already_impersonating", :conflict, message: I18n.t("network.impersonation.already_impersonating"))
         end
 
@@ -135,12 +135,12 @@ module Api
         end
 
         # Une ligne par (personne, hub) : l'écran qu'on veut voir est celui d'UN
-        # hub précis. Même recherche que la v1 (`User.nom_ou_email_like`, #1063).
+        # hub précis. Même recherche que la v1 (`User.name_or_email_like`, #1063).
         def search(pattern)
           Membership.joins(:user, :hub)
             .where(users: { kind: "human" })
             .where.not(user_id: Current.user.id)
-            .merge(User.nom_ou_email_like("%#{pattern}%"))
+            .merge(User.name_or_email_like("%#{pattern}%"))
             .order("users.first_name", "users.last_name", "hubs.name")
             .limit(RESULTS_MAX + 1)
             .preload(:user, :hub)

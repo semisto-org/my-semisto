@@ -5,7 +5,7 @@
     payée en espèces garde sa date, son compte et son montant.
     Locals : enregistre (le panneau suit un enregistrement réussi). %>
 <% tx = @transaction %>
-<% fige = mouvement_fige(tx) %>
+<% fige = frozen_transaction(tx) %>
 <% verrou = tx.closed_fiscal_year %>
 <%= render layout: "administratio/tiroir_piece",
       locals: { labelledby: "movement-detail-title", testid: "movement-detail-modal", piece_id: tx.id,
@@ -46,7 +46,7 @@
     <% if tx.reconciled? && (doc = tx.reconciled_document) %>
       <p class="mb-4 text-sm text-loam-600">
         <%= t("administratio.transactions.tableau.rapproche_avec") %>
-        <%= link_to (doc.name.presence || "–"), rapprochement_lien_piece(doc), class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" } %>
+        <%= link_to (doc.name.presence || "–"), reconciliation_record_link(doc), class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" } %>
       </p>
     <% elsif tx.status == "ignored" %>
       <p class="mb-4 text-sm text-loam-500"><%= t("administratio.transactions.rec_ignored") %></p>
@@ -60,7 +60,7 @@
         <%= f.select_row :direction, Transaction::DIRECTIONS.map { |d| [ t("administratio.transactions.dir.#{d}"), d ] },
               label: t("administratio.transactions.direction"), disabled: bloque, data: { testid: "drawer-tx-direction" } %>
         <%= f.text_row :amount_euros, label: t("administratio.transactions.amount"), inputmode: "decimal", disabled: bloque,
-              value: liste_montant_saisie(tx.amount_cents&.abs), class: "tabular-nums", data: { testid: "drawer-tx-amount" } %>
+              value: list_amount_input(tx.amount_cents&.abs), class: "tabular-nums", data: { testid: "drawer-tx-amount" } %>
       </div>
       <%= f.date_row :date, label: t("administratio.transactions.date"), disabled: bloque, data: { testid: "drawer-tx-date" } %>
       <%= f.text_row :counterpart, label: t("administratio.transactions.counterpart"), disabled: verrou.present?, data: { testid: "drawer-tx-counterpart" } %>

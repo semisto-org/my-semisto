@@ -42,7 +42,7 @@ class Administratio::BudgetLinesController < Administratio::BaseController
     attrs = params.require(:budget_line).permit(:kind, :pole_id, :category, :amount, :notes).to_h
     attrs["pole_id"] = attrs["pole_id"].presence if attrs.key?("pole_id")
     if attrs.key?("amount")
-      amount = montant_borne(attrs.delete("amount"))
+      amount = clamped_amount(attrs.delete("amount"))
       attrs["amount_cents"] = amount || 0
     end
     attrs

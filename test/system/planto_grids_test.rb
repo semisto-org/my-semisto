@@ -7,8 +7,8 @@ require "application_system_test_case"
 # lot, la fiche) pour la passe visuelle + la PR.
 class PlantoGridsTest < ApplicationSystemTestCase
   # La base est gelée (étape 8) : ces tests éprouvent son écriture.
-  setup    { lever_le_gel_des_plantes! }
-  teardown { regeler_les_plantes! }
+  setup    { lift_plant_freeze! }
+  teardown { refreeze_plants! }
 
   setup do
     @user = users(:one)
@@ -63,7 +63,7 @@ class PlantoGridsTest < ApplicationSystemTestCase
         if (i < 2) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
       });
     JS
-    assert_selector "[data-planto-grid-target=batchBar]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-planto-grid-target=batchBar]:not([hidden])", wait: SERVER_WAIT
     assert_selector "[data-planto-grid-target=count]", text: "2"
     screenshot_responsive("planto-batch")
 
@@ -95,7 +95,7 @@ class PlantoGridsTest < ApplicationSystemTestCase
     search.fill_in with: "prunus"
 
     # Les résultats se filtrent dans le frame…
-    assert_text "Prunus avium", wait: ATTENTE_SERVEUR
+    assert_text "Prunus avium", wait: SERVER_WAIT
     assert_no_text "Corylus avellana"
     # …et la main reste dans le champ (le cœur du geste « chercher »).
     assert page.evaluate_script("document.activeElement === document.querySelector('[data-planto-grid-target=search]')"),
@@ -112,10 +112,10 @@ class PlantoGridsTest < ApplicationSystemTestCase
     cell = first("a[data-testid=cell-common_names_fr]")
     if cell
       cell.click
-      if has_selector?("input[name=value]", wait: ATTENTE_SERVEUR)
+      if has_selector?("input[name=value]", wait: SERVER_WAIT)
         fill_in "value", with: "Pomme de table"
         find("[data-testid=cell-save]").click
-        assert_text "Pomme de table", wait: ATTENTE_SERVEUR
+        assert_text "Pomme de table", wait: SERVER_WAIT
         screenshot_responsive("planto-edition-cellule")
       end
     end

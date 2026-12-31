@@ -9,7 +9,7 @@
 #   • pas les opérations exemptées (article 44), pas les services intracom (ils
 #     ont leur propre relevé), pas les cotisations, dons et subsides (hors champ) ;
 #   • le client est celui de la recette (`contact`), identifié par son n° de TVA
-#     belge (`NumeroTva`) ; un particulier n'y entre pas.
+#     belge (`VatNumber`) ; un particulier n'y entre pas.
 #
 # Ce qui reste « à compléter » : les recettes taxées d'une organisation sans n°
 # de TVA, ou venues de Billit sans client. Un particulier, lui, n'est pas
@@ -23,7 +23,7 @@ class ClientListing
   NS_COMMON = "http://www.minfin.fgov.be/InputCommon".freeze
 
   Client = Struct.new(:vat_number, :name, :contact, :turnover_cents, :vat_cents, :revenues, keyword_init: true) do
-    def digits = NumeroTva.chiffres_belges(vat_number)
+    def digits = VatNumber.belgian_figures(vat_number)
   end
   Missing = Struct.new(:label, :contact, :turnover_cents, :revenues, keyword_init: true)
 
@@ -162,8 +162,8 @@ class ClientListing
 
   # Le n° de TVA BELGE valable du client de la recette, sinon nil.
   def customer_vat(revenue)
-    number = NumeroTva.normalize(revenue.contact&.vat_number)
-    number if number&.start_with?("BE") && NumeroTva.valid?(number)
+    number = VatNumber.normalize(revenue.contact&.vat_number)
+    number if number&.start_with?("BE") && VatNumber.valid?(number)
   end
 
   def to_identify?(revenue)
@@ -171,7 +171,7 @@ class ClientListing
     return revenue.billit_order_id.present? if contact.nil?
     # Une organisation étrangère (n° valable d'un autre pays) n'est pas un client
     # du listing belge ; une organisation sans n° (ou avec un n° faux) est à voir.
-    foreign = NumeroTva.valid?(contact.vat_number) && !NumeroTva.belge?(contact.vat_number)
+    foreign = VatNumber.valid?(contact.vat_number) && !VatNumber.belgian?(contact.vat_number)
     contact.kind == "organisation" && !foreign
   end
 end

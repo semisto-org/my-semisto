@@ -83,7 +83,7 @@ class SemosEmissionTest < ActiveSupport::TestCase
   test "corriger une ligne créditée : contre-passation visible, puis le bon montant" do
     s = sheet(hours: 2)
     run!
-    s.corriger(hours: 3)
+    s.correct(hours: 3)
 
     assert_equal 100, Semos::Emission.pending_for(@wallet)
     result = run!

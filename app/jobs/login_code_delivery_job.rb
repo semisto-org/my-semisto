@@ -25,7 +25,7 @@ class LoginCodeDeliveryJob < ApplicationJob
     user = LoginCode.owner_for_email(address)
     issued = LoginCode.issue_for(user, sent_to: address) if user
     if issued.nil? # inconnu, IA, ou plafond atteint : rien ne part
-      journaliser_code_retenu(user, address)
+      log_retained_code(user, address)
       return
     end
 
@@ -40,7 +40,7 @@ class LoginCodeDeliveryJob < ApplicationJob
   #   - un compte humain sous plafond atteint      → rate_limited
   #   - pas de compte, membre SANS accès à son espace → no_account (un membre
   #     avec accès reçoit son code, comme un compte)
-  def journaliser_code_retenu(user, address)
+  def log_retained_code(user, address)
     reason =
       if user
         "rate_limited" if LoginCode.eligible?(user)

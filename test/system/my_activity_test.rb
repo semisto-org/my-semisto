@@ -32,14 +32,14 @@ class MyActivityTest < ApplicationSystemTestCase
   # #1350 — c'est `js_click` : il amène l'élément à l'écran, VÉRIFIE que c'est
   # bien lui qui reçoit les clics à cet endroit (#1073), puis dispatche — et il
   # refait la capture si le nœud meurt entre les deux (#1344).
-  def ouvrir_le_panneau
+  def open_panel
     js_click "[data-testid=tray-toggle-my-activity]"
-    assert_selector "[data-testid=my-activity-timeline]", visible: true, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=my-activity-timeline]", visible: true, wait: SERVER_WAIT
   end
 
   test "le panneau s'ouvre et rend la frise du relevé : badge du jour, extrait, silence" do
     visit root_path(ancienne: 1)
-    ouvrir_le_panneau
+    open_panel
     assert_selector "[data-testid=my-activity-day-badge]", text: /AUJOURD'HUI/i
     assert_selector "[data-testid=my-activity-entry]", minimum: 1
     assert_text "Il faut trier avant la pluie de jeudi"     # l'extrait sous la phrase
@@ -59,7 +59,7 @@ class MyActivityTest < ApplicationSystemTestCase
 
   test "le filtre du panneau réduit la frise SANS refermer le panneau" do
     visit root_path(ancienne: 1)
-    ouvrir_le_panneau
+    open_panel
     # Portée à la FRISE : l'accueil porte aussi son propre widget « Activité du
     # compte », où « Trier les graines » figure légitimement.
     timeline = find("[data-testid=my-activity-timeline]")
@@ -75,10 +75,10 @@ class MyActivityTest < ApplicationSystemTestCase
 
   test "« Voir tout » mène à la page complète, désormais l'écran React" do
     visit root_path(ancienne: 1)
-    ouvrir_le_panneau
+    open_panel
     find("[data-testid=tray-see-all]").click
-    assert_current_path "/app/my/activity", wait: ATTENTE_SERVEUR
-    assert_text "Il faut trier avant la pluie de jeudi", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/my/activity", wait: SERVER_WAIT
+    assert_text "Il faut trier avant la pluie de jeudi", wait: SERVER_WAIT
     screenshot_fullpage("742-page-mon-activite")
   end
 

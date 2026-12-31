@@ -15,17 +15,17 @@ class Planto::BaseController < InterfaceController
   end
 
   # Édition réservée au grant planto (global). Sans grant → retour lecture seule.
-  # Base gelée (`Plant::Gel`, étape 8) → lecture seule pour tout le monde.
+  # Base gelée (`Plant::FreezeSwitch`, étape 8) → lecture seule pour tout le monde.
   def require_planto_grant!
     return if can_edit_planto?
     respond_to do |format|
       format.turbo_stream { head :forbidden }
-      format.html { redirect_to planto_root_path, alert: t(Plant::Gel.actif? ? "planto.gel.refus" : "flash.tenancy.interface_denied") }
+      format.html { redirect_to planto_root_path, alert: t(Plant::FreezeSwitch.actif? ? "planto.gel.refus" : "flash.tenancy.interface_denied") }
     end
   end
 
   def can_edit_planto?
-    !Plant::Gel.actif? && !!Current.user&.granted?("planto")
+    !Plant::FreezeSwitch.actif? && !!Current.user&.granted?("planto")
   end
   helper_method :can_edit_planto?
 end

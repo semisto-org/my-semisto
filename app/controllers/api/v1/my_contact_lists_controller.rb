@@ -74,7 +74,7 @@ module Api
         entry = @list.entries.new(contact: contact, skills: Array(params[:skills]), note: params[:note].to_s)
         return invalid(entry) unless entry.save
 
-        CommuneGeocodeJob.set(wait: 2.seconds).perform_later if (city = ContactPlace.city(contact)) && CommunePosition.unknown_city?(city)
+        MunicipalityGeocodeJob.set(wait: 2.seconds).perform_later if (city = ContactPlace.city(contact)) && CommunePosition.unknown_city?(city)
         render json: { entry: ContactListResource.entry(entry, point: ContactPlace.points([ contact ])[contact.id]) }, status: :created
       end
 

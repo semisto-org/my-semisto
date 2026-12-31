@@ -16,7 +16,7 @@
 #     et la région `liste-annonce` le dit aux lecteurs d'écran.
 #
 # Le contrôleur fournit `drawer_row_stream(record)` (par défaut : la rangée
-# `dom_id(record, :rangee)` du partiel `rangee`, avec `rangee_locals`) et
+# `dom_id(record, :rangee)` du partiel `rangee`, avec `row_locals`) et
 # appelle `render_drawer_saved(record, show_template)` après la sauvegarde.
 # Les paramètres que la rangée de la page appelante attend (ex. la variante
 # « sans fournisseur » de la fiche fournisseur) arrivent par `data-drawer-params`
@@ -47,7 +47,7 @@ module Administratio::DrawerEditing
   end
 
   def drawer_row_stream(record)
-    locals = rangee_locals(record).merge(courante: true, sans_fournisseur: params[:sans_fournisseur].present?)
+    locals = row_locals(record).merge(courante: true, sans_fournisseur: params[:sans_fournisseur].present?)
     turbo_stream.replace(helpers.dom_id(record, :rangee), partial: "rangee", locals: locals)
   end
 end

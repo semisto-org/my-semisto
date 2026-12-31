@@ -4,7 +4,7 @@ require "test_helper"
 # retirer une annonce ; la mention « pas encore validée » ; « Proposé par
 # Semisto » (les débouchés des pôles en vente).
 class MarketplaceListingsTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

@@ -16,19 +16,19 @@ module Api
         end
 
         def create
-          variety = ::Plant::Variety.create!(fiche_params(::Plant::Variety))
+          variety = ::Plant::Variety.create!(record_params(::Plant::Variety))
           render json: ::Plant::VarietyResource.new(variety).serialize, status: :created
         end
 
         def update
           variety = ::Plant::Variety.find(params[:id])
-          variety.update!(fiche_params(::Plant::Variety))
+          variety.update!(record_params(::Plant::Variety))
           render json: ::Plant::VarietyResource.new(variety).serialize
         end
 
         def destroy
           variety = ::Plant::Variety.find(params[:id])
-          destroy_fiche!(variety, { "stock" => ::Nursery::StockBatch.where(variety_id: variety.id).count })
+          destroy_record!(variety, { "stock" => ::Nursery::StockBatch.where(variety_id: variety.id).count })
         end
       end
     end

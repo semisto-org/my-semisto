@@ -158,10 +158,10 @@ class PaymentPlan < ApplicationRecord
     I18n.t("echeancier.labels.nth", n: index + 1)
   end
 
-  # A typed amount in euros, read by the shared `MontantSaisi`: « 1.234 » is
+  # A typed amount in euros, read by the shared `EnteredAmount`: « 1.234 » is
   # not 1,23 € and « abc » is not 0. Unreadable gives nil, for the caller to
   # refuse.
-  def self.euros_to_cents(value) = MontantSaisi.cents(value)
+  def self.euros_to_cents(value) = EnteredAmount.cents(value)
 
   INT4_MAX = 2_147_483_647
 

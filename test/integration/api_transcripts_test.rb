@@ -10,18 +10,18 @@ require "test_helper"
 # contourne aucune garde du modèle, l'API la traduit.
 class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   setup do
-    @un = users(:one)
-    @deux = users(:two)
+    @first_one = users(:one)
+    @second_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @un)
-    [ @un, @deux ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @un, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @first_one)
+    [ @first_one, @second_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_participants!([ @un.id, @deux.id ])
-    @auth_un = { "Authorization" => "Bearer #{ApiToken.create!(user: @un, hub: @hub, name: "cli-un").raw_token}" }
-    @auth_deux = { "Authorization" => "Bearer #{ApiToken.create!(user: @deux, hub: @hub, name: "cli-deux").raw_token}" }
+    @entry.designate_participants!([ @first_one.id, @second_one.id ])
+    @auth_one = { "Authorization" => "Bearer #{ApiToken.create!(user: @first_one, hub: @hub, name: "cli-un").raw_token}" }
+    @auth_two = { "Authorization" => "Bearer #{ApiToken.create!(user: @second_one, hub: @hub, name: "cli-deux").raw_token}" }
   end
 
   def macwhisper
@@ -29,7 +29,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
       { "speaker" => "Mohammad", "text" => "Le goutte-à-goutte revient à 2 400 € posé." } ]
   end
 
-  def deposer(headers = @auth_un, rows = macwhisper)
+  def deposer(headers = @auth_one, rows = macwhisper)
     post "/api/v1/recordings/#{@recording.id}/transcript", headers: headers, params: { lines: rows }, as: :json
   end
 
@@ -51,18 +51,18 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   test "GET rend le transcript à quiconque VOIT l'événement, avec les noms résolus" do
     deposer
     voice = @entry.reload.meeting_transcript.speakers.first
-    voice.attribuer!(@deux.id)
+    voice.assign!(@second_one.id)
 
-    get "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_deux
+    get "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_two
     assert_response :success
 
     transcript = JSON.parse(response.body)["transcript"]
     assert_equal 1, transcript["voices_attributed"]
-    assert_equal @deux.display_name, transcript["lines"].first["speaker_name"]
+    assert_equal @second_one.display_name, transcript["lines"].first["speaker_name"]
   end
 
   test "sans transcript, c'est un 404 NOMMÉ — pas une enveloppe vide" do
-    get "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_un
+    get "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_one
     assert_response :not_found
     assert_equal "transcript_not_found", JSON.parse(response.body).dig("error", "code")
   end
@@ -75,12 +75,12 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
     transcript.speakers.first.update!(embedding: [ 1.0, 0.2, 0.1, 0.0 ])
 
     assert_difference -> { VoicePrint.where(hub: @hub).count }, 1 do
-      patch "/api/v1/recordings/#{@recording.id}/transcript/voices", headers: @auth_deux,
-            params: { voices: { transcript.speakers.first.id.to_s => @un.id } }, as: :json
+      patch "/api/v1/recordings/#{@recording.id}/transcript/voices", headers: @auth_two,
+            params: { voices: { transcript.speakers.first.id.to_s => @first_one.id } }, as: :json
     end
     assert_response :success
     assert_equal 1, JSON.parse(response.body).dig("transcript", "voices_attributed")
-    assert VoicePrint.exists?(user: @un, hub: @hub)
+    assert VoicePrint.exists?(user: @first_one, hub: @hub)
   end
 
   test "l'API ne rend JAMAIS le vecteur d'une empreinte — elle dit seulement qu'il y en a une" do
@@ -88,7 +88,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
     transcript = @entry.reload.meeting_transcript
     transcript.speakers.first.update!(embedding: [ 1.0, 0.2, 0.1, 0.0 ])
 
-    get "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_un
+    get "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_one
     voice = JSON.parse(response.body).dig("transcript", "speakers").first
     assert voice["has_embedding"]
     assert_not voice.key?("embedding"), "la biométrie ne sort pas de la base (D16)"
@@ -98,7 +98,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   # ── Les refus NOMMÉS ────────────────────────────────────────────────────────
 
   test "une charge utile qui n'a pas la forme {speaker, text} : 422 invalid_transcript" do
-    post "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_un,
+    post "/api/v1/recordings/#{@recording.id}/transcript", headers: @auth_one,
          params: { lines: [ { "text" => "sans locuteur" } ] }, as: :json
 
     assert_response :unprocessable_content
@@ -106,7 +106,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "un dépôt pendant que le pipeline tourne : 409 transcript_processing" do
-    MeetingTranscript.create!(schedule_entry: @entry, created_by: @un, status: "processing")
+    MeetingTranscript.create!(schedule_entry: @entry, created_by: @first_one, status: "processing")
 
     deposer
     assert_response :conflict
@@ -116,8 +116,8 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   test "une voix qui n'est pas de ce transcript : 404 speaker_not_found" do
     deposer
 
-    patch "/api/v1/recordings/#{@recording.id}/transcript/voices", headers: @auth_un,
-          params: { voices: { "999999" => @un.id } }, as: :json
+    patch "/api/v1/recordings/#{@recording.id}/transcript/voices", headers: @auth_one,
+          params: { voices: { "999999" => @first_one.id } }, as: :json
     assert_response :not_found
     assert_equal "speaker_not_found", JSON.parse(response.body).dig("error", "code")
   end
@@ -127,7 +127,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
     transcript = @entry.reload.meeting_transcript
     intruder = User.create!(email_address: "ailleurs@example.com", password: "password", full_name: "Ailleurs")
 
-    patch "/api/v1/recordings/#{@recording.id}/transcript/voices", headers: @auth_un,
+    patch "/api/v1/recordings/#{@recording.id}/transcript/voices", headers: @auth_one,
           params: { voices: { transcript.speakers.first.id.to_s => intruder.id } }, as: :json
     assert_response :unprocessable_content
     assert_equal "not_a_participant", JSON.parse(response.body).dig("error", "code")
@@ -136,11 +136,11 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
 
   test "hors du hub, l'événement n'existe pas : 404, même avec un transcript déposé" do
     closed = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
-                            creator: @un, access: "invite_only")
-    schedule = closed.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    hidden = Recording.compose!(bucket: closed, creator: @un, parent: schedule,
+                            creator: @first_one, access: "invite_only")
+    schedule = closed.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    hidden = Recording.compose!(bucket: closed, creator: @first_one, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Bureau")
-    post "/api/v1/recordings/#{hidden.id}/transcript", headers: @auth_un, params: { lines: macwhisper }, as: :json
+    post "/api/v1/recordings/#{hidden.id}/transcript", headers: @auth_one, params: { lines: macwhisper }, as: :json
     assert_response :created
 
     foreign = User.create!(email_address: "ailleurs@exemple.org", password: "password123")
@@ -157,35 +157,35 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
   test "non membre du projet : attribution, download et audio en 200, dépôt refusé" do
     # Un projet sur invitation dont @deux n'est pas membre : le hub l'OUVRE en lecture
     # (#1170), l'écriture reste aux membres.
-    open = Project.create!(hub: @hub, name: "Cercle sur invitation", kind: "circle", creator: @un, access: "invite_only")
-    open.project_memberships.create!(user: @un)
-    schedule = open.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    rec = Recording.compose!(bucket: open, creator: @un, parent: schedule,
+    open = Project.create!(hub: @hub, name: "Cercle sur invitation", kind: "circle", creator: @first_one, access: "invite_only")
+    open.project_memberships.create!(user: @first_one)
+    schedule = open.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    rec = Recording.compose!(bucket: open, creator: @first_one, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Atelier ouvert")
-    rec.recordable.designate_participants!([ @un.id ])
-    post "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_un, params: { lines: macwhisper }, as: :json
+    rec.recordable.designate_participants!([ @first_one.id ])
+    post "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_one, params: { lines: macwhisper }, as: :json
     assert_response :created
     transcript = rec.recordable.reload.meeting_transcript
     transcript.audio.attach(io: StringIO.new("bruit"), filename: "reunion.mp3", content_type: "audio/mpeg")
 
-    get "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_deux
+    get "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_two
     assert_response :success
-    get "/api/v1/recordings/#{rec.id}/transcript/attribution", headers: @auth_deux
+    get "/api/v1/recordings/#{rec.id}/transcript/attribution", headers: @auth_two
     assert_response :success
-    get "/api/v1/recordings/#{rec.id}/transcript/download", headers: @auth_deux
+    get "/api/v1/recordings/#{rec.id}/transcript/download", headers: @auth_two
     assert_response :success
-    get "/api/v1/recordings/#{rec.id}/transcript/audio", headers: @auth_deux
+    get "/api/v1/recordings/#{rec.id}/transcript/audio", headers: @auth_two
     assert_response :redirect
 
     # Les écritures, elles, restent aux membres du projet : la ressource n'existe pas pour lui.
-    post "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_deux, params: { lines: macwhisper }, as: :json
+    post "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_two, params: { lines: macwhisper }, as: :json
     assert_response :not_found
-    patch "/api/v1/recordings/#{rec.id}/transcript/voices", headers: @auth_deux,
-          params: { voices: { transcript.speakers.first.id.to_s => @deux.id } }, as: :json
+    patch "/api/v1/recordings/#{rec.id}/transcript/voices", headers: @auth_two,
+          params: { voices: { transcript.speakers.first.id.to_s => @second_one.id } }, as: :json
     assert_response :not_found
-    post "/api/v1/recordings/#{rec.id}/transcript/retry", headers: @auth_deux
+    post "/api/v1/recordings/#{rec.id}/transcript/retry", headers: @auth_two
     assert_response :not_found
-    post "/api/v1/recordings/#{rec.id}/transcript/contact", headers: @auth_deux,
+    post "/api/v1/recordings/#{rec.id}/transcript/contact", headers: @auth_two,
          params: { speaker_id: transcript.speakers.first.id, full_name: "Camille Exemple" }, as: :json
     assert_response :not_found
   end
@@ -194,7 +194,7 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
 
   test "dépôt d'audio : un fichier qui n'est pas du son est refusé en 422 audio_type_invalid" do
     text = Rack::Test::UploadedFile.new(StringIO.new("pas du son"), "text/plain", original_filename: "notes.txt")
-    post "/api/v1/recordings/#{@recording.id}/transcript/audio", headers: @auth_un, params: { audio: text }
+    post "/api/v1/recordings/#{@recording.id}/transcript/audio", headers: @auth_one, params: { audio: text }
     assert_response :unprocessable_content
     assert_equal "audio_type_invalid", JSON.parse(response.body).dig("error", "code")
     assert_nil @entry.reload.meeting_transcript
@@ -202,24 +202,24 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
 
   test "dépôt d'audio : au-delà du plafond, 422 audio_too_large" do
     controller = Api::V1::TranscriptsController
-    cap = controller::AUDIO_MAX_OCTETS
-    silence_warnings { controller.const_set(:AUDIO_MAX_OCTETS, 4) }
+    cap = controller::AUDIO_MAX_BYTES
+    silence_warnings { controller.const_set(:AUDIO_MAX_BYTES, 4) }
     big = Rack::Test::UploadedFile.new(StringIO.new("0123456789"), "audio/mpeg", original_filename: "long.mp3")
-    post "/api/v1/recordings/#{@recording.id}/transcript/audio", headers: @auth_un, params: { audio: big }
+    post "/api/v1/recordings/#{@recording.id}/transcript/audio", headers: @auth_one, params: { audio: big }
     assert_response :unprocessable_content
     assert_equal "audio_too_large", JSON.parse(response.body).dig("error", "code")
   ensure
-    silence_warnings { controller.const_set(:AUDIO_MAX_OCTETS, cap) }
+    silence_warnings { controller.const_set(:AUDIO_MAX_BYTES, cap) }
   end
 
   test "attribuer à une personne extérieure : un refus d'attribution ne laisse pas de contact orphelin" do
     deposer
     transcript = @entry.reload.meeting_transcript
     voice = transcript.speakers.first
-    voice.define_singleton_method(:attribuer!) { |*| raise MeetingTranscriptSpeaker::NotAParticipant }
+    voice.define_singleton_method(:assign!) { |*| raise MeetingTranscriptSpeaker::NotAParticipant }
     assert_no_difference -> { Contact.where(hub: @hub).count } do
       assert_raises(MeetingTranscriptSpeaker::NotAParticipant) do
-        transcript.attribuer_contact!(voice, nom: "Camille Exemple", email: "camille@exemple.org")
+        transcript.assign_contact!(voice, nom: "Camille Exemple", email: "camille@exemple.org")
       end
     end
   end

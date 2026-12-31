@@ -27,7 +27,7 @@ module MeetingSectionsHelper
   #             les notes de séance ont produit ce qu'ils avaient à produire ;
   #             « la dernière fois » parle de l'édition PRÉCÉDENTE, que le compte
   #             rendu de celle-ci remplace.
-  REPLIS = {
+  FALLBACKS = {
     avant:   %i[transcript minutes actions].freeze,
     pendant: %i[last_time].freeze,
     apres:   %i[agenda notes last_time].freeze
@@ -44,9 +44,9 @@ module MeetingSectionsHelper
   end
 
   def meeting_section_open?(entry, section)
-    return true if actions_a_preparer?(entry, section)
+    return true if actions_to_prepare?(entry, section)
 
-    !REPLIS.fetch(meeting_season(entry)).include?(section)
+    !FALLBACKS.fetch(meeting_season(entry)).include?(section)
   end
 
   # UNE exception à la table, et elle est nommée. AVANT la réunion, le relevé
@@ -59,7 +59,7 @@ module MeetingSectionsHelper
   # Ce n'est pas une intuition de dernière minute : `last_time_test` l'a attrapé
   # sur-le-champ — « Écrire le protocole d'accueil des stagiaires » était bien
   # dans le DOM après la reprise, et CALCULÉ invisible.
-  def actions_a_preparer?(entry, section)
+  def actions_to_prepare?(entry, section)
     section == :actions && meeting_season(entry) == :avant && entry.meeting_actions.any?
   end
 

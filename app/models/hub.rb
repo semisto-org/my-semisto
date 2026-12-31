@@ -5,7 +5,7 @@ class Hub < ApplicationRecord
   # avant que la cascade ne commence. Seul un hub à peine provisionné (son admin
   # initial, Nova, aucune autre personne) reste supprimable : c'est le hub créé
   # par erreur qu'on veut pouvoir retirer.
-  before_destroy :refuser_si_membres
+  before_destroy :refuse_if_members
 
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
@@ -79,14 +79,14 @@ class Hub < ApplicationRecord
   def tool_disabled?(kind) = disabled_tools.include?(kind.to_s)
 
   def disable_tool!(kind)
-    verifie_type_basculable!(kind)
+    checks_togglable_type!(kind)
     return if tool_disabled?(kind)
 
     update!(disabled_tools: disabled_tools + [ kind.to_s ])
   end
 
   def enable_tool!(kind)
-    verifie_type_basculable!(kind)
+    checks_togglable_type!(kind)
     return unless tool_disabled?(kind)
 
     update!(disabled_tools: disabled_tools - [ kind.to_s ])
@@ -269,7 +269,7 @@ class Hub < ApplicationRecord
   # `invited?`, pour que l'admin fraîchement créé pose son mot de passe.
   # Les personnes qui retiennent la suppression : l'équipe humaine au-delà d'une
   # seule personne, et les adhésions de membres qui ne sont pas cette personne.
-  def membres_retenant_la_suppression?
+  def members_blocking_deletion?
     humans = memberships.joins(:user).where(users: { kind: "human" })
     return true if humans.count > 1
 
@@ -414,7 +414,7 @@ class Hub < ApplicationRecord
 
   # La bascule ne porte QUE sur des types basculables : un `palette` accepté ici
   # écrirait une ligne sans effet, que l'écran ne saurait pas retirer.
-  def verifie_type_basculable!(kind)
+  def checks_togglable_type!(kind)
     raise ArgumentError, "type d'outil inconnu" unless Tool::KINDS.include?(kind.to_s)
     raise ArgumentError, "type d'outil non basculable" unless Tool.togglable_kinds.include?(kind.to_s)
   end
@@ -423,8 +423,8 @@ class Hub < ApplicationRecord
     self.slug = name.to_s.parameterize if slug.blank?
   end
 
-  def refuser_si_membres
-    return unless membres_retenant_la_suppression?
+  def refuse_if_members
+    return unless members_blocking_deletion?
 
     errors.add(:base, :a_des_membres)
     throw(:abort)

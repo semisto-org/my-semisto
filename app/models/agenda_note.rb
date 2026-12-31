@@ -50,7 +50,7 @@ class AgendaNote < ApplicationRecord
   has_rich_text :body
 
   validates :agenda_item_id, uniqueness: true
-  validate :pas_sur_une_pause
+  validate :not_on_a_break
 
   # ── Live ──────────────────────────────────────────────────────────────────
   # Depuis ISC-1437 (2026-09-21), le corps de la note est un document Yjs
@@ -59,7 +59,7 @@ class AgendaNote < ApplicationRecord
   # modèle garde la COPIE HTML — ce que lisent l'extrait de la ligne de l'ODJ,
   # le mur de projection, l'API et la page après coup — et ne rejoue, à chaque
   # sauvegarde, que ce qui en dérive, par la porte unique `AgendaItem.diffuser`.
-  after_commit :diffuser, on: [ :create, :update ]
+  after_commit :broadcast, on: [ :create, :update ]
 
   # « La note dit-elle quelque chose ? » — un rich text vide n'est PAS nil :
   # ActionText garde un `<div>` vide dès qu'on a ouvert l'éditeur sans rien
@@ -117,7 +117,7 @@ class AgendaNote < ApplicationRecord
   # Une pause n'a pas de note. La garde est doublée (`write!` lève tôt, la
   # validation tient la porte de la console et des imports) parce que les deux
   # portes sont réelles.
-  def pas_sur_une_pause
+  def not_on_a_break
     errors.add(:agenda_item, :invalid) if agenda_item&.pause?
   end
 
@@ -126,10 +126,10 @@ class AgendaNote < ApplicationRecord
   # qui se rejoue ici, c'est ce qui DÉRIVE de la copie HTML : la ligne de l'ODJ
   # (extrait + pastille), le bandeau et le mur — une seule porte, celle de
   # l'ordre du jour, plutôt qu'un troisième chemin de diffusion à tenir en phase.
-  def diffuser
-    AgendaItem.diffuser(agenda_item.schedule_entry)
+  def broadcast
+    AgendaItem.broadcast(agenda_item.schedule_entry)
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = agenda_item&.schedule_entry&.bucket
+  def project_write_guard = agenda_item&.schedule_entry&.bucket
 end

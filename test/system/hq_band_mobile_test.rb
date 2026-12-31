@@ -37,15 +37,15 @@ class HqBandMobileTest < ApplicationSystemTestCase
     end
   end
 
-  BANDEAU = "[data-testid=home-hq-band]".freeze
+  BANNER = "[data-testid=home-hq-band]".freeze
 
   # LA SONDE. Pour chacun des trois blocs de la rangée : son rectangle, et la
   # bande verticale qu'il occupe. Deux blocs « partagent une bande » quand leurs
   # intervalles [haut, bas] se recoupent — le bon critère ici, puisque
   # `items-center` aligne les centres et non les bords : comparer les `top`
   # ferait rougir un desktop parfaitement sain.
-  def geometrie_du_bandeau
-    page.evaluate_script(<<~JS, BANDEAU)
+  def banner_geometry
+    page.evaluate_script(<<~JS, BANNER)
       ((selecteur) => {
         const bandeau = document.querySelector(selecteur)
         const rangee = bandeau.querySelector('div.relative.flex')
@@ -66,28 +66,28 @@ class HqBandMobileTest < ApplicationSystemTestCase
     JS
   end
 
-  def se_recouvrent?(a, b)
+  def overlap?(a, b)
     a["haut"] < b["bas"] && b["haut"] < a["bas"]
   end
 
   test "à 390 px les visages prennent leur propre ligne et rendent sa largeur au texte" do
     sign_in_as @user
 
-    en_mobile do |width|
+    on_mobile do |width|
       visit root_path(ancienne: 1)
-      assert_selector BANDEAU
+      assert_selector BANNER
 
-      g = geometrie_du_bandeau
+      g = banner_geometry
       icon, text, faces = g["blocs"]
 
       assert_equal width, g["viewport"],
         "le banc mesure une autre largeur que celle qu'il a demandée"
 
-      refute se_recouvrent?(text, faces),
+      refute overlap?(text, faces),
         "les visages partagent encore la bande du texte (texte #{text['haut']}–#{text['bas']}, " \
         "visages #{faces['haut']}–#{faces['bas']}) : la rangée n'a pas enveloppé"
 
-      assert se_recouvrent?(icon, text),
+      assert overlap?(icon, text),
         "l'icône a quitté la ligne du texte : le bandeau s'empile sur trois lignes au lieu de deux"
 
       # 122 px sur 358 avant correctif, soit 34 %. La moitié du bandeau est le
@@ -106,13 +106,13 @@ class HqBandMobileTest < ApplicationSystemTestCase
   test "en desktop les trois blocs restent sur une seule bande" do
     sign_in_as @user
     visit root_path(ancienne: 1)
-    assert_selector BANDEAU
+    assert_selector BANNER
 
-    g = geometrie_du_bandeau
+    g = banner_geometry
     icon, text, faces = g["blocs"]
 
-    assert se_recouvrent?(icon, text), "l'icône a quitté la bande du texte en desktop"
-    assert se_recouvrent?(text, faces), "les visages ont quitté la bande du texte en desktop"
+    assert overlap?(icon, text), "l'icône a quitté la bande du texte en desktop"
+    assert overlap?(text, faces), "les visages ont quitté la bande du texte en desktop"
     assert_operator faces["gauche"], :>, text["gauche"],
       "les visages ne sont plus à droite du texte"
   end

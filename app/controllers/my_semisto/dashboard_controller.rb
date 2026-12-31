@@ -10,7 +10,7 @@ module MySemisto
     before_action :redirect_holder_home, only: :show
 
     def show
-      return if redirige_vers_react
+      return if redirects_to_react
 
       activities = MySemisto::AccessibleActivities.for(current_member).all
       # 2026-11-04 — l'accueil vivant (refonte « forêt comestible ») : la scène
@@ -20,14 +20,14 @@ module MySemisto
                 MySemisto::Home.moment
       @home = MySemisto::Home.new(current_member, activities: activities)
       # Étape 4b — les nouvelles du mois, écrites dans le fil du QG.
-      @nouvelles = MySemisto::NouvellesDuMois.pour(current_member)
+      @news = MySemisto::MonthlyNews.pour(current_member)
       # 2026-11-04 — Food Forest Heroes : la quête du Welcome Day, jusqu'au badge.
       @welcome_quest = current_member.asbl_member? && !impersonating?
       # P.2 — commande pépinière active surfacée en carte d'accueil (§3).
-      # 2026-10-28 : plus tant que la pépinière est gelée (`Nursery::Gel`).
-      @active_nursery_order = helpers.active_nursery_order(current_member) unless Nursery::Gel.actif?
+      # 2026-10-28 : plus tant que la pépinière est gelée (`Nursery::FreezeSwitch`).
+      @active_nursery_order = helpers.active_nursery_order(current_member) unless Nursery::FreezeSwitch.actif?
       # Academy (2026-10-22) — les sondages où il est invité, pas encore répondus.
-      @sondages = Poll.awaiting(current_member).to_a
+      @polls = Poll.awaiting(current_member).to_a
       # 2026-10-28 — un membre absent de l'annuaire est invité à s'y ajouter.
       # Pas pendant une prise d'identité : l'admin n'a pas à décider pour lui.
       @directory_invite = !impersonating? && current_member.directory_invite?

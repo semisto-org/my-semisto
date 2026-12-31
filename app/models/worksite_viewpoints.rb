@@ -60,7 +60,7 @@ class WorksiteViewpoints
   # plus petit, deux visites du même coin ne se rejoignent jamais — et le GPS
   # d'un téléphone se trompe déjà de 5 à 10 m sous les arbres (cf.
   # `WorksiteAlbum`), ce que la pose à la main de la phase 1 sert à corriger.
-  COTE_M = 3.0
+  SIDE_M = 3.0
 
   # Un point de vue tel que l'écran le lit. `x`/`y` sont le centre du groupe en
   # fractions de scène (0..1), `dates` le nombre de JOURS distincts — c'est lui,
@@ -72,7 +72,7 @@ class WorksiteViewpoints
 
   # `pins` : des `WorksiteAlbum::Pin` (leur média porte `taken_at`).
   # `width_m`/`height_m` : les dimensions de la scène — c'est ce qui convertit
-  # `COTE_M` en fraction, donc ce qui rend la proximité MÉTRIQUE et non
+  # `SIDE_M` en fraction, donc ce qui rend la proximité MÉTRIQUE et non
   # graphique. Sans elles, un plan de 200 m et un plan de 10 m regrouperaient à
   # la même distance à l'écran, ce qui n'a aucun sens sur le terrain.
   def initialize(pins:, width_m:, height_m:)
@@ -136,8 +136,8 @@ class WorksiteViewpoints
                y::float8 AS y,
                taken_at::timestamp AS taken_at,
                (((taken_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE #{timezone}))::date AS taken_on,
-               floor(x::float8 / #{cote_x})::int AS col,
-               floor(y::float8 / #{cote_y})::int AS row
+               floor(x::float8 / #{x_side})::int AS col,
+               floor(y::float8 / #{y_side})::int AS row
         FROM points
       )
       SELECT col, row,
@@ -160,6 +160,6 @@ class WorksiteViewpoints
   # ne valent pas la même fraction en largeur et en hauteur. Une seule valeur
   # aurait fait des cases rectangulaires sur le terrain — « le même endroit »
   # aurait dépendu de l'orientation du chantier.
-  def cote_x = (COTE_M / @width_m)
-  def cote_y = (COTE_M / @height_m)
+  def x_side = (SIDE_M / @width_m)
+  def y_side = (SIDE_M / @height_m)
 end

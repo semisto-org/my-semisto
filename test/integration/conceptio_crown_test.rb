@@ -30,7 +30,7 @@ class ConceptioCrownTest < ActionDispatch::IntegrationTest
     @noyer = compose(PaletteItem.new(name: "Juglans regia", common_name: "Noyer", strata: "canopy"))
     @cassis = compose(PaletteItem.new(name: "Ribes nigrum", common_name: "Cassissier", strata: "shrub"))
     @patch = compose(Patch.new(name: "Verger nord", vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ]), parent: @scene)
-    @ligne = compose(PatchItem.new(palette_item: @cassis.recordable, quantity: 3), parent: @patch)
+    @row = compose(PatchItem.new(palette_item: @cassis.recordable, quantity: 3), parent: @patch)
 
     sign_in_as @user
     post switch_hub_path(@hub)

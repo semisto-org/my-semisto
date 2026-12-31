@@ -33,10 +33,10 @@ class MileageClaim < ApplicationRecord
   # suppression (avec instantané et motif) passent au journal des pièces.
   include FinanceJournaled
   # A12 : les kilomètres et le tarif TAPÉS se lisent comme un montant
-  # (`MontantSaisi`) : « 95,5 », « 1 234,5 », « 0,42 ». Ce qui ne se lit pas,
+  # (`EnteredAmount`) : « 95,5 », « 1 234,5 », « 0,42 ». Ce qui ne se lit pas,
   # ou porte plus de décimales que le stockage (une pour les km, deux pour le
   # tarif en euros), est refusé : jamais arrondi en silence, jamais 0.
-  include MontantsSaisis
+  include EnteredAmounts
 
   before_validation :apply_hub_rate, on: :create
   before_validation :assign_sequence_number, on: :create
@@ -120,9 +120,9 @@ class MileageClaim < ApplicationRecord
 
   # Des kilomètres tapés (« 95,5 ») : une décimale au plus, comme la colonne.
   def kilometers_saisis=(value)
-    hundredths = lire_montant(:kilometers, value)
+    hundredths = read_amount(:kilometers, value)
     if hundredths && (hundredths % 10).nonzero?
-      @montants_illisibles << :kilometers
+      @unreadable_amounts << :kilometers
       return
     end
     self.kilometers = BigDecimal(hundredths) / 100 if hundredths
@@ -131,7 +131,7 @@ class MileageClaim < ApplicationRecord
   # Un tarif tapé en euros (« 0,42 ») : deux décimales au plus, le stockage
   # est en cents. Le barème fédéral à quatre décimales ne s'arrondit pas ici.
   def rate_euros=(value)
-    cents = lire_montant(:rate_cents, value)
+    cents = read_amount(:rate_cents, value)
     self.rate_cents = cents if cents
   end
 

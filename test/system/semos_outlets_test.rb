@@ -6,7 +6,7 @@ require "application_system_test_case"
 # ouvrir un débouché et remettre un bon sont prouvés par `semos_outlets_test` (PATCH v1 et API)
 # et par vitest. Captures desktop + mobile.
 class SemosOutletsSystemTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   setup do
     @admin = users(:one)
     @hub = @admin.memberships.order(:created_at, :id).first.hub
@@ -57,7 +57,7 @@ class SemosOutletsSystemTest < ApplicationSystemTestCase
       find("[data-testid=semos-outlet-buy]").click
     end
 
-    assert_selector "[data-testid=semos-redemption]", count: 1, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=semos-redemption]", count: 1, wait: SERVER_WAIT
     voucher = SemosRedemption.last
     assert_text "C'est fait. Ton bon #{voucher.code}"
     assert_equal 3, voucher.quantity

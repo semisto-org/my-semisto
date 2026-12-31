@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : le fil d'activité du hub (`ActiviteDuHub`). Le fil est celui de la v1
+    # v2 : le fil d'activité du hub (`HubActivity`). Le fil est celui de la v1
     # (`ActivityController#feed` et `#page`), tranche par tranche, calculé par le
     # MÊME moteur (`ActivityDays#activity_feed_scope`, `activity_slice`,
     # `build_days` avec `fold_ancestors` et le pointage de la tranche,
@@ -20,7 +20,7 @@ module Api
 
       def show
         hub = Current.hub
-        projects = ActiviteDuHub.projets_filtrables(Current.user, hub)
+        projects = HubActivity.filterable_projects(Current.user, hub)
         people = hub.users.par_nom.to_a
         # Un filtre n'est pris que s'il est scalaire : `project_id[]=1` serait un tableau.
         project_id = scalaire(:project_id)
@@ -32,8 +32,8 @@ module Api
         events = activity_slice(scope, limit: PAGE_LIMIT)
         rest = next_event_cursor(events, PAGE_LIMIT)
         days = build_days(events, fold_ancestors: true,
-                           pointages: activity_pointages(events, rest, hub: hub, person: person_id, project: project_id, q: q))
-        view = ActiviteDuHub.new(hub, jours: days, suite: rest, continuation: continuation_of?(days),
+                           pointages: activity_clockings(events, rest, hub: hub, person: person_id, project: project_id, q: q))
+        view = HubActivity.new(hub, jours: days, suite: rest, continuation: continuation_of?(days),
                                 projets: projects, personnes: people,
                                 filtres: { project_id: project_id&.to_i, person_id: person_id&.to_i, q: q })
         render json: { hub_activity: view.as_json }

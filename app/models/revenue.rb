@@ -11,7 +11,7 @@ class Revenue < ApplicationRecord
   # 2026-10-21 — l'app EST la pièce justificative de ces recettes (vente du
   # comptoir, paiement d'une inscription ou d'une cotisation, don payé sur la
   # marketplace des membres) : rien à joindre.
-  ORIGINES_INTERNES = %w[comptoir inscription cotisation don bon_cadeau].freeze
+  INTERNAL_ORIGINS = %w[comptoir inscription cotisation don bon_cadeau].freeze
   PAYMENT_METHODS  = %w[bank_card bank_transfer cash other].freeze
   ZERO_VAT         = %w[0 exempt intracom].freeze
   # États légaux (audit comptable, priorité 3) — les quatre rubriques de recettes
@@ -29,7 +29,7 @@ class Revenue < ApplicationRecord
   # saisie ; le régime TVA de la structure pilote la déclaration périodique.
   belongs_to :structure
   validate :structure_in_hub
-  include MontantsSaisis
+  include EnteredAmounts
   belongs_to :contact, optional: true
   # 2026-10-27 — la facture émise qui la justifie : une recette facturée ne se
   # supprime pas (la facture, elle, ne s'efface jamais).
@@ -69,13 +69,13 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   # Audit comptable 2026-10-20 (priorité 1) — numéro de pièce et journal des
   # gestes : voir les deux concerns. Inclus APRÈS les associations, pour que la
   # garde de suppression passe avant leurs `dependent: :destroy`.
-  include PieceNumbered
+  include NumberedRecord
   include FinanceJournaled
   before_save :capture_journal_lines
   # Audit comptable (priorité 2) — une recette d'un exercice clôturé est figée ;
   # son encaissement et son affectation analytique restent libres.
   include FiscalYearGuarded
-  include PieceDuplicable
+  include DuplicableRecord
   FISCAL_FREE_ATTRIBUTES = %w[status received_at payment_method cash_transaction_id project_id pole_id
                               contribution_cents billit_order_id external_ref subsidy_id].freeze
 
@@ -116,7 +116,7 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
     (revenue.hub&.vat_rate_options || []) + (revenue.multi_rate_lines.any? ? [ MULTI_RATE ] : [])
   } }
   validates :status, inclusion: { in: STATUSES }
-  validates :origine_interne, inclusion: { in: ORIGINES_INTERNES }, allow_nil: true
+  validates :origine_interne, inclusion: { in: INTERNAL_ORIGINS }, allow_nil: true
   validates :payment_method, inclusion: { in: PAYMENT_METHODS }
   validates :legal_rubric, inclusion: { in: LEGAL_RUBRICS }
   # Une pièce SAISIE est toujours positive. Une pièce IMPORTÉE peut être un AVOIR
@@ -146,7 +146,7 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
       "revenues.name ILIKE :p OR revenues.category ILIKE :p OR contacts.first_name ILIKE :p " \
       "OR contacts.last_name ILIKE :p OR contacts.organisation_name ILIKE :p " \
       "OR CONCAT_WS(' ', contacts.first_name, contacts.last_name) ILIKE :p " \
-      "OR #{piece_reference_sql} ILIKE :p", p: pattern
+      "OR #{record_reference_sql} ILIKE :p", p: pattern
     )
   }
 
@@ -170,10 +170,10 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
 
   # Saisir le HT, c'est dire que le HT fait foi (les scripts, l'API, l'espace formateur).
   # Un montant illisible n'est jamais lu 0 : il laisse le montant tel quel et
-  # la recette refuse de s'enregistrer (`MontantsSaisis`).
+  # la recette refuse de s'enregistrer (`EnteredAmounts`).
   def amount_excl_vat_euros=(value)
     self.vat_included = false
-    cents = lire_montant(:amount_excl_vat_euros, value)
+    cents = read_amount(:amount_excl_vat_euros, value)
     self.amount_excl_vat_cents = cents if cents
   end
 
@@ -186,7 +186,7 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   end
 
   def amount_euros=(value)
-    cents = lire_montant(:amount_euros, value)
+    cents = read_amount(:amount_euros, value)
     @entered_amount_cents = cents if cents
   end
 
@@ -194,16 +194,16 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   def contribution_euros = contribution_cents ? contribution_cents / 100.0 : nil
 
   def contribution_euros=(value)
-    cents = lire_montant(:contribution_euros, value)
+    cents = read_amount(:contribution_euros, value)
     self.contribution_cents = cents if cents
   end
 
   def vat_euros = vat_cents / 100.0
   def total_incl_vat_euros = total_incl_vat_cents / 100.0
 
-  # ── Numéro de pièce et journal (PieceNumbered, FinanceJournaled) ──────────
-  def piece_kind = "revenue"
-  def piece_date = date || created_at&.to_date
+  # ── Numéro de pièce et journal (NumberedRecord, FinanceJournaled) ──────────
+  def record_kind = "revenue"
+  def record_date = date || created_at&.to_date
   def in_register? = status != "draft"
 
   # La rubrique légale qu'une catégorie libre laisse deviner (« Cotisations »,
@@ -223,7 +223,7 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
     end
   end
 
-  # ── Duplication (PieceDuplicable) ─────────────────────────────────────────
+  # ── Duplication (DuplicableRecord) ─────────────────────────────────────────
   DUPLICATED_ATTRIBUTES = %w[
     name contact_id structure_id pole_id vat_included vat_rate category legal_rubric payment_method registration_income
   ].freeze
@@ -231,7 +231,7 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   def duplicata_extra_amounts = %w[contribution_cents]
 
   # ── Verrou d'exercice (FiscalYearGuarded) ─────────────────────────────────
-  def fiscal_date = piece_date
+  def fiscal_date = record_date
   def fiscal_date_was = date_in_database || created_at&.to_date
   def fiscal_free_attributes = FISCAL_FREE_ATTRIBUTES
   def fiscal_payment_dates = will_save_change_to_received_at? ? [ received_at ] : []
@@ -364,14 +364,14 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
       attrs = {
         amount_cents: total_incl_vat_cents, currency: "EUR",
         date: (received_at || date || Date.current),
-        counterpart: contact&.nom_civil.to_s, # #1176 (ISC-1104) — pièce comptable : casse civile memo: name, category: category,
+        counterpart: contact&.civil_name.to_s, # #1176 (ISC-1104) — pièce comptable : casse civile memo: name, category: category,
         source: "cash_revenue", status: "matched", updated_at: Time.current
       }
       if cash_transaction
         cash_transaction.update_columns(attrs)
       else
         # #405 — la caisse de LA structure de la pièce (une caisse par structure).
-        tx = CashAccount.caisse_for(hub, structure: structure).transactions.create!(attrs.except(:updated_at))
+        tx = CashAccount.cash_register_for(hub, structure: structure).transactions.create!(attrs.except(:updated_at))
         update_column(:cash_transaction_id, tx.id)
       end
     else

@@ -14,7 +14,7 @@ module HubSettings
   class GroupsController < BaseController
     # Les groupes sont en React (`/app/hub/settings/groups`) ; les gestes (POST, PATCH, DELETE) restent ici.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create
@@ -55,12 +55,12 @@ module HubSettings
     # pas faire perdre les quatre autres — on ajoute ce qui est ajoutable et on
     # NOMME ce qui ne l'était pas. `find_or_create_by!` rend le geste idempotent :
     # réajouter quelqu'un déjà membre ne double rien et ne lève rien. Le lot vit
-    # au modèle (`Group#ajouter_membres!`), que l'API appelle aussi.
+    # au modèle (`Group#add_members!`), que l'API appelle aussi.
     def add_members
       group = current_hub.groups.find(params[:id])
-      batch = group.ajouter_membres!(params[:user_ids])
+      batch = group.add_members!(params[:user_ids])
 
-      redirect_to hub_settings_groups_path, **message_de_lot(batch.trouves, batch.inconnus, batch.demandes)
+      redirect_to hub_settings_groups_path, **batch_message(batch.trouves, batch.inconnus, batch.demandes)
     end
 
     # #1021 (ISC-861) — sortir quelqu'un du groupe lui ferme les projets où il
@@ -73,28 +73,28 @@ module HubSettings
     def remove_member
       group = current_hub.groups.find(params[:id])
       link = group.group_memberships.find_by(user_id: params[:user_id])
-      return redirect_to(retour_apres_retrait, notice: t("flash.groups.member_removed")) if link.nil?
+      return redirect_to(return_after_removal, notice: t("flash.groups.member_removed")) if link.nil?
 
       # Le refus vient du MODÈLE (`GroupMembership`) — sortir quelqu'un ne peut
       # pas vider un projet lié de tout membre humain. Ici on le TRADUIT, avec
       # le nom du projet en cause : le contrôleur ne rejoue pas la règle.
       if link.destroy
-        redirect_to retour_apres_retrait, notice: t("flash.groups.member_removed")
+        redirect_to return_after_removal, notice: t("flash.groups.member_removed")
       else
-        redirect_to retour_apres_retrait, alert: link.errors.full_messages.to_sentence
+        redirect_to return_after_removal, alert: link.errors.full_messages.to_sentence
       end
     end
 
     private
 
-    def retour_apres_retrait
+    def return_after_removal
       project = params[:project_id].present? && current_hub.projects.find_by(id: params[:project_id])
       project ? project_people_path(project) : hub_settings_groups_path
     end
 
     def group_params = params.require(:group).permit(:name)
 
-    def message_de_lot(found, unknown, requests)
+    def batch_message(found, unknown, requests)
       return { alert: t("flash.groups.members_none") } if requests.empty?
       return { alert: t("flash.groups.members_all_unknown") } if found.empty?
       if unknown.any?

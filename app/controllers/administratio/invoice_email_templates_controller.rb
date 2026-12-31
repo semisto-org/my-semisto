@@ -9,11 +9,11 @@ class Administratio::InvoiceEmailTemplatesController < Administratio::BaseContro
   # Le message des factures est en React (`/app/administration/invoice-templates`), le
   # modèle d'un périmètre s'ouvre dans son tiroir (structure et pôle du hub).
   def index
-    redirige_vers_react
+    redirects_to_react
   end
 
   def edit
-    redirige_vers_react(structure_id: @structure.id, pole_id: @pole&.id)
+    redirects_to_react(structure_id: @structure.id, pole_id: @pole&.id)
   end
 
   def update
@@ -43,10 +43,10 @@ class Administratio::InvoiceEmailTemplatesController < Administratio::BaseContro
   def sample_invoice
     scope = current_hub.sales_invoices.issued.where(structure: @structure)
     scope = scope.where(pole: @pole) if @pole
-    scope.order(issued_at: :desc).first || fictive_invoice
+    scope.order(issued_at: :desc).first || fictitious_invoice
   end
 
-  def fictive_invoice
+  def fictitious_invoice
     invoice = current_hub.sales_invoices.new(structure: @structure, pole: @pole, title: t("administratio.invoice_emails.sample.title"),
                                              number: @structure.next_invoice_number, issue_date: Date.current,
                                              due_date: Date.current + SalesInvoice::PAYMENT_DAYS, buyer_name: t("administratio.invoice_emails.sample.client"))

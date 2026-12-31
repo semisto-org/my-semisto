@@ -3,7 +3,7 @@ module Api
     # v2 : une nouvelle du mois en entier, jumelle de l'écran My Semisto
     # `MySemisto::NouvellesController#show`. L'accueil n'en montre que le début
     # (« Lire la suite ») ; ici, tout le message. Seules les nouvelles des QG
-    # des hubs de la personne se lisent (`MySemisto::NouvellesDuMois#trouver`),
+    # des hubs de la personne se lisent (`MySemisto::MonthlyNews#trouver`),
     # sinon 404, comme partout dans le portail. Lecture seule.
     class MyNewsController < BaseController
       # v2 : ouvert à la session du portail (espace membre), voir BaseController.
@@ -12,7 +12,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        recording = current_member && MySemisto::NouvellesDuMois.new(current_member).trouver(params[:id])
+        recording = current_member && MySemisto::MonthlyNews.new(current_member).find(params[:id])
         return render_error("not_found", :not_found) unless recording
 
         render json: { my_news: {

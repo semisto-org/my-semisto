@@ -94,7 +94,7 @@ class MembershipMailer < ApplicationMailer
   end
 
   # Les nouvelles du mois (Michael, 2026-10-20) — la copie, à un membre, d'une
-  # nouvelle publiée dans le fil du QG (NouvelleDuMoisEnvoiJob). Le message
+  # nouvelle publiée dans le fil du QG (MonthlyNewsDeliveryJob). Le message
   # entier, images comprises, et le lien vers sa page My Semisto. Sans la copie
   # de supervision : elle recevrait autant d'exemplaires qu'il y a de membres.
   def nouvelle_du_mois(recording, member)
@@ -102,9 +102,9 @@ class MembershipMailer < ApplicationMailer
     @member = member
     return if member.email.blank?
 
-    @corps_html = corps_absolu(recording.recordable.body.to_s)
-    @corps_texte = recording.recordable.body.to_plain_text
-    @nouvelle_url = MySemisto::Routing.nouvelle_url(recording.id)
+    @body_html = absolute_body(recording.recordable.body.to_s)
+    @text_body = recording.recordable.body.to_plain_text
+    @new_url = MySemisto::Routing.new_url(recording.id)
 
     mail(to: member.email, bcc: nil,
          subject: t("mailers.membership.nouvelle_du_mois.subject", titre: recording.title))
@@ -186,7 +186,7 @@ class MembershipMailer < ApplicationMailer
   # Le corps rendu par ActionText pointe ses images et ses fichiers en chemins
   # RELATIFS (« /rails/active_storage/… ») : dans une boîte mail, ils ne mènent
   # nulle part. On les rend absolus, et les images ne débordent plus de la carte.
-  def corps_absolu(html)
+  def absolute_body(html)
     base = MySemisto::Routing.app_base_url
     fragment = Nokogiri::HTML5.fragment(html)
     fragment.css("[src], [href]").each do |node|

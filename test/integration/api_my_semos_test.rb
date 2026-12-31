@@ -19,8 +19,8 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     @catalunya = hubs(:catalunya)
     @wallonie.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
     SemosAccount.ensure_for!(@wallonie)
-    @moi = personne("camille.essai@exemple.org", "Camille Essai", @wallonie)
-    @autre = personne("noe.fictif@exemple.org", "Noé Fictif", @wallonie)
+    @me = personne("camille.essai@exemple.org", "Camille Essai", @wallonie)
+    @other_one = personne("noe.fictif@exemple.org", "Noé Fictif", @wallonie)
   end
 
   teardown { travel_back }
@@ -34,18 +34,18 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
 
   def activer!(user) = Semos::Wallet.activate!(user.member, accepted_version: SemosCharter::VERSION)
 
-  def lire(path = "/api/v1/my/semos/wallet", headers: {}, **params)
+  def read(path = "/api/v1/my/semos/wallet", headers: {}, **params)
     get path, params: params, headers: headers
     JSON.parse(response.body)
   end
 
   test "mon portefeuille : solde, découvert, fonte à venir, relevé du plus récent au plus ancien" do
-    activer!(@moi)
-    activer!(@autre)
-    Semos::Transfer.transfer!(from: @moi.member, to: @autre.member, amount: "2,5", memo: "Greffe de pommiers")
-    sign_in_as @moi
+    activer!(@me)
+    activer!(@other_one)
+    Semos::Transfer.transfer!(from: @me.member, to: @other_one.member, amount: "2,5", memo: "Greffe de pommiers")
+    sign_in_as @me
 
-    body = lire["my_semos"]
+    body = read["my_semos"]
     assert_response :success
     assert_equal "portefeuille", body["etat"]
     assert_equal "2026-10-20", body["aujourdhui"]
@@ -57,7 +57,7 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 0, 0 ], p.values_at("pending_hours_cents", "held_hours_cents", "pending_client_share_cents")
     assert_nil p["nouvelle_charte"]
 
-    statement = lire("/api/v1/my/semos/wallet/entries")["my_semos_entries"]
+    statement = read("/api/v1/my/semos/wallet/entries")["my_semos_entries"]
     assert_equal 2, statement["total"]
     assert_equal [ %w[transfer Transfert], %w[initial_grant Crédit\ d'activation] ], statement["lignes"].map { _1.values_at("kind", "label") }
     assert_equal [ -250, 500 ], statement["lignes"].map { _1["amount_cents"] }
@@ -65,19 +65,19 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     assert_equal "à Noé Fictif · Greffe de pommiers", statement["lignes"].first["detail"]
     assert_equal "2026-10-20", statement["lignes"].first["occurred_on"]
 
-    page = lire("/api/v1/my/semos/wallet/entries", limit: 1, offset: 1)["my_semos_entries"]
+    page = read("/api/v1/my/semos/wallet/entries", limit: 1, offset: 1)["my_semos_entries"]
     assert_equal [ "initial_grant" ], page["lignes"].map { _1["kind"] }
     assert_equal 2, page["total"]
   end
 
   test "jamais le portefeuille ni les mouvements d'un autre membre" do
     third_party = personne("ines.exemple@exemple.org", "Inès Exemple", @wallonie)
-    [ @moi, @autre, third_party ].each { activer!(_1) }
-    Semos::Transfer.transfer!(from: @autre.member, to: third_party.member, amount: "3", memo: "Boutures de cassis")
-    Semos::Transfer.transfer!(from: @autre.member, to: @moi.member, amount: "1", memo: "Taille du verger")
-    sign_in_as @moi
+    [ @me, @other_one, third_party ].each { activer!(_1) }
+    Semos::Transfer.transfer!(from: @other_one.member, to: third_party.member, amount: "3", memo: "Boutures de cassis")
+    Semos::Transfer.transfer!(from: @other_one.member, to: @me.member, amount: "1", memo: "Taille du verger")
+    sign_in_as @me
 
-    lire
+    read
     assert_equal 600, JSON.parse(response.body)["my_semos"]["portefeuille"]["balance_cents"]
     get "/api/v1/my/semos/wallet/entries", params: { limit: 200 }
     body = response.body
@@ -91,37 +91,37 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     assert_not_includes body, "noe.fictif@exemple.org"
 
     # Aucun paramètre ne vise le portefeuille d'un autre.
-    lire("/api/v1/my/semos/wallet", member_id: @autre.member.id, wallet_id: SemosAccount.wallet_of(@autre.member).id)
+    read("/api/v1/my/semos/wallet", member_id: @other_one.member.id, wallet_id: SemosAccount.wallet_of(@other_one.member).id)
     assert_equal 600, JSON.parse(response.body)["my_semos"]["portefeuille"]["balance_cents"]
   end
 
   test "un limit qui n'est pas un nombre vaut la page par défaut ; un offset négatif vaut zéro" do
-    activer!(@moi)
-    sign_in_as @moi
-    page = lire("/api/v1/my/semos/wallet/entries", limit: "abc", offset: "-3")["my_semos_entries"]
+    activer!(@me)
+    sign_in_as @me
+    page = read("/api/v1/my/semos/wallet/entries", limit: "abc", offset: "-3")["my_semos_entries"]
     assert_equal [ 50, 0, 1 ], page.values_at("limit", "offset", "total")
-    assert_equal 200, lire("/api/v1/my/semos/wallet/entries", limit: "5000")["my_semos_entries"]["limit"]
+    assert_equal 200, read("/api/v1/my/semos/wallet/entries", limit: "5000")["my_semos_entries"]["limit"]
   end
 
   test "par jeton Bearer, le hub du jeton est ignoré : le portefeuille se lit où qu'il soit domicilié" do
-    Membership.create!(user: @moi, hub: @catalunya, role: "member")
-    activer!(@moi)
-    token = ApiToken.create!(user: @moi, hub: @catalunya, name: "essai", scopes: [ "projecto" ])
+    Membership.create!(user: @me, hub: @catalunya, role: "member")
+    activer!(@me)
+    token = ApiToken.create!(user: @me, hub: @catalunya, name: "essai", scopes: [ "projecto" ])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    body = lire(headers: bearer)["my_semos"]
+    body = read(headers: bearer)["my_semos"]
     assert_response :success
     assert_equal [ "portefeuille", 500 ], [ body["etat"], body["portefeuille"]["balance_cents"] ]
-    assert_equal 1, lire("/api/v1/my/semos/wallet/entries", headers: bearer)["my_semos_entries"]["total"]
+    assert_equal 1, read("/api/v1/my/semos/wallet/entries", headers: bearer)["my_semos_entries"]["total"]
     # L'ancien endpoint, lui, reste borné au hub du jeton.
-    assert_nil lire("/api/v1/my/semos", headers: bearer)["semos_wallet"]
+    assert_nil read("/api/v1/my/semos", headers: bearer)["semos_wallet"]
   end
 
   test "un hub où les Semos sont fermés : rien à activer, pas de relevé" do
     closed = personne("lou.essai@exemple.org", "Lou Essai", @catalunya)
     sign_in_as closed
 
-    body = lire["my_semos"]
+    body = read["my_semos"]
     assert_response :success
     assert_equal "pas_ouvert", body["etat"]
     assert_nil body["portefeuille"]
@@ -132,11 +132,11 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
   end
 
   test "le portefeuille est global : il se lit depuis un hub où les Semos sont fermés, comme en v1" do
-    Membership.create!(user: @moi, hub: @catalunya, role: "member")
-    activer!(@moi)
-    sign_in_as @moi
+    Membership.create!(user: @me, hub: @catalunya, role: "member")
+    activer!(@me)
+    sign_in_as @me
 
-    body = lire(headers: { "X-Hub-Id" => @catalunya.id.to_s })["my_semos"]
+    body = read(headers: { "X-Hub-Id" => @catalunya.id.to_s })["my_semos"]
     assert_equal "portefeuille", body["etat"]
     assert_equal 500, body["portefeuille"]["balance_cents"]
   end
@@ -144,13 +144,13 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
   test "membre de deux hubs dont un seul a les Semos : l'activation vient du hub ouvert" do
     two = personne("sam.fictif@exemple.org", "Sam Fictif", @catalunya, @wallonie)
     sign_in_as two
-    body = lire(headers: { "X-Hub-Id" => @catalunya.id.to_s })["my_semos"]
+    body = read(headers: { "X-Hub-Id" => @catalunya.id.to_s })["my_semos"]
     assert_equal "activation", body["etat"]
   end
 
   test "pas encore activé : la version de la charte et le crédit d'activation, jamais deux fois" do
-    sign_in_as @moi
-    body = lire["my_semos"]
+    sign_in_as @me
+    body = read["my_semos"]
     assert_equal "activation", body["etat"]
     assert_nil body["portefeuille"]
     assert_equal({ "charter_version" => SemosCharter::VERSION, "initial_credit_cents" => 500 }, body["activation"])
@@ -158,21 +158,21 @@ class ApiMySemosTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     # Un portefeuille clos : le crédit d'activation ne se redonne pas (Semos::Wallet.activate!).
-    activer!(@moi).update!(status: "closed")
-    assert_nil lire["my_semos"]["activation"]["initial_credit_cents"]
+    activer!(@me).update!(status: "closed")
+    assert_nil read["my_semos"]["activation"]["initial_credit_cents"]
   end
 
   test "une nouvelle version de la charte attend mon accord" do
-    activer!(@moi)
-    SemosCharterAcceptance.where(member_id: @moi.member.id).delete_all
-    sign_in_as @moi
-    assert_equal SemosCharter::VERSION, lire["my_semos"]["portefeuille"]["nouvelle_charte"]
+    activer!(@me)
+    SemosCharterAcceptance.where(member_id: @me.member.id).delete_all
+    sign_in_as @me
+    assert_equal SemosCharter::VERSION, read["my_semos"]["portefeuille"]["nouvelle_charte"]
   end
 
   test "un portefeuille gelé le dit" do
-    activer!(@moi).freeze_wallet!
-    sign_in_as @moi
-    assert_equal "frozen", lire["my_semos"]["portefeuille"]["status"]
+    activer!(@me).freeze_wallet!
+    sign_in_as @me
+    assert_equal "frozen", read["my_semos"]["portefeuille"]["status"]
   end
 
   test "réservé aux membres de l'association, comme le portail" do

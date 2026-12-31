@@ -13,26 +13,26 @@ require "test_helper"
 # - sans `projecto` : 403 ; sans session : 401.
 class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
     @projet = projet("Verger des Sources")
   end
 
-  def projet(name, membres: [ @moi ], hub: @hub, access: "all_access")
-    Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: access)
-      ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+  def projet(name, membres: [ @me ], hub: @hub, access: "all_access")
+    Current.set(user: @other_one, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: access)
+      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p
     end
   end
 
-  def outil(project, kind) = Current.set(user: @autre, hub: project.hub) { project.install_tool!(kind: kind, creator: @autre).root_recording }
+  def outil(project, kind) = Current.set(user: @other_one, hub: project.hub) { project.install_tool!(kind: kind, creator: @other_one).root_recording }
 
-  def element(project, parent, recordable, title, par: @moi, il_y_a: 1.hour)
+  def element(project, parent, recordable, title, par: @me, il_y_a: 1.hour)
     Current.set(user: par, hub: project.hub) do
       Recording.compose!(bucket: project, creator: par, parent: parent, recordable: recordable, title: title).tap do |r|
         r.update_columns(created_at: il_y_a.ago)
@@ -40,7 +40,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def ecran(key, **params)
+  def screen(key, **params)
     get "/api/v1/my/everything/#{key}", params: params
     assert_response :success
     JSON.parse(response.body)["everything_screen"]
@@ -65,7 +65,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     column = table.children.where(recordable_type: "CardColumn").first
     card = element(@projet, column, Card.new, "Réparer la serre", il_y_a: 1.hour)
 
-    e = ecran("tasks")
+    e = screen("tasks")
     assert_equal [ "Réparer la serre", "Commander les greffons" ], titres(e)
     task = e["items"].find { |i| i["id"] == done.id }
     assert_equal true, task["completed"]
@@ -84,13 +84,13 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     todoset = outil(@projet, "todoset")
     list = element(@projet, todoset, Todolist.new, "Liste")
     task = element(@projet, list, Todo.new(due_on: Date.new(2026, 12, 24)), "Planter les haies")
-    task.recordable.assignees << @autre
+    task.recordable.assignees << @other_one
     element(@projet, task, Todo.new(completed: true, completed_at: 1.hour.ago), "Creuser")
     element(@projet, task, Todo.new, "Pailler")
     element(@projet, task, Comment.new(body: "<p>Le 24, c'est bon ?</p>"), nil)
 
-    t = ecran("tasks")["items"].find { |i| i["id"] == task.id }
-    assert_equal [ @autre.full_name ], t["assignees"].map { |a| a["name"] }
+    t = screen("tasks")["items"].find { |i| i["id"] == task.id }
+    assert_equal [ @other_one.full_name ], t["assignees"].map { |a| a["name"] }
     assert_equal "2026-12-24", t["due_on"]
     assert_equal 1, t["comments_count"]
     assert_equal({ "total" => 2, "done" => 1 }, t["subtasks"])
@@ -103,9 +103,9 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     subtask = element(@projet, card, Todo.new, "Changer la vitre", il_y_a: 2.hours)
     comment = element(@projet, subtask, Comment.new(body: "<p>Vitre commandée.</p>"), nil, il_y_a: 1.hour)
 
-    s = ecran("tasks")["items"].find { |i| i["id"] == subtask.id }
+    s = screen("tasks")["items"].find { |i| i["id"] == subtask.id }
     assert_equal({ "v1" => "/open/recording/#{subtask.id}" }, s["lien"])
-    c = ecran("comments")["items"].find { |i| i["id"] == comment.id }
+    c = screen("comments")["items"].find { |i| i["id"] == comment.id }
     assert_equal({ "v1" => "/open/recording/#{subtask.id}" }, c["lien"])
   end
 
@@ -113,7 +113,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     table = outil(@projet, "message_board")
     message = element(@projet, table, Message.new(body: "<p>Samedi</p>", category: "Annonce"), "Plantation", il_y_a: 2.hours)
     element(@projet, message, Comment.new(body: "<p>J'y serai.</p>"), nil)
-    m = ecran("messages")["items"].find { |i| i["id"] == message.id }
+    m = screen("messages")["items"].find { |i| i["id"] == message.id }
     assert_equal "Annonce", m["category"]
     assert_equal 1, m["comments_count"]
   end
@@ -121,7 +121,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   test "les messages avec les emails transférés, l'extrait et la page React du message" do
     table = outil(@projet, "message_board")
     message = element(@projet, table, Message.new(body: "<p>On plante samedi au verger.</p>"), "Plantation")
-    e = ecran("messages")
+    e = screen("messages")
     m = e["items"].find { |i| i["id"] == message.id }
     assert_equal "On plante samedi au verger.", m["excerpt"]
     assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{message.id}" }, m["lien"])
@@ -131,7 +131,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   test "les fichiers : documents, fichiers envoyés et liens cloud" do
     vault = outil(@projet, "vault")
     link = element(@projet, vault, CloudLink.new(url: "https://drive.exemple.org/x", service: "other"), "Tableur des arrosages")
-    e = ecran("files")
+    e = screen("files")
     l = e["items"].find { |i| i["id"] == link.id }
     assert_equal({ "app" => "/projects/#{@projet.id}/documents/link/#{link.id}" }, l["lien"])
   end
@@ -140,7 +140,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     table = outil(@projet, "message_board")
     message = element(@projet, table, Message.new(body: "<p>Samedi</p>"), "Plantation", il_y_a: 2.hours)
     comment = element(@projet, message, Comment.new(body: "<p>J'apporte les bêches.</p>"), nil, il_y_a: 1.hour)
-    e = ecran("comments")
+    e = screen("comments")
     c = e["items"].find { |i| i["id"] == comment.id }
     assert_equal "J'apporte les bêches.", c["excerpt"]
     assert_equal "Plantation", c["holder"]
@@ -154,11 +154,11 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     discarded = element(@projet, list, Todo.new, "À la corbeille")
     discarded.update!(status: "trashed")
     closed = projet("Cercle fermé", membres: [], access: "invite_only")
-    element(closed, element(closed, outil(closed, "todoset"), Todolist.new, "L", par: @autre), Todo.new, "Fermée", par: @autre)
+    element(closed, element(closed, outil(closed, "todoset"), Todolist.new, "L", par: @other_one), Todo.new, "Fermée", par: @other_one)
     elsewhere = projet("Ailleurs", hub: hubs(:catalunya))
     element(elsewhere, element(elsewhere, outil(elsewhere, "todoset"), Todolist.new, "L"), Todo.new, "Catalane")
 
-    assert_equal [ "Visible" ], titres(ecran("tasks"))
+    assert_equal [ "Visible" ], titres(screen("tasks"))
     get everything_tasks_path(ancienne: 1)
     assert_match "Visible", response.body
     assert_no_match "Fermée", response.body
@@ -168,15 +168,15 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     todoset = outil(@projet, "todoset")
     list = element(@projet, todoset, Todolist.new, "Liste")
     element(@projet, list, Todo.new, "La mienne")
-    element(@projet, list, Todo.new, "La sienne", par: @autre)
+    element(@projet, list, Todo.new, "La sienne", par: @other_one)
 
-    e = ecran("tasks", person_id: @autre.id)
+    e = screen("tasks", person_id: @other_one.id)
     assert_equal [ "La sienne" ], titres(e)
-    assert_equal @autre.id, e["person_id"]
-    assert_includes e["people"].map { |p| p["id"] }, @autre.id
+    assert_equal @other_one.id, e["person_id"]
+    assert_includes e["people"].map { |p| p["id"] }, @other_one.id
 
     foreign = User.create!(email_address: "personne@exemple.org", password: "password", first_name: "Personne")
-    e = ecran("tasks", person_id: foreign.id)
+    e = screen("tasks", person_id: foreign.id)
     assert_nil e["person_id"], "une personne hors du hub n'est jamais retenue"
     assert_equal 2, e["items"].size
     assert_not_includes e["people"].map { |p| p["id"] }, foreign.id
@@ -185,8 +185,8 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   test "un person_id en tableau ou en hash est ignoré, sans erreur, dans l'API comme dans l'écran v1" do
     todoset = outil(@projet, "todoset")
     list = element(@projet, todoset, Todolist.new, "Liste")
-    element(@projet, list, Todo.new, "La sienne", par: @autre)
-    [ "person_id[]=#{@autre.id}", "person_id[x]=#{@autre.id}" ].each do |query|
+    element(@projet, list, Todo.new, "La sienne", par: @other_one)
+    [ "person_id[]=#{@other_one.id}", "person_id[x]=#{@other_one.id}" ].each do |query|
       get "/api/v1/my/everything/tasks?#{query}"
       assert_response :success, query
       assert_nil JSON.parse(response.body).dig("everything_screen", "person_id")
@@ -199,7 +199,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   test "50 éléments au plus par écran" do
     table = outil(@projet, "message_board")
     51.times { |n| element(@projet, table, Message.new(body: "x"), "M#{n}", il_y_a: (n + 1).minutes) }
-    e = ecran("messages")
+    e = screen("messages")
     assert_equal 50, e["items"].size
     assert_equal "M0", e["items"].first["title"]
   end
@@ -208,7 +208,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/everything/events"
     assert_response :not_found
     assert_equal "not_found", JSON.parse(response.body).dig("error", "code"), "un 404 JSON, pas la page du routeur"
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "sans-projecto", scopes: %w[academio])
     get "/api/v1/my/everything/tasks", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     delete session_path

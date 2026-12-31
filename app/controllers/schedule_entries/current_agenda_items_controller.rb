@@ -13,9 +13,9 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
 
-    rescue_from ScheduleEntry::NotOrganizerError, with: :organisateurs_seulement
-    rescue_from ScheduleEntry::MeetingStateError, with: :etat_illegal
-    rescue_from ScheduleEntry::NotAMeeting, with: :pas_une_reunion # ISC-1260 (#1255)
+    rescue_from ScheduleEntry::NotOrganizerError, with: :organizers_only
+    rescue_from ScheduleEntry::MeetingStateError, with: :illegal_state
+    rescue_from ScheduleEntry::NotAMeeting, with: :not_a_meeting # ISC-1260 (#1255)
 
     def update
       item = @entry.agenda_items.find(params.require(:agenda_item_id))
@@ -35,8 +35,8 @@ module ScheduleEntries
       @entry = @recording.recordable
     end
 
-    def organisateurs_seulement = head(:forbidden)
-    def etat_illegal = head(:conflict)
-    def pas_une_reunion = head(:unprocessable_content)
+    def organizers_only = head(:forbidden)
+    def illegal_state = head(:conflict)
+    def not_a_meeting = head(:unprocessable_content)
   end
 end

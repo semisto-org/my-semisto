@@ -19,8 +19,8 @@ module TodosetsHelper
   # personne ? Un seul aller-retour pour toute la page : le menu de chaque ligne
   # pose la question.
   def prioritaire?(todo)
-    @prioritaires_ids ||= UpNextItem.where(user: Current.user).pluck(:recording_id).to_set
-    @prioritaires_ids.include?(todo.id)
+    @priority_ids ||= UpNextItem.where(user: Current.user).pluck(:recording_id).to_set
+    @priority_ids.include?(todo.id)
   end
 
   # T-i — « Cheryl W. » : le prénom et l'initiale, comme leur pastille
@@ -32,7 +32,7 @@ module TodosetsHelper
   # distingue d'une autre Nora. Branchée sur le prénom seul, la méthode perdrait
   # la moitié dont elle tire l'initiale et rendrait « Nora » — la parité
   # Basecamp « Cheryl W. » disparaîtrait sans que personne ne l'ait décidé.
-  def prenom_initiale(user)
+  def first_name_initial(user)
     words = user.full_name.split
     words.size < 2 ? user.display_name : "#{words.first} #{words.last[0]}."
   end
@@ -154,7 +154,7 @@ module TodosetsHelper
   def todoset_screen_path(todoset, **opts)
     # `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens : sans lui, un clic
     # (menu d'une liste, « Annuler », tiroir) quitterait la v1 pour l'écran React.
-    return todoset_path(todoset, **opts.reverse_merge(ancienne: params[:ancienne].presence)) unless @taches_lentille
+    return todoset_path(todoset, **opts.reverse_merge(ancienne: params[:ancienne].presence)) unless @lens_tasks
 
     academio_tasks_path(**academio_tasks_state, **opts.except(:display).compact)
   end

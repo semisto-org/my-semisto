@@ -10,7 +10,7 @@ class ForwardRepliesTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    # La page v1 d'un transfert redirige vers l'app React (`RedirectionReact`), sauf pour une session
+    # La page v1 d'un transfert redirige vers l'app React (`ReactRedirect`), sauf pour une session
     # Academy : c'est là que ce banc mesure la page v1 (le lecteur React : `Transferts.test.tsx`).
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)

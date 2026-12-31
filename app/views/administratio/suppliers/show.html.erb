@@ -2,7 +2,7 @@
     ce qui reste à payer ou à justifier, par année (ou trimestre), par pôle et par
     catégorie, puis TOUTES ses dépenses et recettes (les rangées des listes, avec
     leur édition en ligne et leur panneau), et ses mouvements bancaires. %>
-<% f = @fournisseur %>
+<% f = @supplier %>
 <% content_for :title, f.nom %>
 <% periode = { structure_id: @filter_structure&.id }.compact %>
 <% ici = ->(extra = {}) { f.contact ? administratio_fournisseur_path(f.contact, periode.merge(extra)) : par_nom_administratio_fournisseurs_path(periode.merge(nom: f.nom).merge(extra)) } %>
@@ -68,13 +68,13 @@
   <%= link_to (a_payer_nb.positive? ? administratio_expenses_path(liste_q.merge(status: "ready_for_payment")) : "#fournisseur-depenses"),
         class: "link-plain block bg-white p-5 transition hover:bg-loam-50" do %>
     <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.a_payer") %></p>
-    <p class="mt-1 text-2xl font-bold tabular-nums <%= f.a_payer_cents.positive? ? "text-brand-700" : "text-loam-300" %>" data-testid="kpi-fournisseur-a-payer"><%= eur_cents(f.a_payer_cents) %></p>
+    <p class="mt-1 text-2xl font-bold tabular-nums <%= f.to_pay_cents.positive? ? "text-brand-700" : "text-loam-300" %>" data-testid="kpi-fournisseur-a-payer"><%= eur_cents(f.to_pay_cents) %></p>
     <p class="mt-1 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.kpis.a_payer_detail", count: a_payer_nb) %></p>
-    <% if f.a_encaisser_cents.positive? %>
-      <p class="mt-0.5 text-xs font-medium text-humus-700" data-testid="kpi-fournisseur-a-encaisser"><%= t("administratio.fournisseurs.page.kpis.a_encaisser", montant: eur_cents(f.a_encaisser_cents)) %></p>
+    <% if f.to_collect_cents.positive? %>
+      <p class="mt-0.5 text-xs font-medium text-humus-700" data-testid="kpi-fournisseur-a-encaisser"><%= t("administratio.fournisseurs.page.kpis.a_encaisser", montant: eur_cents(f.to_collect_cents)) %></p>
     <% end %>
   <% end %>
-  <% manquants = f.sans_justificatif_nb %>
+  <% manquants = f.without_receipt_count %>
   <%= link_to (manquants.positive? ? administratio_expenses_path(liste_q.merge(justificatif: "manquant")) : "#fournisseur-depenses"),
         class: "link-plain block bg-white p-5 transition hover:bg-loam-50" do %>
     <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.justificatifs") %></p>
@@ -199,8 +199,8 @@
 <% end %>
 
 <%# ── Mouvements bancaires ─────────────────────────────────────────────── %>
-<% a_rapprocher = f.mouvements_a_rapprocher %>
-<% rapproches = f.mouvements_rapproches %>
+<% a_rapprocher = f.transactions_to_reconcile %>
+<% rapproches = f.reconciled_transactions %>
 <% if a_rapprocher.any? || rapproches.any? %>
   <section class="mt-10" data-testid="fournisseur-mouvements">
     <h2 class="mb-3 text-lg font-bold text-loam-900"><%= t("administratio.fournisseurs.page.mouvements") %></h2>

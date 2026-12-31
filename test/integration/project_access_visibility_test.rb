@@ -9,11 +9,11 @@ require "test_helper"
 class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @dehors = users(:two)
+    @outside = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    Membership.find_or_create_by!(user: @dehors, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @outside, hub: @hub) { |m| m.role = "member" }
     @project = Project.create!(hub: @hub, name: "Abbaye de Leffe", kind: "circle",
                                creator: @user, access: "invite_only")
     @project.project_memberships.find_or_create_by!(user: @user)
@@ -21,7 +21,7 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
 
   # ── La phrase déclarative ──────────────────────────────────────────────
   # L'écran « Personnes » est en React : la phrase et sa bascule se testent dans
-  # vitest (PersonnesDuProjet.test.tsx) et api_my_project_people_test.
+  # vitest (ProjectPeople.test.tsx) et api_my_project_people_test.
   test "la page « Qui participe » de la v1 redirige vers l'écran React" do
     get project_people_path(@project)
     assert_redirected_to "/app/projects/#{@project.id}/people"
@@ -43,24 +43,24 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   # c'est qu'en `invite_only` un non-membre la lit SANS pouvoir y écrire, bandeau
   # à l'appui. C'est cette différence-là que le banc mesure maintenant.
   test "basculer ouvre et referme l'ÉCRITURE pour un membre du hub hors projet" do
-    sign_in_as @dehors
+    sign_in_as @outside
     post switch_hub_path(@hub)
     get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
-    assert_not @project.writable_by?(@dehors)
+    assert_not @project.writable_by?(@outside)
 
     @project.update!(access: "all_access")
     get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 0
-    assert @project.reload.writable_by?(@dehors)
+    assert @project.reload.writable_by?(@outside)
 
     @project.update!(access: "invite_only")
     get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
-    assert_not @project.reload.writable_by?(@dehors)
+    assert_not @project.reload.writable_by?(@outside)
   end
 
   # ── L'exception QG (#731) ──────────────────────────────────────────────

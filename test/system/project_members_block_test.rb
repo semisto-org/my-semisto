@@ -7,11 +7,11 @@ class ProjectMembersBlockTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @autre = User.create!(email_address: "voisine@example.com", password: "password", full_name: "Voisine Dupont")
-    Membership.create!(user: @autre, hub: @hub, role: "member")
+    @other_one = User.create!(email_address: "voisine@example.com", password: "password", full_name: "Voisine Dupont")
+    Membership.create!(user: @other_one, hub: @hub, role: "member")
     @project = Project.create!(hub: @hub, name: "Abbaye de Leffe", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     sign_in_as @user
   end
 

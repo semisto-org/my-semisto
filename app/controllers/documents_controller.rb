@@ -3,9 +3,9 @@ class DocumentsController < ApplicationController
 
   def new
     @vault = visible_recording!("Vault", params[:vault_id])
-    # Le composeur vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un outil
+    # Le composeur vit dans l'app React (`ReactRedirect`), sauf pour une session Academy, un outil
     # éteint ou un dossier que l'écran React ne lit pas : la page v1 reste alors servie.
-    return if redirige_recording_du_coffre_vers_react(@vault)
+    return if redirects_vault_recording_to_react(@vault)
 
     @document = Document.new
     @members = @vault.bucket.assignable_users.to_a
@@ -48,9 +48,9 @@ class DocumentsController < ApplicationController
 
   def show
     @document = visible_recording!("Document", params[:id])
-    # La page d'un document vit dans l'app React (`RedirectionReact`), sauf pour une session Academy,
+    # La page d'un document vit dans l'app React (`ReactRedirect`), sauf pour une session Academy,
     # un outil éteint, la corbeille ou un document hors d'un coffre visible : la page v1 reste alors servie.
-    return if redirige_recording_du_coffre_vers_react(@document)
+    return if redirects_vault_recording_to_react(@document)
 
     @comments = @document.comments.includes(:recordable, :creator) # ISC-365
   end
@@ -58,16 +58,16 @@ class DocumentsController < ApplicationController
   def edit
     @document = visible_recording!("Document", params[:id])
     # Un document de la Bibliothèque se modifie depuis sa visionneuse React.
-    return if @document.bucket.is_a?(Library) && redirige_element_du_collectif(@document)
+    return if @document.bucket.is_a?(Library) && redirects_collective_item(@document)
     # « Modifier » vit dans l'app React (titre, texte et fichiers joints). La v1
     # garde la note vocale d'un document qui en porte une, et les projets Academy.
     return if @document.bucket&.kind == "academy" || @document.recordable.voice_note.attached?
     # Un corps qui porte une pièce non-fichier (filet, fichier supprimé, image distante)
     # ne se réécrit qu'ici : l'éditeur de l'app ne saurait pas la garder.
-    return unless FilDuRecording.source_editable_avec_pieces?(@document.recordable.body)
+    return unless RecordingThread.editable_source_with_attachments?(@document.recordable.body)
     # La page d'un événement, la corbeille, un dossier à la corbeille ou un outil éteint : l'éditeur
     # React répondrait 404, la v1 garde « Modifier ».
-    return unless recording_du_coffre_lisible_en_react?(@document)
+    return unless vault_recording_readable_in_react?(@document)
 
     redirect_to "/app/projects/#{@document.bucket_id}/documents/document/#{@document.id}/edit"
   end
@@ -78,7 +78,7 @@ class DocumentsController < ApplicationController
     attrs = params.require(:document).permit(:title, :body, :voice_note, :remove_voice_note)
     # Parité interface ↔ API — la révision (version d'avant, titre, corps,
     # trace) vit au modèle (`Document#revise!`).
-    doc.revise!(author: Current.user, title: attrs[:title], body: attrs[:body]) do
+    doc.revised!(author: Current.user, title: attrs[:title], body: attrs[:body]) do
       # Même règle qu'au message : ré-enregistrer remplace (has_one), la case
       # « Retirer » purge, et une nouvelle note gagne sur la case cochée.
       if attrs[:voice_note].present?

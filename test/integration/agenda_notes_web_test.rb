@@ -19,21 +19,21 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
   include ActionCable::TestHelper
 
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
-    @etranger = User.create!(email_address: "dehors@example.com", password: "password123")
+    @stranger = User.create!(email_address: "dehors@example.com", password: "password123")
     @hub = hubs(:wallonie)
-    @hub.memberships.create!(user: @etranger)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @participant ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @hub.memberships.create!(user: @stranger)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @participant ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.hours.ago, ends_at: 2.hours.from_now),
       title: "Point Academy")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
 
-    Current.user = @orga
+    Current.user = @organizer
     @budget = @entry.agenda_items.create!(kind: "point", title: "Budget pépinière", position: 0)
     @pause = @entry.agenda_items.create!(kind: "pause", position: 1, duration_minutes: 20)
     Current.user = nil
@@ -43,7 +43,7 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
 
   def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
 
-  def connecte(user)
+  def connected(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
@@ -54,7 +54,7 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
 
   test "la modale se charge dans la frame et porte le TITRE du point et son PORTEUR" do
     @budget.update_columns(owner_id: @participant.id)
-    connecte @orga
+    connected @organizer
     get note_path
     assert_response :success
 
@@ -67,7 +67,7 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la modale d'une PAUSE est refusée — on ne documente pas un café" do
-    connecte @orga
+    connected @organizer
     get schedule_entry_agenda_item_note_path(@recording, @pause)
     assert_response :unprocessable_content
 
@@ -79,7 +79,7 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
   # ── L'écriture, ouverte ─────────────────────────────────────────────────────
 
   test "un participant qui N'ORGANISE PAS écrit la note — c'est la note de la réunion" do
-    connecte @participant
+    connected @participant
 
     # UNE diffusion par écriture (ISC-1437) : la section ODJ, pour l'extrait et
     # la pastille. Le texte, lui, voyage par le document Yjs, pas par Turbo.
@@ -92,7 +92,7 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écriture est un UPSERT : la note naît puis se réécrit, jamais deux" do
-    connecte @orga
+    connected @organizer
     patch note_path, params: { agenda_note: { body: "<div>un</div>" } }
     patch note_path, params: { agenda_note: { body: "<div>un puis deux</div>" } }
     assert_equal 1, AgendaNote.where(agenda_item_id: @budget.id).count
@@ -108,8 +108,8 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
   # au modèle (`ProjectWriteGuarded`), pas par un bouton caché.
 
   test "un membre du hub qui n'est PAS du projet lit la note — et ne l'écrit pas" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Trois cents plants</div>")
-    connecte @etranger
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>Trois cents plants</div>")
+    connected @stranger
 
     get note_path
     assert_response :success
@@ -137,14 +137,14 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
 # ── ISC-1445 — le PANNEAU de la colonne de notes ────────────────────────────
 
 test "le panneau rend l'éditeur du point demandé, les puces de tous les points, et le rappel du point en cours" do
-  @entry.start_meeting!(@orga)
+  @entry.start_meeting!(@organizer)
   tour = nil
-  Current.user = @orga
+  Current.user = @organizer
   tour = @entry.agenda_items.create!(kind: "point", title: "Tour de table", position: 2)
   Current.user = nil
-  @entry.move_to_agenda_item!(tour, @orga)
+  @entry.move_to_agenda_item!(tour, @organizer)
 
-  connecte @participant
+  connected @participant
   get note_path, params: { panel: 1 }
   assert_response :success
 
@@ -160,10 +160,10 @@ test "le panneau rend l'éditeur du point demandé, les puces de tous les points
 end
 
 test "la page en réunion désigne le point en cours (API), et le panneau se charge sur lui" do
-  @entry.start_meeting!(@orga)
-  @entry.move_to_agenda_item!(@budget, @orga)
+  @entry.start_meeting!(@organizer)
+  @entry.move_to_agenda_item!(@budget, @organizer)
 
-  connecte @orga
+  connected @organizer
   # La fiche vit dans l'app React : le point en cours se lit dans l'API.
   get "/api/v1/my/meetings/#{@recording.id}"
   assert_response :success
@@ -173,8 +173,8 @@ test "la page en réunion désigne le point en cours (API), et le panneau se cha
 end
 
 test "sans point en cours, l'API n'en désigne aucun et la pause n'a pas de note" do
-  @entry.start_meeting!(@orga)
-  connecte @orga
+  @entry.start_meeting!(@organizer)
+  connected @organizer
   get "/api/v1/my/meetings/#{@recording.id}"
   assert_response :success
   points = JSON.parse(response.body).dig("meeting", "agenda")
@@ -190,8 +190,8 @@ end
   # l'écran ne peut pas vider une note écrite avant la réunion.
 
   test "UNE SAUVEGARDE DE FOND NE VIDE JAMAIS LA NOTE" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Écrit la veille de la réunion</div>")
-    connecte @orga
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>Écrit la veille de la réunion</div>")
+    connected @organizer
 
     patch note_path, params: { agenda_note: { body: "" }, background: "1" }
 
@@ -200,8 +200,8 @@ end
   end
 
   test "vider reste possible — au premier plan, c'est un geste" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>à effacer</div>")
-    connecte @orga
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>à effacer</div>")
+    connected @organizer
 
     patch note_path, params: { agenda_note: { body: "<div></div>" } }
 

@@ -12,7 +12,7 @@ module MySemisto
       @assembly = accessible_assembly(params[:id])
       return head :not_found if @assembly.nil?
 
-      redirige_vers_react(id: @assembly.id)
+      redirects_to_react(id: @assembly.id)
     end
 
     private
@@ -20,7 +20,7 @@ module MySemisto
     def accessible_assembly(id)
       current_member.member_enrollments.includes(:hub, :membership_type_changes).each do |enrollment|
         assembly = enrollment.hub.general_assemblies.with_attached_documents.find_by(id: id)
-        return assembly if assembly && enrollment.effectif_on?(assembly.held_on)
+        return assembly if assembly && enrollment.full_member_on?(assembly.held_on)
       end
       nil
     end

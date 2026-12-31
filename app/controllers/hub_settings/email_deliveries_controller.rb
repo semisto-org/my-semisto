@@ -8,7 +8,7 @@ module HubSettings
   # personnes de CE hub (membres, comptes, contacts), rien d'autre.
   class EmailDeliveriesController < BaseController
     def index
-      redirige_vers_react
+      redirects_to_react
     end
   end
 end

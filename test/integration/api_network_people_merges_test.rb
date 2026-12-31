@@ -19,9 +19,9 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
   end
 
   def corps = response.parsed_body
-  def ecran = { "Origin" => "http://www.example.com" }
+  def screen = { "Origin" => "http://www.example.com" }
 
-  def fusionner(headers: ecran, **extra)
+  def fusionner(headers: screen, **extra)
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: @absorbed.id }.merge(extra), as: :json, headers: headers
   end
 
@@ -77,11 +77,11 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
 
   test "la même personne deux fois, ou une personne inconnue, est refusée" do
     sign_in_as @superadmin
-    post PATH, params: { survivor_id: @survivor.id, absorbed_id: @survivor.id, confirmed: true }, as: :json, headers: ecran
+    post PATH, params: { survivor_id: @survivor.id, absorbed_id: @survivor.id, confirmed: true }, as: :json, headers: screen
     assert_response :unprocessable_content
     assert_equal "same_person", corps.dig("error", "code")
 
-    post PATH, params: { survivor_id: @survivor.id, absorbed_id: 0, confirmed: true }, as: :json, headers: ecran
+    post PATH, params: { survivor_id: @survivor.id, absorbed_id: 0, confirmed: true }, as: :json, headers: screen
     assert_response :not_found
   end
 
@@ -113,7 +113,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
 
   test "pendant une prise d'identité, la fusion est refusée (impersonation_refused)" do
     sign_in_as @superadmin
-    post "/api/v1/network/impersonations", params: { user_id: users(:two).id, hub_id: @hub.id }, as: :json, headers: ecran
+    post "/api/v1/network/impersonations", params: { user_id: users(:two).id, hub_id: @hub.id }, as: :json, headers: screen
     assert_response :created
 
     assert_no_difference -> { User.count } do

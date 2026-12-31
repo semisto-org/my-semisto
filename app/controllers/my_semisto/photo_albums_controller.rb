@@ -19,9 +19,9 @@ module MySemisto
       url = params[:photo_album_url].to_s.strip
 
       if session.update(photo_album_url: url.presence)
-        redirect_to fiche_path(activity), notice: t("my_semisto.academy.album_form.saved")
+        redirect_to record_path(activity), notice: t("my_semisto.academy.album_form.saved")
       else
-        redirect_to fiche_path(activity), alert: t("my_semisto.academy.album_form.invalid")
+        redirect_to record_path(activity), alert: t("my_semisto.academy.album_form.invalid")
       end
     end
 
@@ -34,7 +34,7 @@ module MySemisto
 
     # Le geste part de la fiche OU de l'Espace formateur : un formateur non
     # inscrit (ou `from=trainer`) revient à l'Espace formateur.
-    def fiche_path(activity)
+    def record_path(activity)
       if params[:from] == "trainer" || MySemisto::ActivityRights.for(current_member, activity).trainer_only?
         my_semisto_path("/trainer/#{activity.id}")
       else

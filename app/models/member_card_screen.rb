@@ -41,7 +41,7 @@ class MemberCardScreen
       choices: {
         plants: MySemisto::MemberCard::PLANTS.map { { key: _1, label: t("my_semisto.card.plants.#{_1}") } },
         fruits: MySemisto::MemberCard::FRUITS.map { { key: _1, label: t("my_semisto.card.fruits.#{_1}") } },
-        phrase_max: MySemisto::MemberCard::PHRASE_MAX
+        phrase_max: MySemisto::MemberCard::MAX_SENTENCE
       },
       can_edit: !@impersonation
     }

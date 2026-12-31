@@ -15,19 +15,19 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
 
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each do |u|
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
     end
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   def projet(name = "Chantier", entre_le: 2.days.ago)
-    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre)
-    p.project_memberships.create!(user: @autre)
-    pm = p.project_memberships.create!(user: @moi)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one)
+    p.project_memberships.create!(user: @other_one)
+    pm = p.project_memberships.create!(user: @me)
     pm.update_column(:created_at, entre_le)
     p
   end
@@ -38,7 +38,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # — le lanceur s'allumerait alors pour la composante `notifications`, et le
   # banc ne prouverait plus rien de la composante `chats`.
   def salon(p, nom: "Chat", abonnement_auto: false)
-    tool = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
+    tool = p.install_tool!(kind: "campfire", name: nom, creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => abonnement_auto })
     # `install_tool!` abonne d'office les membres du projet AVANT qu'on puisse
     # poser le réglage (#795) : on défait l'abonnement pour retrouver le décor
@@ -47,7 +47,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou", auteur: @autre)
+  def ligne(recording, corps: "Coucou", auteur: @other_one)
     recording.recordable.lines.create!(creator: auteur, body: corps)
   end
 
@@ -58,10 +58,10 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     chat = salon(p)
     ligne(chat)
 
-    assert_no_difference -> { CampfireRead.where(user: @moi).count } do
+    assert_no_difference -> { CampfireRead.where(user: @me).count } do
       get project_path(p, ancienne: 1)
     end
-    assert_equal 1, Campfire.total_unread_for(@moi, @hub), "on n'a pas ouvert le salon"
+    assert_equal 1, Campfire.total_unread_for(@me, @hub), "on n'a pas ouvert le salon"
   end
 
   # 2026-11-02 : les salons n'allument PLUS la cloche (Michael : « La
@@ -80,7 +80,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   test "le salon ouvert, le lanceur s'éteint" do
     chat = salon(projet)
     ligne(chat)
-    CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
+    CampfireRead.touch_read(user: @me, campfire: chat.recordable)
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0
@@ -123,7 +123,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread][title='3 non lus']", text: "3"
 
-    CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
+    CampfireRead.touch_read(user: @me, campfire: chat.recordable)
     get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread]", 0, "ouvert puis revenu : le compte a disparu"
   end
@@ -175,12 +175,12 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
 
   test "ISC-195 — un salon non lu dans un AUTRE hub n'allume rien ici" do
     elsewhere = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
-    Membership.find_or_create_by!(user: @autre, hub: elsewhere) { |m| m.role = "member" }
-    p = Project.create!(hub: elsewhere, name: "Là-bas", kind: "circle", creator: @autre)
-    p.project_memberships.create!(user: @autre)
-    p.project_memberships.create!(user: @moi).update_column(:created_at, 2.days.ago)
-    ligne(Current.set(user: @autre) { salon(p) })
+    Membership.find_or_create_by!(user: @me, hub: elsewhere) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: elsewhere) { |m| m.role = "member" }
+    p = Project.create!(hub: elsewhere, name: "Là-bas", kind: "circle", creator: @other_one)
+    p.project_memberships.create!(user: @other_one)
+    p.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
+    ligne(Current.set(user: @other_one) { salon(p) })
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", 0, "la Wallonie compte un non-lu de Catalunya"

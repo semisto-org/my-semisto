@@ -76,5 +76,5 @@ class MeetingDecision < ApplicationRecord
     end
   end
 
-  def projet_garde_ecriture = schedule_entry&.bucket
+  def project_write_guard = schedule_entry&.bucket
 end

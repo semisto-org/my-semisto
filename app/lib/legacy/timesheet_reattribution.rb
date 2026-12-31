@@ -15,13 +15,13 @@ module Legacy
   # prise) et par défaut elle n'écrit RIEN — `dry_run: false` est un geste
   # explicite, parce qu'elle touche l'identité de six ans d'heures.
   class TimesheetReattribution
-    include Legacy::Structurel::MemberNameMatching
+    include Legacy::Structural::MemberNameMatching
 
     MARKER = /\A\[Membre legacy non rattaché : ([^\]]*)\]\n*/
 
     Result = Struct.new(:reattribuees, :non_resolues, :examinees, keyword_init: true)
 
-    def initialize(email_overrides: Legacy::Structurel::MemberMap.load, dry_run: true)
+    def initialize(email_overrides: Legacy::Structural::MemberMap.load, dry_run: true)
       @member_email_overrides = email_overrides.transform_keys(&:to_s)
       @member_overrides = {}
       @dry_run = dry_run
@@ -32,7 +32,7 @@ module Legacy
       non_resolues = Hash.new(0)
       examinees = 0
 
-      marquees.find_each do |timesheet|
+      marked.find_each do |timesheet|
         identifiant = timesheet.description.to_s[MARKER, 1].to_s.strip
         next if identifiant.blank?
 
@@ -60,7 +60,7 @@ module Legacy
     # résolue ». Le rapport dirait qu'il reste du travail là où il n'y en a plus —
     # et c'est ce mensonge, pas les lignes, qui coûterait une demi-heure à
     # quelqu'un dans six mois.
-    def marquees
+    def marked
       Timesheet.where("description LIKE ?", "[Membre legacy non rattaché :%")
                .joins(:recording).where(recordings: { status: "active" })
                .includes(:recording)

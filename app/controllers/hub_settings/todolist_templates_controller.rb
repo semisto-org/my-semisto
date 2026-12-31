@@ -7,11 +7,11 @@ module HubSettings
     # La bibliothèque de modèles de liste (liste, ajout, modification, suppression) est en React
     # (`/app/hub/settings/list-templates`) : les deux pages v1 y redirigent, les écritures v1 restent.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def show
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

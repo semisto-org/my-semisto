@@ -13,7 +13,7 @@ class FinancioTest < ApplicationSystemTestCase
 
   # Le curseur est un champ contrôlé par React : sa valeur passe par le setter
   # natif, puis l'événement que React écoute.
-  def glisser(cursor, value)
+  def drag(cursor, value)
     page.execute_script(<<~JS, cursor, value.to_s)
       const [el, v] = arguments
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v)
@@ -31,13 +31,13 @@ class FinancioTest < ApplicationSystemTestCase
   test "« Et si… ? » : une recette en plus relève la marge, et rien n'est enregistré" do
     sign_in_as @user
     visit financio_decide_path
-    assert_current_path "/app/finances/decide", wait: ATTENTE_SERVEUR
-    assert_selector "[data-testid=finances-simulator]", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/finances/decide", wait: SERVER_WAIT
+    assert_selector "[data-testid=finances-simulator]", wait: SERVER_WAIT
     margin = find("[data-testid=finances-simulator-margin] output")
     before = margin.text
     assert_no_difference -> { @hub.expenses.count + @hub.revenues.count } do
-      glisser(find("[data-testid=finances-simulator-extra]"), 15_000)
-      assert_no_selector "[data-testid=finances-simulator-margin] output", exact_text: before, wait: ATTENTE_SERVEUR
+      drag(find("[data-testid=finances-simulator-extra]"), 15_000)
+      assert_no_selector "[data-testid=finances-simulator-margin] output", exact_text: before, wait: SERVER_WAIT
     end
     assert_equal "ok", find("[data-testid=finances-simulator-margin]")["data-state"]
     screenshot_responsive("financio-decider")
@@ -58,7 +58,7 @@ class FinancioTest < ApplicationSystemTestCase
 
     sign_in_as @user
     visit financio_semos_path
-    assert_selector "[data-testid=finances-semos-circulation]", text: "16,49 Semos", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-circulation]", text: "16,49 Semos", wait: SERVER_WAIT
     assert_selector "[data-testid=finances-semos-pot]", text: "7,5 Semos"
     assert_selector "[data-testid=finances-semos-month]", minimum: 2
     screenshot_responsive("financio-semos")
@@ -70,15 +70,15 @@ class FinancioTest < ApplicationSystemTestCase
     # largeur n'est jamais mesurée.
     financio_timesheet!(@world[:project], user: users(:two), hours: 3, on: Date.current - 10, km: 80)
     sign_in_as @user
-    en_mobile do
+    on_mobile do
       SCREENS.each do |screen|
         visit screen
-        assert_selector "[data-testid=finances-nav]", wait: ATTENTE_SERVEUR
+        assert_selector "[data-testid=finances-nav]", wait: SERVER_WAIT
         # le contenu, pas seulement le cadre (Semos fermés : une phrase, sans titre)
-        assert_selector "main#contenu h2, [data-testid=finances-semos-not-open]", wait: ATTENTE_SERVEUR
+        assert_selector "main#contenu h2, [data-testid=finances-semos-not-open]", wait: SERVER_WAIT
         widths = page.evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
         assert widths[0] <= widths[1], "#{screen} déborde : scrollWidth #{widths[0]} > innerWidth #{widths[1]}"
-        assert_empty page.evaluate_script(hors_du_panneau("main#contenu")), "#{screen} : un bloc sort de sa carte"
+        assert_empty page.evaluate_script(outside_panel("main#contenu")), "#{screen} : un bloc sort de sa carte"
       end
     end
   end
@@ -93,9 +93,9 @@ class FinancioTest < ApplicationSystemTestCase
   # défaut celui du panneau — et un conteneur qui défile ou rogne absout ce
   # qu'il contient : c'est le geste voulu pour les grands tableaux.
   # Le panneau : `main > [data-panel]` pour un écran Rails, `main#contenu` en v2.
-  def hors_du_panneau(panel) = HORS_DU_PANNEAU.sub("PANNEAU", panel)
+  def outside_panel(panel) = OUTSIDE_PANEL.sub("PANNEAU", panel)
 
-  HORS_DU_PANNEAU = <<~JS.freeze
+  OUTSIDE_PANEL = <<~JS.freeze
     (() => {
       const panel = document.querySelector("PANNEAU")
       if (!panel) return []
@@ -128,10 +128,10 @@ class FinancioTest < ApplicationSystemTestCase
                                    amount_excl_vat_cents: 12_345, vat_rate: "0", status: "paid", invoice_date: Date.current - 2)
     long.allocations.create!(project: @world[:project], amount_cents: 12_345)
     sign_in_as @user
-    en_mobile do
+    on_mobile do
       visit project_reporting_path(@world[:project], ancienne: 1)
       assert_selector "[data-testid=reporting-design-money]"
-      assert_empty page.evaluate_script(hors_du_panneau("main > [data-panel]"))
+      assert_empty page.evaluate_script(outside_panel("main > [data-panel]"))
     end
   end
 end

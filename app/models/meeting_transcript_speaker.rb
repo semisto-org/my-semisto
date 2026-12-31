@@ -33,7 +33,7 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # d'avant (l'API, les scripts, `voices[<id>] = <user_id>`) continuent de
   # passer par la même porte sans être réécrits.
   DESIGNATION = /\A(user|contact):(\d+)\z/
-  INVALIDE = :invalide
+  INVALID = :invalide
 
   belongs_to :meeting_transcript
   belongs_to :user, optional: true
@@ -44,7 +44,7 @@ class MeetingTranscriptSpeaker < ApplicationRecord
 
   validates :label, presence: true
   validate :une_seule_designation
-  validate :contact_recevable, if: -> { contact_id.present? }
+  validate :contact_admissible, if: -> { contact_id.present? }
 
   # ISC-1024 — L'EMPREINTE VOCALE RESTE AUX UTILISATEURS, et le badge suit.
   # `VoicePrint` est scellée au couple utilisateur/hub (D16) ; une voix posée sur
@@ -78,19 +78,19 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # liste : « Coralie Haddadi : De mon côté… ». Le côté utilisateur rend déjà un
   # prénom nu (#1063) ; crier le patronyme d'un seul côté rendrait le transcript
   # incohérent avec lui-même, et ce texte part aussi dans le prompt de Nova.
-  def display_name = user&.display_name || contact&.nom_civil || voice_label
+  def display_name = user&.display_name || contact&.civil_name || voice_label
 
   # #1109 (ISC-1016) — les répliques qu'on montre pour RECONNAÎTRE cette voix.
   # La colonne `excerpt` garde son unique vignette (la pastille, l'API) ; la
   # page d'attribution, elle, demande plusieurs répliques réparties et longues,
   # et c'est le transcript qui sait les choisir — il a les lignes.
-  def extraits(limite: MeetingTranscript::EXCERPTS_PER_VOICE)
-    meeting_transcript.extraits_pour(label, limite: limite)
+  def excerpts(limite: MeetingTranscript::EXCERPTS_PER_VOICE)
+    meeting_transcript.excerpts_for(label, limite: limite)
   end
 
   # La personne derrière la voix, quelle que soit sa sorte — `nil` si la voix
   # n'est pas attribuée.
-  def designee = user || contact
+  def designated = user || contact
 
   def attributed? = user_id.present? || contact_id.present?
   def confirmed? = confirmed_at.present?
@@ -101,39 +101,39 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # La désignation est « user:12 », « contact:7 », ou un entier nu (un
   # utilisateur, forme d'avant). Tout le reste est un refus NOMMÉ — un « 7abc »
   # ou un « contact:0 » forgés ne tombent pas silencieusement dans le détachement.
-  def attribuer!(designation)
-    target = self.class.designation_de(designation)
+  def assign!(designation)
+    target = self.class.designation_of(designation)
 
     if target.nil?
       update!(user: nil, contact: nil, confirmed_at: nil, recognized: false, similarity: nil)
       return nil
     end
-    raise NotAParticipant if target == INVALIDE
+    raise NotAParticipant if target == INVALID
 
     kind, id = target
-    kind == :contact ? attribuer_contact!(id) : attribuer_utilisateur!(id)
+    kind == :contact ? assign_contact!(id) : assign_user!(id)
   end
 
   # La désignation LUE, une fois. `nil` = détacher, `INVALIDE` = refuser,
   # `[:user | :contact, id]` sinon.
-  def self.designation_de(value)
+  def self.designation_of(value)
     raw = value.to_s.strip
     return nil if raw.blank?
 
     if (found = raw.match(DESIGNATION))
       id = found[2].to_i
-      id.positive? ? [ found[1].to_sym, id ] : INVALIDE
+      id.positive? ? [ found[1].to_sym, id ] : INVALID
     elsif raw.match?(/\A\d+\z/)
-      raw.to_i.positive? ? [ :user, raw.to_i ] : INVALIDE
+      raw.to_i.positive? ? [ :user, raw.to_i ] : INVALID
     else
-      INVALIDE
+      INVALID
     end
   end
 
   # La PRÉ-ATTRIBUTION (ISC-825) : la reconnaissance propose, sans confirmer.
   # Bornée aux candidats de la réunion et aux empreintes DU HUB (D16). Ne touche
   # jamais une voix qu'un humain a déjà tranchée.
-  def pre_attribuer!(among: nil)
+  def pre_assign!(among: nil)
     return nil if embedding.blank? || confirmed? || attributed?
 
     found = VoicePrint.recognize(embedding, hub: hub, among: among)
@@ -149,8 +149,8 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # Une attribution confirmée enrôle l'empreinte quand il y en a une (D16) ;
   # sans empreinte — transcript déposé à la main — l'attribution vaut quand
   # même, elle ne nourrit simplement rien.
-  def attribuer_utilisateur!(id)
-    person = recevable(id)
+  def assign_user!(id)
+    person = admissible(id)
     raise NotAParticipant if person.nil?
 
     update!(user: person, contact: nil, confirmed_at: Time.current)
@@ -168,8 +168,8 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # qui porte la réunion, et une PERSONNE (une organisation ne parle pas). Un
   # `contact_id` forgé, pris ailleurs, ou pointant une organisation, est refusé
   # ici — donc par l'écran, par l'API et par la console à la fois.
-  def attribuer_contact!(id)
-    person = recevable_contact(id)
+  def assign_contact!(id)
+    person = admissible_contact(id)
     raise NotAParticipant if person.nil?
 
     update!(user: nil, contact: person, confirmed_at: Time.current,
@@ -179,12 +179,12 @@ class MeetingTranscriptSpeaker < ApplicationRecord
 
   # #876, même porte que l'ODJ et le relevé d'actions : un HUMAIN DU HUB qui
   # porte l'événement, jamais la liste que l'écran a bien voulu proposer.
-  def recevable(user_id)
+  def admissible(user_id)
     id = schedule_entry.designatable_ids([ user_id ]).first
     id && User.find_by(id: id)
   end
 
-  def recevable_contact(contact_id)
+  def admissible_contact(contact_id)
     hub&.contacts&.people&.find_by(id: contact_id)
   end
 
@@ -197,7 +197,7 @@ class MeetingTranscriptSpeaker < ApplicationRecord
     errors.add(:contact_id, :une_seule_designation)
   end
 
-  def contact_recevable
+  def contact_admissible
     return if contact && hub && contact.hub_id == hub.id && contact.person?
 
     errors.add(:contact_id, :hors_hub)

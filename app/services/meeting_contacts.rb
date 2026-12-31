@@ -55,7 +55,7 @@ class MeetingContacts
 
   def candidates
     team = @hub.users.pluck(:email_address)
-    @hub.contacts.hors_demo
+    @hub.contacts.outside_demo
         .where("(kind = 'person' AND COALESCE(BTRIM(first_name), '') <> '' AND COALESCE(BTRIM(last_name), '') <> '') OR (kind = 'organisation' AND LENGTH(BTRIM(COALESCE(organisation_name, ''))) >= ?)", ORGANISATION_MIN)
         .where("contacts.email IS NULL OR LOWER(BTRIM(contacts.email)) NOT IN (?)", team.presence || [ "" ])
         .to_a

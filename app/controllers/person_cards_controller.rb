@@ -15,8 +15,8 @@ class PersonCardsController < ApplicationController
     @person = current_hub.users.find(params[:id])
     @membership = current_hub.memberships.find_by(user_id: @person.id)
     @groups = @person.groups.where(hub_id: current_hub.id).order(:name)
-    @moi = @person.id == Current.user.id
-    @pingable = !@moi && User.pingable_by(Current.user, current_hub).where(id: @person.id).exists?
+    @me = @person.id == Current.user.id
+    @pingable = !@me && User.pingable_by(Current.user, current_hub).where(id: @person.id).exists?
 
     if request.xhr?
       render partial: "person_cards/card", locals: card_locals
@@ -27,6 +27,6 @@ class PersonCardsController < ApplicationController
 
   private
     def card_locals
-      { person: @person, membership: @membership, groups: @groups, moi: @moi, pingable: @pingable }
+      { person: @person, membership: @membership, groups: @groups, moi: @me, pingable: @pingable }
     end
 end

@@ -102,8 +102,8 @@ module Api
 
       def view = @view ||= HubSimpleSettings.new(hub: current_hub, welcome_address: welcome_url)
 
-      # La navigation des réglages (C5, `HubReglagesVue#cadre`).
-      def frame = HubReglagesVue.new(hub: current_hub, lecteur: Current.user).cadre
+      # La navigation des réglages (C5, `HubSettingsView#cadre`).
+      def frame = HubSettingsView.new(hub: current_hub, lecteur: Current.user).cadre
     end
   end
 end

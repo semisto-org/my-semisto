@@ -1,7 +1,7 @@
-<%# Une entrée de la barre d'Administratif (`AdministratioBarreHelper::Entree`).
+<%# Une entrée de la barre d'Administratif (`AdministratioBarHelper::Entry`).
     Le `data-testid` reprend celui des anciennes pastilles : l'entrée active porte
     `aria-current="page"`, comme elles. local : entree. %>
-<% actif = administratio_barre_active?(entree) %>
+<% actif = administratio_bar_active?(entree) %>
 <%# Dans la barre d'icônes, le libellé passe dans l'infobulle, avec le compte
     du badge ; le badge se pose en pastille sur le coin de l'icône. %>
 <% libelle = t("administratio.barre.entrees.#{entree.key}") %>

@@ -1,9 +1,9 @@
 <% content_for :title, @page.title %>
 <%= render layout: "playbook/mise_en_page", locals: { courant: @page } do %>
   <div class="max-w-3xl">
-    <%= link_to @chapitre.title, playbook_chapter_path(@chapitre), class: "text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
+    <%= link_to @chapter.title, playbook_chapter_path(@chapter), class: "text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
     <h1 class="mt-1 mb-6 text-3xl font-semibold text-loam-900"><%= t("playbook.modifier_page") %></h1>
-    <%= render "playbook_pages/form", page: @page.recordable, titre: @page.title, membres: @membres,
+    <%= render "playbook_pages/form", page: @page.recordable, titre: @page.title, membres: @members,
           url: playbook_page_path(@page), method: :patch, annuler: playbook_page_path(@page) %>
     <div class="mt-10 border-t border-loam-200 pt-5">
       <%= button_to t("playbook.supprimer_page"), trash_recording_path(@page), method: :patch, class: "text-sm font-medium text-red-700 hover:underline",

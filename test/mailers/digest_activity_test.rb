@@ -9,26 +9,26 @@ require "test_helper"
 class DigestActivityTest < ActionMailer::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
+    @me = users(:one)
     @julie = users(:two)
-    [ @moi, @julie ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
+    [ @me, @julie ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
     @projet = projet("Jardins d'ici", membre: true)
     @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @julie).root_recording
   end
 
   test "mes propres gestes ne sont pas lus : un objet que j'ai été seul à toucher disparaît" do
-    publier("Mon brouillon", auteur: @moi)
+    publish("Mon brouillon", auteur: @me)
     hier!
 
-    assert DailyDigest.new(user: @moi).empty?, "rien que mes gestes : pas de mail"
+    assert DailyDigest.new(user: @me).empty?, "rien que mes gestes : pas de mail"
   end
 
   test "chaque ligne dit qui a fait quoi, le geste le plus parlant nomme la ligne" do
-    hedge = publier("Planter la haie", auteur: @julie)
+    hedge = publish("Planter la haie", auteur: @julie)
     hedge.record_event!(actor: @julie, action: "completed")
     hier!
 
-    body = DigestMailer.daily(@moi).html_part.body.to_s
+    body = DigestMailer.daily(@me).html_part.body.to_s
     assert_match(%r{<strong>#{Regexp.escape(@julie.display_name)}</strong>\s+a terminé\s+<a [^>]+>Planter la haie</a>}, body)
   end
 
@@ -41,9 +41,9 @@ class DigestActivityTest < ActionMailer::TestCase
     end
     hier!
 
-    digest = DailyDigest.new(user: @moi)
+    digest = DailyDigest.new(user: @me)
     assert_equal 1, digest.touched_count, "trois espèces = une nouveauté"
-    body = DigestMailer.daily(@moi).html_part.body.to_s
+    body = DigestMailer.daily(@me).html_part.body.to_s
     assert_includes body, "a ajouté 3 espèces à"
     refute_includes body, "Ribes nigrum"
   end
@@ -55,34 +55,34 @@ class DigestActivityTest < ActionMailer::TestCase
              .record_event!(actor: @julie, action: "created")
     hier!
 
-    assert DailyDigest.new(user: @moi).empty?, "rien dans MES projets : pas de mail"
+    assert DailyDigest.new(user: @me).empty?, "rien dans MES projets : pas de mail"
 
-    publier("Programme d'automne", auteur: @julie)
+    publish("Programme d'automne", auteur: @julie)
     hier!
-    body = DigestMailer.daily(@moi).html_part.body.to_s
+    body = DigestMailer.daily(@me).html_part.body.to_s
     assert_includes body, "Ailleurs dans le hub"
     assert_includes body, "Beauvechain</a> (1)"
     refute_includes body, "Relevé du terrain", "l'objet d'un autre projet n'est pas listé"
-    assert_equal "My Semisto : 1 nouveauté dans tes projets", DigestMailer.daily(@moi).subject
+    assert_equal "My Semisto : 1 nouveauté dans tes projets", DigestMailer.daily(@me).subject
   end
 
   test "cinq lignes par projet, puis un lien vers son activité" do
-    7.times { |i| publier("Sujet #{i}", auteur: @julie) }
+    7.times { |i| publish("Sujet #{i}", auteur: @julie) }
     hier!
 
-    entry = DailyDigest.new(user: @moi).blocks.first[:projects].first
+    entry = DailyDigest.new(user: @me).blocks.first[:projects].first
     assert_equal 5, entry[:lines].size
     assert_equal 2, entry[:extra]
-    body = DigestMailer.daily(@moi).html_part.body.to_s
+    body = DigestMailer.daily(@me).html_part.body.to_s
     assert_includes body, "et 2 autres nouveautés"
     assert_includes body, Rails.application.routes.url_helpers.project_activity_url(@projet, **ActionMailer::Base.default_url_options)
   end
 
   test "la version texte suit le même ordre et la même grammaire" do
-    publier("Planter la haie", auteur: @julie)
+    publish("Planter la haie", auteur: @julie)
     hier!
 
-    text = DigestMailer.daily(@moi).text_part.body.to_s
+    text = DigestMailer.daily(@me).text_part.body.to_s
     assert_includes text, "DANS TES PROJETS"
     assert_includes text, "#{@julie.display_name} a créé Planter la haie"
   end
@@ -92,11 +92,11 @@ class DigestActivityTest < ActionMailer::TestCase
   def projet(name, membre:)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @julie, access: "all_access")
     p.project_memberships.create!(user: @julie)
-    p.project_memberships.create!(user: @moi) if membre
+    p.project_memberships.create!(user: @me) if membre
     p
   end
 
-  def publier(title, auteur:)
+  def publish(title, auteur:)
     Recording.compose!(bucket: @projet, creator: auteur, parent: @board, recordable: Message.new, title: title)
              .tap { |r| r.record_event!(actor: auteur, action: "created") }
   end

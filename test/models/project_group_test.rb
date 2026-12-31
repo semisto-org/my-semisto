@@ -16,15 +16,15 @@ class ProjectGroupTest < ActiveSupport::TestCase
     @projet = Project.create!(hub: @hub, name: "Forêt-jardin", kind: "circle",
                               access: "invite_only", creator: @admin)
     @projet.project_memberships.create!(user: @admin)
-    @groupe = @hub.groups.create!(name: "Cercle Design")
-    @groupe.group_memberships.create!(user: @groupie)
+    @group = @hub.groups.create!(name: "Cercle Design")
+    @group.group_memberships.create!(user: @groupie)
   end
 
   # --- 1. Lier ---------------------------------------------------------------
 
   test "lier un groupe crée les appartenances manquantes, marquées dérivées" do
     assert_difference -> { @projet.project_memberships.count }, 1 do
-      ProjectGroup.lier!(project: @projet, group: @groupe)
+      ProjectGroup.link!(project: @projet, group: @group)
     end
     pm = @projet.project_memberships.find_by(user: @groupie)
     assert_not pm.direct, "une arrivée par groupe est DÉRIVÉE, sinon elle ne repartira jamais"
@@ -32,26 +32,26 @@ class ProjectGroupTest < ActiveSupport::TestCase
   end
 
   test "lier deux fois ne duplique rien et ne lève pas" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     assert_no_difference -> { ProjectGroup.count } do
       assert_no_difference -> { @projet.project_memberships.count } do
-        ProjectGroup.lier!(project: @projet, group: @groupe)
+        ProjectGroup.link!(project: @projet, group: @group)
       end
     end
   end
 
   test "une membership DÉJÀ directe garde sa provenance quand le groupe l'apporte aussi" do
     @projet.project_memberships.create!(user: @groupie) # invitée en propre
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     assert @projet.project_memberships.find_by(user: @groupie).direct,
       "une invitée en propre reste directe — sinon un déliage l'éjecterait"
   end
 
   test "Nova est ignorée par la mécanique de groupe" do
     nova = User.nova
-    @groupe.group_memberships.create!(user: nova)
+    @group.group_memberships.create!(user: nova)
     @projet.project_memberships.where(user: nova).delete_all
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     assert_not @projet.reload.members.include?(nova)
   end
 
@@ -61,12 +61,12 @@ class ProjectGroupTest < ActiveSupport::TestCase
     other = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
                             access: "invite_only", creator: @admin)
     other.project_memberships.create!(user: @admin)
-    ProjectGroup.lier!(project: @projet, group: @groupe)
-    ProjectGroup.lier!(project: other, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
+    ProjectGroup.link!(project: other, group: @group)
 
     new = User.create!(email_address: "nouvelle@example.com", full_name: "Nouvelle", password: "secret123")
     @hub.memberships.create!(user: new, role: "member")
-    @groupe.group_memberships.create!(user: new)
+    @group.group_memberships.create!(user: new)
 
     assert_includes @projet.reload.members, new
     assert_includes other.reload.members, new
@@ -76,28 +76,28 @@ class ProjectGroupTest < ActiveSupport::TestCase
   # --- 3. Sortir du groupe ---------------------------------------------------
 
   test "sortir d'un groupe retire l'accès aux projets où l'on n'était là que par lui" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     assert_includes @projet.reload.members, @groupie
 
-    @groupe.group_memberships.find_by(user: @groupie).destroy!
+    @group.group_memberships.find_by(user: @groupie).destroy!
     assert_not @projet.reload.members.include?(@groupie)
   end
 
   test "sortir d'un groupe ne touche PAS une personne invitée en propre" do
     @projet.project_memberships.create!(user: @groupie)
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
 
-    @groupe.group_memberships.find_by(user: @groupie).destroy!
+    @group.group_memberships.find_by(user: @groupie).destroy!
     assert_includes @projet.reload.members, @groupie, "une invitée en propre garde son accès"
   end
 
   test "sortir d'UN groupe ne retire rien quand un AUTRE groupe lié porte encore la personne" do
     second = @hub.groups.create!(name: "Cercle Pépinière")
     second.group_memberships.create!(user: @groupie)
-    ProjectGroup.lier!(project: @projet, group: @groupe)
-    ProjectGroup.lier!(project: @projet, group: second)
+    ProjectGroup.link!(project: @projet, group: @group)
+    ProjectGroup.link!(project: @projet, group: second)
 
-    @groupe.group_memberships.find_by(user: @groupie).destroy!
+    @group.group_memberships.find_by(user: @groupie).destroy!
     assert_includes @projet.reload.members, @groupie
   end
 
@@ -106,12 +106,12 @@ class ProjectGroupTest < ActiveSupport::TestCase
   test "délier retire les dérivées orphelines et laisse les directes" do
     direct = User.create!(email_address: "directe@example.com", full_name: "Directe", password: "secret123")
     @hub.memberships.create!(user: direct, role: "member")
-    @groupe.group_memberships.create!(user: direct)
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    @group.group_memberships.create!(user: direct)
+    ProjectGroup.link!(project: @projet, group: @group)
     # …puis on l'invite EN PROPRE : sa provenance devient directe.
     @projet.project_memberships.find_by(user: direct).update!(direct: true)
 
-    @projet.project_groups.find_by(group: @groupe).destroy!
+    @projet.project_groups.find_by(group: @group).destroy!
     @projet.reload
     assert_not @projet.members.include?(@groupie), "la dérivée orpheline part"
     assert_includes @projet.members, direct, "la directe reste"
@@ -120,17 +120,17 @@ class ProjectGroupTest < ActiveSupport::TestCase
   test "délier ne retire pas ceux qu'un autre groupe lié porte encore" do
     second = @hub.groups.create!(name: "Cercle Pépinière")
     second.group_memberships.create!(user: @groupie)
-    ProjectGroup.lier!(project: @projet, group: @groupe)
-    ProjectGroup.lier!(project: @projet, group: second)
+    ProjectGroup.link!(project: @projet, group: @group)
+    ProjectGroup.link!(project: @projet, group: second)
 
-    @projet.project_groups.find_by(group: @groupe).destroy!
+    @projet.project_groups.find_by(group: @group).destroy!
     assert_includes @projet.reload.members, @groupie
   end
 
   test "délier est refusé s'il laisse le projet sans aucun membre humain" do
     @projet.project_memberships.where(user: @admin).destroy_all
-    ProjectGroup.lier!(project: @projet, group: @groupe)
-    link = @projet.project_groups.find_by(group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
+    link = @projet.project_groups.find_by(group: @group)
 
     assert_no_difference -> { ProjectGroup.count } do
       assert_not link.destroy
@@ -149,7 +149,7 @@ class ProjectGroupTest < ActiveSupport::TestCase
   end
 
   test "une personne portée par un groupe lié ne se retire pas individuellement" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     pm = @projet.project_memberships.find_by(user: @groupie)
 
     assert_not pm.destroy, "tant que le groupe est lié, l'accès existe PAR LUI"
@@ -159,13 +159,13 @@ class ProjectGroupTest < ActiveSupport::TestCase
 
   test "la même règle vaut pour une membership DIRECTE portée par un groupe lié" do
     @projet.project_memberships.create!(user: @groupie)
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
 
     assert_not @projet.project_memberships.find_by(user: @groupie).destroy
   end
 
   test "supprimer le projet emporte ses liaisons et ses appartenances (cascade non bloquée)" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     assert_difference -> { ProjectGroup.count }, -1 do
       @projet.destroy!
     end
@@ -173,8 +173,8 @@ class ProjectGroupTest < ActiveSupport::TestCase
   end
 
   test "supprimer le groupe referme les projets qu'il portait" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
-    @groupe.destroy!
+    ProjectGroup.link!(project: @projet, group: @group)
+    @group.destroy!
     assert_not @projet.reload.members.include?(@groupie)
   end
 
@@ -185,9 +185,9 @@ class ProjectGroupTest < ActiveSupport::TestCase
   # viderait, et JAMAIS quand quelque chose retient encore la personne.
 
   test "sortir du groupe est REFUSÉ quand la personne est le dernier humain d'un projet lié" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     @projet.project_memberships.where(user: @admin).destroy_all
-    link = @groupe.group_memberships.find_by(user: @groupie)
+    link = @group.group_memberships.find_by(user: @groupie)
 
     assert_not link.destroy, "le projet se retrouverait sans personne"
     assert_match(/dernière personne de Forêt-jardin/, link.errors.full_messages.to_sentence)
@@ -195,28 +195,28 @@ class ProjectGroupTest < ActiveSupport::TestCase
   end
 
   test "…et le refus tient HORS de tout contrôleur (import, console)" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     @projet.project_memberships.where(user: @admin).destroy_all
 
     assert_raises(ActiveRecord::RecordNotDestroyed) do
-      GroupMembership.find_by(group: @groupe, user: @groupie).destroy!
+      GroupMembership.find_by(group: @group, user: @groupie).destroy!
     end
-    assert_equal 1, GroupMembership.where(group: @groupe, user: @groupie).count
+    assert_equal 1, GroupMembership.where(group: @group, user: @groupie).count
   end
 
   test "sortir du groupe est AUTORISÉ quand un autre humain reste sur le projet" do
-    ProjectGroup.lier!(project: @projet, group: @groupe) # @admin est toujours membre
+    ProjectGroup.link!(project: @projet, group: @group) # @admin est toujours membre
 
-    assert @groupe.group_memberships.find_by(user: @groupie).destroy
+    assert @group.group_memberships.find_by(user: @groupie).destroy
     assert_not @projet.reload.members.include?(@groupie)
   end
 
   test "sortir du groupe est AUTORISÉ quand la personne est DIRECTE — elle ne part pas" do
     @projet.project_memberships.create!(user: @groupie) # invitée en propre
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     @projet.project_memberships.where(user: @admin).destroy_all
 
-    assert @groupe.group_memberships.find_by(user: @groupie).destroy,
+    assert @group.group_memberships.find_by(user: @groupie).destroy,
       "sa sortie du groupe ne la retire pas du projet : rien ne se vide, rien à refuser"
     assert_includes @projet.reload.members, @groupie
   end
@@ -224,28 +224,28 @@ class ProjectGroupTest < ActiveSupport::TestCase
   test "sortir d'UN groupe est AUTORISÉ quand un AUTRE groupe lié porte encore la personne" do
     second = @hub.groups.create!(name: "Cercle Pépinière")
     second.group_memberships.create!(user: @groupie)
-    ProjectGroup.lier!(project: @projet, group: @groupe)
-    ProjectGroup.lier!(project: @projet, group: second)
+    ProjectGroup.link!(project: @projet, group: @group)
+    ProjectGroup.link!(project: @projet, group: second)
     @projet.project_memberships.where(user: @admin).destroy_all
 
-    assert @groupe.group_memberships.find_by(user: @groupie).destroy
+    assert @group.group_memberships.find_by(user: @groupie).destroy
     assert_includes @projet.reload.members, @groupie
   end
 
   test "supprimer le groupe entier est refusé s'il est la seule source d'humains" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
+    ProjectGroup.link!(project: @projet, group: @group)
     @projet.project_memberships.where(user: @admin).destroy_all
 
-    assert_not @groupe.destroy
-    assert_match(/seule source de membres de Forêt-jardin/, @groupe.errors.full_messages.to_sentence)
+    assert_not @group.destroy
+    assert_match(/seule source de membres de Forêt-jardin/, @group.errors.full_messages.to_sentence)
     assert_includes @projet.reload.members, @groupie
   end
 
   # --- Ce que l'écran a besoin de savoir ------------------------------------
 
   test "groupes_porteurs nomme les groupes liés qui contiennent la personne" do
-    ProjectGroup.lier!(project: @projet, group: @groupe)
-    assert_equal [ "Cercle Design" ], @projet.groupes_porteurs(@groupie).pluck(:name)
-    assert_empty @projet.groupes_porteurs(@admin).pluck(:name)
+    ProjectGroup.link!(project: @projet, group: @group)
+    assert_equal [ "Cercle Design" ], @projet.holder_groups(@groupie).pluck(:name)
+    assert_empty @projet.holder_groups(@admin).pluck(:name)
   end
 end

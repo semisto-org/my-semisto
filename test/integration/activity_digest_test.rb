@@ -5,7 +5,7 @@ require "test_helper"
 # prestées. Le bruit (créations de tâches, déplacements) reste dans le fil complet.
 #
 # v2 : l'essentiel du hub et de l'onglet d'un projet est servi en React (le
-# contenu se teste dans `api_my_essentiel_test.rb`). Ce banc garde les adresses
+# contenu se teste dans `api_my_essentials_test.rb`). Ce banc garde les adresses
 # v1 : elles redirigent vers l'écran React, sauf dans le cadre paresseux de la
 # page v1 d'un projet, qui rend encore l'essentiel.
 class ActivityDigestTest < ActionDispatch::IntegrationTest
@@ -21,7 +21,7 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset, title: "Liste", recordable: Todolist.new)
 
-    @prive = Project.create!(hub: @hub, name: "Projet secret", kind: "circle", creator: users(:two), access: "invite_only")
+    @private = Project.create!(hub: @hub, name: "Projet secret", kind: "circle", creator: users(:two), access: "invite_only")
   end
 
   def publish_message(title, at: Time.current, bucket: @project, parent: @board)
@@ -88,7 +88,7 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
 
   test "un projet fermé dont on n'est pas membre reste introuvable, même dans le cadre" do
     Membership.where(user: @user, hub: @hub).update_all(role: "member")
-    get project_activity_path(@prive), headers: { "Turbo-Frame" => "projet-activite" }
+    get project_activity_path(@private), headers: { "Turbo-Frame" => "projet-activite" }
     assert_response :not_found
   end
 end

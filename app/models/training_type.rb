@@ -60,7 +60,7 @@ class TrainingType < ApplicationRecord
   # Durcissement : les ids qui désignent encore un contact DU HUB, dans l'ordre.
   # Un contact supprimé (ou fusionné) laisse son id dans la liste : ce qu'on
   # recopie (gabarit) et ce qu'on sert à l'écran part de cette liste-ci.
-  def trainer_ids_du_hub
+  def hub_trainer_ids
     ids = trainer_ids
     return [] if ids.empty? || hub.nil?
 
@@ -96,7 +96,7 @@ class TrainingType < ApplicationRecord
   end
 
   # Formateurs par défaut résolus (contacts du hub, triés par nom).
-  def default_trainers = hub.contacts.where(id: trainer_ids).tries_par_nom_affiche
+  def default_trainers = hub.contacts.where(id: trainer_ids).sorted_by_poster_name
 
   # Rendu texte des structurés pour re-remplir le formulaire d'édition.
   def default_categories_text

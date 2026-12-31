@@ -7,7 +7,7 @@ module Api
     # tant que la proposition n'est pas partie en mise en forme.
     #
     # Le circuit est `Carnet::Editorial` : aucune règle n'est réécrite ici.
-    # Chaque geste rend la liste des carnets à jour (`CarnetsMembre`) et la
+    # Chaque geste rend la liste des carnets à jour (`MemberNotebooks`) et la
     # phrase de la v1. Refusés en prise d'identité.
     #
     #   POST   /my/notebooks/proposals                {hub_id, title, description}
@@ -20,17 +20,17 @@ module Api
       # v2 : ouvert à la session du portail (espace membre), voir BaseController.
       serves_member_session!
 
-      include CarnetsApi
+      include NotebooksApi
 
       before_action :refuse_impersonation
-      before_action :load_proposition, only: %i[manuscript destroy]
+      before_action :load_proposal, only: %i[manuscript destroy]
 
       def create
         hub = chosen_hub
-        notebook = Carnet.propose(member: @carnets.member, hub: hub, attributes: params.permit(*Carnet::EDITABLE_ATTRIBUTES))
+        notebook = Carnet.propose(member: @notebooks.member, hub: hub, attributes: params.permit(*Carnet::EDITABLE_ATTRIBUTES))
         return render_invalid(notebook) unless notebook.persisted?
 
-        render json: { notebooks: @carnets.as_json, proposal_id: notebook.id, message: I18n.t("carnets.proposals.flash.sent") }, status: :created
+        render json: { notebooks: @notebooks.as_json, proposal_id: notebook.id, message: I18n.t("carnets.proposals.flash.sent") }, status: :created
       end
 
       def manuscript
@@ -38,29 +38,29 @@ module Api
           return render_error("manuscript_missing", :unprocessable_content, message: I18n.t("carnets.proposals.flash.manuscript_missing"))
         end
 
-        @proposition.submit_manuscript!(ApiDirectUpload.blob_for!(params[:manuscript], **upload_owner, hub: current_hub, purpose: "notebook_manuscript"))
-        render json: { notebooks: @carnets.as_json, message: I18n.t("carnets.proposals.flash.manuscript_sent") }
+        @proposal.submit_manuscript!(ApiDirectUpload.blob_for!(params[:manuscript], **upload_owner, hub: current_hub, purpose: "notebook_manuscript"))
+        render json: { notebooks: @notebooks.as_json, message: I18n.t("carnets.proposals.flash.manuscript_sent") }
       rescue Carnet::Editorial::StepRefused
         render_error("wrong_stage", :conflict, message: I18n.t("carnets.workshop.flash.stale"))
       rescue ActiveRecord::RecordInvalid
-        render_invalid(@proposition)
+        render_invalid(@proposal)
       rescue ApiDirectUpload::Refused => e
         render_error(e.code, :unprocessable_content, field: "manuscript")
       end
 
       def destroy
-        return render_error("not_withdrawable", :conflict, message: I18n.t("carnets.workshop.flash.stale")) unless @proposition.withdrawable?
+        return render_error("not_withdrawable", :conflict, message: I18n.t("carnets.workshop.flash.stale")) unless @proposal.withdrawable?
 
-        @proposition.destroy!
-        render json: { notebooks: @carnets.as_json, message: I18n.t("carnets.proposals.flash.withdrawn") }
+        @proposal.destroy!
+        render json: { notebooks: @notebooks.as_json, message: I18n.t("carnets.proposals.flash.withdrawn") }
       end
 
       private
 
-      def load_proposition
+      def load_proposal
         return if performed?
-        @proposition = @carnets.proposition_du_membre(params[:id])
-        render_error("not_found", :not_found) unless @proposition
+        @proposal = @notebooks.member_proposal(params[:id])
+        render_error("not_found", :not_found) unless @proposal
       end
     end
   end

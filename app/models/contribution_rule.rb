@@ -22,7 +22,7 @@ class ContributionRule < ApplicationRecord
   validates :base, inclusion: { in: BASES }
   validates :rate_percent, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
   validates :effective_from, presence: true, uniqueness: { scope: :pole_id }
-  validate :pole_du_meme_hub
+  validate :same_hub_pole
 
   # La règle qui gouverne une activité de ce pôle commençant `date`.
   def self.in_force_on(pole, date)
@@ -45,7 +45,7 @@ class ContributionRule < ApplicationRecord
 
   private
 
-  def pole_du_meme_hub
+  def same_hub_pole
     errors.add(:pole_id, :invalid) if pole && pole.hub_id != hub_id
   end
 end

@@ -65,7 +65,7 @@ class OrganisationLogoTest < ActiveSupport::TestCase
 
   test "the declared logo first, the icon of the site for want of better, a tiny icon never" do
     finder = OrganisationLogo::Finder.new
-    page = ->(html) { LinkPreview::Fetcher::Reponse.new(url: "https://atelier.exemple.org/fr/", content_type: "text/html", corps: html) }
+    page = ->(html) { LinkPreview::Fetcher::AnswerItem.new(url: "https://atelier.exemple.org/fr/", content_type: "text/html", corps: html) }
     order = finder.candidates(page.call(<<~HTML)).map(&:url)
       <link rel="icon" sizes="32x32" href="/i32.png"><link rel="apple-touch-icon" href="/touch.png">
       <script type="application/ld+json">{"@graph":[{"@type":"Organization","logo":{"url":"https://cdn.exemple.org/declared.png"}}]}</script>
@@ -80,7 +80,7 @@ class OrganisationLogoTest < ActiveSupport::TestCase
   end
 
   test "a logo that is neither at the top nor a way home comes after the icon of the site ; a wall of clients never" do
-    page = LinkPreview::Fetcher::Reponse.new(url: "https://atelier.exemple.org/", content_type: "text/html", corps: <<~HTML)
+    page = LinkPreview::Fetcher::AnswerItem.new(url: "https://atelier.exemple.org/", content_type: "text/html", corps: <<~HTML)
       <link rel="apple-touch-icon" href="/touch.png">
       <main><p><img src="/label-logo.png"></p><div class="logos"><img src="/autre-logo.png"></div></main>
     HTML

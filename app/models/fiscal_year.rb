@@ -59,9 +59,9 @@ class FiscalYear < ApplicationRecord
   # d'évaluation, les droits et engagements, les informations complémentaires.
   # Saisie tant que l'exercice est ouvert ; la clôture la fige avec le bilan.
   ANNEX_TEXTS = %w[regles_evaluation droits_engagements informations].freeze
-  MANUAL_PATRIMOINE = (FiscalYearReport::AVOIRS + FiscalYearReport::DETTES - FiscalYearReport::COMPUTED).freeze
+  MANUAL_ASSETS = (FiscalYearReport::AVOIRS + FiscalYearReport::DEBTS - FiscalYearReport::COMPUTED).freeze
 
-  def annex_patrimoine = (annex || {}).fetch("patrimoine", {})
+  def annex_assets = (annex || {}).fetch("patrimoine", {})
   def regles_evaluation = annex.to_h["regles_evaluation"].presence || I18n.t("administratio.fiscal_years.annex.default_rules")
 
   # Les états légaux à montrer : figés à la clôture, recomptés sinon (et pour un
@@ -78,7 +78,7 @@ class FiscalYear < ApplicationRecord
     after = before.deep_dup
     ANNEX_TEXTS.each { |key| after[key] = attrs[key].to_s.strip if attrs.key?(key) }
     if attrs["patrimoine"].is_a?(Hash)
-      after["patrimoine"] = MANUAL_PATRIMOINE.index_with { |key| attrs["patrimoine"].key?(key) ? cents_from(attrs["patrimoine"][key]) : annex_patrimoine[key].to_i }
+      after["patrimoine"] = MANUAL_ASSETS.index_with { |key| attrs["patrimoine"].key?(key) ? cents_from(attrs["patrimoine"][key]) : annex_assets[key].to_i }
     end
     return self if after == before
     transaction do
@@ -88,7 +88,7 @@ class FiscalYear < ApplicationRecord
     end
     self
   end
-  def journal_events = FinanceAuditEvent.for_piece(self).chronological
+  def journal_events = FinanceAuditEvent.for_record(self).chronological
 
   # L'exercice CLÔTURÉ qui contient `date` pour cette structure, s'il y en a un.
   def self.closed_covering(structure_id, date)
@@ -119,7 +119,7 @@ class FiscalYear < ApplicationRecord
   end
 
   # Les exercices terminés et encore ouverts du hub : ce qu'il reste à clôturer.
-  def self.a_cloturer(hub, today: Date.current)
+  def self.to_close(hub, today: Date.current)
     hub.fiscal_years.open.where(ends_on: ...today).chronological
   end
 

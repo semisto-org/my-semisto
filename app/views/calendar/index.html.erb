@@ -129,12 +129,12 @@
     </div>
 
     <%# 2026-11-27 (Michael, direction « Carnet de saison ») — la saison du mois
-        affiché, sous le titre, comme sur l'accueil (`SaisonsHelper`) : Semisto
+        affiché, sous le titre, comme sur l'accueil (`SeasonsHelper`) : Semisto
         travaille avec le vivant, le calendrier le dit. Le mois courant lit le
         jour même ; un autre mois, son milieu. %>
     <p class="mt-1 flex items-center gap-1.5 pl-[5.25rem] text-sm text-loam-500" data-testid="calendar-season">
       <%= dash_icon("leaf", size: 14, css: "flex-none text-humus-500") %>
-      <%= saison_phrase(mois_courant ? today : @month + 14) %>
+      <%= season_phrase(mois_courant ? today : @month + 14) %>
     </p>
 
     <%# ── RANGÉE 2 — les filtres (#1379, ISC-1470) ──────────────────────────

@@ -18,7 +18,7 @@ module Interface
   # bougent pas, une adresse directe les ouvre toujours. Dégeler = retirer la
   # clé d'ici.
   # Étape 8 (Michael, 2026-10-18) — Planto rejoint les apps gelées : la base de
-  # plantes vit désormais dans Semisto Terranova (`Plant::Gel`).
+  # plantes vit désormais dans Semisto Terranova (`Plant::FreezeSwitch`).
   FROZEN_SHELLS = %w[nurserio planto].freeze
   # Les apps passées ENTIÈREMENT en v2 : leur racine mène à l'app React
   # (/app/...) et plus aucun écran Rails ne porte leur coquille (barre

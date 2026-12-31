@@ -28,8 +28,8 @@ class EverythingController < ApplicationController
   # Sans ces deux rattachements, passer de sept sections à quatre cartes ferait
   # DISPARAÎTRE deux types déjà agrégés. Une page qui s'appelle « La totale » n'a
   # pas le droit de mentir par omission — c'était déjà la leçon d'ISC-46.
-  # La table vit au modèle (`LaTotale`), lue aussi par l'API de l'écran v2.
-  SCREENS = LaTotale::SCREENS
+  # La table vit au modèle (`EverythingView`), lue aussi par l'API de l'écran v2.
+  SCREENS = EverythingView::SCREENS
 
   # L'icône de carte de chaque écran, en 48 px comme le relevé.
   #
@@ -122,12 +122,12 @@ class EverythingController < ApplicationController
   # une limite globale partagée laissait un outil bavard affamer les autres.
   # Découper en quatre écrans ne dispense pas de la règle, elle la rend plus
   # évidente : un écran, une requête, sa limite.
-  PER_GROUP_LIMIT = LaTotale::PER_GROUP_LIMIT
+  PER_GROUP_LIMIT = EverythingView::PER_GROUP_LIMIT
 
   # Le LANCEUR. Quatre cartes, rien d'autre — c'est tout ce que leur écran fait.
   def index
     # L'écran React « Tout » (`/app/everything`) a le même lanceur ; `?ancienne=1` garde la page v1 (bancs, sondes).
-    return if redirige_ecran_du_hub_vers_react
+    return if redirects_hub_screen_to_react
 
     @screens = SCREENS.map(&:first)
   end
@@ -149,15 +149,15 @@ class EverythingController < ApplicationController
     @types = SCREENS.to_h.fetch(key)
 
     # Filtre par personne : il vivait sur la page agrégée, il suit sur chaque
-    # écran. Borné aux membres du hub (`LaTotale.person_id`) ; l'isolation est
-    # en SQL (`LaTotale.items` passe par `visible_to`).
-    @people    = LaTotale.people(current_hub)
-    @person_id = LaTotale.person_id(current_hub, params[:person_id])
+    # écran. Borné aux membres du hub (`EverythingView.person_id`) ; l'isolation est
+    # en SQL (`EverythingView.items` passe par `visible_to`).
+    @people    = EverythingView.people(current_hub)
+    @person_id = EverythingView.person_id(current_hub, params[:person_id])
     # L'écran React de la même carte, avec la personne que la garde a retenue (un id d'un autre hub tombe).
     # Les quatre écrans sont à parité ; la v1 reste servie en `?ancienne=1` (et pendant une prise d'identité).
-    return if redirige_ecran_du_hub_vers_react(person_id: @person_id)
+    return if redirects_hub_screen_to_react(person_id: @person_id)
 
-    @items     = LaTotale.items(Current.user, current_hub, key, person_id: @person_id)
+    @items     = EverythingView.items(Current.user, current_hub, key, person_id: @person_id)
     render :screen
   end
 end

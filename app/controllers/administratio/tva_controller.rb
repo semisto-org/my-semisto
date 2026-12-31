@@ -12,7 +12,7 @@ class Administratio::TvaController < Administratio::BaseController
 
   # Onglet des pièces du trimestre (dépenses | recettes | shop), et le filtre
   # « À corriger » (2026-10-21).
-  ONGLETS = %w[depenses recettes shop].freeze
+  TABS = %w[depenses recettes shop].freeze
 
   # La page du trimestre est celle de l'écran React (`/app/administration/vat`, API `my/administration/vat`) :
   # grilles, régularisations, pièces corrigées en ligne, dépôt. La garde (lentille, hub courant) et
@@ -20,10 +20,10 @@ class Administratio::TvaController < Administratio::BaseController
   # et l'exercice (l'année de la barre, ou « tous ») sont ceux que la v1 AURAIT affichés. Les fichiers
   # (`intervat`, `listing.xml`) et les gestes (POST, PATCH, DELETE) restent servis ici.
   def show
-    @onglet = ONGLETS.include?(params[:onglet]) ? params[:onglet] : "depenses"
-    @a_corriger = params[:a_corriger] == "1"
-    redirige_vers_react(structure_id: @structure&.id, fiscal_year: exercice_annee || Administratio::Exercice::TOUS,
-                        quarter: @quarter.key, tab: (@onglet unless @onglet == "depenses"), to_fix: (@a_corriger ? "1" : nil))
+    @tab = TABS.include?(params[:onglet]) ? params[:onglet] : "depenses"
+    @to_correct = params[:a_corriger] == "1"
+    redirects_to_react(structure_id: @structure&.id, fiscal_year: fiscal_year_year || Administratio::FiscalYearScope::ALL,
+                        quarter: @quarter.key, tab: (@tab unless @tab == "depenses"), to_fix: (@to_correct ? "1" : nil))
   end
 
   def intervat
@@ -42,13 +42,13 @@ class Administratio::TvaController < Administratio::BaseController
     # 2026-10-22 — l'année du listing est celle de l'exercice de la barre ; une
     # année demandée l'emmène avec elle.
     year = params[:year].presence&.to_i
-    aligner_exercice_sur(year)
-    year ||= (exercice_periode && exercice_annee) || ClientListing.default_year
+    align_fiscal_year_on(year)
+    year ||= (fiscal_year_period && fiscal_year_year) || ClientListing.default_year
     @listing = ClientListing.new(current_hub, year, structure: @structure)
     respond_to do |format|
       # La page est celle de l'écran React (l'année et la structure que la garde a retenues) ;
       # le fichier XML reste servi ici.
-      format.html { redirige_vers_react(structure_id: @structure&.id, year: @listing.year) }
+      format.html { redirects_to_react(structure_id: @structure&.id, year: @listing.year) }
       format.xml do
         unless @listing.ready?
           return redirect_to listing_administratio_tva_path(year: @listing.year, structure_id: @structure&.id),
@@ -85,8 +85,8 @@ class Administratio::TvaController < Administratio::BaseController
   # 2026-10-22 — une régularisation du trimestre (grille 61 ou 62), saisie en euros.
   def create_adjustment
     attrs = params.require(:adjustment).permit(:grid, :amount, :reason)
-    # MontantSaisi : « 1.234 » n'est pas 1,23 € ; ce qui ne se lit pas est refusé.
-    cents = MontantSaisi.cents(attrs[:amount])
+    # EnteredAmount : « 1.234 » n'est pas 1,23 € ; ce qui ne se lit pas est refusé.
+    cents = EnteredAmount.cents(attrs[:amount])
     return redirect_to(administratio_tva_path(back_params), alert: t("administratio.tva.adjustments.invalid_amount")) if cents.nil?
     adjustment = current_hub.vat_adjustments.new(
       structure: @structure, year: @quarter.year, quarter: @quarter.number, grid: attrs[:grid],
@@ -116,8 +116,8 @@ class Administratio::TvaController < Administratio::BaseController
     # 2026-10-22 — les trimestres de l'exercice de la barre. Un trimestre demandé
     # par lien (échéance de l'accueil) emmène l'exercice avec lui.
     request = VatReturn::Quarter.from_key(params[:quarter])
-    aligner_exercice_sur(request&.year)
-    fiscal_year = exercice_periode
+    align_fiscal_year_on(request&.year)
+    fiscal_year = fiscal_year_period
     all = VatReturn.quarters_for(current_hub)
     all |= [ request ] if request
     @quarters = all.select { |q| fiscal_year.nil? || fiscal_year.cover?(q.range.first) }

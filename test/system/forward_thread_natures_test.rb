@@ -14,7 +14,7 @@ class ForwardThreadNaturesTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
 
-    # La page v1 d'un transfert redirige vers l'app React (`RedirectionReact`), sauf pour une session
+    # La page v1 d'un transfert redirige vers l'app React (`ReactRedirect`), sauf pour une session
     # Academy : c'est là que ce banc mesure la page v1 (le fil et ses natures).
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
@@ -42,7 +42,7 @@ class ForwardThreadNaturesTest < ApplicationSystemTestCase
     visit inbox_forward_path(@forward)
 
     # #819 — `data-nature` sur la ligne partagée remplace les testids par nature.
-    assert_selector "[data-testid=comment][data-nature=inbound]", count: 1, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=comment][data-nature=inbound]", count: 1, wait: SERVER_WAIT
     assert_selector "[data-testid=comment][data-nature=internal]", count: 1
     assert_selector "[data-testid=comment][data-nature=reply]", count: 1
     assert_selector "[data-testid=comment-reply-badge]"

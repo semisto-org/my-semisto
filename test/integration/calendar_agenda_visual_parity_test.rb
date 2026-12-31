@@ -31,9 +31,9 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     # Un événement DEMAIN, jamais aujourd'hui : la fenêtre porte ainsi les deux
     # cas que le relevé oppose — un jour peuplé et un jour vide.
-    @demain = Date.current + 1
+    @tomorrow = Date.current + 1
     Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                       recordable: ScheduleEntry.new(starts_at: @demain.in_time_zone.change(hour: 10)),
+                       recordable: ScheduleEntry.new(starts_at: @tomorrow.in_time_zone.change(hour: 10)),
                        title: "Comité de verger")
   end
 
@@ -111,7 +111,7 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # §12 : le SEUL séparateur de l'agenda est le `border-top` de la ligne de jour.
   # Le nôtre empilait un `rounded-xl border border-loam-200 bg-white` par-dessus.
   test "l'agenda n'a pas de cadre" do
-    get calendar_path(view: "agenda", month: @demain.strftime("%Y-%m"), ancienne: 1)
+    get calendar_path(view: "agenda", month: @tomorrow.strftime("%Y-%m"), ancienne: 1)
 
     container = css_select("[data-testid=calendar-agenda]").first
     classes = container["class"].to_s

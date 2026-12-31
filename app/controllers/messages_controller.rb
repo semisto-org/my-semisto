@@ -5,12 +5,12 @@ class MessagesController < ApplicationController
 
   def new
     @board = visible_recording!("MessageBoard", params[:message_board_id])
-    # Le composeur vit dans l'app React (`RedirectionReact`), sauf pour une session Academy ou un
+    # Le composeur vit dans l'app React (`ReactRedirect`), sauf pour une session Academy ou un
     # outil éteint : la page v1 reste alors servie.
-    return if redirige_recording_vers_react(@board)
+    return if redirects_recording_to_react(@board)
 
     MessageCategory.seed_defaults!(@board.bucket)
-    @categories = MySemisto::NouvellesDuMois.proposees(MessageCategory.where(bucket: @board.bucket).ordered.to_a,
+    @categories = MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: @board.bucket).ordered.to_a,
                                                        Current.user)
     @members = @board.bucket.assignable_users.to_a
     @message = Message.new
@@ -47,11 +47,11 @@ class MessagesController < ApplicationController
     @message = visible_recording!("Message", params[:id])
     return unless editable!(@message)
 
-    return redirect_to(ecran_react_de(@message)) if vers_react?(@message)
+    return redirect_to(react_screen_of(@message)) if to_react?(@message)
 
     @board = @message.parent
     MessageCategory.seed_defaults!(@message.bucket)
-    @categories = MySemisto::NouvellesDuMois.proposees(MessageCategory.where(bucket: @message.bucket).ordered.to_a,
+    @categories = MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: @message.bucket).ordered.to_a,
                                                        Current.user, garder: @message.recordable.message_category)
   end
 
@@ -64,7 +64,7 @@ class MessagesController < ApplicationController
 
     message = recording.recordable
     # Parité interface ↔ API — la correction vit au modèle (`Message#revise!`).
-    message.revise!(actor: Current.user, attrs: message_params.slice(:title, :body, :message_category_id)) do
+    message.revised!(actor: Current.user, attrs: message_params.slice(:title, :body, :message_category_id)) do
       # Ré-enregistrer remplace la note (has_one) ; la case « Retirer » la purge —
       # sans elle, une note publiée par erreur serait éternelle (impasse de 1re
       # utilisation). Une nouvelle note gagne sur la case cochée.
@@ -97,16 +97,16 @@ class MessagesController < ApplicationController
 
   def show
     @message = visible_recording!("Message", params[:id])
-    # La page d'un message vit dans l'app React (`RedirectionReact`), sauf pour une session Academy
+    # La page d'un message vit dans l'app React (`ReactRedirect`), sauf pour une session Academy
     # ou un outil éteint : la page v1 reste alors servie.
-    return if redirige_recording_vers_react(@message)
+    return if redirects_recording_to_react(@message)
 
     @comments = @message.comments.includes(:recordable)
     @move_targets = current_hub.projects.active.where.not(id: @message.bucket_id).order(:name)
     # Un préchargement Turbo (survol du lien) n'est pas une lecture : sans
     # cette garde, « Vu par » nommerait quelqu'un qui n'a fait que passer la
     # souris sur le titre. Même règle que les pings (#871).
-    @message.mark_read!(Current.user) unless requete_speculative?
+    @message.mark_read!(Current.user) unless speculative_query?
   end
 
   private
@@ -127,12 +127,12 @@ class MessagesController < ApplicationController
   # « Modifier » vit dans l'app React (titre, catégorie, texte et fichiers
   # joints). La v1 garde ce que React n'a pas : la note vocale d'un message qui
   # en porte une, et les projets Academy.
-  def vers_react?(recording)
+  def to_react?(recording)
     recording.bucket&.kind != "academy" && !recording.recordable.voice_note.attached? &&
-      FilDuRecording.source_editable_avec_pieces?(recording.recordable.body)
+      RecordingThread.editable_source_with_attachments?(recording.recordable.body)
   end
 
-  def ecran_react_de(recording)
+  def react_screen_of(recording)
     return "/app/messages/#{recording.id}/edit" if recording.bucket.is_a?(Library)
 
     "/app/projects/#{recording.bucket_id}/messages/#{recording.id}/edit"

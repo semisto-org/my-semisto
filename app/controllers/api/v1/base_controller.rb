@@ -63,12 +63,12 @@ module Api
       rescue_from Project::ReadOnlyAccess, with: :render_read_only_project
 
       # Un corps que l'éditeur de l'écran ne sait pas garder (une vidéo, un cadre, une
-      # pièce que `CorpsRicheAvecPieces` supprimerait) reste tel quel : l'écran le
+      # pièce que `RichBodyWithAttachments` supprimerait) reste tel quel : l'écran le
       # montre en lecture seule, et l'écriture portée par la session de l'écran le
       # refuse (422 `body_not_editable`, `description_not_editable`,
       # `notes_not_editable`), au lieu d'écrire un corps abîmé. Un jeton Bearer écrit
       # le HTML qu'il veut, en connaissance de cause.
-      class CorpsEnLectureSeule < StandardError
+      class ReadOnlyBody < StandardError
         attr_reader :code, :champ
 
         def initialize(code, field)
@@ -77,24 +77,24 @@ module Api
           super(code)
         end
       end
-      rescue_from CorpsEnLectureSeule do |e|
+      rescue_from ReadOnlyBody do |e|
         render_error(e.code, :unprocessable_content, field: e.champ)
       end
 
       private
 
-      # Lève `CorpsEnLectureSeule` quand `champ` est envoyé par l'écran alors que le
+      # Lève `ReadOnlyBody` quand `champ` est envoyé par l'écran alors que le
       # corps actuel (`rich_text`) n'est pas relisible par l'éditeur.
-      def exiger_corps_relisible!(code, field, sent, rich_text)
+      def require_readable_body!(code, field, sent, rich_text)
         return unless sent && @current_api_token.is_a?(SessionApiToken)
-        return if EditeurRiche.relisible_avec_pieces?(rich_text)
+        return if RichEditor.readable_back_with_attachments?(rich_text)
 
-        raise CorpsEnLectureSeule.new(code, field)
+        raise ReadOnlyBody.new(code, field)
       end
 
       def authenticate_api_token!
         raw = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
-        @current_api_token = raw ? ApiToken.authenticate(raw) : jeton_de_session
+        @current_api_token = raw ? ApiToken.authenticate(raw) : session_token
         return if performed?
         return render_error("unauthorized", :unauthorized) unless @current_api_token
         Current.user = @current_api_token.user
@@ -106,7 +106,7 @@ module Api
       # seule) ; sinon la session d'équipe gagne, puis la session du portail.
       # Pendant une prise d'identité d'ÉQUIPE (`impersonation_id`), la session
       # d'équipe est déjà celle de la personne : elle garde la main.
-      def jeton_de_session
+      def session_token
         takeover = member_api_token(prise_d_identite: true) if cookies.signed[:impersonation_id].blank?
         return takeover if takeover || performed?
 
@@ -288,17 +288,17 @@ module Api
 
       # Le Playbook, en LECTURE : une page non publiée ne se lit que si l'on en
       # est éditeur (`PlaybookPage#visible_to?`). Une seule règle pour tout geste
-      # de lecture sur un recording (`recordings#garde_du_playbook`, `gestures`) :
+      # de lecture sur un recording (`recordings#playbook_guard`, `gestures`) :
       # sans elle, un geste polymorphe contournerait la garde. Vrai hors Playbook.
-      def playbook_lisible?(recording)
+      def readable_playbook?(recording)
         return true unless recording&.recordable_type == "PlaybookPage"
 
         recording.recordable.visible_to?(Current.user)
       end
 
-      # 403 forbidden (comme la garde de `recordings`) quand `playbook_lisible?` est faux.
-      def garde_lecture_du_playbook(recording)
-        return true if playbook_lisible?(recording)
+      # 403 forbidden (comme la garde de `recordings`) quand `readable_playbook?` est faux.
+      def playbook_read_guard(recording)
+        return true if readable_playbook?(recording)
 
         render_error("forbidden", :forbidden, type: recording.recordable_type)
         false

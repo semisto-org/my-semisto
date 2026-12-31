@@ -12,11 +12,11 @@
 # le chantier d'abord, puis la durée, puis les premiers pas pour qui débute.
 class HeroProfile
   PATHS = %w[discovering initiating practicing transitioning professional].freeze
-  CHANTIERS = (Mission::CATEGORIES + %w[other]).freeze
+  WORKSITES = (Mission::CATEGORIES + %w[other]).freeze
   TIMES = %w[few_hours_month two_four_week half_day_week unknown].freeze
   DURATIONS = %w[one_off three_six_months six_twelve_months year_plus unknown].freeze
   TEXTS = %w[location profession attracted contributions message].freeze
-  MAX_CHANTIERS = 3
+  MAX_WORKSITES = 3
   TEXT_LIMIT = 2000
 
   attr_reader :member, :errors
@@ -30,7 +30,7 @@ class HeroProfile
   def path = @data["path"].presence_in(PATHS)
   def time = @data["time"].presence_in(TIMES)
   def duration = @data["duration"].presence_in(DURATIONS)
-  def chantiers = Array(@data["chantiers"]) & CHANTIERS
+  def chantiers = Array(@data["chantiers"]) & WORKSITES
   def text(key) = @data[key.to_s].to_s
   def filled? = path.present? || chantiers.any?
   def complete? = path.present? && chantiers.any?
@@ -38,11 +38,11 @@ class HeroProfile
 
   # Reçoit les champs du formulaire ; rend false (et `errors`) si on dépasse.
   def assign(params)
-    chosen = Array(params[:chantiers]).map(&:to_s).compact_blank.uniq & CHANTIERS
-    @errors << :too_many_chantiers if chosen.size > MAX_CHANTIERS
+    chosen = Array(params[:chantiers]).map(&:to_s).compact_blank.uniq & WORKSITES
+    @errors << :too_many_chantiers if chosen.size > MAX_WORKSITES
     @data = {
       "path" => params[:path].to_s.presence_in(PATHS),
-      "chantiers" => chosen.first(MAX_CHANTIERS),
+      "chantiers" => chosen.first(MAX_WORKSITES),
       "time" => params[:time].to_s.presence_in(TIMES),
       "duration" => params[:duration].to_s.presence_in(DURATIONS)
     }.merge(TEXTS.to_h { |k| [ k, params[k].to_s.strip.first(TEXT_LIMIT).presence ] }).compact

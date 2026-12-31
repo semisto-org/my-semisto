@@ -22,14 +22,14 @@ class MySemistoBridgesController < ApplicationController
     end
 
     sign_in_member(member, impersonation: impersonating?)
-    redirect_to retour_sur
+    redirect_to return_to
   end
 
   private
 
   # Même garde anti open-redirect que la connexion du portail (ISC-210.7) :
   # un chemin du portail, jamais un hôte externe.
-  def retour_sur
+  def return_to
     raw = params[:retour].to_s
     portal = my_semisto_path("/")
     return portal unless raw == "/my" || (raw.start_with?("/my/", "/my?") && !raw.include?(".."))

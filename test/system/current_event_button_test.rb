@@ -20,14 +20,14 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
 
-    assert_selector "[data-testid=current-event-link]", text: "En cours", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=current-event-link]", text: "En cours", wait: SERVER_WAIT
     assert_selector "[data-testid=current-event-title]", text: "Journée de plantation à la pépinière"
 
     js_click "[data-testid=current-event-link]"
     # `assert_current_path` et non `assert_equal … current_path` : la navigation
     # Turbo n'est pas finie au retour du clic, et une lecture unique du chemin
     # mesurerait la vitesse de Turbo plutôt que la destination du lien.
-    assert_current_path schedule_entry_path(recording), wait: ATTENTE_SERVEUR
+    assert_current_path schedule_entry_path(recording), wait: SERVER_WAIT
   end
 
   # ISC-1272 — L'APPARITION PAR LE TEMPS QUI PASSE, PAS PAR UN RECHARGEMENT.
@@ -58,12 +58,12 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     evenement(titre: "Réunion de coordination")
 
     sign_in_as @user
-    decaler_l_horloge_du_navigateur!(-40 * 60 * 1000)
+    shift_browser_clock!(-40 * 60 * 1000)
     visit root_path(ancienne: 1)
     # La fenêtre est dans le HTML, mais pour le navigateur elle n'est pas encore
     # ouverte : il lui reste 30 minutes à attendre, et le bouton s'allume 20
     # minutes avant le début.
-    assert_selector "[data-testid=current-event-link]", visible: :hidden, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=current-event-link]", visible: :hidden, wait: SERVER_WAIT
     assert_no_selector "[data-testid=current-event-link]", visible: true
 
     page.execute_script(<<~JS)
@@ -73,11 +73,11 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     JS
 
     assert_selector "[data-testid=current-event-link]", visible: true, text: "Réunion de coordination",
-                    wait: ATTENTE_SERVEUR
+                    wait: SERVER_WAIT
     assert_equal "intact", page.evaluate_script("window.__tn_temoin_de_page"),
       "la page n'a pas été rechargée — le bouton est apparu par le temps qui passe"
   ensure
-    rendre_l_horloge_du_navigateur!
+    restore_browser_clock!
   end
 
   # 2026-11-27 (Michael) — la pastille vit DANS la My Bar : elle ne couvre plus
@@ -87,13 +87,13 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
 
     sign_in_as @user
     visit root_path(ancienne: 1)
-    assert_selector "[data-testid=current-event-link]", wait: ATTENTE_SERVEUR
-    figer_le_battement!
+    assert_selector "[data-testid=current-event-link]", wait: SERVER_WAIT
+    freeze_heartbeat!
 
-    verifier_la_geometrie!("desktop")
-    en_mobile do
-      figer_le_battement!
-      verifier_la_geometrie!("mobile 390 px")
+    check_geometry!("desktop")
+    on_mobile do
+      freeze_heartbeat!
+      check_geometry!("mobile 390 px")
     end
   end
 
@@ -105,20 +105,20 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     sign_in_as @user
     # Pour le navigateur, l'événement commence dans 5 minutes : la fenêtre
     # d'avance (20 min) est ouverte, l'heure n'est pas arrivée.
-    decaler_l_horloge_du_navigateur!(-15 * 60 * 1000)
+    shift_browser_clock!(-15 * 60 * 1000)
     visit root_path(ancienne: 1)
-    assert_selector "[data-testid=current-event-link][data-state=soon]", text: "Bientôt", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=current-event-link][data-state=soon]", text: "Bientôt", wait: SERVER_WAIT
     assert_no_selector "[data-testid=current-event-live]", visible: true
 
     page.execute_script(<<~JS)
       const vrai = Date.now.bind(Date);
       Date.now = () => vrai() + 10 * 60 * 1000;
     JS
-    assert_selector "[data-testid=current-event-link][data-state=live]", text: "En cours", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=current-event-link][data-state=live]", text: "En cours", wait: SERVER_WAIT
     assert_equal "En cours : Réunion de coordination",
       find("[data-testid=current-event-link]")["aria-label"]
   ensure
-    rendre_l_horloge_du_navigateur!
+    restore_browser_clock!
   end
 
   # ISC-1269 — « PAS D'ANIMATION » QUAND ON DEMANDE MOINS DE MOUVEMENT.
@@ -131,19 +131,19 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     evenement(titre: "Réunion d'équipe")
 
     sign_in_as @user
-    emuler_mouvement!("reduce")
+    emulate_motion!("reduce")
     visit root_path(ancienne: 1)
-    assert_selector "[data-testid=current-event-link]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=current-event-link]", wait: SERVER_WAIT
 
     assert_equal "none", page.evaluate_script(
       "getComputedStyle(document.querySelector('.tn-current-event')).animationName"
     ), "le battement est coupé"
-    assert_equal "none", echelle_du_bouton, "…et rien ne bouge"
+    assert_equal "none", button_scale, "…et rien ne bouge"
     # Un signal qui donne la nausée n'est pas un signal — mais un signal
     # invisible n'en est pas un non plus.
     assert_selector "[data-testid=current-event-link]", visible: true
   ensure
-    emuler_mouvement!
+    emulate_motion!
   end
 
   # ISC-1269 — L'EFFET SE REGARDE. Deux captures : le repos (0 s du cycle) et le
@@ -156,16 +156,16 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     sign_in_as @user
     # Sans ça, Chrome headless rend la page en mode « mouvement réduit » et il
     # n'y a tout simplement pas de battement à photographier.
-    emuler_mouvement!("no-preference")
+    emulate_motion!("no-preference")
     visit root_path(ancienne: 1)
-    assert_selector "[data-testid=current-event-link]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=current-event-link]", wait: SERVER_WAIT
 
-    figer_le_battement!(ms: 0)
-    rest = echelle_du_bouton
+    freeze_heartbeat!(ms: 0)
+    rest = button_scale
     screenshot_responsive("1256-bouton-au-repos")
 
-    figer_le_battement!(ms: 19_500)
-    pic = echelle_du_bouton
+    freeze_heartbeat!(ms: 19_500)
+    pic = button_scale
     screenshot_responsive("1256-bouton-au-pic")
 
     # Les deux captures montrent bien DEUX états. Sans cette mesure, deux PNG
@@ -179,7 +179,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     assert_operator scale, :>, 1.03, "au pic, la pastille doit s'agrandir : #{pic.inspect}"
     assert_operator scale, :<, 1.10, "…et rester un battement, pas un saut : #{pic.inspect}"
   ensure
-    emuler_mouvement!
+    emulate_motion!
   end
 
   private
@@ -195,7 +195,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # Le script est RETIRÉ en fin de test : le navigateur est partagé par les tests
   # d'un même worker, et une horloge laissée de travers mentirait au banc
   # suivant. (`Date.now` est bien ce que lit `current_event_controller.js`.)
-  def decaler_l_horloge_du_navigateur!(milliseconds)
+  def shift_browser_clock!(milliseconds)
     answer = page.driver.browser.execute_cdp(
       "Page.addScriptToEvaluateOnNewDocument",
       source: <<~JS
@@ -205,14 +205,14 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
         })();
       JS
     )
-    @script_horloge = answer.is_a?(Hash) ? answer["identifier"] : nil
+    @clock_script = answer.is_a?(Hash) ? answer["identifier"] : nil
   end
 
-  def rendre_l_horloge_du_navigateur!
-    return if @script_horloge.nil?
+  def restore_browser_clock!
+    return if @clock_script.nil?
 
-    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @script_horloge)
-    @script_horloge = nil
+    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @clock_script)
+    @clock_script = nil
   end
 
   # #1349 (ISC-1429) — CES BORNES-LÀ NE PEUVENT PAS FRANCHIR MINUIT EN MAL, et
@@ -224,7 +224,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # (`closes_at` = maintenant + 50 min). Tous les tests de ce fichier s'appuient
   # sur ce décor par défaut ; aucun autre n'écrit ses propres bornes.
   def evenement(debut: 10.minutes.ago, fin: 50.minutes.from_now, titre: "Réunion d'équipe")
-    recording = ecrire_en_tant_que(@user) do
+    recording = write_as(@user) do
       Recording.compose!(
         bucket: @project, creator: @user, parent: @schedule,
         recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin),
@@ -238,11 +238,11 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # Le média `prefers-reduced-motion`, forcé au navigateur. Chrome headless
   # annonce `reduce` par DÉFAUT : sans cette émulation, aucun banc ne peut
   # distinguer « l'animation est correctement coupée » de « l'animation n'existe
-  # pas ». Même porte CDP que les captures (`capturer_cadre!`).
+  # pas ». Même porte CDP que les captures (`capture_frame!`).
   #
   # Sans argument, l'émulation est RETIRÉE : le navigateur est partagé par les
   # tests d'un même worker, et un média laissé en place mentirait au banc suivant.
-  def emuler_mouvement!(value = nil)
+  def emulate_motion!(value = nil)
     features = value ? [ { "name" => "prefers-reduced-motion", "value" => value } ] : []
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: features)
   end
@@ -255,7 +255,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # successives ont mesuré 1,044 puis 1,00001. `currentTime` ne dépend de rien.
   # Sans animation (média `reduce`), `getAnimations()` rend une liste vide et le
   # geste ne fait rien — c'est ce qu'on veut pour les bancs de géométrie.
-  def figer_le_battement!(ms: 0)
+  def freeze_heartbeat!(ms: 0)
     page.execute_script(<<~JS)
       document.querySelectorAll(".tn-current-event, .tn-current-event-halo").forEach((el) => {
         el.getAnimations().forEach((anim) => { anim.pause(); anim.currentTime = #{ms}; });
@@ -266,11 +266,11 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # `matrix(...)` de la pastille — l'agrandissement du battement, lu au
   # navigateur. C'est ce qui rend les deux captures PROUVÉES différentes plutôt
   # que supposées telles.
-  def echelle_du_bouton
+  def button_scale
     page.evaluate_script("getComputedStyle(document.querySelector('.tn-current-event')).transform")
   end
 
-  def verifier_la_geometrie!(context)
+  def check_geometry!(context)
     measure = page.evaluate_script(<<~JS)
       (() => {
         const lien = document.querySelector(".tn-current-event");

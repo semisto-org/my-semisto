@@ -10,14 +10,14 @@ class LinkPreviewJob < ApplicationJob
 
   def perform(message, url)
     # Le message a changé de lien entre-temps, ou l'auteur a masqué l'aperçu.
-    return if message.link_preview_masque? || message.premier_lien_externe != url
+    return if message.link_preview_masque? || message.first_external_link != url
 
-    previews = message.liens_externes.map do |link|
-      LinkPreview.pour(link).tap { |preview| preview.rafraichir! if preview.a_rafraichir? }
+    previews = message.external_links.map do |link|
+      LinkPreview.pour(link).tap { |preview| preview.refresh! if preview.to_refresh? }
     end
     return if previews.none?(&:ready?)
 
     message.update_columns(link_preview_id: previews.first.id) if previews.first.ready?
-    message.diffuser_apercu
+    message.broadcast_preview
   end
 end

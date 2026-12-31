@@ -9,19 +9,19 @@ require "test_helper"
 # aucun appel réseau.
 class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   setup do
-    @organisateur = users(:one)
+    @organizer = users(:one)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination API", kind: "circle",
-                               creator: @organisateur, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                                     recordable: ScheduleEntry.new(starts_at: 2.days.from_now,
                                                                   location: "Les 4 Sources"),
                                     title: "Semisto Day — automne")
     @entry = @recording.recordable
   end
 
-  def auth(user = @organisateur)
+  def auth(user = @organizer)
     token = ApiToken.create!(user: user, hub: @hub, name: "test", scopes: %w[projecto])
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
@@ -34,7 +34,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   end
 
   test "sans le scope projecto, 403" do
-    token = ApiToken.create!(user: @organisateur, hub: @hub, name: "sans scope", scopes: %w[academio])
+    token = ApiToken.create!(user: @organizer, hub: @hub, name: "sans scope", scopes: %w[academio])
     post "/api/v1/recordings/#{@recording.id}/google_sync",
          headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
@@ -43,10 +43,10 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   test "un recording d'un autre hub : 404, jamais un 403 qui confirmerait l'existence" do
     other_hub = hubs(:catalunya)
     other_project = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle",
-                                   creator: @organisateur, access: "all_access")
+                                   creator: @organizer, access: "all_access")
     other_schedule = other_project.install_tool!(kind: "schedule", name: "Agenda",
-                                                creator: @organisateur).root_recording
-    elsewhere = Recording.compose!(bucket: other_project, creator: @organisateur, parent: other_schedule,
+                                                creator: @organizer).root_recording
+    elsewhere = Recording.compose!(bucket: other_project, creator: @organizer, parent: other_schedule,
                                   recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Ailleurs")
 
     post "/api/v1/recordings/#{elsewhere.id}/google_sync", headers: auth
@@ -55,7 +55,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
 
   test "ce qui n'est pas un événement : 422 not_a_schedule_entry" do
     board = @project.install_tool!(kind: "message_board", name: "Annonces",
-                                   creator: @organisateur).root_recording
+                                   creator: @organizer).root_recording
     post "/api/v1/recordings/#{board.id}/google_sync", headers: auth
     assert_response :unprocessable_content
     assert_equal "not_a_schedule_entry", JSON.parse(response.body).dig("error", "code")
@@ -90,7 +90,7 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
 
   test "un membre du hub qui n'organise pas : 403 organizers_only, et rien n'est poussé" do
     GoogleCalendarSync.store!(@hub, true)
-    @entry.designate_organizers!([ @organisateur.id ])
+    @entry.designate_organizers!([ @organizer.id ])
     calls = 0
     sprout = ->(*) { calls += 1 }
     stub_singleton(GoogleCalendar, :pousser!, sprout) do
@@ -125,8 +125,8 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
     superadmin.update!(superadmin: true)
     sign_in_as superadmin
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: @organisateur.id, hub_id: @hub.id }
-    assert_equal @organisateur, ImpersonationSession.order(:id).last.target_user
+    post network_impersonations_path, params: { user_id: @organizer.id, hub_id: @hub.id }
+    assert_equal @organizer, ImpersonationSession.order(:id).last.target_user
 
     calls = 0
     stub_singleton(GoogleCalendar, :pousser!, ->(*) { calls += 1 }) do

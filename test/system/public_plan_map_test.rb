@@ -85,7 +85,7 @@ class PublicPlanMapTest < ApplicationSystemTestCase
   end
 
   test "en 390 px, la carte tient dans la largeur et la fiche sort par le bas" do
-    en_mobile do
+    on_mobile do
       visit "/plans/#{@publication.slug}"
       assert_selector "[data-testid=plan-marker-12]"
 

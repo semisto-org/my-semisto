@@ -1,7 +1,7 @@
 # Factures d'achat Peppol (2026-10-21) — petits libellés de l'écran.
 module AdministratioPeppolHelper
   # « 3 jours avant la facture », « le même jour », « 2 mois après la facture ».
-  def peppol_ecart(record_date, invoice_date)
+  def peppol_gap(record_date, invoice_date)
     return nil unless record_date && invoice_date
 
     days = (invoice_date - record_date).to_i
@@ -17,5 +17,5 @@ module AdministratioPeppolHelper
   end
 
   # « 21 % », « 6 % » — le libellé d'un groupe de TVA Billit.
-  def peppol_taux(rate) = "#{rate.to_s.tr(".", ",")} %"
+  def peppol_rate(rate) = "#{rate.to_s.tr(".", ",")} %"
 end

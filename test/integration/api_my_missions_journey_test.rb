@@ -12,7 +12,7 @@ require "test_helper"
 # - réservé aux membres de l'association ; sans projecto 403.
 # Personnes fictives.
 class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     travel_to Time.zone.local(2026, 11, 18, 10, 0)
@@ -88,7 +88,7 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
   end
 
   test "ma semaine : l'intention de la semaine en cours, l'e-mail du lundi ; vide, elle s'efface" do
-    patch "/api/v1/my/missions/week", headers: ORIGINE, as: :json, params: { week_intention: "  Trier les graines  ", heroes_weekly_email: true }
+    patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { week_intention: "  Trier les graines  ", heroes_weekly_email: true }
     assert_response :success
     assert_equal "C'est noté.", json["notice"]
     assert_equal({ "intention" => "Trier les graines", "email_du_lundi" => true }, json.dig("member_journey", "semaine"))
@@ -97,13 +97,13 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
     travel 1.week
     assert_nil parcours.dig("semaine", "intention"), "l'intention d'une autre semaine ne se montre plus"
 
-    patch "/api/v1/my/missions/week", headers: ORIGINE, as: :json, params: { heroes_weekly_email: false }
+    patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { heroes_weekly_email: false }
     assert_not @member.reload.heroes_weekly_email?
     assert_equal "Trier les graines", @member.week_intention, "seuls les champs reçus changent"
-    patch "/api/v1/my/missions/week", headers: ORIGINE, as: :json, params: { week_intention: "" }
+    patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { week_intention: "" }
     assert_nil @member.reload.week_intention
 
-    patch "/api/v1/my/missions/week", headers: ORIGINE, as: :json, params: { week_intention: { x: 1 } }
+    patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { week_intention: { x: 1 } }
     assert_response :unprocessable_content
   end
 
@@ -117,7 +117,7 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { MemberBadge.count } do
       assert_equal "graine", parcours.dig("niveau", "cle")
     end
-    patch "/api/v1/my/missions/week", headers: ORIGINE, as: :json, params: { week_intention: "En son nom" }
+    patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { week_intention: "En son nom" }
     assert_response :forbidden
     assert_equal "impersonation_refused", json.dig("error", "code")
     assert_nil @member.reload.week_intention

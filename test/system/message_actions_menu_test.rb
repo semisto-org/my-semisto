@@ -20,7 +20,7 @@ class MessageActionsMenuTest < ApplicationSystemTestCase
     assert_selector "[data-testid=overflow-trigger]"   # ••• présent
     # Ouvrir le ••• (vrai clic — le bouton est petit dans la barre).
     page.execute_script("document.querySelector('[data-testid=\"overflow-trigger\"]').click()")
-    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT
     within first("[data-testid=overflow-panel]:not([hidden])") do
       assert_selector "[data-testid=spine-archive]"
     end

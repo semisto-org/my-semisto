@@ -9,6 +9,6 @@ class LoginCodesMailer < ApplicationMailer
     @token = token
     @code = code
     @expires_in = LoginCode::EXPIRES_IN
-    mail_confidentiel subject: t("mailers.login_code.subject", code: code), to: to.presence || user.email_address
+    confidential_mail subject: t("mailers.login_code.subject", code: code), to: to.presence || user.email_address
   end
 end

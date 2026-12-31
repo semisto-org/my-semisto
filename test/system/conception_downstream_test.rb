@@ -24,13 +24,13 @@ class ConceptionDownstreamSystemTest < ApplicationSystemTestCase
 
     # Un devis chiffré, avec ses lignes : un devis vide rendrait le même écran
     # creux et ne dirait rien de la page qu'on prétend vérifier.
-    @devis = Recording.compose!(bucket: @design, creator: @user,
+    @quote = Recording.compose!(bucket: @design, creator: @user,
                                 recordable: Quote.new(version: 1, vat_rate: "21", valid_until: Date.current + 30),
                                 title: "Devis — Jardin-forêt de Bioul")
     [ [ "Conception du jardin-forêt", 1, "forfait", 185_000 ],
       [ "Plants (strate arborée)", 24, "plant", 2_400 ],
       [ "Plantation encadrée", 3, "jour", 45_000 ] ].each_with_index do |(desc, qty, unit, cents), i|
-      Recording.compose!(bucket: @design, creator: @user, parent: @devis,
+      Recording.compose!(bucket: @design, creator: @user, parent: @quote,
                          recordable: QuoteLine.new(description: desc, quantity: qty, unit: unit,
                                                    unit_price_cents: cents, position: i),
                          title: desc)
@@ -60,7 +60,7 @@ class ConceptionDownstreamSystemTest < ApplicationSystemTestCase
     screenshot_fullpage("conception-devis-liste")
 
     # ── La fiche d'un devis, ses lignes et ses totaux ────────────────────────
-    visit project_quote_path(@design, @devis)
+    visit project_quote_path(@design, @quote)
     assert_selector "[data-testid=quote-lines]"
     assert_selector "[data-testid=quote-total]"
     assert_selector "[data-testid=perma-toolbar]"

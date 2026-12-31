@@ -20,7 +20,7 @@
     locals : popup (bool) %>
 <%
   chemin = ->(**args) do
-    popup ? my_tasks_popup_path(tab: "assigned", **args) : my_assigned_tasks_path(**ancienne_de_la_page, **args)
+    popup ? my_tasks_popup_path(tab: "assigned", **args) : my_assigned_tasks_path(**former_page, **args)
   end
 %>
 
@@ -32,9 +32,9 @@
   <span class="h-px flex-1 bg-loam-200"></span>
 </div>
 
-<% if @par_personne.any? %>
+<% if @by_person.any? %>
   <div class="mt-3">
-    <%= render "my_tasks/assigned_group", groupes: @par_personne %>
+    <%= render "my_tasks/assigned_group", groupes: @by_person %>
   </div>
 <% else %>
   <%# L'état vide dit ce qui viendra ici, et il reste HONNÊTE maintenant que
@@ -51,17 +51,17 @@
     rien n'est en attente : c'est justement là qu'on veut voir ce qui a été
     fait. %>
 <div class="mt-6">
-  <% if @confiees_terminees %>
+  <% if @finished_entrusted %>
     <%= link_to t("ui.my_assigned_hide_completed"), chemin.call(q: @q.presence),
           class: "text-sm text-brand-700 underline", data: { testid: "assigned-hide-completed" } %>
     <div class="mt-3" data-testid="assigned-completed">
-      <% if @confiees_terminees.any? %>
+      <% if @finished_entrusted.any? %>
         <div class="flex items-center gap-3">
           <span class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.my_assigned_completed_title") %></span>
           <span class="h-px flex-1 bg-loam-100"></span>
         </div>
         <div class="mt-3">
-          <%= render "my_tasks/assigned_group", groupes: @par_personne_terminees, termine: true %>
+          <%= render "my_tasks/assigned_group", groupes: @finished_by_person, termine: true %>
         </div>
       <% else %>
         <p class="text-sm text-loam-400" data-testid="assigned-completed-blank"><%= t("ui.my_assigned_completed_blank") %></p>

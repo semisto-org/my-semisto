@@ -4,7 +4,7 @@ module Api
     # only knows the project id: the project resolves in ITS hub, which must be
     # one of mine, then in `Project.openable_by` of that hub (the v1 screen's
     # door). A document must live under a visible vault of the project
-    # (`CoffresDuProjet`); anything else answers 404, like a missing project.
+    # (`ProjectVaults`); anything else answers 404, like a missing project.
     #
     # Writing goes through the same model gestures as the v1 screen
     # (`Document.post!`, `Document#revise!`, `Draft.compose!`); a read-only
@@ -12,8 +12,8 @@ module Api
     # the recordings API.
     class MyProjectDocumentsController < BaseController
       include ProjectHubResolution
-      include RepriseDeBrouillon
-      include NoteVocaleDuCorps
+      include DraftResumption
+      include BodyVoiceNote
 
       before_action -> { require_scope!(:projecto) }
 
@@ -22,9 +22,9 @@ module Api
         in_project_hub do |project, hub|
           composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
           json = composer.as_json
-          # `draft_id`: reopen MY draft of this folder (`RepriseDeBrouillon`).
-          draft = brouillon_repris(hub, "document", composer.vault)
-          json = json.merge(draft: brouillon_json(draft)) if draft
+          # `draft_id`: reopen MY draft of this folder (`DraftResumption`).
+          draft = resumed_draft(hub, "document", composer.vault)
+          json = json.merge(draft: draft_json(draft)) if draft
           render json: { document_composer: json }
         rescue DocumentComposer::NotWritable
           render_read_only_project
@@ -36,13 +36,13 @@ module Api
       def create
         in_project_hub do |project, hub|
           composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
-          draft = brouillon_repris(hub, "document", composer.vault)
-          next reprendre_brouillon(draft, hub, publie: :document, destination: composer.vault) if draft
+          draft = resumed_draft(hub, "document", composer.vault)
+          next resume_draft(draft, hub, publie: :document, destination: composer.vault) if draft
 
-          resoudre_les_fichiers_du_corps(hub)
+          resolve_body_files(hub)
           # Le brouillon ne garde que titre et corps (comme en v1) : une note vocale
           # ne part qu'avec la publication directe, et on le dit au lieu de la perdre.
-          note = note_vocale_demandee(hub)
+          note = requested_voice_note(hub)
           action = params[:commit_action].presence || "publish"
           next render_error("voice_note_publish_only", :unprocessable_content, field: "voice_note") if note && action != "publish"
 
@@ -70,10 +70,10 @@ module Api
           end
         rescue DocumentComposer::NotWritable
           render_read_only_project
-        rescue NoteVocaleDuCorps::Refusee => e
+        rescue BodyVoiceNote::RefusedError => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
         rescue ActiveRecord::RecordInvalid => e
-          refus_de_validation_de_la_note(e)
+          note_validation_refusal(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -82,7 +82,7 @@ module Api
       # The document page (`documents#show`): body, history, thread.
       def show
         in_project_hub do |project, hub|
-          page = DocumentDuProjet.new(Current.user, project, hub, params[:id])
+          page = ProjectDocument.new(Current.user, project, hub, params[:id])
           note_visit(page.document)
           render json: { project_document: page.as_json }
         end
@@ -96,35 +96,35 @@ module Api
       # content) stays in v1: 422 body_not_editable.
       def update
         in_project_hub do |project, hub|
-          page = DocumentDuProjet.new(Current.user, project, hub, params[:id])
+          page = ProjectDocument.new(Current.user, project, hub, params[:id])
           next render_read_only_project unless project.writable_by?(Current.user)
           next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].blank?
           next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !page.body_editable?
 
           doc = page.document.recordable
-          note = note_vocale_demandee(hub)
+          note = requested_voice_note(hub)
           body = if params.key?(:body)
             # Les fichiers joints : gardés, neufs (envoi direct) ou retirés.
-            CorpsRicheAvecPieces.resoudre(params[:body].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(doc.body))
+            RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: hub, existants: RichBodyWithAttachments.sgids_of(doc.body))
           else
             doc.body&.body
           end
           # Comme la v1 : une nouvelle note remplace l'ancienne et gagne sur « Retirer ».
           # Tout ou rien : la version précédente n'est gardée que si la correction aboutit.
           ApplicationRecord.transaction do
-            doc.revise!(author: Current.user, title: params[:title], body: body) do
+            doc.revised!(author: Current.user, title: params[:title], body: body) do
               if note
                 doc.update!(voice_note: note)
-              elsif retirer_la_note_vocale?
+              elsif remove_voice_note?
                 doc.voice_note.purge_later
               end
             end
           end
-          render json: { project_document: DocumentDuProjet.new(Current.user, project, hub, page.document.id).as_json }
-        rescue NoteVocaleDuCorps::Refusee => e
+          render json: { project_document: ProjectDocument.new(Current.user, project, hub, page.document.id).as_json }
+        rescue BodyVoiceNote::RefusedError => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
         rescue ActiveRecord::RecordInvalid => e
-          refus_de_validation_de_la_note(e)
+          note_validation_refusal(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -133,10 +133,10 @@ module Api
       private
 
       # New text: only the files I sent myself in this hub attach; a foreign sgid is dropped.
-      def resoudre_les_fichiers_du_corps(hub)
+      def resolve_body_files(hub)
         return unless params[:body].is_a?(String)
 
-        params[:body] = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: hub)
+        params[:body] = RichBodyWithAttachments.resolve(params[:body], user: Current.user, hub: hub)
       end
 
       def save_draft(composer, hub, publish_at:)

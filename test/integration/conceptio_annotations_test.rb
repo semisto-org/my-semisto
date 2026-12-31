@@ -116,7 +116,7 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
     other.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre ; la personne connectée ne l'est
     # pas, et c'est précisément la question du banc.
-    scene, rec = ecrire_en_tant_que(users(:two)) do
+    scene, rec = write_as(users(:two)) do
       s = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
       [ s, Recording.compose!(bucket: other, creator: users(:two), parent: s,
                               recordable: Annotation.new(body: "Secret", x: 0.5, y: 0.5), title: nil) ]

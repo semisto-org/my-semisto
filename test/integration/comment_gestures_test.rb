@@ -11,21 +11,21 @@ require "test_helper"
 class CommentGesturesTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    @project.project_memberships.find_or_create_by!(user: @other_one)
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                               recordable: Todolist.new, title: "Semis")
     @todo = Recording.compose!(bucket: @project, creator: @user, parent: @list,
                                recordable: Todo.new, title: "Trier les graines")
     @comment = @todo.comment!(creator: @user, body: "<div>Première version</div>")
-    @comment_autre = @todo.comment!(creator: @autre, body: "<div>Pas la mienne</div>")
+    @other_comment = @todo.comment!(creator: @other_one, body: "<div>Pas la mienne</div>")
   end
 
   # ── Édition ────────────────────────────────────────────────────────────
@@ -36,9 +36,9 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "un NON-auteur ne peut pas corriger — 403, et le corps ne bouge pas" do
-    patch comment_path(@comment_autre), params: { comment: { body: "<div>Détournement</div>" } }
+    patch comment_path(@other_comment), params: { comment: { body: "<div>Détournement</div>" } }
     assert_response :forbidden
-    assert_includes @comment_autre.reload.recordable.body.to_s, "Pas la mienne"
+    assert_includes @other_comment.reload.recordable.body.to_s, "Pas la mienne"
   end
 
   test "un commentaire d'un autre HUB n'est pas trouvé" do
@@ -59,10 +59,10 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
     assert_empty @comment.mentions.reload
 
     # Une correction qui AJOUTE une citation : mention créée, abonnement posé.
-    patch comment_path(@comment), params: { comment: { body: "<div>Merci @#{@autre.display_name}</div>" } }
+    patch comment_path(@comment), params: { comment: { body: "<div>Merci @#{@other_one.display_name}</div>" } }
     assert_redirected_to todo_path(@todo, anchor: "comment_#{@comment.id}")
-    assert_equal [ @autre.id ], @comment.mentions.reload.pluck(:mentioned_user_id)
-    assert_includes @todo.subscriptions.map(&:user), @autre
+    assert_equal [ @other_one.id ], @comment.mentions.reload.pluck(:mentioned_user_id)
+    assert_includes @todo.subscriptions.map(&:user), @other_one
 
     # Une correction qui la RETIRE : la mention disparaît — le corps est la
     # source de vérité, une édition doit pouvoir défaire une citation.
@@ -83,8 +83,8 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
     # `comment!` abonne son auteur — et l'auteur ne se prévient pas lui-même.
     assert_empty comment.comment_notified_users
 
-    cite = solo.comment!(creator: @user, body: "<div>Coucou</div>", mentioned: [ @autre ])
-    assert_equal [ @autre ], cite.comment_notified_users
+    cite = solo.comment!(creator: @user, body: "<div>Coucou</div>", mentioned: [ @other_one ])
+    assert_equal [ @other_one ], cite.comment_notified_users
   end
 
   # ── Corbeille ──────────────────────────────────────────────────────────
@@ -101,7 +101,7 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
     assert_equal @user, boost.booster
 
     # Le boost d'un autre ne se retire pas.
-    other_boost = @comment.boost!(booster: @autre, content: "👏")
+    other_boost = @comment.boost!(booster: @other_one, content: "👏")
     delete boost_path(other_boost)
     assert_response :forbidden
     assert Boost.exists?(other_boost.id)
@@ -154,7 +154,7 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
 
   test "les chips de boost portent l'avatar du booster et le retrait du sien" do
     @comment.boost!(booster: @user, content: "🎉")
-    @comment.boost!(booster: @autre, content: "👏")
+    @comment.boost!(booster: @other_one, content: "👏")
     get todo_path(@todo, ancienne: 1)
     assert_select "[data-testid=comment-boost-chip]", count: 2
     # Un seul retrait : le sien.
@@ -210,15 +210,15 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   # le fil. Trou trouvé en écrivant ce test, et fermé — le contrôleur lit le
   # MÊME prédicat que l'UI.
   test "le geste est gardé côté SERVEUR : on ne jette pas le commentaire d'un autre" do
-    patch trash_recording_path(@comment_autre)
+    patch trash_recording_path(@other_comment)
     assert_response :forbidden
-    assert_equal "active", @comment_autre.reload.status
+    assert_equal "active", @other_comment.reload.status
   end
 
   test "la garde tient aussi depuis Turbo, pas seulement en HTML nu" do
-    patch trash_recording_path(@comment_autre), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    patch trash_recording_path(@other_comment), headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :forbidden
-    assert_equal "active", @comment_autre.reload.status
+    assert_equal "active", @other_comment.reload.status
   end
 
   # Dans la corbeille du projet, un commentaire se lisait « Comment · Comment ».

@@ -8,19 +8,19 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   tests CollabDocChannel
 
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
-    @etranger = User.create!(email_address: "dehors@example.com", password: "password123")
-    @hub.memberships.create!(user: @etranger)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @participant ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @stranger = User.create!(email_address: "dehors@example.com", password: "password123")
+    @hub.memberships.create!(user: @stranger)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @participant ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 1.hour.ago, ends_at: 2.hours.from_now), title: "Point Academy")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
-    Current.user = @orga
+    @entry.designate_organizers!([ @organizer.id ])
+    Current.user = @organizer
     @budget = @entry.agenda_items.create!(kind: "point", title: "Budget pépinière", position: 0)
     @pause = @entry.agenda_items.create!(kind: "pause", position: 1, duration_minutes: 20)
     Current.user = nil
@@ -29,7 +29,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   teardown { Current.user = nil }
 
   def b64(s) = Base64.strict_encode64(s)
-  def abonner(user, item = @budget)
+  def subscribe_user(user, item = @budget)
     stub_connection current_user: user
     subscribe subject_type: "AgendaItem", subject_id: item.id
   end
@@ -38,7 +38,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   # ── ISC-1442 — les frontières ──────────────────────────────────────────────
 
   test "un membre du projet s'abonne et peut écrire ; l'accueil dit readonly: false" do
-    abonner @participant
+    subscribe_user @participant
     assert subscription.confirmed?
     init = transmissions.last
     assert_equal "init", init[:type]
@@ -48,7 +48,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un membre du hub HORS projet lit en direct mais n'écrit pas : readonly, et ses mises à jour sont ignorées" do
-    abonner @etranger
+    subscribe_user @stranger
     assert subscription.confirmed?
     assert_equal true, transmissions.last[:readonly]
 
@@ -62,39 +62,39 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
 
   test "un autre hub, une pause, un id forgé : rejet" do
     other = User.create!(email_address: "ailleurs@example.com", password: "password123")
-    abonner other
+    subscribe_user other
     assert subscription.rejected?
 
-    abonner @orga, @pause
+    subscribe_user @organizer, @pause
     assert subscription.rejected?
 
-    stub_connection current_user: @orga
-    subscribe subject_type: "User", subject_id: @orga.id
+    stub_connection current_user: @organizer
+    subscribe subject_type: "User", subject_id: @organizer.id
     assert subscription.rejected?
   end
 
   # ── ISC-1439 — le semis, une seule fois ────────────────────────────────────
 
   test "l'HTML existant est confié à UN semeur, le second ne sème pas" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Trois cents plants</div>")
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>Trois cents plants</div>")
 
-    abonner @orga
+    subscribe_user @organizer
     init = transmissions.last
     assert_equal true, init[:seed]
     assert_includes init[:html], "Trois cents plants"
 
-    abonner @participant
+    subscribe_user @participant
     assert_equal false, transmissions.last[:seed]
     assert_not_nil CollabDoc.for!(@budget).seeded_at
   end
 
   test "un lecteur ne sème jamais, et un document non vide n'est plus à semer" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>déjà là</div>")
-    abonner @etranger
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>déjà là</div>")
+    subscribe_user @stranger
     assert_equal false, transmissions.last[:seed]
 
     CollabDoc.for!(@budget).append!("u1")
-    abonner @orga
+    subscribe_user @organizer
     assert_equal false, transmissions.last[:seed]
   end
 
@@ -104,7 +104,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
     doc.update_columns(updated_at: 2.hours.ago)
     AgendaNote.write!(agenda_item: @budget, user: @participant, html: "<div>Notes du Semisto Day</div>")
 
-    abonner @orga
+    subscribe_user @organizer
     init = transmissions.last
     assert_equal true, init[:seed]
     assert_includes init[:html], "Notes du Semisto Day"
@@ -116,9 +116,9 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   test "la copie HTML d'un co-édit récent ne remet pas le document à zéro" do
     doc = CollabDoc.for!(@budget)
     doc.append!("u1")
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Copie du co-édit</div>")
+    AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>Copie du co-édit</div>")
 
-    abonner @participant
+    subscribe_user @participant
     init = transmissions.last
     assert_equal false, init[:seed]
     assert_equal 1, doc.reload.last_seq
@@ -127,7 +127,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   # ── ISC-1440 — numérotation, rediffusion, compaction ───────────────────────
 
   test "une mise à jour est journalisée avec son seq et rediffusée à tous, émetteur compris" do
-    abonner @orga
+    subscribe_user @organizer
     assert_broadcasts(flux, 1) do
       perform :update, payload: b64("u1"), client: "c1"
     end
@@ -137,7 +137,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   end
 
   test "l'instantané compacte jusqu'au seq contigu et un nouvel abonné reçoit l'état + le reste" do
-    abonner @orga
+    subscribe_user @organizer
     5.times { |i| perform :update, payload: b64("u#{i + 1}"), client: "c1" }
     perform :snapshot, state: b64("ETAT"), seq: 3
 
@@ -146,7 +146,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
     assert_equal 3, doc.state_seq
     assert_equal [ 4, 5 ], doc.updates.order(:seq).pluck(:seq)
 
-    abonner @participant
+    subscribe_user @participant
     init = transmissions.last
     assert_equal b64("ETAT"), init[:state]
     assert_equal [ [ 4, b64("u4"), "c1" ], [ 5, b64("u5"), "c1" ] ], init[:updates]
@@ -154,7 +154,7 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   end
 
   test "une charge qui n'est pas du base64 est ignorée sans lever" do
-    abonner @orga
+    subscribe_user @organizer
     assert_no_changes -> { CollabUpdate.count } do
       perform :update, payload: "pas du base64 !!", client: "c1"
     end
@@ -163,13 +163,13 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   # ── Document (Bibliothèque) ────────────────────────────────────────────────
 
   test "un document de Bibliothèque s'abonne et sème son HTML" do
-    assert Bibliotheque.membre_actif?(@orga, @hub), "fixture users(:one) must be an active member of wallonie"
-    library = Library.ensure_for!(@hub, creator: @orga)
+    assert LibraryAccess.active_member?(@organizer, @hub), "fixture users(:one) must be an active member of wallonie"
+    library = Library.ensure_for!(@hub, creator: @organizer)
     parent = library.root_recording
-    recording = Document.post!(parent, creator: @orga, title: "Charte", body: "<p>Forêt comestible</p>", notify: "none")
+    recording = Document.post!(parent, creator: @organizer, title: "Charte", body: "<p>Forêt comestible</p>", notify: "none")
     doc = recording.recordable
 
-    stub_connection current_user: @orga
+    stub_connection current_user: @organizer
     subscribe subject_type: "Document", subject_id: doc.id
     assert subscription.confirmed?
     init = transmissions.last
@@ -180,9 +180,9 @@ class CollabDocChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un document de projet s'abonne quand le projet est écrivable" do
-    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @orga).root_recording
-    recording = Document.post!(vault, creator: @orga, title: "Note projet", body: "<p>x</p>", notify: "none")
-    stub_connection current_user: @orga
+    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @organizer).root_recording
+    recording = Document.post!(vault, creator: @organizer, title: "Note projet", body: "<p>x</p>", notify: "none")
+    stub_connection current_user: @organizer
     subscribe subject_type: "Document", subject_id: recording.recordable.id
     assert subscription.confirmed?
     assert_equal false, transmissions.last[:readonly]

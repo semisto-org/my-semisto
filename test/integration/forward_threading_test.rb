@@ -12,7 +12,7 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
-    # La page v1 d'un transfert redirige vers l'app React (`RedirectionReact`), sauf pour une session
+    # La page v1 d'un transfert redirige vers l'app React (`ReactRedirect`), sauf pour une session
     # Academy : c'est là que ce banc mesure la page v1 (le lecteur React : `Transferts.test.tsx`).
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
@@ -22,7 +22,7 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
   # ── L'aller-retour complet, tel que l'issue le décrit ────────────────────
   test "un transfert, une réponse sortante, la réponse du client : UN seul élément" do
-    forward = recevoir(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie",
+    forward = receive(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie",
                        body: "Bonjour, voici le devis.")
 
     # Réponse interne SORTANTE : elle part, et pose son propre Message-ID.
@@ -34,7 +34,7 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
     # Le client répond au message qu'il a sous les yeux : le nôtre.
     assert_no_difference -> { InboxForward.count } do
-      recevoir_reponse(in_reply_to: "<#{our_id}>", body: "Merci, c'est parfait pour nous.")
+      receive_answer(in_reply_to: "<#{our_id}>", body: "Merci, c'est parfait pour nous.")
     end
 
     incoming = forward.children.where(recordable_type: "Comment").map(&:recordable).select(&:inbound?)
@@ -45,20 +45,20 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
   # ── References seule (certains clients ne posent que celle-là) ───────────
   test "un entrant se rattache aussi par References" do
-    forward = recevoir(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
+    forward = receive(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
 
     assert_no_difference -> { InboxForward.count } do
-      recevoir_reponse(references: "<origine@mail.exemple.be>", body: "Une précision.")
+      receive_answer(references: "<origine@mail.exemple.be>", body: "Une précision.")
     end
     assert_equal 1, forward.children.where(recordable_type: "Comment").count
   end
 
   # ── AC 4 : un entrant non résolvable reste un nouveau transfert ──────────
   test "un entrant orphelin reste un nouvel élément" do
-    recevoir(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
+    receive(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
 
     assert_difference -> { InboxForward.count }, 1 do
-      recevoir_reponse(in_reply_to: "<jamais-vu@ailleurs.example>", body: "Sans rapport.")
+      receive_answer(in_reply_to: "<jamais-vu@ailleurs.example>", body: "Sans rapport.")
     end
   end
 
@@ -75,35 +75,35 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
     # Le courrier arrive dans NOTRE boîte en citant le fil de l'autre projet.
     assert_difference -> { InboxForward.count }, 1 do
-      recevoir_reponse(in_reply_to: "<ailleurs@mail.exemple.cat>", body: "Tentative.")
+      receive_answer(in_reply_to: "<ailleurs@mail.exemple.cat>", body: "Tentative.")
     end
     assert_equal 0, other_forward.children.where(recordable_type: "Comment").count
   end
 
   # ── Les transferts d'avant la table restent joignables ──────────────────
   test "une réponse à un transfert antérieur à la table rejoint quand même son fil" do
-    forward = recevoir(message_id: "ancien@mail.exemple.be", subject: "FWD: Ancien", body: "Vieux fil.")
+    forward = receive(message_id: "ancien@mail.exemple.be", subject: "FWD: Ancien", body: "Vieux fil.")
     ForwardMessageId.delete_all # comme si le transfert datait d'avant #818
 
     assert_no_difference -> { InboxForward.count } do
-      recevoir_reponse(in_reply_to: "<ancien@mail.exemple.be>", body: "Réponse tardive.")
+      receive_answer(in_reply_to: "<ancien@mail.exemple.be>", body: "Réponse tardive.")
     end
     assert_equal 1, forward.children.where(recordable_type: "Comment").count
   end
 
   # ── L'ingestion reste CALME (ISC-21) : aucune notification ───────────────
   test "un entrant threadé ne réveille personne" do
-    forward = recevoir(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
+    forward = receive(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
     forward.subscribe!(@user)
 
     assert_no_difference -> { Notification.count } do
-      recevoir_reponse(in_reply_to: "<origine@mail.exemple.be>", body: "Merci.")
+      receive_answer(in_reply_to: "<origine@mail.exemple.be>", body: "Merci.")
     end
   end
 
   # ── Les pièces jointes d'un entrant ne se perdent pas ────────────────────
   test "un entrant garde ses pièces jointes" do
-    forward = recevoir(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
+    forward = receive(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
 
     mail = Mail.new do
       to "inbox-TOKEN@in.terranova.semisto.org"
@@ -134,7 +134,7 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
   # ── Le web ne fabrique pas un « reçu du client » ─────────────────────────
   test "le composer web ne peut pas forger un entrant" do
-    forward = recevoir(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
+    forward = receive(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
     sign_in_as @user
     post switch_hub_path(@hub)
 
@@ -145,10 +145,10 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
   # ── AC 3 : la page distingue les trois natures ───────────────────────────
   test "la page du transfert distingue interne, sortant et entrant" do
-    forward = recevoir(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
+    forward = receive(message_id: "origine@mail.exemple.be", subject: "FWD: Devis haie", body: "Le devis.")
     forward.comment!(creator: @user, body: "<div>Note interne.</div>")
     forward.comment!(creator: @user, body: "<div>Réponse partie.</div>", kind: "reply")
-    recevoir_reponse(in_reply_to: "<origine@mail.exemple.be>", body: "Réponse revenue.")
+    receive_answer(in_reply_to: "<origine@mail.exemple.be>", body: "Réponse revenue.")
 
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -168,7 +168,7 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
   private
 
-  def recevoir(message_id:, subject:, body:)
+  def receive(message_id:, subject:, body:)
     receive_inbound_email_from_mail(
       to: "inbox-#{@token}@in.terranova.semisto.org",
       from: "client@exemple.be",
@@ -179,7 +179,7 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
     Recording.where(recordable_type: "InboxForward").order(:created_at, :id).last
   end
 
-  def recevoir_reponse(body:, in_reply_to: nil, references: nil)
+  def receive_answer(body:, in_reply_to: nil, references: nil)
     headers = { to: "inbox-#{@token}@in.terranova.semisto.org", from: "client@exemple.be",
                 subject: "Re: Devis haie", body: body }
     headers[:in_reply_to] = in_reply_to if in_reply_to

@@ -94,11 +94,11 @@ module ActivityDays
   # par la page du projet. La fenêtre est celle de la tranche : en haut le jour du
   # curseur (`after_day`, `nil` sur la première tranche), en bas le jour du dernier
   # événement — sauf sur la dernière tranche, sans borne basse. Voir le long
-  # commentaire d'`ActivityController#pointages_de_la_tranche`, qui l'a écrite.
+  # commentaire d'`ActivityController#slice_clockings`, qui l'a écrite.
   #
   # `q` présent éteint l'encart : un fil filtré par un terme est un résultat de
   # recherche, pas le compte d'une journée.
-  def activity_pointages(events, next_cursor, hub:, person: nil, project: nil, q: nil)
+  def activity_clockings(events, next_cursor, hub:, person: nil, project: nil, q: nil)
     return nil if q.present?
 
     Reports::TimesheetDaySummary.new(
@@ -140,7 +140,7 @@ module ActivityDays
   # e-mail, qui n'a pas demandé ce repli et ne doit pas changer sous nos pieds.
   def wrap_up(events, starred_ids: starred_project_ids, fold_ancestors: false)
     stars = starred_ids.to_a.map(&:to_i).to_set
-    governors = fold_ancestors ? gouvernants_pour(events) : {}
+    governors = fold_ancestors ? governors_for(events) : {}
 
     events.group_by(&:bucket)
           .sort_by { |project, _| [ stars.include?(project&.id) ? 0 : 1, project&.name.to_s.downcase ] }
@@ -148,7 +148,7 @@ module ActivityDays
       # Les événements qui se replient dans un objet gouvernant quittent la liste
       # des objets touchés : sans ça, le plan aurait sa ligne ET ses quinze
       # marqueurs alignés dessous.
-      folded, remaining = events_list.partition { |e| gouvernant_de(e, governors) }
+      folded, remaining = events_list.partition { |e| governor_of(e, governors) }
       targets = remaining.map(&:target).uniq.select { |t| t.is_a?(Recording) }
       # #1030 — CE QUI N'EST PAS UN RECORDING. Un renommage de projet, un réglage
       # de hub, une ouverture de portail visent le projet lui-même ou un objet
@@ -161,7 +161,7 @@ module ActivityDays
       other = remaining.reject { |e| e.target.is_a?(Recording) }
                        .uniq { |e| [ e.action, e.target_type, e.target_id ] }
       { project: project, targets: targets, others: other,
-        folds: replis_de(folded, governors), starred: stars.include?(project&.id) }
+        folds: fallbacks_of(folded, governors), starred: stars.include?(project&.id) }
     end
   end
 
@@ -172,19 +172,19 @@ module ActivityDays
   # Retourne { id de la cible => Recording gouvernant }. Une cible dont l'ancêtre
   # est introuvable (objet orphelin, parent purgé) n'entre pas dans le tableau :
   # elle garde sa ligne à elle, ce qui est le comportement d'avant.
-  def gouvernants_pour(events)
+  def governors_for(events)
     seeds = events.filter_map do |e|
       e.target_id if e.target_type == "Recording" &&
         FOLDED_INTO_ANCESTOR.key?(e.target.is_a?(Recording) ? e.target.recordable_type : nil)
     end.uniq
     return {} if seeds.empty?
 
-    couples = remontee_sql(seeds)
+    couples = surfaced_sql(seeds)
     ancestors = Recording.where(id: couples.values.uniq).includes(:bucket).index_by(&:id)
     couples.filter_map { |seed, ancestor_id| [ seed, ancestors[ancestor_id] ] if ancestors[ancestor_id] }.to_h
   end
 
-  def remontee_sql(seeds)
+  def surfaced_sql(seeds)
     sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, { ids: seeds, types: ANCESTOR_TYPES.values, max: ANCESTOR_DEPTH } ])
       WITH RECURSIVE remontee(graine, id, parent_id, recordable_type, profondeur) AS (
         SELECT r.id, r.id, r.parent_id, r.recordable_type, 0
@@ -206,7 +206,7 @@ module ActivityDays
   # par `Event.visible_to` ; refuser un ancêtre d'ailleurs garantit qu'aucun
   # repli ne peut faire apparaître une ligne d'un projet qu'on ne voit pas, même
   # si un jour la spine acceptait un parent d'un autre bucket.
-  def gouvernant_de(event, governors)
+  def governor_of(event, governors)
     return nil unless event.target_type == "Recording"
 
     ancestor = governors[event.target_id]
@@ -215,8 +215,8 @@ module ActivityDays
 
   # Une entrée par objet gouvernant : { recording:, kind:, events: }. Ordonnées
   # par titre pour que deux lectures de la même journée rangent pareil.
-  def replis_de(events, governors)
-    events.group_by { |e| gouvernant_de(e, governors) }
+  def fallbacks_of(events, governors)
+    events.group_by { |e| governor_of(e, governors) }
           .map { |ancestor, group| { recording: ancestor, kind: ANCESTOR_TYPES.key(ancestor.recordable_type), events: group } }
           .sort_by { |fallback| fallback[:recording].title.to_s.downcase }
   end
@@ -247,7 +247,7 @@ module ActivityDays
   # se calcule sur `groupes`, qui EST désormais l'union. Elle ne peut donc plus
   # annoncer un vide de trois semaines qu'un jour pointé vient de rompre.
   #
-  # `pointages` : `{ Date => Reports::TimesheetDaySummary::Jour }`, ou `nil`.
+  # `pointages` : `{ Date => Reports::TimesheetDaySummary::DayView }`, ou `nil`.
   def build_days(events, today: Date.current, fold_creations: false, fold_ancestors: false, pointages: nil)
     stars = starred_project_ids
     by_day = events.group_by { |e| e.created_at.to_date }
@@ -297,11 +297,11 @@ module ActivityDays
   # sujet — donc pas de regroupement.
   def group_by_subject(events, fold_creations: false)
     events.chunk_while do |a, b|
-      meme_sujet?(a, b) || (fold_creations && meme_fournee?(a, b))
+      same_topic?(a, b) || (fold_creations && same_batch?(a, b))
     end
   end
 
-  def meme_sujet?(a, b)
+  def same_topic?(a, b)
     a.target_id.present? && a.target_id == b.target_id && a.target_type == b.target_type
   end
 
@@ -313,7 +313,7 @@ module ActivityDays
   # Réservé à « Mon activité » (`fold_creations`) : l'écran Activité du hub reste
   # tel quel (périmètre de #742), et il mêle de toute façon plusieurs acteurs, où
   # le repli dirait moins de choses.
-  def meme_fournee?(a, b)
+  def same_batch?(a, b)
     a.action == "created" && b.action == "created" &&
       a.actor_id == b.actor_id && a.bucket_id == b.bucket_id &&
       a.target_type == b.target_type && recordable_type_of(a) == recordable_type_of(b)

@@ -5,18 +5,18 @@
 # et un fil (`…/messages/:id`) avec la réponse à la place du formateur
 # (`POST …/messages/:id/reponses`).
 module AcademyExperienceMessagesResource
-  RACINE = "/app/academy/experience/messages".freeze
+  ROOT = "/app/academy/experience/messages".freeze
 
-  Fils = Struct.new(:lignes)
-  Fil = Struct.new(:relais, :messages)
+  ThreadsView = Struct.new(:lignes)
+  ThreadView = Struct.new(:relais, :messages)
 
   def self.entete(relay)
     { id: relay.id, inscrit: relay.participant_name, session: relay.project.name, formateur: relay.trainer&.name }
   end
 
-  class FilsResource
+  class ThreadsResource
     include Alba::Resource
-    include AcademyExperienceReglagesResource::Volets
+    include AcademyExperienceSettingsResource::Panes
 
     root_key :academy_experience_messages
 
@@ -29,15 +29,15 @@ module AcademyExperienceMessagesResource
           messages: l[:nombre],
           messages_libelle: I18n.t("my_semisto.experience.registrants.messages", count: l[:nombre]),
           dernier_le: last.created_at.iso8601,
-          url: "#{RACINE}/#{l[:relais].id}"
+          url: "#{ROOT}/#{l[:relais].id}"
         )
       end
     end
   end
 
-  class FilResource
+  class ThreadResource
     include Alba::Resource
-    include AcademyExperienceReglagesResource::Volets
+    include AcademyExperienceSettingsResource::Panes
 
     root_key :academy_experience_fil
 
@@ -75,6 +75,6 @@ module AcademyExperienceMessagesResource
       { possible: refusal.nil?, refus: refusal }
     end
 
-    attribute(:liens) { |_| { fils: RACINE } }
+    attribute(:liens) { |_| { fils: ROOT } }
   end
 end

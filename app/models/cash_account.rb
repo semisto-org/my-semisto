@@ -23,20 +23,20 @@ class CashAccount < ApplicationRecord
   validates :kind, uniqueness: { scope: %i[hub_id structure_id] }, if: :caisse?
 
   scope :ordered, -> { order(:position, :name) }
-  scope :caisses, -> { where(kind: "cash") }
+  scope :cash_registers, -> { where(kind: "cash") }
 
   # La caisse d'une structure du hub (créée à la demande, façon
   # `Organization#ensure_cash_account!`). #405 — `structure:` omis = structure par
   # défaut du hub, ce qui laisse exacts tous les appels de phase 1.
   # Le nom porte celui de la structure dès qu'il y en a plusieurs, sinon « Caisse »
   # reste tel quel (pas de renommage de l'existant).
-  def self.caisse_for(hub, structure: nil)
+  def self.cash_register_for(hub, structure: nil)
     structure ||= Structure.default_for(hub)
-    hub.cash_accounts.caisses.find_by(structure_id: structure&.id) ||
-      hub.cash_accounts.create!(name: caisse_name_for(hub, structure), kind: "cash", structure: structure)
+    hub.cash_accounts.cash_registers.find_by(structure_id: structure&.id) ||
+      hub.cash_accounts.create!(name: cash_register_name_for(hub, structure), kind: "cash", structure: structure)
   end
 
-  def self.caisse_name_for(hub, structure)
+  def self.cash_register_name_for(hub, structure)
     base = I18n.t("administratio.caisse.default_name", default: "Caisse")
     return base if structure.nil? || hub.structures.count <= 1 || structure.default?
     "#{base} · #{structure.name}"

@@ -37,21 +37,21 @@ class Everything891SystemTest < ApplicationSystemTestCase
     page.save_screenshot(dir.join("#{name}.png").to_s)
   end
 
-  ECRANS = %w[messages files tasks comments].freeze
+  SCREENS = %w[messages files tasks comments].freeze
 
   test "les quatre vues rendent leurs éléments, et aucune ne déborde à 390 px" do
     sign_in_as @user
 
-    ECRANS.each do |screen|
+    SCREENS.each do |screen|
       visit send("everything_#{screen}_path", ancienne: 1)
-      assert_selector "[data-testid=everything-screen][data-screen=#{screen}]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=everything-screen][data-screen=#{screen}]", wait: SERVER_WAIT
       assert_selector "[data-testid=everything-row], [data-testid=everything-list] li", minimum: 1,
-                      wait: ATTENTE_SERVEUR
+                      wait: SERVER_WAIT
       capture("891-#{screen}-desktop")
 
       # 900 px de haut, pas les 844 du socle : hauteur propre à ce banc,
-      # conservée telle quelle au passage au `en_mobile` du socle (#1225).
-      en_mobile(hauteur: 900) do |width|
+      # conservée telle quelle au passage au `on_mobile` du socle (#1225).
+      on_mobile(hauteur: 900) do |width|
         assert_equal 390, width, "l'émulation CDP a bien pris (#{screen})"
         assert page.evaluate_script(
           "document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
@@ -68,6 +68,6 @@ class Everything891SystemTest < ApplicationSystemTestCase
     # Hors périmètre, et surtout : #891 ne doit pas défaire #772. Le lanceur
     # porte QUATRE portes — c'est ce que la refonte du 2026-08-20 a livré.
     assert_selector "[data-testid=everything-launcher]"
-    ECRANS.each { |e| assert_selector "a[href='#{send("everything_#{e}_path", ancienne: 1)}']" }
+    SCREENS.each { |e| assert_selector "a[href='#{send("everything_#{e}_path", ancienne: 1)}']" }
   end
 end

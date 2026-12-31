@@ -7,7 +7,7 @@ class PromoCodeTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @user = users(:one)
     @focus = Project.create!(hub: @hub, name: "Focus sur ton jardin-forêt", kind: "academy", creator: @user)
-    @autre = Project.create!(hub: @hub, name: "Taille fruitière", kind: "academy", creator: @user)
+    @other_one = Project.create!(hub: @hub, name: "Taille fruitière", kind: "academy", creator: @user)
   end
 
   def promo(**attrs)
@@ -40,7 +40,7 @@ class PromoCodeTest < ActiveSupport::TestCase
   test "check! refuse hors activité, hors dates, désactivé ou épuisé" do
     code = promo(max_uses: 1)
     assert_equal code, code.check!(@focus)
-    assert_equal :not_for_activity, assert_raises(PromoCode::Refused) { code.check!(@autre) }.reason
+    assert_equal :not_for_activity, assert_raises(PromoCode::Refused) { code.check!(@other_one) }.reason
 
     code.update!(starts_on: Date.current + 1)
     assert_equal :not_started, assert_raises(PromoCode::Refused) { code.check!(@focus) }.reason

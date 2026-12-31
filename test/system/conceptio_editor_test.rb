@@ -179,7 +179,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     #
     # 2026-08-27 — la scrutation valait 2 s en dur (10 x 0,2), un chiffre trouvé
     # un jour de calme : sous charge le `fetch` n'avait pas fini et le test
-    # rougissait. `attendre_en_base!` attend la même CONDITION, bornée par le
+    # rougissait. `wait_for_database!` attend la même CONDITION, bornée par le
     # seuil partagé — il suit la machine au lieu de parier sur elle.
     #
     # …et on attend la VALEUR ATTENDUE, pas la simple présence d'une valeur.
@@ -191,7 +191,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     # permissif : « quelque chose est arrivé » n'est pas « la bonne chose est
     # arrivée ».
     expected = "Pépinière du Bocage"
-    attendre_en_base!("l'autosave s'est arrêté à un préfixe, ou n'a pas atterri") do
+    wait_for_database!("l'autosave s'est arrêté à un préfixe, ou n'a pas atterri") do
       item.recordable.reload.supplier == expected
     end
     assert_equal expected, item.recordable.supplier
@@ -234,7 +234,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
         })(arguments[0])
       JS
     end
-    attendre_en_base!("le prévu n'a pas atterri en base") { three.recordable.reload.quantity == 4 }
+    wait_for_database!("le prévu n'a pas atterri en base") { three.recordable.reload.quantity == 4 }
 
     # …et il tient au rechargement, entête comprise (4 + 5).
     visit project_conception_editor_path(@design, tab: "palette", view: "quantities")
@@ -372,7 +372,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
   # arrière. Le prix de l'écart est écrit dans #1074 : le tiroir fermé faisait
   # échouer les assertions SUIVANTES (« geo-source a un texte vide », « l'œil
   # ortho est introuvable »), et deux ISC ont été déclarés cassés pour un geste
-  # de banc qui n'avait pas porté. `ouvrir_le_tiroir!` clique après hit-testing
+  # de banc qui n'avait pas porté. `open_drawer!` clique après hit-testing
   # réel, puis EXIGE l'attribut `open` : le geste rougit là où il casse.
   test "data layers: eye toggles and opacity slider drive the geo images (ISC-500)" do
     slope = Array.new(6) { (0..7).map { |c| 100.0 + c * 3 } }
@@ -382,7 +382,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     sign_in_as @user
     visit project_conception_editor_path(@design)
 
-    ouvrir_le_tiroir! "[data-testid=data-layers-panel]"
+    open_drawer! "[data-testid=data-layers-panel]"
     assert_selector "[data-testid=geo-source]", text: "Source : SPW, MNT LiDAR 2021-2022"
     assert_selector "[data-testid=contours] polyline[data-contour-level]", minimum: 3, visible: :all
 
@@ -401,7 +401,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     sign_in_as @user
     visit project_conception_editor_path(@design)
 
-    ouvrir_le_tiroir! "[data-testid=data-layers-panel]"
+    open_drawer! "[data-testid=data-layers-panel]"
     find("[data-testid=geo-eye-ortho]").click
     page.execute_script('const s = document.querySelector("[data-testid=geo-opacity-hillshade]"); s.value = 20; s.dispatchEvent(new Event("input", { bubbles: true }))')
     assert geo_hidden?("ortho")
@@ -409,13 +409,13 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     # #1224 — l'écriture est GROUPÉE (ISC-1217) : elle part après un silence, et
     # ce banc rechargeait avant. Il n'attend pas plus longtemps, il attend le
     # FAIT : la page dit elle-même quand le serveur a acquitté (`rangement`).
-    attendre_les_prefs_rangees!
+    wait_for_saved_prefs!
 
     visit project_conception_editor_path(@design) # ce que fait la pose d'un élément
 
     assert geo_hidden?("ortho"), "l'ortho masquée est revenue"
     assert_equal "0.2", geo_style("hillshade", "opacity"), "l'opacité réglée est revenue au défaut du hub"
-    ouvrir_le_tiroir! "[data-testid=data-layers-panel]"
+    open_drawer! "[data-testid=data-layers-panel]"
     assert_equal "20", find("[data-testid=geo-opacity-hillshade]", visible: :all).value
   end
 
@@ -425,7 +425,7 @@ class ConceptioEditorTest < ApplicationSystemTestCase
     anchor_scene!
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    ouvrir_le_tiroir! "[data-testid=data-layers-panel]"
+    open_drawer! "[data-testid=data-layers-panel]"
 
     assert geo_hidden?("mns"), "le catalogue du hub sert le MNS éteint"
     find("[data-testid=geo-eye-mns]").click

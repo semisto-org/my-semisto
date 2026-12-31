@@ -16,22 +16,22 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
     @project.project_memberships.create!(user: @user)
     @set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @set,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @set,
                                 recordable: Todolist.new, title: "Sprint")
     # Une semaine PLEINE du mois courant, pour que la grille l'affiche.
-    @lundi = Date.current.beginning_of_month.beginning_of_week(:monday) + 7
+    @monday = Date.current.beginning_of_month.beginning_of_week(:monday) + 7
   end
 
   # Une tâche d'AVANT : `starts_on` posé en base, comme en prod.
   def compose_legacy_range(title: "Semaine de chantier")
-    todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
-                              recordable: Todo.new(due_on: @lundi + 4), title: title)
-    todo.recordable.update_column(:starts_on, @lundi)
+    todo = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
+                              recordable: Todo.new(due_on: @monday + 4), title: title)
+    todo.recordable.update_column(:starts_on, @monday)
     todo
   end
 
   test "le formulaire n'a qu'UN champ de date sous « Échéance »" do
-    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
+    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert form.css("input[name='todo[due_on]']").one?
     assert_empty form.css("input[name='todo[starts_on]']"), "plus de champ « Du (facultatif) »"
@@ -47,27 +47,27 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
   end
 
   test "toute sauvegarde efface le début : écran, API" do
-    todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
-                              recordable: Todo.new(starts_on: @lundi, due_on: @lundi + 2), title: "Neuve")
+    todo = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
+                              recordable: Todo.new(starts_on: @monday, due_on: @monday + 2), title: "Neuve")
     assert_nil todo.recordable.reload.starts_on, "le modèle n'écrit plus de plage"
 
     legacy = compose_legacy_range
-    patch todo_path(legacy), params: { todo: { title: legacy.title, starts_on: @lundi.to_s, due_on: (@lundi + 4).to_s }, contexte: "todoset" }
+    patch todo_path(legacy), params: { todo: { title: legacy.title, starts_on: @monday.to_s, due_on: (@monday + 4).to_s }, contexte: "todoset" }
     assert_nil legacy.recordable.reload.starts_on
-    assert_equal @lundi + 4, legacy.recordable.due_on, "l'échéance garde la date de FIN"
+    assert_equal @monday + 4, legacy.recordable.due_on, "l'échéance garde la date de FIN"
   end
 
   test "la ligne d'une ancienne tâche à plage ne montre que l'échéance" do
     compose_legacy_range
     get todoset_path(@set, ancienne: 1)
     badge = css_select("[data-testid=todo-line-due]").first
-    assert_equal (@lundi + 4).strftime("%d/%m"), badge.text.strip
+    assert_equal (@monday + 4).strftime("%d/%m"), badge.text.strip
     assert_not_includes badge.text, "→"
   end
 
   test "au calendrier, une ancienne plage n'est plus un bandeau : une pastille au jour d'échéance" do
     compose_legacy_range
-    get calendar_path(show: "events_tasks", view: "calendar", month: @lundi.strftime("%Y-%m"), ancienne: 1)
+    get calendar_path(show: "events_tasks", view: "calendar", month: @monday.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     assert_empty css_select("[data-testid=cal-band-todo]")
     assert_includes response.body, "Semaine de chantier"
@@ -78,8 +78,8 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
 
     post "/api/v1/recordings", headers: auth, params: {
-      type: "Todo", project_id: @project.id, parent_id: @liste.id, title: "Par la spine",
-      starts_on: @lundi.to_s, due_on: (@lundi + 1).to_s
+      type: "Todo", project_id: @project.id, parent_id: @selected_list.id, title: "Par la spine",
+      starts_on: @monday.to_s, due_on: (@monday + 1).to_s
     }
     assert_response :created
     id = JSON.parse(response.body).dig("recording", "id")
@@ -87,7 +87,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/recordings/#{id}", headers: auth
     todo = JSON.parse(response.body).dig("recording", "todo")
-    assert_equal (@lundi + 1).to_s, todo["due_on"]
+    assert_equal (@monday + 1).to_s, todo["due_on"]
     assert_not todo.key?("starts_on")
   end
 end

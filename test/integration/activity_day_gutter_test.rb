@@ -58,9 +58,9 @@ class ActivityDayGutterTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=activity-day-gutter]", 0,
       "…et n'a aucune gouttière : sa pastille est bien là"
 
-    get suite_url(response.body)
+    get next_url(response.body)
     assert_response :success
-    assert_journee_coupee_alignee
+    assert_split_day_aligned
   end
 
   test "#1132 — sur le fil d'un projet, le MÊME geste, sans correctif recopié" do
@@ -68,9 +68,9 @@ class ActivityDayGutterTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=activity-day] [data-testid=date-chip]", 1
 
-    get suite_url(response.body)
+    get next_url(response.body)
     assert_response :success
-    assert_journee_coupee_alignee
+    assert_split_day_aligned
   end
 
   # Le correctif vit dans le partial PARTAGÉ : les deux écrans rendent donc, pour
@@ -79,11 +79,11 @@ class ActivityDayGutterTest < ActionDispatch::IntegrationTest
   # comparaison rougirait avant l'écran.
   test "#1132 — les deux écrans rendent la même gouttière, au caractère près" do
     get activity_feed_path
-    get suite_url(response.body)
+    get next_url(response.body)
     global = css_select("[data-testid=activity-day-gutter]").first.to_html
 
     get feed_project_activity_path(@project)
-    get suite_url(response.body)
+    get next_url(response.body)
     project = css_select("[data-testid=activity-day-gutter]").first.to_html
 
     assert_equal global, project,
@@ -93,13 +93,13 @@ class ActivityDayGutterTest < ActionDispatch::IntegrationTest
   private
 
   # L'URL du cadre paresseux de la tranche suivante, telle que la page l'écrit.
-  def suite_url(body)
+  def next_url(body)
     url = body[/src="([^"]*activity\/page[^"]*)"/, 1]
     assert url.present?, "la première tranche doit poser le cadre de la suite"
     CGI.unescapeHTML(url)
   end
 
-  def assert_journee_coupee_alignee
+  def assert_split_day_aligned
     days = css_select("[data-testid=activity-day]")
     assert_equal 1, days.size, "la suite ne ramène que la fin de la même journée"
 

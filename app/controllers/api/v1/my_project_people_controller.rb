@@ -1,7 +1,7 @@
 module Api
   module V1
-    # v2 : « Les personnes du projet » (`PersonnesDuProjet`). Le projet se
-    # résout comme son accueil (`AccueilDuProjet.trouver`) : l'un de mes hubs,
+    # v2 : « Les personnes du projet » (`ProjectPeople`). Le projet se
+    # résout comme son accueil (`ProjectHome.trouver`) : l'un de mes hubs,
     # ouvrable par moi, ni gabarit ni Builder ; 404 sinon. Les gestes passent
     # par les portes existantes, avec le hub du projet en X-Hub-Id :
     # POST /projects/{id}/people, POST /projects/{id}/invitations,
@@ -14,12 +14,12 @@ module Api
       before_action :require_screen!, only: :access
 
       def show
-        project = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectHome.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        render json: { project_people: PersonnesDuProjet.new(Current.user, project).as_json }
+        render json: { project_people: ProjectPeople.new(Current.user, project).as_json }
       end
 
       # PATCH /my/projects/{project_id}/people/access : la bascule `invite_only` /
@@ -27,7 +27,7 @@ module Api
       # que la v1 : admin du hub (c'est lui qui voit le lien), jamais le QG, qui
       # reste ouvert à tout le hub.
       def access
-        project = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        project = ProjectHome.find(Current.user, params[:project_id]) or return render_not_found
         Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
@@ -41,7 +41,7 @@ module Api
         end
 
         project.update!(access: access)
-        render json: { project_people: PersonnesDuProjet.new(Current.user, project.reload).as_json }
+        render json: { project_people: ProjectPeople.new(Current.user, project.reload).as_json }
       end
     end
   end

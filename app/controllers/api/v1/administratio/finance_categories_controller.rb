@@ -41,7 +41,7 @@ module Api
 
         def merge
           target = current_hub.finance_categories.find(params.require(:into))
-          outcome = FinanceCategory.reassign_pieces!(current_hub, from: params.require(:from).to_s, to: target.label)
+          outcome = FinanceCategory.reassign_records!(current_hub, from: params.require(:from).to_s, to: target.label)
           render json: { finance_category: category_json(target), moved: outcome.moved, kept: outcome.kept }
         end
 

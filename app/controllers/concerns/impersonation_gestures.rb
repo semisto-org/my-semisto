@@ -21,10 +21,10 @@ module ImpersonationGestures
   # identité ?) et la sortie ne saurait plus à quelle session revenir.
   #
   # Posée ICI et non dans le contrôleur : c'est le seul passage obligé.
-  ImpersonationEmpilee = Class.new(StandardError)
+  StackedImpersonation = Class.new(StandardError)
 
   def start_impersonation!(target, hub)
-    raise ImpersonationEmpilee if Current.impersonation
+    raise StackedImpersonation if Current.impersonation
 
     imp = ImpersonationSession.create!(
       superadmin: Current.user, target_user: target, hub: hub, started_at: Time.current

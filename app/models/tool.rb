@@ -64,10 +64,10 @@ class Tool < ApplicationRecord
   validates :url, presence: true, if: :url_kind?
   # Une carte du Designer se lit par son numéro : une URL qui n'en porte pas
   # donnerait une tuile qui ne sait rien afficher.
-  validate :designer_map_url_reconnue, if: -> { kind == "designer_map" && url.present? }
+  validate :recognized_designer_map_url, if: -> { kind == "designer_map" && url.present? }
 
-  before_save :oublier_carte_designer, if: -> { kind == "designer_map" && persisted? && will_save_change_to_url? }
-  after_commit :rafraichir_carte_designer_plus_tard, on: %i[create update],
+  before_save :forget_designer_card, if: -> { kind == "designer_map" && persisted? && will_save_change_to_url? }
+  after_commit :refresh_designer_card_async, on: %i[create update],
                if: -> { kind == "designer_map" && saved_change_to_url? }
 
   # ── #1025 — la doctrine ci-dessus, RENDUE PILOTABLE PAR HUB ──────────────────
@@ -288,16 +288,16 @@ class Tool < ApplicationRecord
 
   private
 
-  def designer_map_url_reconnue
+  def recognized_designer_map_url
     errors.add(:url, :designer_map_url) unless designer_map_id
   end
 
   # Une autre carte : la lecture de l'ancienne ne vaut plus rien.
-  def oublier_carte_designer
+  def forget_designer_card
     self.settings = settings.to_h.except("designer", "designer_requested_at")
   end
 
-  def rafraichir_carte_designer_plus_tard
+  def refresh_designer_card_async
     DesignerMapRefreshJob.perform_later(self) if SemistoDesigner.configured?
   end
 end

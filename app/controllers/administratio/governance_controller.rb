@@ -11,7 +11,7 @@ class Administratio::GovernanceController < Administratio::BaseController
   # `/api/v1/my/administration/governance`) ; cette adresse y mène, avec la
   # structure demandée (ou celle du hub par défaut).
   def show
-    redirect_to gouvernance_v2_path(structure_id: @structure&.id)
+    redirect_to governance_v2_path(structure_id: @structure&.id)
   end
 
   # Le registre UBO a été confirmé (ou mis à jour) sur le site du SPF Finances :
@@ -19,9 +19,9 @@ class Administratio::GovernanceController < Administratio::BaseController
   def confirm_ubo
     date = params[:confirmed_on].presence&.to_date || Date.current
     @structure.update!(ubo_confirmed_on: date)
-    redirect_to gouvernance_v2_path(structure_id: @structure.id), notice: t("administratio.governance.ubo_confirmed")
+    redirect_to governance_v2_path(structure_id: @structure.id), notice: t("administratio.governance.ubo_confirmed")
   rescue Date::Error
-    redirect_to gouvernance_v2_path(structure_id: @structure.id), alert: t("administratio.governance.ubo_bad_date")
+    redirect_to governance_v2_path(structure_id: @structure.id), alert: t("administratio.governance.ubo_bad_date")
   end
 
   def registre
@@ -40,6 +40,6 @@ class Administratio::GovernanceController < Administratio::BaseController
   helper_method :hub_admin?
 
   def require_hub_admin!
-    redirect_to gouvernance_v2_path(structure_id: @structure.id), alert: t("flash.tenancy.admins_only") unless hub_admin?
+    redirect_to governance_v2_path(structure_id: @structure.id), alert: t("flash.tenancy.admins_only") unless hub_admin?
   end
 end

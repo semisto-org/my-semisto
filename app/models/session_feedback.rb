@@ -57,5 +57,5 @@ class SessionFeedback < ApplicationRecord
   private_class_method :verifier
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = schedule_entry&.bucket || recording&.bucket
+  def project_write_guard = schedule_entry&.bucket || recording&.bucket
 end

@@ -17,10 +17,10 @@ module ConceptioPrefsTestHelper
   # accumulé, ni minuterie armée, ni requête en vol). C'est la condition exacte
   # sous laquelle un rechargement peut affirmer quelque chose sur la persistance.
   #
-  # Le seuil d'abandon est celui d'`attendre_en_base!` (`ATTENTE_SERVEUR`) : il
+  # Le seuil d'abandon est celui d'`wait_for_database!` (`SERVER_WAIT`) : il
   # n'est pas redéclaré ici, un seuil recopié est un seuil qui diverge (#1042).
-  def attendre_les_prefs_rangees!(minimum: 1)
-    attendre_en_base!("aucune préférence de calques n'est arrivée au serveur") do
+  def wait_for_saved_prefs!(minimum: 1)
+    wait_for_database!("aucune préférence de calques n'est arrivée au serveur") do
       page.evaluate_script(<<~JS)
         (() => {
           const r = window.conceptioRangement

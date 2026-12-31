@@ -25,7 +25,7 @@ class TypographyTest < ApplicationSystemTestCase
     sign_in_as @user
   end
 
-  def familles_des_titres
+  def title_families
     page.evaluate_script(<<~JS)
       Array.from(document.querySelectorAll('h1, h2, h3'))
         .filter(h => h.offsetParent !== null)
@@ -48,7 +48,7 @@ class TypographyTest < ApplicationSystemTestCase
       [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ],
       [ my_activity_path(ancienne: 1), "mon activité" ] ].each do |path, name|
       visit path
-      titles = familles_des_titres
+      titles = title_families
       assert_operator titles.size, :>=, 1, "#{name} : aucun titre visible — l'écran est-il rendu ?"
       titles.each do |t|
         unless t["grand_titre"]
@@ -68,7 +68,7 @@ class TypographyTest < ApplicationSystemTestCase
     # de hit-testing), et la lecture du style refait sa capture sous la reprise :
     # le panneau vient de s'ouvrir, c'est-à-dire de se rendre.
     js_click "[data-testid=tray-toggle-bookmarks]"
-    assert_selector "[data-testid=tray-bookmarks] h3", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-bookmarks] h3", wait: SERVER_WAIT
     statement = sur_le_noeud_vivant!("titre du panneau des favoris") do
       page.evaluate_script(<<~JS, find("[data-testid=tray-bookmarks] h3", match: :first))
         (() => {

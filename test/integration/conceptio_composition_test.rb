@@ -287,7 +287,7 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
     other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     other.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est posé par le membre du chantier fermé.
-    closed_patch, closed_item, row = ecrire_en_tant_que(users(:two)) do
+    closed_patch, closed_item, row = write_as(users(:two)) do
       scene = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
       pf = Recording.compose!(bucket: other, creator: users(:two), parent: scene,
                               recordable: Patch.new(name: "Secret", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]), title: "Secret")

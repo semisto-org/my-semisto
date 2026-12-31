@@ -18,11 +18,11 @@ require "test_helper"
 # comme tel : il ne prouve pas l'absence de débordement, il empêche le retour de
 # ces deux causes-là.
 class MobileShrinkGuardsTest < ActiveSupport::TestCase
-  ENTETE = Rails.root.join("app/views/shared/_interface_header.html.erb")
-  COFFRE = Rails.root.join("app/views/vaults/_screen.html.erb")
+  HEADER = Rails.root.join("app/views/shared/_interface_header.html.erb")
+  VAULT = Rails.root.join("app/views/vaults/_screen.html.erb")
 
   test "la rangée d'actions de l'en-tête partagé peut rétrécir" do
-    row = ENTETE.read.lines.find { |l| l.include?("actions %>") && l.include?("flex") }
+    row = HEADER.read.lines.find { |l| l.include?("actions %>") && l.include?("flex") }
     assert row, "la rangée d'actions a changé de forme — revérifier à 390 px"
 
     assert_includes row, "min-w-0",
@@ -32,7 +32,7 @@ class MobileShrinkGuardsTest < ActiveSupport::TestCase
   end
 
   test "la carte d'un élément du coffre peut rétrécir" do
-    row = COFFRE.read.lines.find { |l| l.include?("item_card =") }
+    row = VAULT.read.lines.find { |l| l.include?("item_card =") }
     assert row, "la carte a changé de forme — revérifier à 390 px"
 
     assert_includes row, "min-w-0",

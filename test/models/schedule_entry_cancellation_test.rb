@@ -9,12 +9,12 @@ require "test_helper"
 class ScheduleEntryCancellationTest < ActiveSupport::TestCase
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
                                creator: @user, access: "all_access")
     @project.project_memberships.create!(user: @user)
-    @project.project_memberships.create!(user: @autre)
+    @project.project_memberships.create!(user: @other_one)
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
   end
 
@@ -50,7 +50,7 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
   test "annuler deux fois est refusé — l'état ne se repose pas" do
     entry = compose.recordable
     entry.cancel!(@user)
-    error = assert_raises(ScheduleEntry::MeetingStateError) { entry.cancel!(@autre) }
+    error = assert_raises(ScheduleEntry::MeetingStateError) { entry.cancel!(@other_one) }
     assert_match(/déjà annulé/, error.message)
     assert_equal @user, entry.reload.cancelled_by
   end
@@ -133,10 +133,10 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
   test "annuler trace l'activité et prévient participants et organisateurs, moins l'acteur" do
     recording = compose
     entry = recording.recordable
-    entry.designate_participants!([ @autre.id ])
+    entry.designate_participants!([ @other_one.id ])
     entry.designate_organizers!([ @user.id ])
 
-    assert_difference -> { Notification.where(kind: "cancelled", recipient: @autre).count }, 1 do
+    assert_difference -> { Notification.where(kind: "cancelled", recipient: @other_one).count }, 1 do
       entry.cancel!(@user, reason: "Trop peu d'inscrits")
     end
     assert_equal 0, Notification.where(kind: "cancelled", recipient: @user).count
@@ -144,7 +144,7 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
     trace = Event.where(target: recording, action: "cancelled").last
     assert_equal "Trop peu d'inscrits", trace.details["reason"]
 
-    assert_difference -> { Notification.where(kind: "reinstated", recipient: @autre).count }, 1 do
+    assert_difference -> { Notification.where(kind: "reinstated", recipient: @other_one).count }, 1 do
       entry.reinstate!(@user)
     end
     assert Event.exists?(target: recording, action: "reinstated")
@@ -153,14 +153,14 @@ class ScheduleEntryCancellationTest < ActiveSupport::TestCase
   test "le kind `cancelled` est DIRECT : il traverse la portée « mentions seulement »" do
     recording = compose
     entry = recording.recordable
-    @autre.update!(notification_scope: "mentions_only")
-    entry.designate_participants!([ @autre.id ])
+    @other_one.update!(notification_scope: "mentions_only")
+    entry.designate_participants!([ @other_one.id ])
 
-    assert_difference -> { Notification.where(kind: "cancelled", recipient: @autre).count }, 1 do
+    assert_difference -> { Notification.where(kind: "cancelled", recipient: @other_one).count }, 1 do
       entry.cancel!(@user)
     end
     # Le RÉTABLISSEMENT, lui, n'est pas direct : bonne nouvelle, pas interruption.
-    assert_no_difference -> { Notification.where(kind: "reinstated", recipient: @autre).count } do
+    assert_no_difference -> { Notification.where(kind: "reinstated", recipient: @other_one).count } do
       entry.reinstate!(@user)
     end
   end

@@ -9,8 +9,8 @@ class McpOauthTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @user = users(:one)
-    @verifier = SecureRandom.urlsafe_base64(48)
-    @challenge = Base64.urlsafe_encode64(Digest::SHA256.digest(@verifier), padding: false)
+    @check = SecureRandom.urlsafe_base64(48)
+    @challenge = Base64.urlsafe_encode64(Digest::SHA256.digest(@check), padding: false)
   end
 
   test "la découverte : ressource protégée et serveur d'autorisation" do
@@ -52,7 +52,7 @@ class McpOauthTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { @user.api_tokens.count }, 1 do
       post "/oauth/token", params: { grant_type: "authorization_code", code: query["code"], client_id: client_id,
-                                     redirect_uri: REDIRECT, code_verifier: @verifier }
+                                     redirect_uri: REDIRECT, code_verifier: @check }
     end
     assert_response :success
     access_token = JSON.parse(response.body)["access_token"]
@@ -68,7 +68,7 @@ class McpOauthTest < ActionDispatch::IntegrationTest
 
     # Le code ne sert qu'une fois.
     post "/oauth/token", params: { grant_type: "authorization_code", code: query["code"], client_id: client_id,
-                                   redirect_uri: REDIRECT, code_verifier: @verifier }
+                                   redirect_uri: REDIRECT, code_verifier: @check }
     assert_response :bad_request
     assert_equal "invalid_grant", JSON.parse(response.body)["error"]
   end
@@ -95,7 +95,7 @@ class McpOauthTest < ActionDispatch::IntegrationTest
     code = authorize(client_id)
     travel OauthAuthorizationCode::TTL + 1.minute do
       post "/oauth/token", params: { grant_type: "authorization_code", code: code, client_id: client_id,
-                                     redirect_uri: REDIRECT, code_verifier: @verifier }
+                                     redirect_uri: REDIRECT, code_verifier: @check }
     end
     assert_equal "invalid_grant", JSON.parse(response.body)["error"]
   end
@@ -156,11 +156,11 @@ class McpOauthTest < ActionDispatch::IntegrationTest
     code = authorize(registered["client_id"])
 
     post "/oauth/token", params: { grant_type: "authorization_code", code: code, client_id: registered["client_id"],
-                                   redirect_uri: REDIRECT, code_verifier: @verifier, client_secret: "faux" }
+                                   redirect_uri: REDIRECT, code_verifier: @check, client_secret: "faux" }
     assert_response :unauthorized
 
     post "/oauth/token", params: { grant_type: "authorization_code", code: code, client_id: registered["client_id"],
-                                   redirect_uri: REDIRECT, code_verifier: @verifier },
+                                   redirect_uri: REDIRECT, code_verifier: @check },
                          headers: { "Authorization" => ActionController::HttpAuthentication::Basic
                                      .encode_credentials(registered["client_id"], registered["client_secret"]) }
     assert_response :success

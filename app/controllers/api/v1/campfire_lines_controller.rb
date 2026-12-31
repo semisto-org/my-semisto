@@ -78,13 +78,13 @@ module Api
         render json: { line: serialize(line.reload) }
       end
 
-      # #1445 : l'auteur retire l'aperçu de son lien (`campfire_lines#masquer_apercu`,
+      # #1445 : l'auteur retire l'aperçu de son lien (`campfire_lines#hide_preview`,
       # même prédicat). Dans un salon archivé, la garde du modèle refuse.
       def hide_preview
         line = campfire_recording.recordable.lines.find(params[:id])
         return render_error("forbidden", :forbidden) unless line.editable_by?(Current.user)
 
-        line.masquer_apercu!
+        line.hide_preview!
         head :no_content
       end
 

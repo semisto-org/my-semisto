@@ -195,7 +195,7 @@ export function deleteSale(id: number) {
 }
 
 // Un montant en cents, tel qu'on le lit à l'écran pendant la saisie (« 1 234,56 »,
-// « 12.345,67 ») : `readAmount`, la même lecture que l'API (`MontantSaisi`), pour
+// « 12.345,67 ») : `readAmount`, la même lecture que l'API (`EnteredAmount`), pour
 // le total qui suit la frappe ; vide vaut 0. Illisible : null (l'API le refusera).
 export const centsEntered = (text: string): number | null => (text.replace(/[\s\u00a0\u202f€]/g, "") ? readAmount(text) : 0);
 

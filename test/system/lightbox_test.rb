@@ -21,20 +21,20 @@ class LightboxTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=lightbox-modal]:not([hidden])"
 
     first("[data-testid=vault-preview]").click
-    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: SERVER_WAIT
     assert_selector "[data-testid=lightbox-modal] img[src]"
     screenshot_responsive("docs-lightbox")
 
     # Fermeture (le clic sur le petit ✕ est peu fiable sous selenium → vrai clic JS).
     page.execute_script("document.querySelector('[data-testid=\"lightbox-close\"]').click()")
-    assert_no_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=lightbox-modal]:not([hidden])", wait: SERVER_WAIT
   end
 
   test "arrows walk through the previewable files and report the position" do
     sign_in_as @user
     visit vault_path(@vault, ancienne: 1)
     first("[data-testid=vault-preview]").click
-    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: SERVER_WAIT
 
     # Deux aperçus : les flèches sont offertes, le compteur situe l'aperçu courant.
     assert_selector "[data-testid=lightbox-next]:not([hidden])"
@@ -63,7 +63,7 @@ class LightboxTest < ApplicationSystemTestCase
     sign_in_as @user
     visit vault_path(@vault, ancienne: 1)
     first("[data-testid=vault-preview]").click
-    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: SERVER_WAIT
 
     image_blob = @image.recordable.file
     assert_equal rails_blob_path(image_blob, disposition: "inline", only_path: true),
@@ -84,7 +84,7 @@ class LightboxTest < ApplicationSystemTestCase
     sign_in_as @user
     visit vault_path(@vault, ancienne: 1)
     first("[data-testid=vault-preview]").click
-    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: SERVER_WAIT
 
     assert_selector "[data-testid=lightbox-next][hidden]", visible: :all
     assert_selector "[data-testid=lightbox-prev][hidden]", visible: :all
@@ -97,7 +97,7 @@ class LightboxTest < ApplicationSystemTestCase
                                      recordable: Upload.new(caption: caption), title: filename)
       recording.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files", filename)),
                                        filename: filename, content_type: content_type)
-      precuire_apercu!(recording.recordable.file) # #1042 — course d'aperçu ActiveStorage
+      prebake_preview!(recording.recordable.file) # #1042 — course d'aperçu ActiveStorage
       recording
     end
 

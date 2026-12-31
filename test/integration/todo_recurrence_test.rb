@@ -12,22 +12,22 @@ require "test_helper"
 class TodoRecurrenceTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
-    [ @user, @autre ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @user, @other_one ].each { |u| @project.project_memberships.create!(user: u) }
     @set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @set,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @set,
                                 recordable: Todolist.new, title: "Sprint")
-    @lundi = Date.new(2026, 8, 3) # un lundi
+    @monday = Date.new(2026, 8, 3) # un lundi
   end
 
   def compose_series(recurrence: "weekly", due_on: nil, until_date: nil, title: "Arroser la serre")
     rec = Recording.compose!(
-      bucket: @project, creator: @user, parent: @liste,
-      recordable: Todo.new(due_on: due_on || @lundi, recurrence: recurrence,
+      bucket: @project, creator: @user, parent: @selected_list,
+      recordable: Todo.new(due_on: due_on || @monday, recurrence: recurrence,
                            recurrence_role: "series", recurrence_until: until_date),
       title: title
     )
@@ -66,18 +66,18 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
   end
 
   test "la borne de fin de série est inclusive et arrête le calendrier" do
-    schedule = RecurrenceSchedule.new(rule: "weekly", anchor: @lundi)
-    assert_equal @lundi + 7, schedule.next_after(@lundi, until_date: @lundi + 7), "la borne elle-même est atteignable"
-    assert_nil schedule.next_after(@lundi, until_date: @lundi + 6), "au-delà de la borne, plus rien"
+    schedule = RecurrenceSchedule.new(rule: "weekly", anchor: @monday)
+    assert_equal @monday + 7, schedule.next_after(@monday, until_date: @monday + 7), "la borne elle-même est atteignable"
+    assert_nil schedule.next_after(@monday, until_date: @monday + 6), "au-delà de la borne, plus rien"
   end
 
   # ── Création ───────────────────────────────────────────────────────────────
 
   test "créer avec une échéance ET une règle donne la série ET sa première occurrence" do
     assert_difference -> { Todo.count }, 2 do
-      post todolist_todos_path(@liste), params: {
-        todo: { title: "Arroser la serre", due_on: @lundi.to_s, recurrence: "weekly",
-                assignee_ids: [ "", @autre.id.to_s ] }
+      post todolist_todos_path(@selected_list), params: {
+        todo: { title: "Arroser la serre", due_on: @monday.to_s, recurrence: "weekly",
+                assignee_ids: [ "", @other_one.id.to_s ] }
       }
     end
     series = Recording.where(recordable_type: "Todo").order(:created_at).first
@@ -88,21 +88,21 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
     assert_equal 1, occurrences.size
     occ = occurrences.first.recordable
     assert occ.instance?
-    assert_equal @lundi, occ.due_on
+    assert_equal @monday, occ.due_on
     assert_equal series.parent, occurrences.first.parent, "l'occurrence vit dans la MÊME liste"
-    assert_equal [ @autre.id ], occ.assignee_ids, "l'occurrence hérite des assignés à sa naissance"
+    assert_equal [ @other_one.id ], occ.assignee_ids, "l'occurrence hérite des assignés à sa naissance"
   end
 
   test "sans règle, rien ne change : une seule tâche, standalone" do
     assert_difference -> { Todo.count }, 1 do
-      post todolist_todos_path(@liste), params: { todo: { title: "Tâche simple", due_on: @lundi.to_s } }
+      post todolist_todos_path(@selected_list), params: { todo: { title: "Tâche simple", due_on: @monday.to_s } }
     end
     assert Recording.where(recordable_type: "Todo").order(:created_at).last.recordable.standalone?
   end
 
   test "une règle sans échéance ne crée pas de série : il n'y a pas d'ancre" do
     assert_difference -> { Todo.count }, 1 do
-      post todolist_todos_path(@liste), params: { todo: { title: "Sans date", recurrence: "weekly" } }
+      post todolist_todos_path(@selected_list), params: { todo: { title: "Sans date", recurrence: "weekly" } }
     end
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last.recordable
     assert todo.standalone?
@@ -113,43 +113,43 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
   test "le job crée l'occurrence suivante quand la précédente est échue, et une seule" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
     assert_equal 1, instances_of(series).size
 
     # Toujours le même jour : rien de neuf, l'occurrence courante n'est pas échue.
     assert_no_difference -> { Todo.count } do
-      TodoRecurrenceJob.perform_now(on: @lundi)
+      TodoRecurrenceJob.perform_now(on: @monday)
     end
 
     # Le lendemain de l'échéance : la suivante naît, à la bonne date.
     assert_difference -> { Todo.count }, 1 do
-      TodoRecurrenceJob.perform_now(on: @lundi + 1)
+      TodoRecurrenceJob.perform_now(on: @monday + 1)
     end
-    assert_equal [ @lundi, @lundi + 7 ], instances_of(series).map { |r| r.recordable.due_on }
+    assert_equal [ @monday, @monday + 7 ], instances_of(series).map { |r| r.recordable.due_on }
 
     # Idempotence : relancé le même jour, il ne double rien.
     assert_no_difference -> { Todo.count } do
-      TodoRecurrenceJob.perform_now(on: @lundi + 1)
+      TodoRecurrenceJob.perform_now(on: @monday + 1)
     end
   end
 
   test "une série bornée s'arrête à sa date de fin" do
-    series = compose_series(until_date: @lundi + 3)
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    series = compose_series(until_date: @monday + 3)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
 
     assert_no_difference -> { Todo.count } do
-      TodoRecurrenceJob.perform_now(on: @lundi + 1)
+      TodoRecurrenceJob.perform_now(on: @monday + 1)
     end
     assert_equal 1, instances_of(series).size
   end
 
   test "une série à la corbeille cesse de battre" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
     series.trash!
 
     assert_no_difference -> { Todo.count } do
-      TodoRecurrenceJob.perform_now(on: @lundi + 1)
+      TodoRecurrenceJob.perform_now(on: @monday + 1)
     end
   end
 
@@ -157,7 +157,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
   test "cocher une occurrence ne touche QUE l'occurrence — aucune ne naît" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
     occ = instances_of(series).first
 
     assert_no_difference -> { Todo.count } do
@@ -172,16 +172,16 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
   test "changer la règle remplace les occurrences futures et laisse les accomplies" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
     past = instances_of(series).first
     past.recordable.complete!(by: @user)
 
     # Une occurrence FUTURE, née par le job une fois la première échue.
-    TodoRecurrenceJob.perform_now(on: @lundi + 1)
+    TodoRecurrenceJob.perform_now(on: @monday + 1)
     future = instances_of(series).last
-    assert_equal @lundi + 7, future.recordable.due_on
+    assert_equal @monday + 7, future.recordable.due_on
 
-    travel_to @lundi + 1 do
+    travel_to @monday + 1 do
       patch todo_path(series), params: { todo: { recurrence: "daily" } }
     end
 
@@ -192,10 +192,10 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
   test "règle remise à none : les futures partent, la série redevient une tâche ordinaire" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
     future = instances_of(series).first
 
-    travel_to @lundi - 1 do
+    travel_to @monday - 1 do
       patch todo_path(series), params: { todo: { recurrence: "none" } }
     end
 
@@ -206,13 +206,13 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
   test "mettre la série à la corbeille emmène ses occurrences futures, pas les accomplies" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
     done = instances_of(series).first
     done.recordable.complete!(by: @user)
-    TodoRecurrenceJob.perform_now(on: @lundi + 1)
+    TodoRecurrenceJob.perform_now(on: @monday + 1)
     future = instances_of(series).last
 
-    travel_to @lundi + 1 do
+    travel_to @monday + 1 do
       series.trash!
     end
 
@@ -226,26 +226,26 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
     series = compose_series(due_on: Date.current + 1)
     TodoSeries.new(series.recordable).advance!
     occ = instances_of(series).first
-    occ.recordable.assignee_ids = [ @autre.id ]
-    @autre.update!(deadline_reminders: true)
+    occ.recordable.assignee_ids = [ @other_one.id ]
+    @other_one.update!(deadline_reminders: true)
 
-    assert_difference -> { Notification.where(recipient: @autre, kind: "reminder").count }, 1 do
+    assert_difference -> { Notification.where(recipient: @other_one, kind: "reminder").count }, 1 do
       DeadlineReminderJob.perform_now
     end
-    assert_equal occ, Notification.where(recipient: @autre, kind: "reminder").last.recording
+    assert_equal occ, Notification.where(recipient: @other_one, kind: "reminder").last.recording
   end
 
   # ── Les écrans ─────────────────────────────────────────────────────────────
 
   test "la rangée « Répéter » est masquée sans échéance et révélée avec" do
-    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
+    get todoset_path(@set, nouvelle_tache: @selected_list.id, ancienne: 1)
     row = css_select("[data-testid=todo-add-repeat-row]").first
     assert row, "la rangée existe au formulaire de création"
     assert row.attributes.key?("hidden"), "sans échéance, elle est masquée — comme chez eux"
 
     # Une tâche datée en édition : la rangée est offerte d'emblée.
-    dated = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
-                               recordable: Todo.new(due_on: @lundi), title: "Datée")
+    dated = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
+                               recordable: Todo.new(due_on: @monday), title: "Datée")
     get todoset_path(@set, edition: dated.id, ancienne: 1)
     row = css_select("[data-testid=todo-edit-repeat-row]").first
     assert_not row.attributes.key?("hidden"), "avec une échéance, la rangée est visible"
@@ -253,7 +253,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
   test "la série porte l'insigne ↻ et PAS de case à cocher ; l'occurrence porte son renvoi" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
 
     get todoset_path(@set, ancienne: 1)
     assert_equal 1, css_select("[data-testid=todo-series-badge]").size
@@ -264,7 +264,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
   test "la page de la série montre sa règle et ses occurrences ; l'occurrence renvoie à la série" do
     series = compose_series
-    TodoSeries.new(series.recordable).advance!(today: @lundi)
+    TodoSeries.new(series.recordable).advance!(today: @monday)
     occ = instances_of(series).first
 
     get todo_path(series, ancienne: 1)
@@ -290,8 +290,8 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { Todo.count }, 2 do
       post "/api/v1/recordings", headers: auth, params: {
-        type: "Todo", project_id: @project.id, parent_id: @liste.id, title: "Par la spine",
-        due_on: @lundi.to_s, recurrence: "weekly", recurrence_until: (@lundi + 30).to_s
+        type: "Todo", project_id: @project.id, parent_id: @selected_list.id, title: "Par la spine",
+        due_on: @monday.to_s, recurrence: "weekly", recurrence_until: (@monday + 30).to_s
       }
     end
     assert_response :created
@@ -303,14 +303,14 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
     block = JSON.parse(response.body).dig("recording", "todo")
     assert_equal "weekly", block["recurrence"]
     assert_equal "series", block["recurrence_role"]
-    assert_equal (@lundi + 30).to_s, block["recurrence_until"]
+    assert_equal (@monday + 30).to_s, block["recurrence_until"]
 
     # L'occurrence porte l'id du RECORDING de sa série, pas celui du Todo.
     occ = instances_of(series).first
     get "/api/v1/recordings/#{occ.id}", headers: auth
     assert_equal series.id, JSON.parse(response.body).dig("recording", "todo", "series_id")
 
-    travel_to @lundi - 1 do
+    travel_to @monday - 1 do
       patch "/api/v1/recordings/#{id}", headers: auth, params: { recurrence: "none" }
     end
     assert_response :success

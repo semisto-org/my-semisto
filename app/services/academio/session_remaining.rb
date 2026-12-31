@@ -19,7 +19,7 @@ module Academio
     def initialize(header, seances:, now: Time.current)
       @header = header
       @activity = header.activity
-      @seances = seances.reject { |r| r.recordable.cancelled? || r.recordable.starts_at.nil? }
+      @class_sessions = seances.reject { |r| r.recordable.cancelled? || r.recordable.starts_at.nil? }
       @now = now
       @today = now.to_date
     end
@@ -48,7 +48,7 @@ module Academio
     def stage = @header.stage
 
     def item(kind, screen, late: false, **data)
-      { kind: kind, late: late, count: nil, cents: nil, date: nil, title: nil, people: [], url: screen && LiensReact.session(@header.list.id, screen.presence) }.merge(data)
+      { kind: kind, late: late, count: nil, cents: nil, date: nil, title: nil, people: [], url: screen && ReactLinks.session(@header.list.id, screen.presence) }.merge(data)
     end
 
     # ── The session itself ────────────────────────────────────────────────
@@ -59,7 +59,7 @@ module Academio
     end
 
     def place = @activity.training_location_id ? nil : item("place", "settings")
-    def seance = @seances.any? ? nil : item("seance", "classes/new")
+    def seance = @class_sessions.any? ? nil : item("seance", "classes/new")
     def opening = @activity.registration_mode == "open" ? nil : item("opening", "settings")
 
     def session_to_confirm
@@ -105,7 +105,7 @@ module Academio
       item("refunds", "", late: true, count: paid.size, cents: paid.sum(&:paid_cents), url: list_url(nil)) if paid.any?
     end
 
-    def list_url(filter) = "#{LiensReact.session(@header.list.id)}#{"?filter=#{filter}" if filter}"
+    def list_url(filter) = "#{ReactLinks.session(@header.list.id)}#{"?filter=#{filter}" if filter}"
 
     # ── The séances ───────────────────────────────────────────────────────
 
@@ -113,14 +113,14 @@ module Academio
     def attendance
       return if enrolled.empty?
 
-      past = @seances.select { |r| (r.recordable.ends_at || r.recordable.starts_at) < @now }
+      past = @class_sessions.select { |r| (r.recordable.ends_at || r.recordable.starts_at) < @now }
       marked = Attendance.where(schedule_entry_id: past.map(&:recordable_id)).distinct.pluck(:schedule_entry_id)
       missing = past.reject { |r| marked.include?(r.recordable_id) }
       item("attendance", "attendance", count: missing.size, title: missing.last.title, date: day_of(missing.last)) if missing.any?
     end
 
     def program
-      upcoming = @seances.find { |r| r.recordable.starts_at >= @now }
+      upcoming = @class_sessions.find { |r| r.recordable.starts_at >= @now }
       return if upcoming.nil? || upcoming.recordable.starts_at.to_date > @today + PROGRAM_LEAD
 
       from = upcoming.recordable.starts_at.to_date
@@ -147,7 +147,7 @@ module Academio
     def task(recording)
       todo = recording.recordable
       item("task", nil, late: todo.due_on < @today, title: recording.title, date: todo.due_on.iso8601,
-                        people: todo.assignees.map(&:display_name), url: LienV2.app_url_path(recording) || LiensReact.session(@header.list.id, "tasks"))
+                        people: todo.assignees.map(&:display_name), url: LinkV2.app_url_path(recording) || ReactLinks.session(@header.list.id, "tasks"))
     end
   end
 end

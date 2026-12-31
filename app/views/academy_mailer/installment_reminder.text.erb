@@ -1,6 +1,6 @@
 <%= t("echeancier.mail.#{@stage}.title") %>
 
-<%= t("echeancier.mail.hello", name: @contact.nom_civil) %>
+<%= t("echeancier.mail.hello", name: @contact.civil_name) %>
 
 <%= strip_tags(t("echeancier.mail.#{@stage}.body_html", activity: @activity.name, label: @installment.label,
       date: @installment.due_on ? l(@installment.due_on, format: "%-d %B %Y") : "", amount: eur_cents(@installment.remaining_cents), method: @method_label)) %>

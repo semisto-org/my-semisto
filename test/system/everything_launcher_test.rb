@@ -21,12 +21,12 @@ class EverythingLauncherSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=everything-launcher] a", count: 4
 
     find("[data-testid=everything-card-messages]").click
-    assert_selector "[data-testid=everything-screen][data-screen=messages]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=everything-screen][data-screen=messages]", wait: SERVER_WAIT
     assert_text "Point météo 0"
 
     # On remonte au lanceur par la barre permanente.
     find("[data-testid=perma-toolbar] a", text: I18n.t("nav.everything"), match: :first).click
-    assert_selector "[data-testid=everything-launcher]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=everything-launcher]", wait: SERVER_WAIT
 
     screenshot_responsive("772-lanceur")
   end
@@ -35,7 +35,7 @@ class EverythingLauncherSystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit everything_path(ancienne: 1)
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
 
       # Aucun débordement HORIZONTAL du document : c'est le défaut qu'une grille

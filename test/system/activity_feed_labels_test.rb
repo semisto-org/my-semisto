@@ -46,7 +46,7 @@ class ActivityFeedLabelsTest < ApplicationSystemTestCase
     sign_in_as @user
     visit conception_tool_path(@project, creator: @user)
 
-    assert_selector "h1", wait: ATTENTE_SERVEUR
+    assert_selector "h1", wait: SERVER_WAIT
     block = find("[data-testid=design-activity-feed]")
 
     within(block) do
@@ -91,7 +91,7 @@ class ActivityFeedLabelsTest < ApplicationSystemTestCase
 
     sign_in_as @user
     visit conception_tool_path(@project, creator: @user)
-    assert_selector "h1", wait: ATTENTE_SERVEUR
+    assert_selector "h1", wait: SERVER_WAIT
     block = find("[data-testid=design-activity-feed]")
 
     within(block) do

@@ -7,7 +7,7 @@ class VaultFoldersController < ApplicationController
       bucket: parent.bucket, creator: Current.user, parent: parent,
       recordable: Vault.new, title: params.require(:folder).permit(:title)[:title]
     )
-    redirect_to chemin_retour_coffre(parent), notice: t("flash.vault_folders.created")
+    redirect_to vault_return_path(parent), notice: t("flash.vault_folders.created")
   end
 
   # #569 — ouvrir / replier un dossier EN PLACE, pour ce lecteur seulement —
@@ -22,7 +22,7 @@ class VaultFoldersController < ApplicationController
   # autres avant : ils restent ouverts, seul celui qu'on vient de fermer se ferme.
   def toggle
     folder = visible_recording!("Vault", params[:id])
-    FolderExpansion.basculer!(folder, Current.user, ouvert: ActiveModel::Type::Boolean.new.cast(params[:open]))
+    FolderExpansion.toggle!(folder, Current.user, ouvert: ActiveModel::Type::Boolean.new.cast(params[:open]))
     head :no_content
   end
 

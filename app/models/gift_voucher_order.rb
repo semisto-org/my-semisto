@@ -44,7 +44,7 @@ class GiftVoucherOrder < ApplicationRecord
 
   normalizes :company_name, :contact_name, :street, :postal_code, :city, with: ->(v) { v.to_s.squish }
   normalizes :contact_email, with: ->(v) { v.to_s.strip.downcase }
-  normalizes :vat_number, with: ->(v) { NumeroTva.normalize(v).to_s }
+  normalizes :vat_number, with: ->(v) { VatNumber.normalize(v).to_s }
   normalizes :country, with: ->(v) { v.to_s.strip.upcase.presence || "BE" }
   normalizes :message, with: ->(v) { v.to_s.strip }
 
@@ -261,7 +261,7 @@ class GiftVoucherOrder < ApplicationRecord
   end
 
   def vat_number_valid
-    errors.add(:vat_number, :invalid) if vat_number.present? && !NumeroTva.valid?(vat_number)
+    errors.add(:vat_number, :invalid) if vat_number.present? && !VatNumber.valid?(vat_number)
   end
 
   # 2026-12-15, Michael : « éviter toute erreur à l'envoi via Peppol ». Un

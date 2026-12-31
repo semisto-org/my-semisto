@@ -16,9 +16,9 @@ module Api
       serves_member_session!
 
       before_action -> { require_scope!(:projecto) }
-      GESTES = %i[feedback carpooling carpooling_contact create_documents destroy_document album].freeze
-      before_action :load_activity, only: [ :show, *GESTES ]
-      before_action :refuse_impersonation!, only: GESTES
+      ACTIONS = %i[feedback carpooling carpooling_contact create_documents destroy_document album].freeze
+      before_action :load_activity, only: [ :show, *ACTIONS ]
+      before_action :refuse_impersonation!, only: ACTIONS
       before_action :require_upload!, only: %i[create_documents destroy_document album]
       # Un e-mail part vers une autre personne : un geste de l'écran, jamais d'un
       # jeton, et 10 messages par 10 minutes et par personne.

@@ -42,9 +42,9 @@ class MemberMergeTest < ActiveSupport::TestCase
   test "la liste des doublons regroupe par nom, accents et ordre ignorés, et garde la fiche qui a un compte" do
     @garder.update!(name: "Antoine Fontainas")
     @absorber.update!(name: "FONTAINAS Antoine")
-    group = AdressesDoublons.groupes.find { _1.cle == "antoine fontainas" }
+    group = DuplicateAddresses.groupes.find { _1.cle == "antoine fontainas" }
     assert_equal @garder, group.garder
     assert_equal [ @absorber ], group.absorber
-    assert_match "absorber : ##{@absorber.id} one.perso@exemple.org", AdressesDoublons.to_text([ group ])
+    assert_match "absorber : ##{@absorber.id} one.perso@exemple.org", DuplicateAddresses.to_text([ group ])
   end
 end

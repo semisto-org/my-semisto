@@ -4,7 +4,7 @@ require "test_helper"
 # dans Finances › Semos et par l'API : valider crédite la nuit suivante, écarter
 # demande un mot que la personne reçoit. Le droit Finances du hub, seulement.
 class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include FinancioTestHelper
   include ActionMailer::TestHelper

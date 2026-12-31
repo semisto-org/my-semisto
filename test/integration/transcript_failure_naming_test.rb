@@ -19,10 +19,10 @@ require "test_helper"
 class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)      # admin du hub wallonie
-    @membre = users(:two)     # membre simple : c'est lui qui prouve la garde
+    @member = users(:two)     # membre simple : c'est lui qui prouve la garde
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @admin)
-    [ @admin, @membre ].each { |u| @project.project_memberships.create!(user: u) }
+    [ @admin, @member ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @admin).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @admin, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
@@ -32,12 +32,12 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @admin)
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
-  def echouer!(code, detail = "ffmpeg: Invalid data found when processing input")
+  def make_fail!(code, detail = "ffmpeg: Invalid data found when processing input")
     @transcript.mark_failed!(code, detail)
   end
 
@@ -46,7 +46,7 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
   def page!
     get "/api/v1/my/meetings/#{@recording.id}"
     assert_response :success
-    @etat = JSON.parse(response.body).dig("meeting", "transcript")
+    @state = JSON.parse(response.body).dig("meeting", "transcript")
   end
 
   # ── ISC-980 : chaque code dit ce qui s'est passé ────────────────────────────
@@ -66,11 +66,11 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
 
   CODES.each do |code|
     test "l'écran nomme l'échec #{code}" do
-      echouer!(code)
-      connecter(@admin)
+      make_fail!(code)
+      sign_in(@admin)
       page!
 
-      assert_equal I18n.t("meeting_transcript.echec.#{code}"), @etat["failure"],
+      assert_equal I18n.t("meeting_transcript.echec.#{code}"), @state["failure"],
         "la phrase propre à #{code} devrait être rendue"
     end
   end
@@ -85,13 +85,13 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     # Le cas d'un pipeline plus récent que cet écran. Le pire résultat possible
     # serait « translation missing: fr.meeting_transcript.echec.xyz » affiché à
     # Michael — pire que le message d'avant, qui au moins était une phrase.
-    echouer!("une_panne_que_personne_n_a_encore_ecrite")
-    connecter(@admin)
+    make_fail!("une_panne_que_personne_n_a_encore_ecrite")
+    sign_in(@admin)
     page!
 
-    assert_equal I18n.t("meeting_transcript.echec.inconnu"), @etat["failure"]
-    assert_not_includes @etat["failure"], "translation missing"
-    assert_not_includes @etat["failure"], "meeting_transcript.echec"
+    assert_equal I18n.t("meeting_transcript.echec.inconnu"), @state["failure"]
+    assert_not_includes @state["failure"], "translation missing"
+    assert_not_includes @state["failure"], "meeting_transcript.echec"
   end
 
   test "failure_key ne rend jamais une clé absente du catalogue" do
@@ -104,35 +104,35 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
   # ── ISC-981 : le détail technique, aux admins seulement ─────────────────────
 
   test "un admin du hub voit le détail technique" do
-    echouer!("ffmpeg_failed", "moov atom not found")
-    connecter(@admin)
+    make_fail!("ffmpeg_failed", "moov atom not found")
+    sign_in(@admin)
     page!
 
-    assert_equal "moov atom not found", @etat["error_detail"]
+    assert_equal "moov atom not found", @state["error_detail"]
   end
 
   test "un membre simple voit la phrase mais pas la trace du serveur" do
-    echouer!("ffmpeg_failed", "moov atom not found")
-    connecter(@membre)
+    make_fail!("ffmpeg_failed", "moov atom not found")
+    sign_in(@member)
     page!
 
-    assert_equal I18n.t("meeting_transcript.echec.ffmpeg_failed"), @etat["failure"]
-    assert_nil @etat["error_detail"]
+    assert_equal I18n.t("meeting_transcript.echec.ffmpeg_failed"), @state["failure"]
+    assert_nil @state["error_detail"]
     assert_not_includes response.body, "moov atom not found"
   end
 
   test "sans détail enregistré, aucun bloc technique ne s'ouvre à vide" do
     @transcript.mark_failed!("whisper_failed", nil)
-    connecter(@admin)
+    sign_in(@admin)
     page!
 
-    assert_nil @etat["error_detail"]
+    assert_nil @state["error_detail"]
   end
 
   # ── ISC-982 : l'API rend le détail, sous la même garde ──────────────────────
 
   test "l'API rend error_detail à un admin et le tait aux autres" do
-    echouer!("diarization_failed", "sherpa-onnx: embedding model not found")
+    make_fail!("diarization_failed", "sherpa-onnx: embedding model not found")
 
     admin_token = ApiToken.create!(user: @admin, hub: @hub, name: "cli-admin").raw_token
     get "/api/v1/recordings/#{@recording.id}/transcript",
@@ -142,7 +142,7 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     assert_equal "diarization_failed", body["error_code"]
     assert_equal "sherpa-onnx: embedding model not found", body["error_detail"]
 
-    token_member = ApiToken.create!(user: @membre, hub: @hub, name: "cli-membre").raw_token
+    token_member = ApiToken.create!(user: @member, hub: @hub, name: "cli-membre").raw_token
     get "/api/v1/recordings/#{@recording.id}/transcript",
         headers: { "Authorization" => "Bearer #{token_member}" }
     assert_response :success

@@ -3,10 +3,10 @@ class NotificationsSilencesController < ApplicationController
 
   # « Chut… », le silence global (ISC-197). #794 — il MET EN PAUSE les alertes ; il
   # ne jette plus rien. `Recording#notify!` crée la notification quoi qu'il arrive
-  # et coupe le push ; `Notification#diffuser_arrivee` coupe la mise en avant.
+  # et coupe le push ; `Notification#broadcast_arrival` coupe la mise en avant.
   def create
     Current.user.silence_notifications!
-    repondre t("flash.notifications.silenced")
+    answer t("flash.notifications.silenced")
   end
 
   # Lever le silence — et rattraper ce qui est arrivé pendant. #794 : les onglets
@@ -15,8 +15,8 @@ class NotificationsSilencesController < ApplicationController
   # rattrapés ici, hub par hub — la sidebar est hub-scopée, son flux aussi.
   def destroy
     Current.user.unsilence_notifications!
-    rattraper_les_onglets
-    repondre t("flash.notifications.unsilenced")
+    catch_up_tabs
+    answer t("flash.notifications.unsilenced")
   end
 
   private
@@ -28,7 +28,7 @@ class NotificationsSilencesController < ApplicationController
   # faisait perdre l'endroit où l'on était. Le marqueur est explicite et posé par
   # l'appelant : l'écran « Compte & réglages » poste le même geste et compte, lui,
   # sur sa redirection — un flux visant `notif_footer` n'y trouverait rien.
-  def repondre(message)
+  def answer(message)
     return redirect_back(fallback_location: notifications_path, notice: message) unless params[:depuis] == "sidebar"
 
     respond_to do |format|
@@ -43,7 +43,7 @@ class NotificationsSilencesController < ApplicationController
     end
   end
 
-  def rattraper_les_onglets
+  def catch_up_tabs
     Current.user.memberships.includes(:hub).each do |membership|
       Notification.broadcast_new_for_you_to(Current.user, membership.hub)
       Notification.broadcast_count_to(Current.user, membership.hub)

@@ -11,38 +11,38 @@ require "test_helper"
 class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each do |u|
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
     end
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @autre)
-    @projet.project_memberships.create!(user: @autre)
-    @projet.project_memberships.create!(user: @moi).update_column(:created_at, 2.days.ago)
-    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre)
-    @salon = tool.root_recording
+    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @other_one)
+    @projet.project_memberships.create!(user: @other_one)
+    @projet.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
+    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one)
+    @channel = tool.root_recording
   end
 
-  def ligne_du_salon!
-    @salon.recordable.lines.create!(creator: @autre, body: "Coucou @tout le monde")
+  def channel_row!
+    @channel.recordable.lines.create!(creator: @other_one, body: "Coucou @tout le monde")
   end
 
-  def boost_de_ping!
-    Notification.create!(recipient: @moi, actor: @autre, kind: "boost", hub: @hub, recording: nil)
+  def ping_boost!
+    Notification.create!(recipient: @me, actor: @other_one, kind: "boost", hub: @hub, recording: nil)
   end
 
-  def notification_ordinaire!
-    Notification.create!(recipient: @moi, hub: @hub, kind: "hub_export_ready")
+  def ordinary_notification!
+    Notification.create!(recipient: @me, hub: @hub, kind: "hub_export_ready")
   end
 
   test "une ligne de salon crée bien sa notification, mais le panneau ne la montre pas" do
-    assert_difference -> { Notification.where(recipient: @moi).count }, 1 do
-      ligne_du_salon!
+    assert_difference -> { Notification.where(recipient: @me).count }, 1 do
+      channel_row!
     end
-    note = Notification.where(recipient: @moi).last
+    note = Notification.where(recipient: @me).last
     assert note.messaging?, "prémisse : c'est un message de la Messagerie"
 
     get panneau_notifications_path
@@ -51,16 +51,16 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "le boost d'un message direct n'entre pas dans le panneau" do
-    boost_de_ping!
+    ping_boost!
 
     get panneau_notifications_path
     assert_select "[data-testid=notif-item]", 0
   end
 
   test "une notification ordinaire reste dans le panneau, à côté d'un message masqué" do
-    ligne_du_salon!
-    boost_de_ping!
-    ordinary = notification_ordinaire!
+    channel_row!
+    ping_boost!
+    ordinary = ordinary_notification!
 
     get panneau_notifications_path
     assert_select "[data-testid=notif-item]", 1
@@ -68,22 +68,22 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "la cloche ne s'allume pas pour un message, la boule Messagerie si" do
-    ligne_du_salon!
+    channel_row!
 
-    assert_equal 0, Notification.unread_count_for(@moi)
+    assert_equal 0, Notification.unread_count_for(@me)
     get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
 
-    notification_ordinaire!
-    assert_equal 1, Notification.unread_count_for(@moi)
+    ordinary_notification!
+    assert_equal 1, Notification.unread_count_for(@me)
     get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 1
   end
 
   test "l'historique (même rendu de ligne que la sidebar) ne liste pas non plus les messages" do
-    ligne_du_salon!
-    boost_de_ping!
+    channel_row!
+    ping_boost!
 
     get panneau_notifications_path
     assert_response :success
@@ -94,10 +94,10 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "outside_messaging garde les notifications sans recording qui ne sont pas des boosts" do
-    ordinary = notification_ordinaire!
-    boost = boost_de_ping!
+    ordinary = ordinary_notification!
+    boost = ping_boost!
 
-    ids = Notification.where(recipient: @moi).outside_messaging.pluck(:id)
+    ids = Notification.where(recipient: @me).outside_messaging.pluck(:id)
     assert_includes ids, ordinary.id
     assert_not_includes ids, boost.id
   end

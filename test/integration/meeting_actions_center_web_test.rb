@@ -12,38 +12,38 @@ require "test_helper"
 # « Projet · Liste », la phrase de confirmation et l'avertissement d'accès.
 class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   setup do
-    @orga = users(:one)      # admin du hub
+    @organizer = users(:one)      # admin du hub
     @lecteur = users(:two)   # membre simple
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
-    @project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga)
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @lecteur ].each { |u| @project.project_memberships.create!(user: u) }
+    @project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer)
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 9, 9, 30),
                                     ends_at: Time.zone.local(2026, 9, 9, 12, 0)),
       title: "Weekly Academy")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
   def creer!(attrs = {})
-    Current.user = @orga
-    action = @entry.meeting_actions.create!({ body: "Demander un second devis", created_by: @orga }.merge(attrs))
+    Current.user = @organizer
+    action = @entry.meeting_actions.create!({ body: "Demander un second devis", created_by: @organizer }.merge(attrs))
     Current.user = nil
     action
   end
 
-  def projet_cible(name: "Pépinière-école", access: "all_access", membres: [])
-    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @orga, access: access)
+  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
     membres.each { |u| project.project_memberships.create!(user: u) }
-    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-    list = Recording.compose!(bucket: project, creator: @orga, parent: todoset,
+    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
+    list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
     [ project, list ]
   end
@@ -55,7 +55,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "la modale de confirmation nomme l'action ET la tâche emportée" do
     action = creer!
 
-    connecter @lecteur
+    sign_in @lecteur
     get deletion_schedule_entry_meeting_action_path(@recording, action)
     assert_response :success
 
@@ -72,7 +72,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     action = creer!
     todo_recording = action.todo_recording
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_difference -> { MeetingAction.count }, -1 do
       delete schedule_entry_meeting_action_path(@recording, action), as: :turbo_stream
     end
@@ -85,7 +85,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "la modale de détail porte la description, les sous-tâches et le rangement" do
     action = creer!
 
-    connecter @lecteur
+    sign_in @lecteur
     get detail_schedule_entry_meeting_action_path(@recording, action)
     assert_response :success
 
@@ -103,7 +103,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "une sous-tâche s'ajoute et se coche depuis la modale, par la spine" do
     action = creer!
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_difference -> { Todo.count }, 1 do
       post subtasks_schedule_entry_meeting_action_path(@recording, action),
            params: { title: "Appeler le fournisseur" }
@@ -125,7 +125,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   test "la description s'écrit dans les notes de la tâche, sous le paragraphe d'origine" do
     action = creer!
 
-    connecter @lecteur
+    sign_in @lecteur
     patch description_schedule_entry_meeting_action_path(@recording, action),
           params: { description: "<p>Deux devis minimum.</p>" }
     assert_response :no_content
@@ -136,10 +136,10 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ranger depuis la modale déplace la tâche, sans en créer une seconde" do
-    target, list = projet_cible
+    target, list = target_project
     action = creer!
 
-    connecter @lecteur
+    sign_in @lecteur
     assert_no_difference -> { Todo.count } do
       post promote_schedule_entry_meeting_action_path(@recording, action),
            params: { todolist_recording_id: list.id }, as: :turbo_stream
@@ -152,21 +152,21 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1058 — assigner à quiconque du hub, et le dire ─────────────────────
 
   test "le lien « Inviter au projet » n'est offert qu'à qui peut inviter" do
-    _closed, closed_list = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga, @lecteur ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer, @lecteur ])
     outside = User.create!(email_address: "dehors3@example.com", password: "password", full_name: "Zoé Dehors")
     Membership.create!(user: outside, hub: @hub, role: "member")
     action = creer!(owner: outside)
-    Current.user = @orga
-    action.reparent_todo!(by: @orga, todolist_recording_id: closed_list.id)
+    Current.user = @organizer
+    action.reparent_todo!(by: @organizer, todolist_recording_id: closed_list.id)
     Current.user = nil
 
-    connecter @lecteur   # membre simple : il voit l'avertissement, pas le lien
+    sign_in @lecteur   # membre simple : il voit l'avertissement, pas le lien
     get detail_schedule_entry_meeting_action_path(@recording, action)
     assert_select "[data-testid=meeting-action-assignee-noaccess]"
     assert_select "[data-testid=meeting-action-invite]", count: 0
 
     delete session_path
-    connecter @orga      # admin du hub : lui peut inviter
+    sign_in @organizer      # admin du hub : lui peut inviter
     get detail_schedule_entry_meeting_action_path(@recording, action)
     assert_select "[data-testid=meeting-action-invite]", text: "Inviter au projet"
   end

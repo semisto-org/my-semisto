@@ -1,9 +1,9 @@
 # Administratio : l'ancienne VUE D'ENSEMBLE v1 (`/administratio/overview`).
 # L'accueil d'Administratif est refait en React (`/app/administration`, API
-# `GET /api/v1/my/administration/home`, `Administratio::AccueilVue`) : cette
+# `GET /api/v1/my/administration/home`, `Administratio::HomeView`) : cette
 # adresse, encore dans des signets et des e-mails, y redirige en gardant la
 # structure, l'exercice et la période demandés. Les constantes de date servent toujours à
-# `AccueilVue`.
+# `HomeView`.
 class Administratio::OverviewController < Administratio::BaseController
   EXPENSE_DATE = "COALESCE(invoice_date, DATE(created_at))".freeze
   REVENUE_DATE = "COALESCE(date, DATE(created_at))".freeze

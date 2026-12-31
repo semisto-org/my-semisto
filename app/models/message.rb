@@ -1,6 +1,6 @@
 class Message < ApplicationRecord
   include Recordable
-  include PiecesRichesSures # corps riche : pièces triées à l'écriture, v1 comprise
+  include SafeRichAttachments # corps riche : pièces triées à l'écriture, v1 comprise
   include BodyMentions # #786 — citer quelqu'un dans le corps le prévient, abonné ou non
   include HasVoiceNote # voice note (#32)
   has_rich_text :body
@@ -12,11 +12,11 @@ class Message < ApplicationRecord
 
   # « Nouvelles du mois » est réservée aux admins du hub (2026-11-02) : l'écran
   # ne la propose pas aux autres, et le modèle refuse si on la force (API, POST
-  # direct). Voir `MySemisto::NouvellesDuMois.reservee_pour?`.
+  # direct). Voir `MySemisto::MonthlyNews.reserved_for?`.
   class CategoryReserved < StandardError; end
 
   def self.guard_category!(category, user)
-    raise CategoryReserved if MySemisto::NouvellesDuMois.reservee_pour?(category, user)
+    raise CategoryReserved if MySemisto::MonthlyNews.reserved_for?(category, user)
   end
 
   # Écrire la catégorie par son objet tient les deux à jour d'un coup.
@@ -86,14 +86,14 @@ class Message < ApplicationRecord
     recording.subscribe!(creator)
     recording.record_event!(actor: creator, action: "created")
     PostNotification.call(recording, actor: creator, kind: "message", mode: notify, user_ids: notify_user_ids)
-    MySemisto::NouvellesDuMois.envoyer!(recording) # une nouvelle du mois part aux membres
+    MySemisto::MonthlyNews.envoyer!(recording) # une nouvelle du mois part aux membres
     recording
   end
 
   # Corriger un message publié. Seules les clés PRÉSENTES bougent (un titre vide
   # est ignoré) ; la garde `editable_by?` reste à l'appelant, qui doit dire son
   # refus dans sa langue (redirection ou 403). Le bloc sert à la note vocale.
-  def revise!(actor:, attrs:)
+  def revised!(actor:, attrs:)
     attrs = attrs.to_h.with_indifferent_access
     if attrs.key?(:message_category_id)
       new = MessageCategory.where(bucket: recording.bucket, id: attrs[:message_category_id]).first
@@ -111,7 +111,7 @@ class Message < ApplicationRecord
     recording.record_event!(actor: actor, action: "updated")
     # Un message rangé APRÈS coup dans « Nouvelles du mois » part aussi — une
     # seule fois : corriger une nouvelle déjà envoyée ne réécrit à personne.
-    MySemisto::NouvellesDuMois.envoyer!(recording)
+    MySemisto::MonthlyNews.envoyer!(recording)
     recording
   end
 

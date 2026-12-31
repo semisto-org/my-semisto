@@ -5,16 +5,16 @@ require "test_helper"
 # éditions voisines du même type bornées à ce que le lecteur voit.
 class ScheduleEntryMeetingTest < ActiveSupport::TestCase
   setup do
-    @organisateur = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
     # `all_access` : les tests de visibilité regardent un LECTEUR non-admin
     # (users(:two)) — le défaut invite_only lui cacherait tout le décor.
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
-                               creator: @organisateur, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     @entry = compose_entry("Semisto Day — automne", 2.days.from_now)
-    @entry.designate_organizers!([ @organisateur.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
   # ── Statut manuel (ISC-818/D9) ───────────────────────────────────────────────
@@ -24,11 +24,11 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
     assert_not @entry.meeting_running?
     assert_not @entry.meeting_ended?
 
-    @entry.start_meeting!(@organisateur)
+    @entry.start_meeting!(@organizer)
     assert @entry.meeting_running?
     assert_not @entry.meeting_upcoming?
 
-    @entry.end_meeting!(@organisateur)
+    @entry.end_meeting!(@organizer)
     assert @entry.meeting_ended?
     assert_not @entry.meeting_running?
     assert @entry.meeting_started_at < @entry.meeting_ended_at
@@ -41,24 +41,24 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
   end
 
   test "seul un organisateur termine" do
-    @entry.start_meeting!(@organisateur)
+    @entry.start_meeting!(@organizer)
     assert_raises(ScheduleEntry::NotOrganizerError) { @entry.end_meeting!(@participant) }
     assert_nil @entry.reload.meeting_ended_at
   end
 
   test "démarrer deux fois est illégal" do
-    @entry.start_meeting!(@organisateur)
+    @entry.start_meeting!(@organizer)
     first = @entry.meeting_started_at
-    assert_raises(ScheduleEntry::MeetingStateError) { @entry.start_meeting!(@organisateur) }
+    assert_raises(ScheduleEntry::MeetingStateError) { @entry.start_meeting!(@organizer) }
     assert_equal first, @entry.reload.meeting_started_at
   end
 
   test "terminer sans avoir démarré est illégal, terminer deux fois aussi" do
-    assert_raises(ScheduleEntry::MeetingStateError) { @entry.end_meeting!(@organisateur) }
+    assert_raises(ScheduleEntry::MeetingStateError) { @entry.end_meeting!(@organizer) }
 
-    @entry.start_meeting!(@organisateur)
-    @entry.end_meeting!(@organisateur)
-    assert_raises(ScheduleEntry::MeetingStateError) { @entry.end_meeting!(@organisateur) }
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
+    assert_raises(ScheduleEntry::MeetingStateError) { @entry.end_meeting!(@organizer) }
   end
 
   # ── Type de réunion (ISC-810/D1) ─────────────────────────────────────────────
@@ -111,9 +111,9 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
     @entry.update!(meeting_type: type)
 
     private = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
-                            creator: @organisateur, access: "invite_only")
-    agenda_private = private.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
-    hidden = Recording.compose!(bucket: private, creator: @organisateur, parent: agenda_private,
+                            creator: @organizer, access: "invite_only")
+    agenda_private = private.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    hidden = Recording.compose!(bucket: private, creator: @organizer, parent: agenda_private,
                                 recordable: ScheduleEntry.new(starts_at: 30.days.from_now),
                                 title: "Semisto Day — comité").recordable
     hidden.update!(meeting_type: type)
@@ -121,12 +121,12 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
     # users(:two) n'est pas membre du projet fermé : l'édition n'existe pas pour lui.
     assert_nil @entry.next_meeting(@participant)
     # users(:one), admin du hub, la voit.
-    assert_equal hidden, @entry.next_meeting(@organisateur)
+    assert_equal hidden, @entry.next_meeting(@organizer)
   end
 
   test "les instances d'une série récurrente héritent du type — la lignée ne se rompt pas" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    series = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
+    series = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                                recordable: ScheduleEntry.new(starts_at: 1.day.from_now, meeting_type: type,
                                                              recurrence: "monthly", recurrence_role: "series"),
                                title: "Semisto Day").recordable
@@ -151,7 +151,7 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
   private
 
   def compose_entry(title, starts_at)
-    Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
+    Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: starts_at), title: title).recordable
   end
 end

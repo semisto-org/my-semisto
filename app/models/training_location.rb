@@ -44,7 +44,7 @@ class TrainingLocation < ApplicationRecord
   validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true, if: :will_save_change_to_longitude?
   # Un type ajouté aux types adaptés est un type du hub ; un id resté d'un type
   # supprimé depuis ne bloque pas l'enregistrement.
-  validate :types_compatibles_du_hub, if: :will_save_change_to_compatible_training_type_ids?
+  validate :hub_compatible_types, if: :will_save_change_to_compatible_training_type_ids?
 
   # ── Enrichissement (parité legacy academy_training_locations) ────────────────
   # Galerie : liste de chaînes (texte multi-lignes en entrée) ; types compatibles : ids.
@@ -106,7 +106,7 @@ class TrainingLocation < ApplicationRecord
 
   def place_later = VenueGeocodeJob.perform_later(hub_id, id)
 
-  def types_compatibles_du_hub
+  def hub_compatible_types
     added = compatible_training_type_ids - Array(compatible_training_type_ids_in_database).map(&:to_i)
     return if added.empty? || hub.nil?
     return if hub.training_types.where(id: added).count == added.size

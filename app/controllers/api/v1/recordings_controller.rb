@@ -7,8 +7,8 @@ module Api
       # ISC-225 — la spine Recording est hub-scopée (Projecto) : scope projecto requis.
       before_action -> { require_scope!(:projecto) }
       # Le Playbook (2026-10-24) a ses propres droits, lus sur les MÊMES
-      # prédicats que l'écran (`RecordingsController#garde_du_playbook`).
-      before_action :garde_du_playbook, except: %i[index create]
+      # prédicats que l'écran (`RecordingsController#playbook_guard`).
+      before_action :playbook_guard, except: %i[index create]
 
       # Chaque lien de visio crée une salle chez Google : au-delà de 10 en 10
       # minutes par personne, c'est une boucle, pas un geste.
@@ -62,7 +62,7 @@ module Api
         "Vault" => ->(_p) { Vault.new },
         "Document" => ->(_p) { Document.new },
         "Upload" => ->(p) { Upload.new(caption: p[:caption]) },
-        "CloudLink" => ->(p) { CloudLink.new(url: p[:url], service: p[:service], notes: p[:notes].nil? ? nil : CorpsRicheAvecPieces.resoudre(p[:notes].to_s, user: Current.user, hub: Current.hub)) },
+        "CloudLink" => ->(p) { CloudLink.new(url: p[:url], service: p[:service], notes: p[:notes].nil? ? nil : RichBodyWithAttachments.resolve(p[:notes].to_s, user: Current.user, hub: Current.hub)) },
         "Schedule" => ->(_p) { Schedule.new },
         # ISC-1261 (#1255) — `meeting_mode` s'écrit dès la création. La clé
         # ABSENTE laisse le défaut de la colonne (`true`) : un import ou un
@@ -267,7 +267,7 @@ module Api
           return render_error("parent_not_in_project", :unprocessable_content,
                               parent_id: parent.id, project_id: project.id)
         end
-        if type.start_with?("Playbook") && !playbook_creation_permise?(type, parent)
+        if type.start_with?("Playbook") && !playbook_creation_allowed?(type, parent)
           return render_error("forbidden", :forbidden, type: type)
         end
         # 2026-10-27 — l'outil « Rétrospective », par les MÊMES portes que l'écran :
@@ -319,7 +319,7 @@ module Api
           recordable: recordable, title: params[:title].presence || uploaded_filename(file)
         )
         if params[:body] && recording.recordable.respond_to?(:body)
-          body = recording.recordable.is_a?(PlaybookPage) ? PlaybookPage.avec_envois(params[:body]) : params[:body]
+          body = recording.recordable.is_a?(PlaybookPage) ? PlaybookPage.with_sendings(params[:body]) : params[:body]
           recording.recordable.update!(body: body)
         end
         # #600 — « Quand c'est fait » se pose dès la création par la spine, comme
@@ -398,7 +398,7 @@ module Api
           settings[:status] = params[:status] if params[:status].present?
           settings[:key_page] = ActiveModel::Type::Boolean.new.cast(params[:key_page]) if params.key?(:key_page)
           settings[:review_on] = params[:review_on].presence if params.key?(:review_on)
-          recordable.revise!(author: Current.user, title: params[:title], body: params[:body], **settings)
+          recordable.revised!(author: Current.user, title: params[:title], body: params[:body], **settings)
           return render json: RecordingResource.new(recording.reload).serialize
         end
 
@@ -640,12 +640,12 @@ module Api
           return render json: RecordingResource.new(recording.reload).serialize
         end
         # Une LIGNE D'HEURES n'a pas d'outil : elle change de projet par son
-        # propre geste (`Timesheet#deplacer_vers!`), qui porte ses gardes.
+        # propre geste (`Timesheet#move_to!`), qui porte ses gardes.
         if recording.recordable_type == "Timesheet"
           target = openable_projects.find(params.require(:target_project_id))
           begin
-            recording.recordable.deplacer_vers!(target, par: Current.user)
-          rescue Timesheet::DeplacementRefuse => e
+            recording.recordable.move_to!(target, par: Current.user)
+          rescue Timesheet::MoveRefused => e
             status = %i[admins_only read_only_project].include?(e.code) ? :forbidden : :unprocessable_content
             return render_error(e.code.to_s, status)
           end
@@ -783,7 +783,7 @@ module Api
           # « À qui c'est parti » — ou l'aveu que ça n'est parti à personne, la
           # même alerte que l'écran affiche quand le design n'a pas de porteur.
           extra = if holder
-            { "sent_to" => { "name" => holder.contact.nom_civil, "email" => holder.contact.email } } # #1176 (ISC-1104)
+            { "sent_to" => { "name" => holder.contact.civil_name, "email" => holder.contact.email } } # #1176 (ISC-1104)
           else
             { "sent_to" => nil, "warning" => "no_holder" }
           end
@@ -958,8 +958,8 @@ module Api
             # ses @mentions, comme à l'écran (`CommentPosting.edit!`). Les fichiers
             # joints que l'éditeur de l'app renvoie sont résolus comme pour un
             # message : gardés, neufs (envoi direct) ou retirés.
-            body = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: Current.hub,
-                                                                 existants: CorpsRicheAvecPieces.sgids_de(recordable.body))
+            body = RichBodyWithAttachments.resolve(params[:body], user: Current.user, hub: Current.hub,
+                                                                 existants: RichBodyWithAttachments.sgids_of(recordable.body))
             CommentPosting.edit!(recording, actor: Current.user, body: body, hub: Current.hub)
           else
             # Parité interface ↔ API — un document garde sa version d'avant.
@@ -1133,7 +1133,7 @@ module Api
       # Le Playbook : lire une page non publiée, ou toucher à une page, demande
       # d'en être éditeur (admin du hub ou co-auteur du chapitre) ; toucher à un
       # chapitre ou restaurer demande d'être admin du hub.
-      def garde_du_playbook
+      def playbook_guard
         recording = Recording.find_by(id: params[:id])
         return unless recording&.recordable_type&.start_with?("Playbook")
 
@@ -1141,7 +1141,7 @@ module Api
         reading = request.get? || %w[comments subscribe unsubscribe boost unboost bookmark unbookmark read].include?(action_name)
         allowed = if recording.recordable_type == "PlaybookPage"
           if action_name == "restore" then Playbook.gestionnaire?(Current.user, hub)
-          elsif reading then playbook_lisible?(recording)
+          elsif reading then readable_playbook?(recording)
           else recording.recordable.editable_by?(Current.user)
           end
         else
@@ -1150,7 +1150,7 @@ module Api
         render_error("forbidden", :forbidden, type: recording.recordable_type) unless allowed
       end
 
-      def playbook_creation_permise?(type, parent)
+      def playbook_creation_allowed?(type, parent)
         return Playbook.gestionnaire?(Current.user, current_hub) if type == "PlaybookChapter"
 
         parent&.recordable_type == "PlaybookChapter" && parent.recordable.editable_by?(Current.user)

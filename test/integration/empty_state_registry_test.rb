@@ -44,7 +44,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   #                 voulu dire poser un état vide par-dessus une décision écrite
   #                 et mesurée de #580/#590. Une décision du projet ne se
   #                 renverse pas au fil d'une passe de composition.
-  ECRANS_VIDABLES = {
+  EMPTIABLE_SCREENS = {
     "message_board"    => "tableau de messages sans message",
     "todoset"          => "to-dos sans liste",
     "vault"            => "docs et fichiers sans document",
@@ -55,7 +55,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
 
   # Le partiel pose `empty-state` ; le chat garde `chat-empty`, épinglé par
   # `chat_visual_parity_test.rb` — mais il rend LE MÊME partiel (test plus bas).
-  SELECTEUR = "[data-testid=empty-state], [data-testid=chat-empty]".freeze
+  SELECTOR = "[data-testid=empty-state], [data-testid=chat-empty]".freeze
 
   setup do
     @user = users(:one)
@@ -88,7 +88,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
 
   test "l'état vide est une rangée bordée de pointillés, pas une pile centrée" do
     get tool_screen_path("todoset")
-    classes = classes_de_l_etat_vide
+    classes = empty_state_classes
 
     # La structure mesurée : flex ROW (le défaut de `flex`), items-center, gap 8.
     assert_includes classes, "flex", "mesuré chez eux : `display: flex`"
@@ -108,7 +108,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # (rangée, alignement à gauche, action offerte) : elle est gardée.
   test "le fond est le vert pâle de la charte, sans filet" do
     get tool_screen_path("todoset")
-    classes = classes_de_l_etat_vide
+    classes = empty_state_classes
 
     assert_includes classes, "bg-vertpale"
     assert_not_includes classes, "border-2"
@@ -119,7 +119,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # obligeait l'œil à chercher le début de chaque ligne.
   test "le texte est aligné à gauche, dans un conteneur à l'échelle" do
     get tool_screen_path("todoset")
-    block = css_select(SELECTEUR).first
+    block = css_select(SELECTOR).first
 
     assert_not_includes block.to_s, "text-center", "mesuré : `text-align: start`"
     assert_not_includes block.to_s, "mx-auto max-w-xs", "le corps ne se recentre plus sur lui-même"
@@ -134,7 +134,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # de 32 px est consigné dans VISUAL-PARITY, pas caché.
   test "le bloc est borné et centré dans le panneau" do
     get tool_screen_path("todoset")
-    classes = classes_de_l_etat_vide
+    classes = empty_state_classes
 
     assert_includes classes, "max-w-lg"
     assert_includes classes, "mx-auto", "mesuré : `margin: 0 52px` — centré dans les 584 du panneau"
@@ -144,7 +144,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # (redesign 2026-10-24 ; elle était à 24 px).
   test "la pousse fait 40 px et ouvre la rangée" do
     get tool_screen_path("todoset")
-    svg = css_select("#{SELECTEUR.split(', ').map { |s| "#{s} svg" }.join(', ')}").first
+    svg = css_select("#{SELECTOR.split(', ').map { |s| "#{s} svg" }.join(', ')}").first
 
     assert svg, "le bloc ouvre sur la pousse"
     assert_includes svg["class"].to_s, "h-10"
@@ -167,9 +167,9 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # --- La complétude : aucun écran d'outil vidable ne l'oublie ---------------
 
   test "chaque écran d'outil qui peut être vide passe par le registre" do
-    missing = ECRANS_VIDABLES.reject do |kind, _|
+    missing = EMPTIABLE_SCREENS.reject do |kind, _|
       get tool_screen_path(kind)
-      response.successful? && css_select(SELECTEUR).size >= 1
+      response.successful? && css_select(SELECTOR).size >= 1
     end
 
     assert_empty missing.values,
@@ -186,13 +186,13 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # Elle s'arrête aux vues d'écran d'outil — le périmètre de l'issue #582. Les
   # phrases nues des LENTILLES et de My Semisto sont listées comme dette nommée
   # dans `Reference/Basecamp/VISUAL-PARITY.md`, pas converties cette nuit.
-  VUES_D_OUTIL = %w[
+  TOOL_VIEWS = %w[
     message_boards todosets vaults questionnaires inboxes campfires
     schedules palettes participant_lists folders
   ].freeze
 
   test "aucun écran d'outil ne garde une phrase grise nue à la place du registre" do
-    bare = VUES_D_OUTIL.flat_map { |dir| Dir[Rails.root.join("app/views/#{dir}/**/*.html.erb")] }.filter_map do |f|
+    bare = TOOL_VIEWS.flat_map { |dir| Dir[Rails.root.join("app/views/#{dir}/**/*.html.erb")] }.filter_map do |f|
       source = File.read(f).gsub(/<%#.*?%>/m, "")
       rows = source.lines.each_with_index.filter_map do |row, i|
         # Le motif exact qui traînait sur six écrans : un `<p>` gris dont tout
@@ -210,8 +210,8 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
 
   private
 
-  def classes_de_l_etat_vide
-    block = css_select(SELECTEUR).first
+  def empty_state_classes
+    block = css_select(SELECTOR).first
     assert block, "cet écran devrait porter un état vide au registre"
     block["class"].to_s
   end

@@ -50,10 +50,10 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   # Un carré d'un quart de la scène = 250 m² (40 × 25 / 4).
-  QUART = [ [ 0.0, 0.0 ], [ 0.5, 0.0 ], [ 0.5, 0.5 ], [ 0.0, 0.5 ] ].freeze
+  QUARTER_HOUR = [ [ 0.0, 0.0 ], [ 0.5, 0.0 ], [ 0.5, 0.5 ], [ 0.0, 0.5 ] ].freeze
 
   test "les images couvrent l'horizon au pas de 0,25 an" do
-    scene = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]) ], horizon: 10)
+    scene = scene_for([ compose_patch(QUARTER_HOUR, [ [ @item, 10 ] ]) ], horizon: 10)
     payload = scene.to_payload
 
     assert_equal 10, payload[:horizon]
@@ -74,7 +74,7 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "le couvert part de zéro et grandit avec les années" do
-    scene = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]) ], horizon: 25)
+    scene = scene_for([ compose_patch(QUARTER_HOUR, [ [ @item, 10 ] ]) ], horizon: 25)
     payload = scene.to_payload
 
     assert_equal 0, payload[:global_cover].first, "un jardin planté hier ne couvre rien"
@@ -86,7 +86,7 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "chaque patch porte son état en mots, aux bornes du PRD" do
-    scene = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]) ], horizon: 25)
+    scene = scene_for([ compose_patch(QUARTER_HOUR, [ [ @item, 10 ] ]) ], horizon: 25)
     patch = scene.to_payload[:patches].first
 
     assert_equal "open", patch[:state].first
@@ -96,8 +96,8 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "la frise liste chaque espèce UNE fois, à sa première année de production" do
-    other = compose_patch(QUART, [ [ @item, 4 ] ])
-    first = compose_patch(QUART, [ [ @item, 6 ], [ @herb, 30 ] ])
+    other = compose_patch(QUARTER_HOUR, [ [ @item, 4 ] ])
+    first = compose_patch(QUARTER_HOUR, [ [ @item, 6 ], [ @herb, 30 ] ])
     payload = scene_for([ first, other ], horizon: 15).to_payload
 
     years = payload[:milestones].map { |m| m[:year] }
@@ -112,7 +112,7 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "le remplissage par strate isole chaque étage" do
-    payload = scene_for([ compose_patch(QUART, [ [ @item, 10 ], [ @herb, 100 ] ]) ], horizon: 25).to_payload
+    payload = scene_for([ compose_patch(QUARTER_HOUR, [ [ @item, 10 ], [ @herb, 100 ] ]) ], horizon: 25).to_payload
 
     assert_operator payload[:strata_fill]["canopy"].last, :>, 0
     assert_operator payload[:strata_fill]["herbaceous"].last, :>, 0
@@ -123,7 +123,7 @@ class TemporalSceneTest < ActiveSupport::TestCase
 
   test "sans calage, aucun couvert n'est fabriqué" do
     @concept.update!(width_m: nil, height_m: nil, calibration: {})
-    payload = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]) ], horizon: 15).to_payload
+    payload = scene_for([ compose_patch(QUARTER_HOUR, [ [ @item, 10 ] ]) ], horizon: 15).to_payload
 
     assert_equal 0, payload[:global_cover].last, "une surface inconnue ne produit pas un chiffre inventé"
     assert_nil payload[:patches].first[:area_m2]
@@ -131,15 +131,15 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "la simulation se déclare indicative dès qu'une valeur est un défaut" do
-    payload = scene_for([ compose_patch(QUART, [ [ @herb, 30 ] ]) ], horizon: 15).to_payload
+    payload = scene_for([ compose_patch(QUARTER_HOUR, [ [ @herb, 30 ] ]) ], horizon: 15).to_payload
     assert payload[:indicative], "la consoude n'a pas de données de croissance : défaut de strate"
 
-    full = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]) ], horizon: 15).to_payload
+    full = scene_for([ compose_patch(QUARTER_HOUR, [ [ @item, 10 ] ]) ], horizon: 15).to_payload
     assert_not full[:indicative], "le pommier porte ses deux valeurs : rien n'est supposé"
   end
 
   test "la coupe dédoublonne les espèces et se borne" do
-    payload = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]), compose_patch(QUART, [ [ @item, 5 ] ]) ], horizon: 15).to_payload
+    payload = scene_for([ compose_patch(QUARTER_HOUR, [ [ @item, 10 ] ]), compose_patch(QUARTER_HOUR, [ [ @item, 5 ] ]) ], horizon: 15).to_payload
 
     assert_equal 1, payload[:profile].size, "une espèce plantée deux fois n'est dessinée qu'une fois"
     assert_equal 7.0, payload[:profile].first[:height_m]
@@ -148,7 +148,7 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "une espèce sans hauteur mesurée entre quand même dans la coupe" do
-    payload = scene_for([ compose_patch(QUART, [ [ @herb, 30 ] ]) ], horizon: 15).to_payload
+    payload = scene_for([ compose_patch(QUARTER_HOUR, [ [ @herb, 30 ] ]) ], horizon: 15).to_payload
 
     assert_equal 1, payload[:profile].size, "la consoude n'a pas de hauteur au catalogue : défaut de strate"
     assert_in_delta 0.8, payload[:profile].first[:height_m], 0.001
@@ -156,7 +156,7 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "un patch vide ne casse rien" do
-    payload = scene_for([ compose_patch(QUART, []) ], horizon: 15).to_payload
+    payload = scene_for([ compose_patch(QUARTER_HOUR, []) ], horizon: 15).to_payload
     assert_equal 0, payload[:global_cover].last
     assert_empty payload[:milestones]
     assert_empty payload[:profile]

@@ -15,15 +15,15 @@ require "test_helper"
 class ForwardStandardThreadTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    # La page v1 d'un transfert redirige vers l'app React (`RedirectionReact`), sauf pour une session
+    # La page v1 d'un transfert redirige vers l'app React (`ReactRedirect`), sauf pour une session
     # Academy : c'est là que ce banc mesure la page v1 (le lecteur React : `Transferts.test.tsx`).
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     @inbox = @project.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
     @forward = Recording.compose!(
       bucket: @project, creator: @user, parent: @inbox,
@@ -64,10 +64,10 @@ class ForwardStandardThreadTest < ActionDispatch::IntegrationTest
   # — le geste du panneau, puis un commentaire — et on regarde la boîte de
   # l'abonné. C'est le pipeline `notify!` existant, pas un nouveau.
   test "un abonné ajouté depuis le bloc est notifié du commentaire suivant" do
-    post subscriptions_path(recording_id: @forward.id, user_id: @autre.id)
-    assert @forward.reload.subscribed?(@autre), "le geste du bloc doit VRAIMENT abonner"
+    post subscriptions_path(recording_id: @forward.id, user_id: @other_one.id)
+    assert @forward.reload.subscribed?(@other_one), "le geste du bloc doit VRAIMENT abonner"
 
-    assert_difference -> { Notification.where(recipient: @autre).count }, 1 do
+    assert_difference -> { Notification.where(recipient: @other_one).count }, 1 do
       post inbox_forward_comments_path(@forward), params: { comment: { body: "<div>Note interne.</div>" } }
     end
   end

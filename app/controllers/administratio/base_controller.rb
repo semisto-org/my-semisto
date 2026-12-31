@@ -3,18 +3,18 @@
 # `current_hub.cash_accounts` / `current_hub.transactions`, donc aucune fuite inter-hubs.
 class Administratio::BaseController < InterfaceController
   self.interface_key = "administratio"
-  include Administratio::Exercice
+  include Administratio::FiscalYearScope
 
   PER_PAGE = 25
   # Listes de pièces (Dépenses, Recettes) : 100 par page, demande de Michael
   # (2026-10-20) — on parcourt un trimestre sans tourner les pages.
-  PER_PAGE_PIECES = 100
+  PER_PAGE_RECORDS = 100
 
   private
 
   # v2 : l'adresse de la Gouvernance en React (`/app/administration/governance`),
   # avec la structure et, pour le tiroir d'un mandat, `piece` (un id, ou `nouveau`).
-  def gouvernance_v2_path(**query)
+  def governance_v2_path(**query)
     [ "/app/administration/governance", query.compact.to_query.presence ].compact.join("?")
   end
 
@@ -35,15 +35,15 @@ class Administratio::BaseController < InterfaceController
   # Administratif façon Stripe, PR 5a — filtre MONTANT des listes (Dépenses,
   # Recettes) : bornes TTC comprises, saisies en euros (« 1 200,50 » accepté).
   # Une borne illisible est ignorée ; min > max est remis dans l'ordre.
-  def filtre_montant(scope)
-    min, max = montant_borne(params[:montant_min]), montant_borne(params[:montant_max])
+  def amount_filter(scope)
+    min, max = clamped_amount(params[:montant_min]), clamped_amount(params[:montant_max])
     min, max = max, min if min && max && min > max
-    @montant_bornes = [ min, max ]   # ce qui filtre VRAIMENT, pour la pastille
+    @clamped_amounts = [ min, max ]   # ce qui filtre VRAIMENT, pour la pastille
     return scope unless min || max
     scope.where(total_incl_vat_cents: min..max)
   end
 
-  def montant_borne(value)
+  def clamped_amount(value)
     text = value.to_s.gsub(/[\s\u00a0€]/, "").tr(",", ".")
     return nil unless text.match?(/\A-?\d+(\.\d+)?\z/)
     (BigDecimal(text) * 100).round.to_i
@@ -81,7 +81,7 @@ class Administratio::BaseController < InterfaceController
 
   # Les projets qu'on peut choisir dans la cellule « Projet » (les actifs du
   # hub, comme au formulaire de la pièce).
-  def projets_proposables
+  def proposable_projects
     current_hub.projects.active.where(is_template: false).includes(:pole).order(:name).to_a
   end
 

@@ -63,7 +63,7 @@ class UploadTranscription < ApplicationRecord
 
   scope :recentes, -> { order(created_at: :desc, id: :desc) }
 
-  after_commit :diffuser
+  after_commit :broadcast
 
   def self.failure_i18n_scope = "upload_transcription.echec"
 
@@ -78,19 +78,19 @@ class UploadTranscription < ApplicationRecord
   # sont posés ICI, au modèle : un type de fichier qui n'a pas de son, et une
   # transcription déjà en vol. C'est ce qui rend « pas de double enfilage » vrai
   # pour une requête forgée comme pour un double clic.
-  def self.lancer!(upload:, by:)
+  def self.launch!(upload:, by:)
     raise NotTranscribable unless upload.transcribable_media?
-    raise Processing if en_vol_pour(upload).exists?
+    raise Processing if in_flight_for(upload).exists?
 
     create!(upload: upload, created_by: by)
   end
 
-  def self.en_vol_pour(upload) = where(upload: upload, status: %w[pending processing])
+  def self.in_flight_for(upload) = where(upload: upload, status: %w[pending processing])
 
   # Relancer après un échec — ou le jour où la chaîne serveur arrive enfin. Le
   # `work` n'est PAS remis à zéro : le pipeline reprend à la première tranche
   # manquante (ISC-1029), et cinq heures déjà transcrites ne se rejouent pas.
-  def relancer!
+  def remind!
     raise Processing if busy?
 
     update!(status: "pending", error_code: nil, error_detail: nil)
@@ -104,29 +104,29 @@ class UploadTranscription < ApplicationRecord
             duration_seconds: duration_seconds || self.duration_seconds,
             processing_seconds: processing_seconds)
     # La garde anti-doublon lit `saved_change_to_status?`, qui ne parle que de
-    # la DERNIÈRE sauvegarde — et `creer_le_document!` ré-enregistre cet objet
+    # la DERNIÈRE sauvegarde — et `build_document!` ré-enregistre cet objet
     # pour y poser `document_id`. Sans ce relevé pris AVANT, la seule
     # notification qui compte se faisait avaler : mesuré, la ligne « prête » ne
     # partait pas.
     change = saved_change_to_status?
     # Le document AVANT la notification, jamais après : la ligne « prête » est un
     # lien vers lui, et elle n'aurait rien à pointer.
-    creer_le_document!
-    notifier_la_fin!(kind_de_notification("ready"), changement: change)
+    build_document!
+    notify_end!(notification_kind("ready"), changement: change)
   end
 
   # Les VOIX, numérotées dans leur ordre d'apparition. La diarisation rend des
   # étiquettes opaques (`SPEAKER_00`) ; ce qu'on montre, c'est « Voix 1 ».
-  def voix_ordonnees = lines.filter_map { |row| row["speaker"].presence }.uniq
+  def ordered_voices = lines.filter_map { |row| row["speaker"].presence }.uniq
 
   # D1 — les tours de parole ne sont préfixés QUE s'il y a plus d'une voix. Une
   # seule voix (le cas d'un mémo vocal), c'est du texte suivi : « Voix 1 : » sur
   # chaque paragraphe serait du bruit sur toute la page.
-  def plusieurs_voix? = voix_ordonnees.size > 1
+  def several_voices? = ordered_voices.size > 1
 
   # Le titre du document produit. Dérivé du titre du fichier, pas du nom du
   # blob : c'est le titre que la personne a pu corriger (#816).
-  def titre_du_document
+  def document_title
     I18n.t("upload_transcription.document_titre", titre: upload.title.to_s.presence || upload.file.filename.to_s)
   end
 
@@ -136,14 +136,14 @@ class UploadTranscription < ApplicationRecord
   # par un JOB, hors requête, et une vue rendue hors requête est exactement ce
   # qui a fait naître la règle « `_stream` est user-agnostique ». Tout ce qui
   # vient du fichier est échappé — un nom de fichier est une donnée.
-  def corps_du_document
-    header = I18n.t("upload_transcription.document_entete", lien: lien_vers_le_fichier)
-    ([ "<p>#{header}</p>" ] + paragraphes).join("\n")
+  def document_body
+    header = I18n.t("upload_transcription.document_entete", lien: link_to_file)
+    ([ "<p>#{header}</p>" ] + paragraphs).join("\n")
   end
 
   private
 
-  def lien_vers_le_fichier
+  def link_to_file
     path = Rails.application.routes.url_helpers.upload_path(upload.recording)
     name = ERB::Util.html_escape(upload.title.to_s.presence || upload.file.filename.to_s)
     %(<a href="#{ERB::Util.html_escape(path)}">#{name}</a>)
@@ -152,9 +152,9 @@ class UploadTranscription < ApplicationRecord
   # Un paragraphe par tour de parole. Les répliques successives d'une même voix
   # ne sont pas recollées : le pipeline les a déjà fusionnées par tour (`Merge`),
   # et une seconde fusion ici inventerait des découpes.
-  def paragraphes
-    numbers = voix_ordonnees.each_with_index.to_h { |label, rank| [ label, rank + 1 ] }
-    prefixer = plusieurs_voix?
+  def paragraphs
+    numbers = ordered_voices.each_with_index.to_h { |label, rank| [ label, rank + 1 ] }
+    prefixer = several_voices?
 
     lines.filter_map do |row|
       text = row["text"].to_s.strip
@@ -173,15 +173,15 @@ class UploadTranscription < ApplicationRecord
   # MÊME PARENT que le fichier (son dossier, ou la racine du coffre s'il y est).
   # `Recording.compose!` est la seule porte — c'est elle qui donne au document
   # toute la spine, sans qu'une ligne soit écrite pour ça ici.
-  def creer_le_document!
+  def build_document!
     file_recording = upload.recording or return
 
     recording = Recording.compose!(
       bucket: file_recording.bucket, creator: created_by,
       parent: file_recording.parent, recordable: Document.new,
-      title: titre_du_document
+      title: document_title
     )
-    recording.recordable.update!(body: corps_du_document)
+    recording.recordable.update!(body: document_body)
     recording.subscribe!(created_by)
     recording.record_event!(actor: created_by, action: "created")
     update!(document: recording.recordable)
@@ -196,9 +196,9 @@ class UploadTranscription < ApplicationRecord
   # La ligne « prête » est accrochée au recording du DOCUMENT — c'est là que
   # mène le clic, et c'est ce que l'issue demande. Les deux autres restent sur
   # le recording du FICHIER : c'est là qu'on relance.
-  def kind_de_notification(issue) = "upload_transcript_#{issue}"
+  def notification_kind(issue) = "upload_transcript_#{issue}"
 
-  def notifier_la_fin!(kind, changement: saved_change_to_status?)
+  def notify_end!(kind, changement: saved_change_to_status?)
     return unless changement
 
     rec = (document&.recording if ready?) || upload.recording
@@ -212,11 +212,11 @@ class UploadTranscription < ApplicationRecord
   # est rendu hors requête — donc que des liens GET, jamais un formulaire (son
   # jeton CSRF serait faux). Les affordances qui écrivent vivent dans une frame
   # chargée par utilisateur.
-  def diffuser
-    self.class.diffuser(upload)
+  def broadcast
+    self.class.broadcast(upload)
   end
 
-  def self.diffuser(upload)
+  def self.broadcast(upload)
     Turbo::StreamsChannel.broadcast_update_to(
       [ upload, :transcription ],
       target: ActionView::RecordIdentifier.dom_id(upload, :upload_transcription_stream),
@@ -226,5 +226,5 @@ class UploadTranscription < ApplicationRecord
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = upload.recording&.bucket
+  def project_write_guard = upload.recording&.bucket
 end

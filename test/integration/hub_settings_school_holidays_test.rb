@@ -8,10 +8,10 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
     @hub = hubs(:wallonie)
-    connecter @admin
+    sign_in @admin
   end
 
-  def connecter(user, hub = @hub)
+  def sign_in(user, hub = @hub)
     sign_in_as user
     post switch_hub_path(hub)
   end
@@ -85,7 +85,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non admin est refusé" do
-    connecter users(:two)
+    sign_in users(:two)
     get hub_settings_school_holidays_path
     assert_redirected_to root_path
     assert_no_difference -> { @hub.training_holidays.count } do

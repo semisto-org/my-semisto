@@ -6,13 +6,13 @@
 # `checkout.stripe.com.attaquant.net` passerait). Partagé par la page /payer et la
 # page d'adhésion /adherer.
 module StripeCheckoutRedirect
-  HOTES_STRIPE = %w[checkout.stripe.com].freeze
+  STRIPE_HOSTS = %w[checkout.stripe.com].freeze
 
   private
 
   def stripe_checkout_url?(url)
     uri = URI.parse(url.to_s)
-    uri.scheme == "https" && HOTES_STRIPE.any? { |h| uri.host == h || uri.host.to_s.end_with?(".#{h}") }
+    uri.scheme == "https" && STRIPE_HOSTS.any? { |h| uri.host == h || uri.host.to_s.end_with?(".#{h}") }
   rescue URI::InvalidURIError
     false
   end

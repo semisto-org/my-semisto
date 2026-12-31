@@ -3,7 +3,7 @@ module Api
     module Administratio
       # Administratif › Caisse, en API : jumeau de `::Administratio::CaisseController`.
       # Une caisse PAR structure (#405), le compte `cash` créé à la demande comme
-      # à l'écran (`CashAccount.caisse_for`). Elle rend la carte de solde (solde
+      # à l'écran (`CashAccount.cash_register_for`). Elle rend la carte de solde (solde
       # courant, total des entrées et des sorties, toutes périodes) et les
       # mouvements de l'exercice demandé, avec les totaux de l'exercice.
       #
@@ -21,9 +21,9 @@ module Api
         # GET /administratio/cash[?structure_id=&year=]
         def show
           structure = params[:structure_id].present? ? current_hub.structures.find(params[:structure_id]) : ::Structure.default_for(current_hub)
-          cash_register = ::CashAccount.caisse_for(current_hub, structure: structure)
+          cash_register = ::CashAccount.cash_register_for(current_hub, structure: structure)
           all = cash_register.transactions
-          period = periode_de(structure)
+          period = period_of(structure)
           transactions = period ? all.where(date: period) : all
           total = transactions.count
           closings = current_hub.fiscal_years.closed.where(structure_id: cash_register.structure_id).map(&:range)
@@ -36,7 +36,7 @@ module Api
             period_totals: { count: total, in_cents: transactions.credits.sum(:amount_cents),
                              out_cents: transactions.debits.sum(:amount_cents).abs, net_cents: transactions.sum(:amount_cents) },
             cap: plafond, capped: total > plafond,
-            movements: transactions.recent.includes(:cash_account, :reconciled_document).limit(plafond).map { |tx| mouvement_json(tx, closings) }
+            movements: transactions.recent.includes(:cash_account, :reconciled_document).limit(plafond).map { |tx| transaction_json(tx, closings) }
           } }
         end
 
@@ -47,17 +47,17 @@ module Api
           a if a.between?(2000, 2100)
         end
 
-        # L'exercice comme à l'écran (`Administratio::Exercice#exercice_periode`) :
+        # L'exercice comme à l'écran (`Administratio::FiscalYearScope#fiscal_year_period`) :
         # celui de la structure qui commence cette année-là, sinon l'année
         # civile. Sans `year` : toutes les dates.
-        def periode_de(structure)
+        def period_of(structure)
           return nil unless annee
 
           own = current_hub.fiscal_years.where(structure_id: structure&.id).where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
           own ? own.range : Date.new(annee).all_year
         end
 
-        def mouvement_json(tx, closings)
+        def transaction_json(tx, closings)
           TransactionResource.new(tx).to_h.merge(
             direction: tx.direction,
             # Ce que l'écran refuse de changer : la date, le compte et le montant
@@ -70,21 +70,21 @@ module Api
             # Le badge « Rapproché · nom » de la v1 et sa cible : la fiche de la
             # pièce, ou le trimestre TVA d'une déclaration. Le nom n'est pas
             # tronqué ici : c'est à l'écran de le faire.
-            reconciled_document: piece_rapprochee(tx)
+            reconciled_document: reconciled_record(tx)
           )
         end
 
-        def piece_rapprochee(tx)
+        def reconciled_record(tx)
           doc = tx.reconciled_document
           return nil unless doc
 
-          { type: tx.reconciled_document_type, id: doc.id, name: doc.try(:name), url: lien_piece(doc) }
+          { type: tx.reconciled_document_type, id: doc.id, name: doc.try(:name), url: record_link(doc) }
         end
 
         # Les cibles du badge v1 (`transactions/_movements.html.erb`,
-        # `AdministratioRapprochementHelper#rapprochement_lien_piece`).
-        def lien_piece(doc)
-          ::Administratio::LiensReact.piece_rapprochee(doc)
+        # `AdministratioReconciliationHelper#reconciliation_record_link`).
+        def record_link(doc)
+          ::Administratio::ReactLinks.reconciled_record(doc)
         end
       end
     end

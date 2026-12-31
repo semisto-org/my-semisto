@@ -49,7 +49,7 @@
       <div>
         <%= f.label :strate, t("planto.columns.species.strate"), class: "mb-1 block text-sm font-semibold text-loam-700" %>
         <%= f.select :strate,
-              options_for_select([ [ t("planto.blank_option"), "" ] ] + Plant::Species::STRATES.map { |v| [ planto_value_label("strate", v), v ] }, @species.strate),
+              options_for_select([ [ t("planto.blank_option"), "" ] ] + Plant::Species::LAYERS.map { |v| [ planto_value_label("strate", v), v ] }, @species.strate),
               {}, class: "select" %>
       </div>
       <div>

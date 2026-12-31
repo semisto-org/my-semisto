@@ -13,8 +13,8 @@ class FolderActivityTest < ActionDispatch::IntegrationTest
 
     @folder = @hub.folders.create!(name: "Chantiers 2026")
 
-    @dedans = project_with_event(name: "Haie dedans", folder: @folder, access: "all_access", hours_ago: 1)
-    @dehors = project_with_event(name: "Mare dehors", folder: nil, access: "all_access", hours_ago: 2)
+    @inside = project_with_event(name: "Haie dedans", folder: @folder, access: "all_access", hours_ago: 1)
+    @outside = project_with_event(name: "Mare dehors", folder: nil, access: "all_access", hours_ago: 2)
   end
 
   test "l'activité du dossier ne compte que ses projets" do

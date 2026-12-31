@@ -35,7 +35,7 @@ module FinanceJournaled
     after_destroy { journal!("deleted", snapshot: journal_snapshot, reason: deletion_reason) unless destroyed_by_association }
   end
 
-  def journal_events = FinanceAuditEvent.for_piece(self).chronological
+  def journal_events = FinanceAuditEvent.for_record(self).chronological
 
   # Retirer UN justificatif : il quitte la pièce, le fichier reste conservé et
   # lisible depuis le journal.

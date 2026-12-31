@@ -7,7 +7,7 @@ class OpenapiGenerator
     # garde ses verbes : les modules s'y ajoutent verbe par verbe.
     module Administratio
       def self.paths
-        administratio_pieces
+        administratio_records
           .merge(administratio_ledger)
           .merge(administratio_reconciliation)
           .merge(administratio_mileage)
@@ -15,7 +15,7 @@ class OpenapiGenerator
           .merge(administratio_counter)
           .merge(financio_and_adminland)
           .merge(administratio_deadlines)
-          .merge(administratio_caisse)
+          .merge(administratio_cash_register)
           .merge(administratio_suppliers)
       end
 
@@ -28,7 +28,7 @@ class OpenapiGenerator
         p
       end
 
-      def self.administratio_pieces
+      def self.administratio_records
         {
           "/administratio/expenses/{id}" => {
             "delete" => {
@@ -216,7 +216,7 @@ class OpenapiGenerator
                 param("approved_by_assembly_id", "integer", "Closed years only: the general assembly (same structure, held after the end) that approved the accounts; null removes it"),
                 param("discharge_granted", "boolean", "Closed years only"), param("filed_on", "string", "Closed years only: filing at the court registry", format: "date"),
                 param("regles_evaluation", "string"), param("droits_engagements", "string"), param("informations", "string"),
-                param("patrimoine", "object", "Manual items, in cents or euros (\"1.234,56\"): #{::FiscalYear::MANUAL_PATRIMOINE.join(", ")}. " \
+                param("patrimoine", "object", "Manual items, in cents or euros (\"1.234,56\"): #{::FiscalYear::MANUAL_ASSETS.join(", ")}. " \
                                               "creances, liquidites, dettes_fournisseurs and dettes_membres are computed from the books")
               ]
             }
@@ -271,7 +271,7 @@ class OpenapiGenerator
         }
       end
 
-      def self.subsidy_piece_params
+      def self.subsidy_record_params
         %w[revenue_ids expense_ids].map do |name|
           { "name" => "#{name}[]", "in" => "query", "schema" => { "type" => "array", "items" => { "type" => "integer" } } }
         end
@@ -511,7 +511,7 @@ class OpenapiGenerator
           },
           "/administratio/mileage_claims/{id}/field" => {
             "patch" => {
-              "summary" => "Edit ONE cell of the Administratif table: field is #{::Administratio::MileageClaimsController::CHAMPS_EN_LIGNE.join(' | ')} " \
+              "summary" => "Edit ONE cell of the Administratif table: field is #{::Administratio::MileageClaimsController::INLINE_FIELDS.join(' | ')} " \
                            "(422 field_not_editable otherwise). Same guards as the cell: 403 not_editable (hub admin, or the author while submitted), " \
                            "422 amount_locked (kilometers once an expense is linked), 422 journey_multiline (a multi-line journey is edited with PATCH " \
                            "/administratio/mileage_claims/{id}). Kilometers read « 95,5 » or 95.5; the amount is recomputed. 422 invalid {field, value, " \
@@ -649,11 +649,11 @@ class OpenapiGenerator
           },
           "/administratio/subsidies/{id}/link" => {
             "post" => { "summary" => "Link revenues (tranches) and/or expenses (justified) of the same structure to the subsidy",
-                        "parameters" => subsidy_piece_params }
+                        "parameters" => subsidy_record_params }
           },
           "/administratio/subsidies/{id}/unlink" => {
             "post" => { "summary" => "Unlink revenues and/or expenses from the subsidy (the pieces stay)",
-                        "parameters" => subsidy_piece_params }
+                        "parameters" => subsidy_record_params }
           },
           "/administratio/governance/registry" => {
             "get" => {
@@ -953,11 +953,11 @@ class OpenapiGenerator
       end
 
       private_class_method :param, :structure_params, :assembly_params, :administratio_deadlines,
-                           :administratio_pieces, :administratio_ledger, :administratio_mileage,
+                           :administratio_records, :administratio_ledger, :administratio_mileage,
                            :administratio_members, :administratio_counter, :financio_and_adminland
 
       # A7 — Administratif › Caisse (`Api::V1::Administratio::CaisseController`).
-      def self.administratio_caisse
+      def self.administratio_cash_register
         {
           "/administratio/cash" => {
             "get" => {
@@ -1001,8 +1001,8 @@ class OpenapiGenerator
                            "membership_until, semos_cents, vat_number, email, city}]}",
               "parameters" => filters + [
                 param("q", "string", "Part of the name"),
-                { "name" => "roles[]", "in" => "query", "schema" => { "type" => "array", "items" => { "type" => "string", "enum" => ::AdministratioFournisseur::ROLES } } },
-                param("sort", "string", ::AdministratioFournisseur::TRIS.keys.join(" | ") + "; heaviest (excl. VAT) first when absent"),
+                { "name" => "roles[]", "in" => "query", "schema" => { "type" => "array", "items" => { "type" => "string", "enum" => ::AdministratioSupplier::ROLES } } },
+                param("sort", "string", ::AdministratioSupplier::SORTS.keys.join(" | ") + "; heaviest (excl. VAT) first when absent"),
                 param("direction", "string", "asc | desc (default)")
               ]
             }
@@ -1018,7 +1018,7 @@ class OpenapiGenerator
           },
           "/administratio/suppliers/{id}/field" => {
             "patch" => { "summary" => "Edit ONE field of the contact's billing sheet, as the table cell does: field is " \
-                                      "#{::Administratio::SuppliersController::CHAMPS_EN_LIGNE.join(' | ')} (422 field_not_editable otherwise). " \
+                                      "#{::Administratio::SuppliersController::INLINE_FIELDS.join(' | ')} (422 field_not_editable otherwise). " \
                                       "Same validations as the screen (VAT number normalised and checked); 422 invalid {field, value, messages}. " \
                                       "A contact carries no piece date: no closed fiscal year locks it. Returns contact and its directory row " \
                                       "recomputed for structure_id and year (row null when the contact has no piece).",

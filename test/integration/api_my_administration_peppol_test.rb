@@ -1,0 +1,227 @@
+require "test_helper"
+
+# v2 (A11) : les factures d'achat Peppol à traiter (`/api/v1/my/administration/peppol`),
+# pour l'écran React `/app/administration/peppol`. Mêmes vues, mêmes propositions
+# et mêmes gestes que l'écran v1 (`administratio/peppol_invoices`) ; la garde
+# est la lentille administratio du hub ; une facture d'un autre hub, ou de
+# vente, n'existe pas ; un exercice clôturé refuse la pièce et la fiche le dit
+# d'avance.
+class ApiMyAdministrationPeppolTest < ActionDispatch::IntegrationTest
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @hub = hubs(:wallonie)
+    @user = users(:one)
+    InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
+    @invoice = @hub.billit_invoices.create!(
+      billit_order_id: "doc_A1", direction: "cost", order_number: "F-0042", counterparty: "Pépinière Exemple SRL",
+      counterparty_vat: "BE0712345678", counterparty_country: "BE", counterparty_email: "factures@exemple.org", peppol: true,
+      order_date: Date.new(2026, 9, 24), paid: true, paid_date: Date.new(2026, 9, 25),
+      amount_excl_vat_cents: 1156, vat_cents: 243, total_incl_vat_cents: 1399, vat_rate: "21",
+      vat_groups: [ { "rate" => "21", "excl_cents" => 1156, "vat_cents" => 243 } ]
+    )
+    @invoice.document.attach(io: StringIO.new("%PDF-1.4 exemple"), filename: "F-0042.pdf", content_type: "application/pdf")
+    # La dépense née du relevé, « à compléter avec la facture PDF ».
+    @bank = @hub.expenses.create!(name: "Plants Pépinière Exemple, septembre", supplier: "Pépinière Exemple SRL",
+                                    amount_excl_vat_cents: 1399, vat_rate: "exempt", invoice_date: Date.new(2026, 9, 25),
+                                    expense_type: "services_and_goods", status: "paid", payment_type: "bank_card",
+                                    payment_date: Date.new(2026, 9, 25))
+  end
+
+  def sign_in(user = @user)
+    sign_in_as user
+    post switch_hub_path(@hub)
+  end
+
+  def read(params = {})
+    get "/api/v1/my/administration/peppol", params: params
+    assert_response :success
+    JSON.parse(response.body)["administratif_peppol"]
+  end
+
+  def fiche(invoice = @invoice, params = {})
+    get "/api/v1/my/administration/peppol/#{invoice.id}", params: params
+    assert_response :success
+    JSON.parse(response.body)["facture"]
+  end
+
+  def geste(invoice, name, params = {})
+    post "/api/v1/my/administration/peppol/#{invoice.id}/#{name}", params: params, as: :json, headers: ORIGIN
+    JSON.parse(response.body)
+  end
+
+  test "la file : les deux vues comptées, la coquille, les colonnes de la personne, le total TTC" do
+    @hub.billit_invoices.create!(billit_order_id: "vente-1", direction: "income", total_incl_vat_cents: 500, order_date: Date.new(2026, 9, 1))
+    sign_in
+    p = read
+    assert_equal "to_process", p["vue"]
+    assert_equal({ "a_traiter" => 1, "traitees" => 0 }, p["compteurs"])
+    assert p["barre"] && p["contexte"]
+    assert_equal "peppol_a_traiter", p["colonnes"]["table"]
+    assert_equal %w[fournisseur], p["colonnes"]["requises"]
+    assert_equal "Fournisseur", p["colonnes"]["libelles"]["fournisseur"]
+    row = p["lignes"].sole
+    assert_equal [ @invoice.id, "2026-09-24", "Pépinière Exemple SRL", "F-0042", 1399, true ],
+                 row.values_at("id", "date", "fournisseur", "numero", "ttc_cents", "pdf")
+    assert_equal "Payée le 25/09/2026", row["paiement"]["libelle"]
+    assert_equal [ 1, false, 1399 ], [ p["total"], p["tronque"], p["totaux"]["ttc_cents"] ]
+    entry = p["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "peppol_invoices" }
+    assert_match %r{\A/app/administration/peppol\?}, entry["url"]
+    assert_equal 1, entry["badge"]
+  end
+
+  test "la fiche : ce que la facture dit, la dépense du relevé proposée en tête, la recherche d'une autre" do
+    other = @hub.expenses.create!(name: "Téléphonie du trimestre", amount_excl_vat_cents: 5_000, vat_rate: "exempt",
+                                  invoice_date: Date.new(2026, 9, 1), expense_type: "services_and_goods")
+    sign_in
+    f = fiche
+    assert_equal [ "F-0042", "2026-09-24", 1156, 243, 1399, false ], f.values_at("numero", "date", "ht_cents", "tva_cents", "ttc_cents", "note_de_credit")
+    assert_equal({ "nom" => "Pépinière Exemple SRL", "tva" => "BE0712345678", "email" => "factures@exemple.org", "pays" => "BE" }, f["fournisseur"])
+    assert_equal [ { "taux" => "21 %", "ht_cents" => 1156, "tva_cents" => 243 } ], f["groupes_tva"]
+    assert_equal "F-0042.pdf", f["pdf"]["nom"]
+    assert_match %r{\A/rails/active_storage/}, f["pdf"]["url"]
+    assert_equal({ "creer" => true, "rattacher" => true, "ecarter" => true, "remettre" => false }, f["gestes"])
+    assert_nil f["verrou_creation"]
+    p = f["propositions"].sole
+    assert_equal [ @bank.id, true, "sûr", 0, false ], [ p["id"], p["meilleure"], p["niveau"]["libelle"], p["ecart_cents"], p["justifiee"] ]
+    assert_includes p["raisons"], "montant exact"
+    assert_equal "1 jour après la facture", p["ecart"]
+    assert_match %r{\A/app/administration/expenses\?fiscal_year=2026&record=#{@bank.id}\z}, p["url"]
+    assert_equal({ "q" => nil, "resultats" => [] }, f["recherche"])
+
+    r = fiche(@invoice, q: "Téléphonie")["recherche"]
+    assert_equal [ other.id ], r["resultats"].map { _1["id"] }
+  end
+
+  test "rattacher : la dépense reçoit le PDF, la TVA et le fournisseur ; la facture passe aux traitées" do
+    sign_in
+    body = nil
+    assert_no_difference -> { @hub.expenses.count } do
+      body = geste(@invoice, "attach", expense_id: @bank.id)
+    end
+    assert_response :success
+    assert_equal "attached", body["facture"]["statut"]["cle"]
+    assert_equal @bank.id, body["depense"]["id"]
+    assert_match "rattachée", body["message"]
+    @bank.reload
+    assert_equal [ %w[F-0042.pdf], "21", 243 ], [ @bank.documents.map { _1.filename.to_s }, @bank.vat_rate, @bank.vat_cents ]
+    assert_equal "Pépinière Exemple SRL", @bank.supplier_contact.organisation_name
+
+    p = read(vue: "traitees")
+    assert_equal({ "a_traiter" => 0, "traitees" => 1 }, p["compteurs"])
+    row = p["lignes"].sole
+    assert_equal [ "Rattachée", @bank.id, false ], [ row["statut"]["libelle"], row["depense"]["id"], row["remettre"] ]
+    assert_equal "peppol_traitees", p["colonnes"]["table"]
+
+    geste(@invoice, "attach", expense_id: @bank.id)
+    assert_response :unprocessable_content
+    assert_equal "already_processed", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "créer la dépense : aux montants de la facture, avec son PDF, et le lien vers sa fiche" do
+    sign_in
+    body = geste(@invoice, "create")
+    assert_response :created
+    expense = @hub.expenses.find_by!(billit_order_id: "doc_A1")
+    assert_equal [ 1399, true ], [ expense.total_incl_vat_cents, expense.documents.attached? ]
+    assert_equal expense.id, body["depense"]["id"]
+    assert_equal "converted", body["facture"]["statut"]["cle"]
+    assert_equal expense.id, body["facture"]["traitement"]["depense"]["id"]
+  end
+
+  test "écarter puis remettre à traiter" do
+    sign_in
+    body = geste(@invoice, "dismiss")
+    assert_response :success
+    assert @invoice.reload.ignored?
+    assert_equal({ "creer" => false, "rattacher" => false, "ecarter" => false, "remettre" => true }, body["facture"]["gestes"])
+    assert_equal true, read(vue: "traitees")["lignes"].sole["remettre"]
+
+    geste(@invoice, "restore")
+    assert_response :success
+    assert @invoice.reload.pending?
+    geste(@invoice, "restore")
+    assert_equal "already_processed", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "exercice clôturé : la fiche le dit d'avance, et créer ou rattacher est refusé (fiscal_year_closed)" do
+    structure = Structure.default_for(@hub)
+    year = @hub.fiscal_years.create!(structure: structure, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31))
+    year.update_columns(status: "closed")
+    sign_in
+    f = fiche
+    assert_match "clôturé", f["verrou_creation"]
+    assert_match "clôturé", f["propositions"].sole["verrou"]
+
+    assert_no_difference -> { @hub.expenses.count } do
+      geste(@invoice, "create")
+    end
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", JSON.parse(response.body).dig("error", "code")
+
+    geste(@invoice, "attach", expense_id: @bank.id)
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", JSON.parse(response.body).dig("error", "code")
+    assert @invoice.reload.pending?
+    assert_not @bank.reload.documents.attached?
+  end
+
+  test "isolation : facture ou dépense d'un autre hub, facture de vente, introuvables" do
+    other_hub = hubs(:catalunya)
+    foreign = other_hub.billit_invoices.create!(billit_order_id: "doc_X", direction: "cost", total_incl_vat_cents: 100)
+    sale = @hub.billit_invoices.create!(billit_order_id: "vente-2", direction: "income", total_incl_vat_cents: 100)
+    expense_elsewhere = other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_cents: 1399, vat_rate: "exempt",
+                                                  invoice_date: Date.new(2026, 9, 25), expense_type: "services_and_goods")
+    sign_in
+    [ foreign, sale ].each do |f|
+      get "/api/v1/my/administration/peppol/#{f.id}"
+      assert_response :not_found
+      geste(f, "dismiss")
+      assert_response :not_found
+    end
+    geste(@invoice, "attach", expense_id: expense_elsewhere.id)
+    assert_response :not_found
+    assert @invoice.reload.pending?
+    assert_not_includes read["lignes"].map { _1["id"] }, foreign.id
+  end
+
+  test "sans la lentille : 403 ; écrire exige la même origine" do
+    sign_in_as users(:two)
+    post switch_hub_path(@hub)
+    get "/api/v1/my/administration/peppol"
+    assert_response :forbidden
+
+    sign_in
+    post "/api/v1/my/administration/peppol/#{@invoice.id}/dismiss", as: :json
+    assert_response :forbidden
+    assert @invoice.reload.pending?
+  end
+
+  test "relever la boîte : sans configuration, injoignable, puis une boîte vide" do
+    sign_in
+    stub_singleton(RecommandConfig, :configured?, -> { false }) do
+      post "/api/v1/my/administration/peppol/fetch", as: :json, headers: ORIGIN
+    end
+    assert_response :unprocessable_content
+    assert_equal "recommand_not_configured", JSON.parse(response.body).dig("error", "code")
+
+    statement = lambda do |http|
+      client = RecommandClient.new(api_key: "k", api_secret: "s", company_id: "c_42", http: http)
+      stub_singleton(RecommandConfig, :configured?, -> { true }) do
+        stub_singleton(SalesInvoiceDelivery, :company_id_for, ->(_s) { "c_42" }) do
+          stub_singleton(RecommandClient, :from_config, ->(**) { client }) do
+            post "/api/v1/my/administration/peppol/fetch", as: :json, headers: ORIGIN
+          end
+        end
+      end
+    end
+    statement.call(->(*) { raise SocketError, "getaddrinfo" })
+    assert_response :bad_gateway
+    assert_equal "recommand_unreachable", JSON.parse(response.body).dig("error", "code")
+
+    statement.call(->(*) { [ 200, { "documents" => [] }.to_json ] })
+    assert_response :success
+    body = JSON.parse(response.body)["releve"]
+    assert_equal [ 0, 0, 1, "Aucune nouvelle facture reçue." ], body.values_at("recuperees", "erreurs", "a_traiter", "message")
+  end
+end

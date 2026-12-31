@@ -4,7 +4,7 @@
     fiche) ou page pleine (accès direct, sans JS). %>
 <% content_for :title, t("meeting_next.titre") %>
 <% form_locals = {
-     entry: @entry_suivante, recording: nil,
+     entry: @next_entry, recording: nil,
      url: schedule_schedule_entries_path(@schedule), method: :post,
      members: @members, submit_label: t("meeting_next.creer"),
      schedule: @schedule,

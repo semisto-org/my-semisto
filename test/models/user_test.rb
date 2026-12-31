@@ -147,7 +147,7 @@ class UserTest < ActiveSupport::TestCase
     user.update_column(:last_seen_at, 1.minute.ago)
     assert user.en_ligne?
     assert_includes User.en_ligne, user
-    user.update_column(:last_seen_at, User::EN_LIGNE.ago - 1.second)
+    user.update_column(:last_seen_at, User::INLINE.ago - 1.second)
     assert_not user.en_ligne?
     assert_not_includes User.en_ligne, user
   end

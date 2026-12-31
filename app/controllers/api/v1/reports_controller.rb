@@ -61,7 +61,7 @@ module Api
       def overview
         projects = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).to_a
         hours = Hash.new(0.0)
-        Recording.visible_to(Current.user, Current.hub).hors_demo
+        Recording.visible_to(Current.user, Current.hub).outside_demo
                  .where(recordable_type: "Timesheet").preload(:recordable).each do |r|
           hours[r.bucket_id] += r.recordable.hours.to_f
         end
@@ -185,7 +185,7 @@ module Api
         (years.compact + [ Date.current.year ]).uniq.sort.reverse
       end
 
-      AUTRES_PROJETS = "Autres projets".freeze
+      OTHER_PROJECTS = "Autres projets".freeze
 
       # Par prudence, comme le rapport « Mes feuilles de temps » : le nom et les
       # montants d'un projet ne sortent que s'il m'est lisible (`readable_in_hub`).
@@ -197,7 +197,7 @@ module Api
         json = visible.map { |l| finance_line_json(l) }
         if other.any?
           json << finance_line_json(Reports::FinanceQuery::Line.new(
-            label: AUTRES_PROJETS, expenses_cents: other.sum { |l| l.expenses_cents.to_i }, revenues_cents: other.sum { |l| l.revenues_cents.to_i }
+            label: OTHER_PROJECTS, expenses_cents: other.sum { |l| l.expenses_cents.to_i }, revenues_cents: other.sum { |l| l.revenues_cents.to_i }
           ))
         end
         json

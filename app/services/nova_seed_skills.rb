@@ -32,7 +32,7 @@ class NovaSeedSkills
   # retouchera : des paragraphes et des listes s'y éditent, un bloc de texte
   # brut ne s'y édite pas. `NovaSkill#corps` en tire le texte brut pour le
   # prompt — la structure en lignes survit, les balises non.
-  CORPS_FONDATEUR = <<~HTML.freeze
+  FOUNDING_BODY = <<~HTML.freeze
     <div><strong>1. La carte.</strong> Un <strong>hub</strong> (l'organisation : « Semisto Wallonie », par exemple) contient des <strong>projets</strong> ; chaque projet installe ses <strong>outils</strong> — Chat, Tâches, Docs &amp; Fichiers, Calendrier, Tableau de messages, Palette végétale, Conception ; et chaque contenu vit dans un outil. Message, tâche, document, fichier, événement : tous reposent sur le même socle et portent un <strong>id numérique</strong>. C'est cet id que tes outils attendent. À l'écran, dis projet, message, tâche, document, événement.</div>
     <div><strong>2. Chercher, dans cet ordre.</strong> Commence par list_projects : c'est là que tu obtiens les vrais ids. N'en devine jamais un.</div>
     <ul>
@@ -57,11 +57,11 @@ class NovaSeedSkills
     {
       title: FONDATEUR,
       usage: "toujours — c'est le mode d'emploi de Terranova : la carte, l'ordre des recherches, ce que tu vois, et ce que tu ne peux pas faire",
-      body: CORPS_FONDATEUR
+      body: FOUNDING_BODY
     }
   ].freeze
 
-  Resultat = Struct.new(:skill, :etat, keyword_init: true)
+  Outcome = Struct.new(:skill, :etat, keyword_init: true)
 
   # Idempotente par construction : la clé est le TRIPLET (titre, hub global,
   # kind), et le corps est RÉÉCRIT à chaque passage — rejouer la tâche après une
@@ -73,7 +73,7 @@ class NovaSeedSkills
 
   def self.semer(definition)
     skill = NovaSkill.find_or_initialize_by(
-      title: definition[:title], hub_id: nil, kind: NovaSkill::SAVOIR
+      title: definition[:title], hub_id: nil, kind: NovaSkill::KNOWLEDGE
     )
     before = skill.new_record? ? nil : [ skill.corps, skill.usage, skill.enabled ]
 
@@ -89,6 +89,6 @@ class NovaSeedSkills
     else
       :inchange
     end
-    Resultat.new(skill: skill, etat: state)
+    Outcome.new(skill: skill, etat: state)
   end
 end

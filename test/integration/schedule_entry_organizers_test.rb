@@ -10,18 +10,18 @@ require "test_helper"
 class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
   end
 
-  def creer_evenement(organizer_ids: [], participant_ids: [], starts_at: 10.days.from_now, extra: {})
+  def create_event(organizer_ids: [], participant_ids: [], starts_at: 10.days.from_now, extra: {})
     post schedule_schedule_entries_path(@schedule), params: extra.merge(
       schedule_entry: { title: "Chantier participatif",
                         starts_at: starts_at.strftime("%Y-%m-%dT%H:%M"),
@@ -32,35 +32,35 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
 
   # ── Désignation et ses effets ──────────────────────────────────────────
   test "désigner à la création notifie et abonne" do
-    recording = creer_evenement(organizer_ids: [ @autre.id ])
-    assert_equal [ @autre ], recording.recordable.organizers.to_a
-    assert recording.subscribed?(@autre), "un organisateur suit le fil de son événement"
-    assert Notification.exists?(recipient: @autre, recording: recording, kind: "assignment")
+    recording = create_event(organizer_ids: [ @other_one.id ])
+    assert_equal [ @other_one ], recording.recordable.organizers.to_a
+    assert recording.subscribed?(@other_one), "un organisateur suit le fil de son événement"
+    assert Notification.exists?(recipient: @other_one, recording: recording, kind: "assignment")
   end
 
   test "on ne se notifie pas soi-même en se désignant" do
-    recording = creer_evenement(organizer_ids: [ @user.id ])
+    recording = create_event(organizer_ids: [ @user.id ])
     assert_equal [ @user ], recording.recordable.organizers.to_a
     assert_not Notification.exists?(recipient: @user, recording: recording, kind: "assignment")
   end
 
   test "sauver la fiche SANS toucher aux organisateurs ne re-notifie personne" do
-    recording = creer_evenement(organizer_ids: [ @autre.id ])
+    recording = create_event(organizer_ids: [ @other_one.id ])
     entry = recording.recordable
-    before = Notification.where(recipient: @autre, recording: recording, kind: "assignment").count
+    before = Notification.where(recipient: @other_one, recording: recording, kind: "assignment").count
     assert_equal 1, before
 
     patch schedule_entry_path(recording), params: {
       schedule_entry: { title: "Chantier participatif (14 h)",
                         starts_at: entry.starts_at.strftime("%Y-%m-%dT%H:%M"),
-                        organizer_ids: [ @autre.id ] }
+                        organizer_ids: [ @other_one.id ] }
     }
-    assert_equal before, Notification.where(recipient: @autre, recording: recording, kind: "assignment").count,
+    assert_equal before, Notification.where(recipient: @other_one, recording: recording, kind: "assignment").count,
       "corriger l'heure ne doit pas repartir en notification — c'est tout l'intérêt du diff"
   end
 
   test "retirer un organisateur ne le DÉSABONNE pas" do
-    recording = creer_evenement(organizer_ids: [ @autre.id ])
+    recording = create_event(organizer_ids: [ @other_one.id ])
     entry = recording.recordable
     patch schedule_entry_path(recording), params: {
       schedule_entry: { title: "Chantier participatif",
@@ -68,7 +68,7 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
                         organizer_ids: [] }
     }
     assert_empty recording.recordable.reload.organizers
-    assert recording.subscribed?(@autre),
+    assert recording.subscribed?(@other_one),
       "on ne défait pas en silence un abonnement que quelqu'un peut avoir voulu garder"
   end
 
@@ -80,15 +80,15 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
   # l'auteur peut l'en retirer : quand les participants sont postés, le serveur
   # les prend tels quels. Sans eux (API, import), il ajoute toujours.
   test "un organisateur retiré des participants dans le formulaire n'y est pas remis" do
-    recording = creer_evenement(organizer_ids: [ @user.id ], participant_ids: [ @autre.id ],
+    recording = create_event(organizer_ids: [ @user.id ], participant_ids: [ @other_one.id ],
                                 extra: { organizers_in_participants: "1" })
     assert_equal [ @user ], recording.recordable.organizers.to_a
-    assert_equal [ @autre.id ], recording.recordable.participant_ids
+    assert_equal [ @other_one.id ], recording.recordable.participant_ids
   end
 
   test "sans le drapeau du composer (API, import), un nouvel organisateur rejoint les participants d'office" do
-    recording = creer_evenement(organizer_ids: [ @user.id ], participant_ids: [ @autre.id ])
-    assert_equal [ @autre.id, @user.id ].sort, recording.recordable.participant_ids.sort
+    recording = create_event(organizer_ids: [ @user.id ], participant_ids: [ @other_one.id ])
+    assert_equal [ @other_one.id, @user.id ].sort, recording.recordable.participant_ids.sort
   end
 
   test "le formulaire copie l'organisateur choisi dans les participants" do
@@ -111,23 +111,23 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
 
   # ── L'API ──────────────────────────────────────────────────────────────
   test "l'API expose les organisateurs et accepte les ids en écriture" do
-    recording = creer_evenement
+    recording = create_event
     # Le token en clair n'existe que sur l'instance qui vient de le créer
     # (`attr_reader :raw_token`) — c'est le sens même du stockage haché.
     token = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
     headers = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    patch "/api/v1/recordings/#{recording.id}", params: { organizer_ids: [ @autre.id ] }, headers: headers, as: :json
+    patch "/api/v1/recordings/#{recording.id}", params: { organizer_ids: [ @other_one.id ] }, headers: headers, as: :json
     assert_response :success
-    assert_equal [ @autre ], recording.recordable.reload.organizers.to_a
-    assert recording.subscribed?(@autre), "l'API abonne comme l'écran — le geste ne dépend pas de la porte"
+    assert_equal [ @other_one ], recording.recordable.reload.organizers.to_a
+    assert recording.subscribed?(@other_one), "l'API abonne comme l'écran — le geste ne dépend pas de la porte"
 
     get "/api/v1/recordings/#{recording.id}", headers: headers
     assert_response :success
     organizers = JSON.parse(response.body).dig("recording", "event", "organizers") ||
                     JSON.parse(response.body).dig("event", "organizers")
-    assert_equal [ @autre.id ], organizers.map { |o| o["id"] }
-    assert_equal [ @autre.display_name ], organizers.map { |o| o["name"] }
+    assert_equal [ @other_one.id ], organizers.map { |o| o["id"] }
+    assert_equal [ @other_one.display_name ], organizers.map { |o| o["name"] }
 
     # Liste vide = on retire tout le monde (sémantique PATCH).
     patch "/api/v1/recordings/#{recording.id}", params: { organizer_ids: [] }, headers: headers, as: :json

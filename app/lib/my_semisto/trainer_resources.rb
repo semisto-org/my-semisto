@@ -1,7 +1,7 @@
 module MySemisto
   # 2026-10-28 (Michael) — LES RESSOURCES PARTAGÉES de l'Espace formateur : modèle
   # PowerPoint, logos, charte… Aucun modèle neuf : c'est un DOSSIER des Docs et
-  # fichiers du projet « maison » du pôle Academy (`Pole#projet_maison`, celui que
+  # fichiers du projet « maison » du pôle Academy (`Pole#home_project`, celui que
   # la lentille Academy montre dans « Documents »), marqué `shared_with_trainers`.
   # L'équipe y glisse ses fichiers comme partout ailleurs ; les formateur·rices
   # les lisent depuis le portail, sans compte ni accès au projet.
@@ -67,7 +67,7 @@ module MySemisto
     end
 
     def root_vault
-      project = @hub&.poles&.find_by(canonical_key: "academy")&.projet_maison
+      project = @hub&.poles&.find_by(canonical_key: "academy")&.home_project
       tool = project&.tools&.visible&.where(kind: "vault")&.ordered&.first
       return nil unless tool&.root_recording_id
 

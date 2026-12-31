@@ -1,5 +1,5 @@
 class Draft < ApplicationRecord
-  include PiecesRichesSures # corps riche : pièces triées à l'écriture, quelle que soit la porte
+  include SafeRichAttachments # corps riche : pièces triées à l'écriture, quelle que soit la porte
   has_rich_text :body
   KINDS = %w[message document].freeze
   # ISC-159 — miroir des trois modes du bloc « En publiant, prévenir… ».
@@ -101,7 +101,7 @@ class Draft < ApplicationRecord
     recording.subscribe!(user)
     recording.record_event!(actor: user, action: "created")
     recording.notify!(kind: kind, actor: user, recipients: notify_recipients(recording) - [ user ])
-    MySemisto::NouvellesDuMois.envoyer!(recording) if message?
+    MySemisto::MonthlyNews.envoyer!(recording) if message?
     destroy
     recording
   end
@@ -144,7 +144,7 @@ class Draft < ApplicationRecord
       if board && category_id.present?
         chosen = MessageCategory.where(bucket: board.bucket, id: category_id).first
         # « Nouvelles du mois » : réservée aux admins (l'écran ne la propose pas).
-        chosen unless MySemisto::NouvellesDuMois.reservee_pour?(chosen, user)
+        chosen unless MySemisto::MonthlyNews.reserved_for?(chosen, user)
       end
     return if notify.blank?
 
@@ -162,7 +162,7 @@ class Draft < ApplicationRecord
 
     return nil unless message_category && [ message_category.bucket_type, message_category.bucket_id ] == [ target.bucket_type, target.bucket_id ]
     # Revérifiée à l'échéance : qui n'est plus admin ne publie plus de nouvelle.
-    return nil if MySemisto::NouvellesDuMois.reservee_pour?(message_category, user)
+    return nil if MySemisto::MonthlyNews.reserved_for?(message_category, user)
 
     message_category
   end

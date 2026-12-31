@@ -4,7 +4,7 @@ require "application_system_test_case"
 # navigateur : la carte de « Mes Semos » (heures d'avant, progression, prochain
 # crédit) et le bloc du tableau de bord Finances. Captures desktop + mobile.
 class SemosHistorySystemTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   include FinancioTestHelper
 
   setup do
@@ -55,7 +55,7 @@ class SemosHistorySystemTest < ApplicationSystemTestCase
     financio_grant!(@admin, @hub)
     sign_in_as @admin
     visit financio_semos_path
-    assert_selector "[data-testid=finances-semos-history]", text: "300 h", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-history]", text: "300 h", wait: SERVER_WAIT
     assert_selector "[data-testid=finances-semos-history]", text: "5 Semos"
     freeze_animations
     screenshot_fullpage "financio-semos-historique"

@@ -24,7 +24,7 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
 
   def body = JSON.parse(response.body)
 
-  def lire
+  def read
     get "/api/v1/my/herbarium"
     assert_response :success
     body["herbarium"]
@@ -61,7 +61,7 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
     later = activity("Récolte des noix", Date.new(2027, 1, 20), academy_status: "confirmed")
     activity("Liste d'attente", Date.new(2026, 9, 1), status: "waitlist")
 
-    h = lire
+    h = read
     assert_not h["vide"]
     assert_equal({ "cueillis" => 3, "depuis" => 2025, "a_cueillir" => 2 }, h["compteurs"])
     assert_equal [ 2026, 2025 ], h["annees"].map { _1["annee"] }
@@ -85,7 +85,7 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
   end
 
   test "l'herbier vide, et ce qu'il propose" do
-    h = lire
+    h = read
     assert h["vide"]
     assert_equal({ "cueillis" => 0, "depuis" => nil, "a_cueillir" => 0 }, h["compteurs"])
     assert_equal [], h["annees"]

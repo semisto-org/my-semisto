@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : le tableau de cartes d'un projet (`TableauDeCartesDuProjet`), par la
+    # v2 : le tableau de cartes d'un projet (`ProjectCardTable`), par la
     # même porte que l'onglet Tâches : le projet se résout dans SON hub, qui doit
     # être l'un des miens, puis dans `Project.openable_by` de ce hub. Un tableau,
     # une colonne ou une carte hors de l'outil du projet, à la corbeille, ou un
@@ -15,17 +15,17 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        dans_le_projet { |page| render json: { project_card_table: page.tableau(params[:id]) } }
+        in_project { |page| render json: { project_card_table: page.tableau(params[:id]) } }
       end
 
       def column
-        dans_le_projet { |page| render json: { project_card_column: page.colonne(params[:id]) } }
+        in_project { |page| render json: { project_card_column: page.colonne(params[:id]) } }
       end
 
       def card
-        dans_le_projet do |page|
+        in_project do |page|
           result = page.carte(params[:id])
-          noter_la_visite(result[:carte][:id])
+          record_visit(result[:carte][:id])
           render json: { project_card: result }
         end
       end
@@ -33,7 +33,7 @@ module Api
       # POST /my/projects/:project_id/card_columns/:id/collapse : replier ou
       # déployer SA vue d'une colonne de travail (v1 `card_columns#collapse`).
       def collapse
-        dans_le_projet do |page|
+        in_project do |page|
           next render_error("read_only_project", :forbidden) unless page.projet.writable_by?(Current.user)
 
           col = Recording.where(bucket_id: page.projet.id, recordable_type: "CardColumn").active.find(params[:id])
@@ -46,13 +46,13 @@ module Api
 
       private
 
-      def noter_la_visite(id)
+      def record_visit(id)
         RecordingVisit.touch_visit(user: Current.user, recording: Recording.find(id))
       rescue StandardError
         nil
       end
 
-      def dans_le_projet
+      def in_project
         project = Project.find(params[:project_id])
         hub = Current.user.memberships.find_by(hub_id: project.hub_id)&.hub
         raise ActiveRecord::RecordNotFound unless hub
@@ -61,7 +61,7 @@ module Api
           next render_error("insufficient_scope", :forbidden, required: "projecto") unless @current_api_token.scope?(:projecto, hub)
 
           open = Project.openable_by(Current.user, hub).where(is_template: false).find(project.id)
-          yield TableauDeCartesDuProjet.new(Current.user, open, hub)
+          yield ProjectCardTable.new(Current.user, open, hub)
         end
       end
     end

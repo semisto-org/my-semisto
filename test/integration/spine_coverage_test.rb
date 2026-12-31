@@ -105,7 +105,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   def detail_page_for(type)
     case type
     when "Message"
-      # Les pages v1 de ces types redirigent vers l'app React (`RedirectionReact`), sauf pour une
+      # Les pages v1 de ces types redirigent vers l'app React (`ReactRedirect`), sauf pour une
       # session Academy : c'est là que la probe mesure la page v1 (fil, références, •••).
       session = session_academy!(hub: @hub, user: @user)
       board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
@@ -145,7 +145,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       [ rec, retrospective_path(rec) ]
     when "Document", "Upload", "CloudLink"
       # La page v1 d'un document, d'un fichier et d'un lien cloud redirige vers l'app React
-      # (`RedirectionReact`), sauf pour une session Academy, dont les écrans React sont clés par la
+      # (`ReactRedirect`), sauf pour une session Academy, dont les écrans React sont clés par la
       # session : c'est là que la page v1 (fil, abonnés, •••) reste servie, donc là que la probe la mesure.
       project = session_academy!(hub: @hub, user: @user, name: "Session de taille")
       vault = project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording

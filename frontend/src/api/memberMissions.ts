@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/my/missions et /my/missions/:id (app/models/missions_membre.rb) :
+// GET /api/v1/my/missions et /my/missions/:id (app/models/member_missions.rb) :
 // les missions des Food Forest Heroes dans l'Espace Membre, ce que lisent les
 // écrans v1 /my/missions, pour MA fiche membre, tous mes hubs (aucun X-Hub-Id).
 // Les phrases qui dépendent des données arrivent écrites, dans les clés i18n de
@@ -174,7 +174,7 @@ export function useMissionAction(id: number) {
 }
 
 // ── « Mon parcours » (GET /my/missions/journey, PATCH /my/missions/week) ─────
-// app/models/parcours_du_hero.rb : le niveau, le compteur, « Ma semaine », les
+// app/models/hero_pathway.rb : le niveau, le compteur, « Ma semaine », les
 // mercis, les badges, les écussons et les missions vécues. Page personnelle.
 
 export type Journey = {
@@ -210,7 +210,7 @@ export function useMyWeek() {
 
 // ── « Proposer une mission » (GET /my/missions/proposal, POST /my/missions/proposals)
 // et « Mon positionnement » (GET/PATCH /my/missions/positioning) ─────────────
-// app/models/ecrire_aux_missions.rb : les choix et les phrases de la v1.
+// app/models/mission_writing.rb : les choix et les phrases de la v1.
 
 export type Choice = { cle: string; libelle: string };
 

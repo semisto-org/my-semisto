@@ -12,7 +12,7 @@ class ConceptioPipelineTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "admin")
     InterfaceGrant.find_or_create_by!(user: @user, hub: @hub, interface: "conceptio")
-    @demande = Project.create!(hub: @hub, name: "Demande Genappe", kind: "design", creator: @user, access: "all_access")
+    @pending_request = Project.create!(hub: @hub, name: "Demande Genappe", kind: "design", creator: @user, access: "all_access")
     @offer = Project.create!(hub: @hub, name: "Offre Chiny", kind: "design", creator: @user, access: "all_access",
                              design_phase: "offer")
     @project = Project.create!(hub: @hub, name: "Chantier Barsy", kind: "design", creator: @user, access: "all_access",
@@ -42,13 +42,13 @@ class ConceptioPipelineTest < ActionDispatch::IntegrationTest
   end
 
   test "une phase vide compte comme Réception — les imports legacy en portent" do
-    @demande.update_column(:design_phase, nil)
+    @pending_request.update_column(:design_phase, nil)
     get conceptio_requests_path
     assert_select "[data-testid=requests-section-reception] [data-testid=request-row]", count: 1
   end
 
   test "l'âge se lit de design_received_on quand la saisie existe" do
-    @demande.update!(design_received_on: 100.days.ago.to_date)
+    @pending_request.update!(design_received_on: 100.days.ago.to_date)
     get conceptio_requests_path
     assert_select "[data-testid=request-age]", text: /100 j/
   end
@@ -62,10 +62,10 @@ class ConceptioPipelineTest < ActionDispatch::IntegrationTest
   end
 
   test "la prochaine étape s'écrit depuis le triage et y revient" do
-    patch project_design_path(@demande, return_to: "requests"),
+    patch project_design_path(@pending_request, return_to: "requests"),
           params: { project: { design_next_step: "Julie rappelle pour caler la visite" } }
     assert_redirected_to conceptio_requests_path
-    assert_equal "Julie rappelle pour caler la visite", @demande.reload.design_next_step
+    assert_equal "Julie rappelle pour caler la visite", @pending_request.reload.design_next_step
 
     follow_redirect!
     assert_select "[data-testid=next-step-input][value=?]", "Julie rappelle pour caler la visite"
@@ -73,17 +73,17 @@ class ConceptioPipelineTest < ActionDispatch::IntegrationTest
 
   test "le passage de phase depuis le triage revient au triage" do
     assert_difference -> { PhaseTransition.count }, 1 do
-      post project_phase_transitions_path(@demande, return_to: "requests"),
+      post project_phase_transitions_path(@pending_request, return_to: "requests"),
            params: { phase_transition: { to_phase: "offer" } }
     end
     assert_redirected_to conceptio_requests_path
-    assert_equal "offer", @demande.reload.design_phase
+    assert_equal "offer", @pending_request.reload.design_phase
   end
 
   test "un return_to inconnu retombe sur la page de l'outil — jamais une URL libre" do
-    patch project_design_path(@demande, return_to: "https://evil.example"),
+    patch project_design_path(@pending_request, return_to: "https://evil.example"),
           params: { project: { design_next_step: "x" } }
-    assert_redirected_to project_conception_path(@demande)
+    assert_redirected_to project_conception_path(@pending_request)
   end
 
   test "l'écran Projets porte les stats de palette et la prochaine étape" do

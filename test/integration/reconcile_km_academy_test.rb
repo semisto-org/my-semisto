@@ -9,13 +9,13 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub)
     sign_in_as @admin
     post switch_hub_path(@hub)
-    @caisse = CashAccount.caisse_for(@hub)
+    @cash_register = CashAccount.cash_register_for(@hub)
   end
 
   test "payer et rapprocher une note de frais km depuis un débit" do
     claim = @hub.mileage_claims.create!(user: users(:two), kilometers: 100, period: "04-06/2026")
     claim.update!(status: "approved", decided_by: @admin)
-    tx = @caisse.transactions.create!(date: Date.current, amount_cents: -claim.amount_cents,
+    tx = @cash_register.transactions.create!(date: Date.current, amount_cents: -claim.amount_cents,
       counterpart: "Remboursement KM", source: "manual", status: "unmatched", currency: "EUR")
 
     get reconcile_panel_administratio_transaction_path(tx)
@@ -42,7 +42,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
       recordable: Participant.new(contact: contact, status: "registered", source: "form")).recordable
     payment = participant.payments.create!(amount_cents: 17_000, status: "pending", kind: "full")
 
-    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 17_000,
+    tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 17_000,
       counterpart: "ODILE V", source: "manual", status: "unmatched", currency: "EUR")
 
     get reconcile_panel_administratio_transaction_path(tx)
@@ -73,7 +73,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
     participant = Recording.compose!(bucket: session, creator: @admin, parent: list,
       recordable: Participant.new(contact: contact, status: "registered", source: "form")).recordable
     payment = participant.payments.create!(amount_cents: 17_000, status: "pending", kind: "full")
-    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 17_000,
+    tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 17_000,
       counterpart: "ZOE E", source: "manual", status: "unmatched", currency: "EUR")
 
     post reconcile_inscription_administratio_transaction_path(tx), params: { payment_id: payment.id }
@@ -95,7 +95,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
       recordable: Participant.new(contact: contact, status: "registered", source: "form", participant_category: category)).recordable
     participant.payments.create!(amount_cents: 20_000, status: "paid", kind: "deposit")
 
-    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 78_000, counterpart: "ODILE VERBOIS",
+    tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 78_000, counterpart: "ODILE VERBOIS",
       memo: "Odile Verbois Focus mars 2027", source: "manual", status: "unmatched", currency: "EUR")
 
     get reconcile_panel_administratio_transaction_path(tx)
@@ -120,7 +120,7 @@ class ReconcileKmAcademyTest < ActionDispatch::IntegrationTest
       recordable: Participant.new(contact: contact, status: "registered", source: "form")).recordable
     payment = participant.payments.create!(amount_cents: 5_000, status: "pending", kind: "full")
 
-    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 5_000,
+    tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 5_000,
       counterpart: "PAU", source: "manual", status: "unmatched", currency: "EUR")
 
     post reconcile_inscription_administratio_transaction_path(tx), params: { payment_id: payment.id }

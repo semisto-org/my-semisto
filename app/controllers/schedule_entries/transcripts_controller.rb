@@ -18,12 +18,12 @@ module ScheduleEntries
     before_action :set_transcript,
                   only: [ :show, :voices, :update_voices, :audio_file, :create_contact, :relance, :download ]
 
-    rescue_from MeetingTranscript::InvalidPayload, with: :charge_invalide
-    rescue_from MeetingTranscript::Processing, with: :pipeline_occupe
-    rescue_from MeetingTranscriptSpeaker::NotAParticipant, with: :pas_un_participant
+    rescue_from MeetingTranscript::InvalidPayload, with: :invalid_payload
+    rescue_from MeetingTranscript::Processing, with: :pipeline_occupied
+    rescue_from MeetingTranscriptSpeaker::NotAParticipant, with: :not_a_participant
     # ISC-1260 (#1255) — hors mode réunion, il n'y a pas de transcript à déposer.
     # La section a disparu de la fiche ; ceci attrape le POST forgé.
-    rescue_from ScheduleEntry::NotAMeeting, with: :pas_une_reunion
+    rescue_from ScheduleEntry::NotAMeeting, with: :not_a_meeting
 
     # Le dépôt d'AUDIO (ISC-816) : la fiche naît, le job serveur prend la suite.
     # Si la chaîne n'est pas installée, c'est le JOB qui le constatera et posera
@@ -31,11 +31,11 @@ module ScheduleEntries
     # machine n'est pas prête, on garde le fichier et on le dit.
     def audio
       file = params[:audio]
-      return renvoyer(alert: t("meeting_transcript.erreur_audio_manquant")) if file.blank?
+      return resend(alert: t("meeting_transcript.erreur_audio_manquant")) if file.blank?
 
-      transcript = MeetingTranscript.deposer_audio!(entry: @entry, by: Current.user, fichier: file)
+      transcript = MeetingTranscript.drop_audio!(entry: @entry, by: Current.user, fichier: file)
       TranscriptionJob.perform_later(transcript.id)
-      renvoyer(notice: t("meeting_transcript.flash_audio_depose"))
+      resend(notice: t("meeting_transcript.flash_audio_depose"))
     end
 
     # Le dépôt d'un transcript DÉJÀ fait (D8) — fichier .json ou texte collé.
@@ -43,10 +43,10 @@ module ScheduleEntries
     # serveur est absente.
     def create
       content = params[:transcript_file].presence || params[:transcript_json].presence
-      return renvoyer(alert: t("meeting_transcript.erreur_json_manquant")) if content.blank?
+      return resend(alert: t("meeting_transcript.erreur_json_manquant")) if content.blank?
 
-      MeetingTranscript.deposer_json!(entry: @entry, by: Current.user, contenu: content)
-      renvoyer(notice: t("meeting_transcript.flash_transcript_depose"))
+      MeetingTranscript.drop_json!(entry: @entry, by: Current.user, contenu: content)
+      resend(notice: t("meeting_transcript.flash_transcript_depose"))
     end
 
     # La lecture du transcript vit sur la fiche React de la réunion.
@@ -84,17 +84,17 @@ module ScheduleEntries
       # construction, donc on ne « permit » rien — on lit clé par clé, et on
       # refuse tout ce qui n'est pas un scalaire (une structure imbriquée n'a
       # aucune raison d'arriver là, sinon forgée).
-      touched = attributions.filter_map do |id, user_id|
+      touched = assignments.filter_map do |id, user_id|
         voice = @transcript.speakers.find_by(id: id)
         next if voice.nil?
 
-        voice.attribuer!(user_id)
+        voice.assign!(user_id)
         voice
       end
-      MeetingTranscript.diffuser(@entry)
+      MeetingTranscript.broadcast(@entry)
 
       respond_to do |format|
-        format.json { render json: etat_attribution(touched) }
+        format.json { render json: assignment_state(touched) }
         format.any { redirect_to voices_schedule_entry_transcript_path(@recording) }
       end
     end
@@ -115,32 +115,32 @@ module ScheduleEntries
     end
 
     # #1110 (ISC-1023) — LA PERSONNE EXTÉRIEURE, créée et attribuée d'un geste.
-    # Le contrôleur ne décide de rien : `Contact.trouver_ou_creer_personne!`
+    # Le contrôleur ne décide de rien : `Contact.find_or_create_person!`
     # retrouve avant de créer (au modèle, pour que l'API et la console en
     # profitent) et `attribuer!` garde la porte. On rend du JSON — le sélecteur
     # doit recevoir sa nouvelle option sans que l'écran soit rechargé.
     def create_contact
       voice = @transcript.speakers.find_by(id: params[:speaker_id])
-      return refus_contact(t("meeting_transcript.erreur_voix_inconnue"), :not_found) if voice.nil?
+      return contact_refusal(t("meeting_transcript.erreur_voix_inconnue"), :not_found) if voice.nil?
 
       name = params[:full_name].to_s.squish
-      return refus_contact(t("meeting_transcript.erreur_contact_nom")) if name.blank?
+      return contact_refusal(t("meeting_transcript.erreur_contact_nom")) if name.blank?
 
-      # Le geste vit au MODÈLE (`attribuer_contact!`, hub du TRANSCRIPT) : l'API
+      # Le geste vit au MODÈLE (`assign_contact!`, hub du TRANSCRIPT) : l'API
       # emprunte la même porte.
-      contact = @transcript.attribuer_contact!(voice, nom: name, email: params[:email])
-      render json: contact_paye(voice, contact)
+      contact = @transcript.assign_contact!(voice, nom: name, email: params[:email])
+      render json: paid_contact(voice, contact)
     rescue ActiveRecord::RecordInvalid => e
-      refus_contact(e.record.errors.full_messages.to_sentence)
+      contact_refusal(e.record.errors.full_messages.to_sentence)
     end
 
     # Relancer après un échec — ou le jour où la chaîne serveur arrive enfin.
     # (`retry` est un mot-clé Ruby : la route s'appelle `retry`, l'action non.)
     def relance
-      return renvoyer(alert: t("meeting_transcript.erreur_relance")) unless @transcript.audio.attached?
+      return resend(alert: t("meeting_transcript.erreur_relance")) unless @transcript.audio.attached?
 
-      @transcript.relancer!
-      renvoyer(notice: t("meeting_transcript.flash_relance"))
+      @transcript.remind!
+      resend(notice: t("meeting_transcript.flash_relance"))
     end
 
     # Le fichier, tel qu'il serait redéposé ailleurs : la MÊME forme plate
@@ -156,7 +156,7 @@ module ScheduleEntries
 
     # `voices` : { "<id de voix>" => "<id de personne ou vide>" }. Lu clé par
     # clé, jamais « permit! » : les clés sont des identifiants, pas un schéma.
-    def attributions
+    def assignments
       requests = params[:voices]
       return {} unless requests.respond_to?(:each_key)
 
@@ -172,7 +172,7 @@ module ScheduleEntries
     # l'option à ajouter aux sélecteurs, le nom à peindre sur les répliques de
     # cette voix, et le compteur RÉDIGÉ par le serveur (le pluriel est une
     # affaire d'i18n, jamais de JavaScript).
-    def contact_paye(voice, contact)
+    def paid_contact(voice, contact)
       @transcript.reload
       { option: { value: "contact:#{contact.id}", label: contact.display_name },
         voice: { label: voice.label, name: voice.reload.display_name },
@@ -180,7 +180,7 @@ module ScheduleEntries
                    count: @transcript.voices_attributed, total: @transcript.voices_total) }
     end
 
-    def refus_contact(message, status = :unprocessable_content)
+    def contact_refusal(message, status = :unprocessable_content)
       render json: { error: message }, status: status
     end
 
@@ -194,7 +194,7 @@ module ScheduleEntries
       head :not_found if @transcript.nil?
     end
 
-    def renvoyer(notice: nil, alert: nil)
+    def resend(notice: nil, alert: nil)
       redirect_to schedule_entry_path(@recording), notice: notice, alert: alert
     end
 
@@ -202,7 +202,7 @@ module ScheduleEntries
     # attribution : le nom à poser sur toutes les répliques de la voix, et le
     # compteur, RÉDIGÉ ICI. Le pluriel est une affaire d'i18n, jamais de
     # JavaScript.
-    def etat_attribution(touched)
+    def assignment_state(touched)
       @transcript.speakers.reset
       {
         voices: touched.map do |voice|
@@ -216,16 +216,16 @@ module ScheduleEntries
       }
     end
 
-    def pas_une_reunion = renvoyer(alert: t("flash.schedule_entries.not_a_meeting"))
-    def charge_invalide = renvoyer(alert: t("meeting_transcript.erreur_format"))
-    def pipeline_occupe = renvoyer(alert: t("meeting_transcript.erreur_en_cours"))
+    def not_a_meeting = resend(alert: t("flash.schedule_entries.not_a_meeting"))
+    def invalid_payload = resend(alert: t("meeting_transcript.erreur_format"))
+    def pipeline_occupied = resend(alert: t("meeting_transcript.erreur_en_cours"))
 
     # Le refus nommé voyage jusqu'à l'écran par les deux chemins : en JSON pour
     # le sélecteur qui vient de changer, en flash pour une soumission ordinaire.
-    def pas_un_participant
+    def not_a_participant
       respond_to do |format|
         format.json { render json: { error: t("meeting_transcript.erreur_participant") }, status: :unprocessable_entity }
-        format.any { renvoyer(alert: t("meeting_transcript.erreur_participant")) }
+        format.any { resend(alert: t("meeting_transcript.erreur_participant")) }
       end
     end
   end

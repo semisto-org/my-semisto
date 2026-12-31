@@ -17,13 +17,13 @@ class PlaybookChaptersController < ApplicationController
   end
 
   def edit
-    @chapitre = playbook_chapter!(params[:id])
+    @chapter = playbook_chapter!(params[:id])
     # Le formulaire React (`/app/playbook/chapters/:id/edit`) garde le descriptif avec ses pièces jointes ; un
     # descriptif qu'il ne sait pas garder (vidéo, cadre intégré) et `?ancienne=1` gardent le formulaire v1.
-    return if params[:ancienne].blank? && EditeurRiche.relisible_avec_pieces?(@chapitre.recordable.description) && redirige_vers_react(id: @chapitre.id)
+    return if params[:ancienne].blank? && RichEditor.readable_back_with_attachments?(@chapter.recordable.description) && redirects_to_react(id: @chapter.id)
 
-    load_sommaire
-    @membres = current_hub.users.where(kind: "human").par_nom.to_a
+    load_table_of_contents
+    @members = current_hub.users.where(kind: "human").par_nom.to_a
   end
 
   def update
@@ -38,7 +38,7 @@ class PlaybookChaptersController < ApplicationController
   # Monter ou descendre un chapitre d'un cran.
   def deplacer
     chapter = playbook_chapter!(params[:id])
-    PlaybookOrdre.deplacer!(Playbook.chapitres(current_hub).to_a, chapter, params[:sens])
+    PlaybookOrder.deplacer!(Playbook.chapitres(current_hub).to_a, chapter, params[:sens])
     redirect_back fallback_location: playbook_path
   end
 end

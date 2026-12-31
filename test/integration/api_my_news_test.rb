@@ -7,15 +7,15 @@ require "test_helper"
 class ApiMyNewsTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    Membership.find_or_create_by!(user: @moi, hub: @hub) { |m| m.role = "member" }
+    @me = users(:one)
+    Membership.find_or_create_by!(user: @me, hub: @hub) { |m| m.role = "member" }
   end
 
   def nouvelle(title, body, categorie: "Nouvelles du mois", hub: @hub)
-    qg = hub.ensure_hq!(@moi)
-    board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
+    qg = hub.ensure_hq!(@me)
+    board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @me)).root_recording
     cat = MessageCategory.find_by(bucket: qg, name: categorie) || MessageCategory.append(qg, { name: categorie }, by: MessageCategory::SYSTEME)
-    rec = Recording.compose!(bucket: qg, creator: @moi, parent: board, recordable: Message.new(body: body), title: title)
+    rec = Recording.compose!(bucket: qg, creator: @me, parent: board, recordable: Message.new(body: body), title: title)
     rec.recordable.categorize!(cat)
     rec
   end
@@ -24,12 +24,12 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
 
   test "the whole message, as the screen writes it; the member home leads to its v2 page" do
     long = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
-    sign_in_as @moi
+    sign_in_as @me
     get "/api/v1/my/news/#{long.id}"
     assert_response :success
     news = body["my_news"]
     assert_equal [ long.id, "Octobre en forêt", long.created_at.to_date.iso8601 ], news.values_at("id", "title", "published_on")
-    assert_equal I18n.t("accueils.membre.nouvelles.par", date: I18n.l(long.created_at.to_date, format: "%-d %B %Y"), auteur: @moi.display_name), news["byline"]
+    assert_equal I18n.t("accueils.membre.nouvelles.par", date: I18n.l(long.created_at.to_date, format: "%-d %B %Y"), auteur: @me.display_name), news["byline"]
     assert_match "Fin du message.", news["body_html"]
 
     get "/api/v1/my/member_home"
@@ -42,7 +42,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
     other = nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
     discarded = nouvelle("Septembre", "<p>Récolte.</p>")
     discarded.update!(status: "trashed")
-    sign_in_as @moi
+    sign_in_as @me
     [ outside, other, discarded ].each do |rec|
       get "/api/v1/my/news/#{rec.id}"
       assert_response :not_found
@@ -54,7 +54,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
     rec = nouvelle("Octobre en forêt", "<p>Court.</p>")
     get "/api/v1/my/news/#{rec.id}"
     assert_response :unauthorized
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "essai", scopes: [ "financio" ])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "essai", scopes: [ "financio" ])
     get "/api/v1/my/news/#{rec.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", body.dig("error", "code")

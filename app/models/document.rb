@@ -1,6 +1,6 @@
 class Document < ApplicationRecord
   include Recordable
-  include PiecesRichesSures # corps riche : pièces triées à l'écriture, v1 comprise
+  include SafeRichAttachments # corps riche : pièces triées à l'écriture, v1 comprise
   include BodyMentions # #786 — citer quelqu'un dans le corps le prévient, abonné ou non
   include HasVoiceNote # note vocale (#110, parité 1056 — « partout où l'on tape »)
   has_rich_text :body
@@ -35,7 +35,7 @@ class Document < ApplicationRecord
 
   # Corriger un document : la version d'avant, le titre s'il est donné, le corps,
   # puis la trace « updated ». Le bloc sert à l'écran pour la note vocale.
-  def revise!(author:, title:, body:)
+  def revised!(author:, title:, body:)
     snapshot_version!(author)
     recording.update!(title: title) if title.present?
     update!(body: body)

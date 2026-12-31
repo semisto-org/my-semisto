@@ -59,7 +59,7 @@
   <% end %>
   <%# Le chat du projet (2026-10-05) : il ne vit plus dans la grille d'outils,
       il a son bouton ici, toujours visible — activé ou non. %>
-  <%= render "projects/chat_button", project: @project, salons: @salons, unread: @chat_unread if @chat_offert %>
+  <%= render "projects/chat_button", project: @project, salons: @channels, unread: @chat_unread if @chat_offered %>
   <%# La jauge de santé (« On track / Some risk / Concerned ») est MASQUÉE depuis
       le 2026-08-03, sur décision de Michael — « masque cette feature pour le
       moment ». Le modèle, la route et le contrôleur restent en place et la

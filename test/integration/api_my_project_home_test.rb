@@ -13,14 +13,14 @@ require "test_helper"
 # - sans session, 401 ; un jeton sans `projecto`, 403.
 class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
-    sign_in_as @moi
+    sign_in_as @me
   end
 
-  def projet(name, membres: [ @moi ], hub: @hub, createur: @autre, outils: %w[message_board todoset vault], **attrs)
+  def projet(name, membres: [ @me ], hub: @hub, createur: @other_one, outils: %w[message_board todoset vault], **attrs)
     Current.set(user: createur, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: createur, access: "invite_only", **attrs)
       ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
@@ -32,14 +32,14 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   def racine(project, type) = Recording.find_by!(bucket: project, recordable_type: type)
 
   def composer(project, parent, recordable, title, il_y_a: 0)
-    Current.set(user: @autre, hub: project.hub) do
-      r = Recording.compose!(bucket: project, creator: @autre, parent: parent, recordable: recordable, title: title)
+    Current.set(user: @other_one, hub: project.hub) do
+      r = Recording.compose!(bucket: project, creator: @other_one, parent: parent, recordable: recordable, title: title)
       r.update_columns(created_at: il_y_a.days.ago, updated_at: il_y_a.days.ago)
       r
     end
   end
 
-  def lire(project)
+  def read(project)
     get "/api/v1/my/projects/#{project.id}/home"
     assert_response :success
     JSON.parse(response.body)["project_home"]
@@ -49,7 +49,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
 
   test "un membre lit l'en-tête, les outils dans l'ordre des onglets et leurs aperçus" do
     p = projet("Verger des Sources", access: "all_access")
-    Current.set(user: @autre, hub: @hub) { p.update!(description: "Plantation participative au printemps.") }
+    Current.set(user: @other_one, hub: @hub) { p.update!(description: "Plantation participative au printemps.") }
     table = racine(p, "MessageBoard")
     %w[Premier Deuxième Troisième Quatrième].each_with_index { |t, i| composer(p, table, Message.new, t, il_y_a: 10 - i) }
     todoset = racine(p, "Todoset")
@@ -61,7 +61,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     vault = racine(p, "Vault")
     composer(p, vault, Document.new, "Plan de plantation")
 
-    body = lire(p)
+    body = read(p)
     project = body["projet"]
     assert_equal "Verger des Sources", project["name"]
     assert_equal "Plantation participative au printemps.", project["description"]
@@ -77,27 +77,27 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     tasks = outil(body, "todoset")
     assert_equal [ { "id" => list.id, "title" => "Plantation", "faites" => 1, "total" => 2 } ], tasks["apercu"]
     assert_equal [ "Plan de plantation" ], outil(body, "vault")["apercu"].map { _1["title"] }
-    assert_includes body["membres"].map { _1["id"] }, @moi.id
+    assert_includes body["membres"].map { _1["id"] }, @me.id
   end
 
   test "l'ouverture par un membre compte comme une visite ; pas pour un lecteur" do
     p = projet("Verger")
-    assert_difference -> { ProjectVisit.where(user: @moi, project: p).count }, 1 do
-      lire(p)
+    assert_difference -> { ProjectVisit.where(user: @me, project: p).count }, 1 do
+      read(p)
     end
     closed = projet("Fermé", membres: [])
-    assert_no_difference -> { ProjectVisit.where(user: @moi).count } do
-      lire(closed)
+    assert_no_difference -> { ProjectVisit.where(user: @me).count } do
+      read(closed)
     end
   end
 
   test "un outil éteint ne remonte pas ; un lien externe porte son adresse et son nom" do
     p = projet("Verger")
-    Current.set(user: @autre, hub: @hub) do
+    Current.set(user: @other_one, hub: @hub) do
       p.tools.find_by!(kind: "vault").update!(enabled: false)
-      p.install_tool!(kind: "external_link", creator: @autre, name: "Carte du terrain", url: "https://exemple.org/carte")
+      p.install_tool!(kind: "external_link", creator: @other_one, name: "Carte du terrain", url: "https://exemple.org/carte")
     end
-    body = lire(p)
+    body = read(p)
     assert_nil outil(body, "vault")
     link = outil(body, "external_link")
     assert_equal "https://exemple.org/carte", link["url"]
@@ -108,23 +108,23 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   test "Mis en avant et les personnes du projet" do
     p = projet("Verger")
     message = composer(p, racine(p, "MessageBoard"), Message.new, "Règles du chantier")
-    Current.set(user: @autre, hub: @hub) { message.spotlight!(by: @autre) }
-    body = lire(p)
+    Current.set(user: @other_one, hub: @hub) { message.spotlight!(by: @other_one) }
+    body = read(p)
     assert_equal [ message.id ], body["mis_en_avant"].map { _1["id"] }
     assert_equal "Règles du chantier", body["mis_en_avant"].first["title"]
-    assert_equal [ @moi.id, @autre.id ].sort, body["membres"].map { _1["id"] }.sort
+    assert_equal [ @me.id, @other_one.id ].sort, body["membres"].map { _1["id"] }.sort
   end
 
   test "le projet se résout dans son hub, sans X-Hub-Id, s'il est l'un des miens" do
     elsewhere = hubs(:catalunya)
-    assert @moi.memberships.exists?(hub: elsewhere)
+    assert @me.memberships.exists?(hub: elsewhere)
     p = projet("Huerta", hub: elsewhere)
-    assert_equal elsewhere.id, lire(p).dig("projet", "hub_id")
+    assert_equal elsewhere.id, read(p).dig("projet", "hub_id")
   end
 
   test "projet sur invitation dont je ne suis pas : lecture seule, comme l'écran v1" do
     p = projet("Standard fermé", membres: [])
-    body = lire(p)
+    body = read(p)
     assert body.dig("projet", "read_only")
     assert_equal "invite_only", body.dig("projet", "access")
   end
@@ -132,7 +132,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   test "projet archivé : lisible, pastille archivé, toujours écrivable comme en v1" do
     p = projet("Ancien chantier")
     p.update_columns(status: "archived")
-    body = lire(p)
+    body = read(p)
     assert body.dig("projet", "archived")
     assert_not body.dig("projet", "read_only")
   end
@@ -152,7 +152,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
 
   test "projet d'un hub dont je ne suis pas membre : 404, même avec son X-Hub-Id" do
     elsewhere = hubs(:catalunya)
-    elsewhere.memberships.find_or_create_by!(user: @autre) { _1.role = "admin" }
+    elsewhere.memberships.find_or_create_by!(user: @other_one) { _1.role = "admin" }
     p = projet("Secret", hub: elsewhere, membres: [])
     memberships(:one_catalunya).delete
     get "/api/v1/my/projects/#{p.id}/home"
@@ -164,19 +164,19 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
 
   test "seuls les outils-onglets : ni calendrier ni chat" do
     p = projet("Verger", outils: %w[message_board schedule campfire])
-    Current.set(user: @autre, hub: @hub) { p.tools.where(kind: %w[schedule campfire]).update_all(enabled: true) }
-    kinds = lire(p)["outils"].map { _1["kind"] }
+    Current.set(user: @other_one, hub: @hub) { p.tools.where(kind: %w[schedule campfire]).update_all(enabled: true) }
+    kinds = read(p)["outils"].map { _1["kind"] }
     assert_includes kinds, "message_board"
     assert_empty kinds & %w[schedule campfire]
   end
 
   test "un lien externe qui n'est pas http(s) ne porte pas d'adresse" do
     p = projet("Verger")
-    Current.set(user: @autre, hub: @hub) do
-      p.install_tool!(kind: "external_link", creator: @autre, name: "Piège", url: "https://exemple.org/x")
+    Current.set(user: @other_one, hub: @hub) do
+      p.install_tool!(kind: "external_link", creator: @other_one, name: "Piège", url: "https://exemple.org/x")
       p.tools.find_by!(kind: "external_link").update_column(:url, "javascript:alert(1)")
     end
-    link = outil(lire(p), "external_link")
+    link = outil(read(p), "external_link")
     assert(link.nil? || link["url"].nil?, "aucune adresse javascript: ne sort")
   end
 
@@ -194,7 +194,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     composer(p, column, Card.new, "Carte vivante")
     composer(p, column, Card.new, "Carte jetée").update_columns(status: "trashed")
     composer(p, column, Card.new, "Carte rangée").update_columns(status: "archived")
-    body = lire(p)
+    body = read(p)
     assert_equal [ "Visible" ], outil(body, "message_board")["apercu"].map { _1["title"] }
     row = outil(body, "card_table")["apercu"].find { _1["id"] == column.id }
     assert_equal 1, row["total"]
@@ -202,14 +202,14 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
 
   test "lecture seule : la demande d'accès pré-rédigée vers un membre ; rien pour un membre" do
     closed = projet("Fermé", membres: [])
-    request = lire(closed).dig("projet", "demande_acces")
-    assert_match(/\Amailto:#{Regexp.escape(@autre.email_address)}\?subject=/, request)
-    assert_nil lire(projet("Ouvert")).dig("projet", "demande_acces")
+    request = read(closed).dig("projet", "demande_acces")
+    assert_match(/\Amailto:#{Regexp.escape(@other_one.email_address)}\?subject=/, request)
+    assert_nil read(projet("Ouvert")).dig("projet", "demande_acces")
   end
 
   test "un jeton sans projecto sur un id inexistant : 403, pas 404" do
     reset!
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: %w[network]).raw_token
     get "/api/v1/my/projects/0/home", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :forbidden
   end
@@ -217,72 +217,72 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   test "un jeton Bearer sans le scope projecto : 403" do
     p = projet("Verger")
     reset!
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: %w[network]).raw_token
     get "/api/v1/my/projects/#{p.id}/home", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
 
   test "la barre du projet : étoile, appartenance, quitter, modèle" do
-    p = projet("Verger", membres: [ @moi ])
-    p.project_memberships.find_by!(user: @moi).update_column(:role, "member") # le rôle par défaut dépend de qui ajoute
-    body = lire(p)["projet"]
-    assert_equal @moi.id, body["moi"]
+    p = projet("Verger", membres: [ @me ])
+    p.project_memberships.find_by!(user: @me).update_column(:role, "member") # le rôle par défaut dépend de qui ajoute
+    body = read(p)["projet"]
+    assert_equal @me.id, body["moi"]
     assert body["membre"]
     assert_not body["etoile"]
     assert body["peut_quitter"], "un membre qui n'est pas le dernier humain peut quitter"
     assert_not body["peut_modele"], "un membre simple n'enregistre pas de modèle (réglage du projet)"
     assert_not body["hq"]
 
-    ProjectMembership.etoiler!(project: p, user: @moi, starred: true)
-    assert lire(p)["projet"]["etoile"]
+    ProjectMembership.etoiler!(project: p, user: @me, starred: true)
+    assert read(p)["projet"]["etoile"]
   end
 
   test "la barre du projet : l'admin du projet enregistre un modèle, pas sur le QG (un modèle n'a pas de page)" do
-    p = projet("Verger", membres: [ @moi ])
-    p.project_memberships.find_by!(user: @moi).update_column(:role, "admin")
-    assert lire(p)["projet"]["peut_modele"]
+    p = projet("Verger", membres: [ @me ])
+    p.project_memberships.find_by!(user: @me).update_column(:role, "admin")
+    assert read(p)["projet"]["peut_modele"]
 
     memberships(:one_wallonie).update_column(:role, "admin")
-    hq = @hub.ensure_hq!(@autre)
-    body = lire(hq)["projet"]
+    hq = @hub.ensure_hq!(@other_one)
+    body = read(hq)["projet"]
     assert body["hq"]
     assert_not body["peut_modele"], "le QG ne s'enregistre pas en modèle"
   end
 
   test "la barre du projet : le dernier humain du projet ne le quitte pas, un lecteur non plus" do
-    single = Current.set(user: @moi, hub: @hub) do
-      pr = Project.create!(hub: @hub, name: "Seul", kind: "circle", creator: @moi, access: "all_access")
-      pr.project_memberships.find_or_create_by!(user: @moi)
+    single = Current.set(user: @me, hub: @hub) do
+      pr = Project.create!(hub: @hub, name: "Seul", kind: "circle", creator: @me, access: "all_access")
+      pr.project_memberships.find_or_create_by!(user: @me)
       pr
     end
-    assert_not lire(single)["projet"]["peut_quitter"]
+    assert_not read(single)["projet"]["peut_quitter"]
 
     reader = projet("Fermé aux autres", membres: [])
     reader.update!(access: "all_access")
-    body = lire(reader)["projet"]
+    body = read(reader)["projet"]
     assert_not body["membre"]
     assert_not body["peut_quitter"]
     assert_not body["etoile"]
   end
 
   test "le ··· de la v1 : partage Nova, et pour un projet design les liens vers les outils déplacés" do
-    p = projet("Verger", membres: [ @moi ])
-    body = lire(p)["projet"]
+    p = projet("Verger", membres: [ @me ])
+    body = read(p)["projet"]
     assert_equal false, body["nova_partage"]
     assert_equal false, body["design"]
     assert_nil body["conception_url"]
     assert_equal [], body["outils_anciens"]
-    NovaSharingRule.create!(project: p, shared_by: @autre)
-    assert_equal true, lire(p)["projet"]["nova_partage"]
+    NovaSharingRule.create!(project: p, shared_by: @other_one)
+    assert_equal true, read(p)["projet"]["nova_partage"]
 
-    d = projet("Jardin", membres: [ @moi ], outils: [])
+    d = projet("Jardin", membres: [ @me ], outils: [])
     d.update_column(:kind, "design")
-    Current.set(user: @autre, hub: @hub) do
-      d.install_tool!(kind: "todoset", creator: @autre)
-      d.install_tool!(kind: "vault", creator: @autre)
+    Current.set(user: @other_one, hub: @hub) do
+      d.install_tool!(kind: "todoset", creator: @other_one)
+      d.install_tool!(kind: "vault", creator: @other_one)
     end
-    design = lire(d)["projet"]
+    design = read(d)["projet"]
     assert_equal true, design["design"]
     assert_equal "/projects/#{d.id}/conception", design["conception_url"]
     urls = design["outils_anciens"].map { _1["url"] }
@@ -292,22 +292,22 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "le bouton Chat : salons allumés avec leur non-lu, éteint, ou hub qui n'offre pas le Chat" do
-    p = projet("Verger", membres: [ @moi ], outils: %w[message_board])
-    p.project_memberships.find_by!(user: @moi).update_column(:role, "member")
-    assert_equal({ "offert" => true, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
+    p = projet("Verger", membres: [ @me ], outils: %w[message_board])
+    p.project_memberships.find_by!(user: @me).update_column(:role, "member")
+    assert_equal({ "offert" => true, "actif" => false, "peut_gerer" => false, "salons" => [] }, read(p)["chat"])
 
-    channel = Current.set(user: @autre, hub: @hub) do
-      t = p.install_tool!(kind: "campfire", name: "Général", creator: @autre)
+    channel = Current.set(user: @other_one, hub: @hub) do
+      t = p.install_tool!(kind: "campfire", name: "Général", creator: @other_one)
       t.update!(settings: { "auto_subscribe" => false })
       t.root_recording
     end
-    channel.recordable.lines.create!(creator: @autre, body: "Coucou")
-    chat = lire(p)["chat"]
+    channel.recordable.lines.create!(creator: @other_one, body: "Coucou")
+    chat = read(p)["chat"]
     assert chat["actif"]
     assert_equal [ { "id" => channel.id, "nom" => "Général", "non_lus" => 1 } ], chat["salons"]
 
     @hub.update!(disabled_tools: [ "campfire" ])
-    assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
+    assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, read(p)["chat"])
   end
 
   test "la carte Messages : auteur, extrait en texte, commentaires et « lu »" do
@@ -315,17 +315,17 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     table = racine(p, "MessageBoard")
     read = composer(p, table, Message.new(body: "<p>Rendez-vous <strong>9h</strong> au parking.</p>"), "Programme", il_y_a: 2)
     new = composer(p, table, Message.new(body: "<p>Livraison jeudi.</p>"), "Commande", il_y_a: 1)
-    Current.set(user: @moi, hub: @hub) do
-      Recording.compose!(bucket: p, creator: @moi, parent: read, recordable: Comment.new(body: "<p>J'y serai.</p>"))
-      Recording.compose!(bucket: p, creator: @moi, parent: read, recordable: Comment.new(body: "<p>Moi aussi.</p>"))
-      Recording.compose!(bucket: p, creator: @moi, parent: read, recordable: Comment.new(body: "<p>Retiré.</p>")).update_columns(status: "trashed")
-      Recording.compose!(bucket: p, creator: @moi, parent: table, recordable: Message.new(body: "<p>Le mien.</p>"), title: "Le mien")
+    Current.set(user: @me, hub: @hub) do
+      Recording.compose!(bucket: p, creator: @me, parent: read, recordable: Comment.new(body: "<p>J'y serai.</p>"))
+      Recording.compose!(bucket: p, creator: @me, parent: read, recordable: Comment.new(body: "<p>Moi aussi.</p>"))
+      Recording.compose!(bucket: p, creator: @me, parent: read, recordable: Comment.new(body: "<p>Retiré.</p>")).update_columns(status: "trashed")
+      Recording.compose!(bucket: p, creator: @me, parent: table, recordable: Message.new(body: "<p>Le mien.</p>"), title: "Le mien")
     end
-    read.mark_read!(@moi)
+    read.mark_read!(@me)
 
-    rows = outil(lire(p), "message_board")["apercu"].index_by { _1["title"] }
+    rows = outil(read(p), "message_board")["apercu"].index_by { _1["title"] }
     program = rows.fetch("Programme")
-    assert_equal({ "id" => @autre.id, "name" => @autre.display_name }, program["author"])
+    assert_equal({ "id" => @other_one.id, "name" => @other_one.display_name }, program["author"])
     assert_equal "Rendez-vous 9h au parking.", program["excerpt"]
     assert_equal 2, program["comments_count"], "un commentaire à la corbeille ne compte pas"
     assert program["read"]
@@ -340,7 +340,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   test "la carte Messages : ouvrir le message depuis l'écran le marque lu, une fois, dans le hub du projet" do
     p = projet("Verger")
     message = composer(p, racine(p, "MessageBoard"), Message.new(body: "<p>Livraison jeudi.</p>"), "Commande")
-    assert_not outil(lire(p), "message_board")["apercu"].first["read"]
+    assert_not outil(read(p), "message_board")["apercu"].first["read"]
 
     # A hub where the message does not live finds nothing to mark.
     post "/api/v1/recordings/#{message.id}/read", headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => hubs(:catalunya).id.to_s }
@@ -353,8 +353,8 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
       post "/api/v1/recordings/#{message.id}/read", headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
       assert_response :no_content
     end
-    assert_equal [ @moi.id ], Read.where(recording: message).pluck(:user_id), "idempotent: one row, mine"
-    assert outil(lire(p), "message_board")["apercu"].first["read"]
+    assert_equal [ @me.id ], Read.where(recording: message).pluck(:user_id), "idempotent: one row, mine"
+    assert outil(read(p), "message_board")["apercu"].first["read"]
   end
 
   test "la carte Messages : un message jeté, archivé ou d'un autre projet n'y paraît jamais" do
@@ -374,11 +374,11 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "« Pour toi » : seulement MES tâches non faites de cet outil, la plus pressée d'abord" do
-    p = projet("Verger", membres: [ @moi ])
+    p = projet("Verger", membres: [ @me ])
     todoset = racine(p, "Todoset")
     list = composer(p, todoset, Todolist.new, "Plantation")
     group = composer(p, list, TodoGroup.new, "Haies")
-    at_me = ->(r) { TodoAssignment.create!(todo: r.recordable, user: @moi, assigner: @autre) && r }
+    at_me = ->(r) { TodoAssignment.create!(todo: r.recordable, user: @me, assigner: @other_one) && r }
     overdue = at_me.(composer(p, group, Todo.new(due_on: Date.yesterday), "Confirmer les outils"))
     at_me.(composer(p, list, Todo.new, "Pailler"))
     tomorrow = at_me.(composer(p, list, Todo.new(due_on: Date.tomorrow), "Arroser"))
@@ -386,30 +386,30 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     at_me.(composer(p, list, Todo.new(completed: true), "Déjà fait"))
     at_me.(composer(p, list, Todo.new, "Jetée")).update_columns(status: "trashed")
     other = composer(p, list, Todo.new(due_on: Date.yesterday), "Pour quelqu'un d'autre")
-    TodoAssignment.create!(todo: other.recordable, user: @autre, assigner: @autre)
+    TodoAssignment.create!(todo: other.recordable, user: @other_one, assigner: @other_one)
     composer(p, list, Todo.new(due_on: Date.yesterday), "Sans personne")
-    elsewhere = projet("Autre chantier", membres: [ @moi ])
+    elsewhere = projet("Autre chantier", membres: [ @me ])
     at_me.(composer(elsewhere, composer(elsewhere, racine(elsewhere, "Todoset"), Todolist.new, "Ailleurs"), Todo.new, "Tâche d'ailleurs"))
 
-    for_me = outil(lire(p), "todoset")["for_me"]
+    for_me = outil(read(p), "todoset")["for_me"]
     assert_equal [ "Confirmer les outils", "Arroser", "Quatrième" ], for_me.map { _1["title"] }, "trois au plus, par échéance, les non datées en dernier"
     assert_equal Date.yesterday.iso8601, for_me.first["due_on"]
     assert_equal overdue.id, for_me.first["id"]
 
     # Les datées faites, ma tâche sans date remonte.
     [ overdue, tomorrow ].each { _1.recordable.update!(completed: true) }
-    titles = outil(lire(p), "todoset")["for_me"].map { _1["title"] }
+    titles = outil(read(p), "todoset")["for_me"].map { _1["title"] }
     assert_equal [ "Quatrième", "Pailler" ], titles
-    assert_nil outil(lire(p), "todoset")["for_me"].last["due_on"]
+    assert_nil outil(read(p), "todoset")["for_me"].last["due_on"]
     assert_not_includes titles, "Tâche d'ailleurs"
-    assert_nil outil(lire(p), "message_board")["for_me"], "« Pour toi » n'existe que sur un outil Tâches"
+    assert_nil outil(read(p), "message_board")["for_me"], "« Pour toi » n'existe que sur un outil Tâches"
 
     # A to-do of mine in a trashed list, or in a group of it, is no longer there.
     discarded = composer(p, todoset, Todolist.new, "Liste jetée")
     at_me.(composer(p, discarded, Todo.new(due_on: 3.days.ago.to_date), "Dans la liste jetée"))
     at_me.(composer(p, composer(p, discarded, TodoGroup.new, "Groupe"), Todo.new(due_on: 3.days.ago.to_date), "Dans son groupe"))
     discarded.update_columns(status: "trashed")
-    titles = outil(lire(p), "todoset")["for_me"].map { _1["title"] }
+    titles = outil(read(p), "todoset")["for_me"].map { _1["title"] }
     assert_not_includes titles, "Dans la liste jetée"
     assert_not_includes titles, "Dans son groupe"
   end
@@ -418,33 +418,33 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     p = projet("Verger")
     vault = racine(p, "Vault")
     doc = composer(p, vault, Document.new, "Plan de plantation", il_y_a: 1)
-    Current.set(user: @moi, hub: @hub) { doc.record_event!(actor: @moi, action: "updated") }
+    Current.set(user: @me, hub: @hub) { doc.record_event!(actor: @me, action: "updated") }
     folder = composer(p, vault, Vault.new, "Communication", il_y_a: 2)
     composer(p, folder, Document.new, "Affiche")
     composer(p, folder, Document.new, "Flyer")
     composer(p, folder, Document.new, "Jeté").update_columns(status: "trashed")
     folder.update_columns(updated_at: 2.days.ago)
-    pdf = Current.set(user: @autre, hub: @hub) do
+    pdf = Current.set(user: @other_one, hub: @hub) do
       u = Upload.new
       u.file.attach(io: StringIO.new("%PDF-1.4"), filename: "plants.pdf", content_type: "application/pdf")
-      r = Recording.compose!(bucket: p, creator: @autre, parent: vault, recordable: u, title: "Liste des plants")
+      r = Recording.compose!(bucket: p, creator: @other_one, parent: vault, recordable: u, title: "Liste des plants")
       r.update_columns(updated_at: 3.days.ago)
       r
     end
 
-    rows = outil(lire(p), "vault")["apercu"].index_by { _1["id"] }
-    assert_equal @moi.display_name, rows.fetch(doc.id)["edited_by"], "le dernier à l'avoir modifié"
+    rows = outil(read(p), "vault")["apercu"].index_by { _1["id"] }
+    assert_equal @me.display_name, rows.fetch(doc.id)["edited_by"], "le dernier à l'avoir modifié"
     assert_equal doc.reload.updated_at.iso8601, rows.fetch(doc.id)["updated_at"]
     assert_equal 2, rows.fetch(folder.id)["items_count"]
-    assert_equal @autre.display_name, rows.fetch(folder.id)["edited_by"], "sans événement : son auteur"
+    assert_equal @other_one.display_name, rows.fetch(folder.id)["edited_by"], "sans événement : son auteur"
     assert_equal "pdf", rows.fetch(pdf.id)["file_kind"]
     assert_nil rows.fetch(doc.id)["file_kind"]
     assert_nil rows.fetch(doc.id)["items_count"]
 
     # An event filed under another project never names who edited this one.
-    elsewhere = projet("Autre chantier", membres: [ @moi ])
-    Event.create!(bucket: elsewhere, target: pdf, actor: @moi, action: "updated")
-    assert_equal @autre.display_name, outil(lire(p), "vault")["apercu"].find { _1["id"] == pdf.id }["edited_by"]
+    elsewhere = projet("Autre chantier", membres: [ @me ])
+    Event.create!(bucket: elsewhere, target: pdf, actor: @me, action: "updated")
+    assert_equal @other_one.display_name, outil(read(p), "vault")["apercu"].find { _1["id"] == pdf.id }["edited_by"]
   end
 
   test "les aperçus enrichis ne coûtent pas une requête par ligne" do
@@ -455,26 +455,26 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     list = composer(p, todoset, Todolist.new, "Liste")
     add = lambda do |t|
       message = composer(p, table, Message.new(body: "<p>#{t}.</p>"), t)
-      Current.set(user: @moi, hub: @hub) { Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "<p>Oui.</p>")) }
+      Current.set(user: @me, hub: @hub) { Recording.compose!(bucket: p, creator: @me, parent: message, recordable: Comment.new(body: "<p>Oui.</p>")) }
       folder = composer(p, vault, Vault.new, "Dossier #{t}")
       composer(p, folder, Document.new, "Dans #{t}")
-      file = Current.set(user: @autre, hub: @hub) do
+      file = Current.set(user: @other_one, hub: @hub) do
         u = Upload.new
         u.file.attach(io: StringIO.new("%PDF-1.4"), filename: "#{t}.pdf", content_type: "application/pdf")
-        Recording.compose!(bucket: p, creator: @autre, parent: vault, recordable: u, title: "Fichier #{t}")
+        Recording.compose!(bucket: p, creator: @other_one, parent: vault, recordable: u, title: "Fichier #{t}")
       end
-      [ folder, file ].each { |r| Current.set(user: @moi, hub: @hub) { r.record_event!(actor: @moi, action: "updated") } }
-      TodoAssignment.create!(todo: composer(p, list, Todo.new, "Tâche #{t}").recordable, user: @moi, assigner: @autre)
+      [ folder, file ].each { |r| Current.set(user: @me, hub: @hub) { r.record_event!(actor: @me, action: "updated") } }
+      TodoAssignment.create!(todo: composer(p, list, Todo.new, "Tâche #{t}").recordable, user: @me, assigner: @other_one)
     end
     add.("Un")
-    lire(p)
-    one = compter_requetes { lire(p) }
+    read(p)
+    one = count_queries { read(p) }
     %w[Deux Trois].each { add.(_1) }
-    three = compter_requetes { lire(p) }
+    three = count_queries { read(p) }
     assert_operator three, :<=, one + 2, "#{one} requêtes pour une ligne, #{three} pour trois"
   end
 
-  def compter_requetes(&)
+  def count_queries(&)
     n = 0
     counter = ->(*, payload) { n += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &)

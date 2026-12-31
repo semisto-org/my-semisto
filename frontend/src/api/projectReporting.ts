@@ -3,7 +3,7 @@ import { api } from "./client";
 import type { PoleProject } from "./myProjects";
 
 // GET /api/v1/my/projects/:id/reporting : l'onglet « Reporting » d'un projet,
-// en lecture (app/models/rapport_du_projet.rb, chiffres de ReportingController#show).
+// en lecture (app/models/project_report.rb, chiffres de ReportingController#show).
 
 export type ClockingKind = "facturable" | "hors_forfait" | "benevole";
 

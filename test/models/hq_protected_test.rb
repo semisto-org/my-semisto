@@ -9,24 +9,24 @@ class HqProtectedModelTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @user = users(:one)
     @qg = @hub.ensure_hq!(@user)
-    @ordinaire = Project.create!(hub: @hub, name: "Verger", kind: "circle",
+    @ordinary = Project.create!(hub: @hub, name: "Verger", kind: "circle",
                                  access: "all_access", creator: @user)
   end
 
   test "trash! et archive! lèvent sur le QG" do
-    assert_raises(Project::HqProtege) { @qg.trash! }
-    assert_raises(Project::HqProtege) { @qg.archive! }
+    assert_raises(Project::ProtectedHq) { @qg.trash! }
+    assert_raises(Project::ProtectedHq) { @qg.archive! }
     assert_equal "active", @qg.reload.status
   end
 
   test "trash! et archive! passent sur un projet ordinaire" do
-    @ordinaire.archive!
-    assert_equal "archived", @ordinaire.reload.status
+    @ordinary.archive!
+    assert_equal "archived", @ordinary.reload.status
 
-    @ordinaire.update!(status: "active")
-    @ordinaire.trash!
-    assert_equal "trashed", @ordinaire.reload.status
-    assert_not_nil @ordinaire.trashed_at
+    @ordinary.update!(status: "active")
+    @ordinary.trash!
+    assert_equal "trashed", @ordinary.reload.status
+    assert_not_nil @ordinary.trashed_at
   end
 
   # La garde de méthode ne suffit pas : `projects#update` écrit par `update`, pas
@@ -38,7 +38,7 @@ class HqProtectedModelTest < ActiveSupport::TestCase
   end
 
   test "copier le QG en modèle lève plutôt que de tenter un second QG" do
-    assert_raises(Project::HqProtege) do
+    assert_raises(Project::ProtectedHq) do
       Project.create_from_template(@qg, hub: @hub, name: "Copie du QG", creator: @user)
     end
   end

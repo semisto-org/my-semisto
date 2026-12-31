@@ -22,13 +22,13 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Visio avec Coralie Haddadi")
     @entry = @recording.recordable
     @entry.designate_participants!([ @michael.id, @eric.id ])
-    @transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @michael, contenu: [
+    @transcript = MeetingTranscript.drop_json!(entry: @entry, by: @michael, contenu: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé." }
     ])
   end
 
-  def presente!(user, quand: Time.current)
+  def present_person!(user, quand: Time.current)
     @entry.meeting_presences.create!(user: user, last_seen_at: quand, attended_at: quand)
   end
 
@@ -37,7 +37,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
   # ── (a) LE CAS ERIC, à nu ───────────────────────────────────────────────────
 
   test "un seul présent réel, deux invités : les DEUX restent candidats (le cas Eric)" do
-    presente!(@michael)
+    present_person!(@michael)
 
     candidates = @transcript.reload.candidates
     assert_includes candidates.map(&:id), @eric.id,
@@ -47,7 +47,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
   end
 
   test "les présents réels restent DISTINGUÉS — ils ne retirent simplement plus personne" do
-    presente!(@michael)
+    present_person!(@michael)
 
     assert_equal [ @michael.id ], @transcript.reload.attended_candidate_ids,
       "l'information a de la valeur : l'écran range les présents en tête"
@@ -80,7 +80,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
     # On force le lien EN BASE, en contournant `designate_participants!` : c'est
     # exactement ce que ferait un POST forgé ou une donnée héritée.
     @entry.schedule_entry_participants.create!(user: foreign)
-    presente!(foreign)
+    present_person!(foreign)
 
     assert_not_includes noms, foreign.id
     assert_equal [ @michael.id, @eric.id ].sort, noms
@@ -100,7 +100,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
   # ── La liste, propre ────────────────────────────────────────────────────────
 
   test "un invité AUSSI présent AUSSI organisateur n'apparaît qu'une fois, et la liste est triée" do
-    presente!(@michael)
+    present_person!(@michael)
     @entry.designate_organizers!([ @michael.id ])
 
     assert_equal 2, @transcript.reload.candidates.size
@@ -108,7 +108,7 @@ class MeetingVoiceCandidatesTest < ActiveSupport::TestCase
   end
 
   test "la pré-attribution du job voit la MÊME liste — `candidates` reste une relation" do
-    presente!(@michael)
+    present_person!(@michael)
 
     assert_equal [ @michael.id, @eric.id ].sort, @transcript.reload.candidates.pluck(:id).sort
   end

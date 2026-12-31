@@ -20,18 +20,18 @@ class IdeaNote < ApplicationRecord
   # brut d'avant Lexxy. Accents et casse ignorés ; chaque MOT doit paraître
   # quelque part, dans n'importe quel champ — « greffe printemps » trouve l'idée
   # titrée « Greffe » et taguée « printemps ».
-  CHAMPS_RECHERCHE = [
+  SEARCH_FIELDS = [
     "idea_notes.title", "idea_notes.category", "idea_notes.content", "idea_notes.tags::text",
     "(SELECT regexp_replace(rt.body, '<[^>]*>', ' ', 'g') FROM action_text_rich_texts rt " \
     "WHERE rt.record_type = 'IdeaNote' AND rt.record_id = idea_notes.id AND rt.name = 'notes')"
   ].freeze
 
-  def self.mots_recherche(query) = query.to_s.split.uniq.first(8)
+  def self.search_words(query) = query.to_s.split.uniq.first(8)
 
   scope :recherche, ->(query) {
-    mots_recherche(query).reduce(all) { |scope, word| scope.where(*ilike_unaccent(CHAMPS_RECHERCHE, word)) }
+    search_words(query).reduce(all) { |scope, word| scope.where(*ilike_unaccent(SEARCH_FIELDS, word)) }
   }
-  scope :de_categorie, ->(category) { where("LOWER(idea_notes.category) = ?", category.to_s.downcase) }
+  scope :in_category, ->(category) { where("LOWER(idea_notes.category) = ?", category.to_s.downcase) }
   scope :taguees, ->(tag) { where("idea_notes.tags @> ?", [ tag.to_s ].to_json) }
 
   # Ce que le carnet propose dans ses filtres : les catégories et les tags
@@ -55,12 +55,12 @@ class IdeaNote < ApplicationRecord
   def notes_text = notes.present? ? notes.to_plain_text : content.to_s
 
   # Le HTML des notes, pour l'éditeur et pour la promotion en activité.
-  def notes_html = notes.present? ? notes.body.to_html : self.class.texte_en_html(content)
+  def notes_html = notes.present? ? notes.body.to_html : self.class.text_as_html(content)
 
   # Le texte brut d'avant Lexxy, en paragraphes : une ligne vide sépare deux
   # paragraphes, un simple retour reste un saut de ligne. Échappé, jamais
   # interprété.
-  def self.texte_en_html(text)
+  def self.text_as_html(text)
     text.to_s.strip.split(/\n\s*\n/).map { |block| "<p>#{ERB::Util.h(block.strip).gsub("\n", "<br>")}</p>" }.join
   end
 

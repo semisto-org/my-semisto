@@ -59,8 +59,8 @@ module Financio
       exact.map { |line, share| [ line, share.floor + (bumped.include?(line) ? 1 : 0) ] }.reject { |_, share| share.zero? }
     end
 
-    def expense_pieces = scope.expenses_in(range).includes(:poles, :supplier_contact, documents_attachments: :blob).recent
-    def revenue_pieces = scope.revenues_in(range).includes(:pole, :contact, documents_attachments: :blob).recent
+    def expense_records = scope.expenses_in(range).includes(:poles, :supplier_contact, documents_attachments: :blob).recent
+    def revenue_records = scope.revenues_in(range).includes(:pole, :contact, documents_attachments: :blob).recent
 
     # ISC-1528 — PRESTATIONS ET HEURES, CÔTE À CÔTE, PAR PERSONNE (transparence
     # totale décidée le 2026-09-23).

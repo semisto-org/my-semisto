@@ -22,7 +22,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   def y2025 = FiscalYear.find_by!(structure: @structure, starts_on: Date.new(2025, 1, 1))
 
   # La liste (exercices créés depuis la première pièce, état « à clôturer ») est prouvée par
-  # `api_my_administratif_exercices_test.rb` (« la liste ... créés à la demande »).
+  # `api_my_administration_fiscal_years_test.rb` (« la liste ... créés à la demande »).
   test "la liste v1 mène à l'écran React, structure emportée ; un autre hub reste introuvable" do
     expense!
     get administratio_fiscal_years_path(structure_id: @structure.id)
@@ -34,7 +34,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   end
 
   # La page d'un exercice est celle de l'écran React (tiroir `?fiche=`) : ce que ces tests y lisaient (contrôles,
-  # bouton, chiffres, rubriques, annexe, approbation) est prouvé par `api_my_administratif_exercices_test.rb` et par
+  # bouton, chiffres, rubriques, annexe, approbation) est prouvé par `api_my_administration_fiscal_years_test.rb` et par
   # `Exercices.test.tsx`. Ici restent les gestes v1 (POST), qui servent encore l'API et les anciens formulaires.
   test "la clôture v1 est refusée par un contrôle bloquant" do
     expense!(status: "planned", name: "Pelle prévue")

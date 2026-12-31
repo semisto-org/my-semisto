@@ -9,7 +9,7 @@ require "test_helper"
 class UserMergeTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @admin = users(:one)
 
     @survivor = User.create!(email_address: "gagnant@example.com", password: "password", full_name: "Michael G.")
@@ -19,7 +19,7 @@ class UserMergeTest < ActiveSupport::TestCase
     # fusion doit monter le survivant). Catalunya : l'absorbé seul (transmise).
     Membership.create!(user: @survivor, hub: @hub, role: "member")
     Membership.create!(user: @absorbed, hub: @hub, role: "admin")
-    Membership.create!(user: @absorbed, hub: @autre_hub, role: "member")
+    Membership.create!(user: @absorbed, hub: @other_hub, role: "member")
   end
 
   def build_content!
@@ -105,7 +105,7 @@ class UserMergeTest < ActiveSupport::TestCase
 
     # Rôles : monté en Wallonie (l'absorbé y était admin), transmis en Catalunya.
     assert_equal "admin", Membership.find_by!(user: @survivor, hub: @hub).role
-    assert_equal "member", Membership.find_by!(user: @survivor, hub: @autre_hub).role
+    assert_equal "member", Membership.find_by!(user: @survivor, hub: @other_hub).role
 
     # Contenu : recordings, boost, assignation dédupliquée, heures additionnées.
     assert_equal @survivor.id, @message.reload.creator_id
@@ -123,7 +123,7 @@ class UserMergeTest < ActiveSupport::TestCase
     walonne = MemberEnrollment.where(member_id: @survivor.member_id, hub: @hub)
     assert_equal 1, walonne.count
     assert_equal 2, walonne.first.membership_fees.where(status: "paid").count
-    assert MemberEnrollment.exists?(member_id: @survivor.member_id, hub: @autre_hub)
+    assert MemberEnrollment.exists?(member_id: @survivor.member_id, hub: @other_hub)
 
     # L'Event consigne qui, quand, quels comptes — et le signal « payé deux fois ».
     event = Event.find_by!(action: "user_merged", target: @survivor)

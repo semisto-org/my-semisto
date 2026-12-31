@@ -10,7 +10,7 @@
 class Administratio::SubsidiesController < Administratio::BaseController
   include Administratio::DrawerEditing
 
-  CHAMPS_EN_LIGNE = %w[title reference status granted decided_on report_due_on].freeze
+  INLINE_FIELDS = %w[title reference status granted decided_on report_due_on].freeze
   DATES = %w[decided_on report_due_on].freeze
 
   before_action :set_subsidy, only: %i[show edit update destroy link unlink champ]
@@ -21,25 +21,25 @@ class Administratio::SubsidiesController < Administratio::BaseController
     @piece = current_hub.subsidies.find_by(id: params[:piece]) if params[:piece].present?
     # La liste est l'écran React (`/app/administration/subsidies`) : la structure est celle du hub que la garde
     # vient de retenir, le subside ouvert un subside du hub (jamais un id d'ailleurs).
-    redirige_vers_react(structure_id: @structure&.id, record: @piece&.id)
+    redirects_to_react(structure_id: @structure&.id, record: @piece&.id)
   end
 
   # La fiche d'un subside est le tiroir React ; le panneau (Turbo Frame) reste servi.
   def show
-    return if !turbo_frame_request? && redirige_vers_react(id: @subsidy.id, structure_id: @subsidy.structure_id)
+    return if !turbo_frame_request? && redirects_to_react(id: @subsidy.id, structure_id: @subsidy.structure_id)
 
     @filter_structures = current_hub.structures.ordered
     @filter_structure = @structure = @subsidy.structure
-    load_pieces
+    load_records
   end
 
   # Une cellule du tableau. Mêmes validations que le formulaire.
   def champ
     field = params[:field].to_s
-    return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
+    return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     raw = params[:value].to_s.strip
     value = case field
-    when "granted" then montant_borne(raw) || :invalide
+    when "granted" then clamped_amount(raw) || :invalide
     when *DATES then (raw.presence && Date.iso8601(raw) rescue :invalide)
     else raw
     end
@@ -60,7 +60,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
   def new
     structure = current_hub.structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
     # « Nouveau subside » est le tiroir `?piece=nouveau` de la liste React, pour cette structure.
-    return if !turbo_frame_request? && redirige_vers_react(structure_id: structure&.id)
+    return if !turbo_frame_request? && redirects_to_react(structure_id: structure&.id)
 
     @subsidy = current_hub.subsidies.new(structure: structure, status: "granted")
     load_choices
@@ -78,7 +78,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
 
   # « Modifier » est le formulaire du tiroir React (`?piece=<id>&mode=modifier`) ; le panneau (Turbo Frame) reste servi.
   def edit
-    return if !turbo_frame_request? && redirige_vers_react(id: @subsidy.id, structure_id: @subsidy.structure_id)
+    return if !turbo_frame_request? && redirects_to_react(id: @subsidy.id, structure_id: @subsidy.structure_id)
 
     load_choices
   end
@@ -86,7 +86,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
   def update
     if @subsidy.update(subsidy_params)
       if drawer_request?
-        load_pieces
+        load_records
         return render_drawer_saved(@subsidy, "administratio/subsidies/show")
       end
       redirect_to administratio_subsidy_path(@subsidy), notice: t("administratio.subsidies.saved")
@@ -103,14 +103,14 @@ class Administratio::SubsidiesController < Administratio::BaseController
 
   # Relier des recettes (tranches) ou des dépenses (justifiées) au subside.
   def link
-    records = pieces_scope.where(id: Array(params[:ids]), subsidy_id: nil)
+    records = records_scope.where(id: Array(params[:ids]), subsidy_id: nil)
     count = 0
     records.each { |record| count += 1 if record.update(subsidy: @subsidy) }
     redirect_to administratio_subsidy_path(@subsidy, anchor: params[:kind]), notice: t("administratio.subsidies.linked", count: count)
   end
 
   def unlink
-    record = pieces_scope.where(subsidy_id: @subsidy.id).find(params[:piece_id])
+    record = records_scope.where(subsidy_id: @subsidy.id).find(params[:piece_id])
     if record.update(subsidy: nil)
       redirect_to administratio_subsidy_path(@subsidy, anchor: params[:kind]), notice: t("administratio.subsidies.unlinked")
     else
@@ -122,14 +122,14 @@ class Administratio::SubsidiesController < Administratio::BaseController
 
   def set_subsidy = @subsidy = current_hub.subsidies.find(params[:id])
 
-  def rangee_locals(subsidy) = { subsidy: subsidy }
+  def row_locals(subsidy) = { subsidy: subsidy }
 
-  def load_pieces
+  def load_records
     @revenues = @subsidy.revenues.order(Arel.sql("COALESCE(date, created_at::date)")).to_a
     @expenses = @subsidy.expenses.order(Arel.sql("COALESCE(invoice_date, created_at::date)")).to_a
   end
 
-  def pieces_scope = params[:kind] == "expenses" ? current_hub.expenses : current_hub.revenues
+  def records_scope = params[:kind] == "expenses" ? current_hub.expenses : current_hub.revenues
 
   def load_choices
     @structures = current_hub.structures.ordered
@@ -142,7 +142,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
     attrs = params.require(:subsidy).permit(:structure_id, :funder_id, :funder_name, :title, :reference, :project_id, :pole_id,
                                             :status, :granted, :decided_on, :period_starts_on, :period_ends_on,
                                             :report_due_on, :reported_on, :notes).to_h
-    attrs["granted_cents"] = montant_borne(attrs.delete("granted")) || 0 if attrs.key?("granted")
+    attrs["granted_cents"] = clamped_amount(attrs.delete("granted")) || 0 if attrs.key?("granted")
     %w[funder_id project_id pole_id].each { |k| attrs[k] = attrs[k].presence if attrs.key?(k) }
     attrs
   end

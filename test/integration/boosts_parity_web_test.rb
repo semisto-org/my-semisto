@@ -118,7 +118,7 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
   # FIGÉ par un `button_to` bordé — pas de composeur, pas d'emojis rapides, pas
   # d'avatar du booster, pas de retrait.
   test "les surfaces boostables rendent LE MÊME bouton, dans la forme de la capture" do
-    surfaces = surfaces_boostables
+    surfaces = boostable_surfaces
 
     shapes = surfaces.map do |name, path, _rec|
       get path, params: { ancienne: 1 }
@@ -150,7 +150,7 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
   end
 
   test "les testids existants sont CONSERVÉS sur toutes les surfaces unifiées" do
-    surfaces_boostables.each do |name, path, rec|
+    boostable_surfaces.each do |name, path, rec|
       rec.boost!(booster: @user, content: "🙌")
       get path, params: { ancienne: 1 }
       assert_response :success
@@ -181,8 +181,8 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
 
   # Trois surfaces qui rendaient TROIS boutons différents avant #1034 : la page
   # d'un document, celle d'un fichier, celle d'une tâche.
-  def surfaces_boostables
-    @surfaces_boostables ||= begin
+  def boostable_surfaces
+    @boostable_surfaces ||= begin
       vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
       doc = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                                recordable: Document.new, title: "Guide")

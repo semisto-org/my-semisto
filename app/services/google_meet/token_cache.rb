@@ -14,10 +14,10 @@ module GoogleMeet
   module TokenCache
     # La marge avant expiration : on préfère un échange de trop à un jeton qui
     # expire entre notre vérification et l'arrivée de la requête chez Google.
-    MARGE = 60
+    MARGIN = 60
 
-    @verrou = Mutex.new
-    @entree = nil
+    @lock = Mutex.new
+    @entry = nil
 
     module_function
 
@@ -25,13 +25,13 @@ module GoogleMeet
     # bloc doit rendre `[ jeton, durée_de_vie_en_secondes ]`. Il s'exécute sous
     # verrou : deux réunions créées en même temps font UN échange, pas deux.
     def fetch(fingerprint, maintenant: Time.now.to_i)
-      @verrou.synchronize do
-        entry = @entree
-        if entry && entry[:empreinte] == fingerprint && entry[:expire_le] > maintenant + MARGE
+      @lock.synchronize do
+        entry = @entry
+        if entry && entry[:empreinte] == fingerprint && entry[:expire_le] > maintenant + MARGIN
           entry[:jeton]
         else
           token, duration = yield
-          @entree = { empreinte: fingerprint, jeton: token, expire_le: maintenant + duration.to_i }
+          @entry = { empreinte: fingerprint, jeton: token, expire_le: maintenant + duration.to_i }
           token
         end
       end
@@ -39,6 +39,6 @@ module GoogleMeet
 
     # Jeter le jeton — après un refus de Google (le jeton d'accès peut avoir été
     # révoqué en cours de route), et entre deux tests.
-    def reset! = @verrou.synchronize { @entree = nil }
+    def reset! = @lock.synchronize { @entry = nil }
   end
 end

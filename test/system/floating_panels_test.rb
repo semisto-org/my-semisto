@@ -1,0 +1,293 @@
+require "application_system_test_case"
+
+# #1280 et #1281 — LES DEUX RETOURS SUR LES PANNEAUX FLOTTANTS, la même famille
+# d'objets et le même remède (`popover_controller`), d'où un seul banc.
+#
+#   #1280 « Quand tu mets le premier message sur un canal (ex: chat), si l'on
+#          clique sur les 3 points, il n'y a que la moitié qui s'affiche. »
+#   #1281 « La fenêtre qui s'ouvre reste ouverte même si tu cliques ailleurs. »
+#
+# CE QUE CE BANC MESURE, ET POURQUOI IL NE RESSEMBLE PAS AUX AUTRES.
+#
+# Le défaut de #1280 est INVISIBLE À `assert_selector`, comme ceux de #1053 et
+# #1084 : le panneau existe, il a une boîte, Capybara le dit « visible ». Ce
+# qu'il n'a pas, c'est des PIXELS PEINTS — le fil du salon (`#campfire_lines`,
+# `overflow-y-auto` en `flex-col-reverse`) le coupe net. On ne demande donc pas
+# si le panneau est là : on demande OÙ il est (`getBoundingClientRect`) et QUI
+# reçoit le clic à son aplomb (`document.elementFromPoint`), les deux seules
+# questions auxquelles le défaut répondait mal.
+#
+# Relevé AVANT correctif, 1440×757, salon d'un seul message :
+#   fil     haut=157  bas=561
+#   panneau haut=540  bas=853  (313 px de haut, 21 px visibles)
+#   elementFromPoint au milieu du panneau → `main.mx-auto`, la page DERRIÈRE.
+class FloatingPanelsTest < ApplicationSystemTestCase
+  setup do
+    @user = users(:one)
+    @hub = @user.memberships.order(:created_at, :id).first.hub
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @chat = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
+    @chat.recordable.lines.create!(creator: @user, body: "Premier message du salon")
+    # Le message vit dans une session Academy : la page v1 d'un message d'un projet ordinaire est celle de
+    # l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @message = Recording.compose!(bucket: session, creator: @user, parent: board, recordable: Message.new, title: "Belle récolte")
+  end
+
+  CHANNEL_MENU = "[data-testid=campfire-line-menu]".freeze
+  SUBSCRIBERS = "[data-testid=subscribers]".freeze
+
+  # LA SONDE. Le rectangle du panneau ouvert, celui du conteneur qui rogne, et
+  # l'élément que la page dit recevoir un clic en trois points du panneau.
+  #
+  # Les points sont sondés EN RETRAIT de 14 px du haut et du bas : le panneau
+  # porte `rounded-xl` (12 px de rayon) et le pixel du bord exact n'appartient à
+  # aucune surface peinte — le sonder rendrait le fond de la page sur un menu
+  # parfaitement placé, et le banc mentirait dans l'autre sens.
+  PROBE = <<~JS.freeze
+    ((selecteurDetails, selecteurCoupe) => {
+      const details = document.querySelector(selecteurDetails)
+      const panneau = Array.prototype.find.call(details.children, function (e) {
+        if (e.tagName === 'SUMMARY') return false
+        const p = getComputedStyle(e).position
+        return p === 'absolute' || p === 'fixed'
+      })
+      const coupe = document.querySelector(selecteurCoupe)
+      const r = panneau.getBoundingClientRect()
+      const c = coupe.getBoundingClientRect()
+      const d = details.querySelector('summary').getBoundingClientRect()
+      const recu = {}
+      const points = [ [ 'haut', r.top + 14 ], [ 'milieu', (r.top + r.bottom) / 2 ], [ 'bas', r.bottom - 14 ] ]
+      for (let i = 0; i < points.length; i++) {
+        const x = Math.round(r.left + r.width / 2), y = Math.round(points[i][1])
+        const el = document.elementFromPoint(x, y)
+        recu[points[i][0]] = {
+          dedans: !!el && panneau.contains(el),
+          quoi: el ? (el.getAttribute('data-testid') || (el.tagName.toLowerCase() + '.' + String(el.className || '').split(' ')[0])) : 'rien',
+          x: x, y: y
+        }
+      }
+      return {
+        gauche: Math.round(r.left), droite: Math.round(r.right),
+        haut: Math.round(r.top), bas: Math.round(r.bottom),
+        largeur: Math.round(r.width), hauteur: Math.round(r.height),
+        coupeHaut: Math.round(c.top), coupeBas: Math.round(c.bottom),
+        declencheurHaut: Math.round(d.top), declencheurBas: Math.round(d.bottom),
+        coupeOverflow: getComputedStyle(coupe).overflowY,
+        position: getComputedStyle(panneau).position,
+        vue: { largeur: document.documentElement.clientWidth, hauteur: document.documentElement.clientHeight },
+        recu: recu
+      }
+    })(arguments[0], arguments[1])
+  JS
+
+
+  # Au-dessus de `sm`, le ··· d'une ligne de chat ne se PEINT qu'au survol
+  # (`sm:opacity-0 sm:group-hover:opacity-100`) : Capybara le dit invisible, d'où
+  # `visible: :all`. Un élément à opacité nulle reste parfaitement cliquable —
+  # il n'est pas retiré du hit-testing —, et `js_click` le vérifie avant de
+  # cliquer : si quoi que ce soit le recouvrait vraiment, le banc le dirait.
+  def open_channel_menu!
+    return if has_selector?("#{CHANNEL_MENU}[open]", visible: :all, wait: 0)
+    # `> summary` et non ` summary` : le panneau du ··· contient lui-même des
+    # `<details>` (« Copier le lien »), invisibles tant qu'il est replié mais que
+    # `visible: :all` ramasse aussi. Trois poignées pour un menu, et Capybara
+    # refuse de choisir.
+    js_click "#{CHANNEL_MENU} > summary", visible: :all
+    assert_selector "#{CHANNEL_MENU}[open]", visible: :all, wait: SERVER_WAIT
+  end
+
+  # Les deux questions, dans l'ordre où on veut les lire : « qui reçoit le clic »
+  # d'abord — c'est la question à laquelle le rognage répondait mal, et son
+  # échec NOMME le coupable (le fil du salon) —, puis « où est le panneau », qui
+  # attrape le débordement de fenêtre que le même geste produit.
+  def require_fully_on_screen!(r, width)
+    lost = r["recu"].reject { |_, point| point["dedans"] }
+    assert lost.empty?,
+      "à #{width} px, #{lost.size} des #{r['recu'].size} points sondés du panneau ne reçoivent " \
+      "pas le clic : #{lost.map { |name, p| "#{name} (#{p['x']}, #{p['y']}) → « #{p['quoi']} »" }.join(' · ')} " \
+      "— panneau #{r['haut']}→#{r['bas']} (#{r['hauteur']} px), conteneur à défilement " \
+      "#{r['coupeHaut']}→#{r['coupeBas']}"
+
+    assert r["haut"] >= 0,
+      "à #{width} px, le panneau sort de l'écran par le haut : haut = #{r['haut']} px (hauteur #{r['hauteur']})"
+    assert r["bas"] <= r["vue"]["hauteur"],
+      "à #{width} px, le panneau sort de l'écran par le bas : bas à #{r['bas']} px " \
+      "pour une fenêtre de #{r['vue']['hauteur']} px (hauteur du panneau #{r['hauteur']})"
+    assert r["gauche"] >= 0,
+      "à #{width} px, le panneau sort de l'écran par la gauche : gauche = #{r['gauche']} px"
+    assert r["droite"] <= r["vue"]["largeur"],
+      "à #{width} px, le panneau sort de l'écran par la droite : bord droit à #{r['droite']} px " \
+      "pour un viewport de #{r['vue']['largeur']} px"
+  end
+
+  test "#1281 — le panneau des abonnés se referme au clic ailleurs dans la page" do
+    sign_in_as @user
+    visit message_path(@message)
+    assert_selector SUBSCRIBERS
+
+    open_drawer! SUBSCRIBERS
+    # Le clic « ailleurs » porte sur le TITRE du message : un nœud inerte, loin
+    # du panneau, et que personne ne confondra avec un geste de fermeture. Il
+    # passe par `js_click` — le clic Selenium natif se perd sur ce projet
+    # (#1073), et un banc qui rougirait pour un clic avalé n'apprendrait rien.
+    js_click "h1", text: "Belle récolte"
+    assert_no_selector "#{SUBSCRIBERS}[open]", visible: :all, wait: SERVER_WAIT
+  end
+
+  # L'invariant de #1084, transposé : là où l'ancrage CSS tient, RIEN ne bouge.
+  # Le panneau des abonnés d'un message n'a aucun ancêtre qui le rogne — le
+  # contrôleur ne doit lui poser aucun style en ligne, sans quoi la moindre
+  # retouche de la vue serait écrasée par du JavaScript.
+  test "un panneau qui a la place garde exactement la position que la vue lui a donnée" do
+    sign_in_as @user
+    visit message_path(@message)
+    assert_selector SUBSCRIBERS
+
+    open_drawer! SUBSCRIBERS
+    set = page.evaluate_script(<<~JS, SUBSCRIBERS)
+      ((selecteur) => {
+        const details = document.querySelector(selecteur)
+        const panneau = Array.prototype.find.call(details.children, function (e) {
+          if (e.tagName === 'SUMMARY') return false
+          const p = getComputedStyle(e).position
+          return p === 'absolute' || p === 'fixed'
+        })
+        return { enLigne: panneau.getAttribute('style') || '', position: getComputedStyle(panneau).position }
+      })(arguments[0])
+    JS
+    assert_equal "", set["enLigne"],
+      "le contrôleur a posé des styles en ligne sur un panneau qui tenait déjà : #{set['enLigne']}"
+    assert_equal "absolute", set["position"],
+      "le panneau a quitté son ancrage CSS alors qu'il avait la place"
+  end
+
+  # ── #1314 — LES PANNEAUX QUE #1281 N'AVAIT PAS PRIS ─────────────────────────
+  #
+  # #1281 n'a posé `popover` que sur les deux panneaux que les retours
+  # NOMMAIENT — le ··· d'une ligne de chat et « N abonnés ». Le relevé du
+  # 2026-09-18 (`<details>` dont un enfant direct est positionné, sans
+  # `data-controller`) en trouvait neuf autres, plus quatre de la même famille
+  # que la sonde automatique n'avait pas vus. Tous des MENUS : ils recouvrent la
+  # page, et rien ne les refermait qu'un second clic sur leur propre poignée.
+  #
+  # TROIS ÉCRANS, ET PAS TROIS FOIS LE MÊME. Le critère demande « au moins trois
+  # écrans distincts », et l'intérêt de trois n'est pas le compte : c'est que le
+  # panneau y arrive par trois chemins différents — une page d'outil (le
+  # « + Nouveau » d'un dossier), une page de hub (le menu Auteur de la
+  # recherche), et le chrome de l'accueil (la goutte de teinte, rendue par un
+  # partiel partagé). Un correctif qui ne tiendrait que dans un seul de ces
+  # contextes rougirait ici.
+  #
+  # PREUVE PAR MUTATION, faite avant de livrer : le contrôleur `popover` retiré
+  # des trois vues, les trois tests échouent en disant « le panneau … est resté
+  # ouvert ». Remis, ils passent.
+
+  # Le geste, écrit une fois. `> summary` et non ` summary` : plusieurs de ces
+  # panneaux contiennent leurs PROPRES `<details>` (le « Renommer » d'une
+  # colonne, les exports d'une palette), que `visible: :all` ramasserait aussi —
+  # et Capybara refuse alors de choisir entre trois poignées.
+  #
+  # Le clic « ailleurs » passe par `js_click` : le clic Selenium natif se perd
+  # sur ce projet (#1073), et un banc qui rougirait pour un clic avalé
+  # n'apprendrait rien. `js_click` vérifie en plus le hit-testing réel, donc il
+  # refuse de cliquer un nœud qu'une personne ne pourrait pas atteindre.
+  def require_closing_on_outside_click!(panel, elsewhere, **either)
+    assert_selector panel, visible: :all, wait: SERVER_WAIT
+    js_click "#{panel} > summary", visible: :all
+    assert has_selector?("#{panel}[open]", visible: :all, wait: SERVER_WAIT),
+           "le panneau #{panel} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
+
+    js_click elsewhere, **either
+    assert has_no_selector?("#{panel}[open]", visible: :all, wait: SERVER_WAIT),
+           "le panneau #{panel} est resté ouvert après un clic sur #{elsewhere} — " \
+           "le contrôleur `popover` manque sur son `<details>` (#1314)"
+  end
+
+  # Et l'autre moitié du geste : Échap. Le critère la nomme au même titre que le
+  # clic, et c'est la seule sortie au clavier — sans elle, un panneau ouvert
+  # piège la navigation au Tab.
+  def require_closing_on_escape!(panel)
+    js_click "#{panel} > summary", visible: :all
+    assert has_selector?("#{panel}[open]", visible: :all, wait: SERVER_WAIT),
+           "le panneau #{panel} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
+
+    find("body").send_keys(:escape)
+    assert has_no_selector?("#{panel}[open]", visible: :all, wait: SERVER_WAIT),
+           "le panneau #{panel} est resté ouvert après Échap (#1314)"
+  end
+
+  test "#1314 — le menu « + Nouveau » d'un dossier se referme au clic ailleurs et à Échap" do
+    vault = @project.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user).root_recording
+    sign_in_as @user
+    visit vault_path(vault, ancienne: 1)
+    assert_selector "h1", text: vault.title, wait: SERVER_WAIT
+
+    # Le titre du dossier : un nœud inerte, loin du menu, et que personne ne
+    # confondra avec un geste de fermeture.
+    require_closing_on_outside_click! "[data-testid='vault-new-menu']", "h1", text: vault.title
+    require_closing_on_escape! "[data-testid='vault-new-menu']"
+  end
+
+  test "#1314 — le menu Auteur de la recherche se referme au clic ailleurs et à Échap" do
+    sign_in_as @user
+    visit search_path(ancienne: 1, q: "Belle")
+    assert_selector "[data-testid=search-filters]", wait: SERVER_WAIT
+
+    require_closing_on_outside_click! "[data-testid=search-author-menu]", "h1"
+    require_closing_on_escape! "[data-testid=search-author-menu]"
+  end
+
+  test "#1314 — la goutte de teinte de l'accueil se referme au clic ailleurs et à Échap" do
+    sign_in_as @user
+    visit projects_path(ancienne: 1)
+    assert_selector "[data-testid=tint-picker]", wait: SERVER_WAIT
+
+    # Le titre de l'accueil : rien de cliquable.
+    require_closing_on_outside_click! "[data-testid=tint-picker]", "h1"
+    require_closing_on_escape! "[data-testid=tint-picker]"
+  end
+
+  # L'invariant de #1084 gelé sur un des panneaux de #1314, comme le demande le
+  # critère : le menu Auteur de la recherche a la place (ancré à GAUCHE, en haut
+  # d'une page qui ne rogne rien), donc `popover` ne doit RIEN lui poser en
+  # ligne. Sans cette garde, le contrôleur pourrait se mettre à recaler tous les
+  # panneaux « par sécurité » et écraser silencieusement l'ancrage des treize
+  # vues qu'on vient de câbler.
+  test "#1314 — un des panneaux câblés garde exactement la position que sa vue lui a donnée" do
+    sign_in_as @user
+    visit search_path(ancienne: 1, q: "Belle")
+    assert_selector "[data-testid=search-author-menu]", wait: SERVER_WAIT
+
+    js_click "[data-testid=search-author-menu] > summary", visible: :all
+    assert has_selector?("[data-testid=search-author-menu][open]", visible: :all, wait: SERVER_WAIT),
+           "le menu Auteur ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
+
+    set = page.evaluate_script(<<~JS, "[data-testid=search-author-menu]")
+      ((selecteur) => {
+        const details = document.querySelector(selecteur)
+        const panneau = Array.prototype.find.call(details.children, function (e) {
+          if (e.tagName === 'SUMMARY') return false
+          const p = getComputedStyle(e).position
+          return p === 'absolute' || p === 'fixed'
+        })
+        const r = panneau.getBoundingClientRect()
+        return {
+          enLigne: panneau.getAttribute('style') || '',
+          position: getComputedStyle(panneau).position,
+          haut: Math.round(r.top), bas: Math.round(r.bottom),
+          vue: document.documentElement.clientHeight
+        }
+      })(arguments[0])
+    JS
+    assert set["bas"] <= set["vue"],
+      "le menu Auteur déborde de la fenêtre (#{set['haut']}→#{set['bas']} pour #{set['vue']} px) : " \
+      "ce banc ne mesure plus le cas « il a la place »"
+    assert_equal "", set["enLigne"],
+      "le contrôleur a posé des styles en ligne sur un panneau qui tenait déjà : #{set['enLigne']}"
+    assert_equal "absolute", set["position"],
+      "le panneau a quitté son ancrage CSS alors qu'il avait la place"
+  end
+end

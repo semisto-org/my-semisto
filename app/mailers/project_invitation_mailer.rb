@@ -5,7 +5,7 @@ class ProjectInvitationMailer < ApplicationMailer
   def invite(user, project, invite)
     @user = user
     @project = project
-    @inviter = invite
+    @invite = invite
     mail subject: t("mailers.project_invitation.subject", project: project.name), to: user.email_address
   end
 end

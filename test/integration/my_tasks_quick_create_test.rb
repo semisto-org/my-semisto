@@ -7,23 +7,23 @@ require "test_helper"
 class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
 
     @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "invite_only")
     @projet.project_memberships.create!(user: @user)
-    @projet.project_memberships.create!(user: @autre)
+    @projet.project_memberships.create!(user: @other_one)
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording
+    @schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @other_one).root_recording
     @type = @hub.meeting_types.create!(name: "Cercle Pépinière")
   end
 
   teardown { Current.user = nil }
 
   def reunion!(title, at_time, organisateur:, participants: [])
-    entry = Recording.compose!(bucket: @projet, creator: @autre, parent: @schedule,
+    entry = Recording.compose!(bucket: @projet, creator: @other_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 2.hours, meeting_type: @type),
       title: title).recordable
     entry.designate_organizers!([ organisateur.id ])
@@ -85,8 +85,8 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet où je ne suis pas est refusé" do
-    elsewhere = Project.create!(hub: @hub, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
-    elsewhere.install_tool!(kind: "todoset", name: "À faire", creator: @autre)
+    elsewhere = Project.create!(hub: @hub, name: "Secret", kind: "circle", creator: @other_one, access: "invite_only")
+    elsewhere.install_tool!(kind: "todoset", name: "À faire", creator: @other_one)
     assert_no_difference -> { Todo.count } do
       creer(title: "Intrusion", destination: "project", project_id: elsewhere.id)
     end
@@ -124,7 +124,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   end
 
   test "qui participe propose le point aux organisateurs" do
-    entry = reunion!("Cercle de décembre", 10.days.from_now, organisateur: @autre, participants: [ @user ])
+    entry = reunion!("Cercle de décembre", 10.days.from_now, organisateur: @other_one, participants: [ @user ])
     assert_difference -> { entry.agenda_proposals.count }, 1 do
       creer(title: "Parler de la serre", destination: "meeting", schedule_entry_id: entry.id)
     end
@@ -138,7 +138,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
     reunion!("Passée", 2.days.ago, organisateur: @user)
     cancelled = reunion!("Annulée", 3.days.from_now, organisateur: @user)
     cancelled.update_columns(cancelled_at: Time.current)
-    foreign = reunion!("Pas la mienne", 3.days.from_now, organisateur: @autre)
+    foreign = reunion!("Pas la mienne", 3.days.from_now, organisateur: @other_one)
 
     get my_tasks_popup_path
     assert_select "[data-testid=quick-task-no-meeting]"
@@ -175,7 +175,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   end
 
   test "le rappel d'un autre est introuvable" do
-    reminder = PersonalReminder.create!(user: @autre, hub: @hub, title: "Le sien")
+    reminder = PersonalReminder.create!(user: @other_one, hub: @hub, title: "Le sien")
     patch toggle_personal_reminder_path(reminder)
     assert_response :not_found
     assert_not reminder.reload.completed?

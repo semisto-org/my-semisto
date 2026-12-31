@@ -98,7 +98,7 @@ class ConceptioPlacementTest < ActionDispatch::IntegrationTest
     other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     other.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre.
-    closed_patch = ecrire_en_tant_que(users(:two)) do
+    closed_patch = write_as(users(:two)) do
       scene = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
       Recording.compose!(bucket: other, creator: users(:two), parent: scene,
                          recordable: Patch.new(name: "Secret", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]), title: "Secret")
@@ -111,7 +111,7 @@ class ConceptioPlacementTest < ActionDispatch::IntegrationTest
 
     # La garde spine inter-projets (T1) tient toujours pour les marqueurs semés.
     assert_raises(ActiveRecord::RecordInvalid) do
-      ecrire_en_tant_que(users(:two)) do
+      write_as(users(:two)) do
         Recording.compose!(bucket: other, creator: users(:two), parent: closed_patch,
                            recordable: PlantMarker.new(x: 0.5, y: 0.5, number: 1, palette_item_id: @cassis.recordable.id), title: nil)
       end

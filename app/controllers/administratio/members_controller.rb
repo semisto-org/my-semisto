@@ -12,20 +12,20 @@ class Administratio::MembersController < Administratio::BaseController
   include MemberEmailsManagement
   include Administratio::DrawerEditing
 
-  CHAMPS_EN_LIGNE = %w[joined_on address].freeze
+  INLINE_FIELDS = %w[joined_on address].freeze
 
   before_action :set_enrollment, only: %i[show champ edit_type change_type create_user_account edit_fee mark_fee_paid send_fee_reminder edit_registry update_registry
                                           edit_emails add_email remove_email resend_email primary_email]
 
   # #98 (sécurité) — les adresses d'un membre : admins du hub, et jamais celles
   # d'une personne qui a un compte (elle les gère dans « Mon compte »).
-  GESTES_ADRESSES = %i[edit_emails add_email remove_email resend_email primary_email].freeze
-  before_action :garder_adresses, only: GESTES_ADRESSES
+  ADDRESS_ACTIONS = %i[edit_emails add_email remove_email resend_email primary_email].freeze
+  before_action :keep_addresses, only: ADDRESS_ACTIONS
 
   # A17 (sécurité) : la promotion de contacts et les envois en masse écrivent à
   # des dizaines de personnes au nom de l'ASBL : admins du hub (comme l'API).
-  GESTES_DE_MASSE = %i[from_contacts promote_contacts fee_campaign conversion_value_emails conversion_invitations].freeze
-  before_action :garder_gestes_de_masse, only: GESTES_DE_MASSE
+  BULK_ACTIONS = %i[from_contacts promote_contacts fee_campaign conversion_value_emails conversion_invitations].freeze
+  before_action :keep_bulk_actions, only: BULK_ACTIONS
 
   # P3 — la campagne 2026 met tout le monde en ordre jusqu'à la fin de l'année.
   # La boucle vit dans `MembershipFeeCampaign` (partagée avec l'API).
@@ -39,7 +39,7 @@ class Administratio::MembersController < Administratio::BaseController
     # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
     set_structure_filter
     record = (current_hub.member_enrollments.find_by(id: params[:piece])&.id if params[:piece].present?)
-    redirige_vers_react(structure_id: @filter_structure&.id, record: record,
+    redirects_to_react(structure_id: @filter_structure&.id, record: record,
                         membership_type: @membership_type.presence_in(MemberEnrollment::MEMBERSHIP_TYPES),
                         fee_status: @fee_status.presence_in(MemberEnrollment::FEE_STATUSES))
   end
@@ -53,7 +53,7 @@ class Administratio::MembersController < Administratio::BaseController
   # La date d'adhésion ou le domicile (registre), depuis leur cellule.
   def champ
     field = params[:field].to_s
-    return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
+    return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     raw = params[:value].to_s.strip
     message = if field == "address"
       if @enrollment.member.address.to_s.include?("\n") then t("administratio.members.tableau.adresse_fiche")
@@ -68,7 +68,7 @@ class Administratio::MembersController < Administratio::BaseController
     @enrollment.reload if message
     error = ({ field: field, message: "#{t("administratio.members.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
     stream = [ turbo_stream.replace(helpers.dom_id(@enrollment, :rangee), partial: "rangee",
-                                  locals: rangee_locals(@enrollment).merge(courante: params[:courante].present?, enregistre: (field unless error), erreur: error)) ]
+                                  locals: row_locals(@enrollment).merge(courante: params[:courante].present?, enregistre: (field unless error), erreur: error)) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
@@ -76,7 +76,7 @@ class Administratio::MembersController < Administratio::BaseController
   # « Ajouter un membre » est un tiroir de l'écran React (nom, e-mail, type, date : les
   # quatre champs de ce formulaire). Un échec de `create` rend `new` sans passer ici.
   def new
-    redirige_vers_react
+    redirects_to_react
   end
 
   # Ajout MANUEL d'un membre : nom + email → Member global (créé ou retrouvé) + adhésion.
@@ -95,7 +95,7 @@ class Administratio::MembersController < Administratio::BaseController
   # Changer le type est le geste « Changer le type » du tiroir de la fiche React (`?geste=type`). Le panneau
   # (Turbo Frame) reste servi, et un échec de `change_type` rend toujours ce formulaire v1.
   def edit_type
-    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+    redirects_to_react(id: @enrollment.id) unless turbo_frame_request?
   end
 
   # Changement de type daté — chemin canonique `change_type!` (journalisé, P1).
@@ -113,17 +113,17 @@ class Administratio::MembersController < Administratio::BaseController
   # domicile du membre, et la décision de sortie datée (démission, exclusion…).
   # Le domicile et la sortie sont le geste « Domicile et sortie » du tiroir (`?geste=registre`).
   def edit_registry
-    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+    redirects_to_react(id: @enrollment.id) unless turbo_frame_request?
   end
 
   # 2026-10-21 — les adresses du membre (voir `MemberEmail`) : une principale où
   # partent les notifications, des secondaires qui ouvrent la même porte. Chaque
   # secondaire ajoutée ici se confirme quand même depuis sa boîte : une faute de
   # frappe d'un admin ne doit pas donner l'accès à un inconnu.
-  # La section « Adresses e-mail » du tiroir (`?geste=adresses`) ; la garde `garder_adresses` (admins du hub, jamais
+  # La section « Adresses e-mail » du tiroir (`?geste=adresses`) ; la garde `keep_addresses` (admins du hub, jamais
   # une personne qui a un compte) a déjà parlé. Un ajout refusé (`add_email`) rend toujours cette page v1.
   def edit_emails
-    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+    redirects_to_react(id: @enrollment.id) unless turbo_frame_request?
   end
 
   def add_email
@@ -153,7 +153,7 @@ class Administratio::MembersController < Administratio::BaseController
   def from_contacts
     # La promotion est une page de l'écran React (`/app/administration/members/promote`) : la garde des gestes de
     # masse (admins du hub) a déjà parlé. Un refus d'envoi (`promote_contacts`) y revient avec son message.
-    return if !turbo_frame_request? && redirige_vers_react
+    return if !turbo_frame_request? && redirects_to_react
 
     @contacts = promotable_contacts.order(:organisation_name, :last_name, :first_name)
   end
@@ -204,7 +204,7 @@ class Administratio::MembersController < Administratio::BaseController
     elsif !turbo_frame_request?
       # Le geste « Marquer payée » du tiroir (`?geste=payer`), qui n'est offert qu'avec une cotisation à régler : la
       # même condition que cette page.
-      redirige_vers_react(id: @enrollment.id)
+      redirects_to_react(id: @enrollment.id)
     end
   end
 
@@ -270,18 +270,18 @@ class Administratio::MembersController < Administratio::BaseController
     @enrollment = current_hub.member_enrollments.find(params[:id])
   end
 
-  def garder_gestes_de_masse
+  def keep_bulk_actions
     redirect_to administratio_members_path, alert: t("flash.tenancy.admins_only") unless current_membership&.admin?
   end
 
-  def garder_adresses
+  def keep_addresses
     key = if !current_membership&.admin? then "admins_seulement"
-    elsif @enrollment.member.adresses_gerees_par_la_personne? then "compte_gere_par_la_personne"
+    elsif @enrollment.member.person_managed_addresses? then "compte_gere_par_la_personne"
     end
     redirect_to administratio_members_path(piece: @enrollment.id), alert: t("adresses_secondaires.flash.#{key}") if key
   end
 
-  def rangee_locals(enrollment) = { enrollment: enrollment, account: User.exists?(member_id: enrollment.member_id) }
+  def row_locals(enrollment) = { enrollment: enrollment, account: User.exists?(member_id: enrollment.member_id) }
 
   # Un contact est promouvable s'il a un email et que ce membre-là (par email→member
   # ou lien CRM) n'a pas déjà d'adhésion dans le hub — règle au modèle (partagée API).

@@ -35,16 +35,16 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     @activity.project_memberships.create!(user: @user)
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
-    @ada = inscrire!("Ada", "ada@example.com")
-    @bruno = inscrire!("Bruno", "bruno@example.com")
+    @ada = register!("Ada", "ada@example.com")
+    @bruno = register!("Bruno", "bruno@example.com")
 
     # Une séance datée : elle porte le rappel du journal ET les dates à venir.
-    @seance = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9), Time.zone.local(2026, 10, 4, 17))
+    @class_session = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9), Time.zone.local(2026, 10, 4, 17))
 
     # LE JOURNAL DE DÉPART — trois envois, dans un ordre chronologique connu.
-    @confirmation = journaliser!(@ada, "confirmation", at: Time.zone.local(2026, 8, 1, 9, 15))
-    @rappel = journaliser!(@ada, "reminder", at: Time.zone.local(2026, 9, 26, 8, 0), session: @seance)
-    @paylink = journaliser!(@bruno, "payment_link", at: Time.zone.local(2026, 9, 30, 17, 42), manual: true)
+    @confirmation = record_log!(@ada, "confirmation", at: Time.zone.local(2026, 8, 1, 9, 15))
+    @reminder = record_log!(@ada, "reminder", at: Time.zone.local(2026, 9, 26, 8, 0), session: @class_session)
+    @paylink = record_log!(@bruno, "payment_link", at: Time.zone.local(2026, 9, 30, 17, 42), manual: true)
   end
 
   # ── 1. LA PAGE ──────────────────────────────────────────────────────────────
@@ -147,7 +147,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une inscription sans e-mail n'offre pas le renvoi, et le refuse si on le force" do
-    without_email = inscrire!("Chloé", nil)
+    without_email = register!("Chloé", nil)
 
     get edit_participant_path(without_email, ancienne: 1)
     assert_select "[data-testid=resend-confirmation]", 0
@@ -166,7 +166,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   test "un non-membre d'un projet invite_only ne lit rien, et ne renvoie rien" do
     # Un membre SIMPLE du hub, membre d'aucun projet. `users(:one)` ne
     # conviendrait pas : il est ADMIN de Wallonie, et un admin voit tout.
-    sign_in_as membre_simple!
+    sign_in_as simple_member!
     post switch_hub_path(@hub)
 
     get participant_list_emails_path(@list)
@@ -213,13 +213,13 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   private
 
   # Un membre ordinaire du hub, sans aucun projet ni grant.
-  def membre_simple!
+  def simple_member!
     user = User.create!(email_address: "passante@example.com", password: "password", password_confirmation: "password")
     Membership.create!(user: user, hub: @hub, role: "member")
     user
   end
 
-  def inscrire!(first_name, email)
+  def register!(first_name, email)
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"),
@@ -232,13 +232,13 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
       title: title).recordable
   end
 
-  def journaliser!(participant_rec, kind, at:, session: nil, manual: false)
+  def record_log!(participant_rec, kind, at:, session: nil, manual: false)
     AcademyEmailDelivery.create!(participant: participant_rec.recordable, kind: kind,
                                  schedule_entry: session, sent_at: at, manual: manual)
   end
 
   # Le glyphe d'une case de la matrice pour un type donné, sur une ligne donnée.
-  def cellule(row, kind)
+  def cell(row, kind)
     row.css("[data-testid=matrix-cell][data-matrix-kind=#{kind}]").text.strip
   end
 end

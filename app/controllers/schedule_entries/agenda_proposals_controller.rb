@@ -12,16 +12,16 @@ module ScheduleEntries
     before_action :set_proposal, except: :create
 
     rescue_from AgendaProposal::NotProposer, AgendaProposal::NotOrganizer,
-                AgendaProposal::NotAuthor, AgendaItem::NotOrganizer, with: :refuser
+                AgendaProposal::NotAuthor, AgendaItem::NotOrganizer, with: :refuse
     rescue_from AgendaProposal::EventCancelled, AgendaProposal::Closed, with: :annulee
-    rescue_from ScheduleEntry::NotAMeeting, with: :pas_une_reunion
+    rescue_from ScheduleEntry::NotAMeeting, with: :not_a_meeting
 
     def create
       proposal = @entry.agenda_proposals.new(proposal_params.merge(author: Current.user))
       if proposal.save
-        render turbo_stream: [ stream_section, stream_formulaire(@entry.agenda_proposals.new) ]
+        render turbo_stream: [ stream_section, stream_form(@entry.agenda_proposals.new) ]
       else
-        render turbo_stream: stream_formulaire(proposal), status: :unprocessable_content
+        render turbo_stream: stream_form(proposal), status: :unprocessable_content
       end
     end
 
@@ -31,22 +31,22 @@ module ScheduleEntries
     # point arrive en fin d'ordre du jour.
     def accept
       @proposal.accept!(Current.user)
-      render turbo_stream: [ stream_section, stream_odj ]
+      render turbo_stream: [ stream_section, stream_agenda ]
     end
 
     # La MODALE de report — par utilisateur : la destination dépend de ce que
     # CE lecteur voit. Elle nomme la réunion cible, ou dit pourquoi il n'y en a
     # pas (ISC-1580) et propose d'aller la planifier.
     def postponement
-      organisateurs_seulement!
+      organizers_only!
       @target = @entry.postpone_target(Current.user)
     end
 
     def postpone
       target = @proposal.postpone!(Current.user)
-      render turbo_stream: [ stream_section, stream_avis(t("agenda_proposals.report_fait", title: target.recording&.title)) ]
+      render turbo_stream: [ stream_section, stream_review(t("agenda_proposals.report_fait", title: target.recording&.title)) ]
     rescue AgendaProposal::NoNextMeeting => e
-      render turbo_stream: stream_avis(e.message, alerte: true), status: :unprocessable_content
+      render turbo_stream: stream_review(e.message, alerte: true), status: :unprocessable_content
     end
 
     # La MODALE de confirmation — règle Michael : toute destruction se confirme.
@@ -56,7 +56,7 @@ module ScheduleEntries
 
     def destroy
       @proposal.discard!(Current.user)
-      render turbo_stream: [ stream_section, turbo_stream.update(modale_id, "") ]
+      render turbo_stream: [ stream_section, turbo_stream.update(modal_id, "") ]
     end
 
     private
@@ -74,15 +74,15 @@ module ScheduleEntries
       params.require(:agenda_proposal).permit(:title, :description)
     end
 
-    def organisateurs_seulement!
+    def organizers_only!
       raise AgendaProposal::NotOrganizer unless @entry.organized_by?(Current.user)
     end
 
-    def refuser = head(:forbidden)
+    def refuse = head(:forbidden)
     def annulee = head(:conflict)
-    def pas_une_reunion = head(:unprocessable_content)
+    def not_a_meeting = head(:unprocessable_content)
 
-    def modale_id = ActionView::RecordIdentifier.dom_id(@entry, :proposal_modal)
+    def modal_id = ActionView::RecordIdentifier.dom_id(@entry, :proposal_modal)
 
     def stream_section
       turbo_stream.update(
@@ -91,14 +91,14 @@ module ScheduleEntries
       )
     end
 
-    def stream_odj
+    def stream_agenda
       turbo_stream.update(
         ActionView::RecordIdentifier.dom_id(@entry, :agenda_stream),
         partial: "schedule_entries/agenda_items/stream", locals: { entry: @entry }
       )
     end
 
-    def stream_formulaire(proposal)
+    def stream_form(proposal)
       turbo_stream.replace(
         ActionView::RecordIdentifier.dom_id(@entry, :proposal_form),
         partial: "schedule_entries/agenda_proposals/form",
@@ -108,8 +108,8 @@ module ScheduleEntries
 
     # L'avis qui remplace la modale une fois le geste fait (ou refusé) : il se
     # lit, puis s'efface seul — un refus reste plus longtemps qu'une réussite.
-    def stream_avis(message, alerte: false)
-      turbo_stream.update(modale_id, partial: "schedule_entries/agenda_proposals/avis",
+    def stream_review(message, alerte: false)
+      turbo_stream.update(modal_id, partial: "schedule_entries/agenda_proposals/avis",
                                      locals: { message: message, alerte: alerte })
     end
   end

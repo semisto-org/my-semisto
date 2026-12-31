@@ -44,7 +44,7 @@ module Conception
       concept = concept_recording_of(design)
 
       # Le filet puis l'application : `DesignVersion#restaurer!`, partagé avec l'API.
-      recording.recordable.restaurer!(concept, actor: Current.user,
+      recording.recordable.restore!(concept, actor: Current.user,
                                                filet_name: t("conceptio.editor.versions.before_restore_name",
                                                              date: l(Time.current, format: :short)))
       broadcast_conception_change!(design.id, kind: "restored", payload: { "name" => recording.title, "by" => Current.user.display_name })

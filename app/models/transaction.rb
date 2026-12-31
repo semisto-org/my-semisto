@@ -34,7 +34,7 @@ class Transaction < ApplicationRecord
   before_validation :apply_direction
   # « 1 234,56 », « 12.345,67 » se lisent ; « 1.234 » ou « abc » ne se lisent
   # pas et refusent le mouvement (`montant_illisible`), jamais un montant arrondi.
-  include MontantsSaisis
+  include EnteredAmounts
 
   def direction
     return @direction if @direction.present?
@@ -85,14 +85,14 @@ class Transaction < ApplicationRecord
   # crédit ↔ recette), non encore réglées. C'est le cœur de la « facilitation » : la
   # correspondance par montant identique rend la plupart des rapprochements en un clic.
   # Rapprochement « parfait » (2026-10-20) : l'ordre vient du moteur de propositions
-  # (`Transaction::Propositions` — date, référence, contrepartie, statut), qui dit
+  # (`Transaction::ProposalsList` — date, référence, contrepartie, statut), qui dit
   # aussi POURQUOI ; cette méthode n'en garde que les pièces, pour l'API.
   def reconciliation_candidates(limit: 6)
     propositions.select(&:document?).first(limit).map(&:record)
   end
 
   # Toutes les propositions (pièces, notes km, paiements en attente), notées.
-  def propositions = Transaction::Propositions.pour(self)
+  def propositions = Transaction::ProposalsList.pour(self)
 
   # Rapproche ce mouvement avec une pièce, et — facilitation — SOLDE la pièce (le
   # mouvement bancaire prouve que l'argent a bougé) : dépense → payée, recette → encaissée,
@@ -120,16 +120,16 @@ class Transaction < ApplicationRecord
     record = reconciled_document
     self.class.transaction do
       update!(reconciled_document: nil, status: "unmatched")
-      rouvrir_piece!(record) if record
+      reopen_record!(record) if record
     end
   end
 
-  def rouvrir_piece!(record)
+  def reopen_record!(record)
     return if Transaction.where(reconciled_document: record).exists?
     # Une pièce née d'un geste km ou inscription porte un autre paiement (la
     # note km payée, le Payment encaissé) : la rouvrir seule les désaccorderait
     # (double remboursement). Le mouvement redevient à rapprocher, la pièce reste.
-    return if piece_d_un_geste?(record)
+    return if record_of_action?(record)
 
     change = case record
     when Expense then { status: "ready_for_payment", payment_date: nil } if record.paid? && record.payment_date == date
@@ -144,14 +144,14 @@ class Transaction < ApplicationRecord
     end
     record.update!(change)
   end
-  def piece_d_un_geste?(record)
+  def record_of_action?(record)
     case record
     when Expense then MileageClaim.exists?(expense_id: record.id)
     when Revenue then %w[inscription cotisation].include?(record.origine_interne)
     else false
     end
   end
-  private :rouvrir_piece!, :piece_d_un_geste?
+  private :reopen_record!, :record_of_action?
 
   # Payer une note de frais km APPROUVÉE (sa dépense est générée ou soldée, à la
   # date du mouvement) et rapprocher ce mouvement avec elle. Partagé par l'écran
@@ -235,11 +235,11 @@ class Transaction < ApplicationRecord
   # signe est appliqué par `apply_direction` avant validation.
   def amount_euros = amount_cents ? (amount_cents.abs / 100.0) : nil
 
-  # Lu par `MontantSaisi` (« 1 234,56 », « 12.345,67 ») : une saisie qui ne se
+  # Lu par `EnteredAmount` (« 1 234,56 », « 12.345,67 ») : une saisie qui ne se
   # lit pas (« 12,345 », « abc ») garde le montant d'avant et se refuse sous
   # `montant_illisible`, jamais arrondie ni mise à zéro en silence.
   def amount_euros=(value)
-    cents = lire_montant(:amount_euros, value)
+    cents = read_amount(:amount_euros, value)
     return self.amount_cents = nil if value.blank?
     self.amount_cents = cents.abs if cents
   end
@@ -273,7 +273,7 @@ class Transaction < ApplicationRecord
   def registrations_revenue!(shares, payments)
     hub = cash_account.hub
     session = shares.first.first.bucket
-    names = shares.map { |person, _| person.contact&.nom_civil.presence || "Sans nom" }
+    names = shares.map { |person, _| person.contact&.civil_name.presence || "Sans nom" }
     hub.revenues.create!(
       name: "#{payments.first.description} (#{names.join(", ")})",
       category: "Formations",
@@ -290,8 +290,8 @@ class Transaction < ApplicationRecord
   def payer_among(shares)
     return shares.first.first.contact if shares.one?
 
-    words = Transaction::Propositions::Texte.new([ counterpart, memo ].compact.join(" ")).mots
-    scored = shares.map { |person, cents| [ (Transaction::Propositions::Texte.new(person.contact&.nom_civil.to_s).mots & words).size, cents, person ] }
+    words = Transaction::ProposalsList::TextItem.new([ counterpart, memo ].compact.join(" ")).mots
+    scored = shares.map { |person, cents| [ (Transaction::ProposalsList::TextItem.new(person.contact&.civil_name.to_s).mots & words).size, cents, person ] }
     best = scored.max_by { |common, cents, _| [ common, cents ] }
     best.first.positive? ? best.last.contact : nil
   end

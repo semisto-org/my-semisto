@@ -8,7 +8,7 @@ module MySemisto
   class MemberCard
     PLANTS = %w[pommier alisma oxalis foret].freeze
     FRUITS = %w[plum cherry raspberry blackberry blueberry greengage apricot pumpkin blackcurrant].freeze
-    PHRASE_MAX = 90
+    MAX_SENTENCE = 90
     STAMPS = 8
 
     # Un tampon au verso : une activité vécue (Academy) ou un badge (Heroes).

@@ -39,7 +39,7 @@ class TodoDestinations
   end
 
   def hub_tasks(exclude)
-    return nil unless Bibliotheque.membre_actif?(@user, @hub)
+    return nil unless LibraryAccess.active_member?(@user, @hub)
 
     set = Library.find_by(hub_id: @hub.id)&.todoset_recording
     return nil unless set&.status == "active"

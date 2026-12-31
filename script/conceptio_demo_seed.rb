@@ -14,13 +14,13 @@
 # manque au lieu d'empiler des doublons.
 require "securerandom"
 
-NOM = "Jardin-forêt du Coteau — Yvoir".freeze
+NAME = "Jardin-forêt du Coteau — Yvoir".freeze
 
 hub = Hub.find_by(name: "Wallonie") || Hub.first
 user = User.find_by(email_address: "m.brasseur@exemple.org") || User.first
 abort "aucun hub / utilisateur en base" unless hub && user
 
-design = Project.find_or_create_by!(hub: hub, name: NOM, kind: "design") do |p|
+design = Project.find_or_create_by!(hub: hub, name: NAME, kind: "design") do |p|
   p.creator = user
   p.access = "all_access"
 end
@@ -219,7 +219,7 @@ end
 
 # Les `node_key` sont ceux de la trame Semisto portée du legacy — chemins
 # « étape/sous-section/item », validés par DesignMethodology.
-TRAME = [
+GRID = [
   [ "observation/promenade-sensible/prise-de-contact", "done", "Première rencontre sur place — 12 avril" ],
   [ "observation/promenade-sensible/prise-de-notes", "done", "Carnet rempli côté coteau" ],
   [ "observation/entrevue/questionnaire", "done", "Attentes du porteur écrites et relues avec lui" ],
@@ -227,7 +227,7 @@ TRAME = [
   [ "observation/releve/plan-subjectif", "todo", "Relevé topographique fin à faire au niveau laser" ],
   [ "observation/promenade-sensible/captation", "todo", "Photos du printemps à refaire, celles d'hiver ne montrent rien" ]
 ].freeze
-TRAME.each do |key, status, note|
+GRID.each do |key, status, note|
   next if design.recordings.active.where(recordable_type: "MethodologyItem").preload(:recordable)
                 .any? { |r| r.recordable.node_key == key }
   Recording.compose!(bucket: design, creator: user, title: "Méthodologie #{key}",

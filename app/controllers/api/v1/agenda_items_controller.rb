@@ -114,7 +114,7 @@ module Api
           # laisser les recalculer de travers.
           covered: item.covered?,
           covered_at: item.covered_at,
-          covered_by: item.covered_by&.then { |u| RecordingResource::PERSONNE.call(u) },
+          covered_by: item.covered_by&.then { |u| RecordingResource::PERSON.call(u) },
           state: item.state,
           # ISC-1069 (#1169) — la note du point voyage avec lui, comme son état :
           # un client affiche la pastille et l'extrait sans un appel de plus, et

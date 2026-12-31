@@ -6,7 +6,7 @@ module Academio
   # Grant-gated `academio` (hérite d'InterfaceController) + isolation hub stricte :
   # toutes les agrégations partent de `accessible_projects` (les activités du hub).
   #
-  # Le calcul (formules documentées) vit dans `Academio::Remplissage`, que lit aussi
+  # Le calcul (formules documentées) vit dans `Academio::FillRate`, que lit aussi
   # l'API v2 (`GET /api/v1/my/academy/reporting/occupancy`) : un seul calcul, un
   # seul taux par activité. Le financier est HORS PÉRIMÈTRE : il vit dans Argent
   # (`Academio::FinancesController`).
@@ -14,7 +14,7 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      redirige_vers_react # le Remplissage est en React (`/app/academy/reporting/occupancy`)
+      redirects_to_react # le Remplissage est en React (`/app/academy/reporting/occupancy`)
     end
 
     private

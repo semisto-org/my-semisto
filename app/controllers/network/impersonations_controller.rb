@@ -44,7 +44,7 @@ class Network::ImpersonationsController < InterfaceController
     # #892 — refus explicite plutôt qu'une trace : le concern lève, on le traduit.
     imp = begin
       start_impersonation!(target, hub)
-    rescue Authentication::ImpersonationEmpilee
+    rescue Authentication::StackedImpersonation
       redirect_to root_path, alert: t("network.impersonation.already_impersonating") and return
     end
     redirect_to "/app", notice: t("network.impersonation.started", name: imp.target_user.display_name)

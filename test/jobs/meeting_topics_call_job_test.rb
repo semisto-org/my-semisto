@@ -12,19 +12,19 @@ require "test_helper"
 # le lance ne prouve rien, ni quand il passe ni quand il échoue (leçon #865).
 class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   setup do
-    @createur = users(:one)
+    @creator = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
     # Michael, 2026-11-27 — l'appel est un choix du type, éteint par défaut :
     # les scénarios ci-dessous partent d'un type qui l'a ALLUMÉ.
     @type = @hub.meeting_types.create!(name: "Semisto Day", topics_call_enabled: true)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @createur)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @creator)
     @project.project_memberships.find_or_create_by!(user: @participant)
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @createur).root_recording
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @creator).root_recording
   end
 
   def reunion(starts_at:, titre: "Semisto Day — hiver", type: @type, role: "standalone")
-    recording = Recording.compose!(bucket: @project, creator: @createur, parent: @schedule,
+    recording = Recording.compose!(bucket: @project, creator: @creator, parent: @schedule,
                                    recordable: ScheduleEntry.new(starts_at: starts_at, meeting_type: type,
                                                                  recurrence_role: role),
                                    title: titre)
@@ -66,12 +66,12 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
       recording = reunion(starts_at: (instant + 7.days).change(hour: 10))
-      recording.recordable.designate_organizers!([ @participant.id, @createur.id ])
+      recording.recordable.designate_organizers!([ @participant.id, @creator.id ])
 
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 1, appels(@participant, recording),
         "participant ET organisateur : UNE invitation, pas deux"
-      assert_equal 1, appels(@createur, recording), "organisateur sans être participant : invité aussi"
+      assert_equal 1, appels(@creator, recording), "organisateur sans être participant : invité aussi"
     end
   end
 
@@ -81,13 +81,13 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
       recording = reunion(starts_at: (instant + 7.days).change(hour: 10))
-      recording.recordable.cancel!(@createur)
+      recording.recordable.cancel!(@creator)
 
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 0, appels(@participant, recording)
       assert_nil recording.recordable.reload.topics_called_at
 
-      recording.recordable.reinstate!(@createur)
+      recording.recordable.reinstate!(@creator)
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 1, appels(@participant, recording)
     end
@@ -128,8 +128,8 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
     travel_to instant do
       recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Journée pépinière")
       entry = recording.recordable
-      entry.designate_organizers!([ @createur.id ])
-      entry.set_meeting_mode!(false, @createur)
+      entry.designate_organizers!([ @creator.id ])
+      entry.set_meeting_mode!(false, @creator)
 
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 0, appels(@participant, recording),
@@ -137,7 +137,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
       assert_nil entry.reload.topics_called_at
 
       # Et l'appel repart dès qu'on réactive le mode réunion.
-      entry.set_meeting_mode!(true, @createur)
+      entry.set_meeting_mode!(true, @creator)
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 1, appels(@participant, recording)
     end
@@ -167,7 +167,7 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "sans personne à inviter, le marqueur se pose quand même" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = Recording.compose!(bucket: @project, creator: @createur, parent: @schedule,
+      recording = Recording.compose!(bucket: @project, creator: @creator, parent: @schedule,
                                      recordable: ScheduleEntry.new(starts_at: (instant + 7.days).change(hour: 10),
                                                                    meeting_type: @type),
                                      title: "Semisto Day — personne")

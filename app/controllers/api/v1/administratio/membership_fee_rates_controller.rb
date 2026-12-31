@@ -41,7 +41,7 @@ module Api
         def amount_cents
           raw = params[:amount_cents]
           return (Integer(raw.to_s, 10) rescue nil) if raw.present?
-          ::MontantSaisi.cents(params[:amount_euros])
+          ::EnteredAmount.cents(params[:amount_euros])
         end
 
         def serialize(rate)

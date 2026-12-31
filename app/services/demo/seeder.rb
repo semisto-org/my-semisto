@@ -21,7 +21,7 @@ module Demo
   #   3. **Sans contamination NI e-mail** — c'est le point le plus subtil, et il
   #      tient à une ligne : ce service ne pose JAMAIS `Current.user`. Toute la
   #      notification de l'app est déjà gardée par `Current.user` présent
-  #      (`Recording#notifier_les_abonnes_du_conteneur`, `Assigning#notify_assignee`,
+  #      (`Recording#notify_container_subscribers`, `Assigning#notify_assignee`,
   #      `MentionScan`) — la garde existait pour les imports de masse, elle sert
   #      ici. Aucun e-mail n'est donc « neutralisé » : il n'y en a pas à
   #      neutraliser, et le test le prouve plutôt que de le croire.
@@ -30,7 +30,7 @@ module Demo
   #   `Revenue`, `Expense`, `Payment` ni devis accepté. Le CA du hub ne peut donc
   #   pas bouger — ce n'est pas un filtre, c'est une absence. Les heures pointées
   #   et les bilans par activité, eux, EXISTENT (l'issue les demande) : ils sont
-  #   écartés des agrégats par `Project.hors_demo`.
+  #   écartés des agrégats par `Project.outside_demo`.
   #
   # ── Dates ────────────────────────────────────────────────────────────────────
   #
@@ -44,7 +44,7 @@ module Demo
   # complète ce qui manque, comme `script/conceptio_demo_seed.rb` dont elle
   # reprend le patron. Elle n'empile jamais de doublons.
   class Seeder
-    FORMATION = "DÉMO — Cursus Concepteur·rice de forêts comestibles".freeze
+    TRAINING = "DÉMO — Cursus Concepteur·rice de forêts comestibles".freeze
     DESIGN    = "DÉMO — Jardin-forêt des Griants".freeze
 
     Result = Struct.new(:projects, :created, :existing, keyword_init: true)
@@ -62,17 +62,17 @@ module Demo
       # La garde qui porte tout le reste. Si un appelant nous invoque depuis une
       # requête web, `Current.user` est posé et la génération réveillerait des
       # notifications. On lève plutôt que d'arroser silencieusement des boîtes.
-      raise Erreur, "génération interdite dans une session utilisateur (Current.user posé) : " \
+      raise Failure, "génération interdite dans une session utilisateur (Current.user posé) : " \
                     "elle enverrait des notifications. Passer par `rake demo:seed`." if Current.user
 
-      training = monter_formation
-      design = monter_design
+      training = mount_training
+      design = mount_design
 
       Result.new(projects: [ training, design ],
-                 created: @cree.to_i, existing: @existant.to_i)
+                 created: @created.to_i, existing: @existing.to_i)
     end
 
-    Erreur = Class.new(StandardError)
+    Failure = Class.new(StandardError)
 
     private
 
@@ -83,8 +83,8 @@ module Demo
     # Un cursus qui a commencé : deux sessions passées, une la semaine prochaine,
     # deux à venir. C'est ce mélange qui fait la crédibilité — un cursus dont tout
     # est à venir ne montre ni présences, ni compte rendu, ni retard.
-    def monter_formation
-      project = trouver_ou_creer(FORMATION, kind: "academy", pole_key: "academy") do |p|
+    def mount_training
+      project = find_or_create(TRAINING, kind: "academy", pole_key: "academy") do |p|
         p.starts_on = today - 4.months
         p.ends_on = today + 7.months
         p.academy_status = "confirmed"
@@ -92,16 +92,16 @@ module Demo
         p.time_tracking_enabled = true
         p.registration_mode = "closed"
       end
-      decrire(project, <<~TXT)
+      describe(project, <<~TXT)
         Cursus long de conception en forêts comestibles — 9 modules répartis sur l'année, aux 4 Sources et sur des sites-écoles en Wallonie. Chaque module alterne théorie le matin et chantier l'après-midi. Le travail de fin de cursus est un design complet, présenté devant le groupe.
       TXT
 
       enroler(project)
-      annonces_formation(project)
-      preparation_formation(project)
-      sessions_formation(project)
-      documents_formation(project)
-      inscrits_formation(project)
+      training_announcements(project)
+      training_preparation(project)
+      training_sessions(project)
+      training_documents(project)
+      training_registrants(project)
       heures(project, [
         [ 3.5, today - 21, "Relecture des supports du module 4", "Préparation" ],
         [ 6.0, today - 14, "Animation du module 4 — strates et successions", "Animation" ],
@@ -121,8 +121,8 @@ module Demo
     # Un design de bout en bout, à l'étape où il est le plus parlant : le plan est
     # dessiné, le devis est parti, le chantier de plantation est calé. C'est là
     # qu'un design traverse le plus d'outils à la fois.
-    def monter_design
-      project = trouver_ou_creer(DESIGN, kind: "design", pole_key: "design_lab") do |p|
+    def mount_design
+      project = find_or_create(DESIGN, kind: "design", pole_key: "design_lab") do |p|
         p.starts_on = today - 3.months
         p.ends_on = today + 4.months
         p.design_phase = "detailed_design"
@@ -131,12 +131,12 @@ module Demo
         p.design_project_type = "prive"
         p.time_tracking_enabled = true
       end
-      decrire(project, <<~TXT)
+      describe(project, <<~TXT)
         Jardin-forêt de 32 ares sur une ancienne prairie de fauche exposée sud-est, sol limoneux battant, source en fond de parcelle. Le porteur veut nourrir sa famille, accueillir des groupes le week-end et garder une fauche tardive sur le tiers haut.
       TXT
 
       enroler(project)
-      annonces_design(project)
+      design_announcements(project)
       preparation_design(project)
       sessions_design(project)
       documents_design(project)
@@ -158,14 +158,14 @@ module Demo
 
     # ── Les briques ────────────────────────────────────────────────────────────
 
-    def trouver_ou_creer(name, kind:, pole_key:)
+    def find_or_create(name, kind:, pole_key:)
       existing = hub.projects.demos.find_by(name: name)
       if existing
-        @existant = @existant.to_i + 1
+        @existing = @existing.to_i + 1
         return existing
       end
 
-      @cree = @cree.to_i + 1
+      @created = @created.to_i + 1
       hub.projects.create!(name: name, kind: kind, creator: user, demo: true,
                            access: "all_access", status: "active",
                            pole: hub.poles.find_by(canonical_key: pole_key)) do |p|
@@ -181,7 +181,7 @@ module Demo
       project.project_memberships.find_or_create_by!(user: user)
     end
 
-    def decrire(project, text)
+    def describe(project, text)
       return if project.description.present?
       project.update!(description: text.strip)
     end
@@ -200,7 +200,7 @@ module Demo
                          recordable: block.call)
     end
 
-    def annonces_formation(project)
+    def training_announcements(project)
       table = outil(project, "message_board").root_recording
       [
         [ "Bienvenue dans le cursus — tout ce qu'il faut savoir", today - 120,
@@ -213,15 +213,15 @@ module Demo
         message = poser(project, type: "Message", titre: title, parent: table) do
           Message.new(body: body)
         end
-        vieillir(message, date)
+        age(message, date)
       end
-      commenter(project, table.children.first, [
+      comment(project, table.children.first, [
         "Est-ce qu'il faut apporter son propre sécateur ?",
         "Oui, et une paire de gants. Le reste du matériel est sur place."
       ])
     end
 
-    def annonces_design(project)
+    def design_announcements(project)
       table = outil(project, "message_board").root_recording
       [
         [ "Compte rendu de la visite du 1er relevé", today - 70,
@@ -234,15 +234,15 @@ module Demo
         message = poser(project, type: "Message", titre: title, parent: table) do
           Message.new(body: body)
         end
-        vieillir(message, date)
+        age(message, date)
       end
-      commenter(project, table.children.first, [
+      comment(project, table.children.first, [
         "Est-ce qu'on garde les deux merisiers isolés du milieu de parcelle ?",
         "Oui — ils font déjà de l'ombre et serviront de porte-greffe pour les cerisiers doux."
       ])
     end
 
-    def preparation_formation(project)
+    def training_preparation(project)
       todoset = outil(project, "todoset").root_recording
       list = poser(project, type: "Todolist", titre: "Préparation du module 5", parent: todoset) { Todolist.new }
       taches(project, list, [
@@ -296,7 +296,7 @@ module Demo
       end
     end
 
-    def sessions_formation(project)
+    def training_sessions(project)
       schedule = outil(project, "schedule").root_recording
       [
         [ "Module 4 — strates, successions et lisières", today - 14, 9, 17, "Les 4 Sources, Yvoir" ],
@@ -326,7 +326,7 @@ module Demo
       end
     end
 
-    def documents_formation(project)
+    def training_documents(project)
       vault = outil(project, "vault").root_recording
       [
         [ "Programme complet du cursus 2026-2027",
@@ -397,7 +397,7 @@ module Demo
     # la création de comptes hors périmètre). Leurs adresses sont en `.invalid` —
     # un TLD réservé par la RFC 2606, qui ne résout nulle part : même si un envoi
     # partait un jour d'ailleurs, il ne pourrait atteindre personne.
-    INSCRITS = [
+    REGISTRANTS = [
       [ "Camille", "Deville", "confirmed" ],
       [ "Nadia", "Ben Ali", "confirmed" ],
       [ "Thibaut", "Lambrechts", "confirmed" ],
@@ -409,14 +409,14 @@ module Demo
       [ "Joris", "Vandenbroucke", "cancelled" ]
     ].freeze
 
-    def inscrits_formation(project)
+    def training_registrants(project)
       list = outil(project, "participant_list").root_recording
 
       category = poser(project, type: "ParticipantCategory", titre: "Tarif plein", parent: list) do
         ParticipantCategory.new(label: "Tarif plein", price_cents: 145_000, deposit_cents: 30_000, quota: 16)
       end
 
-      INSCRITS.each do |first_name, name, status|
+      REGISTRANTS.each do |first_name, name, status|
         contact = contact_demo(first_name, name)
         already = project.recordings.where(recordable_type: "Participant").preload(:recordable)
                      .any? { |r| r.recordable&.contact_id == contact.id }
@@ -461,7 +461,7 @@ module Demo
       end
     end
 
-    def commenter(project, target, texts)
+    def comment(project, target, texts)
       return if target.nil?
       texts.each do |text|
         next if target.children.where(recordable_type: "Comment").preload(:recordable)
@@ -474,7 +474,7 @@ module Demo
     # Un contenu daté d'aujourd'hui alors qu'il parle d'il y a trois mois se
     # remarque tout de suite. `update_columns` court-circuite les callbacks
     # exprès : rien ne doit se redéclencher en reculant une date.
-    def vieillir(recording, date)
+    def age(recording, date)
       return if recording.nil? || recording.created_at.to_date == date
       moment = date.to_time.change(hour: 9)
       recording.update_columns(created_at: moment, updated_at: moment)

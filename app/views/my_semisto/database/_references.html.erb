@@ -9,7 +9,7 @@
     <% references.sort_by { |r| [ plant_reference_rank(r), r.title.to_s ] }.each do |reference| %>
       <li>
         <%# Durcissement : un lien seulement vers une adresse http(s) (lien_web) ; sinon du texte. %>
-        <% lien = lien_web(reference.url) %>
+        <% lien = web_link(reference.url) %>
         <%= content_tag(lien ? :a : :span, href: lien, target: (lien && "_blank"), rel: (lien && "noopener noreferrer"),
               class: "group flex items-baseline gap-2 py-1.5 text-sm", data: { testid: "db-reference" }) do %>
           <span class="w-28 flex-none truncate text-xs uppercase tracking-wider text-loam-400"><%= reference.source.presence || reference.reference_type.to_s.humanize %></span>

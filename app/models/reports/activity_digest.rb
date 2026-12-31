@@ -130,7 +130,7 @@ module Reports
     private
 
     def spine
-      scope = Recording.visible_to(@user, @hub).active.hors_demo
+      scope = Recording.visible_to(@user, @hub).active.outside_demo
       @project ? scope.where(bucket_id: @project) : scope
     end
 

@@ -22,16 +22,16 @@
 # de terrain s'allumerait à 2 h du matin. Tout passe par `in_time_zone`.
 class CurrentEventsQuery
   # La durée par défaut d'un événement sans fin déclarée (ISC-1267).
-  DUREE_PAR_DEFAUT = 1.hour
+  DEFAULT_DURATION = 1.hour
 
   # On rejoint une réunion en arrivant, pas à la seconde exacte : le bouton
   # s'allume 20 minutes avant le début (décision Michael, 2026-09-16).
-  AVANCE = 20.minutes
+  LEAD = 20.minutes
 
   # Ce que la vue a besoin de savoir d'un événement en cours. Pas un
   # `ScheduleEntry` : l'`id` est celui du RECORDING (c'est lui que
   # `schedule_entry_path` prend), et les bornes sont déjà calculées.
-  Fenetre = Data.define(:recording_id, :title, :starts_at, :opens_at, :closes_at)
+  Window = Data.define(:recording_id, :title, :starts_at, :opens_at, :closes_at)
 
   def initialize(user:, hub:, now: Time.current)
     @user = user
@@ -82,9 +82,9 @@ class CurrentEventsQuery
              .without_series_rules # l'occurrence du jour, jamais la règle de la série
              .where(recordable_type: "ScheduleEntry")
              .joins("INNER JOIN schedule_entries ON schedule_entries.id = recordings.recordable_id")
-             .where(mes_evenements, @user.id, @user.id)
+             .where(my_events, @user.id, @user.id)
              .where.not(schedule_entries: { starts_at: nil })
-             .where(chevauche_la_journee, fin_de_journee, debut_de_journee)
+             .where(overlaps_day, day_end, day_start)
              .pluck(
                "recordings.id", "recordings.title",
                "schedule_entries.starts_at", "schedule_entries.ends_at",
@@ -99,7 +99,7 @@ class CurrentEventsQuery
   # le dédoublonnage est dans l'opérateur, et la mesure reste en un aller-retour.
   # Les noms de tables sont des littéraux, l'identifiant est un paramètre lié —
   # rien d'interpolé, donc rien qui puisse se périmer en injection.
-  def mes_evenements
+  def my_events
     "schedule_entries.id IN (" \
       "SELECT schedule_entry_id FROM schedule_entry_participants WHERE user_id = ? " \
       "UNION " \
@@ -110,13 +110,13 @@ class CurrentEventsQuery
   # CHEVAUCHE aujourd'hui. Écrit en chevauchement plutôt qu'en « commence
   # aujourd'hui » pour que le deuxième jour d'un séjour de trois jours allume le
   # bouton lui aussi — c'est précisément le cas d'usage « journée de terrain ».
-  def chevauche_la_journee
+  def overlaps_day
     "schedule_entries.starts_at <= ? AND " \
       "COALESCE(schedule_entries.ends_at, schedule_entries.starts_at) >= ?"
   end
 
-  def debut_de_journee = @now.beginning_of_day
-  def fin_de_journee = @now.end_of_day
+  def day_start = @now.beginning_of_day
+  def day_end = @now.end_of_day
 
   # ── LES BORNES D'UNE FENÊTRE (ISC-1267) ─────────────────────────────────────
   def fenetre(recording_id, title, starts_at, ends_at, all_day, meeting_started_at, meeting_ended_at)
@@ -135,19 +135,19 @@ class CurrentEventsQuery
       opening = start.beginning_of_day
       closing = (finish || start).end_of_day
     else
-      opening = start - AVANCE
-      closing = finish || (start + DUREE_PAR_DEFAUT)
+      opening = start - LEAD
+      closing = finish || (start + DEFAULT_DURATION)
     end
 
     # RÉUNION EXPLICITEMENT EN COURS : la fenêtre se prolonge tant qu'elle
     # tourne, PLAFONNÉE À LA FIN DE LA JOURNÉE. Un « Démarrer la réunion » cliqué
     # et jamais terminé ne laisse pas un bouton battre pour l'éternité.
     if meeting_started_at.present? && meeting_ended_at.nil?
-      closing = [ closing, fin_de_journee ].max
+      closing = [ closing, day_end ].max
     end
 
     return nil if closing <= opening
 
-    Fenetre.new(recording_id:, title: title.to_s, starts_at: start, opens_at: opening, closes_at: closing)
+    Window.new(recording_id:, title: title.to_s, starts_at: start, opens_at: opening, closes_at: closing)
   end
 end

@@ -12,12 +12,12 @@
     <% if expense.numbered? %>
       <span class="font-mono text-loam-700" title="<%= t("finance_audit.piece_number_hint") %>" data-testid="expense-detail-piece-number"><%= expense.piece_reference %></span>
     <% end %>
-    <%= liste_badge(badge_cls, status_label) %>
+    <%= list_badge(badge_cls, status_label) %>
     <%# 2026-11-01 — retour du formulaire du panneau (DrawerEditing) : la fiche le dit. %>
     <% if @drawer_saved %>
       <span class="inline-flex flex-none items-center gap-1 rounded-md bg-feuille-50 px-1.5 font-medium leading-5 text-feuille-700" role="status" data-testid="drawer-saved"><%= dash_icon("check", size: 11) %><%= t("administratio.drawer.saved_badge") %></span>
     <% end %>
-    <% if (who = expense.supplier.presence || expense.supplier_contact&.display_name) %><%= liste_fournisseur_lien(who, contact: expense.supplier_contact, nom: expense.supplier, classe: "min-w-0 truncate", testid: "fiche-fournisseur") %><% end %>
+    <% if (who = expense.supplier.presence || expense.supplier_contact&.display_name) %><%= list_supplier_link(who, contact: expense.supplier_contact, nom: expense.supplier, classe: "min-w-0 truncate", testid: "fiche-fournisseur") %><% end %>
     <% if expense.cash? %>
       <span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.expenses.paid_cash") %></span>
     <% end %>

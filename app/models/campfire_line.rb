@@ -3,14 +3,14 @@ class CampfireLine < ApplicationRecord
   # Cette annexe hors-spine vit dans un projet comme le reste : elle passe donc
   # par la même garde, et un lecteur non membre s'y voit refuser au MODÈLE.
   include ProjectWriteGuarded
-  include PiecesRichesSures # relecture de #24 : les pièces d'un corps riche triées à l'écriture
+  include SafeRichAttachments # relecture de #24 : les pièces d'un corps riche triées à l'écriture
 
   # Michael, 2026-10-07 — le salon d'un projet ARCHIVÉ se lit, on n'y écrit
   # plus (ni ligne nouvelle, ni retouche) tant que le projet n'est pas
   # désarchivé. Même refus que la garde ci-dessus, et même borne : sans acteur
   # (import, job d'aperçu de lien), rien n'est gardé. Supprimer reste permis —
   # retirer une donnée sensible n'est pas écrire.
-  before_save :refuser_si_salon_archive
+  before_save :refuse_if_channel_archived
 
   # #801 — la recherche globale atteint le chat. Le vocabulaire de recherche est
   # celui de toute l'app (insensible à la casse ET aux accents) : personne ne tape
@@ -40,8 +40,8 @@ class CampfireLine < ApplicationRecord
   # 2026-11-04 — « Garder de côté » : la marque personnelle part avec la ligne.
   has_many :saved_messages, as: :message, dependent: :delete_all
   include MentionScan
-  include ApercuDeLien # #1445 — l'aperçu riche du premier lien
-  include FilDeDiscussion # #1444 — les fils de discussion
+  include LinkPreviewing # #1445 — l'aperçu riche du premier lien
+  include DiscussionThread # #1444 — les fils de discussion
 
   # Ce que le fil d'un salon précharge pour rendre ses lignes : la citation, et
   # pour les fils (#1444) la racine d'une réponse et les répondants d'une racine.
@@ -49,7 +49,7 @@ class CampfireLine < ApplicationRecord
   # Le corps riche, la note vocale, le fichier joint et les réactions : chacun
   # coûtait UNE requête PAR LIGNE (mesuré le 2026-10-28 : 500 requêtes sur les
   # 520 de l'ouverture d'un canal de 100 lignes).
-  AVEC_LE_FIL = [ :creator, :rich_text_rich_body,
+  WITH_THREAD = [ :creator, :rich_text_rich_body,
                   { mentions: :mentioned_user, reply_to: :creator, thread_parent: :creator, thread_replies: :creator,
                     voice_note_attachment: :blob, attachment_attachment: :blob, boosts: :booster } ].freeze
 
@@ -98,14 +98,14 @@ class CampfireLine < ApplicationRecord
   # Une citation ne sort pas de son salon : citer une ligne d'un autre salon
   # ferait lire son texte à qui n'y a pas accès. Vérifié quand la citation
   # change seulement, pour ne pas bloquer une retouche d'une ligne ancienne.
-  validate :citation_dans_le_salon, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
+  validate :quote_in_channel, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
 
-  # Temps réel : un signal JSON par changement (`Messagerie::Diffusion`), que la
+  # Temps réel : un signal JSON par changement (`MessagingHub::Diffusion`), que la
   # Messagerie React lit pour se rafraîchir.
-  after_create_commit :diffuser_creation
+  after_create_commit :broadcast_creation
 
-  after_update_commit :diffuser_remplacement
-  after_destroy_commit :diffuser_retrait
+  after_update_commit :broadcast_replacement
+  after_destroy_commit :broadcast_removal
 
   # Summon Nova when @mentioned (and don't let Nova reply to herself).
   after_create_commit :summon_nova
@@ -130,7 +130,7 @@ class CampfireLine < ApplicationRecord
   # :notifications)`, une diffusion par personne parce que le nombre dépend de la
   # personne. Pas de coalescence — c'est un `replace`, le dernier gagne — et le
   # coût est borné par la taille du projet.
-  after_create_commit :diffuser_compteurs_du_projet
+  after_create_commit :broadcast_project_counters
 
   # The author of the line, whichever kind. Both User and Chatbot respond to
   # #display_name and #id, so the shared avatar partial renders either with no
@@ -142,8 +142,8 @@ class CampfireLine < ApplicationRecord
   # réagissait à un message que son auteur ne voyait jamais.
   def boost!(booster:, content:)
     boost = boosts.create!(booster: booster, content: content)
-    notifier_le_boost(booster)
-    diffuser_remplacement # le boost apparaît en direct chez les autres
+    notify_boost(booster)
+    broadcast_replacement # le boost apparaît en direct chez les autres
     boost
   end
 
@@ -152,7 +152,7 @@ class CampfireLine < ApplicationRecord
   # pour tout le monde sauf pour celui qui l'a retirée.
   def remove_boost!(boost)
     boost.destroy!
-    diffuser_remplacement
+    broadcast_replacement
     boost
   end
 
@@ -213,34 +213,34 @@ class CampfireLine < ApplicationRecord
   }
 
   # #1445 — l'aperçu du lien est prêt : la ligne se rend à nouveau partout.
-  def diffuser_apercu = diffuser_remplacement
+  def broadcast_preview = broadcast_replacement
 
   # #1444 — le conteneur que racine et réponses d'un fil partagent, et la
   # rediffusion de la racine quand son compteur de réponses bouge.
-  def conteneur_du_fil = campfire_id
+  def thread_container = campfire_id
 
-  def diffuser_racine = diffuser_remplacement
+  def broadcast_root = broadcast_replacement
 
   # « @canal » (Michael, 2026-10-26, façon Slack @channel) — prévient TOUS les
   # membres du canal, d'une voix de mention. « @channel » est accepté aussi :
   # c'est le réflexe de qui sort de Slack. Le texte n'est cité que s'il est un
   # mot à lui seul — « @canalisation » ne prévient personne.
-  CANAL = /(?<![\w@])@(canal|channel)(?![\w'-])/i
+  CHANNEL = /(?<![\w@])@(canal|channel)(?![\w'-])/i
 
-  def mentionne_le_canal?
+  def mentions_channel?
     return false if chatbot.present?
 
-    mention_scan_text.match?(CANAL)
+    mention_scan_text.match?(CHANNEL)
   end
 
   # Qui un « @canal » prévient : les membres du projet du salon — ou, pour une
   # réponse restée dans son fil, ceux qui suivent ce fil (Slack fait de même).
   # Comme chez Slack, un canal EN SOURDINE ne se fait pas réveiller par
   # « @canal » : seule une citation nominative passe la sourdine.
-  def destinataires_du_canal
-    @destinataires_du_canal ||= begin
-      if mentionne_le_canal?
-        audience = reponse_de_fil? && !also_in_channel? ? participants_du_fil : mentionable_users.to_a
+  def channel_recipients
+    @channel_recipients ||= begin
+      if mentions_channel?
+        audience = thread_answer? && !also_in_channel? ? thread_participants : mentionable_users.to_a
         audience = audience.compact.uniq.reject { |u| u.ai? || u.id == creator_id }
         mute = ChannelMute.user_ids_muting(campfire, audience)
         audience.reject { |u| mute.include?(u.id) }
@@ -308,7 +308,7 @@ class CampfireLine < ApplicationRecord
   end
 
   # Exactly one author: a User or a Chatbot, never both, never none.
-  def citation_dans_le_salon
+  def quote_in_channel
     errors.add(:reply_to, :invalid) unless reply_to && reply_to.campfire_id == campfire_id
   end
 
@@ -335,7 +335,7 @@ def fan_out_notifications
   sync_mentions unless chatbot.present?
   # #795 — l'état d'endormissement se lit AVANT de le remettre à zéro : c'est
   # l'écart avec la ligne précédente qui dit si la salle se réveille.
-  alarm = salon_endormi? && salon_reveille_le_projet?
+  alarm = dormant_channel? && channel_wakes_project?
   notify_mentioned
   notify_replied_to
   notify_room_subscribers(reveil: alarm)
@@ -348,7 +348,7 @@ end
 # qu'il ne faut pas rater.
 WAKE_AFTER = 6.hours
 
-def salon_endormi?
+def dormant_channel?
   last = campfire.last_activity_at
   last.nil? || last < WAKE_AFTER.ago
 end
@@ -358,7 +358,7 @@ end
 # actif sur un second Chat rendrait son réglage décoratif — on n'y serait pas
 # abonné, mais on y serait quand même interrompu six heures plus tard. Seuls la
 # cloche et les @mentions parlent depuis une instance à abonnement coupé.
-def salon_reveille_le_projet?
+def channel_wakes_project?
   tool = campfire.recording&.tool_instance
   tool.nil? || tool.auto_subscribe?
 end
@@ -376,7 +376,7 @@ def notify_replied_to
 
   target = reply_to&.creator
   return if target.nil? || target.ai? || target == creator
-  return if mentions.map(&:mentioned_user).include?(target) || destinataires_du_canal.include?(target)
+  return if mentions.map(&:mentioned_user).include?(target) || channel_recipients.include?(target)
 
   recording = campfire.recording
   return unless recording
@@ -394,7 +394,7 @@ def notify_mentioned
   return unless recording
 
   targets = mentions.includes(:mentioned_user).map(&:mentioned_user).reject { |u| u.nil? || u.ai? || u == creator }
-  targets = (targets + destinataires_du_canal).uniq
+  targets = (targets + channel_recipients).uniq
   return if targets.empty?
 
   recording.notify!(kind: "mention", actor: creator, recipients: targets)
@@ -425,8 +425,8 @@ def notify_room_subscribers(reveil: false)
     audience = reveil ? subscribers + recording.bucket.members.to_a : subscribers
     # #1444 — une réponse de fil prévient ceux qui suivent le fil ; restée dans
     # le fil (« Envoyer aussi dans le canal » décoché), elle ne prévient qu'eux.
-    if reponse_de_fil?
-      audience = also_in_channel? ? audience + participants_du_fil : participants_du_fil
+    if thread_answer?
+      audience = also_in_channel? ? audience + thread_participants : thread_participants
     end
 
     # Les cités ET la personne à qui l'on répond sont déjà prévenus, chacun par
@@ -437,7 +437,7 @@ def notify_room_subscribers(reveil: false)
     # l'écartait déjà ; l'ambiant le fait maintenant aussi.
     recipients = audience.compact.uniq.reject(&:ai?) -
                     [ creator ] - mentions.map(&:mentioned_user) - [ reply_to&.creator ].compact -
-                    destinataires_du_canal
+                    channel_recipients
     # #1447 — un salon en sourdine ne notifie plus son bavardage. Les voix
     # directes (mention, réponse à soi) passent par leurs propres chemins,
     # plus haut, et restent entendues.
@@ -449,14 +449,14 @@ def notify_room_subscribers(reveil: false)
   end
 
   # Le temps réel de la Messagerie (React) : un signal JSON par changement
-  # (`Messagerie::Diffusion`, journalise ses pannes). La diffusion Turbo de la
+  # (`MessagingHub::Diffusion`, journalise ses pannes). La diffusion Turbo de la
   # ligne rendue en HTML (`campfire_lines/_line`) est RETIRÉE avec la Messagerie
   # v1 (2026-12) : plus aucun écran ne s'abonne au flux du salon.
-  def diffuser_remplacement
-    Messagerie::Diffusion.message!(self, :modifie)
+  def broadcast_replacement
+    MessagingHub::Diffusion.message!(self, :modifie)
   end
 
-  def notifier_le_boost(booster)
+  def notify_boost(booster)
     return if creator.nil? || creator == booster || creator.ai?
 
     recording = campfire.recording
@@ -465,23 +465,23 @@ def notify_room_subscribers(reveil: false)
     recording.notify!(kind: "boost", actor: booster, recipients: [ creator ], coalesce: 3.hours)
   end
 
-  def diffuser_creation
-    Messagerie::Diffusion.message!(self, :cree)
+  def broadcast_creation
+    MessagingHub::Diffusion.message!(self, :cree)
   end
 
   # Une réponse de fil retirée change le résumé de sa racine (« N réponses »).
-  def diffuser_retrait
-    thread_parent.reload.diffuser_racine if reponse_de_fil?
+  def broadcast_removal
+    thread_parent.reload.broadcast_root if thread_answer?
   rescue ActiveRecord::RecordNotFound
     nil
   ensure
-    Messagerie::Diffusion.message!(self, :retire)
+    MessagingHub::Diffusion.message!(self, :retire)
   end
 
   # #1262 (ISC-1324) — voir la note du callback. L'AUTEUR est exclu : sa propre
   # ligne ne lui est pas non lue, et lui rediffuser un compteur inchangé ferait
   # clignoter sa pastille pour rien. Nova aussi — une IA n'a pas d'en-tête.
-  def diffuser_compteurs_du_projet
+  def broadcast_project_counters
     recording = campfire.recording
     project = recording&.bucket
     hub = project&.hub
@@ -503,12 +503,12 @@ def notify_room_subscribers(reveil: false)
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = campfire&.bucket
+  def project_write_guard = campfire&.bucket
 
-  def refuser_si_salon_archive
+  def refuse_if_channel_archived
     return if Current.user.nil?
 
-    project = projet_garde_ecriture
+    project = project_write_guard
     raise Project::ReadOnlyAccess, project if project&.archived?
   end
 end

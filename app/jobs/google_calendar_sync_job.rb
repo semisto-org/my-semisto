@@ -44,8 +44,8 @@ class GoogleCalendarSyncJob < ApplicationJob
   #             un job qui relit un objet détruit n'a rien à supprimer.
   def perform(action, schedule_entry_id = nil, hub_id: nil, google_event_id: nil)
     case action.to_s
-    when "push" then avec_entree(schedule_entry_id) { |entry| GoogleCalendar.pousser!(entry, skip_unchanged: true) }
-    when "cancel" then avec_entree(schedule_entry_id) { |entry| GoogleCalendar.annuler!(entry) }
+    when "push" then with_entry(schedule_entry_id) { |entry| GoogleCalendar.pousser!(entry, skip_unchanged: true) }
+    when "cancel" then with_entry(schedule_entry_id) { |entry| GoogleCalendar.annuler!(entry) }
     when "delete" then supprimer(schedule_entry_id, hub_id, google_event_id)
     else raise ArgumentError, "geste de synchronisation inconnu : #{action.inspect}"
     end
@@ -55,7 +55,7 @@ class GoogleCalendarSyncJob < ApplicationJob
 
   # L'entrée a pu être détruite entre l'enfilement et l'exécution : ce n'est pas
   # une erreur, c'est une course normale. Le job s'efface.
-  def avec_entree(id)
+  def with_entry(id)
     entry = ScheduleEntry.find_by(id: id)
     return if entry.nil?
 

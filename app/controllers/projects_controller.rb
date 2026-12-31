@@ -26,7 +26,7 @@ class ProjectsController < ApplicationController
     # sur `?ancienne=1`, que mesurent les sondes
     # des lentilles (barre permanente, cadre, gabarits de page) et les bancs qui ont besoin d'une page v1 connectée.
     # La racine `/` ouvre l'accueil de l'app (`/app`), `/projects` l'accueil des projets (`/app/projects`).
-    return if params[:ancienne].blank? && redirige_vers_react(racine: (request.path == "/" ? "1" : nil))
+    return if params[:ancienne].blank? && redirects_to_react(racine: (request.path == "/" ? "1" : nil))
 
     # ISC-878 (#1031) — `with_rich_text_description` est parti : la carte de
     # projet ne rend plus le descriptif, et plus rien sur cet écran ne le lit.
@@ -39,7 +39,7 @@ class ProjectsController < ApplicationController
     #
     # Vitesse (2026-10-19) — la visibilité se lit en SQL (`accessible_to`, la
     # règle de `visible?` écrite une fois) et les cartes seules reçoivent leurs
-    # membres et leurs outils (plus bas, `precharger_les_cartes`). `@projects`
+    # membres et leurs outils (plus bas, `preload_cards`). `@projects`
     # ne sert qu'à compter, filtrer et trier : précharger membres et outils de
     # TOUS les projets du hub pour en montrer une quinzaine coûtait plus d'un
     # tiers du temps de la page sur un hub d'une centaine de projets.
@@ -111,9 +111,9 @@ class ProjectsController < ApplicationController
     # le QG : une carte déjà montrée en haut n'a pas à revenir plus bas. Ceux que
     # la personne ne voit pas ne sont pas là — `@projects` est déjà filtré.
     @featured = @projects.select { |p| p.featured? && !p.hq? }
-    @listables = @projects - [ @hq, *@featured ].compact
+    @listable = @projects - [ @hq, *@featured ].compact
 
-    @favorites = @listables.select { |p| @starred_ids.include?(p.id) }
+    @favorites = @listable.select { |p| @starred_ids.include?(p.id) }
 
     # 1159 / H4 — « jusqu'à 10 récemment visités, non étoilés ». Deux étages :
     # tout visité passe avant tout jamais-visité (un COALESCE naïf ferait
@@ -122,14 +122,14 @@ class ProjectsController < ApplicationController
     # un geste : ⌘J, La totale.
     visits = ProjectVisit.where(user: Current.user, project_id: visible_ids)
                          .pluck(:project_id, :visited_at).to_h
-    @recents = @listables.reject { |p| @starred_ids.include?(p.id) }
+    @recent = @listable.reject { |p| @starred_ids.include?(p.id) }
                         .sort_by { |p| [ visits.key?(p.id) ? 0 : 1, -(visits[p.id] || p.created_at).to_f ] }
                         .first(10)
 
     # #1262 (ISC-1325) — les lignes de salon non lues de TOUS les projets de
     # l'accueil, en UNE requête (`{ tool_id => n }`). La carte et le bandeau du
     # QG lisent cette table ; aucun des deux ne compte pour son compte.
-    cards = precharger_les_cartes([ @hq, *@featured, *@favorites, *@recents ].compact.uniq)
+    cards = preload_cards([ @hq, *@featured, *@favorites, *@recent ].compact.uniq)
     @chat_unread = Campfire.unread_counts_by_tool_for(Current.user, cards.flat_map(&:tools))
 
     # La porte discrète vers les projets rangés — comptés selon la MÊME règle
@@ -156,7 +156,7 @@ class ProjectsController < ApplicationController
   def directory
     # L'annuaire est la vue « Tous les projets » de l'écran React (groupes par dossier puis par type) ;
     # « Mes projets » (`scope=mine`) en est la vue par défaut.
-    redirige_vers_react
+    redirects_to_react
   end
 
   # 1159 — bascule le favori du projet courant pour l'utilisateur (épingle perso).
@@ -220,7 +220,7 @@ class ProjectsController < ApplicationController
     # lentille (`RETURN_LENSES`, `after_create_path`), deux gestes que l'écran React n'a pas. Plus aucun
     # lien de l'app ne les construit (Academy a sa propre « Nouvelle activité » React) ; l'adresse écrite
     # à la main fonctionne encore.
-    return if params[:return_to].blank? && params[:training_type_id].blank? && redirige_vers_react(hub: current_hub.id)
+    return if params[:return_to].blank? && params[:training_type_id].blank? && redirects_to_react(hub: current_hub.id)
 
     # Le type peut ARRIVER PAR L'URL. Sans ça, une lentille qui veut offrir
     # « nouveau … » à son propre type n'a aucun chemin : Conceptio listait les
@@ -277,7 +277,7 @@ class ProjectsController < ApplicationController
     # garder (vidéo, cadre intégré) reste à la page v1 : l'écran React la montre en lecture seule et ne la réécrit
     # pas, la v1 est alors la seule à l'éditer (même règle que le gabarit d'un type, #313). La garde d'accès
     # (`set_project`, `require_manageable_project`) a déjà tranché.
-    projet_a_son_accueil_react? && EditeurRiche.relisible_avec_pieces?(@project.description) && redirige_vers_react(id: @project.id)
+    project_has_react_home? && RichEditor.readable_back_with_attachments?(@project.description) && redirects_to_react(id: @project.id)
   end
 
   def show
@@ -285,7 +285,7 @@ class ProjectsController < ApplicationController
     # Academy (leurs écrans ne sont pas ceux-là), et `?ancienne=1`
     # garde la page v1 servie (la porte /ouvrir y mène pour les éléments sans écran React, ce qui
     # évite la boucle). La garde (`set_openable_project`) a déjà tranché : un autre hub est un 404.
-    return if projet_a_son_accueil_react? && redirige_vers_react(id: @project.id)
+    return if project_has_react_home? && redirects_to_react(id: @project.id)
 
     # H4 (1159) — la trace « j'étais là » qui nourrit « Récemment visités ».
     # Un upsert idempotent, et JAMAIS une adhésion (contrôle d'accès).
@@ -298,11 +298,11 @@ class ProjectsController < ApplicationController
     # onglet porte le nom lu sur le Designer, relu en arrière-plan s'il date.
     @project.tab_tools(current_hub).where(kind: "designer_map")
             .select(&:designer_card_stale?).each(&:refresh_designer_card_later)
-    @chat_offert = Tool.hub_offers?("campfire", current_hub)
-    @salons = @chat_offert ? @project.salons : []
-    @chat_unread = Campfire.unread_counts_by_tool_for(Current.user, @salons.select(&:enabled))
+    @chat_offered = Tool.hub_offers?("campfire", current_hub)
+    @channels = @chat_offered ? @project.salons : []
+    @chat_unread = Campfire.unread_counts_by_tool_for(Current.user, @channels.select(&:enabled))
     @members = @project.members.par_nom
-    @non_members = current_hub.users.where.not(id: @project.member_ids).par_nom
+    @not_members = current_hub.users.where.not(id: @project.member_ids).par_nom
   end
 
   # La corbeille et les éléments archivés d'un projet vivent dans l'app React
@@ -371,7 +371,7 @@ class ProjectsController < ApplicationController
       # revenir ». Archiver compris (comme Basecamp) : la page du projet dit
       # « Projet archivé » et offre « Désarchiver » en un clic.
       notice = archive_request && project.archived? ? t("flash.projects.archived") : t("flash.projects.updated")
-      redirect_to(canal_a_rouvrir(project) || project, notice: notice)
+      redirect_to(channel_to_reopen(project) || project, notice: notice)
     else
       redirect_back fallback_location: project_path(project),
                     alert: t("flash.projects.update_failed", errors: project.errors.full_messages.to_sentence)
@@ -388,7 +388,7 @@ class ProjectsController < ApplicationController
     return head :forbidden unless current_membership&.admin?
     # #904 — jamais le QG. Le menu ne le propose plus, mais une règle qui ne vit
     # qu'en HTML n'est pas une règle : le modèle lève, on le dit ici.
-    return refuser_hq if @project.hq?
+    return refuse_hq if @project.hq?
 
     @project.trash!
     redirect_to root_path, notice: t("flash.projects.trashed", name: @project.name)
@@ -403,7 +403,7 @@ class ProjectsController < ApplicationController
     # #904 — le QG ne se copie pas : `create_from_template` recopie `kind:` et un
     # second `hq` est refusé par la validation. Sans cette garde, l'utilisateur
     # récoltait une 500 en un clic.
-    return refuser_hq if @project.hq?
+    return refuse_hq if @project.hq?
 
     template = Project.create_from_template(@project, hub: current_hub,
                                           name: t("ui.template_copy_name", name: @project.name),
@@ -430,7 +430,7 @@ class ProjectsController < ApplicationController
 
   # #904 — le refus se VOIT : on revient d'où l'on vient avec une alerte, jamais
   # une trace. Les trois gestes protégés partagent le même message.
-  def refuser_hq
+  def refuse_hq
     redirect_back fallback_location: project_path(@project), alert: t("flash.projects.hq_protected")
   end
 
@@ -439,10 +439,10 @@ class ProjectsController < ApplicationController
   # Le bandeau d'un canal archivé désarchive le projet et RAMÈNE au canal
   # (Michael, 2026-10-07). Le salon est cherché DANS ce projet : un id venu
   # d'ailleurs ne mène nulle part, et aucun chemin n'est recopié du client.
-  def canal_a_rouvrir(project)
+  def channel_to_reopen(project)
     id = params[:canal].presence
     channel = id && Recording.where(bucket_id: project.id, recordable_type: "Campfire").find_by(id: id)
-    channel && Messagerie::Liens.salon(channel)
+    channel && MessagingHub::Links.salon(channel)
   end
 
   # La lentille d'origine reprend la main si le projet créé est bien de son
@@ -492,7 +492,7 @@ class ProjectsController < ApplicationController
   #
   # Ce qui reste fermé à tout le monde : la corbeille (#807) et les gabarits,
   # exclus par `readable_in_hub` lui-même.
-  def projet_a_son_accueil_react?
+  def project_has_react_home?
     params[:ancienne].blank? && !@project.is_template? && !@project.academy?
   end
 
@@ -511,7 +511,7 @@ class ProjectsController < ApplicationController
   # Vitesse (2026-10-19) — les seules cartes rendues reçoivent ce que la carte
   # lit : ses membres (les visages) et ses outils avec leur racine (les icônes
   # et le point « nouveau » du Chat, #1262).
-  def precharger_les_cartes(projects)
+  def preload_cards(projects)
     ActiveRecord::Associations::Preloader.new(records: projects, associations: [ :members, { tools: :root_recording } ]).call
     projects
   end

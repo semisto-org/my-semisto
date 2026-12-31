@@ -47,7 +47,7 @@ module Api
 
       def screen
         MemberMembershipScreen.new(@member, pay_links: screen_session?,
-                                            assembly_prefix: Adresse.portail_dedie?(request.host) ? "" : "/my",
+                                            assembly_prefix: Address.dedicated_portal?(request.host) ? "" : "/my",
                                             impersonation: impersonating?).as_json
       end
 

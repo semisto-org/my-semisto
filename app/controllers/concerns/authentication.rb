@@ -4,7 +4,7 @@ module Authentication
   # l'API de l'app (`ImpersonationGestures`), jamais deux écritures.
   include ImpersonationGestures
   # Le nom historique du refus d'empiler (#892), lu par `Network::ImpersonationsController`.
-  ImpersonationEmpilee = ImpersonationGestures::ImpersonationEmpilee
+  StackedImpersonation = ImpersonationGestures::StackedImpersonation
 
   included do
     before_action :require_authentication

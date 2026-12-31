@@ -9,7 +9,7 @@ class FoldersController < ApplicationController
 
   # Page dossier dédiée : liste les projets visibles du dossier (cartes riches).
   def show
-    redirige_vers_react(id: @folder.id, hub: current_hub.id)
+    redirects_to_react(id: @folder.id, hub: current_hub.id)
   end
 
   def update

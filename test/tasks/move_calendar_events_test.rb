@@ -29,7 +29,7 @@ class MoveCalendarEventsTest < ActiveSupport::TestCase
 
   def entrees(project) = project.recordings.where(recordable_type: "ScheduleEntry")
 
-  def consolide(trash: true)
+  def consolidated(trash: true)
     Calendar::HqConsolidation.new(hub: @hub, actor: @admin, trash_source: trash).call
   end
 
@@ -78,7 +78,7 @@ test "la série passe AVANT ses occurrences" do
     end
   end
   begin
-    consolide(trash: false)
+    consolidated(trash: false)
   ensure
     Recording.class_eval do
       alias_method :move_to_project!, :move_to_project_sans_trace!
@@ -97,7 +97,7 @@ end
     compose("Réunion de rentrée", 1.day.from_now)
     compose("Chantier participatif", 3.months.from_now)
 
-    result = consolide
+    result = consolidated
     qg = @hub.hq_project
 
     assert_equal 3, result.avant_source
@@ -116,7 +116,7 @@ end
                        recordable: ScheduleEntry.new(starts_at: 1.week.from_now), title: "Déjà là")
     compose("Venu de la source", 2.weeks.from_now)
 
-    result = consolide
+    result = consolidated
     assert_equal 1, result.avant_cible
     assert_equal 2, result.apres_cible, "l'existant n'est ni écrasé ni compté deux fois"
   end
@@ -136,7 +136,7 @@ end
     Recording.compose!(bucket: @source, creator: @admin, parent: rec,
                        recordable: Comment.new(body: "Je peux amener l'échelle"), title: "Comment")
 
-    consolide
+    consolidated
 
     rec.reload
     entry.reload
@@ -165,7 +165,7 @@ end
     start = Time.use_zone("Europe/Brussels") { Time.zone.local(2026, 9, 15, 14, 30) }
     rec = compose("Réunion de 14 h 30", start)
 
-    Time.use_zone("UTC") { consolide }
+    Time.use_zone("UTC") { consolidated }
 
     read = Time.use_zone("Europe/Brussels") { rec.recordable.reload.starts_at.in_time_zone }
     assert_equal 14, read.hour
@@ -183,7 +183,7 @@ end
       rec
     end
 
-    consolide
+    consolidated
     qg = @hub.hq_project
 
     assert_equal qg.id, series.reload.bucket_id
@@ -198,7 +198,7 @@ end
     compose("Atelier taille", 1.day.from_now)
     compose("Chantier", 2.days.from_now)
 
-    first = consolide
+    first = consolidated
     after_first = entrees(@hub.hq_project).count
 
     # Second passage : la source est à la corbeille et vide. La tâche doit
@@ -221,7 +221,7 @@ end
 
   test "la source finit à la corbeille, et reste restaurable" do
     compose("Atelier", 1.day.from_now)
-    result = consolide
+    result = consolidated
 
     assert result.corbeille
     assert @source.reload.trashed?
@@ -233,7 +233,7 @@ end
 
   test "TRASH=0 déplace sans jeter" do
     compose("Atelier", 1.day.from_now)
-    result = consolide(trash: false)
+    result = consolidated(trash: false)
 
     assert_not result.corbeille
     assert_equal "active", @source.reload.status
@@ -245,7 +245,7 @@ end
   test "un permalien vers un événement déplacé continue de fonctionner" do
     rec = compose("Atelier taille", 1.day.from_now)
     id_before = rec.id
-    consolide
+    consolidated
     # L'URL d'un événement est celle de son RECORDING, et le recording ne change
     # pas d'identifiant en changeant de projet : un lien envoyé par e-mail
     # continue de mener au même endroit.

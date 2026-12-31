@@ -5,7 +5,7 @@ module Api
     # hubs et rôle par hub, grants d'interface, et les scopes EFFECTIFS du
     # jeton courant (portés ∩ droits réels — la matière d'ISC-372).
     class MeController < BaseController
-      CHEMINS = Rails.application.routes.url_helpers
+      PATHS = Rails.application.routes.url_helpers
 
       # v2 : la session du portail (membre, parfois sans `User`) lit CE point pour
       # savoir qui elle est et ce que l'app lui ouvre. Seul contrôleur dont la
@@ -35,7 +35,7 @@ module Api
             hubs: user.memberships.includes(:hub).map { |m|
               { id: m.hub_id, name: m.hub.name, role: m.role, default: m.hub_id == current_api_token.hub_id }
             },
-            # Comme l'interrupteur « Membre / Hub » de la v1 (`Cadre::Navigation#interrupteur?`) :
+            # Comme l'interrupteur « Membre / Hub » de la v1 (`Frame::Navigation#interrupteur?`) :
             # l'entrée « Espace membre » n'apparaît qu'à qui a une porte sur le portail.
             espace_membre: user.member&.portal_reachable? == true,
             # Les entrées « Annuaire » et « Marketplace » du menu : réservées aux membres de l'association,
@@ -44,14 +44,14 @@ module Api
             # The « Pépinière » entry: members whose membership is paid (403 `not_in_good_standing` otherwise).
             membership_in_order: user.member&.membership_in_order? == true,
             # Membre actif du hub courant : le menu ne montre Agenda, Projets, Bibliothèque, Tâches,
-            # Playbook et Outils qu'à ces personnes (la porte de la Bibliothèque, `Bibliotheque.membre_actif?`).
-            active_member: Bibliotheque.membre_actif?(user, Current.hub),
+            # Playbook et Outils qu'à ces personnes (la porte de la Bibliothèque, `Bibliotheque.active_member?`).
+            active_member: LibraryAccess.active_member?(user, Current.hub),
             # L'entrée « Espace formateur » du menu de la v1 (`academy_trainer_only`,
             # `members_only`) : membre de l'association (ou prise d'identité) qui
             # anime une activité Academy (`MySemisto::TrainerActivities`).
             espace_formateur: espace_formateur?(user.member),
             # L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.
-            espace_experience: espace_membre_ouvert?(user.member) && ExperienceTrainer.for_member(user.member).exists?,
+            espace_experience: open_member_space?(user.member) && ExperienceTrainer.for_member(user.member).exists?,
             grants: InterfaceGrant.where(user: user).where(hub: [ Current.hub, nil ]).pluck(:interface).sort,
             # v2 : l'entrée « Prendre l'identité » de l'app (v1 : menu de saut, superadmins seuls).
             superadmin: user.superadmin?,
@@ -119,15 +119,15 @@ module Api
 
       def user_avatar_url(u)
         return nil unless u.avatar.attached?
-        return CHEMINS.rails_blob_path(u.avatar, only_path: true) unless u.avatar.variable?
+        return PATHS.rails_blob_path(u.avatar, only_path: true) unless u.avatar.variable?
 
-        CHEMINS.rails_representation_path(u.avatar_variant, only_path: true)
+        PATHS.rails_representation_path(u.avatar_variant, only_path: true)
       end
 
       def member_avatar_url(member)
         return nil unless member.avatar_image.attached?
 
-        CHEMINS.rails_blob_path(member.avatar_image, only_path: true)
+        PATHS.rails_blob_path(member.avatar_image, only_path: true)
       end
 
       def impersonation_json
@@ -141,11 +141,11 @@ module Api
       end
 
       def espace_formateur?(member)
-        espace_membre_ouvert?(member) && MySemisto::TrainerActivities.for(member).any?
+        open_member_space?(member) && MySemisto::TrainerActivities.for(member).any?
       end
 
       # Les entrées `members_only` du menu de la v1 : membre de l'association, ou prise d'identité.
-      def espace_membre_ouvert?(member)
+      def open_member_space?(member)
         member&.portal_reachable? == true && (Current.impersonation.present? || member.asbl_member?)
       end
     end

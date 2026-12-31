@@ -37,7 +37,7 @@ class VaultThumbnailsTest < ApplicationSystemTestCase
                                      recordable: Upload.new(caption: caption), title: filename)
       recording.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files", filename)),
                                        filename: filename, content_type: content_type)
-      precuire_apercu!(recording.recordable.file) # #1042 — course d'aperçu ActiveStorage
+      prebake_preview!(recording.recordable.file) # #1042 — course d'aperçu ActiveStorage
       recording
     end
 end

@@ -15,34 +15,34 @@ require "test_helper"
 class ApiMyBarTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.zone.local(2026, 12, 1, 11, 15)
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @moi, time_tracking_enabled: true)
-    @projet.project_memberships.create!(user: @moi)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @moi).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @moi, parent: @todoset, recordable: Todolist.new, title: "Chantier")
-    @agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
-    sign_in_as @moi
+    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me, time_tracking_enabled: true)
+    @projet.project_memberships.create!(user: @me)
+    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @me).root_recording
+    @selected_list = Recording.compose!(bucket: @projet, creator: @me, parent: @todoset, recordable: Todolist.new, title: "Chantier")
+    @agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    sign_in_as @me
   end
 
   teardown { travel_back }
 
-  def lire(headers: {})
+  def read(headers: {})
     get "/api/v1/my/bar", headers: headers
     assert_response :success, response.body
     JSON.parse(response.body)["my_bar"]
   end
 
-  def tache(title, due_on: nil, pour: @moi, projet: @projet, liste: @liste)
-    r = Recording.compose!(bucket: projet, creator: @moi, parent: liste, recordable: Todo.new(due_on: due_on), title: title)
-    TodoAssignment.create!(todo: r.recordable, user: pour, assigner: @moi) if pour
+  def tache(title, due_on: nil, pour: @me, projet: @projet, liste: @selected_list)
+    r = Recording.compose!(bucket: projet, creator: @me, parent: liste, recordable: Todo.new(due_on: due_on), title: title)
+    TodoAssignment.create!(todo: r.recordable, user: pour, assigner: @me) if pour
     r
   end
 
-  def evenement(title, debut:, fin: nil, participant: @moi, projet: @projet, parent: @agenda, **attrs)
+  def evenement(title, debut:, fin: nil, participant: @me, projet: @projet, parent: @agenda, **attrs)
     entry = ScheduleEntry.new(starts_at: debut, ends_at: fin, **attrs)
-    r = Recording.compose!(bucket: projet, creator: @moi, parent: parent, title: title, recordable: entry)
+    r = Recording.compose!(bucket: projet, creator: @me, parent: parent, title: title, recordable: entry)
     entry.schedule_entry_participants.create!(user: participant) if participant
     r
   end
@@ -56,30 +56,30 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     tache("Plus tard", due_on: Date.current + 12)
     tache("Sans échéance")
     starred = tache("Étoilée", pour: nil)
-    UpNextItem.toggle!(user: @moi, recording: starred)
-    PersonalReminder.create!(user: @moi, hub: @hub, title: "Appeler la pépinière", due_on: Date.current)
-    tache("Pas pour moi", due_on: Date.current, pour: @autre)
+    UpNextItem.toggle!(user: @me, recording: starred)
+    PersonalReminder.create!(user: @me, hub: @hub, title: "Appeler la pépinière", due_on: Date.current)
+    tache("Pas pour moi", due_on: Date.current, pour: @other_one)
 
-    assert_equal({ "today" => 4, "overdue" => 1, "week" => 1 }, lire["tasks"])
+    assert_equal({ "today" => 4, "overdue" => 1, "week" => 1 }, read["tasks"])
 
     # The same lines as the screen: every counted line is one « Mes tâches » returns.
     get "/api/v1/my/tasks"
     screen = JSON.parse(response.body)["my_tasks"]
     of_the_day = screen["taches"].count { |t| t["prioritaire"] || (t["due_on"] && Date.iso8601(t["due_on"]) <= Date.current) } +
               screen["rappels"].count { |r| r["due_on"] && Date.iso8601(r["due_on"]) <= Date.current }
-    assert_equal of_the_day, lire.dig("tasks", "today")
+    assert_equal of_the_day, read.dig("tasks", "today")
   end
 
   test "tasks from every hub of mine are merged" do
     elsewhere = hubs(:catalunya)
-    project = Project.create!(hub: elsewhere, name: "Hort", kind: "circle", creator: @moi)
-    project.project_memberships.create!(user: @moi)
-    todoset = project.install_tool!(kind: "todoset", name: "Tasques", creator: @moi).root_recording
-    list = Recording.compose!(bucket: project, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Llista")
+    project = Project.create!(hub: elsewhere, name: "Hort", kind: "circle", creator: @me)
+    project.project_memberships.create!(user: @me)
+    todoset = project.install_tool!(kind: "todoset", name: "Tasques", creator: @me).root_recording
+    list = Recording.compose!(bucket: project, creator: @me, parent: todoset, recordable: Todolist.new, title: "Llista")
     tache("Ici", due_on: Date.current)
     tache("Là-bas", due_on: Date.current, projet: project, liste: list)
 
-    assert_equal 2, lire.dig("tasks", "today")
+    assert_equal 2, read.dig("tasks", "today")
   end
 
   test "the events are mine, today and the next six days, never another hub's" do
@@ -87,18 +87,18 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     evenement("Dans six jours", debut: a(9, jour: Date.current + 6))
     evenement("Dans sept jours", debut: a(9, jour: Date.current + 7))
     evenement("Hier", debut: a(9, jour: Date.current - 1))
-    evenement("Pas moi", debut: a(15), participant: @autre)
+    evenement("Pas moi", debut: a(15), participant: @other_one)
 
     foreign = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    foreign.memberships.create!(user: @autre, role: "admin")
-    Current.set(user: @autre, hub: foreign) do
-      project = Project.create!(hub: foreign, name: "Ailleurs", kind: "circle", creator: @autre)
-      agenda = project.install_tool!(kind: "schedule", name: "Agenda", creator: @autre).root_recording
-      evenement("Autre hub", debut: a(16), projet: project, parent: agenda, participant: @moi)
+    foreign.memberships.create!(user: @other_one, role: "admin")
+    Current.set(user: @other_one, hub: foreign) do
+      project = Project.create!(hub: foreign, name: "Ailleurs", kind: "circle", creator: @other_one)
+      agenda = project.install_tool!(kind: "schedule", name: "Agenda", creator: @other_one).root_recording
+      evenement("Autre hub", debut: a(16), projet: project, parent: agenda, participant: @me)
     end
 
-    assert_equal [ "Aujourd'hui", "Dans six jours" ], lire["events"].map { _1["title"] }
+    assert_equal [ "Aujourd'hui", "Dans six jours" ], read["events"].map { _1["title"] }
   end
 
   test "next_event: today's first event not over, soon before it starts, ongoing during it" do
@@ -109,30 +109,30 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     evenement("Demain", debut: a(9, jour: Date.current + 1))
     evenement("Coordination", debut: a(14), fin: a(15), location: "Les 4 Sources")
 
-    following = lire["next_event"]
+    following = read["next_event"]
     assert_equal "Coordination", following["title"]
     assert_equal "soon", following["state"]
     assert_equal "Les 4 Sources", following["location"]
 
     travel_to a(14, 30)
-    assert_equal "ongoing", lire.dig("next_event", "state")
+    assert_equal "ongoing", read.dig("next_event", "state")
 
     travel_to a(15, 1)
-    assert_nil lire["next_event"]
+    assert_nil read["next_event"]
   end
 
   test "an event without an end lasts an hour" do
     evenement("Sans fin", debut: a(10, 30))
-    assert_equal "ongoing", lire.dig("next_event", "state")
+    assert_equal "ongoing", read.dig("next_event", "state")
     travel_to a(11, 31)
-    assert_nil lire["next_event"]
+    assert_nil read["next_event"]
   end
 
   test "the video link only while the meeting can be joined, in the bar and in the agenda" do
     visio = evenement("Visio", debut: a(14), fin: a(15), location: "https://meet.exemple.org/abc-defg-hij")
     evenement("Sur place", debut: a(16), location: "Les 4 Sources")
 
-    body = lire
+    body = read
     assert_equal "https://meet.exemple.org/abc-defg-hij", body.dig("next_event", "video_url")
     assert_nil body["events"].find { _1["title"] == "Sur place" }["video_url"]
 
@@ -141,7 +141,7 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     assert_equal "https://meet.exemple.org/abc-defg-hij", agenda["evenements"].find { _1["title"] == "Visio" }["video_url"]
 
     visio.recordable.update!(meeting_ended_at: Time.current)
-    row = lire["events"].find { _1["title"] == "Visio" }
+    row = read["events"].find { _1["title"] == "Visio" }
     assert_nil row["video_url"]
     assert row["ended"]
   end
@@ -150,11 +150,11 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member") # a hub admin opens the coordination
     type = @hub.training_types.create!(name: "Taille", website_url: "https://exemple.org/taille")
     session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "planned", registration_mode: "closed",
-                              creator: @autre, access: "invite_only", training_type: type)
-    session.project_memberships.create!(user: @autre)
-    calendar = Current.set(user: @autre, hub: @hub) { session.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording }
-    r = Current.set(user: @autre, hub: @hub) do
-      evenement("Séance 1", debut: a(14), projet: session, parent: calendar, participant: @moi,
+                              creator: @other_one, access: "invite_only", training_type: type)
+    session.project_memberships.create!(user: @other_one)
+    calendar = Current.set(user: @other_one, hub: @hub) { session.install_tool!(kind: "schedule", name: "Calendrier", creator: @other_one).root_recording }
+    r = Current.set(user: @other_one, hub: @hub) do
+      evenement("Séance 1", debut: a(14), projet: session, parent: calendar, participant: @me,
                 location: "https://meet.exemple.org/abc-defg-hij")
     end
 
@@ -163,7 +163,7 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     assert e, "the showcase session is in the agenda"
     assert_not e["openable"]
     assert_nil e["video_url"]
-    assert_nil lire.dig("next_event", "video_url")
+    assert_nil read.dig("next_event", "video_url")
   end
 
   test "a video link in the notes only for a projecto reader, on /my/bar and /agenda" do
@@ -176,12 +176,12 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     end
 
     # The screen session carries projecto: it reads the notes, like the meeting page.
-    assert_equal "https://meet.exemple.org/notes-xyz", lire.dig("next_event", "video_url")
+    assert_equal "https://meet.exemple.org/notes-xyz", read.dig("next_event", "video_url")
     assert_equal "https://meet.exemple.org/notes-xyz", agenda.call({})["video_url"]
 
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
     without = { "Authorization" => "Bearer #{token.raw_token}" }
-    body = lire(headers: without)
+    body = read(headers: without)
     assert_equal "Visio dans les notes", body.dig("next_event", "title")
     assert_nil body.dig("next_event", "video_url")
     assert_nil body["events"].find { _1["title"] == "Visio dans les notes" }["video_url"]
@@ -190,24 +190,24 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
 
   test "without projecto, a link in the location still shows" do
     evenement("Visio au lieu", debut: a(14), fin: a(15), location: "https://meet.exemple.org/lieu")
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
-    assert_equal "https://meet.exemple.org/lieu", lire(headers: { "Authorization" => "Bearer #{token.raw_token}" }).dig("next_event", "video_url")
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
+    assert_equal "https://meet.exemple.org/lieu", read(headers: { "Authorization" => "Bearer #{token.raw_token}" }).dig("next_event", "video_url")
   end
 
   test "hours_today: my hours of today in the current hub; null without projecto" do
     [ [ 2.5, Date.current ], [ 1, Date.current ], [ 4, Date.current - 1 ] ].each do |hours, day|
-      Recording.compose!(bucket: @projet, creator: @moi, parent: nil, title: "temps",
-                         recordable: Timesheet.new(user: @moi, hours: hours, billable: true, worked_on: day))
+      Recording.compose!(bucket: @projet, creator: @me, parent: nil, title: "temps",
+                         recordable: Timesheet.new(user: @me, hours: hours, billable: true, worked_on: day))
     end
-    Recording.compose!(bucket: @projet, creator: @autre, parent: nil, title: "temps",
-                       recordable: Timesheet.new(user: @autre, hours: 7, billable: true, worked_on: Date.current))
+    Recording.compose!(bucket: @projet, creator: @other_one, parent: nil, title: "temps",
+                       recordable: Timesheet.new(user: @other_one, hours: 7, billable: true, worked_on: Date.current))
 
-    assert_in_delta 3.5, lire(headers: { "X-Hub-Id" => @hub.id.to_s })["hours_today"]
+    assert_in_delta 3.5, read(headers: { "X-Hub-Id" => @hub.id.to_s })["hours_today"]
     # Another hub of mine has none of them: hours stay per hub, like « Mes heures ».
-    assert_in_delta 0, lire(headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s })["hours_today"]
+    assert_in_delta 0, read(headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s })["hours_today"]
 
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
-    body = lire(headers: { "Authorization" => "Bearer #{token.raw_token}" })
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
+    body = read(headers: { "Authorization" => "Bearer #{token.raw_token}" })
     assert_nil body["hours_today"]
   end
 

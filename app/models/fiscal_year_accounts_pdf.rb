@@ -55,8 +55,8 @@ class FiscalYearAccountsPdf
     composer.text(t("pdf.rules"), style: :h3)
     paragraphs(composer, @legal["regles_evaluation"])
     composer.text(t("pdf.patrimoine", date: I18n.l(@year.ends_on, format: :long)), style: :h3)
-    patrimoine_table(composer, "avoirs", FiscalYearReport::AVOIRS)
-    patrimoine_table(composer, "dettes", FiscalYearReport::DETTES)
+    assets_table(composer, "avoirs", FiscalYearReport::AVOIRS)
+    assets_table(composer, "dettes", FiscalYearReport::DEBTS)
     composer.text(t("pdf.engagements"), style: :h3)
     paragraphs(composer, @legal["droits_engagements"].presence || t("pdf.none"))
     if @legal["informations"].present?
@@ -147,7 +147,7 @@ class FiscalYearAccountsPdf
     table(composer, [ row ])
   end
 
-  def patrimoine_table(composer, side, keys)
+  def assets_table(composer, side, keys)
     values = @legal.dig("patrimoine", side) || {}
     rows = keys.map { |key| [ cell(composer, t("pdf.patrimoine_items.#{key}")), cell(composer, money(values[key]), :cell_right) ] }
     total = [ cell(composer, t("pdf.total_#{side}"), :cell_strong), cell(composer, money(values.values.sum), :cell_strong_right) ]

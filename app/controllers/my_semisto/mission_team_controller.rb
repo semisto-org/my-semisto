@@ -39,7 +39,7 @@ module MySemisto
       @assignment = @mission.assignment_of(current_member)
       return head(:not_found) unless @assignment
 
-      redirige_vers_react(id: @mission.id)
+      redirects_to_react(id: @mission.id)
     end
 
     def accept
@@ -47,7 +47,7 @@ module MySemisto
       unless params[:engagement] == "1"
         return redirect_to(my_semisto_path("/missions/#{@mission.id}/engagement"), alert: t("missions.engagement.tick_required"))
       end
-      team.accept_engagement
+      team.accept_commitment
       redirect_to mission_path(anchor: "kit"), notice: t("missions.engagement.welcome")
     end
 
@@ -69,7 +69,7 @@ module MySemisto
     def envelope
       return head(:not_found) unless can_review_hours?
       result = team.set_envelope(params[:hours_envelope], admin: admin_of_mission?)
-      if result == MissionEquipe::ONLY_ENLARGE
+      if result == MissionTeam::ONLY_ENLARGE
         redirect_to mission_path(anchor: "heures"), alert: t("missions.hours.only_enlarge")
       elsif result
         redirect_to mission_path(anchor: "heures"), notice: t("missions.hours.envelope_updated")
@@ -93,7 +93,7 @@ module MySemisto
     # utilisateur) : le référent, ou un admin du hub.
     def can_review_hours? = team.can_review_hours?(admin: admin_of_mission?)
 
-    def team = @team ||= MissionEquipe.new(@mission, current_member)
+    def team = @team ||= MissionTeam.new(@mission, current_member)
 
     def require_admin!
       head(:not_found) unless admin_of_mission?

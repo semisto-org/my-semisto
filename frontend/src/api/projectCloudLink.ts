@@ -3,7 +3,7 @@ import { api } from "./client";
 import { DOCUMENTS_LISTS, type DocumentComposer } from "./projectDocument";
 import type { RecordingThread, Person } from "./recordingThread";
 
-// Les liens cloud d'un coffre « Docs & fichiers » (app/models/lien_cloud_du_projet.rb),
+// Les liens cloud d'un coffre « Docs & fichiers » (app/models/project_cloud_link.rb),
 // résolus dans le hub du projet :
 //   · GET   /my/projects/:id/cloud_links/new : le formulaire ;
 //   · POST  /my/projects/:id/cloud_links : ajouter dans un dossier ;

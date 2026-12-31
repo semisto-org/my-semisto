@@ -39,8 +39,8 @@ end
 end
 
 # ── Une activité et son monde ────────────────────────────────────────────
-PRENOMS = %w[Claire Julien Aline Marc Sophie Nicolas Élodie Thomas Camille Hugo Léa Simon Anouk Bastien Manon Octave Zoé Rémi Inès Gaspard].freeze
-NOMS    = %w[Dubois Lambert Martin Simon Dumont Leroy Fontaine Gérard Renard Colin Masson Picard Legrand Marchal Perrin Deville Claes Willems Peeters Janssens].freeze
+FIRST_NAMES = %w[Claire Julien Aline Marc Sophie Nicolas Élodie Thomas Camille Hugo Léa Simon Anouk Bastien Manon Octave Zoé Rémi Inès Gaspard].freeze
+NAMES    = %w[Dubois Lambert Martin Simon Dumont Leroy Fontaine Gérard Renard Colin Masson Picard Legrand Marchal Perrin Deville Claes Willems Peeters Janssens].freeze
 
 def activity!(hub:, user:, name:, type:, location:, status:, starts_on:, ends_on: nil,
               price: nil, deposit: nil, max: 0, registration: "closed")
@@ -82,8 +82,8 @@ def enroll!(activity, user, hub, categories, plan)
   existing_contact_ids = Participant.where(id: list.children.active.where(recordable_type: "Participant").select(:recordable_id)).pluck(:contact_id).to_set
 
   plan.each_with_index do |(status, cat_i, pay_fraction, kind), i|
-    seed_i = (activity.id + i) % PRENOMS.size
-    first, last = PRENOMS[seed_i], NOMS[(seed_i + i) % NOMS.size]
+    seed_i = (activity.id + i) % FIRST_NAMES.size
+    first, last = FIRST_NAMES[seed_i], NAMES[(seed_i + i) % NAMES.size]
     email = "#{first.downcase.tr('éèëî', 'eeei')}.#{last.downcase}.demo#{i}@example.org"
     contact = hub.contacts.people.find_or_initialize_by(email: email)
     contact.assign_attributes(kind: "person", first_name: first, last_name: last)

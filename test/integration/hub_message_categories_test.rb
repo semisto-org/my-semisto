@@ -17,7 +17,7 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans rien décider, un projet reçoit les cinq catégories d'origine" do
-    project = projet_avec_board
+    project = project_with_board
 
     assert_equal MessageCategory.coded_defaults.map { |c| c[:name] },
                  MessageCategory.where(bucket: project).ordered.map(&:name)
@@ -28,7 +28,7 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
           params: { emojis: [ "🌱", "🚜", "" ], names: [ "Semis", "Chantier", "" ] }
     assert_redirected_to hub_settings_message_categories_path
 
-    project = projet_avec_board
+    project = project_with_board
     categories = MessageCategory.where(bucket: project).ordered
 
     assert_equal [ "Semis", "Chantier" ], categories.map(&:name),
@@ -39,7 +39,7 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
   # LA règle de leur écran, et celle des noms d'outils : ce qui est décidé ici ne
   # réécrit pas ce qui existe.
   test "un projet déjà créé garde ses catégories" do
-    project = projet_avec_board
+    project = project_with_board
     before = MessageCategory.where(bucket: project).ordered.map(&:name)
 
     patch hub_settings_message_categories_path, params: { emojis: [ "🌱" ], names: [ "Semis" ] }
@@ -52,7 +52,7 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
     patch hub_settings_message_categories_path,
           params: { emojis: [ "🅰️", "🅱️", "🆎" ], names: [ "Alpha", "Beta", "Gamma" ] }
 
-    project = projet_avec_board
+    project = project_with_board
     assert_equal [ "Alpha", "Beta", "Gamma" ], MessageCategory.where(bucket: project).ordered.map(&:name)
   end
 
@@ -104,7 +104,7 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
   private
 
   # Les catégories s'amorcent à l'ouverture du board, pas à la création du projet.
-  def projet_avec_board
+  def project_with_board
     project = Project.create!(hub: @hub.reload, name: "Verger #{rand(9999)}", kind: "circle", creator: @user)
     project.project_memberships.create!(user: @user)
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording

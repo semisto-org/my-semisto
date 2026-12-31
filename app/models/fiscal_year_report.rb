@@ -64,9 +64,9 @@ class FiscalYearReport
   def expenses_by_category = by_category(registered_expenses)
 
   def pieces
-    @pieces ||= {
-      "expenses" => piece_span(registered_expenses, "expense"),
-      "revenues" => piece_span(registered_revenues, "revenue")
+    @records ||= {
+      "expenses" => record_span(registered_expenses, "expense"),
+      "revenues" => record_span(registered_revenues, "revenue")
     }
   end
 
@@ -115,11 +115,11 @@ class FiscalYearReport
   # saisi dans l'annexe de l'exercice. Montants TVA comprise : c'est l'argent.
   AVOIRS = %w[immeubles_propres autres_immeubles machines mobilier_materiel_roulant stocks
               creances placements liquidites autres_actifs].freeze
-  DETTES = %w[dettes_financieres dettes_fournisseurs dettes_membres dettes_fiscales_sociales autres_dettes].freeze
+  DEBTS = %w[dettes_financieres dettes_fournisseurs dettes_membres dettes_fiscales_sociales autres_dettes].freeze
   COMPUTED = %w[creances liquidites dettes_fournisseurs dettes_membres].freeze
 
   def patrimoine
-    manual = fiscal_year.annex_patrimoine
+    manual = fiscal_year.annex_assets
     computed = {
       "creances" => receivables_cents, "liquidites" => treasury_closing_cents,
       "dettes_fournisseurs" => debts.where.not(payment_type: "reimbursement").sum(:total_incl_vat_cents),
@@ -127,7 +127,7 @@ class FiscalYearReport
     }
     {
       "avoirs" => AVOIRS.index_with { |key| computed.fetch(key) { manual[key].to_i } },
-      "dettes" => DETTES.index_with { |key| computed.fetch(key) { manual[key].to_i } }
+      "dettes" => DEBTS.index_with { |key| computed.fetch(key) { manual[key].to_i } }
     }
   end
 
@@ -172,8 +172,8 @@ class FiscalYearReport
         { "id" => a.id, "name" => a.name, "kind" => a.kind, "opening_cents" => a.opening_cents,
           "in_cents" => a.in_cents, "out_cents" => a.out_cents, "closing_cents" => a.closing_cents }
       end,
-      "debts" => piece_list(debts, "expense"),
-      "receivables" => piece_list(receivables, "revenue"),
+      "debts" => record_list(debts, "expense"),
+      "receivables" => record_list(receivables, "revenue"),
       "warnings" => warnings.to_h { |c| [ c.key.to_s, c.count ] },
       "legal" => legal_snapshot,
       "computed_at" => Time.current.iso8601
@@ -192,21 +192,21 @@ class FiscalYearReport
          .map { |category, cents| { "category" => category, "cents" => cents } }
   end
 
-  def piece_span(scope, kind)
+  def record_span(scope, kind)
     numbers = scope.where.not(piece_number: nil)
     first = numbers.order(:piece_year, :piece_number).first
     last = numbers.order(:piece_year, :piece_number).last
     { "count" => scope.count, "first" => first&.piece_reference, "last" => last&.piece_reference }
   end
 
-  def piece_list(scope, kind)
+  def record_list(scope, kind)
     rows = scope.order(Arel.sql(kind == "expense" ? EXPENSE_DATE : REVENUE_DATE), :id)
     {
       "count" => rows.count, "total_cents" => rows.sum(:total_incl_vat_cents),
       "items" => rows.limit(ITEMS_LIMIT).map do |record|
         { "id" => record.id, "reference" => record.piece_reference, "name" => record.name,
           "party" => kind == "expense" ? record.supplier : record.contact&.name,
-          "date" => record.piece_date&.iso8601, "total_cents" => record.total_incl_vat_cents }
+          "date" => record.record_date&.iso8601, "total_cents" => record.total_incl_vat_cents }
       end
     }
   end

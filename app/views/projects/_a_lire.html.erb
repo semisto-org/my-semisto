@@ -27,11 +27,11 @@
     <section class="mb-9" data-testid="home-a-lire">
       <%# Pas d'`accent:` — l'intitulé prend la teinte par défaut des sections de
           l'accueil. Une couleur écrite ici serait un hex de plus dans les vues,
-          et `echelle_visuelle_lint_test` est un cliquet qui ne remonte pas. %>
+          et `visual_scale_lint_test` est un cliquet qui ne remonte pas. %>
       <%= render "shared/section_header", label: t("ui.a_lire"), icon: "message-circle",
             count: a_lire.count, top: "mt-0" %>
 
-      <%# Fond + bordure, et PAS d'ombre : `trait_unique_lint_test` est un
+      <%# Fond + bordure, et PAS d'ombre : `single_stroke_lint_test` est un
           cliquet sur le cumul fond + bordure + ombre (§10/§12 — un seul trait à
           la fois), et il a rougi sur la première écriture de ce bloc (161 contre
           160 au plafond). La carte projet ne porte pas d'ombre non plus ; la

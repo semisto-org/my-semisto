@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // La corbeille et les éléments archivés d'un projet :
-//   GET /api/v1/my/projects/:id/trash et /archived (app/models/corbeille_du_projet.rb).
+//   GET /api/v1/my/projects/:id/trash et /archived (app/models/project_trash.rb).
 // Restaurer : POST /recordings/:id/restore, avec le hub du projet en X-Hub-Id.
 // La v1 n'a pas de suppression définitive ici : la purge est automatique, après
 // `retention_jours`.
 // « Projets archivés » du hub : GET /api/v1/my/project_archives
-// (app/models/archives_des_projets.rb). Désarchiver : PATCH /projects/:id.
+// (app/models/project_archives.rb). Désarchiver : PATCH /projects/:id.
 
 export type DiscardedItem = { id: number; title: string; kind: string; trashed_at: string | null; kept: string | null };
 export type ArchiveItem = { id: number; title: string; kind: string; archived_at: string | null; avec_parent: string | null };

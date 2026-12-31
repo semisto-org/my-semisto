@@ -12,11 +12,11 @@ class PingsController < ApplicationController
   def create
     ids = (Array(params[:user_ids]) + Array(params[:user_id])).map(&:to_i).reject(&:zero?).uniq
     others = pingable_users.where(id: ids)
-    return redirect_to(Messagerie::Liens.accueil, alert: t("flash.pings.pick_someone")) if others.empty?
+    return redirect_to(MessagingHub::Links.accueil, alert: t("flash.pings.pick_someone")) if others.empty?
 
     conversation = PingConversation.one_on_one(hub: current_hub, users: [ Current.user, *others ])
     conversation.update!(name: params[:name]) if params[:name].present?
-    redirect_to Messagerie::Liens.direct(conversation)
+    redirect_to MessagingHub::Links.direct(conversation)
   end
 
   # ISC-74 — la recherche dans les conversations vivait ici, au service de

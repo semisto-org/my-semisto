@@ -9,7 +9,7 @@
 <% groupe_css = ".#{Notification.group_dom_id(key).tr('_', '-')}" %>
 <% groupe = Notification.new_for_you_group(Current.user, current_hub, key) %>
 <%= turbo_stream.remove_all("##{dom_id(@notification)}") %>
-<% if @lue %>
+<% if @read_one %>
   <% if groupe.any? %>
     <%= turbo_stream.replace_all(groupe_css, partial: "shared/notif_group",
           locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: current_hub }) %>

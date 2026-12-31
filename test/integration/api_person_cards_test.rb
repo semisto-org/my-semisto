@@ -6,15 +6,15 @@ require "test_helper"
 # pas le ping ; une personne d'un autre hub répond 404.
 class ApiPersonCardsTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @moi.update!(first_name: "Léa", last_name: "Fiche", time_format: "24h")
+    @me = users(:one)
+    @me.update!(first_name: "Léa", last_name: "Fiche", time_format: "24h")
     @hub = hubs(:wallonie)
-    Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
-    @autre = User.create!(email_address: "camille-fiche@exemple.org", password: "secret123!",
+    Membership.find_or_create_by!(user: @me, hub: @hub).update!(role: "admin")
+    @other_one = User.create!(email_address: "camille-fiche@exemple.org", password: "secret123!",
                           first_name: "Camille", last_name: "Fichier", timezone: "Brussels",
                           away_from: Date.current - 1, away_until: Date.current + 6, away_message: "En formation")
-    Membership.find_or_create_by!(user: @autre, hub: @hub)
-    sign_in_as @moi
+    Membership.find_or_create_by!(user: @other_one, hub: @hub)
+    sign_in_as @me
   end
 
   def carte(user, hub: @hub)
@@ -24,8 +24,8 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
 
   test "la fiche d'une autre personne : nom, rôle, groupes du hub, heure locale, absence, ping" do
     group = Group.create!(hub: @hub, name: "Pépinière")
-    group.users << @autre
-    c = carte(@autre)
+    group.users << @other_one
+    c = carte(@other_one)
     assert_response :success
     assert_equal "Camille Fichier", c["name"]
     assert_equal "Camille", c["display_name"]
@@ -41,13 +41,13 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'avatar envoyé voyage, comme dans la fiche v1" do
-    @autre.avatar.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
-    assert_match %r{\A/rails/active_storage/}, carte(@autre)["avatar_url"]
+    @other_one.avatar.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
+    assert_match %r{\A/rails/active_storage/}, carte(@other_one)["avatar_url"]
   end
 
   test "ma fiche : admin, pas de ping, pas d'heure locale sans fuseau, pas d'absence" do
-    @moi.update!(timezone: nil, away_from: nil, away_until: nil)
-    c = carte(@moi)
+    @me.update!(timezone: nil, away_from: nil, away_until: nil)
+    c = carte(@me)
     assert_equal true, c["me"]
     assert_equal "Admin", c["role"]
     assert_equal false, c["pingable"]
@@ -56,10 +56,10 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
   end
 
   test "une absence passée ne se montre plus ; une absence à venir est « prévue »" do
-    @autre.update!(away_from: Date.current - 10, away_until: Date.current - 2)
-    assert_nil carte(@autre)["away"]
-    @autre.update!(away_from: Date.current + 3, away_until: Date.current + 5, away_message: nil)
-    a = carte(@autre)["away"]
+    @other_one.update!(away_from: Date.current - 10, away_until: Date.current - 2)
+    assert_nil carte(@other_one)["away"]
+    @other_one.update!(away_from: Date.current + 3, away_until: Date.current + 5, away_message: nil)
+    a = carte(@other_one)["away"]
     assert_equal false, a["current"]
     assert_match(/Absence prévue du/, a["title"])
     assert_nil a["dates"]

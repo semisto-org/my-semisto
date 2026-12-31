@@ -7,7 +7,7 @@ module Api
     # les gestes de la spine sur un chapitre ou une page (`recordings#trash`,
     # `#restore`). Un jeton doit porter `projecto`.
     #
-    # Les droits sont ceux de la v1 (`PlaybookAccess`, `garde_du_playbook`) :
+    # Les droits sont ceux de la v1 (`PlaybookAccess`, `playbook_guard`) :
     # - pas lecteur du Playbook du hub : 404 ;
     # - chapitres, co-auteurs, ordre des chapitres, corbeille et restauration :
     #   admin du hub (403 `admins_only` sinon) ;
@@ -32,7 +32,7 @@ module Api
 
       def create_chapter
         title = params[:title].to_s.strip
-        return titre_requis if title.blank?
+        return required_title if title.blank?
 
         recording = PlaybookChapter.compose!(hub: current_hub, creator: Current.user, title: title, description: texte(:description))
         render json: { playbook_chapter: vue.chapitre(recording), notice: I18n.t("playbook.flash.chapitre_cree") }, status: :created
@@ -44,19 +44,19 @@ module Api
 
       def update_chapter
         title = params[:title]
-        return titre_requis if !title.nil? && title.to_s.strip.blank?
+        return required_title if !title.nil? && title.to_s.strip.blank?
 
-        exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), @chapter.recordable.description)
+        require_readable_body!("description_not_editable", "description", params.key?(:description), @chapter.recordable.description)
         @chapter.update!(title: title.to_s.strip) unless title.nil?
-        @chapter.recordable.update!(description: corps_resolu(params[:description], @chapter.recordable.description)) if params.key?(:description)
+        @chapter.recordable.update!(description: resolved_body(params[:description], @chapter.recordable.description)) if params.key?(:description)
         @chapter.record_event!(actor: Current.user, action: "updated")
         render json: { playbook_chapter: vue.chapitre(@chapter.reload), notice: I18n.t("playbook.flash.chapitre_modifie") }
       end
 
       # Monter ou descendre un chapitre d'un cran.
       def move_chapter
-        direction = sens_du_geste or return
-        PlaybookOrdre.deplacer!(Playbook.chapitres(current_hub).to_a, @chapter, direction)
+        direction = action_direction or return
+        PlaybookOrder.deplacer!(Playbook.chapitres(current_hub).to_a, @chapter, direction)
         render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.deplace") }
       end
 
@@ -81,17 +81,17 @@ module Api
       # Pages (admins et co-auteurs du chapitre)
 
       def new_page
-        render json: { playbook_page_new: edition.nouvelle_page(@chapter) }
+        render json: { playbook_page_new: edition.new_page(@chapter) }
       end
 
       def create_page
         title = params[:title].to_s.strip
-        return titre_requis if title.blank?
-        settings = reglages_de_page or return
+        return required_title if title.blank?
+        settings = page_settings or return
 
         recording = PlaybookPage.compose!(@chapter, creator: Current.user, title: title, body: texte(:body),
                                                     status: settings[:status] || "draft", key_page: settings[:key_page] || false,
-                                                    review_on: settings[:review_on], author_ids: edition.auteurs_choisis(params[:author_ids]))
+                                                    review_on: settings[:review_on], author_ids: edition.chosen_authors(params[:author_ids]))
         render json: { lien: "/app/playbook/pages/#{recording.id}", notice: I18n.t("playbook.flash.page_creee") }, status: :created
       end
 
@@ -101,21 +101,21 @@ module Api
 
       def update_page
         title = params[:title]
-        return titre_requis if !title.nil? && title.to_s.strip.blank?
-        settings = reglages_de_page or return
+        return required_title if !title.nil? && title.to_s.strip.blank?
+        settings = page_settings or return
 
         page = @page.recordable
-        exiger_corps_relisible!("body_not_editable", "body", params.key?(:body), page.body)
-        page.revise!(author: Current.user, title: title&.to_s&.strip, body: params.key?(:body) ? corps_resolu(params[:body], page.body) : nil, **settings)
-        page.set_authors!(edition.auteurs_choisis(params[:author_ids])) if params.key?(:author_ids)
+        require_readable_body!("body_not_editable", "body", params.key?(:body), page.body)
+        page.revised!(author: Current.user, title: title&.to_s&.strip, body: params.key?(:body) ? resolved_body(params[:body], page.body) : nil, **settings)
+        page.set_authors!(edition.chosen_authors(params[:author_ids])) if params.key?(:author_ids)
         render json: { lien: "/app/playbook/pages/#{@page.id}", notice: I18n.t("playbook.flash.page_modifiee") }
       end
 
       # Monter ou descendre une page d'un cran dans son chapitre.
       def move_page
-        direction = sens_du_geste or return
+        direction = action_direction or return
         chapter = @page.parent
-        PlaybookOrdre.deplacer!(chapter.recordable.page_recordings.to_a, @page, direction)
+        PlaybookOrder.deplacer!(chapter.recordable.page_recordings.to_a, @page, direction)
         render json: { playbook_chapter: vue.chapitre(chapter), notice: I18n.t("playbook.flash.deplace") }
       end
 
@@ -141,9 +141,9 @@ module Api
 
       private
 
-      def vue = PlaybookVue.new(Current.user, current_hub)
+      def vue = PlaybookView.new(Current.user, current_hub)
       def edition = @edition ||= PlaybookEdition.new(Current.user, current_hub)
-      def lecteur = @lecteur ||= PlaybookVue.new(Current.user, current_hub)
+      def lecteur = @lecteur ||= PlaybookView.new(Current.user, current_hub)
 
       def require_reader!
         return if performed?
@@ -157,11 +157,11 @@ module Api
 
       def load_chapter
         return if performed?
-        @chapter = lecteur.chapitre_recording(params[:id])
+        @chapter = lecteur.recording_chapter(params[:id])
         render_not_found unless @chapter
       end
 
-      # Comme la v1 (`chapitre_editable!`) : écrire dans un chapitre qu'on ne
+      # Comme la v1 (`editable_chapter!`) : écrire dans un chapitre qu'on ne
       # tient pas, c'est un chapitre qui n'existe pas.
       def require_chapter_writer!
         return if performed?
@@ -180,23 +180,23 @@ module Api
         render_error("impersonation_refused", :forbidden, message: I18n.t("playbook.impersonation_refused_ecriture"))
       end
 
-      def titre_requis
+      def required_title
         render_error("title_required", :unprocessable_content, field: "title", message: I18n.t("playbook.flash.titre_requis"))
       end
 
       def texte(key)
         value = params[key]
-        value.is_a?(String) && value.present? ? corps_resolu(value, nil) : nil
+        value.is_a?(String) && value.present? ? resolved_body(value, nil) : nil
       end
 
       # Les pièces d'un texte du Playbook : gardées (déjà dans `existant`), neuves (envoi
       # direct, `signed-id` de cette personne dans ce hub) ou retirées. Un sgid étranger
       # ne s'attache jamais.
-      def corps_resolu(html, existing)
-        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: current_hub, existants: CorpsRicheAvecPieces.sgids_de(existing))
+      def resolved_body(html, existing)
+        RichBodyWithAttachments.resolve(html.to_s, user: Current.user, hub: current_hub, existants: RichBodyWithAttachments.sgids_of(existing))
       end
 
-      def sens_du_geste
+      def action_direction
         direction = { "up" => "haut", "down" => "bas" }[params[:direction].to_s]
         render_error("invalid", :unprocessable_content, field: "direction") unless direction
         direction
@@ -204,7 +204,7 @@ module Api
 
       # Statut, page clé, date de révision : seulement ceux reçus ; une valeur
       # hors liste ou une date illisible est refusée (422), rien n'est écrit.
-      def reglages_de_page
+      def page_settings
         settings = {}
         if params.key?(:status)
           unless PlaybookPage::STATUSES.include?(params[:status].to_s)

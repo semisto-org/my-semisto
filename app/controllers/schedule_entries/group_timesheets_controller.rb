@@ -22,7 +22,7 @@ module ScheduleEntries
   class GroupTimesheetsController < ApplicationController
     before_action :require_hub
     before_action :set_entry
-    before_action :garder_le_geste
+    before_action :keep_action
 
     def new
       @description = @entry.group_timesheet_default_note
@@ -33,7 +33,7 @@ module ScheduleEntries
       # ISC-1237 (#1242) — personne n'est hors forfait par défaut : le
       # hors-forfait est l'exception qu'on déclare, jamais l'état normal.
       @beyond_package = {}
-      pregarnir_depuis_les_lignes if correction?
+      prefill_from_rows if correction?
     end
 
     def create
@@ -43,35 +43,35 @@ module ScheduleEntries
       # trop long repart en 422 avec sa phrase — pas en 200 amputé.
       @description = params[:description].to_s.strip
       @hours = params[:hours].to_s.strip
-      rows = lignes_saisies
+      rows = entered_rows
       @checked_ids = rows.map { |l| l[:user_id] }.to_set
       # Kilomètres et nature relus pour TOUT LE MONDE, décochés compris : un
       # refus ne doit pas effacer les 18 km qu'on venait de taper sous prétexte
       # qu'on a décoché quelqu'un d'autre.
-      @kilometers = saisie_par_personne { |fields| fields["kilometers"] }
-      @billable = saisie_par_personne { |fields| fields["billable"].to_s != "0" }
-      @beyond_package = saisie_par_personne { |fields| hors_forfait?(fields) }
+      @kilometers = input_by_person { |fields| fields["kilometers"] }
+      @billable = input_by_person { |fields| fields["billable"].to_s != "0" }
+      @beyond_package = input_by_person { |fields| hors_forfait?(fields) }
 
       # Les deux refus qui se disent AVANT d'écrire : sans durée et sans
       # personne, il n'y a pas de geste — et un 422 muet ferait croire à une
       # panne. Le modèle les refuse aussi (c'est lui la garde) ; ici on veut la
       # PHRASE, sous le champ, avec la saisie encore là.
-      return refuser(t("meeting_timesheets.erreur_duree")) if @hours.to_f <= 0
-      return refuser(t("meeting_timesheets.erreur_personne")) if rows.empty?
+      return refuse(t("meeting_timesheets.erreur_duree")) if @hours.to_f <= 0
+      return refuse(t("meeting_timesheets.erreur_personne")) if rows.empty?
 
       if correction?
         summary = @entry.update_group_timesheets!(by: Current.user, hours: @hours,
                                                 description: @description, people: rows)
-        confirmer(phrase_de_correction(summary))
+        confirmer(correction_sentence(summary))
       else
         recordings = @entry.compose_group_timesheets!(by: Current.user, hours: @hours,
                                                       description: @description, people: rows)
         confirmer(t("meeting_timesheets.confirmation", count: recordings.size))
       end
     rescue ScheduleEntry::TimeTrackingDisabledError
-      refuser(t("flash.timesheets.disabled"))
+      refuse(t("flash.timesheets.disabled"))
     rescue ScheduleEntry::GroupTimesheetError, ActiveRecord::RecordInvalid => e
-      refuser(message_de(e))
+      refuse(message_of(e))
     end
 
     private
@@ -86,7 +86,7 @@ module ScheduleEntries
     # pas encore derrière nous — ce geste n'existe simplement pas, et le bouton
     # ne se rend pas non plus. Nova en est exclue par `organized_by?` (elle n'est
     # jamais désignable) ; la re-nommer ici serait une seconde règle à tenir.
-    def garder_le_geste
+    def keep_action
       raise ActiveRecord::RecordNotFound unless @entry.group_timesheets_available?
       # Le lot de tout le monde : organisateurs et admins du hub (2026-12-17).
       # Le pointage de sa seule ligne par un participant passe par l'écran React.
@@ -97,28 +97,28 @@ module ScheduleEntries
     # (projet, jour, titre) pour celles d'avant la colonne), UNE par personne :
     # la première, comme le modèle. Lues une fois par requête — `new` s'en sert
     # pour prégarnir, `create` pour choisir le geste, la vue pour le dire.
-    def lignes_existantes
-      @lignes_existantes ||= @entry.group_timesheets_logged.to_a.uniq(&:user_id)
+    def existing_rows
+      @existing_rows ||= @entry.group_timesheets_logged.to_a.uniq(&:user_id)
     end
 
-    def correction? = lignes_existantes.any?
+    def correction? = existing_rows.any?
     helper_method :correction?
 
     # Les personnes qui ont déjà leur ligne sur cette réunion — la modale les
     # marque, et en mode correction les coche.
-    def deja_pointes
-      @deja_pointes ||= lignes_existantes.map(&:user_id).to_set
+    def already_clocked
+      @already_clocked ||= existing_rows.map(&:user_id).to_set
     end
-    helper_method :deja_pointes
+    helper_method :already_clocked
 
     # ISC-1449 — LA MODALE PRÉGARNIE : cochés = les personnes déjà pointées ;
     # durée = celle des lignes si elles sont toutes égales, VIDE sinon (deux
     # durées différentes, c'est une décision à reprendre, pas une moyenne à
     # inventer) ; même règle pour la note ; km, nature et hors forfait par
     # personne, tels qu'ils sont en base.
-    def pregarnir_depuis_les_lignes
-      rows = lignes_existantes
-      @checked_ids = deja_pointes
+    def prefill_from_rows
+      rows = existing_rows
+      @checked_ids = already_clocked
       hours = rows.map(&:hours).uniq
       @hours = hours.one? ? hours.first.to_f : nil
       notes = rows.map { |l| l.description.to_s }.uniq
@@ -132,7 +132,7 @@ module ScheduleEntries
 
     # « 3 lignes mises à jour, 1 ajoutée, 1 mise à la corbeille. » — seulement
     # les gestes qui ont eu lieu, et le mot « ligne » porté par le premier.
-    def phrase_de_correction(summary)
+    def correction_sentence(summary)
       segments = [ [ :mises_a_jour, summary[:updated].size ], [ :ajoutees, summary[:created].size ],
                    [ :corbeille, summary[:trashed].size ] ].reject { |_, n| n.zero? }
       sentences = segments.each_with_index.map do |(key, n), rank|
@@ -144,7 +144,7 @@ module ScheduleEntries
     # La saisie, normalisée pour le modèle : une entrée par personne COCHÉE,
     # bornée aux personnes que la modale proposait. Un id forgé n'entre pas —
     # et le modèle le refuserait de toute façon (bornage au hub).
-    def lignes_saisies
+    def entered_rows
       proposed = @entry.group_timesheet_people.map(&:id).to_set
       people_params.filter_map do |id, fields|
         id = id.to_i
@@ -167,7 +167,7 @@ module ScheduleEntries
     end
 
     # Un réglage par personne, relu de la saisie brute — cochée ou non.
-    def saisie_par_personne
+    def input_by_person
       people_params.to_h { |id, fields| [ id.to_i, yield(fields) ] }
     end
 
@@ -180,7 +180,7 @@ module ScheduleEntries
       raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : {}
     end
 
-    def message_de(error)
+    def message_of(error)
       return error.record.errors.full_messages.to_sentence.presence || t("flash.timesheets.invalide") if error.is_a?(ActiveRecord::RecordInvalid)
 
       t("flash.timesheets.invalide")
@@ -189,8 +189,8 @@ module ScheduleEntries
     # Un refus : la modale RESTE OUVERTE, avec le message et la saisie intacte.
     # Même patron que le tiroir (#883) — retaper six lignes parce qu'on a oublié
     # la durée est le genre de punition qui fait renoncer à pointer.
-    def refuser(message)
-      @erreur = message
+    def refuse(message)
+      @error_message = message
       render :new, status: :unprocessable_content
     end
 

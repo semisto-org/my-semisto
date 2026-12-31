@@ -9,21 +9,21 @@ require "test_helper"
 class ReadingQueueTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each do |u|
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
     end
-    Current.user = @moi
+    Current.user = @me
     Current.hub = @hub
   end
 
   teardown { Current.reset }
 
   def projet(name = "Chantier", entre_le: 3.days.ago)
-    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre)
-    p.project_memberships.create!(user: @autre)
-    p.project_memberships.create!(user: @moi).update_column(:created_at, entre_le)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one)
+    p.project_memberships.create!(user: @other_one)
+    p.project_memberships.create!(user: @me).update_column(:created_at, entre_le)
     p
   end
 
@@ -31,32 +31,32 @@ class ReadingQueueTest < ActiveSupport::TestCase
   # précisément la personne qui n'avait aucun signal avant cette famille
   # d'issues.
   def salon(p, nom: "Chat")
-    tool = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
+    tool = p.install_tool!(kind: "campfire", name: nom, creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => false })
     tool.root_recording.subscriptions.destroy_all
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou", auteur: @autre, le: nil)
+  def ligne(recording, corps: "Coucou", auteur: @other_one, le: nil)
     l = recording.recordable.lines.create!(creator: auteur, body: corps)
     l.update_column(:created_at, le) if le
     l
   end
 
   def conversation(nom: nil, avec: nil)
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, avec || @autre ])
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @me, avec || @other_one ])
     conv.update!(name: nom) if nom
     conv
   end
 
-  def poster(conv, corps: "Tu as vu ?", auteur: @autre, le: nil)
+  def poster(conv, corps: "Tu as vu ?", auteur: @other_one, le: nil)
     m = conv.ping_messages.create!(creator: auteur, body: corps)
     m.update_column(:created_at, le) if le
     m
   end
 
   # Le compteur de requêtes — même écriture que `campfire_unread_test`.
-  def compte_requetes(motif: nil)
+  def query_count(motif: nil)
     n = 0
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA"
@@ -75,7 +75,7 @@ class ReadingQueueTest < ActiveSupport::TestCase
 
   test "sans rien à lire, la file ne coûte que ses agrégats et ne rend aucune ligne" do
     file = nil
-    queries = compte_requetes { file = ReadingQueue.for(@moi, @hub) }
+    queries = query_count { file = ReadingQueue.for(@me, @hub) }
 
     assert_not file.any?
     assert_equal 0, file.count
@@ -85,7 +85,7 @@ class ReadingQueueTest < ActiveSupport::TestCase
     assert_operator queries, :<=, 4, "la file ne doit rien coûter de plus que le compteur"
 
     # Et les LIGNES ne se calculent pas : il n'y a rien à montrer.
-    assert_equal 0, compte_requetes { file.pings + file.chats }
+    assert_equal 0, query_count { file.pings + file.chats }
   end
 
   test "la file tient exactement les nombres de UnreadTally" do
@@ -93,8 +93,8 @@ class ReadingQueueTest < ActiveSupport::TestCase
     chat = salon(projet)
     3.times { |i| ligne(chat, corps: "l#{i}") }
 
-    file = ReadingQueue.for(@moi, @hub)
-    reference = UnreadTally.for(@moi, @hub)
+    file = ReadingQueue.for(@me, @hub)
+    reference = UnreadTally.for(@me, @hub)
 
     assert_equal reference.pings, file.tally.pings
     assert_equal reference.chats, file.tally.chats
@@ -113,34 +113,34 @@ class ReadingQueueTest < ActiveSupport::TestCase
     # sur la même paire de participants — `one_on_one` est idempotent par
     # ensemble de personnes, et rendrait la première.
     fresh = PingConversation.create!(hub: @hub, name: "Livraison plants")
-    [ @moi, @autre ].each { |u| fresh.ping_participants.create!(user: u) }
+    [ @me, @other_one ].each { |u| fresh.ping_participants.create!(user: u) }
     poster(fresh, corps: "Elle arrive demain", le: 10.minutes.ago)
 
-    file = ReadingQueue.for(@moi, @hub)
+    file = ReadingQueue.for(@me, @hub)
 
     assert_equal [ fresh.id, old.id ], file.pings.map { |l| l.conversation.id },
       "le tri se fait sur le DERNIER message, pas sur la création"
     assert_equal "Elle arrive demain", file.pings.first.excerpt
     assert_equal "Le dernier de la vieille", file.pings.last.excerpt
-    assert_equal @autre, file.pings.first.author
+    assert_equal @other_one, file.pings.first.author
     assert_equal 1, file.pings.first.count
   end
 
   test "nos propres messages ne nous attendent pas" do
     conv = conversation
-    poster(conv, corps: "C'est moi qui parle", auteur: @moi)
+    poster(conv, corps: "C'est moi qui parle", auteur: @me)
 
-    assert_not ReadingQueue.for(@moi, @hub).any?
+    assert_not ReadingQueue.for(@me, @hub).any?
   end
 
   test "huit lignes au plus, et le reste se dit en une phrase" do
     10.times do |i|
       conv = PingConversation.create!(hub: @hub, name: "Groupe #{i}")
-      [ @moi, @autre ].each { |u| conv.ping_participants.create!(user: u) }
+      [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
       poster(conv, corps: "Message #{i}", le: i.minutes.ago)
     end
 
-    file = ReadingQueue.for(@moi, @hub)
+    file = ReadingQueue.for(@me, @hub)
     assert_equal 8, file.pings.size
     assert_equal 2, file.pings_extra
     assert_equal 10, file.count
@@ -148,11 +148,11 @@ class ReadingQueueTest < ActiveSupport::TestCase
 
   test "le texte d'une pièce jointe ne fuit jamais dans l'extrait" do
     conv = conversation
-    m = conv.ping_messages.new(creator: @autre)
+    m = conv.ping_messages.new(creator: @other_one)
     m.files.attach(io: StringIO.new("secret du fichier"), filename: "notes.txt", content_type: "text/plain")
     m.save!
 
-    assert_nil ReadingQueue.for(@moi, @hub).pings.first.excerpt,
+    assert_nil ReadingQueue.for(@me, @hub).pings.first.excerpt,
       "sans texte, la file n'a rien à montrer — la vue écrit « a partagé un fichier »"
   end
 
@@ -162,8 +162,8 @@ class ReadingQueueTest < ActiveSupport::TestCase
     channels = 10.times.map { |i| salon(projet("Chantier #{i}"), nom: "Chat") }
     channels.each_with_index { |s, i| ligne(s, corps: "Ligne du salon #{i}", le: i.minutes.ago) }
 
-    file = ReadingQueue.for(@moi, @hub)
-    queries = compte_requetes(motif: /FROM "campfire_lines"/) { file.chats }
+    file = ReadingQueue.for(@me, @hub)
+    queries = query_count(motif: /FROM "campfire_lines"/) { file.chats }
 
     assert_equal 8, file.chats.size
     assert_equal 2, file.chats_extra
@@ -177,12 +177,12 @@ class ReadingQueueTest < ActiveSupport::TestCase
     ligne(chat, corps: "On plante lundi")
     ligne(chat, corps: "Apporte la bêche")
 
-    row = ReadingQueue.for(@moi, @hub).chats.sole
+    row = ReadingQueue.for(@me, @hub).chats.sole
     assert_equal p, row.project
     assert_equal chat, row.recording
     assert_equal 2, row.count
     assert_equal "Apporte la bêche", row.excerpt
-    assert_equal @autre, row.author
+    assert_equal @other_one, row.author
   end
 
   # ── ISC-1331 — aucun N+1 sur seize lignes ──────────────────────────────────
@@ -190,13 +190,13 @@ class ReadingQueueTest < ActiveSupport::TestCase
   test "huit pings et huit salons ne font pas grimper les requêtes avec le nombre de lignes" do
     8.times do |i|
       conv = PingConversation.create!(hub: @hub, name: "Groupe #{i}")
-      [ @moi, @autre ].each { |u| conv.ping_participants.create!(user: u) }
+      [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
       poster(conv, corps: "Message #{i}", le: i.minutes.ago)
     end
     8.times { |i| ligne(salon(projet("Chantier #{i}")), corps: "Ligne #{i}") }
 
-    file = ReadingQueue.for(@moi, @hub)
-    queries = compte_requetes { file.pings && file.chats }
+    file = ReadingQueue.for(@me, @hub)
+    queries = query_count { file.pings && file.chats }
 
     assert_equal 8, file.pings.size
     assert_equal 8, file.chats.size
@@ -210,13 +210,13 @@ class ReadingQueueTest < ActiveSupport::TestCase
 
   test "un ping d'un autre hub n'entre pas dans la file de celui-ci" do
     other_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: other_hub) { |m| m.role = "member" }
-    Membership.find_or_create_by!(user: @autre, hub: other_hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @me, hub: other_hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: other_hub) { |m| m.role = "member" }
     elsewhere = PingConversation.create!(hub: other_hub, name: "Là-bas")
-    [ @moi, @autre ].each { |u| elsewhere.ping_participants.create!(user: u) }
+    [ @me, @other_one ].each { |u| elsewhere.ping_participants.create!(user: u) }
     poster(elsewhere, corps: "Hola")
 
-    assert_not ReadingQueue.for(@moi, @hub).any?
-    assert ReadingQueue.for(@moi, other_hub).any?
+    assert_not ReadingQueue.for(@me, @hub).any?
+    assert ReadingQueue.for(@me, other_hub).any?
   end
 end

@@ -21,7 +21,7 @@ require "test_helper"
 # résoudrait depuis `app/assets` ou `vendor/javascript` serait une copie figée,
 # muette au prochain bump — exactement ce que le projet ne veut pas.
 class LexxyAssetsTest < ActiveSupport::TestCase
-  RACINE_DU_GEM = Gem.loaded_specs.fetch("lexxy").full_gem_path.freeze
+  GEM_ROOT = Gem.loaded_specs.fetch("lexxy").full_gem_path.freeze
 
   test "le pin importmap `lexxy` vise bien lexxy.min.js" do
     pin = Rails.application.importmap.packages["lexxy"]
@@ -35,8 +35,8 @@ class LexxyAssetsTest < ActiveSupport::TestCase
       asset = Rails.application.assets.load_path.find(logic)
 
       assert asset, "Propshaft ne trouve plus #{logic} — le gem a-t-il changé de disposition ?"
-      assert asset.path.to_s.start_with?(RACINE_DU_GEM),
-        "#{logic} est servi depuis #{asset.path} au lieu du gem (#{RACINE_DU_GEM}) : " \
+      assert asset.path.to_s.start_with?(GEM_ROOT),
+        "#{logic} est servi depuis #{asset.path} au lieu du gem (#{GEM_ROOT}) : " \
         "une copie locale ne suivra pas la prochaine montée de version"
     end
   end
@@ -50,7 +50,7 @@ class LexxyAssetsTest < ActiveSupport::TestCase
       asset = Rails.application.assets.load_path.find(sheet)
 
       assert asset, "#{sheet} n'est plus servie par le gem lexxy"
-      assert asset.path.to_s.start_with?(RACINE_DU_GEM), "#{sheet} ne vient plus du gem"
+      assert asset.path.to_s.start_with?(GEM_ROOT), "#{sheet} ne vient plus du gem"
     end
   end
 end

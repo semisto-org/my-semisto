@@ -30,7 +30,7 @@ class TranscriptionJob < ApplicationJob
     return transcript.mark_unavailable!(detail: missing.join(", ")) if missing.any?
 
     Transcription::Pipeline.new(transcript).call
-    pre_attribuer(transcript)
+    pre_assign(transcript)
   rescue Transcription::Pipeline::Failure => e
     # Un échec NOMMÉ : l'écran le traduit en une phrase et propose de relancer.
     transcript&.mark_failed!(e.code, e.message)
@@ -47,10 +47,10 @@ class TranscriptionJob < ApplicationJob
   # ISC-825/D16 — les voix connues arrivent PRÉ-ATTRIBUÉES, bornées aux
   # candidats de CETTE réunion (les présents réels) et aux empreintes DU HUB.
   # La confirmation humaine reste le geste final : rien n'est confirmé ici.
-  def pre_attribuer(transcript)
+  def pre_assign(transcript)
     candidates = transcript.candidates.pluck(:id)
     return if candidates.empty?
 
-    transcript.speakers.each { |voice| voice.pre_attribuer!(among: candidates) }
+    transcript.speakers.each { |voice| voice.pre_assign!(among: candidates) }
   end
 end

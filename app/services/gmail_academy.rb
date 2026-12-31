@@ -85,9 +85,9 @@ module GmailAcademy
   # Le jeton d'accès (~1 h), gardé en mémoire du processus. Pas celui de
   # `GoogleMeet::TokenCache` : il ne tient qu'UN jeton, celui de google@, et les
   # deux comptes se l'arracheraient à chaque envoi.
-  @verrou = Mutex.new
-  @entree = nil
-  MARGE = 60
+  @lock = Mutex.new
+  @entry = nil
+  MARGIN = 60
 
   # Le transport vers Google, remplaçable : les tests y posent un double (aucun
   # test n'appelle Google).
@@ -106,17 +106,17 @@ module GmailAcademy
     answer["id"].presence or raise ApiError, "Gmail n'a pas renvoyé d'identifiant de message"
   rescue GoogleMeet::ApiError => e
     reset_token!
-    raise traduire(e)
+    raise translate(e)
   end
 
-  def reset_token! = @verrou.synchronize { @entree = nil }
+  def reset_token! = @lock.synchronize { @entry = nil }
 
   def tuyau = transport || GoogleMeet::Transport.new
 
   def access_token(maintenant: Time.now.to_i)
-    @verrou.synchronize do
-      entry = @entree
-      if entry && entry[:empreinte] == Config.fingerprint && entry[:expire_le] > maintenant + MARGE
+    @lock.synchronize do
+      entry = @entry
+      if entry && entry[:empreinte] == Config.fingerprint && entry[:expire_le] > maintenant + MARGIN
         entry[:jeton]
       else
         answer = tuyau.post_form(Config.token_url,
@@ -126,14 +126,14 @@ module GmailAcademy
                                   "refresh_token" => Config.refresh_token)
         token = answer["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
         duration = answer["expires_in"].to_i
-        @entree = { empreinte: Config.fingerprint, jeton: token, expire_le: maintenant + (duration.positive? ? duration : 3600) }
+        @entry = { empreinte: Config.fingerprint, jeton: token, expire_le: maintenant + (duration.positive? ? duration : 3600) }
         token
       end
     end
   end
 
   # Les refus qu'on rencontre en vrai, traduits en geste à refaire.
-  def traduire(error)
+  def translate(error)
     explanation = case error.code
     when "invalid_grant"
       "le jeton Gmail de formations@ n'est plus valable (révoqué, mot de passe changé ou consentement retiré) : " \

@@ -31,20 +31,20 @@ module Api
                                     .order(Arel.sql("se.starts_at ASC"))
                                     .preload(:recordable)
                                     .to_a
-        page = Apercu.new(list, activity, ::Academio::SessionHeader.new(list), class_sessions,
+        page = Preview.new(list, activity, ::Academio::SessionHeader.new(list), class_sessions,
                           activity.tools.find_by(kind: "schedule")&.root_recording,
                           !activity.writable_by?(Current.user))
-        render json: AcademySessionApercuResource.new(page).serialize
+        render json: AcademySessionPreviewResource.new(page).serialize
       end
 
       # Ajouter une séance (v1 `schedule_entries#new` sur le Calendrier du
       # projet) : les valeurs par défaut du composer v1, une heure plus tard,
       # pour une heure. Sans Calendrier, rien à ajouter : 404.
-      def seance_nouvelle
+      def new_class_session
         list = session_list!
         calendar = calendrier!(list.bucket)
         start = Time.current.change(min: 0) + 1.hour # v1 `ScheduleEntryComposition#default_start`
-        render_seance(list, calendar, nil, ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour))
+        render_class_session(list, calendar, nil, ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour))
       end
 
       # Modifier une séance (v1 `schedule_entries#edit`) : une séance de CETTE
@@ -55,7 +55,7 @@ module Api
         recording = visible_recordings.active
                                       .where(recordable_type: "ScheduleEntry", bucket_id: list.bucket_id)
                                       .find(params[:seance_id])
-        render_seance(list, recording.parent, recording, recording.recordable)
+        render_class_session(list, recording.parent, recording, recording.recordable)
       end
 
       # L'onglet « Bilan » (v1 `ParticipantLists::FinancesController#show`) : même
@@ -108,14 +108,14 @@ module Api
 
       private
 
-      Apercu = Data.define(:list, :activity, :header, :seances, :calendrier, :lecture)
-      Seance = Data.define(:list, :activity, :header, :calendrier, :recording, :entry, :lecture)
+      Preview = Data.define(:list, :activity, :header, :seances, :calendrier, :lecture)
+      ClassSession = Data.define(:list, :activity, :header, :calendrier, :recording, :entry, :lecture)
 
-      def render_seance(list, calendar, recording, entry)
+      def render_class_session(list, calendar, recording, entry)
         activity = list.bucket
-        page = Seance.new(list, activity, ::Academio::SessionHeader.new(list), calendar, recording, entry,
+        page = ClassSession.new(list, activity, ::Academio::SessionHeader.new(list), calendar, recording, entry,
                           !activity.writable_by?(Current.user))
-        render json: AcademySeanceResource.new(page).serialize
+        render json: AcademyClassSessionResource.new(page).serialize
       end
 
       def calendrier!(activity)

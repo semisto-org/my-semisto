@@ -19,18 +19,18 @@ class SpeculativeGetTest < ActionDispatch::IntegrationTest
   BROWSER  = { "Sec-Purpose" => "prefetch;anonymous-client-ip" }.freeze
 
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    [ @moi, @autre ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi)
-    @sujet = Recording.compose!(bucket: @projet, creator: @autre, parent: board.root_recording,
+    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    [ @me, @other_one ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
+    @topic = Recording.compose!(bucket: @projet, creator: @other_one, parent: board.root_recording,
                                 recordable: Message.new, title: "Point météo")
-    @notif = Notification.create!(recipient: @moi, actor: @autre, recording: @sujet,
+    @notif = Notification.create!(recipient: @me, actor: @other_one, recording: @topic,
                                   kind: "comment", hub: @hub)
   end
 

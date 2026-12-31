@@ -3,7 +3,7 @@
 # the shared spine (comments, boosts, trash, move/copy, public link, change log).
 class CloudLink < ApplicationRecord
   include Recordable
-  include PiecesRichesSures # notes riches : pièces triées à l'écriture, v1 comprise
+  include SafeRichAttachments # notes riches : pièces triées à l'écriture, v1 comprise
   has_rich_text :notes
 
   validates :url, presence: true
@@ -95,16 +95,16 @@ class CloudLink < ApplicationRecord
     recording
   end
 
-  NOTES_INCHANGEES = Object.new.freeze
+  UNCHANGED_NOTES = Object.new.freeze
 
   # #817 — corriger un lien : URL, service, notes et titre d'un seul tenant. Un
   # titre vidé retombe sur l'URL, comme à la création.
   # `notes:` absent laisse le texte tel quel (pas de réécriture : mentions et
   # images distantes restent intactes).
-  def revise!(actor:, url:, service:, title:, notes: NOTES_INCHANGEES)
+  def revised!(actor:, url:, service:, title:, notes: UNCHANGED_NOTES)
     transaction do
       attrs = { url: url, service: service }
-      attrs[:notes] = notes unless notes.equal?(NOTES_INCHANGEES)
+      attrs[:notes] = notes unless notes.equal?(UNCHANGED_NOTES)
       update!(attrs)
       recording.update!(title: title.to_s.strip.presence || self.url)
     end

@@ -33,7 +33,7 @@ class FalseWs {
   }
 }
 
-const ID = { channel: "MessagerieChannel", hub_id: 1, lieu: "canal", id: 40 };
+const ID = { channel: "MessagingChannel", hub_id: 1, lieu: "canal", id: 40 };
 const IDS = JSON.stringify(ID);
 
 let created: CableConsumer[] = [];

@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : « Pour toi », les notifications tous hubs (`NotificationsPersonnelles`).
+    # v2 : « Pour toi », les notifications tous hubs (`PersonalNotifications`).
     #   GET  /my/notifications       : « À toi de jouer » et « Du nouveau » ;
     #   GET  /my/notifications/history : l'HISTORIQUE du hub courant (v1
     #                                  `notifications#index`) : nouveautes et precedentes ;
@@ -24,13 +24,13 @@ module Api
           return render_error("invalid_ids", :unprocessable_entity)
         end
 
-        mark = mine.marquer_lues!(ids: ids)
+        mark = mine.mark_as_read!(ids: ids)
         render json: { marked_read: mark }
       end
 
       private
 
-      def mine = NotificationsPersonnelles.new(Current.user, mail: current_api_token.carries?(:mail))
+      def mine = PersonalNotifications.new(Current.user, mail: current_api_token.carries?(:mail))
     end
   end
 end

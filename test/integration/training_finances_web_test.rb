@@ -34,18 +34,18 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
 
     # Une SECONDE formation : elle partage une dépense avec la première, et c'est
     # tout l'intérêt du jeu de données.
-    @autre = Project.create!(hub: @hub, name: "Taille douce 2026", kind: "academy",
+    @other_one = Project.create!(hub: @hub, name: "Taille douce 2026", kind: "academy",
                              academy_status: "confirmed", registration_mode: "closed",
                              creator: @user, access: "all_access", training_type: @type)
-    @autre.project_memberships.create!(user: @user)
+    @other_one.project_memberships.create!(user: @user)
 
-    @tarif = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
+    @rate = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 30_000),
       title: "Plein tarif").recordable
 
-    @soldee   = inscrire!("Ada", "ada@example.com", paid_cents: 30_000)
-    @partiel  = inscrire!("Bruno", "bruno@example.com", paid_cents: 10_000)
-    @impayee  = inscrire!("Chloé", "chloe@example.com", paid_cents: 0, pending_cents: 5_000)
+    @settled   = register!("Ada", "ada@example.com", paid_cents: 30_000)
+    @partial  = register!("Bruno", "bruno@example.com", paid_cents: 10_000)
+    @unpaid  = register!("Chloé", "chloe@example.com", paid_cents: 0, pending_cents: 5_000)
 
     # Une AUTRE RECETTE rattachée à la formation (subside).
     @hub.revenues.create!(name: "Subside régional", amount_excl_vat_euros: "500", vat_rate: "0",
@@ -54,12 +54,12 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
 
     # LA DÉPENSE VENTILÉE SUR DEUX PROJETS — 600 € HT, dont 200 pour cette
     # formation et 400 pour l'autre. Le cas qui départage les implémentations.
-    @depense = @hub.expenses.create!(
+    @expense = @hub.expenses.create!(
       name: "Location de la salle", amount_excl_vat_euros: "600", vat_rate: "0",
       payment_type: "bank_transfer", status: "paid", invoice_date: Date.new(2026, 8, 20),
       category: "Logistique",
       allocations_attributes: [ { project_id: @activity.id, amount_euros: "200" },
-                                { project_id: @autre.id,    amount_euros: "400" } ])
+                                { project_id: @other_one.id,    amount_euros: "400" } ])
   end
 
   # ── 1. UNE SEULE VÉRITÉ ─────────────────────────────────────────────────────
@@ -67,7 +67,7 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
   test "le rapport par activité dit exactement ce que dit la ligne de la lentille" do
     lens = Academio::FinancialReport.new(@hub)
 
-    [ @activity, @autre ].each do |activity|
+    [ @activity, @other_one ].each do |activity|
       row   = lens.rows.find { |r| r[:activity] == activity }
       report = Academio::ActivityFinancialReport.for(activity)
       assert_not_nil row, "la lentille ne liste pas #{activity.name}"
@@ -86,9 +86,9 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
 
   test "une dépense ventilée ne pèse sur chaque formation que SA part" do
     assert_equal 20_000, Academio::ActivityFinancialReport.for(@activity).expenses_cents
-    assert_equal 40_000, Academio::ActivityFinancialReport.for(@autre).expenses_cents
+    assert_equal 40_000, Academio::ActivityFinancialReport.for(@other_one).expenses_cents
     # Le total de la pièce reste 600 € : la part n'est pas une remise.
-    assert_equal 60_000, @depense.amount_excl_vat_cents
+    assert_equal 60_000, @expense.amount_excl_vat_cents
   end
 
   test "les chiffres de tête sont la somme des tableaux qu'ils coiffent" do
@@ -166,11 +166,11 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
 
   private
 
-  def inscrire!(first_name, email, paid_cents:, pending_cents: 0)
+  def register!(first_name, email, paid_cents:, pending_cents: 0)
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
     rec = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: Participant.new(contact: contact, status: "confirmed", source: "manual",
-                                  participant_category: @tarif),
+                                  participant_category: @rate),
       title: contact.display_name)
     pa = rec.recordable
     pa.payments.create!(amount_cents: paid_cents, status: "paid", kind: "full",
@@ -181,7 +181,7 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
 
   # Une formation SANS le moindre mouvement : ni inscription payante, ni recette,
   # ni dépense. C'est le jeu de données de l'état vide.
-  def formation_vide!
+  def empty_training!
     project = Project.create!(hub: @hub, name: "Atelier greffe", kind: "academy",
                              academy_status: "planned", registration_mode: "closed",
                              creator: @user, access: "all_access")

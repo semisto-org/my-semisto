@@ -38,9 +38,9 @@ class TrainingDocumentsController < ApplicationController
     )
 
     if result.ok?
-      redirect_to sous_page_path, notice: t("training.documents.added", count: result.count)
+      redirect_to subpage_path, notice: t("training.documents.added", count: result.count)
     else
-      redirect_to sous_page_path, alert: result.error_message
+      redirect_to subpage_path, alert: result.error_message
     end
   end
 
@@ -50,9 +50,9 @@ class TrainingDocumentsController < ApplicationController
     name = params.require(:training_document).permit(:name)[:name]
 
     if find_recording!.recordable.rename!(name)
-      redirect_to sous_page_path, notice: t("training.documents.renamed")
+      redirect_to subpage_path, notice: t("training.documents.renamed")
     else
-      redirect_to sous_page_path, alert: t("training.documents.name_required")
+      redirect_to subpage_path, alert: t("training.documents.name_required")
     end
   end
 
@@ -62,7 +62,7 @@ class TrainingDocumentsController < ApplicationController
   # celle-ci n'en est pas une — la confirmation dit quand même ce qui part).
   def destroy
     find_recording!.trash!
-    redirect_to sous_page_path, notice: t("training.documents.deleted")
+    redirect_to subpage_path, notice: t("training.documents.deleted")
   end
 
   private
@@ -83,5 +83,5 @@ class TrainingDocumentsController < ApplicationController
     Recording.active.find_by!(id: params[:id], recordable_type: "TrainingDocument", bucket_id: @activity.id)
   end
 
-  def sous_page_path = participant_list_documents_path(@list)
+  def subpage_path = participant_list_documents_path(@list)
 end

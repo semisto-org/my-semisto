@@ -12,7 +12,7 @@ module MySemisto
     before_action :set_request, only: %i[vote unvote destroy]
 
     def index
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @new_request = CarnetRequest.new(hub: @hubs.first)
       load_lists
@@ -32,22 +32,22 @@ module MySemisto
     end
 
     def vote
-      @carnet_request.vote!(current_member)
+      @notebook_request.vote!(current_member)
       redirect_back_to_list
     end
 
     def unvote
-      @carnet_request.unvote!(current_member)
+      @notebook_request.unvote!(current_member)
       redirect_back_to_list
     end
 
     def destroy
-      unless @carnet_request.member_id == current_member.id && @carnet_request.open? &&
-             !@carnet_request.votes.where.not(member_id: current_member.id).exists?
+      unless @notebook_request.member_id == current_member.id && @notebook_request.open? &&
+             !@notebook_request.votes.where.not(member_id: current_member.id).exists?
         return redirect_back_to_list(alert: t("carnets.requests.flash.cannot_withdraw"))
       end
 
-      @carnet_request.destroy!
+      @notebook_request.destroy!
       redirect_back_to_list(notice: t("carnets.requests.flash.withdrawn"))
     end
 
@@ -65,12 +65,12 @@ module MySemisto
     end
 
     def set_request
-      @carnet_request = CarnetRequest.visible_to(current_member).find_by(id: params[:id])
-      head :not_found unless @carnet_request
+      @notebook_request = CarnetRequest.visible_to(current_member).find_by(id: params[:id])
+      head :not_found unless @notebook_request
     end
 
     def redirect_back_to_list(**flash)
-      redirect_to my_semisto_path("/notebooks/requests") + (@carnet_request ? "#demande-#{@carnet_request.id}" : ""), **flash
+      redirect_to my_semisto_path("/notebooks/requests") + (@notebook_request ? "#demande-#{@notebook_request.id}" : ""), **flash
     end
 
     def refuse_impersonation

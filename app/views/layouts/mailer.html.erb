@@ -23,13 +23,13 @@
     <meta name="color-scheme" content="light">
     <title><%= t("mailers.marque") %></title>
   </head>
-  <body style="<%= tn_mail(:page) %><%= tn_mail_police %>">
+  <body style="<%= tn_mail(:page) %><%= tn_mail_font %>">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-           style="background-color:<%= tn_mail_couleur(:canvas) %>;">
+           style="background-color:<%= tn_mail_color(:canvas) %>;">
       <tr>
         <td align="center" style="padding:24px 12px;">
           <table role="presentation" cellpadding="0" cellspacing="0" border="0"
-                 width="600" style="<%= tn_mail(:carte) %><%= tn_mail_police %>">
+                 width="600" style="<%= tn_mail(:carte) %><%= tn_mail_font %>">
             <tr>
               <td style="<%= tn_mail(:entete) %>">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
@@ -41,7 +41,7 @@
                       </td>
                     <% end %>
                     <%# Le nom en TEXTE : images bloquées, il reste lisible. %>
-                    <td valign="middle" style="font-size:15px;font-weight:700;color:<%= tn_mail_couleur(:marque) %>;<%= tn_mail_police %>">
+                    <td valign="middle" style="font-size:15px;font-weight:700;color:<%= tn_mail_color(:marque) %>;<%= tn_mail_font %>">
                       <%= t("mailers.marque") %>
                     </td>
                   </tr>
@@ -49,12 +49,12 @@
               </td>
             </tr>
             <tr>
-              <td style="<%= tn_mail(:corps) %><%= tn_mail_police %>color:<%= tn_mail_couleur(:texte) %>;">
+              <td style="<%= tn_mail(:corps) %><%= tn_mail_font %>color:<%= tn_mail_color(:texte) %>;">
                 <%= yield %>
               </td>
             </tr>
             <tr>
-              <td style="<%= tn_mail(:pied) %><%= tn_mail_police %>">
+              <td style="<%= tn_mail(:pied) %><%= tn_mail_font %>">
                 <%= t("mailers.pied") %>
               </td>
             </tr>

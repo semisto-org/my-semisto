@@ -28,7 +28,7 @@ class ParallelismeTest < ActiveSupport::TestCase
   test "une lecture basse sous charge est relevée au plancher" do
     retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, plafond: 10)
 
-    assert_equal Parallelisme::PLANCHER, retained
+    assert_equal Parallelisme::FLOOR, retained
     assert_match(/plancher/, reason)
   end
 
@@ -59,8 +59,8 @@ class ParallelismeTest < ActiveSupport::TestCase
   end
 
   test "le plafond matériel de cette machine est plausible" do
-    assert_operator Parallelisme.coeurs_materiels, :>=, 1
-    assert_operator Parallelisme.coeurs_detectes, :>=, 1
+    assert_operator Parallelisme.hardware_cores, :>=, 1
+    assert_operator Parallelisme.detected_cores, :>=, 1
   end
 
   # ── L'annonce ──────────────────────────────────────────────────────────────
@@ -95,12 +95,12 @@ class ParallelismeTest < ActiveSupport::TestCase
   # que `parallelize` écrit `Minitest.parallel_executor` (activesupport
   # `test_case.rb` l. 125). Le piège se retend au premier copier-coller ; on le
   # rend donc rouge au lieu de le laisser coûter une seconde enquête.
-  APPELANTS_AUTORISES = [ "test/test_helper.rb", "test/application_system_test_case.rb" ].freeze
+  ALLOWED_CALLERS = [ "test/test_helper.rb", "test/application_system_test_case.rb" ].freeze
 
   test "seuls les deux fichiers de tête appellent parallelize" do
     offenders = Dir[Rails.root.join("test/**/*.rb")].filter_map do |path|
       relative = path.delete_prefix("#{Rails.root}/")
-      next if APPELANTS_AUTORISES.include?(relative)
+      next if ALLOWED_CALLERS.include?(relative)
       next unless File.read(path).match?(/^\s*parallelize\(/)
 
       relative
@@ -114,7 +114,7 @@ class ParallelismeTest < ActiveSupport::TestCase
   end
 
   test "l'exécuteur installé est bien celui qui parle" do
-    assert_kind_of Parallelisme::Annonce, Minitest.parallel_executor,
+    assert_kind_of Parallelisme::AnnouncementItem, Minitest.parallel_executor,
       "l'enveloppe bavarde a été remplacée — la suite peut redevenir muette"
   end
 
@@ -122,7 +122,7 @@ class ParallelismeTest < ActiveSupport::TestCase
     # Construit une ligne d'annonce sans lancer de run : on renseigne les deux
     # variables que Rails calcule au démarrage, et on lit ce qui serait imprimé.
     def annonce(size:, parallelise:)
-      runner = Parallelisme::Annonce.new(
+      runner = Parallelisme::AnnouncementItem.new(
         size: size, with: :processes, threshold: 50,
         raison: "raison de test", origine: "test/quelque_part.rb:12"
       )

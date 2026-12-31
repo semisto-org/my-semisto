@@ -26,10 +26,10 @@ class Pole < ApplicationRecord
   # la une s'il y en a plusieurs, le plus ancien sinon. Les projets d'activité
   # (`academy`), les chantiers (`design`), et le QG n'en sont jamais —
   # un pôle Academy compte des dizaines de sessions, aucune n'est sa maison.
-  KINDS_HORS_MAISON = %w[academy design hq].freeze
+  KINDS_OUTSIDE_HOUSE = %w[academy design hq].freeze
 
-  def projet_maison
-    projects.where(is_template: false, status: "active").where.not(kind: KINDS_HORS_MAISON)
+  def home_project
+    projects.where(is_template: false, status: "active").where.not(kind: KINDS_OUTSIDE_HOUSE)
             .order(featured: :desc, created_at: :asc, id: :asc).first
   end
 end

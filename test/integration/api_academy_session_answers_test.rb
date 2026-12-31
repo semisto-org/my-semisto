@@ -19,25 +19,25 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
   end
 
-  def inscrire(first_name, status: "registered", question: QUESTION, reponse: "")
+  def register(first_name, status: "registered", question: QUESTION, reponse: "")
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: first_name,
                        recordable: Participant.new(contact: contact, status: status, registration_question: question, registration_answer: reponse))
   end
 
-  def lire
+  def read
     get "/api/v1/my/academy/sessions/#{@list.id}/answers"
     assert_response :success
     JSON.parse(response.body)["academy_session_answers"]
   end
 
   test "the question, then one row per registration not cancelled, oldest first; the tab leads here" do
-    nina = inscrire("Nina", reponse: "Maraîchère.\nJe plante une forêt comestible.")
-    inscrire("Zoé", status: "cancelled", reponse: "Annulée")
-    tom = inscrire("Tom")
-    lea = inscrire("Lea", question: "Ton terrain ?", reponse: "Un verger")
+    nina = register("Nina", reponse: "Maraîchère.\nJe plante une forêt comestible.")
+    register("Zoé", status: "cancelled", reponse: "Annulée")
+    tom = register("Tom")
+    lea = register("Lea", question: "Ton terrain ?", reponse: "Un verger")
 
-    a = lire
+    a = read
     assert_equal QUESTION, a["question"]
     assert_nil a["modifier_question"], "without the academio grant, no link to the type"
     assert_equal "/participant_lists/#{@list.id}/answers.csv", a["export_url"]
@@ -50,12 +50,12 @@ class ApiAcademySessionAnswersTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/sessions/#{@list.id}/answers", a.dig("entete", "onglets").find { |o| o["cle"] == "answers" }["url"]
 
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    assert_equal "/app/academy/types/#{@type.id}", lire["modifier_question"]
+    assert_equal "/app/academy/types/#{@type.id}", read["modifier_question"]
   end
 
   test "no question on the type: null, and nobody yet" do
     @type.update!(registration_question: "")
-    a = lire
+    a = read
     assert_nil a["question"]
     assert_empty a["reponses"]
   end

@@ -3,7 +3,7 @@ module Api
     # v2 : l'onglet « Tâches » d'une session Academy (`/app/academy/sessions/:id/tasks`),
     # jumeau de l'écran v1 `participant_lists/tasks` (`ParticipantLists::TasksController`).
     #
-    # Les vraies to-dos de l'outil Tâches de la session, lues par `TachesDuProjet`,
+    # Les vraies to-dos de l'outil Tâches de la session, lues par `ProjectTasks`,
     # la matière de l'onglet Tâches d'un projet v2 : cocher et ajouter dans une
     # liste passent par les portes existantes (PATCH /recordings/:id,
     # POST /todolists/:id/todos). Deux gestes propres à l'onglet, comme en v1 :
@@ -18,7 +18,7 @@ module Api
     class MyAcademySessionTasksController < TrainingToolController
       def show
         list = liste!
-        render json: AcademySessionTachesResource.call(::Academio::PageSession.new(list), user: Current.user, lecture: lecture?)
+        render json: AcademySessionTasksResource.call(::Academio::PageSession.new(list), user: Current.user, lecture: lecture?)
       end
 
       def create
@@ -29,13 +29,13 @@ module Api
         # Le champ v1 est `required` : une tâche sans titre ne se pose pas.
         return render_error("title_required", :unprocessable_content) if params[:title].to_s.squish.empty?
         # Une échéance illisible se dit, au lieu de poser la tâche sans elle.
-        return render_error("invalid_due_on", :unprocessable_content, field: "due_on") unless echeance_lisible?(params[:due_on])
+        return render_error("invalid_due_on", :unprocessable_content, field: "due_on") unless readable_due_date?(params[:due_on])
 
         # Ajouter n'installe pas l'outil : c'est le geste « Activer les tâches ».
         root = ::Academio::SessionTasks.todoset(activity)
         return render_error("tool_missing", :unprocessable_content) unless root
 
-        task = TodoComposer.add!(root.loose_todolist!(creator: Current.user), creator: Current.user, attrs: attributs_de_la_tache(activity), borner: false)
+        task = TodoComposer.add!(root.loose_todolist!(creator: Current.user), creator: Current.user, attrs: task_attributes(activity), borner: false)
         render json: { tache: { id: task.id, title: task.title }, **absence(task.recordable) }, status: :created
       end
 
@@ -52,7 +52,7 @@ module Api
       private
 
       def liste!
-        @liste ||= begin
+        @selected_list ||= begin
           list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
           raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
           raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(list.tool_kind)
@@ -63,7 +63,7 @@ module Api
 
       def lecture? = !liste!.bucket.writable_by?(Current.user)
 
-      def echeance_lisible?(raw)
+      def readable_due_date?(raw)
         return true if raw.blank?
 
         Date.iso8601(raw.to_s.strip)
@@ -72,7 +72,7 @@ module Api
         false
       end
 
-      # #823, comme `TodosController#create` v1 (`avertir_si_absents`) : l'absence
+      # #823, comme `TodosController#create` v1 (`warn_if_absent`) : l'absence
       # informe sans interdire ; la réponse dit qui est absent, phrase comprise.
       def absence(todo)
         absent = TodoComposer.absent_assignees(todo)
@@ -84,10 +84,10 @@ module Api
       end
 
       # « Pour » : seulement les membres de la session, comme le select v1.
-      def attributs_de_la_tache(activity)
+      def task_attributes(activity)
         p = params.permit(:title, :due_on, assignee_ids: [])
         ids = Array(p[:assignee_ids]).map(&:to_i)
-        p.to_h.merge(assignee_ids: AcademySessionTachesResource.personnes(activity).map(&:id) & ids)
+        p.to_h.merge(assignee_ids: AcademySessionTasksResource.personnes(activity).map(&:id) & ids)
       end
     end
   end

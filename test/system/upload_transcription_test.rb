@@ -72,13 +72,13 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
   end
 
   test "à 390 px, la pastille et l'action restent lisibles sans défilement horizontal" do
-    UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
+    UploadTranscription.launch!(upload: @audio.recordable, by: @user)
       .mark_ready!(lines: [ { "speaker" => "s0", "text" => "Note pour demain." } ])
 
     visit upload_path(@audio, ancienne: 1)
     assert_selector "[data-testid=upload-transcript-document]"
 
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width
       assert_selector "[data-testid=upload-transcript-document]"
       assert_selector "[data-testid=upload-retranscribe]"

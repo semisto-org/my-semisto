@@ -18,16 +18,16 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # requête, pas de vue. `starred_project_ids` retombe sur une liste vide sans
   # `Current.user`, ce qui est exactement le cas hors requête (le résumé
   # quotidien tourne comme ça, dans un job).
-  class Moteur
+  class Engine
     include ActivityDays
     public :build_days, :group_by_subject, :wrap_up
   end
 
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @moteur = Moteur.new
+    @engine = Engine.new
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
@@ -40,7 +40,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     sujet("Sujet B", il_y_a: 30.minutes)
     3.times { |i| commentaire(weather, @user, il_y_a: (10 - i).minutes) }
 
-    blocks = @moteur.group_by_subject(fil)
+    blocks = @engine.group_by_subject(fil)
 
     # Trois commentaires + la création de « Point météo » ne se rejoignent pas :
     # « Sujet B » s'intercale entre eux, et le fil reste chronologique.
@@ -57,7 +57,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     sujet("Sujet B", il_y_a: 20.minutes)
     commentaire(weather, @user, il_y_a: 10.minutes)
 
-    blocks = @moteur.group_by_subject(fil)
+    blocks = @engine.group_by_subject(fil)
 
     # Du plus récent au plus ancien : le commentaire d'après la coupure reste
     # seul, « Sujet B » aussi, et le premier commentaire se replie avec la
@@ -69,13 +69,13 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # pas sur l'auteur — c'est la phrase du bloc qui nomme les acteurs.
   test "des acteurs différents sur le même sujet ne cassent pas le bloc" do
     weather = sujet("Point météo", il_y_a: 40.minutes)
-    commentaire(weather, @autre, il_y_a: 20.minutes)
+    commentaire(weather, @other_one, il_y_a: 20.minutes)
     commentaire(weather, @user, il_y_a: 10.minutes)
 
-    blocks = @moteur.group_by_subject(fil)
+    blocks = @engine.group_by_subject(fil)
 
     assert_equal [ 3 ], blocks.map(&:size)
-    assert_equal [ @user.id, @autre.id, @user.id ], blocks.first.map(&:actor_id)
+    assert_equal [ @user.id, @other_one.id, @user.id ], blocks.first.map(&:actor_id)
   end
 
   # La clé du repli est la paire (target_type, target_id) portée par l'Event
@@ -87,7 +87,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     two = sujet("Sujet B", il_y_a: 30.minutes)
     Recording.where(id: [ one.id, two.id ]).delete_all
 
-    blocks = @moteur.group_by_subject(fil)
+    blocks = @engine.group_by_subject(fil)
 
     assert_equal [ 1, 1 ], blocks.map(&:size)
     assert_nil blocks.first.first.target, "la cible a bien disparu — c'est le cas qu'on éprouve"
@@ -99,7 +99,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     weather = sujet("Point météo", il_y_a: 40.minutes)
     eve = commentaire(weather, @user, quand: 1.day.ago.middle_of_day)
 
-    days = @moteur.build_days(fil)
+    days = @engine.build_days(fil)
 
     assert_equal 2, days.size
     assert_equal [ 1, 1 ], days.map { |j| j[:subjects].count },
@@ -114,8 +114,8 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # DIFFÉRENTS — et le résumé de la journée les alignait un par un.
 
   test "quinze objets posés sur un plan le même jour font UNE ligne, qui mène au plan" do
-    plan = plan_du_projet
-    15.times { |i| objet_de_plan(plan, i) }
+    plan = project_plan
+    15.times { |i| plan_object(plan, i) }
 
     block = resume(fold_ancestors: true)
 
@@ -129,8 +129,8 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # Un jour où UN SEUL objet a bougé donne la même ligne — pas une exception
   # au-delà d'un seuil : « le plan a été mis à jour » est vrai des deux côtés.
   test "un seul objet touché donne exactement la même ligne" do
-    plan = plan_du_projet
-    objet_de_plan(plan, 0)
+    plan = project_plan
+    plan_object(plan, 0)
 
     block = resume(fold_ancestors: true)
 
@@ -144,12 +144,12 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # un marqueur vit sous un patch, qui vit sous le plan. Ramené en Ruby objet par
   # objet, ce cas coûterait deux requêtes PAR marqueur.
   test "un objet à deux étages sous le plan se replie quand même dans le plan" do
-    plan = plan_du_projet
+    plan = project_plan
     patch = Recording.compose!(bucket: @project, creator: @user, parent: plan,
                                recordable: Patch.new(name: "Verger", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]),
                                title: "Verger")
     horodate(patch.record_event!(actor: @user, action: "created"), Time.current.middle_of_day - 30.minutes)
-    objet_de_plan(patch, 0)
+    plan_object(patch, 0)
 
     block = resume(fold_ancestors: true)
 
@@ -161,22 +161,22 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # La ligne dit QUI a édité — les acteurs agrégés, comme partout ailleurs dans
   # le fil. Un plan édité à quatre mains reste une ligne, à deux noms.
   test "la ligne du plan porte tous ses acteurs" do
-    plan = plan_du_projet
-    objet_de_plan(plan, 0, acteur: @user)
-    objet_de_plan(plan, 1, acteur: @autre)
+    plan = project_plan
+    plan_object(plan, 0, acteur: @user)
+    plan_object(plan, 1, acteur: @other_one)
 
     fallback = resume(fold_ancestors: true)[:folds].first
 
-    assert_equal [ @user.id, @autre.id ].sort, fallback[:events].map(&:actor_id).uniq.sort
+    assert_equal [ @user.id, @other_one.id ].sort, fallback[:events].map(&:actor_id).uniq.sort
   end
 
   # Deux plans du même projet le même jour ne se confondent pas : le repli est
   # PAR PLAN, pas par projet.
   test "deux plans distincts font deux lignes" do
-    one = plan_du_projet(titre: "Plan sud")
-    two = plan_du_projet(titre: "Plan nord")
-    objet_de_plan(one, 0)
-    objet_de_plan(two, 1)
+    one = project_plan(titre: "Plan sud")
+    two = project_plan(titre: "Plan nord")
+    plan_object(one, 0)
+    plan_object(two, 1)
 
     folds = resume(fold_ancestors: true)[:folds]
 
@@ -188,7 +188,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
 
   test "trois actualisations du même hill chart font UNE ligne, qui mène au to-dos" do
     todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    3.times { |i| instantane_de_colline(todoset, i) }
+    3.times { |i| hill_snapshot(todoset, i) }
 
     block = resume(fold_ancestors: true)
 
@@ -206,8 +206,8 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # drapeau, ils lisent exactement ce qu'ils lisaient hier.
 
   test "sans le drapeau, chaque objet du plan garde sa ligne — le résumé quotidien ne change pas" do
-    plan = plan_du_projet
-    3.times { |i| objet_de_plan(plan, i) }
+    plan = project_plan
+    3.times { |i| plan_object(plan, i) }
 
     block = resume
 
@@ -216,12 +216,12 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   end
 
   test "« Mon activité » ne voit aucun repli par plan apparaître dans ses journées" do
-    plan = plan_du_projet
-    3.times { |i| objet_de_plan(plan, i) }
+    plan = project_plan
+    3.times { |i| plan_object(plan, i) }
 
     # L'appel EXACT de « Mon activité » (`MyActivityController`) : `fold_creations`
     # seul, jamais `fold_ancestors`.
-    days = @moteur.build_days(fil, fold_creations: true)
+    days = @engine.build_days(fil, fold_creations: true)
 
     assert_empty Array(days.first[:wrap_up].first[:folds]),
       "le second écran ne gagne pas un repli sans qu'on l'ait décidé (ISC-885)"
@@ -235,13 +235,13 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
   # tout ancêtre d'un autre bucket que celui de l'événement.
 
   test "un repli ne fait pas apparaître le plan d'un projet fermé" do
-    open = projet_avec_plan("Design ouvert", "Plan public", access: "all_access")
-    projet_avec_plan("Design confidentiel", "Plan secret", access: "invite_only")
+    open = project_with_plan("Design ouvert", "Plan public", access: "all_access")
+    project_with_plan("Design confidentiel", "Plan secret", access: "invite_only")
 
     # @autre est MEMBRE du hub, pas admin, et n'est membre d'aucun des deux projets :
     # il voit le projet `all_access`, jamais l'autre.
-    visible = Event.visible_to(@autre, @hub).order(created_at: :desc, id: :desc).to_a
-    blocks = @moteur.wrap_up(visible, starred_ids: [], fold_ancestors: true)
+    visible = Event.visible_to(@other_one, @hub).order(created_at: :desc, id: :desc).to_a
+    blocks = @engine.wrap_up(visible, starred_ids: [], fold_ancestors: true)
     fallbacks = blocks.flat_map { |b| Array(b[:folds]) }
 
     assert_equal [ open.name ], blocks.map { |b| b[:project]&.name },
@@ -259,17 +259,17 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
 
   # Le résumé du projet de ce banc, tel que l'écran Activité le construit.
   def resume(fold_ancestors: false)
-    @moteur.wrap_up(fil, starred_ids: [], fold_ancestors: fold_ancestors)
+    @engine.wrap_up(fil, starred_ids: [], fold_ancestors: fold_ancestors)
            .detect { |block| block[:project] == @project }
   end
 
-  def plan_du_projet(titre: "Plan")
+  def project_plan(titre: "Plan")
     Recording.compose!(bucket: @project, creator: @user, recordable: Concept.new, title: titre)
   end
 
   # Un objet POSÉ sur le plan (ou sur l'un de ses patches) : c'est le geste que
   # Michael répète quinze fois d'affilée en dessinant une composition.
-  def objet_de_plan(parent, rank, acteur: @user)
+  def plan_object(parent, rank, acteur: @user)
     recording = Recording.compose!(bucket: @project, creator: @user, parent: parent,
                                    recordable: PlantMarker.new(x: 0.1, y: 0.1, number: rank + 1), title: nil)
     horodate(recording.record_event!(actor: acteur, action: "created"),
@@ -278,7 +278,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
 
   # Un projet design entier, avec son plan et trois objets posés dessus — de quoi
   # éprouver l'isolation sur des données complètes des deux côtés de la frontière.
-  def projet_avec_plan(name, plan_title, access:)
+  def project_with_plan(name, plan_title, access:)
     project = Project.create!(hub: @hub, name: name, kind: "design", creator: @user, access: access)
     plan = Recording.compose!(bucket: project, creator: @user, recordable: Concept.new, title: plan_title)
     3.times do |i|
@@ -290,7 +290,7 @@ class ActivityDaysFoldingTest < ActiveSupport::TestCase
     project
   end
 
-  def instantane_de_colline(todoset, rank)
+  def hill_snapshot(todoset, rank)
     snapshot = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                   recordable: HillChartSnapshot.new(positions: {}), title: nil)
     horodate(snapshot.record_event!(actor: @user, action: "hill_charted"),

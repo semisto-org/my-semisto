@@ -8,7 +8,7 @@ require "test_helper"
 # (`Tool#designer_card`), posée par `DesignerMapRefreshJob`, et c'est cette
 # lecture que la tuile rend.
 class DesignerMapToolTest < ActionDispatch::IntegrationTest
-  CARTE = {
+  CARD = {
     "id" => 14, "name" => "Flaya", "url" => "https://designer.semisto.org/maps/14",
     "stage" => "design", "area_m2" => 1893.6, "updated_at" => "2026-10-06T23:05:13+02:00",
     "boundary" => [ [ [ 4.9787, 50.3429 ], [ 4.9782, 50.3428 ], [ 4.9782, 50.3434 ], [ 4.9786, 50.3434 ] ] ],
@@ -66,7 +66,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
   # Designer et ouvre la carte dans un nouvel onglet du navigateur.
   test "l'onglet de la carte porte son nom lu et ouvre le Designer" do
     tool = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
-    tool.store_designer_card!(CARTE)
+    tool.store_designer_card!(CARD)
 
     get project_path(@project, ancienne: 1)
 
@@ -88,7 +88,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
   # pour un autre.
   test "changer l'URL oublie la lecture précédente" do
     tool = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
-    tool.store_designer_card!(CARTE)
+    tool.store_designer_card!(CARD)
 
     tool.update_instance({ "url" => "https://designer.semisto.org/maps/15" })
 

@@ -9,12 +9,12 @@ require "test_helper"
 # le calcul (`SidebarSurfacesContrastTest`).
 class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
   setup do
-    @moi   = users(:one)
-    @autre = users(:two)
+    @me   = users(:one)
+    @other_one = users(:two)
     @hub   = hubs(:wallonie)
-    Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
-    sign_in_as @moi
+    Membership.find_or_create_by!(user: @me, hub: @hub).update!(role: "admin")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub).update_column(:role, "member")
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
@@ -55,17 +55,17 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
 
   test "le lecteur est nommé dans la page, faute de quoi la diffusion ne peut pas se corriger" do
     get root_path(ancienne: 1)
-    assert_select "meta[name=current-user-id][content=?]", @moi.id.to_s, 1
+    assert_select "meta[name=current-user-id][content=?]", @me.id.to_s, 1
   end
 
   # ── ISC-904 — le libellé ───────────────────────────────────────────────────
 
   test "le lanceur dit « Il y a du nouveau ! 👋 » quand il y a du nouveau" do
-    board = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @moi)
-      .install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: board.bucket, creator: @autre, parent: board,
+    board = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @me)
+      .install_tool!(kind: "message_board", name: "Annonces", creator: @me).root_recording
+    rec = Recording.compose!(bucket: board.bucket, creator: @other_one, parent: board,
                              recordable: Message.new, title: "Point météo")
-    Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
+    Notification.create!(recipient: @me, actor: @other_one, recording: rec, kind: "comment")
 
     get root_path(ancienne: 1)
     launcher = css_select("[data-testid=notif-launcher]").first

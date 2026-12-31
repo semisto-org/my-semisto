@@ -7,7 +7,7 @@
 # Les réponses vont à qui a créé l'événement : la personne qui organise.
 class EventRegistrationMailer < ApplicationMailer
   helper EventRegistrationsHelper
-  helper PublicInscriptionsHelper
+  helper PublicRegistrationsHelper
 
   def confirmation(registration)
     prepare(registration)

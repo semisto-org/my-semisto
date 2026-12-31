@@ -18,8 +18,8 @@
     (le Designer) : plus de cartes « Devis acceptés » ni « En attente de
     réponse » ici. Le montant de l'offre reste dans le tableau, par projet. %>
 <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-  <%= render "financio/kpi", label: t("financio.design_lab.show.kpi.received"), value: financio_calcul(calcul_dl_encaisse(rows, totals), align: :left) { eur(totals[:received_cents]) }, sub: t("financio.design_lab.show.kpi.received_sub", invoiced: eur(totals[:invoiced_cents])), testid: "financio-dl-received" %>
-  <%= render "financio/kpi", label: t("financio.design_lab.show.kpi.hours"), value: financio_calcul(calcul_dl_heures(totals), align: :left) { financio_hours(hours) },
+  <%= render "financio/kpi", label: t("financio.design_lab.show.kpi.received"), value: financio_calculation(calcul_dl_encaisse(rows, totals), align: :left) { eur(totals[:received_cents]) }, sub: t("financio.design_lab.show.kpi.received_sub", invoiced: eur(totals[:invoiced_cents])), testid: "financio-dl-received" %>
+  <%= render "financio/kpi", label: t("financio.design_lab.show.kpi.hours"), value: financio_calculation(calcul_dl_heures(totals), align: :left) { financio_hours(hours) },
         sub: hours.positive? ? t("financio.design_lab.show.kpi.hours_sub", billable: financio_hours(totals[:billable_hours]), semos: financio_hours(totals[:semos_hours]), percent: (totals[:semos_hours] / hours * 100).round) : nil, testid: "financio-dl-hours" %>
 </div>
 <p class="mt-2 text-xs text-loam-500"><%= t("financio.design_lab.show.kpi.scope") %></p>
@@ -113,7 +113,7 @@
                               elsif value >= @reference_rate_cents * 0.7 then "bg-loam-50 text-loam-900"
                               else "bg-humus-50 text-humus-700"
                               end %>
-                    <span class="rounded-md px-2 py-1 text-sm font-bold tabular-nums <%= tone %>"><%= financio_calcul(calcul_dl_par_heure(row)) { t("financio.design_lab.show.projects.per_hour_value", amount: eur(value)) } %></span>
+                    <span class="rounded-md px-2 py-1 text-sm font-bold tabular-nums <%= tone %>"><%= financio_calculation(calcul_dl_par_heure(row)) { t("financio.design_lab.show.projects.per_hour_value", amount: eur(value)) } %></span>
                   <% else %>
                     <span class="text-xs text-loam-400">–</span>
                   <% end %>

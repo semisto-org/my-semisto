@@ -4,7 +4,7 @@ require "test_helper"
 # hub publient et corrigent ; les membres lisent et disent « Ça m'intéresse »
 # avec un petit mot publié sur la mission.
 class MissionsTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

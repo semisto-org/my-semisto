@@ -12,6 +12,6 @@ class PasswordsMailer < ApplicationMailer
     @user = user
     @token = from_admin ? user.invitation_token : user.password_reset_token
     @expires_in = from_admin ? User::INVITATION_TOKEN_EXPIRES_IN : user.password_reset_token_expires_in
-    mail_confidentiel subject: t("mailers.password_reset.subject"), to: to.presence || user.email_address
+    confidential_mail subject: t("mailers.password_reset.subject"), to: to.presence || user.email_address
   end
 end

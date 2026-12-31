@@ -5,10 +5,10 @@
     <%= t("mailers.membership.nouvelle_du_mois.par", date: l(@recording.created_at.to_date, format: "%-d %B %Y"), auteur: @recording.creator&.display_name) %>
   </p>
 
-  <div style="font-size: 16px; line-height: 1.6; color: #332d25;"><%= @corps_html.html_safe %></div>
+  <div style="font-size: 16px; line-height: 1.6; color: #332d25;"><%= @body_html.html_safe %></div>
 
   <div style="margin: 26px 0 22px;">
-    <a href="<%= @nouvelle_url %>"
+    <a href="<%= @new_url %>"
        style="display: inline-block; background: #2D6A4F; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 10px;">
       <%= t("mailers.membership.nouvelle_du_mois.bouton") %>
     </a>

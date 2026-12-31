@@ -296,7 +296,7 @@ module Public
       normalized = email.to_s.strip.downcase
       return hub.contacts.people.new if normalized.blank?
 
-      Contact.personne_par_email(hub, normalized) || # 2026-10-21 — et les adresses secondaires
+      Contact.person_by_email(hub, normalized) || # 2026-10-21 — et les adresses secondaires
         hub.contacts.people.new(email: normalized)
     end
 

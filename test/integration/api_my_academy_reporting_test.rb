@@ -7,48 +7,48 @@ require "test_helper"
 class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
+    @me = users(:one)
+    InterfaceGrant.find_or_create_by!(user: @me, hub: @hub, interface: "academio") { |g| g.granted_by = @me }
     @type = @hub.training_types.create!(name: "Stage", color: "#EF4444")
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   def activite!(name, hub: @hub, type: @type, places: nil, starts_on: nil, statut: "confirmed")
     project = Project.create!(hub: hub, name: name, kind: "academy", academy_status: statut, registration_mode: "open",
-                             creator: @moi, training_type: (hub == @hub ? type : nil), max_participants: places.to_i,
+                             creator: @me, training_type: (hub == @hub ? type : nil), max_participants: places.to_i,
                              starts_on: starts_on)
-    project.project_memberships.create!(user: @moi)
+    project.project_memberships.create!(user: @me)
     project
   end
 
   def liste(project)
     project.tools.find_by(kind: "participant_list")&.root_recording ||
-      project.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+      project.install_tool!(kind: "participant_list", name: "Participants", creator: @me).root_recording
   end
 
-  def inscrire!(project, first_name, statut: "registered", categorie: nil)
+  def register!(project, first_name, statut: "registered", categorie: nil)
     contact = project.hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple",
                                           email: "#{first_name.downcase}#{SecureRandom.hex(2)}@exemple.org")
-    Recording.compose!(bucket: project, creator: @moi, parent: liste(project),
+    Recording.compose!(bucket: project, creator: @me, parent: liste(project),
                        recordable: Participant.new(contact: contact, status: statut, source: "manual", participant_category: categorie),
                        title: first_name).recordable
   end
 
   def tarif!(project, first_name, price)
-    category = Recording.compose!(bucket: project, creator: @moi, parent: liste(project),
+    category = Recording.compose!(bucket: project, creator: @me, parent: liste(project),
                                    recordable: ParticipantCategory.new(label: "Adulte #{first_name}", price_cents: price)).recordable
-    inscrire!(project, first_name, categorie: category)
+    register!(project, first_name, categorie: category)
   end
 
   def seance!(project, start)
     calendar = project.tools.find_by(kind: "schedule")&.root_recording ||
-                 project.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    Recording.compose!(bucket: project, creator: @moi, parent: calendar,
+                 project.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
+    Recording.compose!(bucket: project, creator: @me, parent: calendar,
                        recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 2.hours), title: "Séance").recordable
   end
 
-  def lire(what)
+  def read(what)
     get "/api/v1/my/academy/reporting/#{what == "remplissage" ? "occupancy" : what}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_#{what}")
@@ -63,7 +63,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
   test "finances : les montants sont ceux du service v1, au centime" do
     project = activite!("Forêt comestible d'automne")
-    pa = inscrire!(project, "Lea")
+    pa = register!(project, "Lea")
     pa.payments.create!(amount_cents: 10_000, status: "paid", kind: "full")
     pa.payments.create!(amount_cents: 2_000, status: "pending", kind: "balance")
     @hub.expenses.create!(name: "Location salle", amount_excl_vat_euros: "40", vat_rate: "0",
@@ -71,7 +71,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     @hub.revenues.create!(name: "Subside", amount_excl_vat_euros: "30", vat_rate: "0",
                           payment_method: "bank_transfer", status: "received", project: project)
 
-    f = lire("finances")
+    f = read("finances")
     v1 = Academio::FinancialReport.new(@hub)
     assert_equal v1.totals[:net_cents], f.dig("totaux", "solde_cents")
     assert_equal 9_000, f.dig("totaux", "solde_cents")
@@ -98,11 +98,11 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     pole = @hub.poles.find_by!(canonical_key: "academy")
     @hub.contribution_rules.create!(pole: pole, rate_percent: 50, effective_from: Date.new(2026, 10, 8))
     project = activite!("Taille d'hiver", starts_on: Date.new(2026, 11, 14))
-    inscrire!(project, "Ada").payments.create!(amount_cents: 60_000, status: "paid", kind: "full", paid_at: Time.zone.local(2026, 11, 1, 10))
+    register!(project, "Ada").payments.create!(amount_cents: 60_000, status: "paid", kind: "full", paid_at: Time.zone.local(2026, 11, 1, 10))
     @hub.expenses.create!(name: "Formateur", amount_excl_vat_euros: "200", vat_rate: "0", payment_type: "bank_transfer",
                           status: "paid", invoice_date: Date.new(2026, 11, 15), project: project)
 
-    f = lire("finances")
+    f = read("finances")
     assert_equal({ "verse_cents" => 0, "bilans_clotures" => 0, "estime_cents" => 20_000, "bilans_ouverts" => 1 }, f["pot_commun"])
     assert_equal({ "cents" => 20_000, "cloture" => false }, f["par_activite"].sole["pot_commun"])
   end
@@ -112,7 +112,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     pole = @hub.poles.find_by!(canonical_key: "academy")
     @hub.contribution_rules.create!(pole: pole, rate_percent: 50, effective_from: Date.new(2026, 10, 8))
     paid = lambda do |project, first_name, cents|
-      inscrire!(project, first_name).payments.create!(amount_cents: cents, status: "paid", kind: "full")
+      register!(project, first_name).payments.create!(amount_cents: cents, status: "paid", kind: "full")
       project
     end
     spent = lambda do |name, euros, **owner|
@@ -129,7 +129,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
       # The coordinator's own pay, on the pole and on no activity: never deducted.
       spent.("Prestations de coordination", "900", pole: pole)
 
-      seasons = lire("finances")["seasons"]
+      seasons = read("finances")["seasons"]
       assert_equal [ [ 2026, "2026-2027", false, false ], [ 2025, "2025-2026", true, true ] ],
                    seasons.map { |s| s.values_at("year", "label", "over", "default") }
       current, last = seasons
@@ -144,7 +144,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
   test "finances : rien n'a circulé ni n'est dû, l'état vide sans tableaux de zéros" do
     activite!("Taille d'hiver")
-    f = lire("finances")
+    f = read("finances")
     assert f["vide"]
     assert_not f["argent_a_circule"]
     assert_empty f["par_activite"]
@@ -154,10 +154,10 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
   test "finances : le reste à encaisser, quand rien n'est encore payé" do
     project = activite!("Greffe")
-    rate = Recording.compose!(bucket: project, creator: @moi, parent: liste(project),
+    rate = Recording.compose!(bucket: project, creator: @me, parent: liste(project),
                                recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 35_000), title: "Plein tarif").recordable
-    inscrire!(project, "Bob", statut: "confirmed", categorie: rate)
-    f = lire("finances")
+    register!(project, "Bob", statut: "confirmed", categorie: rate)
+    f = read("finances")
     v1 = Academio::FinancialReport.new(@hub)
     assert_not f["vide"]
     assert_not f["argent_a_circule"]
@@ -181,7 +181,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     past.update!(ends_on: past.starts_on)
     tarif!(past, "Lucas", 5000).payments.create!(amount_cents: 2000, status: "paid", kind: "deposit")
 
-    f = lire("finances")
+    f = read("finances")
     assert_equal 5_000, f.dig("statut", "encaisse_cents")
     assert_equal 15_000, f.dig("statut", "attendu_cents"), "60 € (solde d'Anne) + 90 € (Sofia, place encore tenue)"
     assert_equal 12_000, f.dig("statut", "en_retard_cents"), "90 € (acompte de Paul) + 30 € (solde de Lucas)"
@@ -198,7 +198,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     future = activite!("Focus novembre", starts_on: 20.days.from_now.to_date)
     tarif!(future, "Anne", 9000).payments.create!(amount_cents: 9000, status: "paid", kind: "full")
 
-    f = lire("finances")
+    f = read("finances")
     assert_equal [ 0, 0 ], f["statut"].values_at("en_retard_cents", "en_retard_personnes")
     assert_empty f["reste_a_encaisser"]
   end
@@ -210,23 +210,23 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     tarif!(cancelled, "Paul", 360_000)
     cancelled.update!(academy_status: "cancelled")
 
-    f = lire("finances")
+    f = read("finances")
     assert_equal [ 0, 0, 0 ], f["statut"].values_at("attendu_cents", "en_retard_cents", "en_retard_personnes")
     assert_equal 0, f.dig("totaux", "attendu_cents")
     assert_empty f["reste_a_encaisser"]
   end
 
   # 250 (Alice) + 150 (Bob) + 300 (pack d'Alice) = 700 € attendus ; Carl (annulé) et son pack sont exclus.
-  def activite_avec_packs!
+  def activity_with_packs!
     project = activite!("Formation packs")
-    full = Recording.compose!(bucket: project, creator: @moi, parent: liste(project),
+    full = Recording.compose!(bucket: project, creator: @me, parent: liste(project),
                                recordable: ParticipantCategory.new(label: "Plein", price_cents: 25_000), title: "Plein").recordable
-    reduced = Recording.compose!(bucket: project, creator: @moi, parent: liste(project),
+    reduced = Recording.compose!(bucket: project, creator: @me, parent: liste(project),
                                 recordable: ParticipantCategory.new(label: "Réduit", price_cents: 15_000), title: "Réduit").recordable
-    alice = inscrire!(project, "Alice", categorie: full)
-    inscrire!(project, "Bob", statut: "confirmed", categorie: reduced)
-    carl = inscrire!(project, "Carl", statut: "cancelled", categorie: full)
-    pack = Recording.compose!(bucket: project, creator: @moi, parent: liste(project),
+    alice = register!(project, "Alice", categorie: full)
+    register!(project, "Bob", statut: "confirmed", categorie: reduced)
+    carl = register!(project, "Carl", statut: "cancelled", categorie: full)
+    pack = Recording.compose!(bucket: project, creator: @me, parent: liste(project),
                               recordable: TrainingPack.new(name: "Pack duo", price_cents: 30_000), title: "Pack duo").recordable
     alice.registration_packs.create!(training_pack: pack)
     carl.registration_packs.create!(training_pack: pack)
@@ -234,9 +234,9 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
   end
 
   test "finances : l'attendu est le tarif des inscrits plus les packs, les annulés exclus" do
-    project, = activite_avec_packs!
+    project, = activity_with_packs!
 
-    f = lire("finances")
+    f = read("finances")
     assert_equal 70_000, f.dig("totaux", "attendu_cents")
     assert_equal 70_000, f.dig("totaux", "reste_a_encaisser_cents"), "rien d'encaissé : tout reste à encaisser"
     remainder = f["reste_a_encaisser"].sole
@@ -247,31 +247,31 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
   end
 
   test "finances : ce qui est encaissé sort du reste à encaisser" do
-    _project, alice = activite_avec_packs!
+    _project, alice = activity_with_packs!
     Payment.create!(participant: alice, amount_cents: 25_000, status: "paid")
 
-    f = lire("finances")
+    f = read("finances")
     assert_equal 45_000, f.dig("totaux", "reste_a_encaisser_cents")
     assert_equal 45_000, f["reste_a_encaisser"].sole["reste_cents"]
   end
 
   test "finances : les recettes d'un autre hub n'entrent pas dans l'attendu" do
-    activite_avec_packs!
-    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Autre", kind: "academy", creator: @moi)
-    root = elsewhere.install_tool!(kind: "participant_list", name: "P", creator: @moi).root_recording
-    category = Recording.compose!(bucket: elsewhere, creator: @moi, parent: root,
+    activity_with_packs!
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Autre", kind: "academy", creator: @me)
+    root = elsewhere.install_tool!(kind: "participant_list", name: "P", creator: @me).root_recording
+    category = Recording.compose!(bucket: elsewhere, creator: @me, parent: root,
                                    recordable: ParticipantCategory.new(label: "X", price_cents: 99_900), title: "X").recordable
     contact = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Z", email: "z-fin@exemple.org")
-    Recording.compose!(bucket: elsewhere, creator: @moi, parent: root,
+    Recording.compose!(bucket: elsewhere, creator: @me, parent: root,
                        recordable: Participant.new(contact: contact, participant_category: category, status: "registered", source: "manual"), title: "Z")
 
-    f = lire("finances")
+    f = read("finances")
     assert_equal 70_000, f.dig("totaux", "reste_a_encaisser_cents"), "les 999 € de l'autre hub n'apparaissent pas"
     assert_equal 1, f["reste_a_encaisser"].size
   end
 
   test "les onglets : Reporting et ses sous-onglets mènent à la v2" do
-    f = lire("finances")
+    f = read("finances")
     reporting = f["onglets"].find { |o| o["cle"] == "reporting" }
     assert_equal [ "Reporting", "/app/academy/reporting/finances" ], reporting.values_at("libelle", "url")
     assert_equal [ [ "finances", "Finances", "/app/academy/reporting/finances" ], [ "filling", "Remplissage", "/app/academy/reporting/occupancy" ],
@@ -284,11 +284,11 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
   test "remplissage : inscrits, places, remplissage, séances et présence, comme la v1" do
     project = activite!("Taille douce")
-    cat = Recording.compose!(bucket: project, creator: @moi, parent: liste(project),
+    cat = Recording.compose!(bucket: project, creator: @me, parent: liste(project),
                              recordable: ParticipantCategory.new(label: "Standard", quota: 10), title: "Standard").recordable
-    alice = inscrire!(project, "Alice", categorie: cat)
-    bob = inscrire!(project, "Bob", statut: "confirmed", categorie: cat)
-    inscrire!(project, "Carl", statut: "cancelled")
+    alice = register!(project, "Alice", categorie: cat)
+    bob = register!(project, "Bob", statut: "confirmed", categorie: cat)
+    register!(project, "Carl", statut: "cancelled")
     s1 = seance!(project, 3.days.ago.change(hour: 10))
     s2 = seance!(project, 2.days.ago.change(hour: 10))
     Attendance.create!(schedule_entry: s1, participant: alice, present: true)
@@ -297,7 +297,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     Attendance.create!(schedule_entry: s2, participant: bob, present: false)
     without_type = activite!("Atelier libre", type: nil, places: 5)
 
-    r = lire("remplissage")
+    r = read("remplissage")
     assert_equal({ "activites" => 2, "inscrits" => 2, "remplissage" => 2.0 / 15, "presence" => 0.75 }, r["totaux"])
     assert_equal [ "Stage", nil ], r["groupes"].map { |g| g.dig("type", "nom") }
     group = r["groupes"].first
@@ -317,12 +317,12 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
   # pas une mesure mais un artefact de division. Sans séance évaluable : null, jamais 0.
   test "remplissage : aucune séance n'a eu lieu, la présence est nulle (jamais 0)" do
     future = activite!("Formation à venir")
-    cat = Recording.compose!(bucket: future, creator: @moi, parent: liste(future),
+    cat = Recording.compose!(bucket: future, creator: @me, parent: liste(future),
                              recordable: ParticipantCategory.new(label: "Standard", quota: 10), title: "Standard").recordable
-    inscrire!(future, "Dalia", categorie: cat)
+    register!(future, "Dalia", categorie: cat)
     seance!(future, 20.days.from_now.change(hour: 9))
 
-    r = lire("remplissage")
+    r = read("remplissage")
     row = r["groupes"].flat_map { |g| g["lignes"] }.sole
     assert_equal 1, row["seances"]
     assert_nil row["presence"], "aucune séance évaluable : pas de pourcentage de présence"
@@ -332,9 +332,9 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
   test "remplissage : sans quota, le remplissage est nul, jamais une division par zéro" do
     without = activite!("Sans quota")
-    inscrire!(without, "Zoé")
+    register!(without, "Zoé")
 
-    r = lire("remplissage")
+    r = read("remplissage")
     row = r["groupes"].flat_map { |g| g["lignes"] }.sole
     assert_equal [ 1, 0 ], row.values_at("inscrits", "places")
     assert_nil row["remplissage"]
@@ -354,7 +354,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     may.update!(ends_on: Date.new(2027, 5, 7))
     activite!("Activité libre", type: nil)
 
-    r = lire("remplissage")
+    r = read("remplissage")
     assert_equal [ "Focus", "Greffe", nil ], r["groupes"].map { |g| g.dig("type", "nom") }
     assert_equal [ "Greffe en mars", "Taille douce", "Greffe sans date" ], r["groupes"][1]["lignes"].map { |l| l["nom"] }
     assert_equal 3, r["groupes"][1]["activites"]
@@ -369,7 +369,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     cancelled = seance!(focus, Time.zone.local(2025, 4, 1, 9))
     cancelled.update!(cancelled_at: Time.current)
 
-    row = lire("remplissage")["groupes"].flat_map { |g| g["lignes"] }.sole
+    row = read("remplissage")["groupes"].flat_map { |g| g["lignes"] }.sole
     assert_equal [ "2025-03-03", "2025-03-07" ], row.values_at("du", "au")
     assert_equal "3 – 7 mars 2025", row["dates"]
     assert_equal "Les 4 Sources", row["lieu"]
@@ -380,7 +380,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     focus.update!(ends_on: Date.new(2027, 5, 7))
     seance!(focus, Time.zone.local(2025, 3, 3, 9))
 
-    row = lire("remplissage")["groupes"].flat_map { |g| g["lignes"] }.sole
+    row = read("remplissage")["groupes"].flat_map { |g| g["lignes"] }.sole
     assert_equal [ "2027-05-03", "2027-05-07" ], row.values_at("du", "au")
     assert_equal "3 – 7 mai 2027", row["dates"]
   end
@@ -388,7 +388,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
   test "remplissage : une activité de démonstration ne se compte pas, une annulée reste marquée" do
     activite!("Démo").update!(demo: true)
     activite!("Annulée", statut: "cancelled")
-    r = lire("remplissage")
+    r = read("remplissage")
     assert_equal [ "Annulée" ], r["groupes"].flat_map { |g| g["lignes"] }.map { |l| l["nom"] }
     assert r["groupes"].first["lignes"].first["annulee"]
   end
@@ -398,7 +398,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
                              creator: users(:two), access: "invite_only")
     closed.project_memberships.create!(user: users(:two))
     memberships(:one_wallonie).update_column(:role, "member")
-    r = lire("remplissage")
+    r = read("remplissage")
     assert_not_includes response.body, "Session fermée"
     assert_equal 0, r.dig("totaux", "activites")
   end
@@ -407,8 +407,8 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
 
   test "sans le grant academio dans ce hub : 403 sur les deux écrans, rien ne sort" do
     activite!("Taille d'hiver")
-    InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
+    InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
+    InterfaceGrant.find_or_create_by!(user: @me, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @me }
     %w[finances occupancy].each do |what|
       get "/api/v1/my/academy/reporting/#{what}"
       assert_response :forbidden
@@ -420,24 +420,24 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
   test "un jeton sans le scope academio : 403, même avec le grant" do
     delete session_path
     %w[finances occupancy].each do |what|
-      get "/api/v1/my/academy/reporting/#{what}", headers: auth_for(@moi, %w[projecto])
+      get "/api/v1/my/academy/reporting/#{what}", headers: auth_for(@me, %w[projecto])
       assert_response :forbidden
-      get "/api/v1/my/academy/reporting/#{what}", headers: auth_for(@moi, %w[projecto academio])
+      get "/api/v1/my/academy/reporting/#{what}", headers: auth_for(@me, %w[projecto academio])
       assert_response :success
     end
   end
 
   test "isolation : rien d'un autre hub, ni dans les finances ni dans le remplissage" do
     other = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: other) { |m| m.role = "admin" }
-    InterfaceGrant.find_or_create_by!(user: @moi, hub: other, interface: "academio") { |g| g.granted_by = @moi }
-    secret = Current.set(user: @moi, hub: other) { activite!("Poda catalana", hub: other) }
+    Membership.find_or_create_by!(user: @me, hub: other) { |m| m.role = "admin" }
+    InterfaceGrant.find_or_create_by!(user: @me, hub: other, interface: "academio") { |g| g.granted_by = @me }
+    secret = Current.set(user: @me, hub: other) { activite!("Poda catalana", hub: other) }
     other.expenses.create!(name: "X", amount_excl_vat_euros: "999", vat_rate: "0", payment_type: "bank_transfer", project: secret)
     activite!("Taille d'hiver")
 
-    assert_equal 0, lire("finances").dig("totaux", "depenses_cents")
+    assert_equal 0, read("finances").dig("totaux", "depenses_cents")
     assert_not_includes response.body, "Poda catalana"
-    assert_equal [ "Taille d'hiver" ], lire("remplissage")["groupes"].flat_map { |g| g["lignes"] }.map { |l| l["nom"] }
+    assert_equal [ "Taille d'hiver" ], read("remplissage")["groupes"].flat_map { |g| g["lignes"] }.map { |l| l["nom"] }
     assert_not_includes response.body, "Poda catalana"
   end
 end

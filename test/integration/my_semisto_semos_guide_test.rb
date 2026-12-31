@@ -4,7 +4,7 @@ require "test_helper"
 # recherche, un chapitre par page avec ce qui concerne le membre, et les
 # mécanismes pas encore livrés marqués comme tels.
 class MySemistoSemosGuideTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

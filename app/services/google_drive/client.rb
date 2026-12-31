@@ -7,14 +7,14 @@ module GoogleDrive
   class Client
     REFRESH_GRANT = "refresh_token".freeze
     DEFAULT_TTL = 3600
-    CHAMPS = "name,mimeType,modifiedTime,lastModifyingUser(displayName),thumbnailLink".freeze
-    VIGNETTE_MAX = 2.megabytes
+    FIELDS = "name,mimeType,modifiedTime,lastModifyingUser(displayName),thumbnailLink".freeze
+    MAX_THUMBNAIL = 2.megabytes
     # La vignette vient d'une adresse que Google donne ; on ne suit quand même
     # qu'un hôte de Google — jamais une adresse arbitraire avec notre jeton.
-    HOTES_VIGNETTE = /(\A|\.)(googleusercontent\.com|google\.com)\z/
+    THUMBNAIL_HOSTS = /(\A|\.)(googleusercontent\.com|google\.com)\z/
     TYPES_IMAGE = %w[image/jpeg image/png image/gif image/webp].freeze
 
-    Fichier = Data.define(:nom, :mime_type, :modifie_le, :modifie_par, :vignette)
+    FileItem = Data.define(:nom, :mime_type, :modifie_le, :modifie_par, :vignette)
 
     def initialize(transport: Transport.new)
       @transport = transport
@@ -23,9 +23,9 @@ module GoogleDrive
     def fichier(id)
       raise NotConfigured unless Config.available?
 
-      data = @transport.get_json("#{Config.files_url}/#{CGI.escape(id)}?supportsAllDrives=true&fields=#{CGI.escape(CHAMPS)}",
+      data = @transport.get_json("#{Config.files_url}/#{CGI.escape(id)}?supportsAllDrives=true&fields=#{CGI.escape(FIELDS)}",
                                     bearer: access_token)
-      Fichier.new(nom: data["name"].to_s.squish.truncate(200).presence,
+      FileItem.new(nom: data["name"].to_s.squish.truncate(200).presence,
                   mime_type: data["mimeType"],
                   modifie_le: (Time.zone.parse(data["modifiedTime"].to_s) rescue nil),
                   modifie_par: data.dig("lastModifyingUser", "displayName").presence,
@@ -46,10 +46,10 @@ module GoogleDrive
       return nil if address.blank?
 
       uri = URI.parse(address)
-      return nil unless uri.is_a?(URI::HTTPS) && uri.host.to_s.downcase.match?(HOTES_VIGNETTE)
+      return nil unless uri.is_a?(URI::HTTPS) && uri.host.to_s.downcase.match?(THUMBNAIL_HOSTS)
 
-      image = @transport.get_binaire(address, bearer: access_token, max_octets: VIGNETTE_MAX)
-      return nil unless image.content_type.in?(TYPES_IMAGE) && image.corps.bytesize < VIGNETTE_MAX
+      image = @transport.get_binary(address, bearer: access_token, max_octets: MAX_THUMBNAIL)
+      return nil unless image.content_type.in?(TYPES_IMAGE) && image.corps.bytesize < MAX_THUMBNAIL
 
       image
     rescue ApiError, URI::Error

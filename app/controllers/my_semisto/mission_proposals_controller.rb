@@ -15,7 +15,7 @@ module MySemisto
     before_action :require_admin!, only: %i[accept decline]
 
     def new
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @mission = Mission.new(hub_id: @hub_ids.first)
     end

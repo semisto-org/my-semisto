@@ -15,12 +15,12 @@ require "test_helper"
 class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @admin = users(:one)   # admin du hub : membre de fait de tout
-    @membre = users(:two)  # membre ordinaire du hub
+    @member = users(:two)  # membre ordinaire du hub
 
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
+    Membership.find_or_create_by!(user: @member, hub: @hub).update_column(:role, "member")
     # L'écran « Demandes » est la lentille de coordination : elle se lit avec le
     # grant. C'est par lui qu'on relit, à l'écran, ce que l'API vient d'écrire.
     InterfaceGrant.find_or_create_by!(user: @admin, hub: @hub, interface: "conceptio")
@@ -28,20 +28,20 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     # `invite_only` À DESSEIN : c'est le seul régime où coordination et
     # appartenance se distinguent. Sur un `all_access`, tout membre du hub entre
     # déjà — un test y prouverait la mauvaise chose.
-    @design = creer_design("Jardin-forêt du Coteau", phase: "offer")
-    @design.project_memberships.find_or_create_by!(user: @membre)
+    @design = create_design("Jardin-forêt du Coteau", phase: "offer")
+    @design.project_memberships.find_or_create_by!(user: @member)
 
     @auth = jeton(@admin)
-    @auth_membre = jeton(@membre)
+    @auth_member = jeton(@member)
 
     # La coordinatrice : porteuse du grant `conceptio`, membre d'AUCUN projet.
-    @coordinatrice = User.create!(email_address: "coord-1159@exemple.be", password: "password",
+    @coordinator = User.create!(email_address: "coord-1159@exemple.be", password: "password",
                                  first_name: "Colette", last_name: "Coordination")
-    Membership.create!(user: @coordinatrice, hub: @hub, role: "member")
-    InterfaceGrant.create!(user: @coordinatrice, hub: @hub, interface: "conceptio")
-    @auth_coord = jeton(@coordinatrice)
+    Membership.create!(user: @coordinator, hub: @hub, role: "member")
+    InterfaceGrant.create!(user: @coordinator, hub: @hub, interface: "conceptio")
+    @auth_coord = jeton(@coordinator)
 
-    @ailleurs = Project.create!(hub: @autre_hub, name: "Chantier catalan", kind: "design",
+    @elsewhere = Project.create!(hub: @other_hub, name: "Chantier catalan", kind: "design",
                                 creator: @admin, design_phase: "offer")
   end
 
@@ -49,7 +49,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
 
   # Les cinq portes ouvertes par #1159, décrites une fois et éprouvées en boucle :
   # un test par route recopié cinq fois aurait laissé la sixième sans garde.
-  def routes_du_triage(project)
+  def triage_routes(project)
     [
       [ :post,   "/api/v1/projects/#{project.id}/phase_transitions", { to_phase: "pre_design" } ],
       [ :post,   "/api/v1/projects/#{project.id}/design_hold",       {} ],
@@ -62,7 +62,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque geste exige un jeton" do
-    routes_du_triage(@design).each do |verb, path, params|
+    triage_routes(@design).each do |verb, path, params|
       public_send(verb, path, params: params)
       assert_response :unauthorized, "#{verb.upcase} #{path} doit refuser sans jeton"
     end
@@ -71,7 +71,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   test "chaque geste exige le scope projecto" do
     planto = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: @hub, name: 'p', scopes: %w[planto]).raw_token}" }
 
-    routes_du_triage(@design).each do |verb, path, params|
+    triage_routes(@design).each do |verb, path, params|
       public_send(verb, path, params: params, headers: planto)
       assert_response :forbidden, "#{verb.upcase} #{path} doit refuser un jeton sans projecto"
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
@@ -81,12 +81,12 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ISC-4 — l'isolation inter-hubs, route par route. Un projet d'un autre hub
   # n'existe pas : jamais 403, qui confirmerait son existence.
   test "ISC-4 : chaque geste rend 404 sur un projet d'un autre hub" do
-    routes_du_triage(@ailleurs).each do |verb, path, params|
+    triage_routes(@elsewhere).each do |verb, path, params|
       public_send(verb, path, params: params, headers: @auth)
       assert_response :not_found, "#{verb.upcase} #{path} doit répondre 404 hors du hub"
     end
-    assert_equal "offer", @ailleurs.reload.design_phase, "rien n'a bougé dans l'autre hub"
-    assert_nil @ailleurs.design_outcome
+    assert_equal "offer", @elsewhere.reload.design_phase, "rien n'a bougé dans l'autre hub"
+    assert_nil @elsewhere.design_outcome
   end
 
   test "un projet qui n'est pas un design n'a pas ces gestes" do
@@ -153,7 +153,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ── Filtre : reconstituer la page « Demandes » ─────────────────────────────
 
   test "design_phase filtre la liste sur les phases demandées" do
-    worksite = creer_design("En travaux", phase: "implementation")
+    worksite = create_design("En travaux", phase: "implementation")
 
     get "/api/v1/projects", params: { design_phase: "reception,offer" }, headers: @auth
     assert_response :success
@@ -165,7 +165,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # Un design importé sans phase EST une demande en Réception : c'est déjà la
   # lecture du scope `design_requests` et de l'écran qui en dérive.
   test "reception ramasse aussi les designs sans phase" do
-    legacy = creer_design("Import legacy", phase: "offer")
+    legacy = create_design("Import legacy", phase: "offer")
     legacy.update_columns(design_phase: nil)
 
     get "/api/v1/projects", params: { design_phase: "reception" }, headers: @auth
@@ -221,7 +221,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   test "un membre du projet écrit les trois champs du design" do
     patch "/api/v1/projects/#{@design.id}",
           params: { design_next_step: "Chiffrer", design_received_on: "2026-02-02", design_area_m2: "1800" },
-          headers: @auth_membre
+          headers: @auth_member
     assert_response :success
 
     @design.reload
@@ -233,7 +233,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # 2026-10-24 (Michael) — le montant du devis se saisit toujours, même sans
   # offre du Designer : même porte que les autres champs du chantier.
   test "un membre du projet écrit le montant du devis, rendu dans le bloc design" do
-    patch "/api/v1/projects/#{@design.id}", params: { design_quote_euros: "4250,50" }, headers: @auth_membre
+    patch "/api/v1/projects/#{@design.id}", params: { design_quote_euros: "4250,50" }, headers: @auth_member
     assert_response :success
     assert_equal 425_050, @design.reload.design_quote_cents
     assert_equal 425_050, JSON.parse(response.body).dig("project", "design", "quote_cents")
@@ -291,7 +291,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ── Transition de phase ────────────────────────────────────────────────────
 
   test "la transition compose l'historique, l'événement et le gabarit" do
-    gabarit_de_phase("pre_design", taches: [ "Visiter le terrain" ])
+    phase_template("pre_design", taches: [ "Visiter le terrain" ])
 
     assert_difference -> { @design.recordings.where(recordable_type: "PhaseTransition").count }, 1 do
       post "/api/v1/projects/#{@design.id}/phase_transitions",
@@ -385,7 +385,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     # PREUVE DE PARITÉ — le même état, lu par l'ÉCRAN. C'est ce que
     # `PATCH status=archived` ne faisait PAS : le projet sortait des en-cours
     # sans jamais apparaître ici, et l'information était perdue en silence.
-    connecter(@admin)
+    sign_in(@admin)
     get conceptio_requests_path
     assert_response :success
     assert_select "[data-testid=dropped-row] [data-testid=dropped-name]", text: @design.name
@@ -399,14 +399,14 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     assert_equal "active", @design.status
     assert_equal "offer", @design.design_phase
 
-    connecter(@admin)
+    sign_in(@admin)
     get conceptio_requests_path
     assert_select "[data-testid=requests-section-offer] [data-testid=request-row]", count: 1
     assert_select "[data-testid=dropped-row]", count: 0
   end
 
   test "un chantier commencé ne se classe pas sans suite" do
-    worksite = creer_design("En mise en œuvre", phase: "implementation")
+    worksite = create_design("En mise en œuvre", phase: "implementation")
 
     post "/api/v1/projects/#{worksite.id}/design_outcome", params: { outcome: "declined" }, headers: @auth
     assert_response :unprocessable_content
@@ -460,7 +460,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "un contact d'un autre hub n'existe pas pour ce projet" do
-    foreign = Contact.create!(hub: @autre_hub, kind: "person", first_name: "Cat", last_name: "Alan")
+    foreign = Contact.create!(hub: @other_hub, kind: "person", first_name: "Cat", last_name: "Alan")
 
     post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: foreign.id }, headers: @auth
     assert_response :not_found
@@ -468,7 +468,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "retirer un porteur qui n'est pas de ce projet rend 404" do
-    other_design = creer_design("Autre", phase: "offer")
+    other_design = create_design("Autre", phase: "offer")
     bearer = ProjectHolder.create!(project: other_design, contact: contact(nom: "Ailleurs"), primary: true, position: 0)
 
     delete "/api/v1/projects/#{@design.id}/holders/#{bearer.id}", headers: @auth
@@ -521,7 +521,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "t-#{user.id}", scopes: %w[projecto]).raw_token}" }
   end
 
-  def creer_design(name, phase:)
+  def create_design(name, phase:)
     Project.create!(hub: @hub, name: name, kind: "design", creator: @admin,
                     access: "invite_only", design_phase: phase)
   end
@@ -539,7 +539,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # Le gabarit d'une phase : la todolist du PROJET TEMPLATE design du hub qui
   # porte le nom de la phase. C'est tout — le gabarit s'édite comme n'importe
   # quel projet template, zéro modèle neuf.
-  def gabarit_de_phase(phase, taches:)
+  def phase_template(phase, taches:)
     template = Project.create!(hub: @hub, name: "Gabarit design", kind: "design",
                                creator: @admin, is_template: true)
     list = Recording.compose!(bucket: template, creator: @admin, recordable: Todolist.new,
@@ -551,7 +551,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     template
   end
 
-  def connecter(user)
+  def sign_in(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end

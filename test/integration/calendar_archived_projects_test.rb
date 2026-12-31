@@ -19,12 +19,12 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     @hub    = hubs(:wallonie)
     @patron = users(:one) # admin du hub
 
-    @actif   = projet_avec_agenda("Pepiniere ecole")
-    @archive = projet_avec_agenda("Plantation Beauvechain")
+    @active   = project_with_agenda("Pepiniere ecole")
+    @archive = project_with_agenda("Plantation Beauvechain")
 
-    @evt_actif   = evenement(@actif,   titre: "Bouturage de printemps")
-    @evt_archive = evenement(@archive, titre: "Chantier de plantation")
-    @tache_archive = tache(@archive, titre: "Commander les paillis")
+    @active_event   = evenement(@active,   titre: "Bouturage de printemps")
+    @archived_event = evenement(@archive, titre: "Chantier de plantation")
+    @archived_task = tache(@archive, titre: "Commander les paillis")
 
     @archive.archive!
 
@@ -34,7 +34,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
 
   # ── Fabriques ───────────────────────────────────────────────────────────────
 
-  def projet_avec_agenda(name, hub: @hub, **attrs)
+  def project_with_agenda(name, hub: @hub, **attrs)
     project = Project.create!(hub: hub, name: name, kind: "circle", access: "all_access",
                              creator: @patron, **attrs)
     project.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
@@ -42,7 +42,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   def evenement(project, titre:, starts_at: nil, ends_at: nil, all_day: false)
-    starts_at ||= jour_du_mois(10).noon
+    starts_at ||= month_day(10).noon
     Recording.compose!(
       bucket: project, creator: @patron,
       parent: project.tools.find_by(kind: "schedule").root_recording,
@@ -52,7 +52,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   def tache(project, titre:, due_on: nil)
-    due_on ||= jour_du_mois(10)
+    due_on ||= month_day(10)
     set  = project.install_tool!(kind: "todoset", name: "To-dos", creator: @patron).root_recording
     list = Recording.compose!(bucket: project, creator: @patron, parent: set,
                              recordable: Todolist.new, title: "Liste #{titre}")
@@ -63,14 +63,14 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # Un jour du mois COURANT, jamais `Date.current + n` : un décor posé au 28 d'un
   # mois de 30 jours déborderait sur le mois suivant et sortirait de la grille
   # demandée — le banc échouerait alors une semaine par mois, pour rien.
-  def jour_du_mois(n) = Date.current.beginning_of_month + (n - 1)
+  def month_day(n) = Date.current.beginning_of_month + (n - 1)
 
   # Un multi-jours de trois jours ne rend UN bandeau que s'il tient dans une
   # semaine de la grille (lundi à dimanche). Le 8 du mois tombait un dimanche en
   # novembre 2026 : le bandeau se coupait en deux et le banc virait au rouge.
   # Le premier lundi APRÈS le 1er tombe entre le 2 et le 8 : lundi + 2 reste
   # dans le mois et dans la même semaine.
-  def lundi_du_mois = Date.current.beginning_of_month.next_occurring(:monday)
+  def month_monday = Date.current.beginning_of_month.next_occurring(:monday)
 
   def items
     @controller.view_assigns["items_by_day"].values.flatten
@@ -94,7 +94,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1335 un multi-jours d'un projet archivé rend son bandeau de semaine" do
-    start = lundi_du_mois
+    start = month_monday
     evenement(@archive, titre: "Semaine de chantier", starts_at: start.to_time,
               ends_at: (start + 2).to_time, all_day: true)
 
@@ -125,7 +125,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1336 décocher le projet archivé retire ses événements comme n'importe quel autre" do
-    get calendar_path(view: "calendar", project_ids: [ @actif.id ], ancienne: 1)
+    get calendar_path(view: "calendar", project_ids: [ @active.id ], ancienne: 1)
     assert_response :success
     assert_match "Bouturage de printemps", response.body
     assert_no_match(/Chantier de plantation/, response.body)
@@ -140,8 +140,8 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
 
   test "ISC-1337 le drapeau archived est porté par l'item, pas recalculé en vue" do
     get calendar_path(view: "calendar", ancienne: 1)
-    assert_equal true,  items.find { |i| i[:recording].id == @evt_archive.id }[:archived]
-    assert_equal false, items.find { |i| i[:recording].id == @evt_actif.id }[:archived]
+    assert_equal true,  items.find { |i| i[:recording].id == @archived_event.id }[:archived]
+    assert_equal false, items.find { |i| i[:recording].id == @active_event.id }[:archived]
   end
 
   test "ISC-1337 la puce d'un événement archivé porte la pastille, l'autre non" do
@@ -161,7 +161,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1337 le bandeau d'un multi-jours archivé porte la pastille" do
-    start = lundi_du_mois
+    start = month_monday
     evenement(@archive, titre: "Semaine de chantier", starts_at: start.to_time,
               ends_at: (start + 2).to_time, all_day: true)
 
@@ -172,11 +172,11 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1338 — ce qui NE rentre pas : corbeille et gabarits ──────────────────
 
   test "ISC-1338 un projet en corbeille et un gabarit restent invisibles" do
-    trash = projet_avec_agenda("Projet corbeille")
+    trash = project_with_agenda("Projet corbeille")
     evenement(trash, titre: "Evenement corbeille")
     trash.update!(status: "trashed")
 
-    template = projet_avec_agenda("Projet gabarit", is_template: true)
+    template = project_with_agenda("Projet gabarit", is_template: true)
     evenement(template, titre: "Evenement gabarit")
 
     get calendar_path(view: "calendar", ancienne: 1)
@@ -188,7 +188,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1338 un project_ids forgé ne ressuscite pas un projet corbeillé" do
-    trash = projet_avec_agenda("Projet corbeille")
+    trash = project_with_agenda("Projet corbeille")
     evenement(trash, titre: "Evenement corbeille")
     trash.update!(status: "trashed")
 
@@ -213,7 +213,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1339 une tâche à plage d'un projet archivé ne devient pas un bandeau" do
-    start = lundi_du_mois
+    start = month_monday
     set  = @archive.install_tool!(kind: "todoset", name: "To-dos", creator: @patron).root_recording
     list = Recording.compose!(bucket: @archive, creator: @patron, parent: set,
                               recordable: Todolist.new, title: "Liste plage")
@@ -232,7 +232,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   test "ISC-1340 le composer ne propose aucun projet archivé en cible" do
     get new_calendar_event_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=target-project-select] option[value='#{@actif.id}']", 1
+    assert_select "[data-testid=target-project-select] option[value='#{@active.id}']", 1
     assert_select "[data-testid=target-project-select] option[value='#{@archive.id}']", 0
   end
 
@@ -240,7 +240,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { ScheduleEntry.count } do
       post calendar_events_path, params: {
         target_project_id: @archive.id,
-        schedule_entry: { title: "Reunion forcee", starts_at: jour_du_mois(12).noon.to_s,
+        schedule_entry: { title: "Reunion forcee", starts_at: month_day(12).noon.to_s,
                           all_day: "0", recurrence: "none" }
       }
     end
@@ -269,7 +269,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # déjà lire : un `invite_only` dont il n'est pas membre reste dehors, archivé
   # ou pas — la base de recordings du flux n'a pas bougé (`visible_recordings`).
   test "ISC-1341 le flux n'ouvre pas un projet archivé que l'abonné ne pouvait pas lire" do
-    closed = projet_avec_agenda("Chantier ferme", access: "invite_only")
+    closed = project_with_agenda("Chantier ferme", access: "invite_only")
     evenement(closed, titre: "Reunion fermee")
     closed.archive!
 
@@ -284,7 +284,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1342 — la bascule d'outil prime, actif ou archivé ───────────────────
 
   test "ISC-1342 un projet archivé au calendrier ÉTEINT reste hors écran et hors flux" do
-    off = projet_avec_agenda("Chantier eteint")
+    off = project_with_agenda("Chantier eteint")
     evenement(off, titre: "Evenement eteint")
     off.tools.find_by(kind: "schedule").update!(enabled: false)
     off.archive!
@@ -302,7 +302,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1343 — l'isolation inter-hubs est intacte ───────────────────────────
 
   test "ISC-1343 un projet archivé d'un AUTRE hub n'apparaît jamais" do
-    elsewhere = projet_avec_agenda("Projecte arxivat", hub: hubs(:catalunya))
+    elsewhere = project_with_agenda("Projecte arxivat", hub: hubs(:catalunya))
     evenement(elsewhere, titre: "Reunio arxivada")
     elsewhere.archive!
 
@@ -326,7 +326,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1344 — les deux marqueurs coexistent ────────────────────────────────
 
   test "ISC-1344 un événement annulé dans un projet archivé porte SES DEUX pastilles" do
-    @evt_archive.recordable.update!(cancelled_at: Time.current, cancelled_by: @patron)
+    @archived_event.recordable.update!(cancelled_at: Time.current, cancelled_by: @patron)
 
     get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
@@ -334,7 +334,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=calendar-grid] [data-testid=cal-event-archived]", 1
     assert_select "[data-testid=calendar-grid] [data-testid=cal-event-cancelled]", 1
 
-    item = items.find { |i| i[:recording].id == @evt_archive.id }
+    item = items.find { |i| i[:recording].id == @archived_event.id }
     assert_equal true, item[:archived]
     assert_equal true, item[:cancelled]
   end
@@ -343,7 +343,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # l'ouverture aux archives ne l'a pas emporté : un projet academy annulé reste
   # hors calendrier, archivé ou non.
   test "ISC-1344 un projet academy annulé reste soumis à not_in_cancelled_activity" do
-    cursus = projet_avec_agenda("Cursus annule", kind: "academy")
+    cursus = project_with_agenda("Cursus annule", kind: "academy")
     evenement(cursus, titre: "Seance annulee")
     cursus.update!(academy_status: "cancelled")
     cursus.archive!

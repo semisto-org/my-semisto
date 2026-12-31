@@ -65,7 +65,7 @@ class ProjectResource
 
   def self.holders(project)
     project.project_holders.primary_first.map do |holder|
-      { id: holder.id, contact_id: holder.contact_id, name: holder.contact&.nom_civil, # #1176 (ISC-1104) — contrat API : casse civile
+      { id: holder.id, contact_id: holder.contact_id, name: holder.contact&.civil_name, # #1176 (ISC-1104) — contrat API : casse civile
         primary: holder.primary, position: holder.position }
     end
   end

@@ -14,21 +14,21 @@ require "application_system_test_case"
 # mesures échouent, ce qui est précisément leur raison d'être.
 class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
   setup do
-    @moi   = users(:one)
-    @autre = users(:two)
-    memberships = @moi.memberships.order(:created_at, :id)
+    @me   = users(:one)
+    @other_one = users(:two)
+    memberships = @me.memberships.order(:created_at, :id)
     @hub = memberships.first.hub
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub).update_column(:role, "member")
 
-    @conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
+    @conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
     # LE FIL À DEUX VOIX. Sans un message reçu ET un message envoyé, la capture
     # ne montre rien de ce que l'issue demande de voir.
-    @recu   = @conv.ping_messages.create!(creator: @autre, body: "Tu passes au verger ce midi ?")
-    @envoye = @conv.ping_messages.create!(creator: @moi, body: "Oui, vers 12 h 30 — je prends le pain.")
-    @merci  = @conv.ping_messages.create!(creator: @autre, body: "Parfait, à tout à l'heure 🌿")
+    @received   = @conv.ping_messages.create!(creator: @other_one, body: "Tu passes au verger ce midi ?")
+    @sent = @conv.ping_messages.create!(creator: @me, body: "Oui, vers 12 h 30 — je prends le pain.")
+    @thanks  = @conv.ping_messages.create!(creator: @other_one, body: "Parfait, à tout à l'heure 🌿")
   end
 
-  def ouvrir_le_panneau
+  def open_panel
     page.execute_script("document.querySelector('[data-testid=notifications-sidebar]').hidden=false")
     assert_selector "[data-testid=notifications-sidebar]", visible: true, wait: 5
   end
@@ -40,7 +40,7 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
   end
 
   # Ce que le navigateur peint vraiment, pour une ligne donnée.
-  MESURE_JS = <<~JS.freeze
+  MEASURE_JS = <<~JS.freeze
     (() => {
       const panneau = document.querySelector("[data-testid=notifications-sidebar]")
       const lignes = [...document.querySelectorAll("[data-testid=sidebar-ping-message]")]
@@ -74,17 +74,17 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
   JS
 
   test "le lanceur porte « Il y a du nouveau » quand il y a du nouveau" do
-    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: project, creator: @autre, parent: board,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @me).root_recording
+    rec = Recording.compose!(bucket: project, creator: @other_one, parent: board,
                              recordable: Message.new, title: "Point météo")
-    Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
+    Notification.create!(recipient: @me, actor: @other_one, recording: rec, kind: "comment")
 
-    sign_in_as @moi
+    sign_in_as @me
     # Le libellé est celui de la pastille de l'en-tête du haut, qui ne vit plus
     # que sous la largeur `lg` (au-delà, le cadre range le lanceur dans sa
     # barre) et le porte en entier à partir de `sm` : une tablette.
-    en_mobile(largeur: 800, hauteur: 1000) do
+    on_mobile(largeur: 800, hauteur: 1000) do
       visit root_path(ancienne: 1)
       assert_selector "[data-testid=notif-launcher]", wait: 5
       capture("lanceur-nouveau")
@@ -97,16 +97,16 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
   # ISC-902 — ce que le blanc aurait pu casser : la section « Nouveautés » et la
   # ligne non lue qu'elle porte. Deux fonds égaux = un non-lu qui ne se voit plus.
   test "une notification non lue se détache encore de sa section" do
-    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
-    rec = Recording.compose!(bucket: project, creator: @autre, parent: board,
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @me).root_recording
+    rec = Recording.compose!(bucket: project, creator: @other_one, parent: board,
                              recordable: Message.new, title: "Point météo")
-    Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
+    Notification.create!(recipient: @me, actor: @other_one, recording: rec, kind: "comment")
 
-    sign_in_as @moi
+    sign_in_as @me
     visit root_path(ancienne: 1)
-    ouvrir_le_panneau
-    assert_selector "[data-testid=notif-item]", wait: ATTENTE_SERVEUR
+    open_panel
+    assert_selector "[data-testid=notif-item]", wait: SERVER_WAIT
     capture("panneau-non-lu")
 
     backgrounds = page.evaluate_script(<<~JS)

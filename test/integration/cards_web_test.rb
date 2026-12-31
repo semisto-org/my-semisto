@@ -2,7 +2,7 @@ require "test_helper"
 
 class CardsWebTest < ActionDispatch::IntegrationTest
   # Ce que l'éditeur de l'app ne sait pas garder : une image d'adresse relative (un filet, lui, se reprend dans l'app).
-  FILET_HORIZONTAL = %(<p>Avant</p><img src="pomme.png">).freeze
+  HORIZONTAL_HAIRLINE = %(<p>Avant</p><img src="pomme.png">).freeze
 
   setup do
     @user = users(:one)
@@ -73,7 +73,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     card = Recording.where(recordable_type: "Card").order(:created_at).last
     # « Modifier » vit dans l'app React : seule une carte à notes non-fichier garde le formulaire v1.
     card.recordable.update!(content: "<p>Avant</p>")
-    ActionText::RichText.where(record: card.recordable).update_all(body: FILET_HORIZONTAL)
+    ActionText::RichText.where(record: card.recordable).update_all(body: HORIZONTAL_HAIRLINE)
     get edit_card_path(card)
     assert_response :success
     assert_select "[data-controller~='subtask-rows']", false
@@ -216,7 +216,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   test "the edit form renders with the card's current values (ISC-124), for notes holding a non-file attachment" do
     post card_column_cards_path(@triage), params: { card: { title: "Bug", due_on: "2026-07-02", content: "<p>Avant</p>" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
-    ActionText::RichText.where(record: card.recordable).update_all(body: FILET_HORIZONTAL)
+    ActionText::RichText.where(record: card.recordable).update_all(body: HORIZONTAL_HAIRLINE)
     get edit_card_path(card)
     assert_response :success
     assert_select "input[name=?][value=?]", "card[title]", "Bug"
@@ -672,7 +672,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   # 3e relecture #292 : la v1 de l'écran carte tient la même borne que l'API.
-  def etranger_au_projet
+  def outsider_to_project
     user = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
                         password: "secret-secret-1")
     hubs(:catalunya).memberships.create!(user: user, role: "member")
@@ -680,7 +680,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "creer une carte avec un utilisateur d'un autre hub : alerte, aucune carte, aucune notification" do
-    foreign = etranger_au_projet
+    foreign = outsider_to_project
     assert_no_difference -> { Card.count } do
       assert_no_difference -> { Notification.where(recipient: foreign).count } do
         post card_column_cards_path(@triage), params: { card: { title: "Intrus", assignee_ids: [ foreign.id ] } }
@@ -692,7 +692,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "creer une carte avec une sous-tache confiee a un utilisateur d'un autre hub : rien n'est ecrit" do
-    foreign = etranger_au_projet
+    foreign = outsider_to_project
     assert_no_difference -> { Recording.where(bucket: @project, recordable_type: %w[Card Todo]).count } do
       post card_column_cards_path(@triage), params: {
         card: { title: "Intrus" },
@@ -704,7 +704,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "modifier une carte avec un utilisateur d'un autre hub : alerte, aucune assignation" do
-    foreign = etranger_au_projet
+    foreign = outsider_to_project
     card = Card.post!(@triage, creator: @user, title: "Planter")
     assert_no_difference -> { Notification.where(recipient: foreign).count } do
       patch card_path(card), params: { card: { title: "Renommee", assignee_ids: [ foreign.id ] } }

@@ -20,7 +20,7 @@
 <% people = (entry.organizers.to_a + entry.participants.to_a).uniq %>
 <% apres = entry.meeting_ended? %>
 <% attended_ids = apres ? entry.attended_users.pluck(:id) : [] %>
-<% sheets_by_user = apres ? entry.timesheets_rattaches.to_a.group_by(&:user_id) : {} %>
+<% sheets_by_user = apres ? entry.attached_timesheets.to_a.group_by(&:user_id) : {} %>
 <%# ISC-1443 (2026-09-21) — « AUSSI LÀ » : qui REGARDE la page sans y être invité.
     Vécu au premier CA : Camille, membre du projet mais pas dans la liste,
     participait — et rien ne le montrait. La présence est enregistrée pour tout

@@ -42,7 +42,7 @@ module Api
       private
 
       def liste!
-        @liste ||= begin
+        @selected_list ||= begin
           list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
           raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
           raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(list.tool_kind)

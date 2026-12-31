@@ -32,24 +32,24 @@ class PlantDetectionBatchJob < ApplicationJob
 
     scene = recording.recordable
     actor = User.find_by(id: actor_id)
-    traiter(scene, actor)
+    process(scene, actor)
   ensure
     scene&.finish_detections_batch!
   end
 
   private
 
-  def traiter(scene, actor)
-    to_do = a_analyser(scene)
+  def process(scene, actor)
+    to_do = to_analyse(scene)
     scene.advance_detections_batch!(done: 0, total: to_do.size)
 
     to_do.each_with_index do |media, rank|
-      analyser(scene, media, actor)
+      analyse(scene, media, actor)
       scene.advance_detections_batch!(done: rank + 1, total: to_do.size)
     end
   end
 
-  def analyser(scene, media, actor)
+  def analyse(scene, media, actor)
     PlantDetection.run(media: media, concept: scene, actor: actor)
   rescue StandardError => e
     Rails.logger.warn("[PlantDetectionBatch] #{media.id} : #{e.class} #{e.message}")
@@ -64,7 +64,7 @@ class PlantDetectionBatchJob < ApplicationJob
 
   # Les IMAGES de l'album qui n'ont pas encore de détection — vidéos exclues
   # (hors périmètre), et bornées.
-  def a_analyser(scene)
+  def to_analyse(scene)
     client = ImmichClient.new
     return [] unless client.configured? && scene.album_id.present?
 

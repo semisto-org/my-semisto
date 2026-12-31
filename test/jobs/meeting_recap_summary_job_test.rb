@@ -8,7 +8,7 @@ require "test_helper"
 # rendu, et il n'écrit QUE le résumé — jamais le compte rendu, qui peut être
 # celui d'un humain.
 class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
-  REPONSE = <<~REPONSE.freeze
+  ANSWER = <<~REPONSE.freeze
     === RÉSUMÉ ===
     La réunion a fait le point sur le cursus et calé le déménagement de la pépinière sur octobre.
 
@@ -16,18 +16,18 @@ class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
   REPONSE
 
   setup do
-    @orga = users(:one)
+    @organizer = users(:one)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
-  def with_nova(answer = REPONSE, capture: nil)
+  def with_nova(answer = ANSWER, capture: nil)
     original = NovaBrain.method(:respond)
     NovaBrain.define_singleton_method(:respond) do |**kwargs|
       capture&.replace(kwargs)
@@ -38,13 +38,13 @@ class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
     NovaBrain.define_singleton_method(:respond, original)
   end
 
-  def regenerer! = MeetingRecapSummaryJob.perform_now(@entry.id, @orga.id)
+  def regenerate! = MeetingRecapSummaryJob.perform_now(@entry.id, @organizer.id)
 
   test "le résumé est écrit à partir du compte rendu, qui n'est PAS touché" do
-    @entry.write_minutes_by_hand!(@orga, "<p>Compte rendu écrit à la main par Maëlle.</p>")
+    @entry.write_minutes_by_hand!(@organizer, "<p>Compte rendu écrit à la main par Maëlle.</p>")
     received = {}
 
-    with_nova(capture: received) { regenerer! }
+    with_nova(capture: received) { regenerate! }
     @entry.reload
 
     assert_includes received[:prompt], "Compte rendu écrit à la main par Maëlle."
@@ -59,7 +59,7 @@ class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
     original = NovaBrain.method(:respond)
     NovaBrain.define_singleton_method(:respond) { |**| appele = true }
     begin
-      regenerer!
+      regenerate!
     ensure
       NovaBrain.define_singleton_method(:respond, original)
     end
@@ -69,10 +69,10 @@ class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
   end
 
   test "une réponse sans marqueur n'efface pas le résumé précédent" do
-    @entry.write_minutes_by_hand!(@orga, "<p>Un compte rendu.</p>")
+    @entry.write_minutes_by_hand!(@organizer, "<p>Un compte rendu.</p>")
     @entry.write_recap_summary!("Le résumé d'avant.")
 
-    with_nova("Je n'ai pas compris la demande.") { regenerer! }
+    with_nova("Je n'ai pas compris la demande.") { regenerate! }
 
     assert_equal "Le résumé d'avant.", @entry.reload.recap_summary
   end
@@ -80,6 +80,6 @@ class MeetingRecapSummaryJobTest < ActiveSupport::TestCase
   test "un événement disparu ne fait pas tomber le job" do
     id = @entry.id
     @recording.destroy!
-    assert_nothing_raised { MeetingRecapSummaryJob.perform_now(id, @orga.id) }
+    assert_nothing_raised { MeetingRecapSummaryJob.perform_now(id, @organizer.id) }
   end
 end

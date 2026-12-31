@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Listing clients annuel (audit comptable, priorité 5) — LE N° DE TVA SE
 // CONTRÔLE PENDANT LA FRAPPE.
 //
-// Même calcul que `NumeroTva` (app/models/numero_tva.rb) : on range le numéro
+// Même calcul que `VatNumber` (app/models/vat_number.rb) : on range le numéro
 // (« be 0790.631.657 » → « BE0790631657 », le seul numéro d'entreprise reçoit
 // son « BE »), puis un numéro belge doit avoir dix chiffres commençant par 0 ou
 // 1 et une clé modulo 97 juste ; un numéro étranger se contrôle sur la forme.

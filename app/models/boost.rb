@@ -43,10 +43,10 @@ class Boost < ApplicationRecord
   # La v1 ne rediffusait pas ce cas (elle le fait pour une ligne de canal, par
   # `CampfireLine#boost!`, qui envoie déjà son signal) ; le signal JSON suffit,
   # la v1 n'est pas touchée.
-  after_commit :signaler_la_messagerie, on: %i[create destroy], if: -> { boostable_type == "PingMessage" }
+  after_commit :report_messaging, on: %i[create destroy], if: -> { boostable_type == "PingMessage" }
 
-  def signaler_la_messagerie
-    Messagerie::Diffusion.message!(boostable, :modifie) if boostable
+  def report_messaging
+    MessagingHub::Diffusion.message!(boostable, :modifie) if boostable
   end
 
   # ISC-186 — you can only remove your OWN boost ("Remove" 🗑️), never someone
@@ -55,7 +55,7 @@ class Boost < ApplicationRecord
 
   # Le projet du boosté. Une ligne de chat ou un message de ping vit hors spine :
   # `bucket` n'y répond pas, la garde se tait et le comportement d'avant tient.
-  def projet_garde_ecriture
+  def project_write_guard
     boostable.respond_to?(:bucket) ? boostable.bucket : nil
   end
 end

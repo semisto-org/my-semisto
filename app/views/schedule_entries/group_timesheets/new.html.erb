@@ -32,9 +32,9 @@
           <p class="mt-2 text-sm text-loam-600" data-testid="group-timesheets-correction-hint"><%= t("meeting_timesheets.corriger_aide") %></p>
         <% end %>
 
-        <% if @erreur.present? %>
+        <% if @error_message.present? %>
           <p class="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-600"
-             role="alert" data-testid="group-timesheets-error"><%= @erreur %></p>
+             role="alert" data-testid="group-timesheets-error"><%= @error_message %></p>
         <% end %>
 
         <% unless @project.time_tracking_enabled? %>
@@ -82,7 +82,7 @@
             <% end %>
             <ul class="mt-2 divide-y divide-loam-100" data-testid="group-timesheets-people">
               <% @entry.group_timesheet_people.each do |personne| %>
-                <% deja = deja_pointes.include?(personne.id) %>
+                <% deja = already_clocked.include?(personne.id) %>
                 <%# DEUX RANGÉES, et c'est une correction mesurée : sur une seule
                     rangée, à 390 px, le nom se faisait écraser à zéro par les
                     kilomètres et le segment (vu en capture — il ne restait que

@@ -2,7 +2,7 @@
 # personne n'est plus prévenue des réponses de ce fil — ni notification, ni
 # push, ni non-lu dans la vue « Fils ». Une @mention nominative passe quand
 # même (elle notifie par sa propre voix). Répondre à nouveau dans le fil le
-# fait suivre de nouveau (`FilDeDiscussion#suivre_a_nouveau`).
+# fait suivre de nouveau (`DiscussionThread#follow_again`).
 #
 # Ne pas confondre avec `ChannelMute` (#1447), qui fait taire tout un canal.
 class ThreadUnfollow < ApplicationRecord

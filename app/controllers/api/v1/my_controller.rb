@@ -52,7 +52,7 @@ module Api
         return {} if ids.blank?
 
         visible_recordings.where(id: ids).where.not(recordable_type: "Contact").preload(:bucket, :parent, :recordable).to_h do |r|
-          [ r.id, { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, detail: nil, project: r.bucket&.name, project_id: r.bucket_id, lien: LienV2.app_path(r) } ]
+          [ r.id, { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, detail: nil, project: r.bucket&.name, project_id: r.bucket_id, lien: LinkV2.app_path(r) } ]
         end
       end
 

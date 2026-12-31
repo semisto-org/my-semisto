@@ -26,7 +26,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # apparaît, ce banc échoue tant que son écran n'est pas venu se faire mesurer
   # ci-dessous — le `>` de `motion/panneaux.css` n'est vrai que tant que la liste
   # l'est.
-  FICHIERS_A_PANNEAU = %w[
+  PANEL_FILES = %w[
     app/views/my_tasks/_quick_add.html.erb
     app/views/participant_lists/_participant_row.html.erb
     app/views/participant_lists/_payment_plan.html.erb
@@ -80,11 +80,11 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # Nettoyage du code v1 mort : les vues des idées, lieux, codes promo, dates et
   # animateurs de l'Expérience et tâches d'Academy (une redirection depuis leur
   # passage en React) sont supprimées, avec leur panneau : six de moins, 17.
-  NOMBRE_DE_PANNEAUX = 17
+  PANEL_COUNT = 17
 
   # Le déclencheur de chaque panneau — c'est par lui qu'on le nomme au DOM, et la
   # liste dit ce que le balayage doit avoir rencontré.
-  DECLENCHEURS = %w[
+  TRIGGERS = %w[
     agenda-add-toggle
     agenda-description-toggle
     collect-toggle
@@ -122,7 +122,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   #    un autre (une section repliable qui contient un formulaire replié — le cas
   #    exact de #1113) comptait l'`inner` du voisin dans son propre total et se
   #    déclarait fautif à tort.
-  RELEVE = <<~JS.freeze
+  READOUT = <<~JS.freeze
     (() => {
       const panneaux = Array.from(document.querySelectorAll('[data-controller~="disclosure"]')).map((el) => {
         const aMoi = (n) => n.closest('[data-controller~="disclosure"]') === el
@@ -159,9 +159,9 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     @activity = @hub.projects.create!(name: "Cursus forêt-jardin 2026", kind: "academy", creator: @user)
     @activity.project_memberships.create!(user: @user)
     @list = @activity.participant_list_root(creator: @user)
-    @categorie = composer(ParticipantCategory.new(label: "Plein", price_cents: 25_000), "Plein")
+    @category = composer(ParticipantCategory.new(label: "Plein", price_cents: 25_000), "Plein")
     @pack = composer(TrainingPack.new(name: "Pack duo", price_cents: 35_000, deposit_cents: 0), "Pack duo")
-    @pack.recordable.training_pack_items.create!(participant_category: @categorie.recordable, quantity: 2)
+    @pack.recordable.training_pack_items.create!(participant_category: @category.recordable, quantity: 2)
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin")
     registered = composer(Participant.new(contact: contact, status: "registered", source: "manual"), contact.display_name)
     # Un échéancier posé : son éditeur se replie alors dans un panneau.
@@ -178,17 +178,17 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     @projet.project_memberships.create!(user: @user)
     # Un outil Participants sur ce projet ordinaire : sa page reste en v1 (celle d'une
     # formation est en React), avec une inscrite et son échéancier.
-    @liste_cercle = @projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    the_registered = Recording.compose!(bucket: @projet, creator: @user, parent: @liste_cercle, title: "Léa Martin",
+    @circle_list = @projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    the_registered = Recording.compose!(bucket: @projet, creator: @user, parent: @circle_list, title: "Léa Martin",
                                   recordable: Participant.new(contact: contact, status: "registered", source: "manual"))
     PaymentPlan.create!(participant: the_registered.recordable)
     @todoset = @projet.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     agenda = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    @evenement = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
+    @event = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
                                     recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9),
                                                                   ends_at: 7.days.from_now.change(hour: 17)),
                                     title: "Semisto Day — automne")
-    @evenement.recordable.designate_organizers!([ @user.id ])
+    @event.recordable.designate_organizers!([ @user.id ])
 
     # ── #1113 — LA RÉUNION TERMINÉE. La page d'événement porte six sections
     # repliables, mais elles ne se rendent pas toutes dans la même saison : « la
@@ -196,22 +196,22 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # Sans cet écran-là, quatre des sept panneaux neufs n'auraient jamais été
     # mesurés et le cliquet des déclencheurs mentirait.
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    previous = evenement_de_reunion!("Semisto Day — été", 40.days.ago, type)
+    previous = meeting_event!("Semisto Day — été", 40.days.ago, type)
     previous.update!(meeting_started_at: 40.days.ago, meeting_ended_at: 40.days.ago + 2.hours,
                        minutes: "<p>Le devis d'irrigation est signé.</p>")
-    @termine = evenement_de_reunion!("Semisto Day — automne", 2.days.ago, type)
-    @termine.update!(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 3.hours,
+    @finished = meeting_event!("Semisto Day — automne", 2.days.ago, type)
+    @finished.update!(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 3.hours,
                      minutes: "<p>Trois décisions.</p>")
-    MeetingTranscript.create!(schedule_entry: @termine, created_by: @user, status: "ready")
+    MeetingTranscript.create!(schedule_entry: @finished, created_by: @user, status: "ready")
     # « Heures pointées » : sur une réunion TERMINÉE, la section ne garde que les
     # lignes PRÉSUMÉES (retour Michael 2026-10-26) et ne se rend pas sans elles.
     # Une ligne du même projet, le même jour, sans rattachement.
     Recording.compose!(bucket: @projet, creator: @user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: @user, hours: 2, billable: false,
-                                                 worked_on: @termine.group_timesheet_day))
+                                                 worked_on: @finished.group_timesheet_day))
   end
 
-  def evenement_de_reunion!(title, at_time, type)
+  def meeting_event!(title, at_time, type)
     agenda = @projet.tools.find_by(kind: "schedule")&.root_recording ||
              @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     entry = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
@@ -234,10 +234,10 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     files = Dir.glob(root.join("app/views/**/*.erb")).select do |f|
       without_comments.call(f).include?('data-disclosure-target="panel"')
     end.map { |f| Pathname.new(f).relative_path_from(root).to_s }.sort
-    assert_equal FICHIERS_A_PANNEAU.sort, files,
+    assert_equal PANEL_FILES.sort, files,
                  "un panneau `disclosure` est apparu (ou a disparu) : ajoute son écran au balayage ci-dessous"
     total = files.sum { |f| without_comments.call(root.join(f)).scan('data-disclosure-target="panel"').size }
-    assert_equal NOMBRE_DE_PANNEAUX, total
+    assert_equal PANEL_COUNT, total
 
     sign_in_as @user
 
@@ -253,7 +253,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       # (La page d'une formation est en React : l'écran v1 qui reste est celui d'un
       # outil Participants posé sur un projet ordinaire.)
       [ "participant_lists#show — inscription + 1 ligne + son échéancier",
-        participant_list_path(@liste_cercle, ancienne: 1), 3 ],
+        participant_list_path(@circle_list, ancienne: 1), 3 ],
       [ "todosets#show — nouvelle liste", todoset_path(@todoset, ancienne: 1), 1 ],
       # Une « Nouvelle liste » par session listée : aucune ne l'est ici, et le
       # formulaire partagé `todosets/_new_list_form` se mesure sur todosets#show.
@@ -264,7 +264,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     screens.each do |name, path, expected|
       visit path
       assert_selector "[data-controller~=disclosure]", visible: :all, minimum: 1
-      statement = page.evaluate_script(RELEVE)
+      statement = page.evaluate_script(READOUT)
       panels = statement["panneaux"]
       assert_equal expected, panels.size,
                    "#{name} — nombre de disclosures inattendu : #{panels.map { |d| d['nom'] }.inspect}"
@@ -279,7 +279,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       seen.concat(statement["declencheurs"])
     end
 
-    assert_empty DECLENCHEURS - seen.uniq,
+    assert_empty TRIGGERS - seen.uniq,
                  "le balayage n'a pas rencontré tous les déclencheurs attendus (vus : #{seen.uniq.sort.inspect})"
   end
 
@@ -289,7 +289,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     Recording.compose!(bucket: @activity, creator: @user, parent: @list, recordable: recordable, title: title)
   end
 
-  def ouverture(selector)
+  def opening(selector)
     page.evaluate_script("document.querySelector(#{selector.to_json}).getAttribute('data-disclosure-open-value')")
   end
 end

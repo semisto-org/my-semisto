@@ -27,7 +27,7 @@ class OverflowMenuTest < ApplicationSystemTestCase
     # au repos — sans .is-open, retirer seulement `hidden` laisserait le
     # panneau transparent, invisible pour Capybara.
     page.execute_script("document.querySelectorAll('[data-overflow-menu-target=panel]').forEach((p) => { p.hidden = false; p.classList.add('is-open') })")
-    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT
     # Tous les panels sont révélés — le PREMIER du DOM est celui de la barre
     # permanente : on asserte les actions du ••• de la carte globalement (#696).
     assert_link I18n.t("ui.modifier")

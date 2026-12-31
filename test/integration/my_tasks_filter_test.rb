@@ -10,15 +10,15 @@ require "test_helper"
 class MyTasksFilterTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @projet = Project.create!(hub: @hub, name: "Verger du haut", kind: "circle", creator: @user)
     @projet.project_memberships.create!(user: @user)
-    @projet.project_memberships.create!(user: @autre)
+    @projet.project_memberships.create!(user: @other_one)
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
   end
 
@@ -67,8 +67,8 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   end
 
   test "filtrer réduit « Ce que j'ai confié »" do
-    confier("Poser la clôture", @autre)
-    confier("Commander les greffons", @autre)
+    entrust("Poser la clôture", @other_one)
+    entrust("Commander les greffons", @other_one)
 
     get my_assigned_tasks_path, params: { ancienne: 1, q: "greffons" }
     assert_select "[data-testid=assigned-task]", 1
@@ -77,9 +77,9 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   # Le nom de la personne est le TITRE du groupe : filtrer dessus est la
   # question qu'on pose à cet écran — « qu'est-ce que j'attends de Louis ? ».
   test "filtrer sur la personne à qui j'ai confié" do
-    confier("Poser la clôture", @autre)
+    entrust("Poser la clôture", @other_one)
 
-    get my_assigned_tasks_path, params: { ancienne: 1, q: @autre.display_name.split.first.downcase }
+    get my_assigned_tasks_path, params: { ancienne: 1, q: @other_one.display_name.split.first.downcase }
     assert_select "[data-testid=assigned-task]", 1
   end
 
@@ -98,11 +98,11 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   private
 
   def tache(title, person)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                    recordable: Todo.new, title: title)
     Current.set(user: @user) { recording.recordable.assignees << person }
     recording
   end
 
-  def confier(title, person) = tache(title, person)
+  def entrust(title, person) = tache(title, person)
 end

@@ -3,7 +3,7 @@ module Api
     # v2: the cloud links of a project's « Docs & fichiers » vaults
     # (`CloudLinksController` in v1, ISC-152/157, #817), resolved like the other
     # project pages (`ProjectHubResolution`). A link must live under a visible
-    # vault of the project (`CoffresDuProjet`).
+    # vault of the project (`ProjectVaults`).
     #
     # Writing goes through the v1 model gestures (`CloudLink.post!`,
     # `CloudLink#revise!`); a read-only project answers 403 read_only_project.
@@ -18,7 +18,7 @@ module Api
       def new
         in_project_hub do |project, hub|
           composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
-          render json: { cloud_link_composer: composer.as_json.merge(services: LienCloudDuProjet.services) }
+          render json: { cloud_link_composer: composer.as_json.merge(services: ProjectCloudLink.services) }
         rescue DocumentComposer::NotWritable
           render_read_only_project
         end
@@ -33,8 +33,8 @@ module Api
             next render_error(refusal[0], :unprocessable_content, field: refusal[1])
           end
 
-          recording = CloudLink.post!(composer.vault, creator: Current.user, url: UrlWeb.normaliser(params[:url]), service: service_param,
-                                                      notes: CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub), title: params[:title].to_s.strip,
+          recording = CloudLink.post!(composer.vault, creator: Current.user, url: UrlWeb.normalize(params[:url]), service: service_param,
+                                                      notes: RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub), title: params[:title].to_s.strip,
                                                       notify: params[:notify], notify_user_ids: params[:notify_user_ids])
           render json: { cloud_link: { id: recording.id } }, status: :created
         rescue DocumentComposer::NotWritable
@@ -49,7 +49,7 @@ module Api
       # The link page (`cloud_links#show`).
       def show
         in_project_hub do |project, hub|
-          page = LienCloudDuProjet.new(Current.user, project, hub, params[:id])
+          page = ProjectCloudLink.new(Current.user, project, hub, params[:id])
           note_visit(page.lien)
           render json: { project_cloud_link: page.as_json }
         end
@@ -63,7 +63,7 @@ module Api
       # attachment (v1 editor content) stay in v1: 422 notes_not_editable.
       def update
         in_project_hub do |project, hub|
-          page = LienCloudDuProjet.new(Current.user, project, hub, params[:id])
+          page = ProjectCloudLink.new(Current.user, project, hub, params[:id])
           next render_read_only_project unless project.writable_by?(Current.user)
           if (refusal = link_field_error(partial: true))
             next render_error(refusal[0], :unprocessable_content, field: refusal[1])
@@ -75,10 +75,10 @@ module Api
                        service: params.key?(:service) ? service_param : link.service,
                        title: params.key?(:title) ? params[:title] : page.lien.title }
           if params.key?(:notes)
-            revision[:notes] = CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(link.notes))
+            revision[:notes] = RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub, existants: RichBodyWithAttachments.sgids_of(link.notes))
           end
-          link.revise!(actor: Current.user, **revision)
-          render json: { project_cloud_link: LienCloudDuProjet.new(Current.user, project, hub, page.lien.id).as_json }
+          link.revised!(actor: Current.user, **revision)
+          render json: { project_cloud_link: ProjectCloudLink.new(Current.user, project, hub, page.lien.id).as_json }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "notes")
         rescue ActiveRecord::RecordInvalid
@@ -93,7 +93,7 @@ module Api
       # Answers [code, field], or nil when the fields are fine.
       def link_field_error(partial: false)
         if !partial || params.key?(:url)
-          url = UrlWeb.normaliser(params[:url])
+          url = UrlWeb.normalize(params[:url])
           return [ "url_required", "url" ] if url.blank?
           return [ "url_invalid", "url" ] unless UrlWeb.sure(url)
         end

@@ -59,7 +59,7 @@ class SearchParityTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
 
     # Le menu Jump est monté dans le layout, app-wide.
-    assert_selector "[data-controller~='jump-menu']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-controller~='jump-menu']", wait: SERVER_WAIT
     # L'hôte des raccourcis globaux (⌘/Ctrl+J → jump-menu:open) est sur <body>.
     assert_selector "body[data-controller~='keyboard']"
     # Le champ de recherche vit dans le panneau (caché tant que fermé).
@@ -69,7 +69,7 @@ class SearchParityTest < ApplicationSystemTestCase
     assert_selector "[data-jump-menu-target='panel'][hidden]", visible: :all
     # …⌘/Ctrl+J émet `jump-menu:open` (keyboard_controller) → le panneau s'ouvre.
     page.execute_script("document.dispatchEvent(new CustomEvent('jump-menu:open'))")
-    assert_selector "[data-jump-menu-target='panel']:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-jump-menu-target='panel']:not([hidden])", wait: SERVER_WAIT
     screenshot_responsive "search-01-jump-open"
   end
 
@@ -82,7 +82,7 @@ class SearchParityTest < ApplicationSystemTestCase
     # Panneau live rendu côté serveur (mode=jump, layout:false), tel que le
     # récupère jump_to_controller à la frappe.
     search!(mode: "jump", q: "pommier")
-    assert_selector "[data-testid='jump-to-panel']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='jump-to-panel']", wait: SERVER_WAIT
 
     # 2026-10-28 (Michael) — plus de tuiles d'accès rapide : le panneau ne
     # sert qu'à chercher (Rapports et La totale vivent dans le menu du compte).
@@ -115,7 +115,7 @@ class SearchParityTest < ApplicationSystemTestCase
     b = seed_doc "Note de verger", body: "un pommier greffé"
 
     search!(q: "pommier")
-    assert_selector "h1", text: I18n.t("ui.recherche_titre"), wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: I18n.t("ui.recherche_titre"), wait: SERVER_WAIT
 
     # Les deux recordings matchent (titre OU corps) — index unique, tous
     # recordables confondus (ISC-182).
@@ -165,7 +165,7 @@ class SearchParityTest < ApplicationSystemTestCase
     search!(q: "pommier")
 
     # PRÉSENTS : « Tous les outils » + puces par outil ; plage 12 mois / Tout.
-    assert_selector "[data-testid='search-facets']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='search-facets']", wait: SERVER_WAIT
     assert_selector "[data-testid='facet-tool-all']"
     assert_selector "[data-testid='facet-tool']", minimum: 3
     assert_link I18n.t("ui.search_12_months") # « 12 mois »

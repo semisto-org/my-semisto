@@ -8,7 +8,7 @@ module ScheduleEntries
   # `DocumentsController` (top-level, agnostique du parent) : la mécanique de
   # versions (snapshot dans `document_versions`) n'est pas réinventée.
   class PagesController < ApplicationController
-    include RedirigeEvenementVersReact
+    include RedirectsEventToReact
 
     before_action :require_hub
     before_action :set_entry
@@ -21,7 +21,7 @@ module ScheduleEntries
       # « Créer la page de l'événement » est un geste de la fiche React (la page, puis son éditeur riche) : la page
       # v1 y mène, vers la réunion ou l'événement selon son mode (comme `schedule_entries#show`). `?ancienne=1` garde le
       # formulaire v1 servi : le banc système `lexxy_migration_test` y prouve le collage dans l'éditeur Lexxy partagé.
-      return if params[:ancienne].blank? && redirige_evenement_vers_react(@entry_recording, reunion: @entry.meeting_mode?)
+      return if params[:ancienne].blank? && redirects_event_to_react(@entry_recording, reunion: @entry.meeting_mode?)
 
       @document = Document.new
     end

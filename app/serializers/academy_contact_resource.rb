@@ -49,7 +49,7 @@ class AcademyContactResource
           historique: {
             suivies: participations.map { |pa| participation(pa) },
             animees: facilitations.map do |project|
-              { id: project.id, nom: project.name, url: AcademyActivitiesResource.lien_session(project),
+              { id: project.id, nom: project.name, url: AcademyActivitiesResource.session_link(project),
                 du: project.academy_first_day&.iso8601, au: project.academy_last_day&.iso8601 }
             end
           },
@@ -87,7 +87,7 @@ class AcademyContactResource
     # `Academio::ContactsController#edit` (`contacts/_form`) : tous les champs
     # pré-remplis, les étiquettes du contact, ses organisations liées et celles
     # qu'on peut lier (une personne seulement), les notes en HTML.
-    def formulaire_edition(contact, organisations:, etiquettes_du_hub:)
+    def edition_form(contact, organisations:, etiquettes_du_hub:)
       person = contact.person?
       {
         academy_contact_form: {
@@ -120,8 +120,8 @@ class AcademyContactResource
           # L'éditeur garde les fichiers joints : le corps avec ses pièces
           # (`<action-text-attachment sgid>`) ; autre chose qu'un fichier, et
           # les notes se modifient en v1.
-          notes_editable: EditeurRiche.relisible_avec_pieces?(contact.notes),
-          notes_source_html: (CorpsRicheAvecPieces.source_html(contact.notes) if EditeurRiche.relisible_avec_pieces?(contact.notes)),
+          notes_editable: RichEditor.readable_back_with_attachments?(contact.notes),
+          notes_source_html: (RichBodyWithAttachments.source_html(contact.notes) if RichEditor.readable_back_with_attachments?(contact.notes)),
           organisations: person ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
           organisations_liees: person ? contact.linked_organisations.pluck(:id) : [],
           etiquettes_du_hub: etiquettes_du_hub
@@ -138,13 +138,13 @@ class AcademyContactResource
       }
     end
 
-    # Les pièces que la fiche Contacts (`ContactFicheResource`) partage avec
+    # Les pièces que la fiche Contacts (`ContactRecordResource`) partage avec
     # celle-ci : la même lecture, écrite une fois.
 
     def participation(pa)
       plan = pa.payment_plan
       {
-        session: { id: pa.project.id, nom: pa.project.name, url: AcademyActivitiesResource.lien_session(pa.project) },
+        session: { id: pa.project.id, nom: pa.project.name, url: AcademyActivitiesResource.session_link(pa.project) },
         du: pa.project.academy_first_day&.iso8601,
         au: pa.project.academy_last_day&.iso8601,
         statut: pa.status,
@@ -175,9 +175,9 @@ class AcademyContactResource
     # `AcademioHelper#academio_collect_path`.
     def encaisser_url(pa)
       root = pa.project.training_root
-      return Academio::LiensReact.projet(pa.project.id) unless root
+      return Academio::ReactLinks.projet(pa.project.id) unless root
 
-      Academio::LiensReact.session(root.id) + "?collect=#{pa.recording.id}"
+      Academio::ReactLinks.session(root.id) + "?collect=#{pa.recording.id}"
     end
 
     def evenement(e)
@@ -187,7 +187,7 @@ class AcademyContactResource
     # `contacts/_last_seen` : la plus récente des deux traces, « Jamais » pour
     # qui a un accès sans être jamais venu ; rien du tout sans accès.
     def derniere_visite(contact)
-      member = membre_effectif(contact)
+      member = full_member(contact)
       return nil unless member
 
       seen = [ member.last_seen_at, member.user&.last_seen_at ].compact.max
@@ -219,7 +219,7 @@ class AcademyContactResource
       I18n.t("ui.adhesion_declinee_le", date: I18n.l(choice.created_at.to_date, format: "%-d %b %Y"))
     end
 
-    def membre_effectif(contact)
+    def full_member(contact)
       contact.member || (contact.email.present? ? Member.find_by_any_email(contact.email.downcase) : nil)
     end
 
@@ -239,6 +239,6 @@ class AcademyContactResource
       fragment.to_html
     end
 
-    private :echeance, :encaisser_url, :membre_effectif, :euros
+    private :echeance, :encaisser_url, :full_member, :euros
   end
 end

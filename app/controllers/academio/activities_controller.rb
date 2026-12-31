@@ -18,14 +18,14 @@ module Academio
     # à venir puis passées (repliées). Le catalogue des types a son onglet
     # secondaire (`academio/types`), le Carnet son onglet « Idées ».
     def index
-      redirige_vers_react # l'accueil d'Academy est en React (`/app/academy`)
+      redirects_to_react # l'accueil d'Academy est en React (`/app/academy`)
     end
 
     # La page d'une ACTIVITÉ du catalogue : ses sessions, à venir puis passées
     # (repliées), ses prochaines séances, et le geste « Organiser une session ».
     def show
       @type = current_hub.training_types.find(params[:id])
-      redirige_vers_react(id: @type.id) # sa page est en React (`/app/academy/types/:id/sessions`)
+      redirects_to_react(id: @type.id) # sa page est en React (`/app/academy/types/:id/sessions`)
     end
 
     # 2026-10-28 (Michael) — « Ajouter une activité » : d'abord le type (une
@@ -33,7 +33,7 @@ module Academio
     # du gabarit de ce type. Le type voyage dans l'URL : changer de type, c'est
     # revenir aux cartes.
     def new
-      redirige_vers_react # « Ajouter une activité » est en React (`/app/academy/sessions/new`)
+      redirects_to_react # « Ajouter une activité » est en React (`/app/academy/sessions/new`)
     end
 
     def create
@@ -64,7 +64,7 @@ module Academio
       @locations = current_hub.training_locations.order(:name).to_a
                               .partition { |l| l.compatible_training_type_ids.map(&:to_i).include?(type_id) }.flatten
       @facilitator_candidates = Contact.animateurs_proposables(current_hub, @form.facilitator_ids)
-      @selected_facilitators = current_hub.contacts.where(id: @form.facilitator_ids).tries_par_nom_affiche
+      @selected_facilitators = current_hub.contacts.where(id: @form.facilitator_ids).sorted_by_poster_name
     end
   end
 end

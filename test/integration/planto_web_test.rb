@@ -8,8 +8,8 @@ require "test_helper"
 # (le comportement JS/visuel vit dans le system test).
 class PlantoWebTest < ActionDispatch::IntegrationTest
   # La base est gelée (étape 8) : ces tests éprouvent son écriture.
-  setup    { lever_le_gel_des_plantes! }
-  teardown { regeler_les_plantes! }
+  setup    { lift_plant_freeze! }
+  teardown { refreeze_plants! }
 
   setup do
     @reader = users(:one)   # aucun grant planto → lecture seule

@@ -8,7 +8,7 @@
 <% pct = ->(cents) { (cents * 100.0 / scale).clamp(0, 100).round(1) } %>
 <div data-testid="financio-dl-balance" data-net-cents="<%= net %>">
   <span class="text-sm font-bold tabular-nums <%= net.negative? ? "text-danger-700" : "text-feuille-700" %>">
-    <%= financio_calcul(calcul_dl_solde(row), align: :left) { t(net.negative? ? "financio.design_lab.balance.loss" : "financio.design_lab.balance.profit", amount: eur(net.abs)) } %>
+    <%= financio_calculation(calcul_dl_solde(row), align: :left) { t(net.negative? ? "financio.design_lab.balance.loss" : "financio.design_lab.balance.profit", amount: eur(net.abs)) } %>
   </span>
   <div class="mt-1.5 space-y-[3px]" aria-hidden="true">
     <div class="relative h-2 rounded-r-full bg-transparent">

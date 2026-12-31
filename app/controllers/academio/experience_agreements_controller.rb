@@ -6,7 +6,7 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      redirige_vers_react # la convention est en React (`/app/academy/experience/convention`)
+      redirects_to_react # la convention est en React (`/app/academy/experience/convention`)
     end
 
     def create

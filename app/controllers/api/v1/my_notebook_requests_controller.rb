@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : les SUJETS DEMANDÉS des carnets, comme l'écran My Semisto
-    # `MySemisto::CarnetRequestsController` (`DemandesDeCarnets`) : les demandes
+    # `MySemisto::CarnetRequestsController` (`NotebookRequests`) : les demandes
     # ouvertes des hubs où j'adhère, mon vote, et les dernières réalisées.
     #
     #   GET    /my/notebooks/requests
@@ -16,55 +16,55 @@ module Api
       # v2 : ouvert à la session du portail (espace membre), voir BaseController.
       serves_member_session!
 
-      include CarnetsApi
+      include NotebooksApi
 
       before_action :refuse_impersonation, except: :index
-      before_action :load_demandes
-      before_action :load_demande, only: %i[destroy vote unvote]
+      before_action :load_requests
+      before_action :load_request, only: %i[destroy vote unvote]
 
       def index
-        render json: { requests: @demandes.as_json }
+        render json: { requests: @requests.as_json }
       end
 
       def create
         hub = chosen_hub
-        request = CarnetRequest.new(hub: hub, member: @carnets.member, **params.permit(:title, :description).to_h.symbolize_keys)
+        request = CarnetRequest.new(hub: hub, member: @notebooks.member, **params.permit(:title, :description).to_h.symbolize_keys)
         request.errors.add(:hub, :blank) unless hub
         return render_invalid(request) if request.errors.any? || !request.save
 
-        render json: { requests: @demandes.as_json, request_id: request.id, message: I18n.t("carnets.requests.flash.created") }, status: :created
+        render json: { requests: @requests.as_json, request_id: request.id, message: I18n.t("carnets.requests.flash.created") }, status: :created
       end
 
       def vote
-        @demande.vote!(@carnets.member)
-        render json: { requests: @demandes.as_json }
+        @pending_request.vote!(@notebooks.member)
+        render json: { requests: @requests.as_json }
       end
 
       def unvote
-        @demande.unvote!(@carnets.member)
-        render json: { requests: @demandes.as_json }
+        @pending_request.unvote!(@notebooks.member)
+        render json: { requests: @requests.as_json }
       end
 
       def destroy
-        unless @demandes.retirable?(@demande)
+        unless @requests.retirable?(@pending_request)
           return render_error("cannot_withdraw", :conflict, message: I18n.t("carnets.requests.flash.cannot_withdraw"))
         end
 
-        @demande.destroy!
-        render json: { requests: @demandes.as_json, message: I18n.t("carnets.requests.flash.withdrawn") }
+        @pending_request.destroy!
+        render json: { requests: @requests.as_json, message: I18n.t("carnets.requests.flash.withdrawn") }
       end
 
       private
 
-      def load_demandes
+      def load_requests
         return if performed?
-        @demandes = DemandesDeCarnets.new(@carnets)
+        @requests = NotebookRequests.new(@notebooks)
       end
 
-      def load_demande
+      def load_request
         return if performed?
-        @demande = @demandes.demande(params[:id])
-        render_error("not_found", :not_found) unless @demande
+        @pending_request = @requests.demande(params[:id])
+        render_error("not_found", :not_found) unless @pending_request
       end
     end
   end

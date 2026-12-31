@@ -9,7 +9,7 @@ class NetworkNovaSkillsSystemTest < ApplicationSystemTestCase
   # La frappe headless se perd par moments ; un champ React contrôlé ne lit pas
   # une valeur posée par `value =` : on passe par le setter natif, puis
   # l'événement `input` que React écoute.
-  def ecrire_dans_react(selector, text)
+  def write_in_react(selector, text)
     page.execute_script(<<~JS, find(selector), text)
       const [champ, valeur] = arguments
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
@@ -25,18 +25,18 @@ class NetworkNovaSkillsSystemTest < ApplicationSystemTestCase
     assert_current_path "/app/network/hubs"
     # La table des hubs doit être RENDUE avant le clic : cliquer pendant que le
     # document charge encore, et le navigateur avale la navigation.
-    assert_selector "[data-testid=network-hubs] [data-testid=hub-row]", minimum: 1, wait: ATTENTE_SERVEUR
-    assert_selector "[data-testid=network-nova-skills-link]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=network-hubs] [data-testid=hub-row]", minimum: 1, wait: SERVER_WAIT
+    assert_selector "[data-testid=network-nova-skills-link]", wait: SERVER_WAIT
     js_click("[data-testid=network-nova-skills-link]")
 
-    assert_selector "[data-testid=network-nova-skills]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=network-nova-skills]", wait: SERVER_WAIT
     assert_current_path "/app/network/nova"
     assert_selector "[data-testid=network-nova-skills-empty]"
 
     js_click("[data-testid=network-nova-skill-new]")
-    assert_selector "[data-testid=network-nova-form]", wait: ATTENTE_SERVEUR
-    ecrire_dans_react("[data-testid=network-nova-skill-title]", "Comment fonctionne Terranova")
-    ecrire_dans_react("[data-testid=network-nova-skill-usage]", "Quand on te demande où vit une information")
+    assert_selector "[data-testid=network-nova-form]", wait: SERVER_WAIT
+    write_in_react("[data-testid=network-nova-skill-title]", "Comment fonctionne Terranova")
+    write_in_react("[data-testid=network-nova-skill-usage]", "Quand on te demande où vit une information")
     # `send_keys` se perd sous un Chrome chargé ; `insertText` passe par le
     # chemin d'entrée du navigateur, qui émet l'`input` que l'éditeur écoute.
     page.execute_script(<<~JS, find("#network-nova-body"), "Tout est un Recording.")
@@ -48,16 +48,16 @@ class NetworkNovaSkillsSystemTest < ApplicationSystemTestCase
     js_click("[data-testid=network-nova-skill-submit]")
 
     assert_selector "[data-testid=settings-announcement]", text: "Savoir « Comment fonctionne Terranova » ajouté pour tout le réseau.",
-                                                            wait: ATTENTE_SERVEUR
+                                                            wait: SERVER_WAIT
     assert_selector "[data-testid=network-nova-skill]", text: "Comment fonctionne Terranova"
     skill = NovaSkill.find_by!(title: "Comment fonctionne Terranova")
     assert_nil skill.hub_id, "le savoir écrit sur l'écran réseau est GLOBAL"
     assert_includes skill.corps, "Tout est un Recording."
 
     # Le dépôt global.
-    ecrire_dans_react("[data-testid=network-nova-repo-url]", "https://github.com/semisto/nova-skills")
+    write_in_react("[data-testid=network-nova-repo-url]", "https://github.com/semisto/nova-skills")
     js_click("[data-testid=network-nova-repo-add]")
-    assert_selector "[data-testid=network-nova-repo]", text: "semisto/nova-skills", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=network-nova-repo]", text: "semisto/nova-skills", wait: SERVER_WAIT
     assert_nil NovaSkillRepo.order(:created_at).last.hub_id
 
     screenshot_fullpage("network-nova-skills") # -> desktop + mobile

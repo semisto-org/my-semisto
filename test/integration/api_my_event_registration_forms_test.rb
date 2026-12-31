@@ -7,23 +7,23 @@ require "test_helper"
 # assainis), les refus portés par un bloc, et la garde : un lecteur du projet,
 # un autre hub (404), la prise d'identité (403).
 class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
-  ECRIRE = { "Origin" => "http://www.example.com" }.freeze
+  WRITE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
-    @moi = users(:one)
+    @me = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @moi, access: "invite_only")
-    @projet.project_memberships.create!(user: @moi)
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @moi, parent: agenda,
+    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me, access: "invite_only")
+    @projet.project_memberships.create!(user: @me)
+    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @event = Recording.compose!(bucket: @projet, creator: @me, parent: agenda,
       recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9)), title: "Chantier participatif")
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
   def json = JSON.parse(response.body)
   def chemin = "/api/v1/my/events/#{@event.id}/registration_form/editor"
-  def ecrire(body) = patch(chemin, params: body, as: :json, headers: ECRIRE.merge("X-Hub-Id" => @hub.id.to_s))
+  def ecrire(body) = patch(chemin, params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s))
 
   test "sans formulaire : les valeurs par défaut, les types de champ et les textes d'exemple" do
     get chemin
@@ -98,11 +98,11 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_nil @event.recordable.reload.registration_form
 
-    sign_in_as @moi
+    sign_in_as @me
     get chemin, headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
     assert_response :not_found
 
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "fin", scopes: [ "financio" ])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "fin", scopes: [ "financio" ])
     get chemin, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
   end
@@ -112,7 +112,7 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
     Membership.create!(user: admin, hub: @hub, role: "admin")
     sign_in_as admin
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: @moi.id, hub_id: @hub.id }
+    post network_impersonations_path, params: { user_id: @me.id, hub_id: @hub.id }
     get chemin
     assert_response :success
     ecrire(title: "Au nom de")

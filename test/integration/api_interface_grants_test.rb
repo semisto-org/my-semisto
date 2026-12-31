@@ -43,7 +43,7 @@ class ApiInterfaceGrantsTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content, interface
       body = JSON.parse(response.body)
       assert_equal "unknown_lens", body["error"]["code"]
-      assert_equal InterfaceGrant::GERABLES_DEPUIS_LE_HUB, body["error"]["allowed"]
+      assert_equal InterfaceGrant::MANAGEABLE_FROM_HUB, body["error"]["allowed"]
     end
   end
 

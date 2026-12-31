@@ -2,7 +2,7 @@ module Api
   module V1
     # v2: the files of a project's « Docs & fichiers » vaults (`UploadsController`
     # in v1), resolved like the other project pages (`ProjectHubResolution`). A
-    # file must live under a visible vault of the project (`CoffresDuProjet`).
+    # file must live under a visible vault of the project (`ProjectVaults`).
     #
     # Bytes never travel through these endpoints: the client reserves each file
     # with POST /direct_uploads (in the project's hub), PUTs it, then hands the
@@ -26,7 +26,7 @@ module Api
       # The file page (`uploads#show`).
       def show
         in_project_hub do |project, hub|
-          page = FichierDuProjet.new(Current.user, project, hub, params[:id])
+          page = ProjectFile.new(Current.user, project, hub, params[:id])
           note_visit(page.fichier)
           render json: { project_upload: page.as_json }
         end
@@ -39,7 +39,7 @@ module Api
         in_project_hub do |project, hub|
           next render_read_only_project unless project.writable_by?(Current.user)
 
-          vault = CoffresDuProjet.new(project, hub).dossier!(params[:vault_id])
+          vault = ProjectVaults.new(project, hub).dossier!(params[:vault_id])
           ids = Array(params[:signed_ids]).compact_blank
           next render_error("files_required", :unprocessable_content) if ids.empty?
           next render_error("too_many_files", :unprocessable_content, max: MAX_FILES) if ids.size > MAX_FILES
@@ -54,11 +54,11 @@ module Api
       end
 
       # Rename and annotate (`uploads#update`): title, caption, notes. Notes keep their attachments
-      # of any kind (`CorpsRicheAvecPieces`); only a body the editor would strip
+      # of any kind (`RichBodyWithAttachments`); only a body the editor would strip
       # (a raw video, an embedded frame) is refused (422 notes_not_editable).
       def update
         in_project_hub do |project, hub|
-          page = FichierDuProjet.new(Current.user, project, hub, params[:id])
+          page = ProjectFile.new(Current.user, project, hub, params[:id])
           next render_read_only_project unless project.writable_by?(Current.user)
           next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].to_s.strip.empty?
           next render_error("notes_not_editable", :unprocessable_content) if params.key?(:notes) && !page.notes_editable?
@@ -69,11 +69,11 @@ module Api
             recording.update!(title: params[:title].to_s.strip) if params.key?(:title)
             upload.caption = params[:caption].to_s.strip.presence if params.key?(:caption)
             # Les pièces des notes : gardées, neuves (envoi direct) ou retirées.
-            upload.notes = CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(upload.notes)) if params.key?(:notes)
+            upload.notes = RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub, existants: RichBodyWithAttachments.sgids_of(upload.notes)) if params.key?(:notes)
             upload.save!
           end
           recording.record_event!(actor: Current.user, action: "updated")
-          render json: { project_upload: FichierDuProjet.new(Current.user, project, hub, recording.id).as_json }
+          render json: { project_upload: ProjectFile.new(Current.user, project, hub, recording.id).as_json }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "notes")
         end
@@ -83,13 +83,13 @@ module Api
       # file is kept as a version, the new one takes its place.
       def replace
         in_project_hub do |project, hub|
-          page = FichierDuProjet.new(Current.user, project, hub, params[:id])
+          page = ProjectFile.new(Current.user, project, hub, params[:id])
           next render_read_only_project unless project.writable_by?(Current.user)
 
           blob = ApiDirectUpload.blob_for!(params.require(:signed_id), user: Current.user, hub: hub, purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
           page.fichier.recordable.replace_with!(blob, author: Current.user)
           page.fichier.record_event!(actor: Current.user, action: "updated")
-          render json: { project_upload: FichierDuProjet.new(Current.user, project, hub, page.fichier.id).as_json }
+          render json: { project_upload: ProjectFile.new(Current.user, project, hub, page.fichier.id).as_json }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content)
         rescue ActiveRecord::RecordInvalid

@@ -37,7 +37,7 @@ class LegacyShopImporterTest < ActiveSupport::TestCase
   end
 
   test "vente cash : recette + caisse générées, stock NON re-décrémenté à l'import" do
-    caisse = CashAccount.caisse_for(@hub)
+    caisse = CashAccount.cash_register_for(@hub)
     import_products([ product_row ])
     import_sales([ sale_row ]) # 2 × 40 € = 80 € TTC, espèces
 
@@ -56,7 +56,7 @@ class LegacyShopImporterTest < ActiveSupport::TestCase
   test "VERDICT double-comptage : ventes sans revenue_id → recettes créées sans doublon ; rejeu idempotent" do
     import_products([ product_row ])
     import_sales([ sale_row ])
-    caisse = CashAccount.caisse_for(@hub)
+    caisse = CashAccount.cash_register_for(@hub)
 
     # 1 vente → 1 recette comptoir, aucune recette préexistante (le legacy réel n'en avait pas).
     assert_equal 1, Revenue.where(hub: @hub).where.not(shop_sale_id: nil).count

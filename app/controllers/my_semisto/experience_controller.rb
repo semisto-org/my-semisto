@@ -30,7 +30,7 @@ module MySemisto
       trainers = ExperienceTrainer.for_member(current_member).includes(:hub, :contact)
       raise ActiveRecord::RecordNotFound if trainers.empty?
 
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @trainers = trainers.to_a
       @propose_urls = @trainers.to_h { |t| [ t.id, propose_url(t) ] }
@@ -45,7 +45,7 @@ module MySemisto
     end
 
     def show
-      return if redirige_vers_react(id: @activity.id)
+      return if redirects_to_react(id: @activity.id)
 
       load_registrants
       @broadcasts = @activity.experience_broadcasts.recent_first.limit(20)
@@ -86,7 +86,7 @@ module MySemisto
     end
 
     def conversation
-      return if redirige_vers_react(id: @activity.id, relais: @relay.id)
+      return if redirects_to_react(id: @activity.id, relais: @relay.id)
 
       @messages = @relay.experience_messages.chronological.last(100)
       @message = ExperienceMessage.new
@@ -109,7 +109,7 @@ module MySemisto
     end
 
     def attendance
-      return if redirige_vers_react(id: @activity.id)
+      return if redirects_to_react(id: @activity.id)
 
       load_attendance
     end
@@ -130,7 +130,7 @@ module MySemisto
     end
 
     def expenses
-      return if redirige_vers_react_sauf_ancienne(id: @activity.id)
+      return if redirects_to_react_unless_former(id: @activity.id)
 
       load_expenses
       @expense = Expense.new(invoice_date: @slot.date)
@@ -202,7 +202,7 @@ module MySemisto
     def load_attendance
       @entries = Recording.active.where(recordable_type: "ScheduleEntry", bucket_id: @activity.id)
                           .preload(:recordable).map(&:recordable).sort_by { |e| e.starts_at || Time.current }
-      @participants = ExperienceBroadcast.recipients(@activity).sort_by { |p| p.contact&.nom_civil.to_s.downcase }
+      @participants = ExperienceBroadcast.recipients(@activity).sort_by { |p| p.contact&.civil_name.to_s.downcase }
       @present = Attendance.where(schedule_entry: @entries, participant: @participants, present: true)
                            .pluck(:schedule_entry_id, :participant_id).to_set
     end
@@ -242,7 +242,7 @@ module MySemisto
 
     def load_registrants
       @registrants = ExperienceBroadcast.recipients(@activity)
-                                        .filter_map { |p| (relay = ExperienceRelay.for_participant(p)) && [ p.contact&.nom_civil.to_s, relay ] }
+                                        .filter_map { |p| (relay = ExperienceRelay.for_participant(p)) && [ p.contact&.civil_name.to_s, relay ] }
                                         .sort_by { |name, _| name.downcase }
       ids = @registrants.map { |_, r| r.id }
       @message_counts = ExperienceMessage.where(experience_relay_id: ids).group(:experience_relay_id).count

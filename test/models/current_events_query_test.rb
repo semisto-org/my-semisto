@@ -7,19 +7,19 @@ require "test_helper"
 # participants ∪ organisateurs, et l'arbitrage à un seul bouton.
 class CurrentEventsQueryTest < ActiveSupport::TestCase
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @ailleurs = hubs(:catalunya)
-    @project = creer_projet(@hub, "Coordination")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    @elsewhere = hubs(:catalunya)
+    @project = create_project(@hub, "Coordination")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
   end
 
   # ── ISC-1267 — la fenêtre d'un événement HORAIRE ────────────────────────────
 
   test "21 minutes avant le début : rien ; 19 minutes avant : le bouton" do
     start = Time.zone.parse("2026-09-17 14:00")
-    evenement(debut: start, fin: start + 90.minutes, participants: [ @moi ])
+    evenement(debut: start, fin: start + 90.minutes, participants: [ @me ])
 
     assert_nil courant(start - 21.minutes), "le bouton s'allume 20 minutes avant, pas 21"
     assert_not_nil courant(start - 19.minutes), "à H-19 le bouton doit être là"
@@ -28,7 +28,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
   test "pendant l'événement : le bouton ; une minute après la fin : rien" do
     start = Time.zone.parse("2026-09-17 14:00")
     finish = start + 90.minutes
-    evenement(debut: start, fin: finish, participants: [ @moi ])
+    evenement(debut: start, fin: finish, participants: [ @me ])
 
     assert_not_nil courant(start + 30.minutes)
     assert_not_nil courant(finish - 1.minute)
@@ -37,7 +37,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "sans heure de fin, la fenêtre dure une heure" do
     start = Time.zone.parse("2026-09-17 09:00")
-    evenement(debut: start, fin: nil, participants: [ @moi ])
+    evenement(debut: start, fin: nil, participants: [ @me ])
 
     assert_not_nil courant(start + 59.minutes)
     assert_nil courant(start + 61.minutes)
@@ -47,7 +47,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "un événement toute la journée allume le bouton à 08:00 comme à 22:00" do
     day = Time.zone.parse("2026-09-17 00:00")
-    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @moi ])
+    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @me ])
 
     assert_not_nil courant(Time.zone.parse("2026-09-17 08:00"))
     assert_not_nil courant(Time.zone.parse("2026-09-17 22:00"))
@@ -55,7 +55,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "un événement toute la journée n'allume rien la veille ni le lendemain" do
     day = Time.zone.parse("2026-09-17 00:00")
-    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @moi ])
+    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @me ])
 
     assert_nil courant(Time.zone.parse("2026-09-16 22:00"))
     assert_nil courant(Time.zone.parse("2026-09-18 08:00"))
@@ -63,7 +63,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "les 20 minutes d'avance ne s'appliquent PAS à une journée entière" do
     day = Time.zone.parse("2026-09-17 00:00")
-    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @moi ])
+    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @me ])
 
     # 23:45 la veille, c'est « 15 minutes avant » — mais une journée n'a pas de
     # quart d'heure de politesse : elle commence à 00:00.
@@ -81,9 +81,9 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
   # les deux minutes où ce décalage se voit.
   test "les bornes d'une journée entière sont celles du fuseau de l'APP, même avec TZ=UTC" do
     day = Time.zone.parse("2026-07-15 00:00") # juillet : Europe/Brussels = UTC+2
-    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @moi ])
+    evenement(debut: day, fin: day.end_of_day, all_day: true, participants: [ @me ])
 
-    avec_tz("UTC") do
+    with_tz("UTC") do
       assert_equal "UTC", Time.now.zone, "le fuseau du PROCESSUS doit bien être UTC pour que ce banc prouve quelque chose"
       assert_not_nil courant(Time.zone.parse("2026-07-15 00:30")),
         "à 00:30 heure belge, la journée a commencé — un calcul en UTC la ferait commencer à 02:00"
@@ -96,7 +96,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "une réunion démarrée et jamais terminée prolonge la fenêtre, plafonnée à la fin de la journée" do
     start = Time.zone.parse("2026-09-17 09:00")
-    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @moi ])
+    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @me ])
     entry.update_columns(meeting_started_at: start, meeting_ended_at: nil)
 
     assert_not_nil courant(Time.zone.parse("2026-09-17 17:00")), "elle tourne encore : le bouton reste"
@@ -106,7 +106,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "une réunion terminée ne prolonge rien" do
     start = Time.zone.parse("2026-09-17 09:00")
-    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @moi ])
+    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @me ])
     entry.update_columns(meeting_started_at: start, meeting_ended_at: start + 30.minutes)
 
     assert_nil courant(Time.zone.parse("2026-09-17 17:00"))
@@ -116,7 +116,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
   # le bouton « en cours » et la boule sur « Agenda » s'éteignent tout de suite.
   test "une réunion marquée terminée avant sa fin prévue n'allume plus rien" do
     start = Time.zone.parse("2026-09-17 09:00")
-    entry = evenement(debut: start, fin: start + 150.minutes, participants: [ @moi ])
+    entry = evenement(debut: start, fin: start + 150.minutes, participants: [ @me ])
     entry.update_columns(meeting_started_at: start, meeting_ended_at: start + 60.minutes)
 
     assert_nil courant(start + 90.minutes), "terminée : plus de bouton, même avant 11 h 30"
@@ -127,42 +127,42 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
   test "un ORGANISATEUR non listé comme participant a le bouton" do
     start = Time.zone.parse("2026-09-17 14:00")
     entry = evenement(debut: start, fin: start + 1.hour, participants: [])
-    ecrire_en_tant_que(@moi) { entry.designate_organizers!([ @moi.id ]) }
+    write_as(@me) { entry.designate_organizers!([ @me.id ]) }
 
     assert_not_nil courant(start + 10.minutes)
   end
 
   test "participant ET organisateur ne donne qu'UNE fenêtre, pas deux" do
     start = Time.zone.parse("2026-09-17 14:00")
-    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @moi ])
-    ecrire_en_tant_que(@moi) { entry.designate_organizers!([ @moi.id ]) }
+    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @me ])
+    write_as(@me) { entry.designate_organizers!([ @me.id ]) }
 
-    assert_equal 1, fenetres(start + 10.minutes).size
+    assert_equal 1, time_windows(start + 10.minutes).size
   end
 
   test "un événement auquel on ne participe pas et qu'on n'organise pas n'allume rien" do
     start = Time.zone.parse("2026-09-17 14:00")
-    evenement(debut: start, fin: start + 1.hour, participants: [ @autre ])
+    evenement(debut: start, fin: start + 1.hour, participants: [ @other_one ])
 
     assert_nil courant(start + 10.minutes)
   end
 
   test "ISOLATION HUB — un événement d'un AUTRE hub n'apparaît jamais, même pour qui appartient aux deux" do
-    project_elsewhere = creer_projet(@ailleurs, "Coordination Catalunya")
-    schedule_elsewhere = project_elsewhere.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    project_elsewhere = create_project(@elsewhere, "Coordination Catalunya")
+    schedule_elsewhere = project_elsewhere.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
     start = Time.zone.parse("2026-09-17 14:00")
-    evenement(debut: start, fin: start + 1.hour, participants: [ @moi ],
+    evenement(debut: start, fin: start + 1.hour, participants: [ @me ],
               projet: project_elsewhere, parent: schedule_elsewhere)
 
     assert_nil courant(start + 10.minutes), "la requête part de Current.hub — rien d'un autre hub n'entre"
     # …et le même événement est bien là quand on regarde depuis SON hub : sans
     # ça, l'assertion ci-dessus passerait pour une raison sans rapport.
-    assert_not_nil courant(start + 10.minutes, hub: @ailleurs)
+    assert_not_nil courant(start + 10.minutes, hub: @elsewhere)
   end
 
   test "un événement ANNULÉ n'allume rien" do
     start = Time.zone.parse("2026-09-17 14:00")
-    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @moi ])
+    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @me ])
     entry.update_columns(cancelled_at: Time.current)
 
     assert_nil courant(start + 10.minutes)
@@ -170,7 +170,7 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "un événement ARCHIVÉ ou à la CORBEILLE n'allume rien" do
     start = Time.zone.parse("2026-09-17 14:00")
-    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @moi ])
+    entry = evenement(debut: start, fin: start + 1.hour, participants: [ @me ])
     recording = entry.recording
 
     recording.update_columns(status: "archived")
@@ -184,13 +184,13 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
   # des deux hubs des fixtures, et un admin voit tous les projets par
   # construction (`Project.accessible_to`) : il ne pourrait rien prouver ici.
   test "un événement d'un projet que ce lecteur ne peut pas ouvrir n'allume rien" do
-    closed = creer_projet(@hub, "Cercle fermé", access: "invite_only")
-    schedule_closed = closed.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    closed = create_project(@hub, "Cercle fermé", access: "invite_only")
+    schedule_closed = closed.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
     start = Time.zone.parse("2026-09-17 14:00")
-    evenement(debut: start, fin: start + 1.hour, participants: [ @autre ],
+    evenement(debut: start, fin: start + 1.hour, participants: [ @other_one ],
               projet: closed, parent: schedule_closed)
 
-    assert_nil courant(start + 10.minutes, user: @autre),
+    assert_nil courant(start + 10.minutes, user: @other_one),
       "être invité à l'événement n'ouvre pas un projet où l'on n'est pas membre"
   end
 
@@ -198,9 +198,9 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
 
   test "trois événements qui se chevauchent : UN seul bouton, celui commencé le plus récemment" do
     base = Time.zone.parse("2026-09-17 14:00")
-    evenement(debut: base, fin: base + 4.hours, participants: [ @moi ], titre: "Le plus ancien")
-    expected = evenement(debut: base + 2.hours, fin: base + 4.hours, participants: [ @moi ], titre: "Le plus récent")
-    evenement(debut: base + 1.hour, fin: base + 4.hours, participants: [ @moi ], titre: "Celui du milieu")
+    evenement(debut: base, fin: base + 4.hours, participants: [ @me ], titre: "Le plus ancien")
+    expected = evenement(debut: base + 2.hours, fin: base + 4.hours, participants: [ @me ], titre: "Le plus récent")
+    evenement(debut: base + 1.hour, fin: base + 4.hours, participants: [ @me ], titre: "Celui du milieu")
 
     instant = base + 2.hours + 10.minutes
     pane = courant(instant)
@@ -209,22 +209,22 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
     assert_equal "Le plus récent", pane.title
     # Les trois sont bien en cours : c'est l'ARBITRAGE qui est testé, pas un
     # filtre qui en aurait écarté deux.
-    assert_equal 3, fenetres(instant).size
+    assert_equal 3, time_windows(instant).size
   end
 
   private
 
-  def creer_projet(hub, name, createur: @moi, access: nil)
+  def create_project(hub, name, createur: @me, access: nil)
     attrs = { hub:, name: name, kind: "circle", creator: createur }
-    project = ecrire_en_tant_que(createur) { Project.create!(**attrs) }
+    project = write_as(createur) { Project.create!(**attrs) }
     project.update_column(:access, access) if access
     project.project_memberships.find_or_create_by!(user: createur)
     project
   end
 
   def evenement(debut:, fin:, participants:, all_day: false, titre: "Réunion d'équipe",
-                projet: @project, parent: @schedule, createur: @moi)
-    recording = ecrire_en_tant_que(createur) do
+                projet: @project, parent: @schedule, createur: @me)
+    recording = write_as(createur) do
       Recording.compose!(
         bucket: projet, creator: createur, parent:,
         recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin, all_day:),
@@ -236,16 +236,16 @@ class CurrentEventsQueryTest < ActiveSupport::TestCase
     entry
   end
 
-  def requete(instant, hub: @hub, user: @moi)
+  def request_query(instant, hub: @hub, user: @me)
     CurrentEventsQuery.new(user:, hub:, now: instant)
   end
 
-  def courant(instant, hub: @hub, user: @moi) = requete(instant, hub:, user:).current
-  def fenetres(instant, hub: @hub, user: @moi) = requete(instant, hub:, user:).windows
+  def courant(instant, hub: @hub, user: @me) = request_query(instant, hub:, user:).current
+  def time_windows(instant, hub: @hub, user: @me) = request_query(instant, hub:, user:).windows
 
   # Force le fuseau du PROCESSUS — ce que `TZ=UTC` fait en production. Ruby relit
   # `ENV["TZ"]` à chaque conversion locale ; la restauration est en `ensure`.
-  def avec_tz(zone)
+  def with_tz(zone)
     former = ENV["TZ"]
     ENV["TZ"] = zone
     yield

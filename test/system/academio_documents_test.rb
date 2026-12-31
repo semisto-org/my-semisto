@@ -12,12 +12,12 @@ class AcademioDocumentsTest < ApplicationSystemTestCase
     pole = @hub.poles.find_by!(canonical_key: "academy")
     @projet = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: pole, featured: true)
     @projet.project_memberships.create!(user: @user)
-    @coffre = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Conventions formateurs")
-    Recording.compose!(bucket: @projet, creator: @user, parent: @coffre,
+    @vault = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Vault.new, title: "Conventions formateurs")
+    Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                        recordable: CloudLink.new(url: "https://docs.google.com/spreadsheets/d/abc", service: "google_drive"),
                        title: "Suivi des inscriptions 2027")
-    doc = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Document.new,
+    doc = Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: Document.new,
                              title: "Charte des formateur·rices")
     doc.recordable.update!(body: "<div>Accueil, horaires, matériel.</div>")
   end
@@ -39,7 +39,7 @@ class AcademioDocumentsTest < ApplicationSystemTestCase
     assert_selector "[data-testid=academio-tab-documents][aria-current=page]"
     assert_text "Budget Academy 2027"
 
-    visit vault_path(@coffre, ancienne: 1)
+    visit vault_path(@vault, ancienne: 1)
     assert_text "Budget Academy 2027"
   end
 end

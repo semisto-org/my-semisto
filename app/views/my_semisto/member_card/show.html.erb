@@ -119,7 +119,7 @@
 
       <div>
         <%= f.label :card_phrase, t("my_semisto.card.custom.phrase"), class: "mc-custom__label" %>
-        <%= f.text_field :card_phrase, maxlength: MySemisto::MemberCard::PHRASE_MAX, class: "mc-custom__field",
+        <%= f.text_field :card_phrase, maxlength: MySemisto::MemberCard::MAX_SENTENCE, class: "mc-custom__field",
               placeholder: t("my_semisto.card.custom.phrase_placeholder"), data: { action: "input->member-card#phrase" } %>
       </div>
 

@@ -1,5 +1,5 @@
 <%= render "experience_mailer/frame", title: t("mailers.experience.cancelled_participant.title"),
-      paragraphs: [ t("mailers.experience.cancelled_participant.hello", name: @participant.contact&.first_name.presence || @participant.contact&.nom_civil),
+      paragraphs: [ t("mailers.experience.cancelled_participant.hello", name: @participant.contact&.first_name.presence || @participant.contact&.civil_name),
                     t("mailers.experience.cancelled_participant.body", activity: @activity.name,
                       date: (@slot ? I18n.l(@slot.date, format: :long) : "")),
                     (@paid_cents.positive? ? t("mailers.experience.cancelled_participant.refund", amount: eur_cents(@paid_cents)) : nil),

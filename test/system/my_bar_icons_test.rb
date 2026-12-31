@@ -12,9 +12,9 @@ class MyBarIconsTest < ApplicationSystemTestCase
   # retirée par décision. La barre compte désormais HUIT accès, pas sept, et les
   # trois natures passent le même examen d'atteignabilité — c'est bien l'objet
   # de ce banc : présent ne veut pas dire cliquable sur une barre qui surplombe.
-  ACCES    = %w[tasks events bookmarks my-activity notes timesheets].freeze
+  ACCESS    = %w[tasks events bookmarks my-activity notes timesheets].freeze
   # 2026-10-08 — « Brouillons » a quitté la barre : il vit dans le menu avatar.
-  OUVREURS = %w[my-bar-pings].freeze
+  OPENERS = %w[my-bar-pings].freeze
 
   setup do
     @user = users(:one)
@@ -24,7 +24,7 @@ class MyBarIconsTest < ApplicationSystemTestCase
   # Un élément est ATTEIGNABLE si c'est bien lui qui reçoit les clics au centre
   # de sa propre boîte — la My Bar est fixe et se superpose à la page, donc un
   # accès « présent » peut très bien être recouvert.
-  def atteignable?(selector)
+  def reachable?(selector)
     page.evaluate_script(<<~JS, find(selector))
       ((node) => {
         const r = node.getBoundingClientRect()
@@ -35,17 +35,17 @@ class MyBarIconsTest < ApplicationSystemTestCase
     JS
   end
 
-  def tous_les_acces
-    ACCES.map { |k| "[data-testid=tray-toggle-#{k}]" } +
-      OUVREURS.map { |k| "[data-testid=#{k}]" }
+  def all_access
+    ACCESS.map { |k| "[data-testid=tray-toggle-#{k}]" } +
+      OPENERS.map { |k| "[data-testid=#{k}]" }
   end
 
   test "les sept accès sont des icônes atteignables sur DESKTOP" do
     page.driver.browser.manage.window.resize_to(*DESKTOP)
     visit root_path(ancienne: 1)
-    tous_les_acces.each do |sel|
+    all_access.each do |sel|
       assert_selector sel
-      assert atteignable?(sel), "#{sel} n'est pas cliquable à #{DESKTOP.first} px"
+      assert reachable?(sel), "#{sel} n'est pas cliquable à #{DESKTOP.first} px"
     end
     screenshot_responsive("741-my-bar")
   end
@@ -53,9 +53,9 @@ class MyBarIconsTest < ApplicationSystemTestCase
   test "les sept accès sont des icônes atteignables sur MOBILE (390 px)" do
     page.driver.browser.manage.window.resize_to(390, 844)
     visit root_path(ancienne: 1)
-    tous_les_acces.each do |sel|
+    all_access.each do |sel|
       assert_selector sel
-      assert atteignable?(sel), "#{sel} n'est pas cliquable à 390 px"
+      assert reachable?(sel), "#{sel} n'est pas cliquable à 390 px"
     end
     page.driver.browser.manage.window.resize_to(*DESKTOP)
   end

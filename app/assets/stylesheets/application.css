@@ -79,7 +79,7 @@
    qu'un groupe qui OUVRE une rangée repliée garde sa marche de 1,5 vw ; c'est
    moins cher qu'une rangée de plus sur le cas le plus courant.
 
-   Épinglé par `test/integration/trix_toolbar_repli_lint_test.rb`. */
+   Épinglé par `test/integration/trix_toolbar_fallback_lint_test.rb`. */
 trix-toolbar .trix-button-row {
   flex-wrap: wrap;
   justify-content: flex-start;
@@ -94,7 +94,7 @@ trix-toolbar .trix-button-row {
    fil d'un commentaire ancré, large de 319 px. Là, 1,5 vw ≈ 20 px poussent le
    groupe 10 px au-delà du bord et le dernier bouton se lit tranché.
    La règle du repli n'est pas touchée (`flex-wrap` reste `wrap`, cf.
-   `test/integration/trix_toolbar_repli_lint_test.rb`) : seul l'écart change, et
+   `test/integration/trix_toolbar_fallback_lint_test.rb`) : seul l'écart change, et
    seulement ici. */
 turbo-frame#cn-selection trix-toolbar .trix-button-group:not(:first-child) {
   margin-left: 0;

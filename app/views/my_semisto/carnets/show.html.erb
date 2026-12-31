@@ -1,4 +1,4 @@
-<% content_for :title, @carnet.title %>
+<% content_for :title, @notebook.title %>
 
 <div class="mx-auto max-w-4xl">
   <%= link_to my_semisto_path("/notebooks"), class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-brand-600", data: { testid: "carnet-back" } do %>
@@ -6,19 +6,19 @@
   <% end %>
 
   <section class="my-fade-up mt-4">
-    <h1 class="my-serif text-3xl text-[var(--my-forest)]" data-testid="carnet-reader-title"><%= @carnet.title %></h1>
-    <% if @carnet.authors.any? %>
-      <p class="mt-1 text-sm text-loam-600"><%= t("carnets.by", names: @carnet.author_names.to_sentence) %></p>
+    <h1 class="my-serif text-3xl text-[var(--my-forest)]" data-testid="carnet-reader-title"><%= @notebook.title %></h1>
+    <% if @notebook.authors.any? %>
+      <p class="mt-1 text-sm text-loam-600"><%= t("carnets.by", names: @notebook.author_names.to_sentence) %></p>
     <% end %>
-    <% if @carnet.description.present? %>
-      <div class="prose prose-sm mt-3 max-w-none text-loam-700"><%= @carnet.description %></div>
+    <% if @notebook.description.present? %>
+      <div class="prose prose-sm mt-3 max-w-none text-loam-700"><%= @notebook.description %></div>
     <% end %>
   </section>
 
   <%# La liseuse : PDF.js dessine les pages en canvas (aucun bouton de
       téléchargement ni d'impression, pas de texte sélectionnable). %>
   <section class="my-fade-up mt-6 select-none" data-controller="carnet-reader" data-testid="carnet-reader"
-           data-carnet-reader-url-value="<%= my_semisto_path("/notebooks/#{@carnet.id}/read") %>"
+           data-carnet-reader-url-value="<%= my_semisto_path("/notebooks/#{@notebook.id}/read") %>"
            data-carnet-reader-worker-value="<%= asset_path("pdfjs.worker.js") %>"
            data-carnet-reader-error-value="<%= t("carnets.portal.reader_error") %>"
            data-carnet-reader-page-label-value="<%= t("carnets.portal.page_label") %>">
@@ -48,7 +48,7 @@
         <p class="text-sm text-loam-500" data-testid="carnet-thanks-unavailable"><%= t("carnets.thanks.unavailable") %></p>
       <% else %>
         <p class="text-sm text-loam-600"><%= t("carnets.thanks.prompt") %></p>
-        <%= button_to my_semisto_path("/notebooks/#{@carnet.id}/thank"), method: :post,
+        <%= button_to my_semisto_path("/notebooks/#{@notebook.id}/thank"), method: :post,
               class: "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700",
               form: { data: { testid: "carnet-thank", turbo_confirm: t("carnets.thanks.confirm", names: names.(@thank_authors), amount: Semos.amount(CarnetThank::AMOUNT_CENTS)) } } do %>
           <%= my_semisto_icon(:heart, size: 16) %><%= t("carnets.thanks.button", names: names.(@thank_authors)) %>

@@ -32,7 +32,7 @@ class PaymentPlansController < ApplicationController
 
   def load_participant
     @recording = visible_recording!("Participant", params[:participant_recording_id])
-    exiger_ecriture!(@recording.bucket) # un paiement n'est pas un recording : la garde se demande
+    require_write!(@recording.bucket) # un paiement n'est pas un recording : la garde se demande
     @participant = @recording.recordable
   end
 

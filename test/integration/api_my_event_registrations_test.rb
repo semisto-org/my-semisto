@@ -9,21 +9,21 @@ require "test_helper"
 class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  ECRIRE = { "Origin" => "http://www.example.com" }.freeze
+  WRITE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
-    @moi = users(:one)
+    @me = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @moi, access: "invite_only")
-    @projet.project_memberships.create!(user: @moi)
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @moi, parent: agenda,
+    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me, access: "invite_only")
+    @projet.project_memberships.create!(user: @me)
+    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @event = Recording.compose!(bucket: @projet, creator: @me, parent: agenda,
       recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9)), title: "Chantier participatif")
     @form = @event.recordable.create_registration_form!(enabled: true, phone_requirement: "optional",
       fields: [ { "id" => "f_repas01", "kind" => "dropdown", "label" => "Repas", "help" => "", "required" => false, "options" => %w[Végé Omni] } ])
     @alice = @form.registrations.create!(first_name: "Alice", last_name: "Exemple", email: "alice@exemple.org", phone: "0400 00 00 01", answers: { "f_repas01" => "Végé" })
     @bruno = @form.registrations.create!(first_name: "Bruno", last_name: "Fictif", email: "bruno@exemple.org")
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
@@ -31,7 +31,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   def chemin(suffix = "") = "/api/v1/my/events/#{@event.id}#{suffix}"
 
   def ecrire(method, suffix, body = {}, headers: {})
-    send(method, chemin(suffix), params: body, as: :json, headers: ECRIRE.merge("X-Hub-Id" => @hub.id.to_s).merge(headers))
+    send(method, chemin(suffix), params: body, as: :json, headers: WRITE.merge("X-Hub-Id" => @hub.id.to_s).merge(headers))
   end
 
   test "la page : le formulaire, le lien public, les inscrit·es avec leurs réponses, les désinscriptions et les compteurs" do
@@ -144,7 +144,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
 
   test "remercier est un geste de l'écran : un jeton Bearer lit la page mais reçoit 403 screen_only" do
     @alice.set_attendance!("present")
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "cli", scopes: [ "projecto" ])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "cli", scopes: [ "projecto" ])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
     get chemin("/registrations"), headers: bearer
     assert_response :success
@@ -181,7 +181,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     Membership.create!(user: admin, hub: @hub, role: "admin")
     sign_in_as admin
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: @moi.id, hub_id: @hub.id }
+    post network_impersonations_path, params: { user_id: @me.id, hub_id: @hub.id }
 
     get chemin("/registrations")
     assert_response :success
@@ -208,7 +208,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert @form.reload.enabled?
 
-    sign_in_as @moi
+    sign_in_as @me
     get chemin("/registrations"), headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
     assert_response :not_found
   end
@@ -240,7 +240,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton sans projecto est refusé" do
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "fin", scopes: [ "financio" ])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "fin", scopes: [ "financio" ])
     get chemin("/registrations"), headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")

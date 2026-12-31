@@ -9,14 +9,14 @@ module ParticipantLists
   #
   # Porte Projecto, gardée par la visibilité du recording — aucun grant.
   class WorkflowsController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
     before_action :set_session
     before_action :require_writer, except: :show
 
     def show
-      vers_ecran_react(@list, "workflow")
+      to_react_screen(@list, "workflow")
     end
 
     def start

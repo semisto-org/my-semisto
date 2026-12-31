@@ -75,7 +75,7 @@ class ContactCompletion
     found.select { |key, row| row[:source] == "mail" && !said.include?(key) }
   end
 
-  def cards = @hub.contacts.hors_demo
+  def cards = @hub.contacts.outside_demo
 
   def people = @people ||= cards.people.includes(:other_emails, :linked_organisations).to_a
   def groups = @groups ||= cards.organisations.includes(:other_emails).to_a
@@ -86,7 +86,7 @@ class ContactCompletion
 
   # The team's own: it is not an organisation to find, nor somebody to add.
   def own_domains = @own_domains ||= [ *@hub.mailboxes.confirmed.pluck(:email_address), *@own_mailbox&.email_address ].filter_map { self.class.domain_of(_1) }.uniq
-  def ours?(name) = own_domains.any? { |d| ContactDoublons.mots_de(name).include?(d.split(".").first) }
+  def ours?(name) = own_domains.any? { |d| ContactDuplicates.words_of(name).include?(d.split(".").first) }
 
   # Domain → the only organisation that has it: on its own card, else on the
   # card of a person linked to it alone. Two organisations for a domain: we don't guess.
@@ -119,7 +119,7 @@ class ContactCompletion
     signature = signature_of(person)
     if (name = signature&.dig(:organisation)).present?
       group = mail_contacts.organisation_named(name)
-      return row("organisation", person, group&.id || ContactDoublons.raison_normalisee(name) || name.downcase, source: "mail", evidence: signature[:mailbox],
+      return row("organisation", person, group&.id || ContactDuplicates.normalized_reason(name) || name.downcase, source: "mail", evidence: signature[:mailbox],
                  seen_on: signature[:on], organisation: group, details: { name: name })
     end
 
@@ -130,7 +130,7 @@ class ContactCompletion
   # lea@martin.exemple.org is a family, not an organisation.
   def named_after?(person, domain)
     root = domain.gsub(/[^a-z]/, "")
-    ContactDoublons.mots_de(person.last_name).any? { |word| word.length > 2 && root.include?(word) }
+    ContactDuplicates.words_of(person.last_name).any? { |word| word.length > 2 && root.include?(word) }
   end
 
   def names

@@ -13,16 +13,16 @@ module MySemisto
     before_action :set_hubs, only: %i[new create]
 
     def new
-      return if redirige_vers_react
+      return if redirects_to_react
 
-      @carnet = Carnet.new(hub: @hubs.first)
+      @notebook = Carnet.new(hub: @hubs.first)
     end
 
     def create
       hub = @hubs.find_by(id: params.dig(:carnet, :hub_id)) || (@hubs.first if @hubs.one?)
-      @carnet = Carnet.propose(member: current_member, hub: hub,
+      @notebook = Carnet.propose(member: current_member, hub: hub,
                                attributes: params.fetch(:carnet, {}).permit(*Carnet::EDITABLE_ATTRIBUTES))
-      if @carnet.persisted?
+      if @notebook.persisted?
         redirect_to my_semisto_path("/notebooks"), notice: t("carnets.proposals.flash.sent")
       else
         render :new, status: :unprocessable_entity

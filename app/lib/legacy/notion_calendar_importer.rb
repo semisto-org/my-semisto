@@ -251,7 +251,7 @@ module Legacy
       return [ nil, nil ] unless base
       datetime = row[:is_datetime].to_i == 1
 
-      start_hm, end_hm = parse_heure(row[:heure])
+      start_hm, end_hm = parse_hour(row[:heure])
 
       # Toujours construire les heures dans Time.zone (Europe/Brussels) : sur le
       # conteneur prod, Time système = UTC, donc `Date#to_time` décalait les
@@ -280,12 +280,12 @@ module Legacy
 
     def all_day?(row)
       return false if row[:is_datetime].to_i == 1
-      parse_heure(row[:heure]).first.nil?  # une heure de début parsée ⇒ événement horodaté
+      parse_hour(row[:heure]).first.nil?  # une heure de début parsée ⇒ événement horodaté
     end
 
     # Parseur best-effort « 9h », « 9h30 à 17h », « 9h30-11h30 », « 09:00-17:00 »…
     # Retourne [[h,m] début, [h,m] fin] (l'un ou l'autre peut être nil).
-    def parse_heure(str)
+    def parse_hour(str)
       return [ nil, nil ] if str.blank?
       times = str.to_s.scan(/(\d{1,2})\s*[h:]\s*(\d{2})?/).filter_map do |h, m|
         h = h.to_i
@@ -297,8 +297,8 @@ module Legacy
       [ times[0], times[1] ]
     end
 
-    def heure_parsed?(row)
-      !parse_heure(row[:heure]).first.nil?
+    def parsed_hour?(row)
+      !parse_hour(row[:heure]).first.nil?
     end
 
     def safe_date(str)
@@ -325,7 +325,7 @@ module Legacy
       types = Array(row[:types]).map(&:to_s).reject(&:blank?)
       parts << "<p><strong>Type :</strong> #{h(types.join(', '))}</p>" if types.any?
 
-      if row[:heure].present? && !heure_parsed?(row)
+      if row[:heure].present? && !parsed_hour?(row)
         parts << "<p><strong>Horaire :</strong> #{h(row[:heure])}</p>"
       end
 

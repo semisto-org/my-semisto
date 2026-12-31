@@ -26,7 +26,7 @@ const urlSure = (url: string) => /^(https?:\/\/|\/rails\/active_storage\/)/i.tes
 
 // Un bloc gardé (`<bloc-garde cle genre>`) : une vidéo, un cadre intégré, un bloc dépliable…
 // que l'éditeur ne sait pas éditer. Le serveur ne rend jamais ces balises à l'éditeur : il
-// les remplace par ce jeton opaque (`BlocsGardes`), et ne le reprend que s'il désigne un
+// les remplace par ce jeton opaque (`PreservedBlocks`), et ne le reprend que s'il désigne un
 // bloc DÉJÀ stocké dans ce corps. Ici seul un jeton de forme valide survit, sans contenu.
 export const GUARD_BLOCK = "BLOC-GARDE";
 export const BLOCK_KINDS: Record<string, string> = {
@@ -53,7 +53,7 @@ function cleanBlock(el: Element, doc: Document): Node[] {
 function cleanRecord(el: Element, doc: Document): Node[] {
   const withFile = Boolean(el.getAttribute("sgid") || el.getAttribute("signed-id"));
   const type = el.getAttribute("content-type") ?? "";
-  // Même règle que `CorpsRicheAvecPieces.piece_sans_sgid_gardable?` : un `content` présent.
+  // Même règle que `RichBodyWithAttachments.piece_sans_sgid_gardable?` : un `content` présent.
   const content = !withFile && CONTENT_TYPE.test(type) && Boolean(el.getAttribute("content")) && !/action-text-attachment/i.test(el.getAttribute("content") ?? "");
   const remote = !withFile && !content && /^image\//i.test(type) && urlSure(el.getAttribute("url") ?? "");
   if (!withFile && !content && !remote) return [];
@@ -183,10 +183,10 @@ export const fold = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toL
 // Un corps que l'éditeur sait garder : seul ce que `assainir` jetterait avec son
 // contenu (une image brute, une vidéo, un cadre, un formulaire…) en est exclu, ainsi
 // qu'une pièce sans sgid qui n'est ni un contenu de l'éditeur v1 ni une image web.
-// Repli de la règle serveur (`EditeurRiche.relisible_avec_pieces?`) quand elle manque :
+// Repli de la règle serveur (`RichEditor.relisible_avec_pieces?`) quand elle manque :
 // même règle, un `<img>` brut doit lui aussi avoir une adresse web ou du stockage.
 // Une vidéo ou un cadre BRUTS restent refusés ici : sans le jeton du serveur
-// (`bloc-garde`), l'éditeur les perdrait. Le serveur, lui, les garde (`BlocsGardes`).
+// (`bloc-garde`), l'éditeur les perdrait. Le serveur, lui, les garde (`PreservedBlocks`).
 const RAW = /<(video|audio|iframe|object|embed|details|dl)\b/i;
 export function keepableBody(html: string): boolean {
   if (!html.trim()) return true;

@@ -97,7 +97,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1299 — RELANCER APRÈS UN ÉCHEC ───────────────────────────────────
 
   test "après un échec, la page dit CE QUI a raté et propose de relancer" do
-    transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
+    transcription = UploadTranscription.launch!(upload: @audio.recordable, by: @user)
     transcription.mark_failed!(:whisper_failed, "code de sortie 1")
 
     get upload_path(@audio, ancienne: 1)
@@ -112,7 +112,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   end
 
   test "après une indisponibilité, la page le dit et nomme ce qui manque" do
-    transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
+    transcription = UploadTranscription.launch!(upload: @audio.recordable, by: @user)
     transcription.mark_unavailable!(detail: "whisper-cli, python")
 
     get upload_path(@audio, ancienne: 1)
@@ -172,7 +172,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la notification d'échec porte la phrase dérivée du code, jamais une trace nue" do
-    transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
+    transcription = UploadTranscription.launch!(upload: @audio.recordable, by: @user)
     transcription.mark_failed!(:ffmpeg_failed, "ffmpeg: Invalid data found when processing input")
 
     get panneau_notifications_path
@@ -225,7 +225,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     end
 
     def prete!
-      transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
+      transcription = UploadTranscription.launch!(upload: @audio.recordable, by: @user)
       transcription.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Première passe." } ])
       transcription.reload
     end

@@ -1,11 +1,11 @@
 # v2 : le calendrier Semisto Experience de l'Academy
-# (`GET /api/v1/my/academy/experience`), lu dans `Academio::ExperienceCalendrier`,
+# (`GET /api/v1/my/academy/experience`), lu dans `Academio::ExperienceCalendar`,
 # comme l'écran v1 `Academio::ExperienceSlotsController#index`. Chaque volet
 # (dates, formateur·rices, convention, répartition, messages) a son écran React.
 class AcademyExperienceResource
   include Alba::Resource
 
-  RACINE = "/app/academy/experience".freeze
+  ROOT = "/app/academy/experience".freeze
 
   root_key :academy_experience
 
@@ -16,7 +16,7 @@ class AcademyExperienceResource
   attribute(:annees, &:annees)
   attribute(:types) { |c| c.types.map { |t| { id: t.id, nom: t.name } } }
   attribute(:lieux) { |c| self.class.lieux(c) }
-  attribute(:liens) { |_| { types: Academio::LiensReact.types } }
+  attribute(:liens) { |_| { types: Academio::ReactLinks.types } }
   attribute(:deuxiemes_samedis, &:deuxiemes_samedis?)
 
   # Le modèle d'une date à ouvrir : le prochain deuxième samedi libre, le lieu
@@ -36,7 +36,7 @@ class AcademyExperienceResource
         propositions: slot.assigned? ? 0 : c.propositions[slot.id].to_i,
         session: slot.assigned? && slot.project ? { nom: slot.project.name } : nil,
         date_limite: state.in?(%i[open deadline_passed]) ? slot.proposals_deadline.iso8601 : nil,
-        url: "#{RACINE}/#{slot.id}"
+        url: "#{ROOT}/#{slot.id}"
       }
     end
   end
@@ -44,11 +44,11 @@ class AcademyExperienceResource
   # Les volets de Semisto Experience, comme `academio/experience_slots/_subnav`.
   def self.volets
     [
-      [ :dates, RACINE ],
-      [ :trainers, "#{RACINE}/trainers" ],
-      [ :agreement, "#{RACINE}/convention" ],
-      [ :shares, "#{RACINE}/share-rules" ],
-      [ :conversations, "#{RACINE}/messages" ]
+      [ :dates, ROOT ],
+      [ :trainers, "#{ROOT}/trainers" ],
+      [ :agreement, "#{ROOT}/convention" ],
+      [ :shares, "#{ROOT}/share-rules" ],
+      [ :conversations, "#{ROOT}/messages" ]
     ].map { |key, url| { cle: key.to_s, libelle: I18n.t("academio.experience.subnav.#{key}"), url: url } }
   end
 

@@ -9,9 +9,9 @@ require "test_helper"
 class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @dehors = users(:two)
+    @outside = users(:two)
     @hub = hubs(:wallonie)
-    Membership.find_or_create_by!(user: @dehors, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @outside, hub: @hub) { |m| m.role = "member" }
 
     @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle",
                                creator: @user, access: "invite_only")
@@ -59,7 +59,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages du projet donnent le nom courant et son défaut en repli" do
-    settings = ReglagesDuProjet.new(@user, @project).as_json
+    settings = ProjectSettings.new(@user, @project).as_json
     tool = settings[:outils].find { _1[:id] == @board.id }
     assert_equal "", tool[:custom_name], "un outil non renommé n'a pas de nom propre"
     assert_equal @hub.tool_name_for("message_board"), tool[:default_name]
@@ -73,7 +73,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "un non-membre du projet ne peut ni ouvrir les réglages ni renommer" do
-    sign_in_as @dehors
+    sign_in_as @outside
     post switch_hub_path(@hub)
 
     get edit_project_tool_path(@project, @board)
@@ -130,12 +130,12 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages du projet disent qu'un outil plein ne se retire pas" do
-    assert ReglagesDuProjet.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
+    assert ProjectSettings.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
 
     Recording.compose!(bucket: @project, creator: @user, parent: @board.root_recording,
                        recordable: Message.new, title: "Point météo")
 
-    assert_not ReglagesDuProjet.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
+    assert_not ProjectSettings.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
   end
 
   # ── Le lien externe ─────────────────────────────────────────────────────────

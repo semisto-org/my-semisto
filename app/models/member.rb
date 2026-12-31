@@ -26,7 +26,7 @@ class Member < ApplicationRecord
   # #98 (sécurité) — les adresses d'une personne qui a un compte ouvrent sa
   # connexion (mot de passe oublié, lien magique) : seule elle les gère, depuis
   # « Mon compte ». Un admin du hub gère celles d'un membre sans compte.
-  def adresses_gerees_par_la_personne? = User.exists?(member_id: id)
+  def person_managed_addresses? = User.exists?(member_id: id)
 
   # #98 — le jour où la personne reçoit son compte, les adresses secondaires
   # déjà posées sur sa fiche partent toutes, confirmées ou non : avant ce jour
@@ -34,7 +34,7 @@ class Member < ApplicationRecord
   # elles ont donc été posées par d'autres. Gardées, elles ouvriraient la porte
   # de son nouveau compte (connexion, mot de passe oublié) à qui les a posées.
   # Elle rajoute les siennes depuis « Mon compte ».
-  def oublier_adresses_posees_par_d_autres!
+  def forget_addresses_set_by_others!
     ids = secondary_emails.ids
     return 0 if ids.empty?
     MemberEmail.where(id: ids).delete_all
@@ -194,12 +194,12 @@ class Member < ApplicationRecord
   def all_emails = [ email, *secondary_emails.select(&:confirmed?).map(&:email) ]
   validates :locale, presence: true
   # Refonte, étape 4 — l'accueil qui s'ouvre par défaut (voir `Accueil`).
-  ACCUEILS = %w[membre travail].freeze
-  validates :accueil, inclusion: { in: ACCUEILS }
+  HOMES = %w[membre travail].freeze
+  validates :accueil, inclusion: { in: HOMES }
   # 2026-11-04 — la carte de membre animée, à l'image du membre.
   validates :card_plant, inclusion: { in: MySemisto::MemberCard::PLANTS }
   validates :card_fruit, inclusion: { in: MySemisto::MemberCard::FRUITS }
-  validates :card_phrase, length: { maximum: MySemisto::MemberCard::PHRASE_MAX }
+  validates :card_phrase, length: { maximum: MySemisto::MemberCard::MAX_SENTENCE }
   normalizes :card_phrase, with: ->(sentence) { sentence.to_s.squish.delete_prefix("«").delete_suffix("»").strip.presence }
 
   # `expertise` est TOUJOURS un tableau de chaînes propres — invariant posé au
@@ -418,7 +418,7 @@ class Member < ApplicationRecord
         MemberEnrollment.ensure_for!(member, membership.hub_id)
       end
       user.update_column(:member_id, member.id) # member désormais présent → bypass validation
-      member.oublier_adresses_posees_par_d_autres!
+      member.forget_addresses_set_by_others!
     end
   end
 

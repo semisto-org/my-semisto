@@ -25,7 +25,7 @@ module NotificationsHelper
   # interpolation : Tailwind v4 lit les fichiers source pour savoir quels
   # utilitaires générer, et un `"bg-#{token}"` ne lui montre jamais la classe —
   # la tuile sortirait sans fond, en production seulement.
-  FAMILLES = {
+  FAMILIES = {
     "discussion" => { tuile: "loam-100",    encre: "loam-600",    classes: "bg-loam-100 text-loam-600" },
     "toi"        => { tuile: "brand-100",   encre: "brand-700",   classes: "bg-brand-100 text-brand-700" },
     "taches"     => { tuile: "feuille-100", encre: "feuille-700", classes: "bg-feuille-100 text-feuille-700" },
@@ -41,7 +41,7 @@ module NotificationsHelper
   # "check-square"]`. Deux exceptions, autorisées par l'issue parce qu'aucun
   # existant ne disait la chose : `@` pour une mention et une main pour une
   # assignation, rendus par `NOTIF_ICONS` ci-dessous.
-  GLYPHES = {
+  GLYPHS = {
     # ── Discussion : quelqu'un a pris la parole ──────────────────────────────
     "comment"                     => [ "discussion", :nav,  "comment" ],
     # Michael, 2026-11-16 : un message publié n'est pas une ligne de la
@@ -115,12 +115,12 @@ module NotificationsHelper
 
   # La famille d'un kind. `nil` quand le kind est inconnu — c'est le lint, et
   # non un repli muet, qui traite ce cas.
-  def notification_family(kind) = GLYPHES[kind.to_s]&.first
+  def notification_family(kind) = GLYPHS[kind.to_s]&.first
 
   # Le pictogramme d'un kind, prêt à poser. Le repli `record` de `nav_icon` ne
   # sert que de filet : le lint garantit qu'aucun kind vivant n'y tombe.
   def notification_glyph(kind, size: 16)
-    _family, set, name = GLYPHES[kind.to_s] || [ nil, :nav, "record" ]
+    _family, set, name = GLYPHS[kind.to_s] || [ nil, :nav, "record" ]
     case set
     when :dash  then dash_icon(name, size: size)
     when :notif then notif_icon(name, size: size)
@@ -135,7 +135,7 @@ module NotificationsHelper
 
   # Les classes de la TUILE de famille : teinte de fond + encre du glyphe.
   def notification_family_classes(kind)
-    (FAMILLES[notification_family(kind)] || FAMILLES["discussion"])[:classes]
+    (FAMILIES[notification_family(kind)] || FAMILIES["discussion"])[:classes]
   end
 
   # Le nom lisible de la famille — il sert le `title` et le lecteur d'écran, de

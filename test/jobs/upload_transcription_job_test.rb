@@ -16,17 +16,17 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
   setup do
-    @un = users(:one)
+    @first_one = users(:one)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @un)
-    @project.project_memberships.create!(user: @un)
-    @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @un).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @un, parent: @vault,
+    @project = Project.create!(hub: @hub, name: "Chantier nord", kind: "circle", creator: @first_one)
+    @project.project_memberships.create!(user: @first_one)
+    @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @first_one).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @vault,
                                     recordable: Upload.new, title: "memo-vocal.webm")
     @recording.recordable.file.attach(
       io: File.open(Rails.root.join("test/fixtures/files/voice-note.webm")), filename: "memo-vocal.webm")
     @upload = @recording.recordable
-    @transcription = UploadTranscription.lancer!(upload: @upload, by: @un)
+    @transcription = UploadTranscription.launch!(upload: @upload, by: @first_one)
   end
 
   # ── LA QUEUE ET LA SERRURE ─────────────────────────────────────────────────
@@ -79,7 +79,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
     def failure.call = raise Transcription::Pipeline::Failure.new(:whisper_failed, "code de sortie 1")
 
     assert_difference -> { Notification.where(kind: "upload_transcript_failed").count }, 1 do
-      avec_chaine_disponible do
+      with_channel_available do
         stub_singleton(Transcription::Pipeline, :new, ->(_) { failure }) do
           assert_nothing_raised { UploadTranscriptionJob.perform_now(@transcription.id) }
         end
@@ -97,7 +97,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
 
   test "succès : le document est créé, et la notification « prête » mène à LUI" do
     assert_difference -> { Notification.where(kind: "upload_transcript_ready").count }, 1 do
-      avec_chaine_disponible do
+      with_channel_available do
         stub_singleton(Transcription::Pipeline, :new, pipeline_double) do
           UploadTranscriptionJob.perform_now(@transcription.id)
         end
@@ -113,7 +113,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
     assert_includes document.body.to_s, "<strong>Voix 2 :</strong> Le devis est arrivé."
 
     notif = Notification.where(kind: "upload_transcript_ready").sole
-    assert_equal @un, notif.recipient
+    assert_equal @first_one, notif.recipient
     assert_nil notif.actor
     assert_equal document.recording, notif.recording
   end
@@ -153,7 +153,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
     assert_equal %w[MeetingTranscript UploadTranscription].sort,
                  Transcription::Watchdog.modeles.map(&:name).sort
     assert_equal "UploadTranscriptionJob",
-                 Transcription::Watchdog::CLASSES_DE_JOB.fetch("UploadTranscription")
+                 Transcription::Watchdog::JOB_CLASSES.fetch("UploadTranscription")
   end
 
   private
@@ -175,7 +175,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
 
     # Une chaîne PRÉSENTE, sans installer whisper ni sherpa-onnx : de vrais
     # fichiers aux vrais chemins, et c'est la VRAIE détection qui les trouve.
-    def avec_chaine_disponible
+    def with_channel_available
       Dir.mktmpdir("chaine") do |root|
         FileUtils.mkdir_p(File.join(root, "bin"))
         FileUtils.mkdir_p(File.join(root, "venv/bin"))

@@ -21,38 +21,38 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
 
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
     # Le panneau ne porte QUE le formulaire.
     assert_no_selector "[data-testid=tray-row]"
     assert_no_selector "[data-testid=tray-empty]"
-    capture_ecran("883-panneau-timesheets")
+    screenshot("883-panneau-timesheets")
 
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "2.5"
     js_submit "[data-testid=tray-timesheet-submit]"
 
     # LA CONFIRMATION — c'est elle qui manquait.
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR,
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT,
                     text: I18n.t("ui.tray_timesheet_saved")
     # …ET le panneau est toujours ouvert : on peut pointer une seconde ligne
     # sans le rouvrir. L'oracle est le panneau, pas l'URL.
     assert_selector "[data-testid=tray-timesheet-form]"
     assert_equal 1, Timesheet.where(user: @user).count
-    capture_ecran("883-confirmation")
+    screenshot("883-confirmation")
 
     # Une SECONDE saisie part du même panneau, sans rien rouvrir.
     # Le formulaire est reparti VIERGE, invite comprise : on rechoisit.
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "1"
     js_submit "[data-testid=tray-timesheet-submit]"
-    assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-saved]", wait: SERVER_WAIT
     assert_equal 2, Timesheet.where(user: @user).count
   end
 
   # Le panneau est ANCRÉ à la barre du bas : `screenshot_fullpage` redimensionne
   # la fenêtre à la hauteur du document, ce qui le referme. On capture donc tel
   # quel, à la taille courante.
-  def capture_ecran(name)
+  def screenshot(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
     page.save_screenshot(dir.join("#{name}-desktop.png").to_s)
@@ -62,7 +62,7 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
-    assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-form]", wait: SERVER_WAIT
 
     # Un refus SERVEUR, pas une validation de navigateur : le suivi du temps est
     # coupé sur le projet APRÈS l'ouverture du panneau. C'est le cas que le
@@ -77,11 +77,11 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
     @projet.update!(time_tracking_enabled: false)
     # Le projet se choisit dans un DOM rendu AVANT la coupure : c'est bien
     # le serveur qui refuse, pas la liste qui l'aurait déjà retiré.
-    choisir_le_projet_du_tiroir! "Verger de Yvoir"
+    choose_drawer_project! "Verger de Yvoir"
     js_fill "timesheet[hours]", "2"
     js_submit "[data-testid=tray-timesheet-submit]"
 
-    assert_selector "[data-testid=tray-timesheet-error]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-timesheet-error]", wait: SERVER_WAIT
     assert_no_selector "[data-testid=tray-timesheet-saved]",
                        visible: :all
     assert_selector "[data-testid=tray-timesheet-form]", visible: true

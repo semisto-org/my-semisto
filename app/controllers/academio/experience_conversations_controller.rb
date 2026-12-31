@@ -9,12 +9,12 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      redirige_vers_react # les fils sont en React (`/app/academy/experience/messages`)
+      redirects_to_react # les fils sont en React (`/app/academy/experience/messages`)
     end
 
     def show
       @relay = find_relay
-      redirige_vers_react(id: @relay.id) # le fil est en React (`/app/academy/experience/messages/:id`)
+      redirects_to_react(id: @relay.id) # le fil est en React (`/app/academy/experience/messages/:id`)
     end
 
     def reply

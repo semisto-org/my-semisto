@@ -14,14 +14,14 @@
 class AcademySessionResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
+  PATHS = Rails.application.routes.url_helpers
 
   root_key :academy_session
 
   attribute(:id) { |p| p.list.id }
   attribute(:lecture) { |p| params[:lecture] ? true : false }
   attribute(:outil) { |p| self.class.outil(p) }
-  attribute(:session) { |p| p.activity.academy? ? self.class.session(p) : self.class.session_sans_parcours(p) }
+  attribute(:session) { |p| p.activity.academy? ? self.class.session(p) : self.class.session_without_path(p) }
   attribute(:onglets) { |p| p.activity.academy? ? self.class.onglets(p, params[:lecture]) : [] }
   attribute(:reglages) { |p| params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/settings" }
 
@@ -88,10 +88,10 @@ class AcademySessionResource
 
   attribute :inscription_publique do |p|
     # Un outil Participants hors session n'a ni mode ni lien d'inscription publique : rien n'est lu, rien n'est écrit
-    # (`liste_inscription` pose son jeton à la demande).
+    # (`registration_list` pose son jeton à la demande).
     next { mode: "", mode_libelle: "", lien: nil, apercu: nil } unless p.activity.academy?
 
-    list = p.liste_inscription
+    list = p.registration_list
     open = list.registration_open?
     # The setting can stay « open » after the sessions are over, or after a
     # cancellation. The badge and the link follow what the public form accepts.
@@ -103,8 +103,8 @@ class AcademySessionResource
     {
       mode: mode,
       mode_libelle: mode == "past" ? I18n.t("academio.registration.past_status") : I18n.t("academio.registration_mode.#{mode}", default: mode),
-      lien: token && "#{params[:base_url]}#{CHEMINS.public_inscription_path(token)}",
-      apercu: token && CHEMINS.public_inscription_path(token)
+      lien: token && "#{params[:base_url]}#{PATHS.public_inscription_path(token)}",
+      apercu: token && PATHS.public_inscription_path(token)
     }
   end
 
@@ -128,7 +128,7 @@ class AcademySessionResource
   end
 
   # Un projet qui n'est pas une session : rien de ce que l'en-tête d'une session dit (parcours, type, dates, lieu).
-  def self.session_sans_parcours(page)
+  def self.session_without_path(page)
     a = page.activity
     { projet_id: a.id, nom: a.name, parcours: { cle: "", libelle: "" }, type: nil, du: nil, au: nil, lieu: nil,
       animateurs: [], annulee: false, jour_j: nil, salons: [] }
@@ -138,7 +138,7 @@ class AcademySessionResource
     h = page.header
     a = page.activity
     type = a.training_type
-    today = h.seance_today
+    today = h.class_session_today
     {
       projet_id: a.id,
       nom: a.name,
@@ -194,7 +194,7 @@ class AcademySessionResource
   end
 
   def self.lignes(page, recs)
-    multiples = page.tarifs_multiples?
+    multiples = page.multiple_rates?
     academy = page.activity.academy?
     recs.map { |r| ligne(r, multiples, academy: academy) }
   end
@@ -204,7 +204,7 @@ class AcademySessionResource
   def self.ligne(rec, visible_rate, academy: true)
     pa = rec.recordable
     contact = pa.contact
-    state = etat_paiement(pa)
+    state = payment_state(pa)
     {
       id: rec.id,
       participant_id: pa.id,
@@ -224,7 +224,7 @@ class AcademySessionResource
       reponse: pa.registration_answer.presence,
       paiement: {
         etat: state.to_s,
-        libelle: state == :free ? nil : libelle_paiement(pa, state),
+        libelle: state == :free ? nil : payment_label(pa, state),
         attente_jours: pa.awaiting_deposit? ? pa.awaiting_deposit_days : nil,
         place_liberee: pa.awaiting_deposit? && !pa.seat_held?,
         echeance_en_retard: pa.payment_plan&.overdue? ? true : false,
@@ -278,7 +278,7 @@ class AcademySessionResource
   end
 
   # La règle de `AcademioHelper#participant_payment_state`, dans le même ordre.
-  def self.etat_paiement(pa)
+  def self.payment_state(pa)
     expected = pa.expected_cents
     paid = pa.paid_cents
     if (pa.status == "cancelled" || pa.activity_cancelled?) && paid.positive? then :refund_due
@@ -291,7 +291,7 @@ class AcademySessionResource
     end
   end
 
-  def self.libelle_paiement(pa, state)
+  def self.payment_label(pa, state)
     return I18n.t("academio.plist.payment_state.#{state}") unless state == :covered
 
     name = pa.pack_payer_name

@@ -21,7 +21,7 @@ class HubExportJob < ApplicationJob
     return unless export
 
     export.update!(status: "running")
-    construire(export)
+    build(export)
   rescue StandardError => e
     # Un export qui échoue le DIT : sans ça, l'écran resterait à « en cours »
     # pour toujours et personne ne saurait qu'il faut recommencer.
@@ -31,7 +31,7 @@ class HubExportJob < ApplicationJob
 
   private
 
-  def construire(export)
+  def build(export)
     hub = export.hub
     recordings = 0
     files = 0
@@ -40,34 +40,34 @@ class HubExportJob < ApplicationJob
       path = File.join(folder, "export.zip")
 
       Zip::File.open(path, create: true) do |zip|
-        projects = projets_de(hub)
+        projects = projects_of(hub)
         zip.get_output_stream("index.html") { |f| f.write(page_index(hub, projects)) }
 
         projects.each do |project|
-          directory = repertoire_de(project)
+          directory = directory_of(project)
           rows = []
 
-          enregistrements_de(project).find_in_batches(batch_size: BATCH) do |batch|
+          recordings_of(project).find_in_batches(batch_size: BATCH) do |batch|
             batch.each do |recording|
-              name = "#{directory}/#{fichier_de(recording)}"
+              name = "#{directory}/#{file_of(recording)}"
               zip.get_output_stream(name) { |f| f.write(page_recording(recording, project)) }
               rows << [ name, recording ]
               recordings += 1
-              files += ecrire_pieces_jointes(zip, directory, recording)
+              files += write_attachments(zip, directory, recording)
             end
           end
 
-          zip.get_output_stream("#{directory}/index.html") { |f| f.write(page_projet(project, rows)) }
+          zip.get_output_stream("#{directory}/index.html") { |f| f.write(project_page(project, rows)) }
         end
       end
 
-      export.archive.attach(io: File.open(path), filename: nom_archive(hub),
+      export.archive.attach(io: File.open(path), filename: archived_name(hub),
                             content_type: "application/zip")
     end
 
     export.update!(status: "ready", recordings_count: recordings, attachments_count: files,
                    completed_at: Time.current, expires_at: HubExport::RETENTION.from_now)
-    prevenir(export)
+    notify_people(export)
   end
 
   # ── Le périmètre ────────────────────────────────────────────────────────────
@@ -75,26 +75,26 @@ class HubExportJob < ApplicationJob
   # Les projets du hub, ACTIFS ET ARCHIVÉS — un projet rangé fait partie de ce
   # que l'association a produit. La corbeille est exclue : ce qu'on a jeté n'a
   # pas à ressortir dans l'archive de référence.
-  def projets_de(hub)
+  def projects_of(hub)
     hub.projects.where.not(status: "trashed").includes(:pole).order(:name).to_a
   end
 
   # Bornage au BUCKET, donc au hub par construction : `project.recordings` ne
   # peut pas contenir le recording d'un autre hub. Aucune fuite inter-hubs
   # possible ici — il n'y a pas de requête globale à mal filtrer.
-  def enregistrements_de(project)
+  def recordings_of(project)
     project.recordings.where.not(status: "trashed")
           .includes(:creator, :recordable).order(:created_at, :id)
   end
 
   # ── L'écriture ──────────────────────────────────────────────────────────────
 
-  def ecrire_pieces_jointes(zip, directory, recording)
+  def write_attachments(zip, directory, recording)
     recordable = recording.recordable
     return 0 unless recordable.respond_to?(:file) && recordable.file.respond_to?(:attached?)
     return 0 unless recordable.file.attached?
 
-    name = "#{directory}/fichiers/#{recording.id}-#{nom_de_fichier(recordable.file.filename.to_s)}"
+    name = "#{directory}/fichiers/#{recording.id}-#{file_name(recordable.file.filename.to_s)}"
     zip.get_output_stream(name) { |output| recordable.file.download { |block| output.write(block) } }
     1
   rescue ActiveStorage::FileNotFoundError
@@ -106,9 +106,9 @@ class HubExportJob < ApplicationJob
     0
   end
 
-  def repertoire_de(project) = "projets/#{project.id}-#{sain(project.name)}"
-  def fichier_de(recording) = "#{recording.id}-#{sain(recording.title.presence || recording.recordable_type)}.html"
-  def nom_archive(hub) = "terranova-#{sain(hub.name)}-#{Time.current.strftime('%Y%m%d')}.zip"
+  def directory_of(project) = "projets/#{project.id}-#{healthy(project.name)}"
+  def file_of(recording) = "#{recording.id}-#{healthy(recording.title.presence || recording.recordable_type)}.html"
+  def archived_name(hub) = "terranova-#{healthy(hub.name)}-#{Time.current.strftime('%Y%m%d')}.zip"
 
   # Un nom de fichier sûr sur les trois systèmes : pas d'accent, pas d'espace,
   # pas de séparateur de chemin. Un titre de message ne doit jamais pouvoir
@@ -116,12 +116,12 @@ class HubExportJob < ApplicationJob
   # Un nom de fichier joint garde son EXTENSION : `sain` seul rendait
   # « cadastre.txt » en « cadastre-txt », et un fichier qu'aucun système ne sait
   # plus ouvrir n'est pas une donnée rendue. Seule la base est assainie.
-  def nom_de_fichier(original)
+  def file_name(original)
     extension = File.extname(original).downcase.gsub(/[^.a-z0-9]/, "").first(10)
-    "#{sain(File.basename(original, '.*'))}#{extension}"
+    "#{healthy(File.basename(original, '.*'))}#{extension}"
   end
 
-  def sain(text)
+  def healthy(text)
     I18n.transliterate(text.to_s).gsub(/[^a-zA-Z0-9\-_]+/, "-").gsub(/-+/, "-").delete_prefix("-").delete_suffix("-").downcase.first(60).presence || "sans-titre"
   end
 
@@ -129,7 +129,7 @@ class HubExportJob < ApplicationJob
 
   def page_index(hub, projects)
     list = projects.map do |project|
-      "<li><a href=\"#{repertoire_de(project)}/index.html\">#{h(project.name)}</a>" \
+      "<li><a href=\"#{directory_of(project)}/index.html\">#{h(project.name)}</a>" \
         "#{" <em>(archivé)</em>" if project.status == 'archived'}</li>"
     end.join("\n")
 
@@ -140,7 +140,7 @@ class HubExportJob < ApplicationJob
     HTML
   end
 
-  def page_projet(project, rows)
+  def project_page(project, rows)
     list = rows.map do |name, recording|
       file = File.basename(name)
       "<li><a href=\"#{file}\">#{h(recording.title.presence || recording.recordable_type)}</a> " \
@@ -196,7 +196,7 @@ class HubExportJob < ApplicationJob
   # L'admin est prévenu DANS l'application. Pas par email, et c'est délibéré :
   # la période calme (ISC-614) tairait le message jusqu'au 4 septembre, et un
   # export qu'on vient de lancer soi-même se regarde là où on l'a lancé.
-  def prevenir(export)
+  def notify_people(export)
     Notification.create!(recipient: export.requester, hub: export.hub, kind: "hub_export_ready")
   end
 end

@@ -178,14 +178,14 @@ class VatReturn
   # webshop) ont leur onglet.
   SHOP_CATEGORIES = [ "shop", Shop::Sale::REVENUE_CATEGORY.downcase ].freeze
 
-  def pieces_expenses
-    @pieces_expenses ||= scoped(hub.expenses).for_period(range)
+  def records_expenses
+    @records_expenses ||= scoped(hub.expenses).for_period(range)
       .includes(:lines, :poles, :supplier_contact, documents_attachments: :blob)
       .order(Arel.sql("COALESCE(expenses.invoice_date, expenses.created_at::date), expenses.id")).to_a
   end
 
-  def pieces_revenues = all_period_revenues.reject { |r| shop_revenue?(r) }
-  def pieces_shop     = all_period_revenues.select { |r| shop_revenue?(r) }
+  def records_revenues = all_period_revenues.reject { |r| shop_revenue?(r) }
+  def records_shop     = all_period_revenues.select { |r| shop_revenue?(r) }
 
   def shop_revenue?(revenue)
     revenue.shop_sale_id.present? || revenue.origine_interne == "comptoir" ||
@@ -196,11 +196,11 @@ class VatReturn
   # [{ key:, level: :bloque | :a_verifier }]. « bloque » = la pièce figure dans un
   # contrôle qui empêche la déclaration d'être prête ; « à vérifier » = elle passe,
   # mais une information attendue manque (n° TVA d'un fournisseur européen…).
-  def piece_issues(record)
+  def record_issues(record)
     record.is_a?(Expense) ? expense_issues(record) : revenue_issues(record)
   end
 
-  def piece_issue?(record) = piece_issues(record).any?
+  def record_issue?(record) = record_issues(record).any?
 
   def all_period_revenues
     @all_period_revenues ||= scoped(hub.revenues).for_period(range)

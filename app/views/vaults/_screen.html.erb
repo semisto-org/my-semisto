@@ -51,7 +51,7 @@
   <%# Le formulaire que le contrôleur remplit de `signed_id` puis soumet : c'est
       le MÊME endpoint que le menu, donc une seule route d'écriture à tenir. %>
   <%= form_with url: vault_uploads_path(@vault), class: "hidden", data: { vault_drop_target: "form", testid: "vault-drop-form" } do %>
-    <%= champ_retour_coffre %>
+    <%= vault_return_field %>
     <span data-vault-drop-target="signedIds"></span>
   <% end %>
   <% end %>
@@ -71,7 +71,7 @@
     <%= turbo_stream_from @vault, :archive %>
     <%= render "vaults/archive", vault: @vault %>
     <%# ISC-158 — « Télécharger ce dossier » (zip async) : action secondaire, pas un 2ᵉ bouton primaire. %>
-    <%= link_to t("ui.download_folder"), download_vault_path(@vault, **retour_coffre_param),
+    <%= link_to t("ui.download_folder"), download_vault_path(@vault, **vault_return_param),
           class: "text-sm font-medium text-loam-500 transition hover:text-brand-700",
           data: { testid: "vault-download-folder" } %>
 
@@ -87,7 +87,7 @@
       <%= link_to new_vault_document_path(@vault), class: "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium text-loam-700 transition hover:bg-loam-50", data: { testid: "vault-new-document" } do %>
         <span class="text-loam-400"><%= nav_icon("document", size: 16) %></span><%= t("ui.nouveau_document") %>
       <% end %>
-      <%= link_to new_vault_cloud_link_path(@vault, **retour_coffre_param), class: "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium text-loam-700 transition hover:bg-loam-50", data: { testid: "vault-new-cloud-link" } do %>
+      <%= link_to new_vault_cloud_link_path(@vault, **vault_return_param), class: "flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium text-loam-700 transition hover:bg-loam-50", data: { testid: "vault-new-cloud-link" } do %>
         <span class="text-loam-400"><%= dash_icon("plus", size: 16) %></span><%= t("ui.lien_cloud") %>
       <% end %>
       <hr class="border-loam-100">
@@ -95,7 +95,7 @@
           form builder), donc form_with ne détecte pas seul l'upload → sans `multipart:
           true` le fichier n'est jamais envoyé (param manquant → 400). %>
       <%= form_with url: vault_uploads_path(@vault), multipart: true, class: "space-y-2", data: { testid: "vault-upload-form" } do %>
-        <%= champ_retour_coffre %>
+        <%= vault_return_field %>
         <%# #815 — `multiple` : le menu accepte lui aussi plusieurs fichiers. Le nom
             passe au pluriel (`upload[files][]`) ; le contrôleur tolère toujours
             l'ancien `upload[file]`, que d'autres appelants postent encore. %>
@@ -106,7 +106,7 @@
       <% end %>
       <hr class="border-loam-100">
       <%= form_with url: vault_folders_path(@vault), class: "flex items-center gap-2", data: { testid: "vault-folder-form" } do %>
-        <%= champ_retour_coffre %>
+        <%= vault_return_field %>
         <%= text_field_tag "folder[title]", nil, placeholder: t("ui.nouveau_dossier"), required: true, class: "input-sm flex-1" %>
         <%= submit_tag t("ui.creer"), class: "btn btn-secondary btn-sm" %>
       <% end %>
@@ -140,15 +140,15 @@
 <div class="mt-5 flex flex-wrap items-center gap-3" data-testid="vault-toolbar">
   <%# 1069 — « Filter… », que Basecamp pose à côté du filtre par type et du tri.
       VIVANT (parité « live filtering ») : la frappe re-rend le frame de la liste. %>
-  <%= render "shared/list_filter", url: coffre_path(@vault, ancienne: nil), q: @q,
-        keep: { type: @type, sort: @sort, file_type: @file_type, ancienne: params[:ancienne].presence, **coffre_dossier_param },
-        clear_url: coffre_path(@vault, type: @type, sort: @sort, file_type: @file_type),
+  <%= render "shared/list_filter", url: vault_screen_path(@vault, ancienne: nil), q: @q,
+        keep: { type: @type, sort: @sort, file_type: @file_type, ancienne: params[:ancienne].presence, **vault_folder_param },
+        clear_url: vault_screen_path(@vault, type: @type, sort: @sort, file_type: @file_type),
         testid: "vault-filter-q", frame: "coffre-resultats" %>
   <%# Un contrôle segmenté ne se coupe pas : à 390 px il défile dans sa propre
       boîte plutôt que de pousser la page entière. %>
   <div class="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-loam-200/80 p-0.5 text-xs font-semibold [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="vault-type-filter">
     <% [ [ nil, t("ui.docs_all") ], [ "folders", t("ui.docs_folders") ], [ "documents", t("ui.docs_documents") ], [ "uploads", t("ui.docs_uploads") ], [ "cloud_links", t("ui.docs_cloud_links") ] ].each do |val, label| %>
-      <%= link_to label, coffre_path(@vault, type: val, sort: @sort, q: @q, file_type: @file_type),
+      <%= link_to label, vault_screen_path(@vault, type: val, sort: @sort, q: @q, file_type: @file_type),
             class: "rounded-md px-3 py-1.5 #{@type == val ? "bg-brand-600 text-white" : "text-loam-500 hover:bg-loam-50"}", data: { testid: "vault-filter" } %>
     <% end %>
   </div>
@@ -157,12 +157,12 @@
   <% if @file_types.any? %>
     <%= render "shared/overflow_menu", label: t("ui.docs_file_type"), panel_class: "min-w-[12rem] py-1",
           trigger_label: @file_type ? @file_type.upcase : t("ui.docs_file_type") do %>
-      <%= link_to coffre_path(@vault, type: @type, sort: @sort, q: @q),
+      <%= link_to vault_screen_path(@vault, type: @type, sort: @sort, q: @q),
             class: overflow_menu_item_class, role: "menuitem", data: { testid: "vault-file-type-all" } do %>
         <span class="w-4 text-center text-brand-600"><%= "✓" if @file_type.nil? %></span> <%= t("ui.docs_all") %>
       <% end %>
       <% @file_types.each do |ext| %>
-        <%= link_to coffre_path(@vault, type: @type, sort: @sort, q: @q, file_type: ext),
+        <%= link_to vault_screen_path(@vault, type: @type, sort: @sort, q: @q, file_type: ext),
               class: overflow_menu_item_class, role: "menuitem", data: { testid: "vault-file-type" } do %>
           <span class="w-4 text-center text-brand-600"><%= "✓" if @file_type == ext %></span> <%= ext.upcase %>
         <% end %>
@@ -172,7 +172,7 @@
   <div class="flex items-center gap-2 text-xs text-loam-500" data-testid="vault-sort">
     <span class="font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.docs_sort") %> :</span>
     <% [ [ "kind", t("ui.docs_sort_kind") ], [ "name", t("ui.docs_sort_name") ], [ "recent", t("ui.docs_sort_recent") ], [ "manual", t("ui.docs_sort_manual") ] ].each do |val, label| %>
-      <%= link_to label, coffre_path(@vault, sort: val, type: @type, q: @q, file_type: @file_type),
+      <%= link_to label, vault_screen_path(@vault, sort: val, type: @type, q: @q, file_type: @file_type),
             class: @sort == val ? "font-bold text-brand-700" : "hover:text-brand-700" %>
     <% end %>
   </div>
@@ -208,7 +208,7 @@
 
     <%= form_with url: bulk_vault_items_path, method: :post, id: "vault-bulk", class: "flex flex-wrap items-center gap-2" do %>
       <%= hidden_field_tag :vault_id, @vault.id %>
-      <%= champ_retour_coffre %>
+      <%= vault_return_field %>
       <%# Cible du déplacement / de la copie, et du glisser vers un dossier. %>
       <% if @subfolders.any? %>
         <%= select_tag :target_folder_id,
@@ -299,7 +299,7 @@
     <%= form_with url: bulk_vault_items_path, method: :post, class: "hidden",
           data: { vault_drag_target: "form", turbo_frame: "_top", testid: "vault-drag-form" } do %>
       <%= hidden_field_tag :vault_id, @vault.id, id: nil %>
-      <%= champ_retour_coffre %>
+      <%= vault_return_field %>
       <%= hidden_field_tag :bulk_action, "move", id: nil %>
       <%= hidden_field_tag "ids[]", nil, id: nil, data: { vault_drag_target: "ids" } %>
       <%= hidden_field_tag :target_folder_id, nil, id: nil, data: { vault_drag_target: "destination" } %>

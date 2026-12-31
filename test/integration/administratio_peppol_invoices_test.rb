@@ -3,7 +3,7 @@ require "test_helper"
 # 2026-10-21 — les factures d'achat Billit (Peppol) à traiter : le bouton
 # « Récupérer les factures Peppol », les gestes v1 (rattacher, créer la dépense, écarter)
 # et l'API, avec les mêmes refus ; l'écran à deux volets est en React (règles de lecture
-# prouvées dans `api_my_administratif_peppol_test.rb`).
+# prouvées dans `api_my_administration_peppol_test.rb`).
 class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -20,7 +20,7 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
     )
     @invoice.document.attach(io: StringIO.new("%PDF-1.4 undo"), filename: "00716.pdf", content_type: "application/pdf")
     # La dépense née du relevé Triodos, « à compléter avec la facture PDF ».
-    @banque = @hub.expenses.create!(name: "Abonnement mobile UNDO — 09/2026", supplier: "UNDO SRL BV",
+    @bank = @hub.expenses.create!(name: "Abonnement mobile UNDO — 09/2026", supplier: "UNDO SRL BV",
                                     amount_excl_vat_cents: 1399, vat_rate: "exempt", invoice_date: Date.new(2026, 9, 25),
                                     expense_type: "services_and_goods", status: "paid", payment_type: "bank_card",
                                     payment_date: Date.new(2026, 9, 25))
@@ -28,16 +28,16 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
 
   test "rattacher : la dépense reçoit le PDF, la TVA et le fournisseur de la facture" do
     assert_no_difference -> { @hub.expenses.count } do
-      post attach_administratio_peppol_invoice_path(@invoice), params: { expense_id: @banque.id }
+      post attach_administratio_peppol_invoice_path(@invoice), params: { expense_id: @bank.id }
     end
     assert_redirected_to administratio_peppol_invoices_path
-    @banque.reload
-    assert_equal %w[00716.pdf], @banque.documents.map { |d| d.filename.to_s }
-    assert_equal "21", @banque.vat_rate
-    assert_equal 243, @banque.vat_cents
-    assert_equal 1399, @banque.total_incl_vat_cents
-    assert_equal "UNDO SRL BV", @banque.supplier_contact.organisation_name
-    assert @banque.supplier_contact.organisation?
+    @bank.reload
+    assert_equal %w[00716.pdf], @bank.documents.map { |d| d.filename.to_s }
+    assert_equal "21", @bank.vat_rate
+    assert_equal 243, @bank.vat_cents
+    assert_equal 1399, @bank.total_incl_vat_cents
+    assert_equal "UNDO SRL BV", @bank.supplier_contact.organisation_name
+    assert @bank.supplier_contact.organisation?
     assert_equal "attached", @invoice.reload.status
   end
 
@@ -58,7 +58,7 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
     assert @invoice.reload.pending?
   end
 
-  def recuperer_avec(http)
+  def fetch_with(http)
     client = RecommandClient.new(api_key: "k", api_secret: "s", company_id: "c_42", http: http)
     stub_singleton(RecommandConfig, :configured?, -> { true }) do
       stub_singleton(SalesInvoiceDelivery, :company_id_for, ->(_s) { "c_42" }) do
@@ -70,13 +70,13 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "récupérer : une boîte vide se dit" do
-    recuperer_avec(->(*) { [ 200, { "documents" => [] }.to_json ] })
+    fetch_with(->(*) { [ 200, { "documents" => [] }.to_json ] })
     assert_redirected_to administratio_peppol_invoices_path
     assert_equal I18n.t("flash.administratio_peppol_invoices.recommand_recuperees", count: 0), flash[:notice]
   end
 
   test "récupérer : Recommand injoignable se dit, sans rien casser" do
-    recuperer_avec(->(*) { raise SocketError, "getaddrinfo" })
+    fetch_with(->(*) { raise SocketError, "getaddrinfo" })
     assert_redirected_to administratio_peppol_invoices_path
     assert_equal I18n.t("flash.administratio_peppol_invoices.recommand_injoignable"), flash[:notice]
   end
@@ -110,14 +110,14 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/administratio/billit_invoices/#{@invoice.id}", headers: bearer
     body = JSON.parse(response.body)["billit_invoice"]
-    assert_equal [ @banque.id ], body["candidates"].map { |c| c["id"] }
+    assert_equal [ @bank.id ], body["candidates"].map { |c| c["id"] }
     assert body["candidates"].first["raisons"].any?
     assert_equal 1, body["vat_groups"].size
 
-    post "/api/v1/administratio/billit_invoices/#{@invoice.id}/attach", headers: bearer, params: { expense_id: @banque.id }
+    post "/api/v1/administratio/billit_invoices/#{@invoice.id}/attach", headers: bearer, params: { expense_id: @bank.id }
     assert_response :success
     assert_equal "attached", JSON.parse(response.body).dig("billit_invoice", "status")
-    assert_equal "771", @banque.reload.billit_order_id
+    assert_equal "771", @bank.reload.billit_order_id
   end
 
   test "API : créer la dépense, ou écarter" do

@@ -10,11 +10,11 @@ module HubSettings
     # La bibliothèque des modèles est en React (`/app/hub/settings/templates`, actifs et archivés sur la même page) :
     # les deux pages v1 y redirigent après la garde admin. Les gestes (POST, PATCH, DELETE) restent servis.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def archived
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

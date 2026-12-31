@@ -7,7 +7,7 @@ require "test_helper"
 class ScheduleEntryOrganizerTest < ActiveSupport::TestCase
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     hub = hubs(:wallonie)
     @project = Project.create!(hub: hub, name: "Chantier", kind: "circle", creator: @user)
     schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
@@ -26,12 +26,12 @@ class ScheduleEntryOrganizerTest < ActiveSupport::TestCase
 
   test "organiser et participer sont deux listes INDÉPENDANTES" do
     @entry.organizers = [ @user ]
-    @entry.participants = [ @autre ]
+    @entry.participants = [ @other_one ]
     assert_equal [ @user ], @entry.reload.organizers.to_a
-    assert_equal [ @autre ], @entry.participants.to_a
+    assert_equal [ @other_one ], @entry.participants.to_a
 
     # Et on peut être les deux.
-    @entry.participants = [ @autre, @user ]
+    @entry.participants = [ @other_one, @user ]
     assert_equal [ @user ], @entry.reload.organizers.to_a
     assert_includes @entry.participants, @user
   end
@@ -39,16 +39,16 @@ class ScheduleEntryOrganizerTest < ActiveSupport::TestCase
   test "désigner retourne les NOUVEAUX, et rien quand rien ne change" do
     assert_equal [ @user ], @entry.designate_organizers!([ @user.id ])
     assert_empty @entry.designate_organizers!([ @user.id ])
-    assert_equal [ @autre ], @entry.designate_organizers!([ @user.id, @autre.id ])
+    assert_equal [ @other_one ], @entry.designate_organizers!([ @user.id, @other_one.id ])
     # Une liste vide retire tout le monde (sémantique PATCH).
     @entry.designate_organizers!([])
     assert_empty @entry.reload.organizers
   end
 
   test "un NOUVEL organisateur rejoint les participants d'office" do
-    @entry.participants = [ @autre ]
+    @entry.participants = [ @other_one ]
     @entry.designate_organizers!([ @user.id ])
-    assert_equal [ @autre, @user ].map(&:id).sort, @entry.reload.participant_ids.sort
+    assert_equal [ @other_one, @user ].map(&:id).sort, @entry.reload.participant_ids.sort
   end
 
   test "déjà participant : pas de doublon" do
@@ -84,7 +84,7 @@ class ScheduleEntryOrganizerTest < ActiveSupport::TestCase
   end
 
   test "l'événement détruit emporte ses jointures" do
-    @entry.organizers = [ @user, @autre ]
+    @entry.organizers = [ @user, @other_one ]
     assert_difference -> { ScheduleEntryOrganizer.count }, -2 do
       @entry.destroy!
     end

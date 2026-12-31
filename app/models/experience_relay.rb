@@ -46,7 +46,7 @@ class ExperienceRelay < ApplicationRecord
   def trainer = proposal&.experience_trainer
 
   def participant_email = participant.contact&.email.to_s.strip.downcase.presence
-  def participant_name = participant.contact&.nom_civil.to_s
+  def participant_name = participant.contact&.civil_name.to_s
 
   # Les adresses par lesquelles le formateur peut écrire : celle de son contact
   # et celle de son compte membre.

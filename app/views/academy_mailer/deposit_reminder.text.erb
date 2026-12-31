@@ -1,6 +1,6 @@
 <%= t("mailers.academy.deposit_reminder.title") %>
 
-<%= t("mailers.academy.deposit_reminder.hello", name: @contact.nom_civil) %>
+<%= t("mailers.academy.deposit_reminder.hello", name: @contact.civil_name) %>
 
 <%= t("mailers.academy.deposit_reminder.body_text", activity: @activity.name, amount: eur_cents(@amount_cents)) %>
 <% if @next_session&.starts_at %>

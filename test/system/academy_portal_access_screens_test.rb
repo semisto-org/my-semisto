@@ -5,7 +5,7 @@ require "application_system_test_case"
 # section « Accès My Semisto », (2) une formation vue depuis le portail par un ACCÉDANT
 # (organisateur/formateur non inscrit) — lecture seule, « comme si on était participant ».
 class AcademyPortalAccessScreensTest < ApplicationSystemTestCase
-  include PortailEnBancSysteme
+  include PortalInSystemBench
   setup do
     @user = users(:one)
     @hub  = @user.memberships.order(:created_at, :id).first.hub
@@ -20,13 +20,13 @@ class AcademyPortalAccessScreensTest < ApplicationSystemTestCase
 
     # Les accédants : l'organisateur et le formateur (contacts du hub), posés dans
     # access_contact_ids. Le formateur a AUSSI un Member → il verra la fiche au portail.
-    @organisateur = @hub.contacts.create!(kind: "person", first_name: "Michaël", last_name: "Brasseur", email: "michael@example.org")
-    @accedant_member = Member.create!(email: "eric.accedant@example.com", name: "Eric Renaux", locale: "fr",
+    @organizer = @hub.contacts.create!(kind: "person", first_name: "Michaël", last_name: "Brasseur", email: "michael@example.org")
+    @member_accessor = Member.create!(email: "eric.accedant@example.com", name: "Eric Renaux", locale: "fr",
                                       portal_enabled: true, portal_enabled_at: Time.current)
-    @accedant_member.member_enrollments.create!(hub: @hub) # gate ASBL #355 (#696)
-    @formateur = @hub.contacts.create!(kind: "person", member: @accedant_member,
-                                       first_name: "Eric", last_name: "Renaux", email: @accedant_member.email)
-    @activity.update!(access_contact_ids: [ @organisateur.id, @formateur.id ])
+    @member_accessor.member_enrollments.create!(hub: @hub) # gate ASBL #355 (#696)
+    @trainer = @hub.contacts.create!(kind: "person", member: @member_accessor,
+                                       first_name: "Eric", last_name: "Renaux", email: @member_accessor.email)
+    @activity.update!(access_contact_ids: [ @organizer.id, @trainer.id ])
   end
 
   def add_session(activity, title, starts_at, ends_at, **attrs)
@@ -47,7 +47,7 @@ class AcademyPortalAccessScreensTest < ApplicationSystemTestCase
   end
 
   test "une formation vue au portail par un accédant (lecture seule) (capture)" do
-    visit my_semisto_verify_path(token: MySemisto::Token.login_link(@accedant_member))
+    visit my_semisto_verify_path(token: MySemisto::Token.login_link(@member_accessor))
     visit my_semisto_activity_path(@activity.id)
     assert_text "Design de jardin-forêt"
     assert_no_selector "[data-testid=document-upload]" # accédant = PAS d'upload formateur

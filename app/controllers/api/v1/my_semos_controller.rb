@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : « Mes Semos » en lecture (`MesSemos`), comme l'écran My Semisto : le
+    # v2 : « Mes Semos » en lecture (`MySemos`), comme l'écran My Semisto : le
     # portefeuille du membre quel que soit le hub de la session (il est global,
     # domicilié dans un hub), ou l'invitation à l'activer, ou « pas encore
     # ouverts ». Seulement le sien (D13). Réservé aux membres de l'association,
@@ -31,7 +31,7 @@ module Api
 
       def load_semos
         return if performed?
-        @semos = MesSemos.new(member_actor)
+        @semos = MySemos.new(member_actor)
         render_error("asbl_members_only", :forbidden) if @semos.reserve?
       end
     end

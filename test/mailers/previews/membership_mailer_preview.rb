@@ -8,7 +8,7 @@ class MembershipMailerPreview < ActionMailer::Preview
   # Preview at http://localhost:3000/rails/mailers/membership_mailer/nouvelle_du_mois
   def nouvelle_du_mois
     recording = Recording.where(recordable_type: "Message").order(id: :desc)
-                         .find { |r| MySemisto::NouvellesDuMois.nouvelle?(r) } ||
+                         .find { |r| MySemisto::MonthlyNews.nouvelle?(r) } ||
                 Recording.where(recordable_type: "Message").last
     MembershipMailer.nouvelle_du_mois(recording, Member.take)
   end
@@ -45,12 +45,12 @@ class MembershipMailerPreview < ActionMailer::Preview
 
   # Preview at http://localhost:3000/rails/mailers/membership_mailer/effectif_request_confirmation
   def effectif_request_confirmation
-    MembershipMailer.effectif_request_confirmation(sample_effectif_request)
+    MembershipMailer.effectif_request_confirmation(sample_headcount_request)
   end
 
   # Preview at http://localhost:3000/rails/mailers/membership_mailer/effectif_request_admin_alert
   def effectif_request_admin_alert
-    request = sample_effectif_request
+    request = sample_headcount_request
     admin = request.hub.memberships.where(role: "admin").first&.user || User.take
     MembershipMailer.effectif_request_admin_alert(request, admin)
   end
@@ -58,7 +58,7 @@ class MembershipMailerPreview < ActionMailer::Preview
   private
 
   # Une demande réelle si la base en a une, sinon un échantillon non persisté.
-  def sample_effectif_request
+  def sample_headcount_request
     EffectifRequest.first || begin
       enrollment = MemberEnrollment.take
       EffectifRequest.new(member_enrollment: enrollment, hub: enrollment.hub,

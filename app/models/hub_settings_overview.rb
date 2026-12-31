@@ -1,6 +1,6 @@
 # v2 : « Réglages du hub › Général » en React (`/app/hub/settings`), le jumeau
 # de l'accueil v1 `HubSettings::DashboardController#index`. Les tuiles sont les
-# entrées de la navigation des réglages (`HubReglagesVue#cadre`) ; ce modèle
+# entrées de la navigation des réglages (`HubSettingsView#cadre`) ; ce modèle
 # dit, pour celles qui en ont un, l'état que la v1 affichait sur sa tuile :
 # combien de personnes, la langue, l'écran d'accueil et Google Agenda allumés
 # ou éteints, et ce qui attend un geste (bons Semos à remettre, annonces à

@@ -11,7 +11,7 @@ module NurserioHelper
     "cancelled"  => "bg-danger-50 text-danger-600 ring-danger-100"
   }.freeze
 
-  LOT_STATUS_BADGE = {
+  BATCH_STATUS_BADGE = {
     "available"     => "bg-success-50 text-success-700 ring-success-100",
     "in_production" => "bg-brand-50 text-brand-700 ring-brand-200",
     "sold_out"      => "bg-humus-50 text-humus-700 ring-humus-200",
@@ -24,8 +24,8 @@ module NurserioHelper
       t("nurserio.statuses.#{status}") ]
   end
 
-  def lot_status_badge(status)
-    [ LOT_STATUS_BADGE.fetch(status, "bg-loam-100 text-loam-500 ring-loam-200"),
+  def batch_status_badge(status)
+    [ BATCH_STATUS_BADGE.fetch(status, "bg-loam-100 text-loam-500 ring-loam-200"),
       t("nurserio.lot_statuses.#{status}") ]
   end
 

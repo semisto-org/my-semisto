@@ -63,7 +63,7 @@ module ChatFormattingHelper
     # devenait fausse dans le sens le plus trompeur.
     groups = record.respond_to?(:mentioned_groups) ? record.mentioned_groups.map(&:handle) : []
     # « @canal » (2026-10-26) — il a prévenu tout le canal, il se surligne.
-    channel = record.respond_to?(:mentionne_le_canal?) && record.mentionne_le_canal? ? %w[canal channel] : []
+    channel = record.respond_to?(:mentions_channel?) && record.mentions_channel? ? %w[canal channel] : []
     (people + groups + channel).compact_blank.uniq.sort_by { |h| -h.length }
   end
 
@@ -90,7 +90,7 @@ module ChatFormattingHelper
   # est en conversation : cliquer un lien ne doit pas emporter le fil.
   #
   # La moitié du travail était déjà faite, et c'est ce qui rendait le trou
-  # invisible : le chemin TEXTE BRUT (`chat_body` → `lien_html`) posait déjà
+  # invisible : le chemin TEXTE BRUT (`chat_body` → `link_html`) posait déjà
   # `target` et `rel` sur les URL qu'il détecte lui-même. Le corps RICHE
   # (`rich_body`, ActionText, écrit dans Lexxy depuis #597) était injecté tel
   # quel, et les `<a>` produits par la commande « lien » de la barre n'avaient ni
@@ -122,7 +122,7 @@ module ChatFormattingHelper
       record.rich_body.to_s
     rescue StandardError => e
       # Relecture de #24 : une ligne dont le riche ne se rend pas (une pièce
-      # écrite avant le tri de `PiecesRichesSures`) ne doit pas rendre tout le
+      # écrite avant le tri de `SafeRichAttachments`) ne doit pas rendre tout le
       # salon illisible. On la signale et on retombe sur son texte miroir.
       Rails.error.report(e, handled: true, context: { record: "#{record.class.name}##{record.id}" })
       return chat_body(record.body.to_s, mention_handles: recorded_mention_handles(record), mention_people: recorded_mention_people(record))
@@ -130,7 +130,7 @@ module ChatFormattingHelper
     # Les mentions ne sont lues que si le corps porte un « @ » : un fil sans
     # mention ne coûte pas une requête de plus (mesure dure de #1258).
     people = render.include?("@") ? recorded_mention_people(record) : {}
-    channel = render.include?("@") && record.respond_to?(:mentionne_le_canal?) && record.mentionne_le_canal?
+    channel = render.include?("@") && record.respond_to?(:mentions_channel?) && record.mentions_channel?
 
     # Une adresse tapée telle quelle dans le composer v2 arrive en TEXTE dans le
     # corps riche (Michael, 2026-12-23 : « si on écrit une URL, rends-la
@@ -141,10 +141,10 @@ module ChatFormattingHelper
     return raw(render) unless render.include?("<a") || addresses || people.any? || channel
 
     fragment = Nokogiri::HTML4::DocumentFragment.parse(render)
-    lier_les_adresses(fragment) if addresses
-    fragment.css("a").each { |link| ouvrir_dans_un_nouvel_onglet(link) }
-    lier_les_mentions(fragment, people) if people.any?
-    surligner_le_canal(fragment) if channel
+    link_addresses(fragment) if addresses
+    fragment.css("a").each { |link| open_in_new_tab(link) }
+    link_mentions(fragment, people) if people.any?
+    highlight_channel(fragment) if channel
     raw(fragment.to_html)
   end
 
@@ -164,7 +164,7 @@ module ChatFormattingHelper
   # Dans un corps riche, les @mentions sont du TEXTE (voir `mention?`) : on
   # parcourt les nœuds texte hors liens et hors code, et l'on remplace chaque
   # handle connu par le lien vers la fiche de la personne.
-  def lier_les_mentions(fragment, people)
+  def link_mentions(fragment, people)
     # Les clés sont en minuscules : jointes à la main, car un `Regexp.union`
     # interpolé emporterait son `(?-mix:…)` et annulerait le `/i`.
     handles = people.keys.sort_by { |h| -h.length }.map { |h| Regexp.escape(h) }.join("|")
@@ -182,24 +182,24 @@ module ChatFormattingHelper
   end
 
   # Les adresses écrites en texte (hors liens, hors code) deviennent des liens,
-  # avec le même `lien_html` que le chemin texte brut. Le texte d'un nœud est
+  # avec le même `link_html` que le chemin texte brut. Le texte d'un nœud est
   # déjà désassaini par Nokogiri : chaque morceau est ré-échappé avant d'être
   # reposé, si bien qu'aucun HTML d'auteur ne revient.
-  def lier_les_adresses(fragment)
+  def link_addresses(fragment)
     fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |node|
       text = node.text
       next unless text.match?(URL)
 
       html = text.split(/(#{URL})/).each_with_index.map { |chunk, i|
-        i.odd? ? lien_html(ERB::Util.html_escape(chunk)) : ERB::Util.html_escape(chunk).to_s
+        i.odd? ? link_html(ERB::Util.html_escape(chunk)) : ERB::Util.html_escape(chunk).to_s
       }.join
       node.replace(Nokogiri::HTML4::DocumentFragment.parse(html))
     end
   end
 
   # « @canal » n'a pas de fiche : il se surligne au registre des mentions.
-  def surligner_le_canal(fragment)
-    reason = CampfireLine::CANAL
+  def highlight_channel(fragment)
+    reason = CampfireLine::CHANNEL
     fragment.xpath(".//text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]").each do |node|
       text = node.text
       next unless text.match?(reason)
@@ -223,18 +223,18 @@ module ChatFormattingHelper
     link.key?("data-mention") || link["class"].to_s.match?(MENTION)
   end
 
-  def ouvrir_dans_un_nouvel_onglet(link)
+  def open_in_new_tab(link)
     return if mention?(link)
 
     link["target"] = "_blank"
 
     # `noopener` sur TOUS les liens : une page ouverte par `target="_blank"` ne
     # doit jamais garder la main sur l'onglet d'origine. `nofollow` seulement sur
-    # l'EXTERNE — même règle que `lien_html` —, parce qu'il n'a aucun sens sur
+    # l'EXTERNE — même règle que `link_html` —, parce qu'il n'a aucun sens sur
     # une page de Terranova.
     rel = link["rel"].to_s.split
     rel << "noopener"
-    rel << "nofollow" unless lien_interne?(link["href"])
+    rel << "nofollow" unless internal_link?(link["href"])
     link["rel"] = rel.uniq.join(" ")
   end
 
@@ -244,19 +244,19 @@ module ChatFormattingHelper
   # `request` n'est PAS la source : ce helper tourne aussi hors requête, dans le
   # rendu diffusé par Turbo, où il est nul. Il sert quand il est là ; la
   # configuration fait foi le reste du temps.
-  def lien_interne?(href)
+  def internal_link?(href)
     host = URI.parse(href.to_s).host
     return true if host.blank?
 
-    hotes_du_hub.include?(host.downcase.delete_prefix("www."))
+    hub_hosts.include?(host.downcase.delete_prefix("www."))
   rescue URI::InvalidURIError
     false
   end
 
-  def hotes_du_hub
+  def hub_hosts
     hosts = [
       ENV["CANONICAL_HOST"],
-      *Adresse.hotes, # étape 8 — un lien d'avant la bascule reste interne
+      *Address.hosts, # étape 8 — un lien d'avant la bascule reste interne
       Rails.application.routes.default_url_options[:host],
       ActionMailer::Base.default_url_options[:host]
     ]
@@ -289,7 +289,7 @@ module ChatFormattingHelper
       .gsub(CODE) { "<code class=\"rounded bg-loam-100 px-1 py-0.5 text-[13px]\">#{Regexp.last_match(1)}</code>" }
       .gsub(BOLD) { "<strong>#{Regexp.last_match(1)}</strong>" }
       .gsub(ITALIC) { "<em>#{Regexp.last_match(1)}</em>" }
-      .gsub(URL) { |u| lien_html(u) }
+      .gsub(URL) { |u| link_html(u) }
 
     return marked.html_safe unless quote
 
@@ -304,7 +304,7 @@ module ChatFormattingHelper
     tag.span(marked.html_safe, class: "my-2 block border-l-[3px] border-loam-300 py-1 pl-4")
   end
 
-  def lien_html(url)
+  def link_html(url)
     # L'URL est DÉSÉCHAPPÉE des deux côtés — `tag.a` ré-échappe le texte et
     # l'attribut une fois chacun. En lui passant la forme déjà échappée, le lien
     # s'affichait « …?a=1&amp;b=2 » à l'écran : vu en capture, pas en test, parce

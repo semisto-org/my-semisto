@@ -83,7 +83,7 @@ class MeetingRecap
       return [] unless previous.minutes?
 
       text = previous.recap_summary.to_s.strip
-      text.present? ? decouper(text) : repli_de_resume
+      text.present? ? decouper(text) : summary_fallback
     end
   end
 
@@ -156,7 +156,7 @@ class MeetingRecap
   # lignes du texte brut — un CR fait de puces seules n'a aucun `<p>`, et il
   # doit quand même dire quelque chose. Les TITRES de section sont écartés :
   # « L'essentiel » tout seul n'est pas un paragraphe, c'est une étiquette.
-  def repli_de_resume
+  def summary_fallback
     fragment = Nokogiri::HTML.fragment(previous.minutes.body.to_html)
     fragment.css("h1, h2, h3, h4, h5, h6").each(&:remove)
     blocks = textes(fragment.css("p"))
@@ -177,13 +177,13 @@ class MeetingRecap
     paragraphs.filter_map do |block|
       next if remaining <= 0
 
-      guard = block.length <= remaining ? block : couper(block, remaining)
+      guard = block.length <= remaining ? block : cut(block, remaining)
       remaining -= (guard.length + 2)
       guard.presence
     end
   end
 
-  def couper(text, limit)
+  def cut(text, limit)
     truncated = text[0, limit]
     finish = truncated.rindex(/[.!?…](?=\s|\z)/)
     return truncated[0..finish].strip if finish && finish > limit / 3

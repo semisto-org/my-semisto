@@ -18,9 +18,9 @@ require "application_system_test_case"
 # contrôleur qui ignore le pointeur et remet tout au centre.
 class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
   MOBILE_390 = [ 390, 844 ].freeze
-  CASE_CENTRE = "6.4".freeze
+  CHECKBOX_CENTER = "6.4".freeze
 
-  class ClientDeSonde < ImmichClient
+  class ProbeClient < ImmichClient
     def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
       @medias = media
@@ -71,12 +71,12 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
   end
 
   teardown do
-    rendre_le_viewport_desktop!
+    restore_desktop_viewport!
     page.driver.browser.manage.window.resize_to(*DESKTOP)
   end
 
   # Deux visites du même coin, à six mois d'écart : le décor exact de l'ISC.
-  def deux_dates
+  def two_dates
     [ ImmichClient::Media.new(id: "asset-mars", kind: "IMAGE", duration: nil, caption: "Le talus, mars",
                               taken_at: Time.zone.parse("2026-03-12 10:00"),
                               latitude: 50.3281, longitude: 4.8801),
@@ -85,7 +85,7 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
                               latitude: 50.3281, longitude: 4.8801) ]
   end
 
-  def une_seule_date
+  def single_date
     [ ImmichClient::Media.new(id: "asset-matin", kind: "IMAGE", duration: nil, caption: "Le talus, le matin",
                               taken_at: Time.zone.parse("2026-03-12 09:00"),
                               latitude: 50.3281, longitude: 4.8801),
@@ -94,8 +94,8 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
                               latitude: 50.3281, longitude: 4.8801) ]
   end
 
-  def avec_immich(media, &block)
-    client = ClientDeSonde.new(media)
+  def with_immich(media, &block)
+    client = ProbeClient.new(media)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }, &block)
   end
 
@@ -103,24 +103,24 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
   # ~500 px, cf. #1215). L'émulation d'appareil change le viewport de MISE EN
   # PAGE, et on le VÉRIFIE avant de mesurer ou de capturer quoi que ce soit.
   #
-  # #1358 — la pose est celle du socle (`emuler_viewport!`) : vérification de la
+  # #1358 — la pose est celle du socle (`emulate_viewport!`) : vérification de la
   # largeur OBTENUE, échelle à 1, et attente de l'événement `resize` (#1347)
   # avant que la boîte du cadre soit mesurée. L'émulation TACTILE reste ici :
   # c'est un réglage séparé, que le viewport ne porte pas.
-  def rendre_le_viewport_mobile!
-    emuler_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
+  def set_mobile_viewport!
+    emulate_viewport!(MOBILE_390.first, MOBILE_390.last, dpr: 1, mobile: true)
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled",
                                     enabled: true, maxTouchPoints: 1)
   end
 
-  def rendre_le_viewport_desktop!
-    rendre_la_fenetre_au_desktop!
+  def restore_desktop_viewport!
+    restore_desktop_window!
     page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: false)
   rescue StandardError
     nil
   end
 
-  def capturer!(name)
+  def grab!(name)
     path = Rails.root.join("tmp/screenshots/#{name}.png")
     FileUtils.mkdir_p(File.dirname(path))
     page.save_screenshot(path)
@@ -128,44 +128,44 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
 
   # La boîte du cadre À L'ÉCRAN : c'est elle qui convertit un pixel de pointeur
   # en pourcentage de césure, donc c'est elle que l'oracle doit lire.
-  def boite_du_cadre
+  def frame_box
     page.evaluate_script(<<~JS)
       (() => { const r = document.querySelector('[data-testid=compare-frame]').getBoundingClientRect()
                return { w: r.width, h: r.height } })()
     JS
   end
 
-  def cesure_posee
+  def cesure_set
     page.evaluate_script(
       "parseFloat((document.querySelector('[data-testid=compare-after]').style.clipPath || '').match(/[\\d.]+/g)?.pop() || 'NaN')"
     ).to_f
   end
 
-  def position_annoncee
+  def announced_position
     find("[data-testid=compare-frame]", visible: :all)["data-worksite-compare-position"].to_f
   end
 
   # ══ Desktop 1440 — le geste, et sa mesure ═════════════════════════════════
 
   test "à 1440 px : le point de vue s'ouvre, la poignée se glisse, et la césure suit le lâcher" do
-    avec_immich(deux_dates) do
+    with_immich(two_dates) do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
 
       # 1. LE POINT DE VUE — nommé dans l'album ET dessiné sur le plan.
-      assert_selector "[data-testid=viewpoints-block]", wait: ATTENTE_SERVEUR
-      assert_selector "[data-testid='viewpoint-#{CASE_CENTRE}']", visible: :all
-      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: ATTENTE_SERVEUR
-      capturer! "1051-phase3-point-de-vue-desktop"
+      assert_selector "[data-testid=viewpoints-block]", wait: SERVER_WAIT
+      assert_selector "[data-testid='viewpoint-#{CHECKBOX_CENTER}']", visible: :all
+      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: SERVER_WAIT
+      grab! "1051-phase3-point-de-vue-desktop"
 
       # 2. ON L'OUVRE — et l'ADRESSE porte la comparaison, ce qui est tout le
       #    mécanisme de partage : ce n'est pas un état de navigateur, c'est
       #    l'URL qui a produit la page.
-      find("[data-testid='compare-open-#{CASE_CENTRE}']").click
-      assert_selector "[data-testid=worksite-compare]", wait: ATTENTE_SERVEUR
-      assert_includes page.current_url, "viewpoint=#{CGI.escape(CASE_CENTRE)}"
-      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: ATTENTE_SERVEUR
+      find("[data-testid='compare-open-#{CHECKBOX_CENTER}']").click
+      assert_selector "[data-testid=worksite-compare]", wait: SERVER_WAIT
+      assert_includes page.current_url, "viewpoint=#{CGI.escape(CHECKBOX_CENTER)}"
+      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: SERVER_WAIT
 
       # #1350 — le défilement refait sa capture sous la reprise partagée ; le
       # nœud que le glissé Selenium utilise ensuite est capturé APRÈS, donc frais.
@@ -174,9 +174,9 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
                             find("[data-testid=compare-frame]"))
       end
       frame = find("[data-testid=compare-frame]")
-      box = boite_du_cadre
+      box = frame_box
       assert box["w"].to_f > 100, "sans surface, le glissé ne prouverait rien (#{box.inspect})"
-      assert_in_delta 50.0, position_annoncee, 0.5, "la césure doit partir au milieu"
+      assert_in_delta 50.0, announced_position, 0.5, "la césure doit partir au milieu"
 
       # 3. LE GLISSÉ, JOUÉ. Plusieurs étapes : un seul saut ne produit aucun
       #    `pointermove` intermédiaire. Et on lâche à GAUCHE du milieu.
@@ -189,72 +189,72 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
           .release.perform
 
       expected = 50.0 + (dx.to_f / box["w"] * 100)
-      assert_eventually(true) { (position_annoncee - expected).abs < 4 }
-      assert_in_delta expected, position_annoncee, 4,
+      assert_eventually(true) { (announced_position - expected).abs < 4 }
+      assert_in_delta expected, announced_position, 4,
                       "la césure ne suit pas l'endroit du lâcher"
-      assert_in_delta position_annoncee, cesure_posee, 1.0,
+      assert_in_delta announced_position, cesure_set, 1.0,
                       "l'attribut annonce une chose et l'image en montre une autre"
-      capturer! "1051-phase3-glissement-desktop"
+      grab! "1051-phase3-glissement-desktop"
 
       # 4. LE CLAVIER — le glissé n'est pas le seul chemin, et c'est le seul
       #    point où on peut le prouver.
-      before_keyboard = position_annoncee
+      before_keyboard = announced_position
       find("[data-testid=compare-range]").send_keys(:arrow_right)
-      assert_eventually(true) { position_annoncee > before_keyboard }
+      assert_eventually(true) { announced_position > before_keyboard }
 
       # 5. FERMER, c'est revenir à une adresse qui dit la vérité.
       find("[data-testid=compare-close]").click
-      assert_no_selector "[data-testid=worksite-compare]", wait: ATTENTE_SERVEUR
+      assert_no_selector "[data-testid=worksite-compare]", wait: SERVER_WAIT
       assert_not_includes page.current_url, "viewpoint="
     end
   end
 
   test "à 1440 px : une seule date ne propose RIEN — ni bloc, ni anneau, ni curseur" do
-    avec_immich(une_seule_date) do
+    with_immich(single_date) do
       sign_in_as @user
       page.driver.browser.manage.window.resize_to(*DESKTOP)
       visit project_worksite_photos_path(@design)
 
-      assert_selector "[data-testid=album-list]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=album-list]", wait: SERVER_WAIT
       assert_no_selector "[data-testid=viewpoints-block]"
       assert_no_selector "[data-testid^=compare-open-]", visible: :all
       assert_no_selector "[data-testid=worksite-compare]", visible: :all
-      capturer! "1051-phase3-une-seule-date-desktop"
+      grab! "1051-phase3-une-seule-date-desktop"
     end
   end
 
   # ══ Mobile 390 — le même geste, au doigt ══════════════════════════════════
 
   test "à 390 px : le point de vue, le glissement et l'état « une seule date »" do
-    avec_immich(deux_dates) do
+    with_immich(two_dates) do
       sign_in_as @user
-      rendre_le_viewport_mobile!
+      set_mobile_viewport!
       visit project_worksite_photos_path(@design)
       assert_equal MOBILE_390.first, page.evaluate_script("document.documentElement.clientWidth"),
                    "le viewport mobile n'a pas pris — la capture ne dirait rien de 390 px"
 
-      assert_selector "[data-testid=viewpoints-block]", wait: ATTENTE_SERVEUR
-      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=viewpoints-block]", wait: SERVER_WAIT
+      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: SERVER_WAIT
       # À 390 px les trois zones s'empilent : sans ce cadrage, la capture ne
       # montrerait que le plan, et « le geste livré » resterait sous le pli.
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' })",
                           find("[data-testid=viewpoints-block]"))
-      capturer! "1051-phase3-point-de-vue-mobile"
+      grab! "1051-phase3-point-de-vue-mobile"
 
-      visit project_worksite_photos_path(@design, viewpoint: CASE_CENTRE)
-      assert_selector "[data-testid=worksite-compare]", wait: ATTENTE_SERVEUR
-      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: ATTENTE_SERVEUR
+      visit project_worksite_photos_path(@design, viewpoint: CHECKBOX_CENTER)
+      assert_selector "[data-testid=worksite-compare]", wait: SERVER_WAIT
+      assert_selector "[data-worksite-compare-ready]", visible: :all, wait: SERVER_WAIT
       assert_selector "[data-testid=compare-range]"
-      capturer! "1051-phase3-glissement-mobile"
+      grab! "1051-phase3-glissement-mobile"
     end
 
-    avec_immich(une_seule_date) do
+    with_immich(single_date) do
       visit project_worksite_photos_path(@design)
-      assert_selector "[data-testid=album-list]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=album-list]", wait: SERVER_WAIT
       assert_no_selector "[data-testid=viewpoints-block]"
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' })",
                           find("[data-testid=album-list]"))
-      capturer! "1051-phase3-une-seule-date-mobile"
+      grab! "1051-phase3-une-seule-date-mobile"
     end
   end
 end

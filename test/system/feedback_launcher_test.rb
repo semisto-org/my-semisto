@@ -18,10 +18,10 @@ class FeedbackLauncherSystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
     # Sur grand écran, le cadre range le bouton en bas de sa barre (étape 8).
-    assert_selector "[data-testid=cadre-feedback]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cadre-feedback]", wait: SERVER_WAIT
     js_click "[data-testid=cadre-feedback]"
 
-    assert_current_path %r{\A/app/messaging/direct/\d+\z}, wait: ATTENTE_SERVEUR
+    assert_current_path %r{\A/app/messaging/direct/\d+\z}, wait: SERVER_WAIT
     conversation = PingConversation.order(:id).last
     assert_equal [ @michael, @user ].map(&:id).sort, conversation.participants.map(&:id).sort
   end
@@ -29,9 +29,9 @@ class FeedbackLauncherSystemTest < ApplicationSystemTestCase
   test "à 390 px le bouton tient dans l'en-tête — aucun débordement horizontal" do
     sign_in_as @user
     visit root_path(ancienne: 1)
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width
-      assert_selector "[data-testid=feedback-launcher]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=feedback-launcher]", wait: SERVER_WAIT
       scroll = page.evaluate_script("Math.ceil(document.documentElement.scrollWidth)")
       assert_operator scroll, :<=, width
     end

@@ -38,53 +38,53 @@ require "zip"
 class Legacy::SlackImporter
   # Les sous-types qui ne sont pas des messages de quelqu'un : arrivées,
   # départs, changements de sujet… Les garder ferait du bruit, pas de l'histoire.
-  SOUS_TYPES_GARDES = [ nil, "thread_broadcast", "me_message", "file_share" ].freeze
+  GUARDED_SUBTYPES = [ nil, "thread_broadcast", "me_message", "file_share" ].freeze
 
-  Canal = Data.define(:slack_id, :nom, :projet_nom)
+  Channel = Data.define(:slack_id, :nom, :projet_nom)
 
   attr_reader :hub, :rapport
 
   def initialize(hub:, export:, correspondance:, maintenant: Time.current)
     @hub = hub
     @export = export.to_s
-    @correspondance = correspondance.is_a?(Hash) ? correspondance : JSON.parse(File.read(correspondance))
-    @maintenant = maintenant
+    @mapping = correspondance.is_a?(Hash) ? correspondance : JSON.parse(File.read(correspondance))
+    @now = maintenant
     @rapport = []
   end
 
   # Tout ce qui empêcherait l'import de faire ce que la table promet. Vide = feu
   # vert. Lu AVANT toute écriture : un import à moitié fait vaut moins que rien.
-  def problemes
-    @problemes ||= begin
+  def problems
+    @problems ||= begin
       liste = []
       canaux.each do |c|
-        unless projet_pour(c)
-          proches = projets_proches(c.projet_nom)
+        unless project_for(c)
+          proches = similar_projects(c.projet_nom)
           liste << "Projet introuvable dans le hub #{hub.name} : « #{c.projet_nom} » (canal ##{c.nom})" +
                    (proches.any? ? " — proches : #{proches.map { |n| "« #{n} »" }.join(", ")}" : "")
         end
         liste << "Canal absent de l'export : ##{c.nom}" unless fichiers.any? { |f| f.start_with?("#{c.nom}/") }
       end
-      personnes_associees.each do |p|
-        liste << "Compte Terranova introuvable : #{p["email_terranova"]} (#{p["nom"]})" unless utilisateur_pour_email(p["email_terranova"])
+      associated_people.each do |p|
+        liste << "Compte Terranova introuvable : #{p["email_terranova"]} (#{p["nom"]})" unless user_for_email(p["email_terranova"])
       end
-      anciens.each do |p|
-        liste << "Ancien membre sans e-mail : #{p["nom"] || p["slack_id"]}" if adresse_de(p).empty?
+      former.each do |p|
+        liste << "Ancien membre sans e-mail : #{p["nom"] || p["slack_id"]}" if address_of(p).empty?
       end
       liste
     end
   end
 
   # À blanc par défaut : on compte, on ne touche à rien.
-  def importer!(a_blanc: true)
-    raise ArgumentError, "Import impossible :\n  - #{problemes.join("\n  - ")}" if problemes.any?
+  def import!(a_blanc: true)
+    raise ArgumentError, "Import impossible :\n  - #{problems.join("\n  - ")}" if problems.any?
 
-    @comptes_crees = a_blanc ? anciens_a_creer.map { |p| adresse_de(p) } : creer_anciens!
-    @rapport = canaux.map { |canal| importer_canal(canal, a_blanc:) }
+    @created_accounts = a_blanc ? former_to_create.map { |p| address_of(p) } : create_former!
+    @rapport = canaux.map { |canal| import_channel(canal, a_blanc:) }
   end
 
   # Les adresses des anciens membres qui n'avaient pas encore de compte.
-  def comptes_crees = @comptes_crees || []
+  def created_accounts = @created_accounts || []
 
   # LES FICHIERS JOINTS, RAPATRIÉS APRÈS COUP.
   #
@@ -104,12 +104,12 @@ class Legacy::SlackImporter
   # Rejouable : une ligne qui a déjà son fichier n'est plus touchée. À blanc,
   # on compte, et on télécharge UN fichier pour dire si les liens marchent.
   # `telecharger` rend [io, content_type] ou lève ; injectable pour les tests.
-  def rapatrier_fichiers!(a_blanc: true, telecharger: method(:telecharger_slack))
-    raise ArgumentError, "Rapatriement impossible :\n  - #{problemes.join("\n  - ")}" if problemes.any?
+  def repatriate_files!(a_blanc: true, telecharger: method(:download_from_slack))
+    raise ArgumentError, "Rapatriement impossible :\n  - #{problems.join("\n  - ")}" if problems.any?
 
     bilan = { fichiers: 0, deja_la: 0, rapatries: 0, sans_ligne: 0, indisponibles: 0, echecs: [], essai: nil }
     canaux.each do |canal|
-      messages_du_canal(canal).each do |message|
+      channel_messages(canal).each do |message|
         Array(message["files"]).each_with_index do |fichier, rang|
           bilan[:fichiers] += 1
           ref = "slack:#{canal.slack_id}:#{message["ts"]}"
@@ -119,20 +119,20 @@ class Legacy::SlackImporter
           cible = rang.zero? ? ligne : CampfireLine.find_by(import_ref: "#{ref}:#{rang}")
           next bilan[:deja_la] += 1 if cible&.attachment&.attached?
 
-          url = adresse_du_fichier(fichier)
+          url = file_address(fichier)
           next bilan[:indisponibles] += 1 unless url
 
           if a_blanc
-            bilan[:essai] ||= essayer(fichier, url, telecharger)
+            bilan[:essai] ||= attempt(fichier, url, telecharger)
             next
           end
 
           begin
             io, type = telecharger.call(url)
-            joindre!(ligne, cible, rang, ref, fichier, io, type)
+            attach!(ligne, cible, rang, ref, fichier, io, type)
             bilan[:rapatries] += 1
           rescue => e
-            bilan[:echecs] << "##{canal.nom} · #{nom_de_fichier(fichier)} : #{e.message}"
+            bilan[:echecs] << "##{canal.nom} · #{file_name(fichier)} : #{e.message}"
           end
         end
       end
@@ -144,23 +144,23 @@ class Legacy::SlackImporter
 
   # Un fichier supprimé, masqué par la limite du plan gratuit (`hidden_by_limit`)
   # ou hébergé ailleurs (Google Drive…) n'a rien à télécharger chez Slack.
-  def adresse_du_fichier(fichier)
+  def file_address(fichier)
     return nil if %w[tombstone hidden_by_limit external].include?(fichier["mode"])
 
     fichier["url_private_download"].presence || fichier["url_private"].presence
   end
 
-  def nom_de_fichier(fichier) = fichier["name"].presence || fichier["title"].presence || fichier["id"].to_s
+  def file_name(fichier) = fichier["name"].presence || fichier["title"].presence || fichier["id"].to_s
 
-  def essayer(fichier, url, telecharger)
+  def attempt(fichier, url, telecharger)
     telecharger.call(url)
-    "OK (#{nom_de_fichier(fichier)})"
+    "OK (#{file_name(fichier)})"
   rescue => e
-    "ÉCHEC (#{nom_de_fichier(fichier)}) : #{e.message}"
+    "ÉCHEC (#{file_name(fichier)}) : #{e.message}"
   end
 
-  def joindre!(ligne, cible, rang, ref, fichier, io, type)
-    nom = nom_de_fichier(fichier)
+  def attach!(ligne, cible, rang, ref, fichier, io, type)
+    nom = file_name(fichier)
     CampfireLine.transaction do
       unless cible
         # Une microseconde par rang : les fichiers d'un même message gardent leur ordre.
@@ -188,7 +188,7 @@ class Legacy::SlackImporter
   # ancien), un jeton d'application Slack (`SLACK_TOKEN`, portée `files:read`)
   # ouvre les mêmes adresses. Slack répond une page de connexion HTML, en 200,
   # quand le jeton ne vaut rien : elle est refusée, pas jointe à sa place.
-  def telecharger_slack(url, redirections: 5)
+  def download_from_slack(url, redirections: 5)
     uri = URI(url)
     requete = Net::HTTP::Get.new(uri)
     requete["Authorization"] = "Bearer #{ENV["SLACK_TOKEN"]}" if ENV["SLACK_TOKEN"].present? && uri.host.to_s.end_with?("slack.com")
@@ -199,7 +199,7 @@ class Legacy::SlackImporter
     when Net::HTTPRedirection
       raise "trop de redirections" if redirections.zero?
 
-      telecharger_slack(URI.join(url, reponse["location"]).to_s, redirections: redirections - 1)
+      download_from_slack(URI.join(url, reponse["location"]).to_s, redirections: redirections - 1)
     when Net::HTTPSuccess
       type = reponse.content_type.to_s
       raise "Slack a répondu une page HTML (lien révoqué ou jeton refusé)" if type == "text/html"
@@ -212,37 +212,37 @@ class Legacy::SlackImporter
 
 
   def canaux
-    @canaux ||= Array(@correspondance["canaux"]).select { |c| c["decision"] == "existant" }
-                                               .map { |c| Canal.new(slack_id: c["slack_id"], nom: c["nom"], projet_nom: c["projet"].to_s.strip) }
+    @channels ||= Array(@mapping["canaux"]).select { |c| c["decision"] == "existant" }
+                                               .map { |c| Channel.new(slack_id: c["slack_id"], nom: c["nom"], projet_nom: c["projet"].to_s.strip) }
   end
 
-  def personnes_associees = Array(@correspondance["personnes"]).select { |p| p["decision"] == "associer" }
-  def anciens = Array(@correspondance["personnes"]).select { |p| p["decision"] == "ancien" }
+  def associated_people = Array(@mapping["personnes"]).select { |p| p["decision"] == "associer" }
+  def former = Array(@mapping["personnes"]).select { |p| p["decision"] == "ancien" }
 
   # L'adresse d'un ancien : celle que la table donne, sinon celle de Slack.
-  def adresse_de(personne)
-    (personne["email_terranova"].presence || utilisateurs_slack[personne["slack_id"]]&.dig("profile", "email")).to_s.strip.downcase
+  def address_of(personne)
+    (personne["email_terranova"].presence || slack_users[personne["slack_id"]]&.dig("profile", "email")).to_s.strip.downcase
   end
 
-  def ancien_existant(personne)
-    adresse = adresse_de(personne)
+  def former_existing(personne)
+    adresse = address_of(personne)
     return nil if adresse.empty?
 
     User.find_by("lower(email_address) = ?", adresse) ||
       User.joins(:email_aliases).find_by("lower(user_email_aliases.email_address) = ?", adresse)
   end
 
-  def anciens_a_creer = anciens.reject { |p| ancien_existant(p) }
+  def former_to_create = former.reject { |p| former_existing(p) }
 
   # Un compte nu : aucune adhésion à un hub (donc aucun accès), un mot de passe
   # que personne ne connaît, et aucun e-mail — la création d'un User n'en
   # envoie pas, seule une invitation le ferait.
-  def creer_anciens!
-    anciens_a_creer.map do |p|
-      slack = utilisateurs_slack[p["slack_id"]] || {}
+  def create_former!
+    former_to_create.map do |p|
+      slack = slack_users[p["slack_id"]] || {}
       nom = p["nom"].presence || slack.dig("profile", "real_name").presence || slack["real_name"].presence || slack["name"]
-      User.create!(email_address: adresse_de(p), full_name: nom, password: SecureRandom.hex(24)).email_address
-    end.tap { @auteurs = nil }
+      User.create!(email_address: address_of(p), full_name: nom, password: SecureRandom.hex(24)).email_address
+    end.tap { @authors = nil }
   end
 
   # slack_id → User, pour les personnes associées et les anciens (`:a_creer`
@@ -250,13 +250,13 @@ class Legacy::SlackImporter
   # « ignorer », un bot ou un compte absent de la table n'a PAS d'auteur : ses
   # messages sont comptés comme écartés, jamais attribués à quelqu'un d'autre.
   def auteurs
-    @auteurs ||= personnes_associees.to_h { |p| [ p["slack_id"], utilisateur_pour_email(p["email_terranova"]) ] }
-                                    .merge(anciens.to_h { |p| [ p["slack_id"], ancien_existant(p) || :a_creer ] }).compact
+    @authors ||= associated_people.to_h { |p| [ p["slack_id"], user_for_email(p["email_terranova"]) ] }
+                                    .merge(former.to_h { |p| [ p["slack_id"], former_existing(p) || :a_creer ] }).compact
   end
 
   # L'adresse du compte, OU une adresse qu'il a absorbée lors d'une fusion
   # (#549) — c'est ce qui fait que « julie@ » retrouve « j.durieux@ ».
-  def utilisateur_pour_email(email)
+  def user_for_email(email)
     adresse = email.to_s.strip.downcase
     return nil if adresse.empty?
 
@@ -268,28 +268,28 @@ class Legacy::SlackImporter
   # accents ni de la ponctuation : la table a été saisie à la main, et
   # « Jardins d Ici » doit trouver « Jardins d'Ici ». « QG » sans projet de ce nom est le QG du
   # hub, quel que soit son nom (il naît « HQ », `Hub#ensure_hq!`).
-  def projet_pour(canal)
-    cle = cle_de_nom(canal.projet_nom)
-    @projets_par_cle ||= hub.projects.order(:id).group_by { |p| cle_de_nom(p.name) }
-    @projets_par_cle[cle]&.first || (hub.hq_project if %w[qg hq].include?(cle))
+  def project_for(canal)
+    cle = name_key(canal.projet_nom)
+    @projects_by_key ||= hub.projects.order(:id).group_by { |p| name_key(p.name) }
+    @projects_by_key[cle]&.first || (hub.hq_project if %w[qg hq].include?(cle))
   end
 
   # Les projets dont le nom partage un mot (4 lettres et plus) avec celui de la
   # table : de quoi corriger la table sans aller fouiller la base.
-  def projets_proches(nom)
+  def similar_projects(nom)
     mots = I18n.transliterate(nom.to_s).downcase.scan(/[a-z0-9]{4,}/)
     return [] if mots.empty?
 
-    hub.projects.order(:name).pluck(:name).select { |n| mots.any? { |m| cle_de_nom(n).include?(m) } }.first(5)
+    hub.projects.order(:name).pluck(:name).select { |n| mots.any? { |m| name_key(n).include?(m) } }.first(5)
   end
 
-  def cle_de_nom(nom) = I18n.transliterate(nom.to_s).downcase.gsub(/[^a-z0-9]/, "")
+  def name_key(nom) = I18n.transliterate(nom.to_s).downcase.gsub(/[^a-z0-9]/, "")
 
-  def importer_canal(canal, a_blanc:)
-    projet = projet_pour(canal)
-    messages = messages_du_canal(canal)
-    gardes, ecartes = messages.partition { |m| SOUS_TYPES_GARDES.include?(m["subtype"]) && auteurs.key?(m["user"]) }
-    salon, origine = a_blanc ? salon_prevu(canal, projet) : salon_pour(canal, projet)
+  def import_channel(canal, a_blanc:)
+    projet = project_for(canal)
+    messages = channel_messages(canal)
+    gardes, ecartes = messages.partition { |m| GUARDED_SUBTYPES.include?(m["subtype"]) && auteurs.key?(m["user"]) }
+    salon, origine = a_blanc ? planned_channel(canal, projet) : channel_for(canal, projet)
 
     importes = 0
     unless a_blanc
@@ -297,7 +297,7 @@ class Legacy::SlackImporter
       lignes.each_slice(1000) do |lot|
         importes += CampfireLine.insert_all(lot, unique_by: :index_campfire_lines_on_import_ref, returning: %w[id]).length
       end
-      abonner_et_marquer_lu(salon, projet)
+      subscribe_and_mark_read(salon, projet)
     end
 
     { canal: "##{canal.nom}", projet: projet.name, salon: origine,
@@ -305,38 +305,38 @@ class Legacy::SlackImporter
   end
 
   # Le salon où verser le canal, sans rien écrire (pour le passage à blanc).
-  def salon_prevu(canal, projet)
-    existant = salon_existant(canal, projet)
+  def planned_channel(canal, projet)
+    existant = existing_channel(canal, projet)
     existant ? [ existant, "existant" ] : [ nil, "à créer : #{canal.nom}" ]
   end
 
-  def salon_pour(canal, projet)
-    existant = salon_existant(canal, projet)
+  def channel_for(canal, projet)
+    existant = existing_channel(canal, projet)
     return [ existant, "existant" ] if existant
 
-    tool = projet.install_tool!(kind: "campfire", name: canal.nom, creator: createur_pour(projet))
+    tool = projet.install_tool!(kind: "campfire", name: canal.nom, creator: creator_for(projet))
     [ tool.root_recording, "créé : #{canal.nom}" ]
   end
 
   # Un canal seul vers son projet se verse dans l'unique Chat qui y est déjà.
   # Sinon (plusieurs canaux, ou plusieurs Chats) : le salon qui porte le nom du
   # canal — celui qu'un premier passage a créé, ce qui rend l'import rejouable.
-  def salon_existant(canal, projet)
+  def existing_channel(canal, projet)
     chats = projet.tools.where(kind: "campfire").includes(:root_recording).to_a
-    seul_canal = canaux.count { |c| projet_pour(c)&.id == projet.id } == 1
+    seul_canal = canaux.count { |c| project_for(c)&.id == projet.id } == 1
     return chats.first.root_recording if seul_canal && chats.one?
 
     chats.find { |t| (t.name.presence || t.root_recording&.title).to_s.casecmp?(canal.nom) }&.root_recording
   end
 
-  def createur_pour(projet)
+  def creator_for(projet)
     projet.creator || hub.memberships.find_by(role: "admin")&.user
   end
 
-  def abonner_et_marquer_lu(salon, projet)
+  def subscribe_and_mark_read(salon, projet)
     projet.members.reject(&:ai?).each do |membre|
       salon.subscribe!(membre)
-      CampfireRead.touch_read(user: membre, campfire: salon.recordable, at: @maintenant)
+      CampfireRead.touch_read(user: membre, campfire: salon.recordable, at: @now)
     end
   end
 
@@ -357,7 +357,7 @@ class Legacy::SlackImporter
     t = message["text"].to_s.gsub(/<([^<>]+)>/) do
       cible, libelle = Regexp.last_match(1).split("|", 2)
       case cible
-      when /\A@(\w+)\z/ then "@#{nom_slack(Regexp.last_match(1))}"
+      when /\A@(\w+)\z/ then "@#{slack_name(Regexp.last_match(1))}"
       when /\A#\w+\z/ then "##{libelle || cible.delete_prefix("#")}"
       when /\A!(channel|here|everyone)\z/ then "@#{Regexp.last_match(1)}"
       when /\A!/ then libelle.to_s
@@ -369,21 +369,21 @@ class Legacy::SlackImporter
     [ t.strip.presence, *fichiers.map { |n| "📎 #{n}" } ].compact.join("\n")
   end
 
-  def nom_slack(slack_id)
+  def slack_name(slack_id)
     auteurs[slack_id].then { |u| u.respond_to?(:display_name) ? u.display_name : nil } ||
-      utilisateurs_slack[slack_id]&.then { |u| u.dig("profile", "real_name").presence || u["real_name"].presence || u["name"] } ||
+      slack_users[slack_id]&.then { |u| u.dig("profile", "real_name").presence || u["real_name"].presence || u["name"] } ||
       slack_id
   end
 
-  def utilisateurs_slack
-    @utilisateurs_slack ||= Array(lire_json("users.json")).index_by { |u| u["id"] }
+  def slack_users
+    @slack_users ||= Array(read_json("users.json")).index_by { |u| u["id"] }
   end
 
   # Tous les messages d'un canal, réponses de fil comprises, dans l'ordre du
   # temps — c'est ce qui aplatit les fils (règle 3).
-  def messages_du_canal(canal)
+  def channel_messages(canal)
     fichiers.select { |f| f.start_with?("#{canal.nom}/") && f.end_with?(".json") }
-            .flat_map { |f| Array(lire_json(f)) }
+            .flat_map { |f| Array(read_json(f)) }
             .select { |m| m["type"] == "message" && m["ts"].present? }
             .uniq { |m| m["ts"] }
             .sort_by { |m| m["ts"].to_f }
@@ -391,19 +391,19 @@ class Legacy::SlackImporter
 
   # L'export se lit tel qu'il arrive : un ZIP, ou le dossier où on l'a décompressé.
   def fichiers
-    @fichiers ||= if File.directory?(@export)
+    @files ||= if File.directory?(@export)
       Dir.glob("**/*", base: @export).select { |f| File.file?(File.join(@export, f)) }
     else
-      entrees_zip.keys
+      zip_entries.keys
     end
   end
 
-  def lire_json(chemin)
+  def read_json(chemin)
     contenu = if File.directory?(@export)
       path = File.join(@export, chemin)
       File.read(path) if File.exist?(path)
     else
-      entrees_zip[chemin]&.get_input_stream&.read
+      zip_entries[chemin]&.get_input_stream&.read
     end
     contenu && JSON.parse(contenu)
   end
@@ -415,7 +415,7 @@ class Legacy::SlackImporter
   # Les noms d'entrée, en UTF-8. L'export de Slack n'arme pas le drapeau UTF-8
   # du ZIP : rubyzip rend alors « gt-économique/… » en binaire, qui ne se
   # compare à aucun nom de canal — et le canal paraîtrait absent de l'export.
-  def entrees_zip
-    @entrees_zip ||= zip.entries.select(&:file?).to_h { |e| [ e.name.dup.force_encoding(Encoding::UTF_8), e ] }
+  def zip_entries
+    @zip_entries ||= zip.entries.select(&:file?).to_h { |e| [ e.name.dup.force_encoding(Encoding::UTF_8), e ] }
   end
 end

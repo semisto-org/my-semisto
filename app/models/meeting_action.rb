@@ -43,14 +43,14 @@ class MeetingAction < ApplicationRecord
                         inverse_of: :carried_from
 
   validates :body, presence: true
-  validate :porteur_recevable
+  validate :admissible_holder
 
   # Michael (2026-11-11) — à la création, la tâche peut naître DIRECTEMENT dans
   # un projet choisi, sans liste (ses « Tâches libres »), au lieu de la liste de
-  # la réunion. Attribut de passage, lu une fois par `naitre_avec_son_todo` :
+  # la réunion. Attribut de passage, lu une fois par `born_with_todo` :
   # après la naissance, c'est la tâche elle-même qui dit où elle vit.
   attribute :target_project_id, :integer
-  validate :projet_cible_recevable, on: :create, if: -> { target_project_id.present? }
+  validate :admissible_target_project, on: :create, if: -> { target_project_id.present? }
 
   scope :ordered, -> { order(:position, :id) }
 
@@ -60,7 +60,7 @@ class MeetingAction < ApplicationRecord
   # pour tous, hors requête, donc user-agnostique par construction. Déclaration
   # COMBINÉE, jamais trois macros sur le même symbole (piège mesuré en T2 :
   # elles se dédupliquent et seule la dernière survit).
-  after_commit :diffuser_actions, on: [ :create, :update, :destroy ]
+  after_commit :broadcast_actions, on: [ :create, :update, :destroy ]
 
   # ── ISC-1053 (#1167) — UNE ACTION NAÎT TO-DO ───────────────────────────────
   # Renversement du 2026-09-09 : la promotion n'est plus un geste de tri
@@ -68,10 +68,10 @@ class MeetingAction < ApplicationRecord
   # un vrai `Todo` de la spine est composé dans la liste de la réunion
   # (ISC-1054), par le chemin EXISTANT (`Recording.compose!`, patron de
   # `promote!`). `promoted?` est donc vrai dès la première seconde.
-  after_create :naitre_avec_son_todo
+  after_create :born_with_todo
   # ISC-1057 — le to-do SUIT son action : supprimer la ligne met sa tâche à la
   # corbeille du projet, d'où elle se restaure comme n'importe quel recording.
-  after_destroy :mettre_le_todo_a_la_corbeille
+  after_destroy :move_todo_to_trash
 
   def done_inline? = done_inline_at.present?
   def promoted?    = todo_recording_id.present?
@@ -174,8 +174,8 @@ class MeetingAction < ApplicationRecord
   def promote!(by:, project_id: nil, todolist_recording_id: nil, assignee_id: nil, due_on: nil)
     raise AlreadyPromoted if promoted?
 
-    list = cible_recevable(by, project_id, todolist_recording_id)
-    composer_le_todo!(list, by: by, assignee_id: assignee_id.presence || owner_id, due_on: due_on)
+    list = admissible_target(by, project_id, todolist_recording_id)
+    compose_todo!(list, by: by, assignee_id: assignee_id.presence || owner_id, due_on: due_on)
   end
 
   # ── ISC-1053 (#1167) — LA NAISSANCE ────────────────────────────────────────
@@ -188,12 +188,12 @@ class MeetingAction < ApplicationRecord
   # rattrape. Le savepoint (`requires_new: true`) est ce qui permet de
   # RATTRAPER une erreur sans emporter la transaction de l'action avec elle :
   # en PostgreSQL, une erreur SQL non isolée avorte tout ce qui l'entoure.
-  def naitre_avec_son_todo
+  def born_with_todo
     return if promoted?
 
     self.class.transaction(requires_new: true) do
-      list = target_project ? liste_libre_du_projet_cible : schedule_entry.meeting_todolist!(creator: created_by)
-      composer_le_todo!(list, by: created_by, assignee_id: owner_id)
+      list = target_project ? target_project_loose_list : schedule_entry.meeting_todolist!(creator: created_by)
+      compose_todo!(list, by: created_by, assignee_id: owner_id)
     end
   rescue NoTodolist, ProjectOffLimits, ActiveRecord::RecordInvalid => e
     # Rattrapé, mais jamais AVALÉ : le journal dit quelle réunion n'a pas pu
@@ -205,7 +205,7 @@ class MeetingAction < ApplicationRecord
   # ── ISC-1055 (#1167) — RANGER LA TÂCHE ─────────────────────────────────────
   # Le to-do EXISTE déjà (il est né avec l'action) : ce geste le DÉPLACE vers le
   # bon projet, pendant la réunion. Même résolution de cible que `promote!` —
-  # `cible_recevable`, donc la même borne au modèle : le projet d'arrivée est
+  # `admissible_target`, donc la même borne au modèle : le projet d'arrivée est
   # borné à ce que le DÉPLACEUR peut ouvrir, jamais à ce que l'écran a proposé.
   #
   # `move_to_list!` porte déjà le déménagement de la spine : le bucket suit
@@ -215,7 +215,7 @@ class MeetingAction < ApplicationRecord
   def reparent_todo!(by:, project_id: nil, todolist_recording_id: nil)
     raise NoTodo unless promoted?
 
-    list = cible_recevable(by, project_id, todolist_recording_id)
+    list = admissible_target(by, project_id, todolist_recording_id)
     if list.bucket.is_a?(Library) && todo_recording.bucket.is_a?(Project)
       # Michael, 2026-12-17 : « Ranger » dans les Tâches du collectif. Le même
       # chemin que « Déplacer vers Tâches » d'une liste de projet.
@@ -236,12 +236,12 @@ class MeetingAction < ApplicationRecord
   #
   # Vrai aussi quand il n'y a rien à signaler (pas de to-do, pas d'assigné) :
   # « rien à dire » et « tout va bien » se lisent pareil à l'écran.
-  def assignee_has_project_access? = todo_assignees_sans_acces.empty?
+  def assignee_has_project_access? = todo_assignees_without_access.empty?
 
   # Les assignés RÉELS de la tâche née (pas le porteur pressenti de la ligne) —
   # c'est eux que l'avertissement nomme, ceux qui n'ont pas accès au projet.
-  def todo_assignee = todo_assignees_sans_acces.first
-  def todo_assignees_sans_acces
+  def todo_assignee = todo_assignees_without_access.first
+  def todo_assignees_without_access
     project = todo_recording&.bucket
     return [] if project.nil?
 
@@ -292,14 +292,14 @@ class MeetingAction < ApplicationRecord
   # pas à la relecture.
   def todo_description_html
     body = todo_recording&.recordable&.notes&.body&.to_html.to_s
-    sans_origine(body)
+    without_origin(body)
   end
 
   # Ce qu'on écrit dans `notes` quand l'humain enregistre sa description : le
   # paragraphe d'origine, puis elle. Idempotent — repasser deux fois n'empile
   # pas deux paragraphes d'origine.
-  def notes_avec_origine(html)
-    "#{origin_note}#{sans_origine(html)}"
+  def notes_with_origin(html)
+    "#{origin_note}#{without_origin(html)}"
   end
 
   # ── ISC-1056 — LA MODALE DE DÉTAIL, ses trois écritures ────────────────────
@@ -310,13 +310,13 @@ class MeetingAction < ApplicationRecord
   # relevé chez tous les abonnés, comme avant.
 
   # La DESCRIPTION, écrite dans `Todo#notes` sous le paragraphe d'origine
-  # (`notes_avec_origine` le garde en tête).
+  # (`notes_with_origin` le garde en tête).
   def write_todo_description!(html)
     todo = todo_recording&.recordable
     raise NoTodo if todo.nil?
 
-    todo.update!(notes: notes_avec_origine(html.to_s))
-    self.class.diffuser(schedule_entry)
+    todo.update!(notes: notes_with_origin(html.to_s))
+    self.class.broadcast(schedule_entry)
     todo
   end
 
@@ -332,7 +332,7 @@ class MeetingAction < ApplicationRecord
     under = Recording.compose!(bucket: parent.bucket, creator: by, parent: parent,
                               recordable: Todo.new, title: the_title,
                               position: parent.children.where(recordable_type: "Todo").count)
-    self.class.diffuser(schedule_entry)
+    self.class.broadcast(schedule_entry)
     under
   end
 
@@ -345,7 +345,7 @@ class MeetingAction < ApplicationRecord
 
     under = parent.children.where(recordable_type: "Todo").find(subtask_recording_id).recordable
     under.completed? ? under.reopen! : under.complete!(by: by)
-    self.class.diffuser(schedule_entry)
+    self.class.broadcast(schedule_entry)
     under
   end
 
@@ -400,7 +400,7 @@ class MeetingAction < ApplicationRecord
     wanted = assignee_id.present? ? [ assignee_id.to_i ] : [ owner_id, *assignee_ids ].compact.uniq
     people = wanted & to.designatable_ids(wanted)
     transaction do
-      changer_de_liste_de_reunion!(to, by)
+      change_meeting_list!(to, by)
       resumption = MeetingAction.create!(
         schedule_entry: to, body: body, created_by: by, carried_from: self,
         owner_id: people.first,
@@ -487,7 +487,7 @@ class MeetingAction < ApplicationRecord
   # jamais. La liste naît par le chemin de la spine (`Recording.compose!`, le
   # même que `TodolistsController#create` et que la liste de réunion), puis le
   # rangement passe par `reparent_todo!` — ou par `promote!` quand la tâche
-  # n'est pas née (projet de réunion sans To-dos) — donc par `cible_recevable`,
+  # n'est pas née (projet de réunion sans To-dos) — donc par `admissible_target`,
   # la seule définition de « ce projet t'est-il ouvert ? ».
   #
   # La garde vient AVANT la composition, au modèle : un projet où l'on ne peut
@@ -497,7 +497,7 @@ class MeetingAction < ApplicationRecord
     title = name.to_s.squish
     raise ArgumentError, "une liste neuve porte un nom" if title.blank?
 
-    project = projets_ouverts_a(by).find_by(id: project_id)
+    project = projects_open_to(by).find_by(id: project_id)
     raise ProjectOffLimits if project.nil?
     todoset = project.tools.find_by(kind: "todoset")&.root_recording
     raise NoTodolist if todoset.nil?
@@ -517,7 +517,7 @@ class MeetingAction < ApplicationRecord
 
   # Rejoue la liste du panneau chez tous les abonnés de la page — flux
   # [entry, :actions], cible unique quelle que soit la colonne qui l'affiche.
-  def self.diffuser(schedule_entry)
+  def self.broadcast(schedule_entry)
     Turbo::StreamsChannel.broadcast_update_to(
       [ schedule_entry, :actions ],
       target: ActionView::RecordIdentifier.dom_id(schedule_entry, :meeting_actions_stream),
@@ -535,14 +535,14 @@ class MeetingAction < ApplicationRecord
   # ISC-1055 — LA CIBLE RECEVABLE, partagée par `promote!` et `reparent_todo!`.
   # Extraite pour qu'il n'y ait qu'UNE définition de « ce projet t'est-il
   # ouvert ? » : deux copies auraient divergé le jour où l'une des deux bouge.
-  def cible_recevable(by, project_id, todolist_recording_id)
-    resolve_list(projets_ouverts_a(by), project_id, todolist_recording_id, by)
+  def admissible_target(by, project_id, todolist_recording_id)
+    resolve_list(projects_open_to(by), project_id, todolist_recording_id, by)
   end
 
   # Les projets où CE déplaceur peut ranger — la borne d'accès, écrite une
-  # fois pour `cible_recevable` et `promote_into_new_list!`. Sans hub (réunion
+  # fois pour `admissible_target` et `promote_into_new_list!`. Sans hub (réunion
   # hors projet) ou sans acteur, rien n'est ouvert.
-  def projets_ouverts_a(by)
+  def projects_open_to(by)
     hub = schedule_entry.recording&.bucket&.hub
     raise ProjectOffLimits if hub.nil? || by.nil?
 
@@ -560,20 +560,20 @@ class MeetingAction < ApplicationRecord
     @target_project ||= self.class.target_projects(created_by, hub).find_by(id: target_project_id)
   end
 
-  def projet_cible_recevable
+  def admissible_target_project
     errors.add(:base, I18n.t("meeting_actions.projet_refuse")) if target_project.nil?
   end
 
   # Sans liste : les « Tâches libres » du projet (`loose_todolist!`, ISC-598),
   # là où « Mes tâches » pose aussi les siennes.
-  def liste_libre_du_projet_cible
+  def target_project_loose_list
     target_project.tools.enabled.find_by(kind: "todoset").root_recording.loose_todolist!(creator: created_by)
   end
 
   # LA composition du to-do — un seul endroit pour la naissance (ISC-1053) et
   # pour le rattrapage (`promote!`), sans quoi les deux chemins produiraient
   # deux tâches subtilement différentes.
-  def composer_le_todo!(list, by:, assignee_id: nil, due_on: nil)
+  def compose_todo!(list, by:, assignee_id: nil, due_on: nil)
     recording = Recording.compose!(
       bucket: list.bucket, creator: by, parent: list,
       position: (list.children.where(recordable_type: "Todo").maximum(:position) || -1) + 1,
@@ -598,13 +598,13 @@ class MeetingAction < ApplicationRecord
   #
   # Une tâche reprise est portée par les lignes de plusieurs réunions : retirer
   # l'une d'elles ne jette pas la tâche que les autres suivent encore.
-  def mettre_le_todo_a_la_corbeille
+  def move_todo_to_trash
     return if todo_recording.nil? || MeetingAction.where(todo_recording_id: todo_recording_id).where.not(id: id).exists?
 
     todo_recording.trash!
   end
 
-  def changer_de_liste_de_reunion!(following, by)
+  def change_meeting_list!(following, by)
     list = todo_recording&.parent&.recordable
     return unless list.is_a?(Todolist) && list.schedule_entry_id == schedule_entry_id
 
@@ -663,33 +663,33 @@ class MeetingAction < ApplicationRecord
   # Retire le paragraphe d'origine s'il ouvre le fragment — sinon rend le
   # fragment tel quel. Nokogiri et pas une expression régulière : un `<p>` qui
   # contient un lien se découpe mal à la main.
-  def sans_origine(html)
+  def without_origin(html)
     fragment = html.to_s.strip
     return "" if fragment.blank?
 
     frag = Nokogiri::HTML::DocumentFragment.parse(fragment)
     first = frag.children.find(&:element?)
-    first.remove if first&.name == "p" && first.text.strip.start_with?(marqueur_origine)
+    first.remove if first&.name == "p" && first.text.strip.start_with?(origin_marker)
     frag.to_html.strip
   end
 
   # Le début invariant de « Relevée en réunion : … » — la partie de la phrase
   # qui précède le lien, donc ce qui ne change pas d'une réunion à l'autre.
-  def marqueur_origine
+  def origin_marker
     I18n.t("meeting_actions.todo_origin", link: "\u0000").split("\u0000").first.to_s.strip
   end
 
   # #876, même porte que l'ODJ : le porteur pressenti est un HUMAIN DU HUB de
   # l'événement — un id forgé d'un autre hub, ou Nova, est refusé au modèle.
-  def porteur_recevable
+  def admissible_holder
     return if owner_id.blank?
     errors.add(:owner, :invalid) unless schedule_entry&.designatable_ids([ owner_id ])&.include?(owner_id)
   end
 
-  def diffuser_actions
-    self.class.diffuser(schedule_entry)
+  def broadcast_actions
+    self.class.broadcast(schedule_entry)
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = schedule_entry&.bucket
+  def project_write_guard = schedule_entry&.bucket
 end

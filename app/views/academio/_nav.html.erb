@@ -50,7 +50,7 @@
 <%# Redesign 2026-10-24 (PR 8) — onglets SOULIGNÉS (`.tn-onglet`, redesign.css) :
     une ligne, l'onglet courant souligné de 3 px à l'encre du pôle Academy. %>
 <nav class="mt-6 flex items-end gap-1.5 border-b border-line" aria-label="<%= t("academio.nav_label") %>" data-controller="section-tabs"
-     style="--onglet: <%= section_tabs_couleur(:academy) %>">
+     style="--onglet: <%= section_tabs_color(:academy) %>">
   <div class="-ml-4 flex min-w-0 flex-1 gap-0.5 overflow-x-auto pl-4 sm:ml-0 sm:pl-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     <% AcademioHelper::ACADEMIO_TABS.each do |key, spec| %>
       <% active = tab == key %>

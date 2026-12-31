@@ -21,7 +21,7 @@ class QuoteLine < ApplicationRecord
   # Parité interface ↔ API — l'édition en place d'une ligne. La désignation ne
   # se vide pas ; les autres clés s'écrivent dès qu'elles sont présentes. Le
   # verrou du devis figé est la validation `quote_still_open`.
-  def reviser!(attrs)
+  def revise!(attrs)
     attrs = attrs.to_h.stringify_keys
     changes = {}
     changes[:description] = attrs["description"] if attrs["description"].present?

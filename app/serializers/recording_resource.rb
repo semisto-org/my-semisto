@@ -13,7 +13,7 @@ class RecordingResource
   # Une lambda et non trois littéraux recopiés : les assignés, les organisateurs
   # et les participants rendaient chacun leur hash, et c'est exactement la forme
   # de recopie qui laisse la fuite revenir par une seule des trois portes.
-  PERSONNE = ->(user) { { id: user.id, name: user.full_name, first_name: user.first_name, last_name: user.last_name } }
+  PERSON = ->(user) { { id: user.id, name: user.full_name, first_name: user.first_name, last_name: user.last_name } }
 
   # `spotlighted_at` / `spotlighted_by_id` (#1062, ISC-963) : l'état voyage par
   # l'API comme le reste de la spine — un client qui liste les recordings d'un
@@ -79,8 +79,8 @@ class RecordingResource
   attribute :readers, if: proc { |recording| params[:detail] && recording.recordable_type == "Message" } do |recording|
     readers = RecordingReaders.new(recording)
     {
-      seen: readers.vus.map { |l| PERSONNE.call(l.user).merge(first_seen_at: l.first_seen_at, last_seen_at: l.last_seen_at) },
-      not_seen: readers.pas_vus.map { |user| PERSONNE.call(user) }
+      seen: readers.vus.map { |l| PERSON.call(l.user).merge(first_seen_at: l.first_seen_at, last_seen_at: l.last_seen_at) },
+      not_seen: readers.pas_vus.map { |user| PERSON.call(user) }
     }
   end
 
@@ -92,7 +92,7 @@ class RecordingResource
       due_on: todo.due_on,
       completed: todo.completed,
       completed_at: todo.completed_at,
-      assignees: todo.assignees.map { |user| PERSONNE.call(user) },
+      assignees: todo.assignees.map { |user| PERSON.call(user) },
       # #600 — « Quand c'est fait » : les ids suffisent (les noms se lisent déjà
       # dans les membres du projet), et ils rendent le PATCH idempotent.
       completion_watcher_ids: todo.completion_watcher_ids,
@@ -371,7 +371,7 @@ class RecordingResource
       # client affiche un nom sans refaire un appel.
       cancelled: entry.cancelled?,
       cancelled_at: entry.cancelled_at,
-      cancelled_by: entry.cancelled_by&.then { |u| PERSONNE.call(u) },
+      cancelled_by: entry.cancelled_by&.then { |u| PERSON.call(u) },
       cancellation_reason: entry.cancellation_reason,
       # T9 (ISC-821/822) — LE lien de visio, tel que toute l'app le lit : la
       # première URL du lieu ou des notes. Exposé pour qu'un client n'ait pas à
@@ -398,7 +398,7 @@ class RecordingResource
       # notes par point d'ordre du jour, notes personnelles, actions, fil), figé
       # à la rédaction ; et la dernière main humaine passée dessus.
       minutes_sources: entry.nova_minutes_sources,
-      minutes_edited_by: entry.minutes_edited_by&.then { |u| PERSONNE.call(u) },
+      minutes_edited_by: entry.minutes_edited_by&.then { |u| PERSON.call(u) },
       minutes_edited_at: entry.minutes_edited_at,
       # ISC-1091 (#1173) — LE RÉSUMÉ NARRATIF, écrit par Nova en même temps que
       # le compte rendu. C'est ce que « La dernière fois » raconte à l'édition
@@ -410,7 +410,7 @@ class RecordingResource
       # #746 — qui organise. Exposé en ids ET en noms : l'écriture prend les ids
       # (`organizer_ids`), la lecture d'un client veut afficher des noms sans
       # refaire un appel par personne.
-      organizers: entry.organizers.map { |u| PERSONNE.call(u) },
+      organizers: entry.organizers.map { |u| PERSON.call(u) },
       # Phase 12 T1 (ISC-822) — le type de réunion (id + nom, nil sans type) et
       # le statut manuel : deux horodatages nus, l'état s'en dérive côté client
       # comme côté écran (à venir / en cours / terminée).
@@ -428,12 +428,12 @@ class RecordingResource
       meeting_mode: entry.meeting_mode?,
       current_agenda_item_id: entry.current_agenda_item_id,
       current_agenda_item_since: entry.current_agenda_item_since,
-      attendees: entry.attended_users.map { |u| PERSONNE.call(u) },
+      attendees: entry.attended_users.map { |u| PERSON.call(u) },
       # #1140 — de quoi PRÉPARER un pointage collectif sans second appel : les
       # invités (les présents relevés sont déjà là, juste au-dessus) et la durée
       # de l'événement en minutes — nil pour une journée entière ou sans heure
       # de fin, exactement comme l'écran laisse alors le champ vide.
-      participants: entry.participants.map { |u| PERSONNE.call(u) },
+      participants: entry.participants.map { |u| PERSON.call(u) },
       duration_minutes: entry.event_duration_minutes,
       # 2026-11-02 — « Répéter », comme pour les to-dos (#601) : sans le rôle, une
       # règle de série (`series`) et sa première occurrence (`instance`) sortaient

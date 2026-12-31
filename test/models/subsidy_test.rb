@@ -17,12 +17,12 @@ class SubsidyTest < ActiveSupport::TestCase
     end
     @t1 = tranche.(6_000_00, "received", Date.new(2026, 3, 1))
     @t2 = tranche.(4_000_00, "confirmed", Date.new(2026, 12, 1))
-    @depense = @hub.expenses.create!(name: "Plants", amount_excl_vat_cents: 2_500_00, vat_rate: "6", status: "paid",
+    @expense = @hub.expenses.create!(name: "Plants", amount_excl_vat_cents: 2_500_00, vat_rate: "6", status: "paid",
                                      invoice_date: Date.new(2026, 4, 1), structure: @structure)
   end
 
   test "reçu, annoncé, à recevoir, justifié" do
-    [ @t1, @t2, @depense ].each { |p| p.update!(subsidy: @subsidy) }
+    [ @t1, @t2, @expense ].each { |p| p.update!(subsidy: @subsidy) }
     @subsidy.reload
     assert_equal "Région wallonne (essai)", @subsidy.funder_name
     assert_equal 6_000_00, @subsidy.received_cents
@@ -42,7 +42,7 @@ class SubsidyTest < ActiveSupport::TestCase
 
   test "candidates : sans subside, de la structure, dans la période ; une autre structure refusée" do
     assert_includes @subsidy.candidate_revenues, @t1
-    assert_includes @subsidy.candidate_expenses, @depense
+    assert_includes @subsidy.candidate_expenses, @expense
     outside_period = @hub.expenses.create!(name: "2025", amount_excl_vat_cents: 100, vat_rate: "21", status: "paid",
                                          invoice_date: Date.new(2025, 6, 1), structure: @structure)
     assert_not_includes @subsidy.candidate_expenses, outside_period

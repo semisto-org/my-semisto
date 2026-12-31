@@ -37,11 +37,11 @@ class BillitInvoicePeppolTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
     # Épicerie : 200 € HT à 6 % + 50 € HT à 21 % = 212 + 60,50 = 272,50 € TTC.
-    @epicerie = order(id: 551, number: "EDM2026-31", supplier: "Epicerie des Massennes", date: "2026-09-10",
+    @grocery = order(id: 551, number: "EDM2026-31", supplier: "Epicerie des Massennes", date: "2026-09-10",
                       excl: 250.00, vat: 22.50, incl: 272.50, groups: [ group(6, 200, 12), group(21, 50, 10.5) ])
   end
 
-  def stage(documents = [ @epicerie ]) = RecommandInbox.sync!(hub: @hub, client: Client.new(documents))
+  def stage(documents = [ @grocery ]) = RecommandInbox.sync!(hub: @hub, client: Client.new(documents))
 
   def invoice = @hub.billit_invoices.cost.find_by!(billit_order_id: "551")
 

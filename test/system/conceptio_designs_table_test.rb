@@ -19,7 +19,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # Dix chantiers, avec des chiffres et des noms de VRAIE réunion : à deux lignes
   # vides, ni la lisibilité ni le débordement ne se mesurent — et une capture de
   # dix lignes à zéro ne prouve rien de ce que l'écran doit rendre lisible.
-  DECOR = [
+  SCENERY = [
     [ "Beauvechain",      "pre_design",       8_200, "Wendy Wilmotte",  "Wendy chiffre la strate arbustive" ],
     [ "Chiny",            "detailed_design", 14_500, "Marc Deville",     "Envoyer le plan détaillé avant vendredi" ],
     [ "Genappe",          "implementation",   3_400, "Anne Lemaire",   "Commander les plants à la pépinière" ],
@@ -36,9 +36,9 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # « Wendy chiffre la strate arbustive » — la chaîne que le décor pose déjà sur
   # Beauvechain. Ses trois assertions étaient donc vraies AVANT le geste : champ
   # débranché, formulaire cassé, `requestSubmit` muet, le banc restait vert (3,26 s,
-  # sans même atteindre le seuil d'`attendre_en_base!`). Une valeur qui n'existe
+  # sans même atteindre le seuil d'`wait_for_database!`). Une valeur qui n'existe
   # nulle part dans le décor ne peut arriver en base et à l'écran que par l'écriture.
-  ETAPE_ECRITE = "Wendy recompte la strate arbustive — écrit par ISC-954"
+  WRITTEN_STEP = "Wendy recompte la strate arbustive — écrit par ISC-954"
 
   setup do
     @user = users(:one)
@@ -47,7 +47,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
     pole = Pole.create!(hub: @hub, canonical_key: "design_lab", label: "Design Lab")
     species = Plant::Species.create!(latin_name: "Ribes nigrum", plant_type: "shrub")
 
-    @chantiers = DECOR.each_with_index.map do |(name, phase, surface, bearer, step), i|
+    @worksites = SCENERY.each_with_index.map do |(name, phase, surface, bearer, step), i|
       design = Project.create!(hub: @hub, name: name, kind: "design", creator: @user,
                                access: "all_access", design_phase: phase, design_area_m2: surface,
                                design_next_step: step, pole: pole)
@@ -81,29 +81,29 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   end
 
   test "ISC-954 : la prochaine étape s'écrit depuis une ligne du tableau et survit au rechargement" do
-    target = @chantiers.min_by(&:name) # le tableau est alphabétique
+    target = @worksites.min_by(&:name) # le tableau est alphabétique
     sign_in_as @user
     visit conceptio_designs_path
 
     assert_selector "[data-testid=designs-table] [data-testid=design-row]", count: 10
-    assert_equal target.name, premiere_ligne.find("[data-testid=design-row-link]").text
+    assert_equal target.name, first_row.find("[data-testid=design-row-link]").text
 
     # #1350 — la ligne n'est plus tenue en variable d'un geste à l'autre : chaque
     # geste refait `first(…)` DANS son bloc de reprise.
     # L'état de départ, mesuré et non supposé : si le décor portait déjà la valeur
     # qu'on s'apprête à écrire, tout ce qui suit serait vrai sans le geste (#1362).
-    refute_equal ETAPE_ECRITE, premiere_ligne.find("[data-testid=next-step-input]").value,
+    refute_equal WRITTEN_STEP, first_row.find("[data-testid=next-step-input]").value,
       "le décor porte déjà la valeur écrite : le banc redeviendrait tautologique"
-    refute_equal ETAPE_ECRITE, target.design_next_step
+    refute_equal WRITTEN_STEP, target.design_next_step
 
-    saisir_prochaine_etape! ETAPE_ECRITE
-    js_submit_dans "[data-testid=next-step-save]"
+    enter_next_step! WRITTEN_STEP
+    js_submit_in "[data-testid=next-step-save]"
 
-    attendre_en_base!("la prochaine étape n'a pas atterri") do
-      target.reload.design_next_step == ETAPE_ECRITE
+    wait_for_database!("la prochaine étape n'a pas atterri") do
+      target.reload.design_next_step == WRITTEN_STEP
     end
     visit conceptio_designs_path
-    assert_equal ETAPE_ECRITE,
+    assert_equal WRITTEN_STEP,
                  first("[data-testid=design-row] [data-testid=next-step-input]").value
   end
 
@@ -112,7 +112,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
     visit conceptio_designs_path
     assert_selector "[data-testid=designs-table]"
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
       assert_selector "[data-testid=designs-table]"
 
@@ -157,7 +157,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=designs-table]"
     puts "SHOT desktop: #{page.save_screenshot(folder.join('1060-projets-tableau-1440.png').to_s)}"
 
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport
       assert_selector "[data-testid=designs-table]"
       puts "SHOT mobile: #{page.save_screenshot(folder.join('1060-projets-tableau-390.png').to_s)}"
@@ -168,16 +168,16 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
 
   # Le tableau est alphabétique et le sujet de ce banc est sa PREMIÈRE ligne :
   # on la redemande à chaque geste plutôt que de la garder (#1350).
-  def premiere_ligne = first("[data-testid=design-row]")
+  def first_row = first("[data-testid=design-row]")
 
   # `js_fill` du socle passe par `find_field` et cherche dans la PAGE ; ici le
   # champ n'a que son testid, et dix lignes le portent. Le geste reste écrit ici,
   # mais sous la reprise PARTAGÉE, `find` compris.
-  def saisir_prochaine_etape!(text)
+  def enter_next_step!(text)
     sur_le_noeud_vivant!("prochaine étape de la première ligne") do
       page.execute_script(
         "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', {bubbles: true}))",
-        premiere_ligne.find("[data-testid=next-step-input]").native, text
+        first_row.find("[data-testid=next-step-input]").native, text
       )
     end
   end
@@ -185,9 +185,9 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # `js_submit` du socle cherche le bouton dans la PAGE ; ici il faut celui de
   # CETTE ligne — dix formulaires portent le même testid. Un seul geste à effet
   # sous l'enveloppe (ISC-1433).
-  def js_submit_dans(selector)
+  def js_submit_in(selector)
     sur_le_noeud_vivant!("js_submit #{selector} dans la première ligne") do
-      el = premiere_ligne.find(selector, visible: :all)
+      el = first_row.find(selector, visible: :all)
       page.execute_script("arguments[0].form.requestSubmit(arguments[0])", el.native)
     end
   end

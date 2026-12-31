@@ -5,7 +5,7 @@ module Public
   # un antivirus de messagerie ne désinscrit donc personne).
   class EventUnregistrationsController < ActionController::Base
     layout "public"
-    helper PublicInscriptionsHelper
+    helper PublicRegistrationsHelper
     helper EventRegistrationsHelper
     allow_browser versions: :modern
     protect_from_forgery with: :exception

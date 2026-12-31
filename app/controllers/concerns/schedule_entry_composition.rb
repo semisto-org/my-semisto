@@ -18,7 +18,7 @@ module ScheduleEntryComposition
   # notifications) et matérialise les instances récurrentes hors cycle requête.
   # Retourne le Recording créé.
   def create_schedule_entry!(schedule)
-    schedule = calendrier_unique_pour(schedule)
+    schedule = unique_calendar_for(schedule)
     combine_date_time!(entry_source, :starts_at, :ends_at) # #252 — composant date+heure du DS
     p = entry_params
     recurrence = sanitize_recurrence(p[:recurrence])
@@ -158,7 +158,7 @@ module ScheduleEntryComposition
     id = params[:target_project_id].presence
     return nil if id.nil? || id.to_i == recording.bucket_id
 
-    target = projet_du_calendrier_unique(
+    target = single_calendar_project(
       Project.accessible_to(Current.user, current_hub)
              .active.where(is_template: false)
              .find(id)
@@ -171,15 +171,15 @@ module ScheduleEntryComposition
   # hub (le QG), quel que soit le projet d'où on le compose. Seule exception,
   # décidée le même soir : les séances d'une session Academy restent dans leur
   # session (ses dates, sa frise et ses inscriptions en dépendent).
-  def projet_du_calendrier_unique(project)
+  def single_calendar_project(project)
     return project unless project.is_a?(Project)
     return project if project.hq? || project.academy?
 
     project.hub.ensure_hq!(Current.user)
   end
 
-  def calendrier_unique_pour(schedule)
-    project = projet_du_calendrier_unique(schedule.bucket)
+  def unique_calendar_for(schedule)
+    project = single_calendar_project(schedule.bucket)
     project == schedule.bucket ? schedule : project.schedule_root!(creator: Current.user)
   end
 
@@ -416,9 +416,9 @@ module ScheduleEntryComposition
   def apply_logistics(entry, p)
     attrs = {}
     attrs[:meeting_point] = p[:meeting_point] if p.key?(:meeting_point)
-    attrs[:day_program] = logistique_riche(entry, :day_program, p[:day_program]) if p.key?(:day_program)
-    attrs[:accommodation_info] = logistique_riche(entry, :accommodation_info, p[:accommodation_info]) if p.key?(:accommodation_info)
-    attrs[:meals_info] = logistique_riche(entry, :meals_info, p[:meals_info]) if p.key?(:meals_info)
+    attrs[:day_program] = rich_logistics(entry, :day_program, p[:day_program]) if p.key?(:day_program)
+    attrs[:accommodation_info] = rich_logistics(entry, :accommodation_info, p[:accommodation_info]) if p.key?(:accommodation_info)
+    attrs[:meals_info] = rich_logistics(entry, :meals_info, p[:meals_info]) if p.key?(:meals_info)
     attrs[:packing_list] = p[:packing_list] if p.key?(:packing_list)
     attrs[:facilitator_ids] = p[:facilitator_ids] if p.key?(:facilitator_ids)
     entry.update!(attrs) if attrs.any?
@@ -426,8 +426,8 @@ module ScheduleEntryComposition
 
   # Le texte riche d'hébergement ou de repas tel qu'il s'écrit. Par défaut, tel quel (le
   # composer v1 et son éditeur). Une porte d'API qui passe par l'éditeur de l'écran
-  # le redéfinit (`CorpsRicheAvecPieces.resoudre`).
-  def logistique_riche(_entry, _field, html) = html
+  # le redéfinit (`RichBodyWithAttachments.resoudre`).
+  def rich_logistics(_entry, _field, html) = html
 
   # The series-parent recording for an entry, or the entry itself if standalone.
   def series_for(entry)

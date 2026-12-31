@@ -27,7 +27,7 @@ class NovaCommentReplyJob < ApplicationJob
     # phrase humaine entre les deux, ne sont plus une conversation mais un
     # monologue. La garde ne vaut que pour le SUIVI : interpellée directement,
     # elle répond, même si elle vient de parler.
-    return if follow_up && derniere_voix_est_une_ia?(parent)
+    return if follow_up && last_voice_is_ai?(parent)
 
     Current.hub = hub
     reply = NovaBrain.respond(prompt: plain_body(comment), context: thread_context(parent),
@@ -47,7 +47,7 @@ class NovaCommentReplyJob < ApplicationJob
 
   private
 
-  def derniere_voix_est_une_ia?(parent)
+  def last_voice_is_ai?(parent)
     parent.comments.order(:created_at).last&.creator&.ai?
   end
 

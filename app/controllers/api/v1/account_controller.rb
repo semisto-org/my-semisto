@@ -24,7 +24,7 @@ module Api
     # jeton volé ne doit pas pouvoir se convertir en compte volé. Ces gestes-là
     # vivent dans `AccountSecurityController`, à l'écran seulement.
     class AccountController < BaseController
-      CHEMINS = Rails.application.routes.url_helpers
+      PATHS = Rails.application.routes.url_helpers
 
       before_action { require_scope!(:projecto) }
 
@@ -155,9 +155,9 @@ module Api
 
       def avatar_url(u)
         return nil unless u.avatar.attached?
-        return CHEMINS.rails_blob_path(u.avatar, only_path: true) unless u.avatar.variable?
+        return PATHS.rails_blob_path(u.avatar, only_path: true) unless u.avatar.variable?
 
-        CHEMINS.rails_representation_path(u.avatar_variant, only_path: true)
+        PATHS.rails_representation_path(u.avatar_variant, only_path: true)
       end
 
       # La phrase v1 de l'absence : en cours, ou prévue.

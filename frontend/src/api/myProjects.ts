@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/my/projects, tous hubs fusionnés (app/models/projets_personnels.rb).
+// GET /api/v1/my/projects, tous hubs fusionnés (app/models/personal_projects.rb).
 // L'épingle passe par le geste du projet (PATCH/DELETE /projects/:id/star),
 // avec le hub du projet en X-Hub-Id.
 
@@ -35,7 +35,7 @@ export type Project = {
 
 export type ProjectView = "mine" | "all";
 
-// Ce que l'accueil v1 montre au-dessus des listes, hub par hub (app/models/projets_personnels.rb).
+// Ce que l'accueil v1 montre au-dessus des listes, hub par hub (app/models/personal_projects.rb).
 export type ProjectHome = {
   qg: Project[];
   mis_en_avant: Project[];

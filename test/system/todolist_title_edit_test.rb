@@ -11,13 +11,13 @@ class TodolistTitleEditTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Semis")
     sign_in_as @user
   end
 
   test "double-cliquer le nom l'ouvre en édition, et le champ REMPLACE le nom" do
-    visit todolist_path(@liste, ancienne: 1)
+    visit todolist_path(@selected_list, ancienne: 1)
     assert_selector "[data-testid=todolist-title]", text: "Semis"
     assert_no_selector "[data-testid=todolist-title-field]", visible: true
 
@@ -28,7 +28,7 @@ class TodolistTitleEditTest < ApplicationSystemTestCase
   end
 
   test "renommer et enregistrer : on reste sur la page de la liste, avec le nouveau nom" do
-    visit todolist_path(@liste, ancienne: 1)
+    visit todolist_path(@selected_list, ancienne: 1)
     find("[data-testid=todolist-title]").double_click
 
     find("[data-testid=todolist-title-field]").fill_in with: "Semis d'automne"
@@ -36,9 +36,9 @@ class TodolistTitleEditTest < ApplicationSystemTestCase
 
     # « On reste sur la page de la liste » : celle de l'écran React, vers laquelle l'app redirige
     # la page v1 de la liste. Le nom neuf se relit ensuite sur la page v1 (`?ancienne=1`).
-    assert_current_path %r{\A/app/projects/#{@project.id}/todolists/#{@liste.id}}, wait: ATTENTE_SERVEUR
-    assert_eventually("Semis d'automne") { @liste.reload.title }
-    visit todolist_path(@liste, ancienne: 1)
+    assert_current_path %r{\A/app/projects/#{@project.id}/todolists/#{@selected_list.id}}, wait: SERVER_WAIT
+    assert_eventually("Semis d'automne") { @selected_list.reload.title }
+    visit todolist_path(@selected_list, ancienne: 1)
     assert_selector "[data-testid=todolist-title]", text: "Semis d'automne"
   end
 end

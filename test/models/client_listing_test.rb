@@ -7,25 +7,25 @@ class ClientListingTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @structure = structures(:semisto_asbl)
     @structure.update!(address: "Rue du Bocage 12\n5530 Yvoir")
-    @commune = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Essai", vat_number: "BE0412345614")
-    @ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Essai", vat_number: "BE0800000075")
+    @municipality = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Essai", vat_number: "BE0412345614")
+    @closed = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Essai", vat_number: "BE0800000075")
     @asso = @hub.contacts.create!(kind: "organisation", organisation_name: "Asso sans numéro")
-    @francais = @hub.contacts.create!(kind: "organisation", organisation_name: "SARL Lyon", vat_number: "FR12345678901")
-    @particulier = @hub.contacts.create!(kind: "person", first_name: "Paule", last_name: "Essai")
+    @french = @hub.contacts.create!(kind: "organisation", organisation_name: "SARL Lyon", vat_number: "FR12345678901")
+    @particular = @hub.contacts.create!(kind: "person", first_name: "Paule", last_name: "Essai")
 
     revenue = ->(contact, ht, rate, date: Date.new(2025, 5, 10), **extra) do
       @hub.revenues.create!(name: "Prestation #{contact&.display_name}", amount_excl_vat_euros: ht.to_s, vat_rate: rate,
                             status: "received", date: date, contact: contact, structure: @structure, **extra)
     end
-    revenue.(@commune, 1000, "21")
-    revenue.(@commune, 200, "6")
-    revenue.(@commune, 500, "exempt")                       # article 44 : hors listing
-    revenue.(@commune, 40, "exempt", legal_rubric: "cotisations")
-    revenue.(@commune, 9999, "21", date: Date.new(2026, 1, 5)) # autre année
-    revenue.(@ferme, 200, "21")                              # sous le seuil de 250 €
+    revenue.(@municipality, 1000, "21")
+    revenue.(@municipality, 200, "6")
+    revenue.(@municipality, 500, "exempt")                       # article 44 : hors listing
+    revenue.(@municipality, 40, "exempt", legal_rubric: "cotisations")
+    revenue.(@municipality, 9999, "21", date: Date.new(2026, 1, 5)) # autre année
+    revenue.(@closed, 200, "21")                              # sous le seuil de 250 €
     revenue.(@asso, 300, "21")                               # à compléter
-    revenue.(@francais, 800, "intracom")                     # pas un client belge
-    revenue.(@particulier, 400, "21")                        # un particulier
+    revenue.(@french, 800, "intracom")                     # pas un client belge
+    revenue.(@particular, 400, "21")                        # un particulier
     @listing = ClientListing.new(@hub, 2025, structure: @structure)
   end
 
@@ -51,7 +51,7 @@ class ClientListingTest < ActiveSupport::TestCase
 
   test "une note de crédit diminue le montant du client" do
     credit = @hub.revenues.new(name: "Avoir", vat_rate: "21", status: "received", date: Date.new(2025, 6, 1),
-                               contact: @commune, structure: @structure)
+                               contact: @municipality, structure: @structure)
     credit.preserve_totals = true
     credit.amount_excl_vat_cents = -100_00
     credit.vat_cents = -21_00

@@ -1,4 +1,4 @@
-// Le n° de TVA tel que la v1 le lit (`numero_tva_controller.js`, `NumeroTva`) :
+// Le n° de TVA tel que la v1 le lit (`numero_tva_controller.js`, `VatNumber`) :
 // majuscules sans séparateurs, « BE » ajouté à 9 ou 10 chiffres, le 0 de tête
 // d'un ancien numéro belge à 9 chiffres ; un numéro belge vérifie sa clé
 // modulo 97, un autre a la forme « code pays + 2 à 13 caractères ».

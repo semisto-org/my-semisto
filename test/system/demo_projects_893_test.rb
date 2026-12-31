@@ -19,11 +19,11 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
 
     Current.hub = @hub
     Current.user = nil
-    @projets = Demo::Seeder.new(hub: @hub, user: @user).call.projects
+    @projects = Demo::Seeder.new(hub: @hub, user: @user).call.projects
     Current.reset
   end
 
-  def capture_ecran(name)
+  def screenshot(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
     page.save_screenshot(dir.join("#{name}.png").to_s)
@@ -33,35 +33,35 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
     sign_in_as @user
     visit projects_path(ancienne: 1)
 
-    @projets.each do |project|
+    @projects.each do |project|
       assert_selector "[data-testid=project-card-#{project.id}] [data-testid=demo-badge]",
-                      text: /Démo/i, wait: ATTENTE_SERVEUR
+                      text: /Démo/i, wait: SERVER_WAIT
     end
-    capture_ecran("893-accueil-les-deux-projets")
+    screenshot("893-accueil-les-deux-projets")
   end
 
   test "le projet de formation montre six outils, aucun vide" do
     sign_in_as @user
-    training = @projets.find { |p| p.kind == "academy" }
+    training = @projects.find { |p| p.kind == "academy" }
     visit project_path(training, ancienne: 1)
 
-    assert_selector "[data-testid=demo-badge]", text: /Démo/i, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=demo-badge]", text: /Démo/i, wait: SERVER_WAIT
     assert_text "Cursus Concepteur"
-    capture_ecran("893-projet-formation")
+    screenshot("893-projet-formation")
 
-    parcourir_les_outils(training)
+    walk_tools(training)
   end
 
   test "le projet de design montre six outils, aucun vide" do
     sign_in_as @user
-    design = @projets.find { |p| p.kind == "design" }
+    design = @projects.find { |p| p.kind == "design" }
     visit project_path(design, ancienne: 1)
 
-    assert_selector "[data-testid=demo-badge]", text: /Démo/i, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=demo-badge]", text: /Démo/i, wait: SERVER_WAIT
     assert_text "Jardin-forêt des Griants"
-    capture_ecran("893-projet-design")
+    screenshot("893-projet-design")
 
-    parcourir_les_outils(design)
+    walk_tools(design)
   end
 
   private
@@ -69,7 +69,7 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
   # L'oracle qui compte vraiment : chaque outil s'ouvre, répond, et montre
   # quelque chose. Un écran vide en pleine présentation est le seul défaut que
   # cette issue ne peut pas se permettre.
-  def parcourir_les_outils(project)
+  def walk_tools(project)
     project.tools.reload.each do |tool|
       root = tool.root_recording
       content = tool.kind == "campfire" ? root.recordable.lines.count : root.children.count
@@ -78,8 +78,8 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
       path = EverythingHelper::DEEP_LINKED_TYPES[root.recordable_type]
       next if path.nil?
       visit public_send(path, root)
-      assert_no_text "Nous sommes désolés", wait: ATTENTE_SERVEUR
-      capture_ecran("893-#{project.kind}-#{tool.kind}")
+      assert_no_text "Nous sommes désolés", wait: SERVER_WAIT
+      screenshot("893-#{project.kind}-#{tool.kind}")
     end
   end
 end

@@ -12,14 +12,14 @@ require "test_helper"
 class ProjectMembersBlockTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @project = Project.create!(hub: @hub, name: "Abbaye de Leffe", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
   end
 
   test "la page projet ne montre plus ses membres une seconde fois" do

@@ -75,7 +75,7 @@ class Contact < ApplicationRecord
   # casserait sans qu'aucune passe ultérieure puisse les retrouver. Le recasage
   # est un geste séparé, celui de la passe de réparation
   # (`ContactNamesUniformisation`), qui se relit avant d'écrire.
-  before_validation :normaliser_les_noms
+  before_validation :normalize_names
 
   # #1176 (ISC-1103) — LE NOM CORRIGÉ SE PROPAGE, ET LA SPINE NE GARDE PAS L'ANCIEN.
   #
@@ -84,7 +84,7 @@ class Contact < ApplicationRecord
   # d'afficher « GIRARDIN Arnaud » alors que la fiche dit « Arnaud Girardin ».
   # Posé en callback de modèle et non dans la tâche rake : une correction faite
   # à la main dans Contacto doit propager exactement comme la passe en masse.
-  after_save :resynchroniser_le_nom, if: :saved_change_to_nom?
+  after_save :resynchronize_name, if: :saved_change_to_name?
 
   # #1016 — INVARIANT MODÈLE (et non garde de contrôleur, cf. mémoire « spine
   # invariants ») : on ne POSE pas sur un contact l'e-mail déjà porté par un AUTRE
@@ -98,10 +98,10 @@ class Contact < ApplicationRecord
   validate :email_free_in_hub, if: -> { email.present? && email_changed? }
 
   # Listing clients annuel (audit comptable, priorité 5) — le N° DE TVA se range
-  # à l'écriture (`NumeroTva` : « BE0790631657 ») et se contrôle quand il change :
+  # à l'écriture (`VatNumber` : « BE0790631657 ») et se contrôle quand il change :
   # un numéro historique mal formé reste enregistrable sur une édition qui ne le
   # touche pas, comme l'e-mail ci-dessus.
-  before_validation { self.vat_number = NumeroTva.normalize(vat_number) if vat_number_changed? }
+  before_validation { self.vat_number = VatNumber.normalize(vat_number) if vat_number_changed? }
   # 2026-10-27 — le pays de facturation en code ISO à deux lettres (« be » → « BE »).
   normalizes :country, with: ->(value) { value.to_s.strip.upcase }
   validate :vat_number_valid, if: -> { vat_number.present? && vat_number_changed? }
@@ -114,7 +114,7 @@ class Contact < ApplicationRecord
   # le CRM, qui survit à la suppression du projet. Un faux contact oublié là finit
   # dans une newsletter — le marqueur existe pour que le retrait puisse le trouver.
   scope :demos, -> { where(demo: true) }
-  scope :hors_demo, -> { where(demo: false) }
+  scope :outside_demo, -> { where(demo: false) }
 
   # Chaque contact possède un Recording (bucket = HQ de son hub), créé sur TOUS les
   # chemins de création. Best-effort : sans utilisateur attribuable, on n'en crée pas
@@ -146,12 +146,12 @@ class Contact < ApplicationRecord
   # La fin de l'adhésion offerte à la promotion : celle de la campagne de
   # cotisation (MembershipFeeCampaign::PERIOD_END), au plus tôt aujourd'hui.
   # L'écran de promotion (v2) la lit ici pour la dire, sans date recopiée.
-  def self.fin_adhesion_offerte(on = Date.current) = [ MembershipFeeCampaign::PERIOD_END, on ].max
+  def self.offered_membership_end(on = Date.current) = [ MembershipFeeCampaign::PERIOD_END, on ].max
 
   def promote_to_member!(send_welcome: true)
     return nil if email.blank?
 
-    member = Member.for_email!(email, name: nom_civil) # #1176 (ISC-1103) — Member#name = nom civil
+    member = Member.for_email!(email, name: civil_name) # #1176 (ISC-1103) — Member#name = nom civil
     return nil if member.member_enrollments.exists?(hub: hub)
 
     enrollment = transaction do
@@ -159,7 +159,7 @@ class Contact < ApplicationRecord
       e = hub.member_enrollments.create!(member: member, membership_type: "adherent", joined_on: Date.current)
       e.membership_fees.create!(
         hub: hub, source: "offered_manual", status: "paid", paid_at: Time.current,
-        starts_on: Date.current, ends_on: self.class.fin_adhesion_offerte, amount_cents: 0
+        starts_on: Date.current, ends_on: self.class.offered_membership_end, amount_cents: 0
       )
       e
     end
@@ -205,12 +205,12 @@ class Contact < ApplicationRecord
   # L'e-mail est FACULTATIF : on connaît rarement l'adresse d'un invité de visio,
   # et l'unicité d'e-mail par hub ne se déclenche que sur un e-mail présent —
   # deux contacts sans adresse cohabitent donc sans se gêner.
-  def self.trouver_ou_creer_personne!(hub:, nom:, email: nil)
+  def self.find_or_create_person!(hub:, nom:, email: nil)
     nom = nom.to_s.squish
     raise ArgumentError, "un contact a besoin d'un nom" if nom.blank?
 
     email = email.to_s.strip.presence
-    found = par_email(hub, email) || par_nom_affiche(hub, nom)
+    found = by_email(hub, email) || by_displayed_name(hub, nom)
     return found if found
 
     first_name, family_name = nom.split(" ", 2)
@@ -219,7 +219,7 @@ class Contact < ApplicationRecord
 
   # Le nom affiché d'une PERSONNE, côté SQL : « prénom nom » recomposé comme
   # `display_name` le fait en Ruby (les vides sautent, pas seulement les NULL).
-  NOM_AFFICHE_SQL = "LOWER(BTRIM(CONCAT_WS(' ', NULLIF(BTRIM(first_name), ''), NULLIF(BTRIM(last_name), ''))))".freeze
+  DISPLAYED_NAME_SQL = "LOWER(BTRIM(CONCAT_WS(' ', NULLIF(BTRIM(first_name), ''), NULLIF(BTRIM(last_name), ''))))".freeze
 
   # #1174 — L'ORDRE DE CE QU'ON VOIT. Trier sur `last_name` une liste rendue en
   # « prénom nom » la rend illisible dès qu'une fiche porte ses deux champs à
@@ -229,14 +229,14 @@ class Contact < ApplicationRecord
   # `display_name` (organisation → raison sociale, personne → prénom+nom, repli
   # e-mail dans les deux cas). Il ne répare pas les fiches inversées ; il fait
   # juste que la liste dit la vérité sur son propre ordre.
-  ORDRE_AFFICHAGE_SQL = <<~SQL.squish.freeze
+  DISPLAY_ORDER_SQL = <<~SQL.squish.freeze
     LOWER(BTRIM(CASE WHEN contacts.kind = 'organisation'
       THEN COALESCE(NULLIF(BTRIM(contacts.organisation_name), ''), contacts.email)
-      ELSE COALESCE(NULLIF(#{NOM_AFFICHE_SQL}, ''), contacts.email) END))
+      ELSE COALESCE(NULLIF(#{DISPLAYED_NAME_SQL}, ''), contacts.email) END))
   SQL
-  # `tries_…` et non `par_nom_affiche` : ce nom-là est déjà pris, quelques lignes
+  # `tries_…` et non `by_displayed_name` : ce nom-là est déjà pris, quelques lignes
   # plus bas, par le FINDER privé qui retrouve un contact d'après son nom affiché.
-  scope :tries_par_nom_affiche, -> { order(Arel.sql(ORDRE_AFFICHAGE_SQL)) }
+  scope :sorted_by_poster_name, -> { order(Arel.sql(DISPLAY_ORDER_SQL)) }
 
   # #1174 — LA recherche d'un contact par ce qu'on en tape : prénom, nom, raison
   # sociale, e-mail. Une seule définition, partagée par tous les typeaheads (#390
@@ -256,7 +256,7 @@ class Contact < ApplicationRecord
   # aux accents comme aux majuscules. `recherche` (plus haut) reste la recherche
   # par NOM des typeaheads : là, une frappe ne doit pas remonter un contact parce
   # que le mot figure dans ses notes.
-  RECHERCHE_COMPLETE_SQL = <<~SQL.squish.freeze
+  FULL_SEARCH_SQL = <<~SQL.squish.freeze
     unaccent(COALESCE(contacts.first_name, '')) ILIKE unaccent(:p)
     OR unaccent(COALESCE(contacts.last_name, '')) ILIKE unaccent(:p)
     OR unaccent(concat_ws(' ', contacts.first_name, contacts.last_name)) ILIKE unaccent(:p)
@@ -277,9 +277,9 @@ class Contact < ApplicationRecord
     OR EXISTS (SELECT 1 FROM contact_links cl JOIN contacts o ON o.id = cl.organisation_contact_id
                WHERE cl.person_contact_id = contacts.id AND unaccent(COALESCE(o.organisation_name, '')) ILIKE unaccent(:p))
   SQL
-  scope :recherche_complete, ->(query) {
-    figures = chiffres_de_telephone(query)
-    where(RECHERCHE_COMPLETE_SQL, p: "%#{sanitize_sql_like(query.to_s.strip)}%", chiffres: figures, c: "%#{figures}%")
+  scope :complete_search, ->(query) {
+    figures = phone_figures(query)
+    where(FULL_SEARCH_SQL, p: "%#{sanitize_sql_like(query.to_s.strip)}%", chiffres: figures, c: "%#{figures}%")
   }
 
   # 2026-10-08 (Michael) — retrouver quelqu'un par son numéro, quelle que soit la
@@ -289,9 +289,9 @@ class Contact < ApplicationRecord
   # bien que la partie commune est toujours le numéro d'abonné. Une frappe qui
   # n'a pas l'allure d'un numéro (des lettres, moins de 4 chiffres) ne cherche
   # pas par chiffres : « Anne 2 » ne doit pas remonter tous les numéros en 2.
-  INDICATIFS_PAYS = /\A(?:352|32|33|31|49|41)/
+  COUNTRY_CALLING_CODES = /\A(?:352|32|33|31|49|41)/
 
-  def self.chiffres_de_telephone(query)
+  def self.phone_figures(query)
     text = query.to_s.strip
     return "" unless text.match?(%r{\A[\d\s+().\/-]+\z})
 
@@ -300,7 +300,7 @@ class Contact < ApplicationRecord
 
     international = text.start_with?("+") || figures.start_with?("00")
     figures = figures.delete_prefix("00")
-    figures = figures.sub(INDICATIFS_PAYS, "") if international
+    figures = figures.sub(COUNTRY_CALLING_CODES, "") if international
     figures.sub(/\A0+/, "")
   end
 
@@ -312,7 +312,7 @@ class Contact < ApplicationRecord
   # parmi les Formateur·rices, avant même qu'une session le nomme.
   FACILITATOR_TAG = "formateur·rice".freeze
 
-  scope :etiquetes, ->(name) {
+  scope :labelled, ->(name) {
     where(id: ContactTag.joins(:tag).where("LOWER(tags.name) = ?", name.to_s.downcase).select(:contact_id))
   }
 
@@ -321,55 +321,55 @@ class Contact < ApplicationRecord
   # Academy — les personnes étiquetées « academy » — plus ceux déjà choisis, pour
   # ne jamais masquer un animateur posé avant qu'on l'étiquette.
   def self.animateurs_proposables(hub, already_chosen = [])
-    hub.contacts.where(id: hub.contacts.people.etiquetes(ACADEMY_TAG).select(:id))
+    hub.contacts.where(id: hub.contacts.people.labelled(ACADEMY_TAG).select(:id))
        .or(hub.contacts.where(id: Array(already_chosen)))
-       .tries_par_nom_affiche
+       .sorted_by_poster_name
   end
 
   # Le contact d'un utilisateur dans ce hub, retrouvé (lien membre, puis e-mail)
   # ou créé, et rangé dans l'annuaire Academy. Sert à convertir les animateurs
   # qui étaient des Users (migration 2026-10-07).
-  def self.pour_utilisateur!(hub, user)
+  def self.for_user!(hub, user)
     contact = (user.member_id && hub.contacts.find_by(member_id: user.member_id)) ||
-              par_email(hub, user.email_address)
+              by_email(hub, user.email_address)
     contact ||= hub.contacts.create!(
       kind: "person", member_id: user.member_id, email: user.email_address,
       first_name: user.first_name, last_name: user.last_name
     )
-    contact.ranger_dans_academy!
+    contact.file_in_academy!
     contact
   end
 
-  def ranger_dans_academy!
+  def file_in_academy!
     tag = hub.tags.where("LOWER(name) = ?", ACADEMY_TAG).first || hub.tags.create!(name: ACADEMY_TAG)
     tags << tag unless tags.include?(tag)
   end
 
   # L'adresse principale de la fiche, ou l'une des autres (`ContactEmail`).
-  scope :portant_l_adresse, ->(email) {
+  scope :portant_address, ->(email) {
     address = email.to_s.strip.downcase
     where("LOWER(contacts.email) = ?", address).or(where(id: ContactEmail.where(email: address).select(:contact_id)))
   }
 
   # La personne du hub qui porte cette adresse — sur sa fiche, ou comme adresse
   # (principale ou secondaire) du membre lié. Chemin partagé des inscriptions.
-  def self.personne_par_email(hub, email) = par_email(hub, email.to_s.strip.presence)
+  def self.person_by_email(hub, email) = by_email(hub, email.to_s.strip.presence)
 
-  def self.par_email(hub, email)
+  def self.by_email(hub, email)
     return nil if email.blank?
 
     hub.contacts.people.where("LOWER(contacts.email) = ?", email.downcase).first ||
-      hub.contacts.people.portant_l_adresse(email).first ||
-      par_adresse_du_membre(hub, email)
+      hub.contacts.people.portant_address(email).first ||
+      by_member_address(hub, email)
   end
-  private_class_method :par_email
+  private_class_method :by_email
 
   # 2026-10-21 — LA MÊME PERSONNE, PAR UNE AUTRE DE SES ADRESSES. Un designer
   # inscrit avec sa Gmail a déjà sa fiche au hub sous son adresse @semisto.org :
   # on retrouve la fiche par le membre qui porte les deux adresses (lien CRM,
   # ou adresse principale du membre sur la fiche), au lieu d'en créer une
   # seconde.
-  def self.par_adresse_du_membre(hub, email)
+  def self.by_member_address(hub, email)
     member = Member.find_by_any_email(email)
     return nil unless member
 
@@ -377,10 +377,10 @@ class Contact < ApplicationRecord
       hub.contacts.people.where("LOWER(contacts.email) IN (?)", member.all_emails).first
   end
 
-  def self.par_nom_affiche(hub, name)
-    hub.contacts.people.where("#{NOM_AFFICHE_SQL} = ?", name.downcase).first
+  def self.by_displayed_name(hub, name)
+    hub.contacts.people.where("#{DISPLAYED_NAME_SQL} = ?", name.downcase).first
   end
-  private_class_method :par_nom_affiche
+  private_class_method :by_displayed_name
 
   # #1016 — le Recording du contact, créé à la demande. Les contacts nés sans
   # utilisateur attribuable (imports, anciens chemins publics) n'en ont pas :
@@ -439,7 +439,7 @@ class Contact < ApplicationRecord
   def email_twin_in_hub(address = email)
     return nil if address.blank? || hub_id.blank?
 
-    scope = Contact.where(hub_id: hub_id, kind: kind).portant_l_adresse(address)
+    scope = Contact.where(hub_id: hub_id, kind: kind).portant_address(address)
     scope = scope.where.not(id: id) if persisted?
     scope.first
   end
@@ -458,11 +458,11 @@ class Contact < ApplicationRecord
   #
   # `display_name` — l'INTÉRIEUR : listes, pickers, écrans Contacto, fiche
   # contact, titre du `Recording` dans la spine.
-  # `nom_civil` — ce qui SORT de l'application : mailers, devis et PDF, portail
+  # `civil_name` — ce qui SORT de l'application : mailers, devis et PDF, portail
   # My Semisto, API privée, pièces comptables. Un e-mail qui écrit « Bonjour
   # Arnaud GIRARDIN » crie.
   def display_name
-    return nom_civil if organisation?
+    return civil_name if organisation?
 
     [ first_name.presence, last_name.presence&.upcase ].compact_blank.join(" ").presence || email
   end
@@ -470,7 +470,7 @@ class Contact < ApplicationRecord
   # « Arnaud Girardin » — la casse civile, telle qu'elle est stockée. Repli sur
   # l'e-mail, jamais une chaîne vide ; jamais d'espace orphelin quand une moitié
   # manque.
-  def nom_civil
+  def civil_name
     if organisation?
       organisation_name.presence || email
     else
@@ -525,16 +525,16 @@ class Contact < ApplicationRecord
       reassign_other_emails!(other)
       reassign_transcript_speakers!(other)
       reassign_experience_trainer!(other)
-      reassign_pieces!(other)
+      reassign_records!(other)
       reassign_project_holders!(other)
       reassign_session_feedbacks!(other)
       reassign_recording_thread!(other)
-      reassign_listes_ids!(other)
+      reassign_list_ids!(other)
       reassign_relationship!(other)
       take_logo!(other)
-      coordinates = coordonnees_a_reprendre(other)
+      coordinates = contact_details_to_take_over(other)
       member_resumed = other.member_id if member_id.nil?
-      resumption_notes = [ other.notes&.body&.to_html.presence, coordonnees_perdues(other, coordinates) ].compact.join("<br>")
+      resumption_notes = [ other.notes&.body&.to_html.presence, lost_contact_details(other, coordinates) ].compact.join("<br>")
 
       other.destroy!
 
@@ -543,7 +543,7 @@ class Contact < ApplicationRecord
       assign_attributes(coordinates)
       self.member_id = member_resumed if member_resumed
       save! if changed?
-      reprendre_les_notes!(resumption_notes)
+      resume_notes!(resumption_notes)
 
       record_merge_event!(actor: actor, merged: merged_snapshot)
     end
@@ -596,14 +596,14 @@ class Contact < ApplicationRecord
   end
 
   def link_member_for_internship
-    self.member = Member.for_email!(email, name: nom_civil)
+    self.member = Member.for_email!(email, name: civil_name)
   end
 
   # 2026-10-22 — les pièces comptables et les ventes suivent la personne. Sans
   # ça, `revenues.contact_id` et `expenses.supplier_contact_id` (clés sans
   # `ON DELETE`) faisaient échouer toute fusion d'un contact créé par Stripe
   # (#1616) ou par Billit (#1621) — justement les doublons à fusionner.
-  def reassign_pieces!(other)
+  def reassign_records!(other)
     Revenue.where(contact_id: other.id).update_all(contact_id: id)
     Expense.where(supplier_contact_id: other.id).update_all(supplier_contact_id: id)
     Expense.where(beneficiary_contact_id: other.id).update_all(beneficiary_contact_id: id)
@@ -644,7 +644,7 @@ class Contact < ApplicationRecord
   # projet, l'animation d'une séance, les formateurs d'un type de formation.
   # Sans ça, la fiche gardée perdait ces rôles en silence. Tout se lit dans le
   # hub du contact ; une séance n'a pas de hub, on y arrive par son projet.
-  def reassign_listes_ids!(other)
+  def reassign_list_ids!(other)
     class_sessions = ScheduleEntry.joins("INNER JOIN recordings ON recordings.recordable_type = 'ScheduleEntry' " \
                                   "AND recordings.recordable_id = schedule_entries.id " \
                                   "AND recordings.bucket_type = 'Project' " \
@@ -692,24 +692,24 @@ class Contact < ApplicationRecord
 
   # Ce que le perdant savait et que le gagnant ignore : jamais on n'écrase un
   # champ rempli, on ne comble que les vides.
-  CHAMPS_REPRIS = %w[email first_name last_name organisation_name phone region linkedin_url website_url vat_number
+  RESUMED_FIELDS = %w[email first_name last_name organisation_name phone region linkedin_url website_url vat_number
                      street postal_code city country].freeze
 
-  def coordonnees_a_reprendre(other)
-    CHAMPS_REPRIS.select { |field| self[field].blank? && other[field].present? }
-                 .reject { |field| field == "linkedin_url" && linkedin_hors_web?(other) }
+  def contact_details_to_take_over(other)
+    RESUMED_FIELDS.select { |field| self[field].blank? && other[field].present? }
+                 .reject { |field| field == "linkedin_url" && linkedin_outside_web?(other) }
                  .index_with { |field| other[field] }
   end
 
   # Durcissement (UrlWeb) : un LinkedIn ancien qui n'est pas une adresse web
   # ne se reprend pas (il ferait échouer toute la fusion) ; il part aux notes.
-  def linkedin_hors_web?(other)
-    other.linkedin_url.present? && UrlWeb.sure(UrlWeb.normaliser(other.linkedin_url)).nil?
+  def linkedin_outside_web?(other)
+    other.linkedin_url.present? && UrlWeb.sure(UrlWeb.normalize(other.linkedin_url)).nil?
   end
 
   # Une adresse ou un téléphone DIFFÉRENTS de ceux qu'on garde ne se perdent
   # pas : ils passent dans les notes, d'où on les retrouve par la recherche.
-  def coordonnees_perdues(other, coordinates)
+  def lost_contact_details(other, coordinates)
     rows = { "email" => "Autre adresse", "phone" => "Autre téléphone" }.filter_map do |field, label|
       value = other[field].to_s.strip
       next if value.blank? || coordinates.key?(field) || value.casecmp?(self[field].to_s.strip)
@@ -719,11 +719,11 @@ class Contact < ApplicationRecord
     if other.member_id && member_id && other.member_id != member_id
       rows << "Autre membre (fiche fusionnée) : #{ERB::Util.html_escape(other.member&.name.presence || "##{other.member_id}")}"
     end
-    rows << "LinkedIn (fiche fusionnée) : #{ERB::Util.html_escape(other.linkedin_url.to_s.strip)}" if linkedin_hors_web?(other)
+    rows << "LinkedIn (fiche fusionnée) : #{ERB::Util.html_escape(other.linkedin_url.to_s.strip)}" if linkedin_outside_web?(other)
     rows.any? ? "<p>#{rows.join('<br>')}</p>" : nil
   end
 
-  def reprendre_les_notes!(their)
+  def resume_notes!(their)
     return if their.blank? || ActionText::Content.new(their).to_plain_text.strip.empty?
 
     our = notes&.body
@@ -751,12 +751,12 @@ class Contact < ApplicationRecord
 
   # #1176 (ISC-1099). `organisation_name` n'est PAS touché : arbitrage Michael
   # « les noms seuls ».
-  def normaliser_les_noms
-    self.first_name = ContactNameNormalizer.nettoyer(first_name)
-    self.last_name  = ContactNameNormalizer.nettoyer(last_name)
+  def normalize_names
+    self.first_name = ContactNameNormalizer.clean(first_name)
+    self.last_name  = ContactNameNormalizer.clean(last_name)
   end
 
-  def saved_change_to_nom?
+  def saved_change_to_name?
     saved_change_to_first_name? || saved_change_to_last_name? || saved_change_to_organisation_name?
   end
 
@@ -769,15 +769,15 @@ class Contact < ApplicationRecord
   # Best-effort des deux côtés : un contact sans `Recording` (import legacy,
   # ancien chemin public) ou sans membre lié ne doit pas voir son édition
   # échouer pour autant.
-  def resynchroniser_le_nom
+  def resynchronize_name
     recording&.update!(title: display_name)
-    member.update!(name: nom_civil) if member && member.name != nom_civil
+    member.update!(name: civil_name) if member && member.name != civil_name
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.warn("[Contact##{id}] resynchronisation du nom échouée : #{e.message}")
   end
 
   def vat_number_valid
-    errors.add(:vat_number, :invalid_vat_number) unless NumeroTva.valid?(vat_number)
+    errors.add(:vat_number, :invalid_vat_number) unless VatNumber.valid?(vat_number)
   end
 
   def email_free_in_hub

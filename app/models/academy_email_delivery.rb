@@ -104,5 +104,5 @@ class AcademyEmailDelivery < ApplicationRecord
   end
 
   # ISC-1072 (#1170) — le projet de l'inscription concernée.
-  def projet_garde_ecriture = participant&.bucket
+  def project_write_guard = participant&.bucket
 end

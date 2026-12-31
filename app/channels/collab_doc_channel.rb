@@ -87,7 +87,7 @@ class CollabDocChannel < ApplicationCable::Channel
 
   def writable?(recording)
     case recording.bucket
-    when Library then Bibliotheque.peut_ecrire?(current_user, recording)
+    when Library then LibraryAccess.peut_ecrire?(current_user, recording)
     else recording.bucket.writable_by?(current_user)
     end
   end
@@ -98,7 +98,7 @@ class CollabDocChannel < ApplicationCable::Channel
   def visible?(recording)
     case recording.bucket
     when Library
-      Bibliotheque.peut_voir?(current_user, recording)
+      LibraryAccess.can_see?(current_user, recording)
     else
       hub = recording.bucket&.hub
       hub.present? && hub.memberships.exists?(user_id: current_user.id) &&

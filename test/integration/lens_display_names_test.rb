@@ -14,10 +14,10 @@ require "test_helper"
 # commentaires — qui parlent d'architecture et gardent le vocabulaire latin —
 # sont hors de portée par construction).
 class LensDisplayNamesTest < ActiveSupport::TestCase
-  ANCIENS_NOMS = /\b(?:Projecto|Administratio|Contacto|Planto|Conceptio|Academio)\b/
+  FORMER_NAMES = /\b(?:Projecto|Administratio|Contacto|Planto|Conceptio|Academio)\b/
 
   # Le nom affiché de CHAQUE interface, y compris `in_situ` (un grant sans app).
-  NOMS_ATTENDUS = {
+  EXPECTED_NAMES = {
     "projecto" => "Projets",
     "administratio" => "Administratif",
     "contacto" => "Contacts",
@@ -34,8 +34,8 @@ class LensDisplayNamesTest < ActiveSupport::TestCase
     Dir.glob(Rails.root.join("config/locales/*.yml")).sort.each do |file|
       next if File.basename(file) == "en.yml" # l'API et ses descriptions restent en anglais
       tree = YAML.load_file(file, aliases: true)
-      parcourir(tree, []) do |path, value|
-        next unless value.match?(ANCIENS_NOMS)
+      walk(tree, []) do |path, value|
+        next unless value.match?(FORMER_NAMES)
         offenders << "#{File.basename(file)} — #{path.join(".")} : « #{value[0, 90]} »"
       end
     end
@@ -49,7 +49,7 @@ class LensDisplayNamesTest < ActiveSupport::TestCase
   end
 
   test "chaque interface a son libellé, et c'est le nom français attendu" do
-    NOMS_ATTENDUS.each do |key, expected|
+    EXPECTED_NAMES.each do |key, expected|
       assert_equal expected, I18n.t("interface.#{key}", locale: :fr), "interface.#{key}"
     end
   end
@@ -72,10 +72,10 @@ class LensDisplayNamesTest < ActiveSupport::TestCase
 
   private
 
-  def parcourir(node, path, &block)
+  def walk(node, path, &block)
     case node
-    when Hash  then node.each { |k, v| parcourir(v, path + [ k.to_s ], &block) }
-    when Array then node.each_with_index { |v, i| parcourir(v, path + [ i.to_s ], &block) }
+    when Hash  then node.each { |k, v| walk(v, path + [ k.to_s ], &block) }
+    when Array then node.each_with_index { |v, i| walk(v, path + [ i.to_s ], &block) }
     when String then block.call(path, node)
     end
   end

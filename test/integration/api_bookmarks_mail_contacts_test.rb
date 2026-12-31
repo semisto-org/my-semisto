@@ -133,7 +133,7 @@ class ApiBookmarksMailContactsTest < ActionDispatch::IntegrationTest
     write(:post, "/my/academy/contacts/#{@lea.id}/bookmark")
     assert_response :not_found
 
-    @lea.ranger_dans_academy!
+    @lea.file_in_academy!
     write(:post, "/my/academy/contacts/#{@lea.id}/bookmark")
     assert_response :created
     get "/api/v1/my/academy/contacts/#{@lea.id}"

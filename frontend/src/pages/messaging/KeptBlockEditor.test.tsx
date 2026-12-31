@@ -136,7 +136,7 @@ describe("corpsGardable : le repli quand le serveur ne dit rien", () => {
 });
 
 // Une vidéo, un cadre intégré ou un bloc dépliable traversent l'éditeur comme un bloc
-// atomique : le serveur ne rend à l'éditeur qu'un jeton opaque (`BlocsGardes`), qui ressort tel quel.
+// atomique : le serveur ne rend à l'éditeur qu'un jeton opaque (`PreservedBlocks`), qui ressort tel quel.
 describe("blocs gardés : vidéo, cadre intégré, bloc dépliable", () => {
   const KEY = `bloc:${"d".repeat(64)}`;
   const VIDEO = `<bloc-garde cle="${KEY}" genre="video"></bloc-garde>`;

@@ -364,15 +364,15 @@ class Project < ApplicationRecord
   # poste « Archiver ») et écrit par `update`, pas par `archive!` : une garde
   # posée sur la seule méthode aurait laissé le PATCH passer. La validation,
   # elle, couvre toutes les portes — web, API, console, import.
-  validate :hq_reste_actif, if: :hq?
+  validate :hq_stays_active, if: :hq?
 
   # Un pôle vient du MÊME hub que le projet — isolation stricte. Ni l'écran
   # (`projects#update` permet `pole_id` brut) ni l'API ne le vérifiaient. Posé
   # seulement quand le pôle CHANGE : un projet déjà mal rattaché reste
   # modifiable pour tout le reste.
-  validate :pole_du_meme_hub, if: -> { pole_id.present? && will_save_change_to_pole_id? }
+  validate :same_hub_pole, if: -> { pole_id.present? && will_save_change_to_pole_id? }
 
-  def pole_du_meme_hub
+  def same_hub_pole
     errors.add(:pole_id, :invalid) unless Pole.where(id: pole_id, hub_id: hub_id).exists?
   end
 
@@ -397,7 +397,7 @@ class Project < ApplicationRecord
     errors.add(:kind, "hq est déjà pris : un seul QG par hub")
   end
 
-  def hq_reste_actif
+  def hq_stays_active
     return if status == "active"
 
     errors.add(:status, I18n.t("errors.project.hq_protected"))
@@ -426,7 +426,7 @@ class Project < ApplicationRecord
   # puces et saut) : actifs, jamais un gabarit, et seulement ceux que `user` peut lire dans
   # `hub` (admin du hub : tous ; sinon ouverts à tous, ou dont il est membre). Une seule
   # règle, partagée par la v1 et l'écran React.
-  scope :consultables_en_recherche, ->(user, hub) {
+  scope :consultables_in_search, ->(user, hub) {
     base = in_hub(hub).active.where(is_template: false).order(:name)
     next base if user && Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
 
@@ -443,10 +443,10 @@ class Project < ApplicationRecord
   # qui gonfle le CA de Semisto serait pire qu'une démo ratée.
   #
   # D'où deux scopes et pas un : `demos` sert au retrait (« qu'est-ce que je
-  # démonte ? »), `hors_demo` sert aux agrégats (« qu'est-ce que je compte ? »).
+  # démonte ? »), `outside_demo` sert aux agrégats (« qu'est-ce que je compte ? »).
   # Les écrans de CONSULTATION, eux, n'en appellent aucun : la démo doit s'y voir.
   scope :demos, -> { where(demo: true) }
-  scope :hors_demo, -> { where(demo: false) }
+  scope :outside_demo, -> { where(demo: false) }
 
   # ── #995 — « activité annulée », UNE définition ─────────────────────────────
   #
@@ -548,23 +548,23 @@ class Project < ApplicationRecord
   # seulement (un projet à la corbeille reste invisible à tout le monde, #807),
   # et jamais un gabarit.
   #
-  # #1061 (ISC-959) — LA PORTE ET LE STATUT SONT DEUX QUESTIONS. `design_porte_for`
+  # #1061 (ISC-959) — LA PORTE ET LE STATUT SONT DEUX QUESTIONS. `design_gate_for`
   # répond à la première seule (« qui as-tu le droit de voir ? ») ; le statut se
   # pose ensuite. Sans cette séparation, retrouver les demandes classées sans
   # suite — archivées par construction — aurait demandé un SECOND scope de porte,
   # recopié, qui aurait vieilli à côté de celui-ci.
   #
-  # ⚠️ `design_porte_for` NE SERT JAMAIS DIRECTEMENT une liste : il ne borne pas
+  # ⚠️ `design_gate_for` NE SERT JAMAIS DIRECTEMENT une liste : il ne borne pas
   # le statut, donc il verrait aussi la corbeille. Passer par l'un des deux scopes
   # ci-dessous, qui la bornent chacun.
-  scope :design_porte_for, ->(user, hub) {
+  scope :design_gate_for, ->(user, hub) {
     gate = user && hub &&
             InterfaceGrant.exists?(user_id: user.id, hub_id: hub.id, interface: "conceptio")
     base = gate ? in_hub(hub) : accessible_to(user, hub)
     base.where(kind: "design", is_template: false)
   }
 
-  scope :design_coordination_for, ->(user, hub) { design_porte_for(user, hub).active }
+  scope :design_coordination_for, ->(user, hub) { design_gate_for(user, hub).active }
 
   # #1061 (ISC-959) — CE QUI EST SORTI DES EN-COURS, ET QU'ON DOIT RETROUVER.
   # Une information qu'on ne retrouve pas n'est pas conservée. Les deux bornes
@@ -572,7 +572,7 @@ class Project < ApplicationRecord
   # reste invisible à tout le monde — #807) ET porteur d'un motif de classement
   # (un projet archivé à la main, sans motif, n'est pas « classé sans suite »).
   scope :design_dropped_for, ->(user, hub) {
-    design_porte_for(user, hub).where(status: "archived").design_dropped
+    design_gate_for(user, hub).where(status: "archived").design_dropped
   }
 
   # #1059 (ISC-949) — CE QUI S'OUVRE EN LECTURE sur les écrans du design : la
@@ -629,7 +629,7 @@ class Project < ApplicationRecord
   #
   # Ce que le hub garde, c'est la VITRINE : les séances restent dans le
   # calendrier global (titre, dates, lieu, lien vers la page de l'activité sur
-  # le site), sans porte vers le projet. Elle passe par `academy_vitrine_in_hub`,
+  # le site), sans porte vers le projet. Elle passe par `academy_showcase_in_hub`,
   # jamais par ce scope.
   #
   # ── C0 (v2 access model, decisions of 2026-11-30) ───────────────────────────
@@ -654,7 +654,7 @@ class Project < ApplicationRecord
   # LA VITRINE ACADEMY du calendrier global : les sessions vivantes du hub, que
   # tout membre voit PASSER dans le calendrier sans pouvoir les ouvrir. Ce scope
   # ne sert QUE le calendrier ; aucune page de projet ne s'en sert comme porte.
-  scope :academy_vitrine_in_hub, ->(hub) {
+  scope :academy_showcase_in_hub, ->(hub) {
     next none unless hub
 
     in_hub(hub).where.not(status: "trashed").where(is_template: false, kind: "academy")
@@ -726,7 +726,7 @@ class Project < ApplicationRecord
   # sert la réconciliation (retirer une membership dérivée devenue orpheline) ET
   # l'écran (nommer les groupes qui donnent l'accès). Relit toujours la base :
   # les callbacks l'appellent après la disparition de la source.
-  def groupes_porteurs(user)
+  def holder_groups(user)
     return Group.none if user.nil?
 
     Group.where(id: ProjectGroup.where(project_id: id).select(:group_id))
@@ -883,13 +883,13 @@ class Project < ApplicationRecord
   # Designer ou le devis My Semisto (`Financio::AcceptedBudget`).
   def design_quote_euros = design_quote_cents && design_quote_cents / 100.0
 
-  # Lu par `MontantSaisi`, comme tout montant tapé : « Infinity », « NaN » ou
+  # Lu par `EnteredAmount`, comme tout montant tapé : « Infinity », « NaN » ou
   # « 1e400 » ne se lisent pas (422), au lieu de lever une 500 au calcul.
   def design_quote_euros=(value)
     @design_quote_unreadable = false
     if value.to_s.strip.empty?
       self.design_quote_cents = nil
-    elsif (cents = MontantSaisi.cents(value))
+    elsif (cents = EnteredAmount.cents(value))
       self.design_quote_cents = cents
     else
       @design_quote_unreadable = true
@@ -934,18 +934,18 @@ class Project < ApplicationRecord
   #
   # Le défaut vaut à la NAISSANCE seulement : un chantier dont un admin coupe le
   # suivi du temps ensuite n'est jamais repointé par cette règle.
-  before_validation :chantier_naissant_pointable, on: :create, if: :design?
+  before_validation :clockable_new_worksite, on: :create, if: :design?
 
   # Le drapeau du choix explicite. Un booléen à défaut `false` ne peut pas se
   # relire par `changed?` — assigner `false` sur une colonne qui vaut déjà `false`
   # ne marque rien. C'est donc l'ÉCRITURE elle-même qu'on note.
   def time_tracking_enabled=(value)
-    @time_tracking_enabled_choisi = true
+    @chosen_time_tracking_enabled = true
     super
   end
 
-  def chantier_naissant_pointable
-    return if is_template? || @time_tracking_enabled_choisi
+  def clockable_new_worksite
+    return if is_template? || @chosen_time_tracking_enabled
     self.time_tracking_enabled = true
   end
 
@@ -1163,11 +1163,11 @@ class Project < ApplicationRecord
   def facilitator_ids=(v)
     self[:facilitator_ids] = Array(v).reject(&:blank?).map(&:to_i).uniq
   end
-  def facilitators = hub.contacts.where(id: facilitator_ids).tries_par_nom_affiche
+  def facilitators = hub.contacts.where(id: facilitator_ids).sorted_by_poster_name
   # Durcissement : les ids servis à un écran qui les renvoie, sans les contacts
   # disparus ni étrangers, dans l'ordre de la liste.
-  def facilitator_ids_du_hub = facilitator_ids & hub.contacts.where(id: facilitator_ids).pluck(:id)
-  def access_contact_ids_du_hub = access_contact_ids & hub.contacts.where(id: access_contact_ids).pluck(:id)
+  def hub_facilitator_ids = facilitator_ids & hub.contacts.where(id: facilitator_ids).pluck(:id)
+  def hub_access_contact_ids = access_contact_ids & hub.contacts.where(id: access_contact_ids).pluck(:id)
 
   # Accès My Semisto ACCORDÉS à CETTE activité en plus des participants (l'organisateur,
   # le formateur… — mandat Michael 2026-07-10, parité legacy `access_contact_ids`). Ids
@@ -1219,7 +1219,7 @@ class Project < ApplicationRecord
     tt = training_type
     changed = false
 
-    if facilitator_ids.empty? && (of_the_hub = tt.trainer_ids_du_hub).any?
+    if facilitator_ids.empty? && (of_the_hub = tt.hub_trainer_ids).any?
       update!(facilitator_ids: of_the_hub) # durcissement : jamais un id de contact disparu
       changed = true
     end
@@ -1293,10 +1293,10 @@ class Project < ApplicationRecord
   # La règle vit ICI et non dans le contrôleur : l'API privée `/api/v1` atteint
   # les mêmes transitions par une autre porte (invariant « pas d'architecture
   # parallèle »), et une garde de vue se contourne par un PATCH forgé.
-  HqProtege = Class.new(StandardError)
+  ProtectedHq = Class.new(StandardError)
 
   def archive!
-    refuse_si_hq!
+    refuses_if_hq!
     update!(status: "archived")
   end
 
@@ -1305,7 +1305,7 @@ class Project < ApplicationRecord
   def restore!  = update!(status: "active", trashed_at: nil)
 
   def trash!
-    refuse_si_hq!
+    refuses_if_hq!
     update!(status: "trashed", trashed_at: Time.current)
   end
 
@@ -1322,8 +1322,8 @@ class Project < ApplicationRecord
                   action: "project_renamed", details: { from: from, to: name })
   end
 
-  def refuse_si_hq!
-    raise HqProtege, I18n.t("errors.project.hq_protected") if hq?
+  def refuses_if_hq!
+    raise ProtectedHq, I18n.t("errors.project.hq_protected") if hq?
   end
 
   # #807 — ce qui INTERDIT la purge automatique. Un projet peut porter des
@@ -1361,7 +1361,7 @@ class Project < ApplicationRecord
   # revenait à demander un second `kind: "hq"` dans le hub, que la validation
   # refuse — l'utilisateur récoltait une 500 en un clic, sans confirmation.
   def self.create_from_template(template, hub:, name:, creator:)
-    raise HqProtege, I18n.t("errors.project.hq_protected") if template.hq?
+    raise ProtectedHq, I18n.t("errors.project.hq_protected") if template.hq?
 
     transaction do
       project = create!(hub: hub, name: name, kind: template.kind, creator: creator)
@@ -1429,7 +1429,7 @@ class Project < ApplicationRecord
         # Ni assigné, ni échéance, ni état de complétion : un clone naît neuf.
         new = Recording.compose!(bucket: project, creator: creator, parent: new_list,
                                       recordable: Todo.new, title: todo.title)
-        copier_texte_riche(todo.recordable.notes, new.recordable, :notes)
+        copy_rich_text(todo.recordable.notes, new.recordable, :notes)
       end
     end
   end
@@ -1439,7 +1439,7 @@ class Project < ApplicationRecord
       new = Recording.compose!(bucket: project, creator: creator, parent: target_board,
                                    recordable: Message.new(category: message.recordable.category),
                                    title: message.title)
-      copier_texte_riche(message.recordable.body, new.recordable, :body)
+      copy_rich_text(message.recordable.body, new.recordable, :body)
     end
   end
 
@@ -1456,7 +1456,7 @@ class Project < ApplicationRecord
       else
         document = Recording.compose!(bucket: project, creator: creator, parent: target_vault,
                                       recordable: Document.new, title: child.title)
-        copier_texte_riche(child.recordable.body, document.recordable, :body)
+        copy_rich_text(child.recordable.body, document.recordable, :body)
       end
     end
   end
@@ -1487,7 +1487,7 @@ class Project < ApplicationRecord
       column.children.where(recordable_type: "Card").active.order(:position, :created_at).each do |card|
         new = Recording.compose!(bucket: project, creator: creator, parent: triage,
                                       recordable: Card.new, title: card.title)
-        copier_texte_riche(card.recordable.content, new.recordable, :content)
+        copy_rich_text(card.recordable.content, new.recordable, :content)
       end
     end
   end
@@ -1501,7 +1501,7 @@ class Project < ApplicationRecord
   def self.clone_schedule_content(source_schedule, target_schedule, project, creator)
     source_schedule.children.where(recordable_type: "ScheduleEntry").active
                    .without_cancelled_events # ISC-1038 (#1161) — un événement annulé ne se duplique pas
-                   .where.not(id: instances_de_serie(source_schedule))
+                   .where.not(id: series_instances(source_schedule))
                    .order(:created_at, :id).each do |entry|
       event = entry.recordable
       new = Recording.compose!(bucket: project, creator: creator, parent: target_schedule,
@@ -1510,11 +1510,11 @@ class Project < ApplicationRecord
                                                                   all_day: event.all_day,
                                                                   location: event.location),
                                     title: entry.title)
-      copier_texte_riche(event.notes, new.recordable, :notes)
+      copy_rich_text(event.notes, new.recordable, :notes)
     end
   end
 
-  def self.instances_de_serie(source_schedule)
+  def self.series_instances(source_schedule)
     source_schedule.children.where(recordable_type: "ScheduleEntry")
                    .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
                    .where("se.recurrence_role = ?", "instance").select(:id)
@@ -1526,7 +1526,7 @@ class Project < ApplicationRecord
   # jointes restent donc des références : le clone PARTAGE le blob de l'original,
   # il n'en fait pas une copie. C'est le comportement d'un copier-coller, et
   # l'écart est assumé pour cette v1.
-  def self.copier_texte_riche(source, target, method)
+  def self.copy_rich_text(source, target, method)
     return if source.blank? || source.body.blank?
 
     target.public_send("#{method}=", source.body)

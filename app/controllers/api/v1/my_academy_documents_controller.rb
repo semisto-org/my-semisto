@@ -11,8 +11,8 @@ module Api
     # coordination.
     class MyAcademyDocumentsController < Academio::BaseController
       def show
-        project = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
-        absence, root_id = racine_du_coffre(project)
+        project = Current.hub.poles.find_by(canonical_key: "academy")&.home_project
+        absence, root_id = vault_root(project)
         render json: AcademyDocumentsResource.new(
           { projet: project, absence: absence, racine_id: root_id,
             dossier_formateurs_id: (dossier_formateurs_id if root_id),
@@ -24,11 +24,11 @@ module Api
       # (la v1 le créait en rendant la page ; une lecture de l'API, elle, n'écrit pas). Idempotent : s'il existe, il est rendu
       # tel quel. Sans coffre lisible : 404 ; sans droit d'écriture sur le projet : 403 `read_only_project` ; en prise d'identité :
       # 403 `impersonation_refused` (le dossier porterait le nom de la personne imitée).
-      def dossier_formateurs
+      def trainers_folder
         return render_error("impersonation_refused", :forbidden, message: I18n.t("academio.documents.impersonation_refused")) if Current.impersonation
 
-        project = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
-        _absence, root_id = racine_du_coffre(project)
+        project = Current.hub.poles.find_by(canonical_key: "academy")&.home_project
+        _absence, root_id = vault_root(project)
         return render_not_found unless root_id
         return render_error("read_only_project", :forbidden) unless project.writable_by?(Current.user)
 
@@ -40,7 +40,7 @@ module Api
 
       private
 
-      def racine_du_coffre(project)
+      def vault_root(project)
         return [ :no_project, nil ] unless project
 
         tool = project.tools.visible.where(kind: "vault").ordered.first

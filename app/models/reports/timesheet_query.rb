@@ -50,11 +50,11 @@ module Reports
     # quel axe. `entry` porte le Timesheet, son projet, son auteur et son recording.
     def entries
       @entries ||= begin
-        # #893 — `hors_demo` : même règle que le total du hub. Les trois axes de
+        # #893 — `outside_demo` : même règle que le total du hub. Les trois axes de
         # cet écran (personne, projet, facturable) servent à facturer et à
         # rembourser ; des heures de démonstration y seraient une erreur
         # comptable, pas un détail d'affichage.
-        scope = Recording.visible_to(@user, @hub).active.hors_demo
+        scope = Recording.visible_to(@user, @hub).active.outside_demo
                          .where(recordable_type: "Timesheet")
                          .preload(:bucket, recordable: :user)
         scope = scope.where(bucket_id: @project.id) if @project

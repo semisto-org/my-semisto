@@ -45,7 +45,7 @@ module Projects
       if @contact.save
         sync_associations!(@contact)
         @contact.record_update_event!(actor: Current.user, source: "conceptio.holder")
-        rendre_la_fiche_et_la_carte
+        render_record_and_card
       else
         @organisations = linkable_organisations
         render :edit, status: :unprocessable_content
@@ -66,7 +66,7 @@ module Projects
     # ouverte sur la valeur corrigée. Le repli HTML (sans JS, ou en cas de
     # navigation directe) rentre sur la page de l'outil — on travaillait dans le
     # projet, pas dans une lentille.
-    def rendre_la_fiche_et_la_carte
+    def render_record_and_card
       respond_to do |format|
         format.turbo_stream
         format.html { redirect_to project_conception_path(@design), status: :see_other }

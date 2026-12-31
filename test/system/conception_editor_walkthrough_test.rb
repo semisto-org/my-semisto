@@ -27,14 +27,14 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # ce qu'un téléphone voit. L'émulation d'appareil pose la métrique au moteur
   # de rendu, qui l'honore quelle que soit la fenêtre.
   #
-  # #1358 — ET LA POSE PASSE PAR `emuler_viewport!`, plus par un
+  # #1358 — ET LA POSE PASSE PAR `emulate_viewport!`, plus par un
   # `Emulation.setDeviceMetricsOverride` local. L'oracle change au passage, et
   # c'est un gain : ce banc vérifiait `window.innerWidth`, c'est-à-dire le
   # viewport VISUEL — celui qui suit le dézoom et qui, pendant le
   # redimensionnement POSTÉ par Blink, rend encore l'ANCIENNE largeur (#1347).
   # Le helper vérifie `documentElement.clientWidth`, le viewport de MISE EN
   # PAGE, après avoir attendu l'événement `resize`.
-  LARGEURS = { desktop: [ 1440, 900 ], mobile: [ 390, 844 ] }.freeze
+  WIDTHS = { desktop: [ 1440, 900 ], mobile: [ 390, 844 ] }.freeze
 
   setup do
     @user = users(:one)
@@ -62,88 +62,88 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
 
     # ── 1. La page de l'outil, dans le shell Projecto ────────────────────────
     visit concept_path(@concept)
-    armer_la_console!
+    arm_console!
     assert_selector "[data-testid=perma-toolbar]"
     assert_selector "[data-testid=open-editor]"
-    capturer("conception-outil")
+    grab("conception-outil")
 
     # ── 2. On ouvre l'éditeur DEPUIS elle (ISC-848) ──────────────────────────
     js_click "[data-testid=open-editor]"
-    assert_selector "[data-testid=editor-project]", text: "Jardin-forêt de Bioul", wait: ATTENTE_SERVEUR
-    armer_la_console!
+    assert_selector "[data-testid=editor-project]", text: "Jardin-forêt de Bioul", wait: SERVER_WAIT
+    arm_console!
     assert_equal project_conception_editor_path(@design), URI.parse(page.current_url).path,
       "la porte de l'outil mène à l'éditeur du PROJET, plus à celui de la lentille"
     assert_selector "[data-testid=canvas-tools]"
-    capturer("conception-editeur")
+    grab("conception-editeur")
 
     # ── 3. Tracer un patch (POST /conception/patches) ────────────────────────
     assert_difference -> { Patch.count }, 1 do
-      tracer_un_patch!
-      assert_selector "[data-patch-id]", wait: ATTENTE_SERVEUR
+      trace_patch!
+      assert_selector "[data-patch-id]", wait: SERVER_WAIT
     end
-    armer_la_console!
+    arm_console!
     patch_set = Recording.where(recordable_type: "Patch", bucket_id: @design.id).order(:id).last
     # Le tracé revient sur l'éditeur AVEC le patch sélectionné : c'est le panneau
     # du patch qui sert de réponse canonique à toute mutation de composition.
-    assert_selector "turbo-frame#cn-selection [data-testid=patch-panel]", wait: ATTENTE_SERVEUR
+    assert_selector "turbo-frame#cn-selection [data-testid=patch-panel]", wait: SERVER_WAIT
 
     # ── 4. Composer (POST /conception/patch_items) ───────────────────────────
     assert_difference -> { PatchItem.count }, 1 do
       js_click "[data-testid=rail-add-#{@specimen.recordable.id}]"
-      assert_selector "turbo-frame#cn-selection", text: "Cassissier", wait: ATTENTE_SERVEUR
+      assert_selector "turbo-frame#cn-selection", text: "Cassissier", wait: SERVER_WAIT
     end
     row = PatchItem.order(:id).last
     assert_equal patch_set.id, Recording.find_by(recordable: row).parent_id,
       "la ligne de composition rejoint le patch qu'on vient de tracer"
-    capturer("conception-editeur-compose")
+    grab("conception-editeur-compose")
 
     # ── 5. Annoter (POST /conception/annotations) ────────────────────────────
     assert_difference -> { Annotation.count }, 1 do
       js_click "[data-testid=tool-comment]"
-      cliquer_la_scene(0.70, 0.35)
-      assert_selector "[data-testid=annotation-composer]", visible: true, wait: ATTENTE_SERVEUR
-      remplir("[data-testid=annotation-body-input]", "Le châtaignier irait-il plutôt là ?")
+      click_scene(0.70, 0.35)
+      assert_selector "[data-testid=annotation-composer]", visible: true, wait: SERVER_WAIT
+      fill("[data-testid=annotation-body-input]", "Le châtaignier irait-il plutôt là ?")
       js_click "[data-testid=annotation-submit]"
-      assert_selector "[data-testid=editor-project]", wait: ATTENTE_SERVEUR
-      attendre_en_base!("l'annotation n'a pas atterri") { Annotation.exists? }
+      assert_selector "[data-testid=editor-project]", wait: SERVER_WAIT
+      wait_for_database!("l'annotation n'a pas atterri") { Annotation.exists? }
     end
-    armer_la_console!
+    arm_console!
     assert_equal "Le châtaignier irait-il plutôt là ?", Annotation.order(:id).last.body.to_s
 
     # ── 6. Sauvegarder une version (POST /conception/versions) ───────────────
     assert_difference -> { DesignVersion.count }, 1 do
       js_click "[data-testid=save-version-button]"
-      assert_selector "[data-testid=version-composer]", visible: true, wait: ATTENTE_SERVEUR
-      remplir("[data-testid=version-name]", "Avant plantation")
+      assert_selector "[data-testid=version-composer]", visible: true, wait: SERVER_WAIT
+      fill("[data-testid=version-name]", "Avant plantation")
       js_submit "[data-testid=version-submit]"
-      attendre_en_base!("la version n'a pas atterri") { DesignVersion.exists? }
+      wait_for_database!("la version n'a pas atterri") { DesignVersion.exists? }
     end
-    armer_la_console!
+    arm_console!
     assert_equal "Avant plantation", Recording.where(recordable_type: "DesignVersion").order(:id).last.title
 
     # ── 7. La SORTIE revient à la page de l'outil (ISC-848) ──────────────────
     js_click "[data-testid=editor-back]"
-    assert_selector "[data-testid=perma-toolbar]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=perma-toolbar]", wait: SERVER_WAIT
     assert_equal concept_path(@concept), URI.parse(page.current_url).path,
       "le geste de sortie revient à la page de l'outil, jamais dans la lentille"
     assert_selector "[data-testid=open-editor]"
 
     # ── 8. Et rien n'a crié dans la console ──────────────────────────────────
-    assert_empty erreurs_console,
+    assert_empty console_errors,
       "l'éditeur ne doit produire AUCUNE erreur console — une URL déplacée qui " \
       "pointe dans le vide ne se voit que là"
   end
 
   private
 
-  CLE_CONSOLE = "tn:erreurs-console".freeze
+  CONSOLE_KEY = "tn:erreurs-console".freeze
 
   # Le collecteur, posé dans la page. Il RANGE DANS `sessionStorage` : une
   # navigation complète remplacerait un tableau de `window`, et l'erreur qui
   # nous intéresse le plus est justement celle qui accompagne une navigation.
   # Idempotent par document (`__tnArme`), rejouable après chaque écran.
-  def armer_la_console!
-    page.execute_script(<<~JS, CLE_CONSOLE)
+  def arm_console!
+    page.execute_script(<<~JS, CONSOLE_KEY)
       ((cle) => {
         if (window.__tnArme) return
         window.__tnArme = true
@@ -160,8 +160,8 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
     JS
   end
 
-  def erreurs_console
-    Array(page.evaluate_script("JSON.parse(sessionStorage.getItem(#{CLE_CONSOLE.to_json}) || '[]')"))
+  def console_errors
+    Array(page.evaluate_script("JSON.parse(sessionStorage.getItem(#{CONSOLE_KEY.to_json}) || '[]')"))
   end
 
   # Saisie déterministe par SÉLECTEUR (et non par `find_field`, qui cherche un
@@ -171,7 +171,7 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # #1350 — LA MÊME ENVELOPPE QUE `js_fill`, puisque c'est le même geste : la
   # capture, le script et la relecture forment un tout que `sur_le_noeud_vivant!`
   # rejoue entier si le nœud meurt entre deux.
-  def remplir(selector, value)
+  def fill(selector, value)
     sur_le_noeud_vivant!("remplir #{selector}") do
       el = find(selector)
       page.execute_script(
@@ -188,10 +188,10 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # clic de fermeture sur le premier sommet : fermer la boucle demande de
   # retomber à moins de 18 px du départ, ce qu'un clic headless n'atteint pas de
   # façon reproductible — et ce n'est pas ce qu'on éprouve ici.
-  def tracer_un_patch!
+  def trace_patch!
     js_click "[data-testid=tool-patch]"
-    [ [ 0.30, 0.30 ], [ 0.55, 0.30 ], [ 0.30, 0.42 ] ].each { |x, y| cliquer_la_scene(x, y) }
-    assert_selector "[data-concept-canvas-target=help]", visible: true, wait: ATTENTE_SERVEUR
+    [ [ 0.30, 0.30 ], [ 0.55, 0.30 ], [ 0.30, 0.42 ] ].each { |x, y| click_scene(x, y) }
+    assert_selector "[data-concept-canvas-target=help]", visible: true, wait: SERVER_WAIT
     # Le bandeau porte deux boutons (Terminer, ✕) : on vise le premier par son
     # libellé. `js_click` plutôt qu'un clic Selenium — motif #1073, le clic
     # headless d'un bouton de panneau se perd par intermittence.
@@ -220,7 +220,7 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # La garde qui rend l'oracle honnête : on refuse de dispatcher si
   # `elementFromPoint` ne tombe pas DANS la scène. Un point avalé par un panneau
   # flottant ferait rougir le banc au lieu de prouver un tracé qui n'a pas eu lieu.
-  def cliquer_la_scene(fraction_x, fraction_y)
+  def click_scene(fraction_x, fraction_y)
     page.execute_script(<<~JS, fraction_x, fraction_y)
       ((fx, fy) => {
         const svg = document.querySelector("[data-concept-canvas-target=svg]")
@@ -241,17 +241,17 @@ class ConceptionEditorWalkthroughTest < ApplicationSystemTestCase
   # La capture, aux deux largeurs, par ÉMULATION et non par redimensionnement —
   # et le banc ÉCHOUE si le moteur n'a pas honoré la largeur demandée : une
   # capture qui ment sur sa largeur est pire que pas de capture (#1215).
-  def capturer(name)
+  def grab(name)
     folder = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(folder)
-    LARGEURS.each do |label, (width, height)|
-      # `emuler_viewport!` POSE, ATTEND le `resize`, puis ROUGIT si le moteur
+    WIDTHS.each do |label, (width, height)|
+      # `emulate_viewport!` POSE, ATTEND le `resize`, puis ROUGIT si le moteur
       # n'a pas honoré la largeur demandée — le garde que ce banc écrivait à la
       # main vit dans le socle depuis #1215, avec sa barrière depuis #1347.
-      emuler_viewport!(width, height, dpr: 1, mobile: label == :mobile)
+      emulate_viewport!(width, height, dpr: 1, mobile: label == :mobile)
       page.save_screenshot(folder.join("#{name}-#{label}.png").to_s)
     end
   ensure
-    rendre_la_fenetre_au_desktop!
+    restore_desktop_window!
   end
 end

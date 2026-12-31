@@ -167,7 +167,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
 
   test "les pièces créées sont candidates au rapprochement bancaire (mécanique existante)" do
     expense = fiduciaire.convert!(nil) # 544,50 €
-    tx = CashAccount.caisse_for(@hub).transactions.create!(
+    tx = CashAccount.cash_register_for(@hub).transactions.create!(
       amount_cents: -54_450, currency: "EUR", date: Date.new(2026, 7, 10),
       counterpart: "Fiduciaire Namur SRL", source: "manual", status: "unmatched"
     )

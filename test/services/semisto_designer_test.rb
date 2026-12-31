@@ -7,17 +7,17 @@ class SemistoDesignerTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
   # Un faux transport : il répond par outil, et retient ce qu'on lui a demandé.
-  class FauxTransport
+  class FakeTransport
     attr_reader :appels
 
     def initialize(answers)
-      @reponses = answers
+      @answers = answers
       @appels = []
     end
 
     def call_tool(name, arguments)
       @appels << [ name, arguments ]
-      answer = @reponses.fetch(name)
+      answer = @answers.fetch(name)
       answer.is_a?(Proc) ? answer.call(arguments) : answer
     end
   end
@@ -32,7 +32,7 @@ class SemistoDesignerTest < ActiveSupport::TestCase
   end
 
   test "la carte garde ce que la tuile peint, et rien de plus" do
-    transport = FauxTransport.new(
+    transport = FakeTransport.new(
       "get_map" => {
         "id" => 14, "name" => "Flaya", "url" => "https://designer.semisto.org/maps/14",
         "stage" => "design", "area_m2" => 1893.6, "updated_at" => "2026-10-06T23:05:13+02:00",
@@ -71,7 +71,7 @@ class SemistoDesignerTest < ActiveSupport::TestCase
   end
 
   test "une étape inconnue ne se recopie pas telle quelle" do
-    transport = FauxTransport.new(
+    transport = FakeTransport.new(
       "get_map" => { "id" => 1, "name" => "X", "stage" => "n'importe quoi", "palette" => [] },
       "list_features" => { "features" => [], "next_after_id" => nil }
     )
@@ -85,7 +85,7 @@ class SemistoDesignerTest < ActiveSupport::TestCase
     project = Project.create!(hub: hub, name: "Flaya", kind: "design", creator: user)
     tool = project.install_tool!(kind: "designer_map", creator: user, url: "https://designer.semisto.org/maps/14")
 
-    transport = FauxTransport.new(
+    transport = FakeTransport.new(
       "get_map" => { "id" => 14, "name" => "Flaya", "stage" => "observe", "area_m2" => 1000, "palette" => [] },
       "list_features" => { "features" => [], "next_after_id" => nil }
     )

@@ -20,8 +20,8 @@ class VatAdjustment < ApplicationRecord
   # Un trimestre couvert par un exercice CLÔTURÉ de la structure ne reçoit plus
   # de régularisation et ne perd plus les siennes (même verrou que les pièces,
   # FiscalYearGuarded) : la correction se passe dans un trimestre ouvert.
-  validate :exercice_ouvert
-  before_destroy :exercice_ouvert_pour_retrait, prepend: true
+  validate :fiscal_year_open
+  before_destroy :fiscal_year_open_for_removal, prepend: true
 
   after_create { journal!("created", changeset: { "grid" => [ nil, grid ], "amount_cents" => [ nil, amount_cents ] }) }
   after_destroy { journal!("deleted", snapshot: attributes.except("created_at", "updated_at")) }
@@ -44,14 +44,14 @@ class VatAdjustment < ApplicationRecord
 
   private
 
-  def exercice_ouvert
+  def fiscal_year_open
     return unless year && quarter.in?(1..4)
     the_year = self.class.closed_fiscal_year(structure_id, period)
     the_year ||= self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database)) if persisted?
     errors.add(:base, :fiscal_year_closed, label: the_year.label, structure: the_year.structure.name) if the_year
   end
 
-  def exercice_ouvert_pour_retrait
+  def fiscal_year_open_for_removal
     year = self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database))
     return unless year
     errors.add(:base, :fiscal_year_closed, label: year.label, structure: year.structure.name)

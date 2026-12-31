@@ -50,7 +50,7 @@ module Projects
 
     # Promotion / rétrogradation : agit sur la Membership HUB (réutilise la
     # sémantique de HubSettings::PeopleController#role). La garde dernier-admin du
-    # modèle Membership (validation `pas_le_dernier_admin`) refuse la
+    # modèle Membership (validation `not_the_last_admin`) refuse la
     # rétrogradation du dernier admin : son message part en alerte.
     def role
       membership = current_hub.memberships.find(params[:id])

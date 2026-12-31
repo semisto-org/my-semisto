@@ -3,7 +3,7 @@
 # structures, la fraîcheur des chiffres (avant tout chiffre, ISC-1512) et
 # « Poser une question ». Les écrans s'en
 # dérivent et ajoutent leurs chiffres ; chaque montant calculé porte son
-# « D'où vient ce chiffre ? » (`calcul_json`, depuis `Financio::Calculs`).
+# « D'où vient ce chiffre ? » (`calculation_json`, depuis `Financio::Calculations`).
 #
 # Les textes sont ceux de la v1 (mêmes clés i18n), les montants sont formatés
 # ici (`FinancioHelper#eur`) : l'écran n'a rien à recalculer ni à reformuler.
@@ -18,7 +18,7 @@ module Financio
     V2 = { home: "/app/finances", pieces: "/app/finances/records", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles", semos: "/app/finances/semos",
            decide: "/app/finances/decide", unit_costs: "/app/finances/costs-and-budget",
            mileage: "/app/finances/mileage", method: "/app/finances/method" }.freeze
-    # Les liens que `Financio::Calculs` écrit vers la v1 (ils servent aussi
+    # Les liens que `Financio::Calculations` écrit vers la v1 (ils servent aussi
     # l'écran v1) : en v2, ceux dont l'écran existe s'ouvrent en v2.
     V1_TO_V2 = { "/financio/treasury" => "/app/finances/treasury", "/financio/ledger" => "/app/finances/ledger",
                  "/financio/documents" => "/app/finances/records", "/financio/poles" => "/app/finances/poles", "/financio/semos" => "/app/finances/semos", "/financio/decide" => "/app/finances/decide",
@@ -43,7 +43,7 @@ module Financio
     end
 
     def structure_param = @structure ? @structure.id : ALL
-    def calculs = @calculs ||= Financio::Calculs.new(structure_param: structure_param)
+    def calculations = @calculations ||= Financio::Calculations.new(structure_param: structure_param)
 
     def frame_json
       { structure_id: structure_param.to_s, structure_name: @structure&.name || t("financio.structures.all"),
@@ -54,13 +54,13 @@ module Financio
     # Un détail, tel que le dessine `financio/_calcul` : les lignes du panneau
     # (12 au plus, puis « et N autres »), celles de la bulle en sont les 5
     # premières, et chaque montant déjà formaté.
-    def calcul_json(calculation)
+    def calculation_json(calculation)
       return nil unless calculation
 
       { title: calculation.title, open_label: t("financio.calcul.open", title: calculation.title),
         lines: calculation.panel_lines.map { line_json(_1) },
         more: calculation.panel_more, more_text: (t("financio.calcul.more", count: calculation.panel_more) if calculation.panel_more.positive?),
-        hover_count: Financio::Calcul::HOVER_LINES,
+        hover_count: Financio::Calculation::HOVER_LINES,
         hover_more_text: (t("financio.calcul.more", count: calculation.hover_more) if calculation.hover_more.positive?),
         result: calculation.result && line_json(calculation.result), note: calculation.note.presence,
         links: calculation.links.map { { label: _1.label, url: v2_url(_1.href) } }, click_hint: t("financio.calcul.click") }

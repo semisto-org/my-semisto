@@ -19,7 +19,7 @@
             <div class="font-medium"><%= m.counterparty_name.presence || "–" %></div>
             <% if m.memo.present? %><div class="text-xs text-loam-400"><%= truncate(m.memo, length: 90) %></div><% end %>
           </td>
-          <td class="whitespace-nowrap px-4 py-2 text-right"><%= montant_signe(m.amount_cents) %></td>
+          <td class="whitespace-nowrap px-4 py-2 text-right"><%= signed_amount(m.amount_cents) %></td>
           <td class="whitespace-nowrap px-4 py-2">
             <% tone = { create: "bg-brand-50 text-brand-700", adopt: "bg-feuille-50 text-feuille-700", skip: "bg-loam-100 text-loam-500", ignored: "bg-loam-100 text-loam-600" }[action] %>
             <span class="rounded-full px-2 py-0.5 text-xs font-medium <%= tone %>"><%= t("administratio.coda_imports.actions.#{action}") %></span>

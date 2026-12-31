@@ -63,7 +63,7 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
   end
 
   def make_trainer(activity, member:)
-    contact = Contact.pour_utilisateur!(activity.hub, User.find_by!(member_id: member.id))
+    contact = Contact.for_user!(activity.hub, User.find_by!(member_id: member.id))
     activity.update!(facilitator_ids: (activity.facilitator_ids | [ contact.id ]))
   end
 

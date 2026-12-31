@@ -9,7 +9,7 @@
     comptés ici. %>
 <% counts = %i[requests projects interns].index_with { |key| local_assigns[:"#{key}_count"] || conceptio_tab_count(key) } %>
 <nav class="mt-6 flex items-end gap-1.5 border-b border-line" aria-label="<%= t("conceptio.tabs.label") %>"
-     data-controller="section-tabs" data-testid="conceptio-tabs" style="--onglet: <%= section_tabs_couleur(:design) %>">
+     data-controller="section-tabs" data-testid="conceptio-tabs" style="--onglet: <%= section_tabs_color(:design) %>">
   <div class="-ml-4 flex min-w-0 flex-1 gap-0.5 overflow-x-auto pl-4 sm:ml-0 sm:pl-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     <% ConceptioHelper::CONCEPTIO_TABS.each do |key, spec| %>
       <% is_active = active == key %>

@@ -125,7 +125,7 @@ namespace :administratio do
   resources :general_assemblies, only: %i[create update destroy] do
     delete "documents/:document_id", action: :purge_document, on: :member, as: :document
   end
-  resources :effectif_requests, only: [], path: "full-member-requests" do
+  resources :effectif_requests, only: [], path: "full-member-requests", controller: "full_member_requests" do
     member do
       patch :accept
       patch :decline

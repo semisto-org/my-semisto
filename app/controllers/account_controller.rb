@@ -12,7 +12,7 @@ class AccountController < ApplicationController
   # (PATCH, POST, DELETE) restent ici, et l'échec d'un envoi rend toujours son
   # formulaire v1 (422).
   def show
-    redirige_vers_react
+    redirects_to_react
   end
 
   def update
@@ -51,7 +51,7 @@ class AccountController < ApplicationController
   # --- Changer de mot de passe (connecté) -------------------------------------
 
   def password
-    redirige_vers_react
+    redirects_to_react
   end
 
   def update_password
@@ -79,7 +79,7 @@ class AccountController < ApplicationController
   # --- Langue (locale) --------------------------------------------------------
 
   def language
-    redirige_vers_react
+    redirects_to_react
   end
 
   def update_language
@@ -131,7 +131,7 @@ class AccountController < ApplicationController
   # --- Préférences d'affichage ------------------------------------------------
 
   def preferences
-    redirige_vers_react
+    redirects_to_react
   end
 
   def update_preferences
@@ -164,7 +164,7 @@ class AccountController < ApplicationController
   # --- Notifications (« Work Can Wait », #108) --------------------------------
 
   def notifications
-    redirige_vers_react
+    redirects_to_react
   end
 
   # La bascule du résumé quotidien, SEULE. Elle ne passe pas par
@@ -224,7 +224,7 @@ class AccountController < ApplicationController
     # Un jeton qu'un envoi v1 vient de créer ne se lit qu'ici, une fois (le message
     # du flash porte le secret) : on ne le perd pas dans la redirection. Seule la
     # clé dédiée au secret le dit ; n'importe quel autre flash redirige.
-    return redirige_vers_react unless flash[:api_token_secret]
+    return redirects_to_react unless flash[:api_token_secret]
 
     @section = :api_tokens
     @tokens = Current.user.api_tokens.order(created_at: :desc)

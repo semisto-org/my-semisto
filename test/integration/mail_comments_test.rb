@@ -114,7 +114,7 @@ class MailCommentsTest < ActionDispatch::IntegrationTest
   test "giving a conversation tells the person, taking it back withdraws the line" do
     write(:patch, "/conversations/#{@conversation.id}", assignee_id: @colleague.id)
     assert_equal [ "assignment" ], told(@colleague).map(&:first)
-    assert_equal "t'a attribué", NotificationsPersonnelles.new(@colleague, mail: true).as_json[:a_toi].sole[:phrase]
+    assert_equal "t'a attribué", PersonalNotifications.new(@colleague, mail: true).as_json[:a_toi].sole[:phrase]
     write(:patch, "/conversations/#{@conversation.id}", assignee_id: @colleague.id)
     assert_equal 1, told(@colleague).size
     write(:patch, "/conversations/#{@conversation.id}", assignee_id: @me.id)

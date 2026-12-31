@@ -128,7 +128,7 @@ end
 # riche, elle, est un geste de Michael (`bin/rails demo:seed`, #893).
 #
 # `Current.user` n'est JAMAIS posé ici : toute la notification de l'app est gardée
-# dessus (`Recording#notifier_les_abonnes_du_conteneur`, `Assigning#notify_assignee`,
+# dessus (`Recording#notify_container_subscribers`, `Assigning#notify_assignee`,
 # `MentionScan`). Aucun e-mail ne part de ce fichier.
 if Rails.env.local?
   teammates = [

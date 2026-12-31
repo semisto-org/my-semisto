@@ -28,20 +28,20 @@ class InterfaceGrant < ApplicationRecord
   # « Personnes et rôles ». Projecto n'y est pas (simple Membership, ISC-203).
   # 2026-10-27 : In Situ, Nurserio et Planto ne s'attribuent plus
   # d'ici ; leurs grants existants restent en base.
-  GERABLES_DEPUIS_LE_HUB = %w[financio administratio contacto conceptio academio mail].freeze
+  MANAGEABLE_FROM_HUB = %w[financio administratio contacto conceptio academio mail].freeze
 
   # Le geste d'ATTRIBUTION depuis un hub, partagé par l'écran v1
-  # (`HubSettings::PeopleController#grant`), l'écran v2 (`MyHubReglagesController`)
+  # (`HubSettings::PeopleController#grant`), l'écran v2 (`MyHubAdminSettingsController`)
   # et `/api/v1/interface_grants` : un grant tracé (`granted_by`, hub d'origine)
   # et un `Event` auditable. Rend le grant, enregistré ou porteur de ses erreurs
   # (déjà accordé, régime de hub) ; l'appelant choisit comment le dire.
   #
   # Seules les lentilles GÉRABLES d'ici s'attribuent : Planto, In Situ et
-  # Nurserio sont gelés (2026-10-27). Lève `LentilleInconnue` pour tout le reste.
-  class LentilleInconnue < StandardError; end
+  # Nurserio sont gelés (2026-10-27). Lève `UnknownLens` pour tout le reste.
+  class UnknownLens < StandardError; end
 
-  def self.accorder_depuis_hub(hub:, user:, interface:, par:)
-    raise LentilleInconnue, interface.to_s unless GERABLES_DEPUIS_LE_HUB.include?(interface.to_s)
+  def self.grant_from_hub(hub:, user:, interface:, par:)
+    raise UnknownLens, interface.to_s unless MANAGEABLE_FROM_HUB.include?(interface.to_s)
 
     grant = new(user: user, interface: interface.to_s, granted_by: par)
     if GLOBAL_INTERFACES.include?(grant.interface)
@@ -50,7 +50,7 @@ class InterfaceGrant < ApplicationRecord
       grant.hub = hub
     end
     transaction do
-      grant.journaliser!("interface_grant_granted", par) if grant.save
+      grant.record_log!("interface_grant_granted", par) if grant.save
     end
     grant
   end
@@ -58,9 +58,9 @@ class InterfaceGrant < ApplicationRecord
   # Le grant que CE hub gouverne pour une personne et une lentille gérable :
   # hub-scopé, borné au hub ; global, révocable seulement par le hub qui l'a
   # attribué (source_hub). nil sinon.
-  def self.gouverne_par(hub, user, interface)
+  def self.governed_by(hub, user, interface)
     interface = interface.to_s
-    return nil unless GERABLES_DEPUIS_LE_HUB.include?(interface)
+    return nil unless MANAGEABLE_FROM_HUB.include?(interface)
 
     scope = user.interface_grants.for_interface(interface)
     if GLOBAL_INTERFACES.include?(interface)
@@ -71,14 +71,14 @@ class InterfaceGrant < ApplicationRecord
   end
 
   # Le geste de RETRAIT, journalisé avant la suppression (l'Event garde la cible).
-  def retirer_depuis_hub!(par:)
+  def remove_from_hub!(par:)
     transaction do
-      journaliser!("interface_grant_revoked", par)
+      record_log!("interface_grant_revoked", par)
       destroy!
     end
   end
 
-  def journaliser!(action, by)
+  def record_log!(action, by)
     Event.create!(action: action, actor: by, target: self,
                   details: { interface: interface, user_id: user_id, hub_id: hub_id, source_hub_id: source_hub_id })
   end

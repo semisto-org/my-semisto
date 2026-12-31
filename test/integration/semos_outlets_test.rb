@@ -5,7 +5,7 @@ require "test_helper"
 # le catalogue et remet ou annule les bons dans Réglages, et l'API en est le
 # miroir (sans l'achat, qui reste un geste du membre).
 class SemosOutletsTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!

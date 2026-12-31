@@ -3,7 +3,7 @@ import { api } from "./client";
 import { homeQueryKey } from "./home";
 import { myBarQueryKey } from "./myBar";
 
-// « Mes tâches », tous hubs fusionnés (app/models/mes_taches.rb). Les gestes
+// « Mes tâches », tous hubs fusionnés (app/models/my_tasks.rb). Les gestes
 // passent par la spine, avec le hub de la ligne en X-Hub-Id.
 
 export type Task = {

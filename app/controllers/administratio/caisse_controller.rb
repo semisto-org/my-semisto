@@ -10,6 +10,6 @@ class Administratio::CaisseController < Administratio::BaseController
     # #405 — une caisse PAR structure : l'écran en regarde une à la fois (défaut du
     # hub si rien n'est demandé), et n'affiche le sélecteur que s'il y en a plusieurs.
     set_structure_filter(required: true)
-    redirige_vers_react(structure_id: @filter_structure.id, fiscal_year: exercice_annee || Administratio::Exercice::TOUS)
+    redirects_to_react(structure_id: @filter_structure.id, fiscal_year: fiscal_year_year || Administratio::FiscalYearScope::ALL)
   end
 end

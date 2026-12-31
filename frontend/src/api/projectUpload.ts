@@ -4,7 +4,7 @@ import { sendFile, PROJECT_FILE_MAX_SIZE } from "./directUpload";
 import { DOCUMENTS_LISTS } from "./projectDocument";
 import type { RecordingThread, Person } from "./recordingThread";
 
-// Les fichiers d'un coffre « Docs & fichiers » (app/models/fichier_du_projet.rb),
+// Les fichiers d'un coffre « Docs & fichiers » (app/models/project_file.rb),
 // résolus dans le hub du projet :
 //   · GET   /my/projects/:id/uploads/:uploadId : la page ;
 //   · PATCH /my/projects/:id/uploads/:uploadId : renommer, légender, annoter ;

@@ -4,7 +4,7 @@
 module Shop
   class SaleItem < ApplicationRecord
     self.table_name = "shop_sale_items"
-    include MontantsSaisis
+    include EnteredAmounts
 
     belongs_to :sale, class_name: "Shop::Sale", foreign_key: :shop_sale_id, inverse_of: :items
     belongs_to :product, class_name: "Shop::Product", foreign_key: :shop_product_id, optional: true
@@ -27,14 +27,14 @@ module Shop
     # Prix unitaire TTC en euros (saisie FR « 12,50 » ; stockage en cents).
     def unit_price_euros = unit_price_cents ? unit_price_cents / 100.0 : nil
 
-    # Lu par `MontantSaisi` (« 1 234,56 », « 12.345,67 ») ; illisible, la ligne
+    # Lu par `EnteredAmount` (« 1 234,56 », « 12.345,67 ») ; illisible, la ligne
     # est refusée (`montant_illisible`) au lieu de garder un prix faux. Vide : nil.
     def unit_price_euros=(value)
       if value.blank?
-        lire_montant(:unit_price_euros, nil)
+        read_amount(:unit_price_euros, nil)
         self.unit_price_cents = nil
       else
-        cents = lire_montant(:unit_price_euros, value)
+        cents = read_amount(:unit_price_euros, value)
         self.unit_price_cents = cents if cents
       end
     end

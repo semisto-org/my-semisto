@@ -30,7 +30,7 @@
   <%# Le référentiel du projet de destination — donc uniquement pour un brouillon
       de message qui SAIT où il va. Ailleurs, il n'y a pas de référentiel à offrir. %>
   <% if @categories.any? %>
-    <div data-controller="category-notice" data-category-notice-id-value="<%= MySemisto::NouvellesDuMois.categorie_id_dans(@categories) %>">
+    <div data-controller="category-notice" data-category-notice-id-value="<%= MySemisto::MonthlyNews.category_id_in(@categories) %>">
       <%= label_tag "draft[message_category_id]", t("message_categories.title"), class: "block text-sm font-medium text-loam-700" %>
       <%= select_tag "draft[message_category_id]",
             options_for_select(@categories.map { |c| [ c.label, c.id ] }, @draft.message_category_id),

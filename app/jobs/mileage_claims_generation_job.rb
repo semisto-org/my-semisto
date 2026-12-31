@@ -33,7 +33,7 @@ class MileageClaimsGenerationJob < ApplicationJob
   def generate_for_hub(hub, on:)
     limit, period = window(hub, on)
 
-    lignes_par_membre(hub, limit).each do |user, rows|
+    rows_by_member(hub, limit).each do |user, rows|
       MileageClaim.generate_for!(hub: hub, user: user, timesheets: rows, period: period)
     end
   end
@@ -50,7 +50,7 @@ class MileageClaimsGenerationJob < ApplicationJob
   # Les lignes remboursables du hub, groupées par membre. On passe par les
   # `Recording` pour rester dans le périmètre du hub — un `Timesheet` ne connaît
   # pas son hub, c'est son recording qui le porte via son bucket.
-  def lignes_par_membre(hub, limit)
+  def rows_by_member(hub, limit)
     recordings = Recording.active.where(recordable_type: "Timesheet")
                           .where(bucket_id: hub.projects.select(:id))
                           .preload(:bucket, recordable: :user)

@@ -5,9 +5,9 @@ class CardColumnsController < ApplicationController
   # Dedicated column page — Not Now / Done open as their own page (Basecamp layout).
   def show
     @column = visible_recording!("CardColumn", params[:id])
-    # La page d'une colonne vit dans l'app React (`RedirectionReact`), sauf pour une session
+    # La page d'une colonne vit dans l'app React (`ReactRedirect`), sauf pour une session
     # Academy ou un outil éteint : la page v1 reste alors servie.
-    return if redirige_recording_vers_react(@column)
+    return if redirects_recording_to_react(@column)
 
     @table = @column.parent
     @cards = @column.children.where(recordable_type: "Card").active.order(:position, :created_at)
@@ -20,7 +20,7 @@ class CardColumnsController < ApplicationController
   def new
     @table = visible_recording!("CardTable", params[:card_table_id])
     # Hors modale (cadre Turbo `card_modal`) : « Ajouter une colonne » du tableau React.
-    return if redirige_outil_vers_react(@table)
+    return if redirects_tool_to_react(@table)
 
     @column = CardColumn.new(kind: "normal")
   end

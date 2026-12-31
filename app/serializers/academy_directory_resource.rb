@@ -1,0 +1,160 @@
+# v2 : l'onglet « Annuaire » de l'Academy (`GET /api/v1/my/academy/directory/…`),
+# sérialisé depuis ce que lit `Api::V1::MyAcademyDirectoryController` (les mêmes
+# lectures que les écrans v1 `/academio/participants`, `/people/trainers`
+# et `/academio/contacts`).
+#
+# DONNÉES PERSONNELLES : une ligne ne porte que ce que la v1 affiche à la même
+# personne. L'identité : nom, initiales, personne ou organisation, et UNE ligne
+# secondaire (l'e-mail, sinon le téléphone : `contact_secondary_line`). Les
+# indicateurs : membre de l'ASBL ou non, jour de la dernière visite sur My
+# Semisto. Rien d'autre du contact (ni adresse, ni notes, ni organisation liée).
+# La recherche « hors annuaire » montre en plus l'e-mail ET le téléphone et
+# toutes les étiquettes, comme la v1 (`_hors_annuaire`).
+#
+# La fiche d'un contact et sa création mènent aux écrans React
+# (`/app/academy/contacts/…`).
+class AcademyDirectoryResource
+  # Ce que `Academio::ContactsDirectory` a posé pour une page de contacts.
+  Context = Data.define(:contacts, :total, :page, :pages, :membres_par_email, :membres_asbl, :commentaires)
+
+  class << self
+    def participants(ctx, types:, type:, sessions:, session:, q:, activites:, resumes:)
+      envelopper(ctx) do
+        {
+          filtres: {
+            q: q,
+            type_id: type&.id,
+            session_id: session&.id,
+            types: types.map { |t| { id: t.id, nom: t.name } },
+            sessions: sessions.map { |s| { id: s.id, nom: s.name, du: s.academy_first_day&.iso8601 } }
+          },
+          personnes: ctx.contacts.map do |contact|
+            list = activites[contact.id] || []
+            summary = resumes[contact.id]
+            {
+              contact: identity(contact),
+              # La v1 montre les deux plus récentes et « +N » pour le reste.
+              activites: list.first(2).map { |p| { id: p.id, nom: p.name, url: AcademyActivitiesResource.session_link(p) } },
+              activites_en_plus: [ list.size - 2, 0 ].max,
+              retours: summary&.feedbacks.to_i,
+              solde_du_cents: [ summary&.due_cents.to_i, 0 ].max,
+              **indicateurs(ctx, contact)
+            }
+          end
+        }
+      end
+    end
+
+    def formateurs(ctx, sessions:, types:)
+      envelopper(ctx) do
+        {
+          actions: { ajouter: "/app/academy/contacts/new?role=facilitator" },
+          personnes: ctx.contacts.map do |contact|
+            led = sessions[contact.id] || []
+            upcoming, past = led.partition { |pr| a_venir?(pr) }
+            gates = ((types[contact.id] || []) + led.filter_map(&:training_type)).uniq.sort_by(&:name)
+            {
+              contact: identity(contact),
+              prochaine: short_session(upcoming.first),
+              a_venir: upcoming.size,
+              passees: past.size,
+              types: gates.map { |t| { id: t.id, nom: t.name, couleur: t.color.presence || ApplicationHelper::POLE_HEX["academy"] } }
+            }
+          end
+        }
+      end
+    end
+
+    def network(ctx, q:, etiquettes:, etiquette:, ailleurs:)
+      envelopper(ctx) do
+        {
+          actions: { ajouter: "/app/academy/contacts/new" },
+          filtres: { q: q, tag_id: etiquette&.id, etiquettes: etiquettes.map { |t| { id: t.id, nom: t.name } } },
+          contacts: ctx.contacts.map do |contact|
+            {
+              contact: identity(contact),
+              etiquettes: contact.tags.reject { |t| t.name.casecmp?(Contact::ACADEMY_TAG) }.map(&:name).sort,
+              **indicateurs(ctx, contact),
+              commentaires: ctx.commentaires[contact.id].to_i
+            }
+          end,
+          hors_annuaire: ailleurs && {
+            total: ailleurs[:total],
+            contacts: ailleurs[:contacts].map do |contact|
+              {
+                id: contact.id,
+                nom: contact.display_name,
+                initiales: initiales(contact),
+                organisation: contact.organisation?,
+                email: contact.email.presence,
+                telephone: contact.phone.presence,
+                etiquettes: contact.tags.map(&:name).sort
+              }
+            end,
+            creer_url: "/app/academy/contacts/new?#{{ q: q }.to_query}"
+          }
+        }
+      end
+    end
+
+    # Les sous-onglets de « Annuaire », comme `academio/_nav`.
+    def sous_onglets = AcademyActivitiesResource.sous_onglets(:contacts)
+
+    private
+
+    def envelopper(ctx)
+      {
+        academy_annuaire: {
+          onglets: AcademyActivitiesResource.onglets,
+          sous_onglets: sous_onglets,
+          total: ctx.total,
+          page: ctx.page,
+          pages: ctx.pages,
+          **yield
+        }
+      }
+    end
+
+    # La cellule « Contact » de la v1 (`academio/contacts/_identity`).
+    def identity(contact)
+      {
+        id: contact.id,
+        nom: contact.display_name,
+        initiales: initiales(contact),
+        organisation: contact.organisation?,
+        ligne: contact.email.presence || contact.phone.presence,
+        url: "/app/academy/contacts/#{contact.id}"
+      }
+    end
+
+    # `ContactsHelper#contact_initials`.
+    def initiales(contact)
+      parts = contact.display_name.to_s.split(/[\s.@]+/).reject(&:blank?)
+      (parts.first(2).map { |p| p[0] }.join.presence || "?").upcase
+    end
+
+    # `academio/contacts/_indicators` : le membre EFFECTIF (relié, sinon celui
+    # qui porte l'e-mail du contact), membre de l'ASBL ou non, et le jour de sa
+    # dernière visite.
+    def indicateurs(ctx, contact)
+      member = contact.member || (contact.email.present? && ctx.membres_par_email[contact.email.downcase]) || nil
+      {
+        membre_asbl: member ? ctx.membres_asbl.include?(member.id) : false,
+        derniere_visite: member&.last_seen_at&.to_date&.iso8601
+      }
+    end
+
+    # `Project#academy_sessions_past?` (same cut as AcademioHelper#academio_upcoming_session?).
+    def a_venir?(project) = !project.academy_sessions_past?
+
+    def short_session(project)
+      project && {
+        id: project.id,
+        nom: project.name,
+        url: AcademyActivitiesResource.session_link(project),
+        du: project.academy_first_day&.iso8601,
+        au: project.academy_last_day&.iso8601
+      }
+    end
+  end
+end

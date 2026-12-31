@@ -19,16 +19,16 @@ require "test_helper"
 # Fictional people only (@exemple.org).
 class ApiHomeTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @moi)
-    @projet.project_memberships.create!(user: @moi)
-    @projet.project_memberships.create!(user: @autre)
-    todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @moi).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Chantier")
-    @agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
-    sign_in_as @moi
+    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+    @projet.project_memberships.create!(user: @me)
+    @projet.project_memberships.create!(user: @other_one)
+    todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @me).root_recording
+    @selected_list = Recording.compose!(bucket: @projet, creator: @me, parent: todoset, recordable: Todolist.new, title: "Chantier")
+    @agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    sign_in_as @me
   end
 
   def accueil
@@ -38,23 +38,23 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   def tache(title, due_on: nil)
-    r = Recording.compose!(bucket: @projet, creator: @moi, parent: @liste, recordable: Todo.new(due_on: due_on), title: title)
-    r.recordable.assignees << @moi
+    r = Recording.compose!(bucket: @projet, creator: @me, parent: @selected_list, recordable: Todo.new(due_on: due_on), title: title)
+    r.recordable.assignees << @me
     r
   end
 
   def evenement(title, starts_at:, location: "Les 4 Sources", participant: true, duree: 1.hour)
     entry = ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + duree, location: location)
-    Recording.compose!(bucket: @projet, creator: @moi, parent: @agenda, title: title, recordable: entry)
-    entry.schedule_entry_participants.create!(user: @moi) if participant
+    Recording.compose!(bucket: @projet, creator: @me, parent: @agenda, title: title, recordable: entry)
+    entry.schedule_entry_participants.create!(user: @me) if participant
     entry
   end
 
   def token_without_projecto
-    ApiToken.create!(user: @moi, hub: @hub, name: "test sans projecto", scopes: [ "academio" ]).raw_token
+    ApiToken.create!(user: @me, hub: @hub, name: "test sans projecto", scopes: [ "academio" ]).raw_token
   end
 
-  def accueil_par_jeton(token)
+  def home_by_token(token)
     delete session_path
     get "/api/v1/home", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :success
@@ -62,33 +62,33 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   def news!(title)
-    hq = @hub.ensure_hq!(@moi)
-    board = (hq.tools.find_by(kind: "message_board") || hq.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
+    hq = @hub.ensure_hq!(@me)
+    board = (hq.tools.find_by(kind: "message_board") || hq.install_tool!(kind: "message_board", name: "Fil", creator: @me)).root_recording
     category = MessageCategory.find_by(bucket: hq, name: "Nouvelles du mois") || MessageCategory.append(hq, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
-    recording = Recording.compose!(bucket: hq, creator: @moi, parent: board, recordable: Message.new(body: "<p>Des nouvelles.</p>"), title: title)
+    recording = Recording.compose!(bucket: hq, creator: @me, parent: board, recordable: Message.new(body: "<p>Des nouvelles.</p>"), title: title)
     recording.recordable.categorize!(category)
     recording
   end
 
   def thank!
     mission = Mission.create!(hub: @hub, title: "Accueillir les nouveaux", places: 2, status: "open")
-    MissionThank.create!(mission: mission, from_member: @autre.member, to_member: @moi.member, note: "Merci pour samedi.")
+    MissionThank.create!(mission: mission, from_member: @other_one.member, to_member: @me.member, note: "Merci pour samedi.")
   end
 
   def activity!
-    activity = Project.create!(hub: @hub, name: "Greffe en fente", kind: "academy", academy_status: "confirmed", creator: @moi)
-    list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-    calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    Recording.compose!(bucket: activity, creator: @moi, parent: calendar, title: "Séance",
+    activity = Project.create!(hub: @hub, name: "Greffe en fente", kind: "academy", academy_status: "confirmed", creator: @me)
+    list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: @me).root_recording
+    calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
+    Recording.compose!(bucket: activity, creator: @me, parent: calendar, title: "Séance",
                        recordable: ScheduleEntry.new(starts_at: 10.days.from_now, ends_at: 10.days.from_now + 3.hours))
-    contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.benevole@exemple.org", member: @moi.member)
-    Recording.compose!(bucket: activity, creator: @moi, parent: list, recordable: Participant.new(contact: contact, status: "registered", source: "form"))
+    contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.benevole@exemple.org", member: @me.member)
+    Recording.compose!(bucket: activity, creator: @me, parent: list, recordable: Participant.new(contact: contact, status: "registered", source: "form"))
     activity
   end
 
   def wallet!
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.current - 30))
-    Semos::Wallet.activate!(@moi.member, accepted_version: SemosCharter::VERSION)
+    Semos::Wallet.activate!(@me.member, accepted_version: SemosCharter::VERSION)
   end
 
   def open_semos!
@@ -96,9 +96,9 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   def carnet!(title, hub: @hub, publish: true)
-    notebook = hub.carnets.new(created_by: @moi)
+    notebook = hub.carnets.new(created_by: @me)
     assert notebook.apply({ title: title, description: "<p>Pas à pas.</p>" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
-                        author_ids: [ @autre.member.id ], publish: publish)
+                        author_ids: [ @other_one.member.id ], publish: publish)
     notebook
   end
 
@@ -135,7 +135,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   test "ta journée : puis mes tâches « à suivre », cinq au plus, le reste compté" do
     tache("En retard", due_on: Date.current - 1)
     to_follow = tache("Choisie à la main")
-    UpNextItem.toggle!(user: @moi, recording: to_follow)
+    UpNextItem.toggle!(user: @me, recording: to_follow)
     6.times { |i| tache("Plus tard #{i}", due_on: Date.current + 5) }
 
     act = accueil["agir"]
@@ -161,8 +161,8 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     projects = accueil["projets"]
     assert_empty projects["a_bouge"].select { _1["id"] == @projet.id }, "mes propres gestes ne comptent pas"
 
-    water = Recording.compose!(bucket: @projet, creator: @autre, parent: @liste, recordable: Todo.new, title: "Arroser")
-    water.record_event!(actor: @autre, action: "created")
+    water = Recording.compose!(bucket: @projet, creator: @other_one, parent: @selected_list, recordable: Todo.new, title: "Arroser")
+    water.record_event!(actor: @other_one, action: "created")
     projects = accueil["projets"]
     row = projects["a_bouge"].find { _1["id"] == @projet.id }
     assert row, "le projet où un autre a agi apparaît"
@@ -172,15 +172,15 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   test "aucune ligne d'un hub dont je ne suis pas membre" do
     elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    elsewhere.memberships.create!(user: @autre, role: "admin")
+    elsewhere.memberships.create!(user: @other_one, role: "admin")
     # Le décor d'un hub étranger se pose au nom de son admin, pas du mien.
-    Current.set(user: @autre, hub: elsewhere) do
-      project = Project.create!(hub: elsewhere, name: "Ailleurs", kind: "circle", creator: @autre)
-      project.project_memberships.create!(user: @autre)
-      todoset = project.install_tool!(kind: "todoset", name: "À faire", creator: @autre).root_recording
-      list = Recording.compose!(bucket: project, creator: @autre, parent: todoset, recordable: Todolist.new, title: "L")
-      r = Recording.compose!(bucket: project, creator: @autre, parent: list, recordable: Todo.new(due_on: Date.current), title: "Pas pour moi")
-      r.recordable.assignees << @moi
+    Current.set(user: @other_one, hub: elsewhere) do
+      project = Project.create!(hub: elsewhere, name: "Ailleurs", kind: "circle", creator: @other_one)
+      project.project_memberships.create!(user: @other_one)
+      todoset = project.install_tool!(kind: "todoset", name: "À faire", creator: @other_one).root_recording
+      list = Recording.compose!(bucket: project, creator: @other_one, parent: todoset, recordable: Todolist.new, title: "L")
+      r = Recording.compose!(bucket: project, creator: @other_one, parent: list, recordable: Todo.new(due_on: Date.current), title: "Pas pour moi")
+      r.recordable.assignees << @me
     end
 
     body = accueil
@@ -190,10 +190,10 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "une mention dans un salon n'est pas comptée deux fois (déjà dans les messages)" do
-    channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
+    channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     task = tache("Greffer", due_on: Date.current)
-    Notification.create!(recipient: @moi, actor: @autre, recording: channel, kind: "mention", hub: @hub)
-    Notification.create!(recipient: @moi, actor: @autre, recording: task, kind: "mention", hub: @hub)
+    Notification.create!(recipient: @me, actor: @other_one, recording: channel, kind: "mention", hub: @hub)
+    Notification.create!(recipient: @me, actor: @other_one, recording: task, kind: "mention", hub: @hub)
 
     act = accueil["agir"]
     assert_equal 1, act["mentions_non_lues"]
@@ -207,18 +207,18 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     done = tache("Déjà faite").tap { _1.recordable.update!(completed: true) }
     former = tache("Confiée il y a un mois")
     entry = evenement("Visite d'un terrain", starts_at: 2.days.from_now)
-    notifier = ->(recording, kind, **attrs) { Notification.create!({ recipient: @moi, actor: @autre, recording: recording, kind: kind, hub: @hub }.merge(attrs)) }
+    notifier = ->(recording, kind, **attrs) { Notification.create!({ recipient: @me, actor: @other_one, recording: recording, kind: kind, hub: @hub }.merge(attrs)) }
     notifier.(read, "mention", read_at: Time.current)
     notifier.(done, "assignment")
     notifier.(former, "assignment", created_at: 30.days.ago)
-    notifier.(tache("Par moi"), "assignment", actor: @moi)
+    notifier.(tache("Par moi"), "assignment", actor: @me)
     2.times { |i| notifier.(mention, "mention", created_at: (3 + i).hours.ago) }
     notifier.(entrusted, "assignment", created_at: 2.hours.ago)
     notifier.(entry.recording, "assignment", created_at: 1.hour.ago)
 
     act = accueil["agir"]
     assert_equal [ %w[event Visite\ d'un\ terrain], %w[task Choisir\ les\ photos], %w[mention Compte\ rendu] ], act["waiting"].map { _1.values_at("kind", "title") }
-    assert_equal [ @autre.display_name ], act["waiting"].map { _1["actor_short"] }.uniq
+    assert_equal [ @other_one.display_name ], act["waiting"].map { _1["actor_short"] }.uniq
     assert_equal 0, act["waiting_others"]
 
     notifier.(tache("Encore une"), "mention")
@@ -230,16 +230,16 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   test "waiting : a task already shown today, or trashed, is not asked twice" do
     of_the_day = tache("Tailler", due_on: Date.current)
     discarded = tache("Jetée")
-    [ of_the_day, discarded ].each { |r| Notification.create!(recipient: @moi, actor: @autre, recording: r, kind: "assignment", hub: @hub) }
+    [ of_the_day, discarded ].each { |r| Notification.create!(recipient: @me, actor: @other_one, recording: r, kind: "assignment", hub: @hub) }
     discarded.update_columns(status: "trashed")
     assert_empty accueil["agir"]["waiting"]
   end
 
   test "semaine : who else is there, without me, and whether an agenda is ready" do
     entry = evenement("Weekly", starts_at: 1.day.from_now)
-    entry.schedule_entry_participants.create!(user: @autre)
+    entry.schedule_entry_participants.create!(user: @other_one)
     row = accueil["semaine"].first
-    assert_equal [ @autre.display_name ], row["people"]
+    assert_equal [ @other_one.display_name ], row["people"]
     assert_equal 0, row["people_others"]
     refute row["has_agenda"]
     refute row["ended"]
@@ -276,7 +276,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_nil accueil["semaine"], "neither participant nor registered: not mine"
 
     form = entry.create_registration_form!(enabled: true)
-    form.registrations.create!(first_name: "Une", last_name: "Bénévole", email: @moi.email_address.upcase)
+    form.registrations.create!(first_name: "Une", last_name: "Bénévole", email: @me.email_address.upcase)
     row = accueil["semaine"].find { _1["title"] == "Chantier participatif" }
     assert row["registered"]
 
@@ -289,21 +289,21 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     entry.update!(notes: "<p>Lien : https://meet.google.com/xyz-abcd-efg</p>")
     assert_equal "https://meet.google.com/xyz-abcd-efg", accueil["semaine"].first["video_url"]
 
-    assert_nil accueil_par_jeton(token_without_projecto)["semaine"].first["video_url"]
+    assert_nil home_by_token(token_without_projecto)["semaine"].first["video_url"]
   end
 
   test "projets : what moved, by others, two items at most" do
-    table = @projet.install_tool!(kind: "message_board", name: "Messages", creator: @moi).root_recording
-    vault = @projet.install_tool!(kind: "vault", name: "Documents", creator: @moi).root_recording
-    2.times { |i| Recording.compose!(bucket: @projet, creator: @autre, parent: table, recordable: Message.new(body: "<p>Salut</p>"), title: "Message #{i}").record_event!(actor: @autre, action: "created") }
-    Recording.compose!(bucket: @projet, creator: @moi, parent: table, recordable: Message.new(body: "<p>Moi</p>"), title: "Le mien").record_event!(actor: @moi, action: "created")
-    doc = Recording.compose!(bucket: @projet, creator: @moi, parent: vault, recordable: Document.new(body: "<p>v1</p>"), title: "Plan de plantation")
-    doc.record_event!(actor: @autre, action: "updated")
+    table = @projet.install_tool!(kind: "message_board", name: "Messages", creator: @me).root_recording
+    vault = @projet.install_tool!(kind: "vault", name: "Documents", creator: @me).root_recording
+    2.times { |i| Recording.compose!(bucket: @projet, creator: @other_one, parent: table, recordable: Message.new(body: "<p>Salut</p>"), title: "Message #{i}").record_event!(actor: @other_one, action: "created") }
+    Recording.compose!(bucket: @projet, creator: @me, parent: table, recordable: Message.new(body: "<p>Moi</p>"), title: "Le mien").record_event!(actor: @me, action: "created")
+    doc = Recording.compose!(bucket: @projet, creator: @me, parent: vault, recordable: Document.new(body: "<p>v1</p>"), title: "Plan de plantation")
+    doc.record_event!(actor: @other_one, action: "updated")
 
     row = accueil["projets"]["a_bouge"].find { _1["id"] == @projet.id }
-    assert_equal [ { "kind" => "messages", "count" => 2 }, { "kind" => "documents", "count" => 1, "by" => @autre.display_name } ], row["detail"]
+    assert_equal [ { "kind" => "messages", "count" => 2 }, { "kind" => "documents", "count" => 1, "by" => @other_one.display_name } ], row["detail"]
 
-    Recording.compose!(bucket: @projet, creator: @autre, parent: @liste, recordable: Todo.new, title: "Pailler")
+    Recording.compose!(bucket: @projet, creator: @other_one, parent: @selected_list, recordable: Todo.new, title: "Pailler")
     row = accueil["projets"]["a_bouge"].find { _1["id"] == @projet.id }
     assert_equal [ "messages", "todos" ], row["detail"].map { _1["kind"] }, "two items at most, messages first"
   end
@@ -327,11 +327,11 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
 
   test "hub : the latest thank addressed to me, with its note" do
     mission = Mission.create!(hub: @hub, title: "Accueillir les nouveaux", places: 2, status: "open")
-    MissionThank.create!(mission: mission, from_member: @autre.member, to_member: @moi.member, note: "Merci pour l'accueil de samedi.")
-    MissionThank.create!(mission: mission, from_member: @moi.member, to_member: @autre.member, note: "Pas pour moi.")
+    MissionThank.create!(mission: mission, from_member: @other_one.member, to_member: @me.member, note: "Merci pour l'accueil de samedi.")
+    MissionThank.create!(mission: mission, from_member: @me.member, to_member: @other_one.member, note: "Pas pour moi.")
     thanks = accueil["hub"]["thanks"]
     assert_equal "Merci pour l'accueil de samedi.", thanks["note"]
-    assert_equal @autre.member.first_name, thanks["from"]
+    assert_equal @other_one.member.first_name, thanks["from"]
     assert_equal mission.id, thanks["mission_id"]
 
     travel 15.days
@@ -339,17 +339,17 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "hub : a key Playbook page I have not read, projecto only" do
-    @hub.ensure_hq!(@moi)
-    chapter = PlaybookChapter.compose!(hub: @hub, creator: @moi, title: "Accueil")
-    page = PlaybookPage.compose!(chapter, creator: @moi, title: "Accueillir un nouveau bénévole",
+    @hub.ensure_hq!(@me)
+    chapter = PlaybookChapter.compose!(hub: @hub, creator: @me, title: "Accueil")
+    page = PlaybookPage.compose!(chapter, creator: @me, title: "Accueillir un nouveau bénévole",
                                            body: "<p>Le guide.</p>", status: "published", key_page: true)
     playbook = accueil["hub"]["playbook"]
     assert_equal({ "recording_id" => page.id, "title" => "Accueillir un nouveau bénévole", "hub_id" => @hub.id }, playbook)
 
-    assert_nil accueil_par_jeton(token_without_projecto)["hub"], "a token without projecto does not read the Playbook"
+    assert_nil home_by_token(token_without_projecto)["hub"], "a token without projecto does not read the Playbook"
 
-    sign_in_as @moi
-    PlaybookRead.create!(user: @moi, playbook_page: page.recordable)
+    sign_in_as @me
+    PlaybookRead.create!(user: @me, playbook_page: page.recordable)
     assert_nil accueil.dig("hub", "playbook"), "read: no longer to read"
   end
 
@@ -364,13 +364,13 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "hub : admins of each of my hubs, human accounts only" do
-    @autre.memberships.find_by!(hub: @hub).update!(role: "admin")
+    @other_one.memberships.find_by!(hub: @hub).update!(role: "admin")
     robot = User.create!(email_address: "robot-home-admins@exemple.org", full_name: "Robot", kind: "ai", password: SecureRandom.hex(16))
     Membership.create!(user: robot, hub: @hub, role: "admin")
     wallonie = accueil["hub"]["admins"].find { _1["hub_id"] == @hub.id }
     assert_equal @hub.name, wallonie["name"]
-    assert_equal [ @moi.id, @autre.id ].sort, wallonie["people"].map { _1["id"] }.sort
-    assert_equal({ @moi.id => true, @autre.id => false }, wallonie["people"].to_h { [ _1["id"], _1["me"] ] })
+    assert_equal [ @me.id, @other_one.id ].sort, wallonie["people"].map { _1["id"] }.sort
+    assert_equal({ @me.id => true, @other_one.id => false }, wallonie["people"].to_h { [ _1["id"], _1["me"] ] })
   end
 
   test "toi : my next activity as a participant" do
@@ -388,23 +388,23 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "toi : no next activity without a registration" do
-    activity = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", academy_status: "confirmed", creator: @moi)
-    calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    Recording.compose!(bucket: activity, creator: @moi, parent: calendar, title: "Séance",
+    activity = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", academy_status: "confirmed", creator: @me)
+    calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
+    Recording.compose!(bucket: activity, creator: @me, parent: calendar, title: "Séance",
                        recordable: ScheduleEntry.new(starts_at: 10.days.from_now, ends_at: 10.days.from_now + 3.hours))
     assert_nil accueil.dig("toi", "next_activity")
   end
 
   test "toi : new marketplace listings of my hubs, by others, this week" do
-    listing!(@autre.member, @hub, 2.days.ago)
-    listing!(@autre.member, @hub, 20.days.ago)
-    listing!(@moi.member, @hub, 1.day.ago)
+    listing!(@other_one.member, @hub, 2.days.ago)
+    listing!(@other_one.member, @hub, 20.days.ago)
+    listing!(@me.member, @hub, 1.day.ago)
     assert_equal 1, accueil["toi"]["marketplace_new"]
   end
 
   test "toi : the marketplace stays closed to a member outside the ASBL" do
-    listing!(@autre.member, @hub, 2.days.ago)
-    @moi.member.member_enrollments.destroy_all
+    listing!(@other_one.member, @hub, 2.days.ago)
+    @me.member.member_enrollments.destroy_all
     assert_nil accueil.dig("toi", "marketplace_new")
   end
 
@@ -419,27 +419,27 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "invitation_annuaire : true when the directory invite is open, else null" do
-    @moi.member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
+    @me.member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
     assert_equal true, accueil["invitation_annuaire"]
 
-    @moi.member.update!(visible_in_directory: true)
+    @me.member.update!(visible_in_directory: true)
     assert_nil accueil["invitation_annuaire"]
   end
 
   test "toi : herbarium teaser when I have lived activities with stamps" do
     assert_nil accueil.dig("toi", "herbarium")
     day = Date.current - 30
-    activity = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "confirmed", creator: @moi)
-    list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-    contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.benevole@exemple.org", member: @moi.member)
-    Recording.compose!(bucket: activity, creator: @moi, parent: list,
-                       recordable: Participant.new(contact: contact, status: "registered", source: "form"), title: @moi.member.name)
-    calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    Recording.compose!(bucket: activity, creator: @moi, parent: calendar, title: "Séance",
+    activity = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "confirmed", creator: @me)
+    list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: @me).root_recording
+    contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.benevole@exemple.org", member: @me.member)
+    Recording.compose!(bucket: activity, creator: @me, parent: list,
+                       recordable: Participant.new(contact: contact, status: "registered", source: "form"), title: @me.member.name)
+    calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
+    Recording.compose!(bucket: activity, creator: @me, parent: calendar, title: "Séance",
                        recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9),
                                                      ends_at: day.in_time_zone.change(hour: 17), location: "Yvoir"))
     assert_equal({ "lived" => 1 }, accueil.dig("toi", "herbarium"))
-    assert_nil accueil_par_jeton(token_without_projecto).dig("toi", "herbarium")
+    assert_nil home_by_token(token_without_projecto).dig("toi", "herbarium")
   end
 
   test "toi : Mes Semos as a wallet when the charter is accepted" do
@@ -467,7 +467,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_equal [ hedge.id, ponds.id ], notebooks.map { _1["id"] }
     assert_equal "/app/member/notebooks/#{hedge.id}", notebooks.first["url"]
 
-    @moi.member.member_enrollments.destroy_all
+    @me.member.member_enrollments.destroy_all
     assert_nil accueil.dig("toi", "notebooks")
   end
 
@@ -478,20 +478,20 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     "welcome"         => [ -> { newcomer!("Ondine Fictive") }, %w[hub welcome] ],
     "thanks"          => [ -> { thank! }, %w[hub thanks] ],
     "upcoming"        => [ -> { evenement("Bientôt", starts_at: 2.days.from_now) }, %w[hub upcoming] ],
-    "admins"          => [ -> { Membership.find_by!(user: @autre, hub: @hub).update!(role: "admin") }, %w[hub admins] ],
+    "admins"          => [ -> { Membership.find_by!(user: @other_one, hub: @hub).update!(role: "admin") }, %w[hub admins] ],
     "next_activity"   => [ -> { activity! }, %w[toi next_activity] ],
-    "marketplace_new" => [ -> { listing!(@autre.member, @hub, 2.days.ago) }, %w[toi marketplace_new] ],
+    "marketplace_new" => [ -> { listing!(@other_one.member, @hub, 2.days.ago) }, %w[toi marketplace_new] ],
     "semos"           => [ -> { wallet! }, %w[toi semos] ],
     "notebooks"       => [ -> { carnet!("Une haie nourricière") }, %w[toi notebooks] ],
     "herbarium"       => [ -> {
       day = Date.current - 30
-      activity = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "confirmed", creator: @moi)
-      list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-      contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.herbier@exemple.org", member: @moi.member)
-      Recording.compose!(bucket: activity, creator: @moi, parent: list,
-                         recordable: Participant.new(contact: contact, status: "registered", source: "form"), title: @moi.member.name)
-      calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-      Recording.compose!(bucket: activity, creator: @moi, parent: calendar, title: "Séance",
+      activity = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", academy_status: "confirmed", creator: @me)
+      list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: @me).root_recording
+      contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.herbier@exemple.org", member: @me.member)
+      Recording.compose!(bucket: activity, creator: @me, parent: list,
+                         recordable: Participant.new(contact: contact, status: "registered", source: "form"), title: @me.member.name)
+      calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
+      Recording.compose!(bucket: activity, creator: @me, parent: calendar, title: "Séance",
                          recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9),
                                                        ends_at: day.in_time_zone.change(hour: 17), location: "Yvoir"))
     }, %w[toi herbarium] ]
@@ -499,7 +499,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     test "#{block} needs projecto: a token without it never reads it" do
       instance_exec(&setup)
       assert_not_nil accueil.dig(*path), "the session reads #{block}"
-      assert_nil accueil_par_jeton(token_without_projecto).dig(*path)
+      assert_nil home_by_token(token_without_projecto).dig(*path)
     end
   end
 

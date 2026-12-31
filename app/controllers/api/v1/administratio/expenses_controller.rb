@@ -38,7 +38,7 @@ module Api
         end
 
         def create
-          documents = piece_documents_param
+          documents = record_documents_param
           expense = current_hub.expenses.new(expense_params)
           documents.each { |file| expense.documents.attach(file) }
           expense.save!
@@ -47,7 +47,7 @@ module Api
 
         def update
           expense = find_expense
-          documents = piece_documents_param
+          documents = record_documents_param
           expense.update!(expense_params)
           documents.each { |file| expense.documents.attach(file) }
           render json: ExpenseResource.new(expense).serialize

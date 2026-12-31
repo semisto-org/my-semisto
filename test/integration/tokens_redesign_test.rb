@@ -5,7 +5,7 @@ require "test_helper"
 # une vue dépend rougit ici, avant que la vue ne tombe en silence sur la couleur
 # par défaut du navigateur.
 class TokensRedesignTest < ActiveSupport::TestCase
-  FEUILLE = Rails.root.join("app/assets/tailwind/application.css")
+  SHEET = Rails.root.join("app/assets/tailwind/application.css")
 
   TOKENS = {
     "--color-link" => "var(--color-brand-600)",
@@ -34,7 +34,7 @@ class TokensRedesignTest < ActiveSupport::TestCase
     "--radius-md" => "8px"
   }.freeze
 
-  setup { @css = File.read(FEUILLE) }
+  setup { @css = File.read(SHEET) }
 
   test "chaque token du redesign est posé avec sa valeur" do
     TOKENS.each do |name, value|

@@ -36,7 +36,7 @@ class DailyDigest
   # Un bloc par hub : { hub:, date:, projects: [ entrée ], others: [ entrée ] }.
   # Hubs par nom ; dans chacun, les projets étoilés d'abord.
   #
-  # Une entrée : { project:, starred:, lines: [ Ligne ] (au plus LIGNES_PAR_PROJET),
+  # Une entrée : { project:, starred:, lines: [ Ligne ] (au plus ROWS_PER_PROJECT),
   # extra: combien de lignes de plus, total: combien en tout }.
   #
   # Boucle « emails utiles » (2026-09-27) — le corpus de prod (15 personnes, 30
@@ -50,26 +50,26 @@ class DailyDigest
   #   · 57 % de ses lignes étaient des espèces de palette, le reste des marqueurs
   #     de plan : les deux se replient en une ligne par projet.
   def blocks
-    @blocks ||= hubs.filter_map { |hub| bloc_pour(hub) }
+    @blocks ||= hubs.filter_map { |hub| block_for(hub) }
   end
 
   # Une ligne d'activité, telle que le mail la dit : QUI (les acteurs, sans moi),
   # QUOI (le geste dominant), SUR QUOI (l'objet, ou le plan, ou la palette), et
   # combien d'objets elle résume quand c'est un repli.
-  Ligne = Struct.new(:recording, :actors, :action, :count, keyword_init: true)
+  Row = Struct.new(:recording, :actors, :action, :count, keyword_init: true)
 
   # Cinq lignes par projet : au-delà, le mail cesse de résumer et recopie
   # l'écran d'activité — vers lequel la sixième ligne renvoie.
-  LIGNES_PAR_PROJET = 5
+  ROWS_PER_PROJECT = 5
 
   # Le geste qui NOMME une ligne quand un objet en a reçu plusieurs : terminer
   # dit plus que commenter, qui dit plus que créer. Le reste se lit « a modifié ».
-  ACTIONS_NOMMEES = %w[completed commented created updated].freeze
+  NAMED_ACTIONS = %w[completed commented created updated].freeze
 
   # Les recordables qui arrivent par fournées : une palette de 94 espèces n'est
   # pas 94 nouvelles, c'est UNE — « Julie a ajouté 94 espèces à la palette ».
   # (Le plan, lui, se replie par `FOLDED_INTO_ANCESTOR`, la règle de l'écran.)
-  EN_FOURNEE = %w[PaletteItem].freeze
+  IN_BATCH = %w[PaletteItem].freeze
 
   # Boucle « emails utiles » (2026-09-27) — un ping ou un salon qui attend SUFFIT
   # à faire partir le mail, même un matin sans activité de projet. Michael : les
@@ -124,21 +124,21 @@ class DailyDigest
   #   · une ligne par (type, objet) : trois rappels du même CA en font un ;
   #   · pas les notifications de CHAT (« a écrit dans Chat ») : le salon est déjà
   #     en tête, dans « Ce qui t'attend », avec son extrait et son lien.
-  FRAICHEUR = 7.days
-  VIE_D_UN_RAPPEL = 24.hours
+  FRESHNESS = 7.days
+  REMINDER_LIFETIME = 24.hours
   NOTIFICATIONS_MAX = 10
 
   def unread_notifications
     @unread_notifications ||= begin
-      recent = non_lues.where("notifications.created_at >= ?", FRAICHEUR.ago)
+      recent = unread.where("notifications.created_at >= ?", FRESHNESS.ago)
                          .includes(:actor, :mail_conversation, :mail_review, recording: :bucket).recent.limit(100).to_a
-      recent.reject { |n| n.kind == "chat" || rappel_perime?(n) || (n.actor_id == @user.id && n.kind != "reminder") }
+      recent.reject { |n| n.kind == "chat" || expired_reminder?(n) || (n.actor_id == @user.id && n.kind != "reminder") }
               .uniq { |n| [ n.kind, n.recording_id || n.mail_conversation_id || n.mail_review_id || n.id ] }
     end
   end
 
   def older_unread_count
-    @older_unread_count ||= non_lues.where("notifications.created_at < ?", FRAICHEUR.ago).count
+    @older_unread_count ||= unread.where("notifications.created_at < ?", FRESHNESS.ago).count
   end
 
   private
@@ -147,25 +147,25 @@ class DailyDigest
     @user.memberships.includes(:hub).filter_map(&:hub).uniq.sort_by { |hub| hub.name.to_s.downcase }
   end
 
-  def bloc_pour(hub)
-    day = @day || (fuseau_du(hub).now.to_date - 1)
+  def block_for(hub)
+    day = @day || (timezone_of(hub).now.to_date - 1)
 
     # Mes gestes ne sont pas LUS : filtrés en SQL, pas après coup — un objet que
     # j'ai été seul à toucher n'a alors aucun événement, et ne naît pas.
     events = Event.visible_to(@user, hub)
-                      .where(created_at: plage_du_jour(hub, day))
+                      .where(created_at: day_range(hub, day))
                       .where.not(actor_id: @user.id)
                       .includes(:actor, :bucket, :target).recent.to_a
     return nil if events.empty?
 
-    stars = etoiles_dans(hub)
+    stars = stars_in(hub)
     my_projects = ProjectMembership.where(user_id: @user.id, project_id: hub.projects.select(:id)).pluck(:project_id).to_set
     by_object = events.group_by { |e| [ e.target_type, e.target_id ] }
 
     # `fold_ancestors: true` : le plan replie ses marqueurs, patches et calques,
     # comme l'écran d'activité le fait déjà (ISC-940/941).
     entries = wrap_up(events, starred_ids: stars, fold_ancestors: true)
-                .map { |project| entree_pour(project, by_object) }
+                .map { |project| entry_for(project, by_object) }
                 .select { |entry| entry[:total].positive? }
     mine, other = entries.partition { |e| e[:starred] || my_projects.include?(e[:project]&.id) }
     return nil if mine.empty? && other.empty?
@@ -173,50 +173,50 @@ class DailyDigest
     { hub: hub, date: day, projects: mine, others: other }
   end
 
-  def entree_pour(project, by_object)
-    batches, objects = project[:targets].partition { |t| EN_FOURNEE.include?(t.recordable_type) }
+  def entry_for(project, by_object)
+    batches, objects = project[:targets].partition { |t| IN_BATCH.include?(t.recordable_type) }
 
     rows = objects.map do |target|
       evs = by_object[[ "Recording", target.id ]] || []
-      Ligne.new(recording: target, actors: acteurs(evs), action: action_dominante(evs), count: 1)
+      Row.new(recording: target, actors: acteurs(evs), action: action_dominante(evs), count: 1)
     end
     batches.group_by(&:recordable_type).each do |type, targets|
       evs = targets.flat_map { |c| by_object[[ "Recording", c.id ]] || [] }
-      rows << Ligne.new(recording: targets.first.parent || targets.first, actors: acteurs(evs),
+      rows << Row.new(recording: targets.first.parent || targets.first, actors: acteurs(evs),
                           action: evs.all? { |e| e.action == "created" } ? "#{type.underscore}_added" : "#{type.underscore}_changed",
                           count: targets.size)
     end
     project[:folds].each do |fallback|
-      rows << Ligne.new(recording: fallback[:recording], actors: acteurs(fallback[:events]),
+      rows << Row.new(recording: fallback[:recording], actors: acteurs(fallback[:events]),
                           action: "#{fallback[:kind]}_changed", count: fallback[:events].map(&:target_id).uniq.size)
     end
 
-    { project: project[:project], starred: project[:starred], lines: rows.first(LIGNES_PAR_PROJET),
-      extra: [ rows.size - LIGNES_PAR_PROJET, 0 ].max, total: rows.size }
+    { project: project[:project], starred: project[:starred], lines: rows.first(ROWS_PER_PROJECT),
+      extra: [ rows.size - ROWS_PER_PROJECT, 0 ].max, total: rows.size }
   end
 
   def acteurs(events) = events.map(&:actor).compact.uniq
 
   def action_dominante(events)
     actions = events.map(&:action)
-    ACTIONS_NOMMEES.find { |a| actions.include?(a) } || "updated"
+    NAMED_ACTIONS.find { |a| actions.include?(a) } || "updated"
   end
 
-  def non_lues = Notification.where(recipient: @user, read_at: nil).with_mail_of(@user)
+  def unread = Notification.where(recipient: @user, read_at: nil).with_mail_of(@user)
 
-  def rappel_perime?(notification)
-    notification.kind == "reminder" && notification.created_at < VIE_D_UN_RAPPEL.ago
+  def expired_reminder?(notification)
+    notification.kind == "reminder" && notification.created_at < REMINDER_LIFETIME.ago
   end
 
-  def plage_du_jour(hub, day) = fuseau_du(hub).local(day.year, day.month, day.day).all_day
+  def day_range(hub, day) = timezone_of(hub).local(day.year, day.month, day.day).all_day
 
-  def fuseau_du(hub) = ActiveSupport::TimeZone[hub.timezone.to_s] || Time.zone
+  def timezone_of(hub) = ActiveSupport::TimeZone[hub.timezone.to_s] || Time.zone
 
   # Les étoiles bornées AU HUB du bloc : `ProjectMembership.starred` d'une personne
   # multi-hub porte les projets de tous ses hubs, et un id étranger ne changerait
   # rien à l'ordre — mais la requête reste celle du hub qu'on résume, comme le
   # reste du bloc.
-  def etoiles_dans(hub)
+  def stars_in(hub)
     ProjectMembership.starred.where(user_id: @user.id, project_id: hub.projects.select(:id)).pluck(:project_id)
   end
 end

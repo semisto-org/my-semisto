@@ -137,7 +137,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     email!(step, "Infos pratiques · {session}", body: "<p>Bonjour {prenom}, rendez-vous le {date_debut} à {heure_debut}, {lieu}.</p>",
                  recipients: %w[participants coordination], catch_up: true)
     seance!(Date.current + 10)
-    ada = inscrire!("Ada", "ada@example.com")
+    ada = register!("Ada", "ada@example.com")
     start!
     run = @activity.workflow_runs.sole
     assert run.planned?
@@ -159,7 +159,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     assert_equal [ ada.recordable.id ], journal.recipients.pluck(:participant_id)
     assert_empty Academio::TrainingMessages.missed_by(@activity), "le rattrapage manuel ignore les emails du workflow"
 
-    inscrire!("Bruno", "bruno@example.com")
+    register!("Bruno", "bruno@example.com")
     assert_emails 1 do
       Academio::WorkflowRunner.new(@activity).run!
     end
@@ -171,7 +171,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     step = step!("Infos pratiques", anchor: "first_day", offset: -7)
     email!(step, "Infos", body: "<p>On se retrouve à {lieu}.</p>")
     seance!(Date.current + 10)
-    inscrire!("Ada", "ada@example.com")
+    register!("Ada", "ada@example.com")
     start!
     run = @activity.workflow_runs.sole
 
@@ -209,7 +209,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
   test "un email dont la date était passée au lancement ne part jamais" do
     email!(step!("Infos", anchor: "first_day", offset: -7), "Infos")
     seance!(Date.current + 2)
-    inscrire!("Ada", "ada@example.com")
+    register!("Ada", "ada@example.com")
     assert_no_emails { start! }
     assert @activity.workflow_runs.sole.missed?
   end
@@ -305,7 +305,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
                        title: "Journée")
   end
 
-  def inscrire!(first_name, email)
+  def register!(first_name, email)
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
                        recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"), title: contact.display_name)

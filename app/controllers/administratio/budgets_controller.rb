@@ -10,7 +10,7 @@ class Administratio::BudgetsController < Administratio::BaseController
   # Le budget est en React (`/app/administration/budget`, API `my/administration/budget`).
   # La structure et l'année sont celles que `set_budget` a retenues (structure du hub,
   # année de l'exercice) : l'écran React ouvre le même budget.
-  def show = redirige_vers_react(structure_id: @structure.id, annee: @budget.year)
+  def show = redirects_to_react(structure_id: @structure.id, annee: @budget.year)
 
   # Créer le budget de l'année : vide, ou pré-rempli du réalisé de l'année
   # d'avant. Sur un budget existant (brouillon), `prefill` remplace ses lignes.
@@ -53,9 +53,9 @@ class Administratio::BudgetsController < Administratio::BaseController
     set_structure_filter(required: true)
     @structure = @filter_structure
     year = params[:year].to_i
-    year = (exercice_annee || Date.current.year) unless year.between?(2001, 2199)
-    aligner_exercice_sur(year) if year <= Date.current.year
-    @exercice_lu = true
+    year = (fiscal_year_year || Date.current.year) unless year.between?(2001, 2199)
+    align_fiscal_year_on(year) if year <= Date.current.year
+    @fiscal_year_read = true
     @budget = Budget.for(@structure, year)
   end
 

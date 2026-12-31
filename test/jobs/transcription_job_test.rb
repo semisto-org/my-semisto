@@ -15,18 +15,18 @@ class TranscriptionJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
   setup do
-    @un = users(:one)
-    @deux = users(:two)
+    @first_one = users(:one)
+    @second_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @un)
-    [ @un, @deux ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @un, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @first_one)
+    [ @first_one, @second_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_participants!([ @un.id, @deux.id ])
-    @transcript = MeetingTranscript.deposer_audio!(
-      entry: @entry, by: @un,
+    @entry.designate_participants!([ @first_one.id, @second_one.id ])
+    @transcript = MeetingTranscript.drop_audio!(
+      entry: @entry, by: @first_one,
       fichier: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
     )
   end
@@ -69,7 +69,7 @@ class TranscriptionJobTest < ActiveSupport::TestCase
   test "chaîne absente : le dépôt d'un transcript déjà fait reste ouvert (D8)" do
     TranscriptionJob.perform_now(@transcript.id)
 
-    transcript = MeetingTranscript.deposer_json!(entry: @entry, by: @un,
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one,
       contenu: [ { "speaker" => "Michael", "text" => "On attaque la parcelle sud." } ])
     assert transcript.ready?
     assert_equal 1, transcript.voices_total
@@ -78,9 +78,9 @@ class TranscriptionJobTest < ActiveSupport::TestCase
   # ── L'enchaînement, pipeline doublé ─────────────────────────────────────────
 
   test "chaîne présente : le pipeline tourne, puis les voix connues arrivent pré-attribuées" do
-    VoicePrint.enroll!(user: @deux, hub: @hub, embedding: [ 1.0, 0.2, 0.1, 0.0 ])
+    VoicePrint.enroll!(user: @second_one, hub: @hub, embedding: [ 1.0, 0.2, 0.1, 0.0 ])
 
-    avec_chaine_disponible do
+    with_channel_available do
       stub_singleton(Transcription::Pipeline, :new, pipeline_double) do
         TranscriptionJob.perform_now(@transcript.id)
       end
@@ -90,7 +90,7 @@ class TranscriptionJobTest < ActiveSupport::TestCase
     assert @transcript.ready?
     assert_equal 2, @transcript.voices_total
     recognized = @transcript.speakers.find_by(label: "speaker_0")
-    assert_equal @deux.id, recognized.user_id
+    assert_equal @second_one.id, recognized.user_id
     assert recognized.recognized
     assert_not recognized.confirmed?, "la reconnaissance propose, elle ne confirme pas"
     assert_nil @transcript.speakers.find_by(label: "speaker_1").user_id, "l'inconnue reste à attribuer"
@@ -100,7 +100,7 @@ class TranscriptionJobTest < ActiveSupport::TestCase
     failure = Object.new
     def failure.call = raise Transcription::Pipeline::Failure.new(:whisper_failed, "code de sortie 1")
 
-    avec_chaine_disponible do
+    with_channel_available do
       stub_singleton(Transcription::Pipeline, :new, ->(_) { failure }) do
         assert_nothing_raised { TranscriptionJob.perform_now(@transcript.id) }
       end
@@ -140,7 +140,7 @@ class TranscriptionJobTest < ActiveSupport::TestCase
   # vrais fichiers aux vrais chemins, et c'est la VRAIE détection qui les
   # trouve. Rien n'est stubé côté `Chain` — donc ce test prouve aussi que la
   # disposition documentée dans la PR est bien celle que le code cherche.
-  def avec_chaine_disponible
+  def with_channel_available
     Dir.mktmpdir("chaine") do |root|
       FileUtils.mkdir_p(File.join(root, "bin"))
       FileUtils.mkdir_p(File.join(root, "venv/bin"))

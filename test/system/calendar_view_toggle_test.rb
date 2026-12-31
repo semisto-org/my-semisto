@@ -35,14 +35,14 @@ class CalendarViewToggleTest < ApplicationSystemTestCase
 
     # Vue Calendrier (demandée) : grille visible, agenda absent, bascule présente.
     visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar", ancienne: 1)
-    assert_selector "[data-testid=calendar-view-toggle]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=calendar-view-toggle]", wait: SERVER_WAIT
     assert_selector "[data-testid=calendar-grid]"
     assert_no_selector "[data-testid=calendar-agenda]"
     screenshot_responsive("g2-general-calendar-view")
 
     # Vue Agenda : liste chronologique visible, grille absente, événement listé.
     visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "agenda", ancienne: 1)
-    assert_selector "[data-testid=calendar-agenda]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=calendar-agenda]", wait: SERVER_WAIT
     assert_no_selector "[data-testid=calendar-grid]"
     assert_selector "[data-testid=agenda-event]", text: "Atelier greffe"
     screenshot_responsive("g2-general-agenda-view")

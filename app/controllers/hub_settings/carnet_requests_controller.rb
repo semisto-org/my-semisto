@@ -9,36 +9,36 @@ module HubSettings
     before_action :set_request, only: %i[fulfill close reopen destroy]
 
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def fulfill
       notebook = current_hub.carnets.published.find_by(id: params[:carnet_id])
       return redirect_to(hub_settings_carnet_requests_path, alert: t("carnets.admin.requests.flash.choose_carnet")) unless notebook
 
-      @carnet_request.fulfill!(notebook)
+      @notebook_request.fulfill!(notebook)
       redirect_to hub_settings_carnet_requests_path, notice: t("carnets.admin.requests.flash.fulfilled")
     end
 
     def close
-      @carnet_request.close!
+      @notebook_request.close!
       redirect_to hub_settings_carnet_requests_path, notice: t("carnets.admin.requests.flash.closed")
     end
 
     def reopen
-      @carnet_request.reopen!
+      @notebook_request.reopen!
       redirect_to hub_settings_carnet_requests_path, notice: t("carnets.admin.requests.flash.reopened")
     end
 
     def destroy
-      @carnet_request.destroy!
+      @notebook_request.destroy!
       redirect_to hub_settings_carnet_requests_path, notice: t("carnets.admin.requests.flash.deleted")
     end
 
     private
 
     def set_request
-      @carnet_request = current_hub.carnet_requests.find(params[:id])
+      @notebook_request = current_hub.carnet_requests.find(params[:id])
     end
   end
 end

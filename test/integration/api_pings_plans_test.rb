@@ -5,19 +5,19 @@ require "test_helper"
 class ApiPingsPlansTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @token = ApiToken.create!(user: @user, hub: @hub, name: "cli")
     @auth = { "Authorization" => "Bearer #{@token.raw_token}" }
   end
 
   test "ping : créer vers un ensemble exact, re-créer retombe sur la MÊME conversation" do
-    post "/api/v1/pings", params: { user_ids: [ @autre.id ], body: "Salut !" }, headers: @auth, as: :json
+    post "/api/v1/pings", params: { user_ids: [ @other_one.id ], body: "Salut !" }, headers: @auth, as: :json
     assert_response :created
     id1 = JSON.parse(response.body).dig("ping", "id")
 
-    post "/api/v1/pings", params: { user_ids: [ @autre.id ], body: "Re !" }, headers: @auth, as: :json
+    post "/api/v1/pings", params: { user_ids: [ @other_one.id ], body: "Re !" }, headers: @auth, as: :json
     assert_equal id1, JSON.parse(response.body).dig("ping", "id"), "même ensemble de gens = même conversation"
 
     get "/api/v1/pings/#{id1}", headers: @auth
@@ -25,7 +25,7 @@ class ApiPingsPlansTest < ActionDispatch::IntegrationTest
   end
 
   test "répondre, puis archiver — et l'archive ne reçoit plus de réponse" do
-    post "/api/v1/pings", params: { user_ids: [ @autre.id ], body: "Début" }, headers: @auth, as: :json
+    post "/api/v1/pings", params: { user_ids: [ @other_one.id ], body: "Début" }, headers: @auth, as: :json
     id = JSON.parse(response.body).dig("ping", "id")
     post "/api/v1/pings/#{id}/messages", params: { body: "Suite" }, headers: @auth, as: :json
     assert_response :created
@@ -38,8 +38,8 @@ class ApiPingsPlansTest < ActionDispatch::IntegrationTest
   test "on ne lit jamais la conversation des autres" do
     third_party = User.create!(email_address: "tiers@exemple.org", full_name: "Tiers", password: "secret-123")
     Membership.create!(user: third_party, hub: @hub, role: "member")
-    conversation = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
-    conversation.ping_messages.create!(creator: @autre, body: "privé")
+    conversation = PingConversation.one_on_one(hub: @hub, users: [ @other_one, third_party ])
+    conversation.ping_messages.create!(creator: @other_one, body: "privé")
     get "/api/v1/pings/#{conversation.id}", headers: @auth
     assert_response :not_found
   end

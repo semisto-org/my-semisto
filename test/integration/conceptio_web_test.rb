@@ -10,7 +10,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     InterfaceGrant.find_or_create_by!(user: @user, hub: @hub, interface: "conceptio")
 
     @design = Project.create!(hub: @hub, name: "Jardin-forêt Dupont", kind: "design", creator: @user, access: "all_access")
-    @autre = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user, access: "all_access")
+    @other_one = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user, access: "all_access")
 
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -43,7 +43,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     end
 
     # Le type arrive dans l'adresse : la page v1 redirige vers l'écran React, qui le lit (`?type=`) et
-    # ne l'accepte que s'il figure dans la liste des types du formulaire (`NouveauProjet.test.tsx`,
+    # ne l'accepte que s'il figure dans la liste des types du formulaire (`NewProject.test.tsx`,
     # « ?type= » : posé, et inconnu ou « academy » retombe sur le défaut). Un `kind` inventé voyage
     # tel quel : c'est l'écran qui le refuse, jamais un formulaire condamné à échouer.
     get new_project_path(kind: "design")
@@ -218,10 +218,10 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet qui n'est pas un design garde ses To-dos et ses Docs au dock" do
-    @autre.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
-    @autre.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user)
+    @other_one.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
+    @other_one.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user)
 
-    get project_path(@autre, ancienne: 1)
+    get project_path(@other_one, ancienne: 1)
 
     assert_response :success
     assert_select "[data-tool-kind=todoset]", count: 1
@@ -243,34 +243,34 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   # Le masquage ne s'applique QU'AUX projets design : ailleurs, la palette reste
   # un outil normal du dock.
   test "a non-design project keeps its palette tile" do
-    @autre.install_tool!(kind: "palette", name: "Palette végétale", creator: @user)
+    @other_one.install_tool!(kind: "palette", name: "Palette végétale", creator: @user)
 
-    get project_path(@autre, ancienne: 1)
+    get project_path(@other_one, ancienne: 1)
 
     assert_response :success
-    palette = @autre.tools.find_by(kind: "palette")
+    palette = @other_one.tools.find_by(kind: "palette")
     assert_select "a[href=?]", palette_path(palette.root_recording)
   end
 
   # ISC-849 — la fiche design de la lentille n'existe plus, sans redirection : la
   # page d'un design, c'est celle de son outil « Conception », dans le projet.
   test "les routes de la fiche Conceptio ont disparu" do
-    assert_route_absente("/conceptio/designs/#{@design.id}")
-    assert_route_absente("/conceptio/designs/#{@design.id}", method: :patch)
-    assert_route_absente("/conceptio/designs/#{@design.id}/phase_transitions", method: :post)
-    assert_route_absente("/conceptio/designs/#{@design.id}/holders", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}")
+    assert_route_absent("/conceptio/designs/#{@design.id}", method: :patch)
+    assert_route_absent("/conceptio/designs/#{@design.id}/phase_transitions", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/holders", method: :post)
   end
 
   # ISC-846 (epic #1014, Phase 2) — l'amont a quitté la lentille pour l'outil du
   # projet, sans redirection de compatibilité : la page d'analyse et ses cinq
   # registres d'écriture n'ont plus d'URL sous `/conceptio`.
   test "les routes de l'analyse Conceptio ont disparu" do
-    assert_route_absente("/conceptio/designs/#{@design.id}/analysis")
-    assert_route_absente("/conceptio/designs/#{@design.id}/site_analysis", method: :patch)
-    assert_route_absente("/conceptio/designs/#{@design.id}/interview", method: :patch)
-    assert_route_absente("/conceptio/designs/#{@design.id}/methodology_items", method: :post)
-    assert_route_absente("/conceptio/designs/#{@design.id}/observation_notes", method: :post)
-    assert_route_absente("/conceptio/designs/#{@design.id}/soil_samples", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/analysis")
+    assert_route_absent("/conceptio/designs/#{@design.id}/site_analysis", method: :patch)
+    assert_route_absent("/conceptio/designs/#{@design.id}/interview", method: :patch)
+    assert_route_absent("/conceptio/designs/#{@design.id}/methodology_items", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/observation_notes", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/soil_samples", method: :post)
 
     %i[conceptio_design_analysis_path conceptio_design_site_analysis_path
        conceptio_design_interview_path conceptio_design_methodology_items_path
@@ -287,22 +287,22 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   # l'ÉDITEUR seul — il déménage en phase 4 (ISC-848), et le banc le dit ici
   # plutôt que de laisser croire que tout est parti.
   test "les routes des devis, photos, suivi, plan PDF et exports Conceptio ont disparu" do
-    assert_route_absente("/conceptio/designs/#{@design.id}/quotes")
-    assert_route_absente("/conceptio/designs/#{@design.id}/quotes", method: :post)
-    assert_route_absente("/conceptio/designs/#{@design.id}/quotes/new")
-    assert_route_absente("/conceptio/designs/#{@design.id}/quotes/1")
-    assert_route_absente("/conceptio/designs/#{@design.id}/quotes/1/new_version", method: :post)
-    assert_route_absente("/conceptio/designs/#{@design.id}/quotes/1/lines", method: :post)
-    assert_route_absente("/conceptio/designs/#{@design.id}/worksite_photos")
-    assert_route_absente("/conceptio/designs/#{@design.id}/worksite_photos", method: :patch)
-    assert_route_absente("/conceptio/designs/#{@design.id}/worksite_photos/thumbnail/abc")
-    assert_route_absente("/conceptio/designs/#{@design.id}/worksite_photos/video/abc")
-    assert_route_absente("/conceptio/designs/#{@design.id}/follow_up")
-    assert_route_absente("/conceptio/designs/#{@design.id}/follow_up", method: :patch)
-    assert_route_absente("/conceptio/designs/#{@design.id}/follow_up_entries", method: :post)
-    assert_route_absente("/conceptio/designs/#{@design.id}/plan.pdf")
-    assert_route_absente("/conceptio/designs/#{@design.id}/palette_export")
-    assert_route_absente("/conceptio/designs/#{@design.id}/planting_export")
+    assert_route_absent("/conceptio/designs/#{@design.id}/quotes")
+    assert_route_absent("/conceptio/designs/#{@design.id}/quotes", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/quotes/new")
+    assert_route_absent("/conceptio/designs/#{@design.id}/quotes/1")
+    assert_route_absent("/conceptio/designs/#{@design.id}/quotes/1/new_version", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/quotes/1/lines", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/worksite_photos")
+    assert_route_absent("/conceptio/designs/#{@design.id}/worksite_photos", method: :patch)
+    assert_route_absent("/conceptio/designs/#{@design.id}/worksite_photos/thumbnail/abc")
+    assert_route_absent("/conceptio/designs/#{@design.id}/worksite_photos/video/abc")
+    assert_route_absent("/conceptio/designs/#{@design.id}/follow_up")
+    assert_route_absent("/conceptio/designs/#{@design.id}/follow_up", method: :patch)
+    assert_route_absent("/conceptio/designs/#{@design.id}/follow_up_entries", method: :post)
+    assert_route_absent("/conceptio/designs/#{@design.id}/plan.pdf")
+    assert_route_absent("/conceptio/designs/#{@design.id}/palette_export")
+    assert_route_absent("/conceptio/designs/#{@design.id}/planting_export")
 
     %i[conceptio_design_quotes_path conceptio_design_quote_path new_conceptio_design_quote_path
        new_version_conceptio_design_quote_path conceptio_design_quote_lines_path
@@ -323,24 +323,24 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   # par « recording + projet ». Aucune redirection — décision Michael du
   # 2026-09-01, l'usage était encore confidentiel.
   test "les routes de l'éditeur et du canvas Conceptio ont disparu" do
-    assert_route_absente("/conceptio/designs/#{@design.id}/conception")
-    assert_route_absente("/conceptio/patches", method: :post)
-    assert_route_absente("/conceptio/patches/1")
-    assert_route_absente("/conceptio/canvas_features", method: :post)
-    assert_route_absente("/conceptio/sketch_layers", method: :post)
-    assert_route_absente("/conceptio/surveys", method: :post)
-    assert_route_absente("/conceptio/patch_items", method: :post)
-    assert_route_absente("/conceptio/palette_items/1", method: :patch)
-    assert_route_absente("/conceptio/palette_items/1/variety")
-    assert_route_absente("/conceptio/plant_markers", method: :post)
-    assert_route_absente("/conceptio/plant_markers/destroy_all", method: :delete)
-    assert_route_absente("/conceptio/data_layers", method: :patch)
-    assert_route_absente("/conceptio/layer_preferences", method: :patch)
-    assert_route_absente("/conceptio/versions")
-    assert_route_absente("/conceptio/versions/1/restore", method: :post)
-    assert_route_absente("/conceptio/role", method: :patch)
-    assert_route_absente("/conceptio/annotations")
-    assert_route_absente("/conceptio/nursery")
+    assert_route_absent("/conceptio/designs/#{@design.id}/conception")
+    assert_route_absent("/conceptio/patches", method: :post)
+    assert_route_absent("/conceptio/patches/1")
+    assert_route_absent("/conceptio/canvas_features", method: :post)
+    assert_route_absent("/conceptio/sketch_layers", method: :post)
+    assert_route_absent("/conceptio/surveys", method: :post)
+    assert_route_absent("/conceptio/patch_items", method: :post)
+    assert_route_absent("/conceptio/palette_items/1", method: :patch)
+    assert_route_absent("/conceptio/palette_items/1/variety")
+    assert_route_absent("/conceptio/plant_markers", method: :post)
+    assert_route_absent("/conceptio/plant_markers/destroy_all", method: :delete)
+    assert_route_absent("/conceptio/data_layers", method: :patch)
+    assert_route_absent("/conceptio/layer_preferences", method: :patch)
+    assert_route_absent("/conceptio/versions")
+    assert_route_absent("/conceptio/versions/1/restore", method: :post)
+    assert_route_absent("/conceptio/role", method: :patch)
+    assert_route_absent("/conceptio/annotations")
+    assert_route_absent("/conceptio/nursery")
 
     %i[conceptio_design_conception_path conceptio_patches_path conceptio_patch_path
        conceptio_canvas_features_path conceptio_canvas_feature_path

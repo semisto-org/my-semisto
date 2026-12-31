@@ -9,7 +9,7 @@
 # `writable` faux : la personne ne fait que lire la session, l'écran n'offre aucun
 # geste (les écritures répondent de toute façon 403 `read_only_project`).
 class AcademyRegistrationResource
-  CHEMINS = Rails.application.routes.url_helpers
+  PATHS = Rails.application.routes.url_helpers
 
   class << self
     def call(recording, writable:, user:, base_url:)
@@ -129,7 +129,7 @@ class AcademyRegistrationResource
     def pending(participant, base_url)
       p = participant.payments.where(status: "pending").order(:created_at, :id).last
       # `cancellable` : un lien d'échéance se gère dans l'échéancier, pas ici.
-      p && { id: p.id, amount_cents: p.amount_cents, url: "#{base_url}#{CHEMINS.public_payment_path(p.pay_token)}",
+      p && { id: p.id, amount_cents: p.amount_cents, url: "#{base_url}#{PATHS.public_payment_path(p.pay_token)}",
              cancellable: p.payment_installment.nil?, stripe: stripe_state(p) }
     end
 

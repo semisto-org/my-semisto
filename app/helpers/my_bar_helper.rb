@@ -30,8 +30,8 @@ module MyBarHelper
   # La ligne sous le prénom : l'absence déclarée (#823) — « Absent·e jusqu'au
   # 2 nov. » — ou rien. 2026-10-28 (Michael) : le prochain rendez-vous ne s'y
   # affiche plus ; il allume la boule de l'onglet « Agenda »
-  # (`my_bar_reunion_a_venir`).
-  def my_bar_sous_titre(user, hub = Current.hub)
+  # (`my_bar_upcoming_meeting`).
+  def my_bar_subtitle(user, hub = Current.hub)
     return if user.blank?
 
     t("my_bar.absent_jusquau", date: l(user.away_until, format: "%-d %b")) if user.respond_to?(:away?) && user.away?
@@ -44,13 +44,13 @@ module MyBarHelper
   # (`current_event_windows`, une requête mémorisée par page) : la My Bar
   # n'ajoute aucun aller-retour vers le calendrier (garde N+1 de
   # `current_event_button_test`).
-  MY_BAR_REUNION_MARGE = 10.minutes
+  MY_BAR_MEETING_MARGIN = 10.minutes
 
-  def my_bar_reunion_a_venir(now = Time.current)
+  def my_bar_upcoming_meeting(now = Time.current)
     return unless respond_to?(:current_event_windows)
 
     current_event_windows
-      .select { |f| f.starts_at.in_time_zone.to_date == now.in_time_zone.to_date && now < f.starts_at + MY_BAR_REUNION_MARGE }
+      .select { |f| f.starts_at.in_time_zone.to_date == now.in_time_zone.to_date && now < f.starts_at + MY_BAR_MEETING_MARGIN }
       .min_by(&:starts_at)
   end
 end

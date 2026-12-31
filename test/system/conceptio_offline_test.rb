@@ -38,8 +38,8 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
   # suivant sans connexion (mesuré : `sign_in_as` échouait sur le formulaire) et
   # le banc « rien n'a changé en ligne » n'aurait plus rien à prouver.
   teardown do
-    retablir_le_reseau!
-    purger_le_stockage_offline!
+    restore_network!
+    purge_offline_storage!
   rescue StandardError
     nil # un navigateur déjà refermé n'a plus rien à purger
   end
@@ -52,7 +52,7 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
   # entre deux bancs, c'est le CACHE — et sans cache, le worker ne s'interpose
   # sur rien (`hasOfflineCaches`), ce qui est précisément l'invariant de
   # non-régression que le banc « online untouched » vérifie.
-  def purger_le_stockage_offline!
+  def purge_offline_storage!
     return unless page.current_url.to_s.start_with?("http")
     page.driver.browser.execute_async_script(<<~JS)
       const done = arguments[arguments.length - 1]
@@ -71,11 +71,11 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
 
   # Le réseau du CONTEXTE NAVIGATEUR, service worker compris — c'est bien la
   # coupure entière, pas un `fetch` mocké.
-  def couper_le_reseau!
+  def cut_network!
     page.driver.browser.network_conditions = { offline: true, latency: 0, throughput: 0 }
   end
 
-  def retablir_le_reseau!
+  def restore_network!
     page.driver.browser.network_conditions = { offline: false, latency: 0, throughput: -1 }
   end
 
@@ -84,19 +84,19 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
   # qu'on veut jouer — un asset absent, un bloqueur de contenu, un CDN
   # injoignable — et elle fait échouer l'import dynamique exactement comme en
   # production.
-  def bloquer_le_module_offline!
+  def block_offline_module!
     page.driver.browser.execute_cdp("Network.enable")
     page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [ "*conceptio_offline*" ])
   end
 
-  def debloquer_le_module_offline!
+  def unblock_offline_module!
     page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [])
   rescue StandardError
     nil # navigateur déjà refermé
   end
 
-  def controleur_pret!
-    attendre_en_base!("le contrôleur du canvas n'a jamais démarré") do
+  def ready_controller!
+    wait_for_database!("le contrôleur du canvas n'a jamais démarré") do
       page.evaluate_script(<<~JS)
         (() => { const el = document.querySelector('[data-controller~="concept-canvas"]')
           return !!(el && window.Stimulus && window.Stimulus.getControllerForElementAndIdentifier(el, "concept-canvas")) })()
@@ -105,7 +105,7 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
   end
 
   # Un trait, par la porte du stylet.
-  def dessiner!(points = [ [ 400, 300, 0.5 ], [ 700, 380, 0.6 ], [ 900, 500, 0.5 ] ])
+  def draw!(points = [ [ 400, 300, 0.5 ], [ 700, 380, 0.6 ], [ 900, 500, 0.5 ] ])
     page.execute_script(<<~JS, points)
       const points = arguments[0]
       const el = document.querySelector('[data-controller~="concept-canvas"]')
@@ -116,9 +116,9 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
     JS
   end
 
-  def mode_offline_pret!
-    cliquer_volatil!("[data-testid=offline-toggle]")
-    attendre_en_base!("le pré-chargement n'a jamais rendu son verdict") do
+  def offline_mode_ready!
+    click_volatile!("[data-testid=offline-toggle]")
+    wait_for_database!("le pré-chargement n'a jamais rendu son verdict") do
       page.evaluate_script(<<~JS)
         (() => { const el = document.querySelector('[data-controller~="concept-canvas"]')
           const c = window.Stimulus.getControllerForElementAndIdentifier(el, "concept-canvas")
@@ -136,14 +136,14 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
   # hypothèse de #1190 (fausse, mais la règle, elle, doit être gardée). On coupe
   # donc le module au réseau et on exige que le plan se dessine quand même.
   test "the canvas starts even when the offline module cannot be loaded" do
-    bloquer_le_module_offline!
+    block_offline_module!
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    controleur_pret!
+    ready_controller!
 
     # Le module a VRAIMENT manqué : `lib` vaut `null` — et non `undefined`, qui
     # dirait seulement que `setupOffline` n'a pas encore atteint son import.
-    attendre_en_base!("le module offline s'est chargé malgré le blocage") do
+    wait_for_database!("le module offline s'est chargé malgré le blocage") do
       page.evaluate_script(<<~JS)
         (() => { const el = document.querySelector('[data-controller~="concept-canvas"]')
           const c = el && window.Stimulus && window.Stimulus.getControllerForElementAndIdentifier(el, "concept-canvas")
@@ -156,19 +156,19 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
     assert_selector "[data-testid=tool-draw]"
     assert_selector "[data-testid=sketch-panel]"
   ensure
-    debloquer_le_module_offline!
+    unblock_offline_module!
   end
 
   test "activating offline mode preloads the plan and focuses the UI on the pencil" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    controleur_pret!
+    ready_controller!
 
     assert_selector "[data-testid=offline-toggle]"
     assert_selector "[data-testid=editor-project]", text: "Les Griants"
     assert_selector "[data-testid=waspa-layers]", visible: true
 
-    cliquer_volatil!("[data-testid=offline-toggle]")
+    click_volatile!("[data-testid=offline-toggle]")
 
     # La jauge dit ce qu'elle fait — et elle le dit AVANT d'avoir fini.
     assert_selector "[data-testid=offline-gauge]", visible: true
@@ -193,29 +193,29 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
   test "the plan reloads from cache with no network, the pencil writes, and the sync lands in the database" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    controleur_pret!
-    mode_offline_pret!
+    ready_controller!
+    offline_mode_ready!
 
     # ── Réseau coupé, rechargement complet ────────────────────────────────
-    couper_le_reseau!
+    cut_network!
     page.execute_script("window.location.reload()")
-    controleur_pret!
-    assert_selector "[data-testid=canvas-tools]", visible: true, wait: ATTENTE_SERVEUR
+    ready_controller!
+    assert_selector "[data-testid=canvas-tools]", visible: true, wait: SERVER_WAIT
     assert_no_selector "[data-testid=editor-project]", visible: true # le focus a survécu au kill
 
     assert_equal false, page.evaluate_script("navigator.onLine"), "le contexte navigateur est bien hors ligne"
 
     # ── On dessine : un calque naît en local, ses traits avec ─────────────
-    dessiner!
-    assert_selector "[data-sketch-layer^='local-'] path", wait: ATTENTE_SERVEUR
+    draw!
+    assert_selector "[data-sketch-layer^='local-'] path", wait: SERVER_WAIT
     assert_selector "[data-sketch-panel] [data-sketch-row][data-layer-id^='local-']", visible: :all
     assert_equal 0, SketchLayer.count, "hors ligne, rien n'a pu partir au serveur"
 
     # ── Le réseau revient : la file rejoue ───────────────────────────────
-    retablir_le_reseau!
+    restore_network!
     page.execute_script("window.dispatchEvent(new Event('online'))")
 
-    layer = attendre_en_base!("le calque né hors ligne n'est jamais arrivé au serveur", timeout: 30) do
+    layer = wait_for_database!("le calque né hors ligne n'est jamais arrivé au serveur", timeout: 30) do
       SketchLayer.where.not(client_uid: nil).first
     end
     assert_equal @concept.id, Recording.find_by(recordable: layer).parent_id
@@ -229,29 +229,29 @@ class ConceptioOfflineTest < ApplicationSystemTestCase
   test "leaving offline mode with unsynced work is refused, and the warning says how much" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    controleur_pret!
-    mode_offline_pret!
+    ready_controller!
+    offline_mode_ready!
 
-    couper_le_reseau!
-    dessiner!
-    assert_selector "[data-sketch-layer^='local-'] path", wait: ATTENTE_SERVEUR
+    cut_network!
+    draw!
+    assert_selector "[data-sketch-layer^='local-'] path", wait: SERVER_WAIT
 
-    cliquer_volatil!("[data-testid=offline-toggle]")
+    click_volatile!("[data-testid=offline-toggle]")
     assert_selector "[data-testid=live-toast]", text: /synchronis/i
     # Le mode NE S'EST PAS éteint : sortir aurait perdu le travail.
     assert_no_selector "[data-testid=editor-project]", visible: true
-    retablir_le_reseau!
+    restore_network!
   end
 
   test "online behaviour is untouched when offline mode was never activated" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    controleur_pret!
+    ready_controller!
 
     # Aucun cache offline n'existe : le service worker ne s'interpose pas, et le
     # dessin part au serveur par le chemin d'hier.
-    dessiner!
-    layer = attendre_en_base!("le dessin en ligne n'est pas arrivé au serveur") { SketchLayer.first }
+    draw!
+    layer = wait_for_database!("le dessin en ligne n'est pas arrivé au serveur") { SketchLayer.first }
     assert_nil layer.client_uid, "un calque créé en ligne n'a pas d'UUID client"
     assert_eventually 1 do
       SketchLayer.first&.reload&.strokes&.size

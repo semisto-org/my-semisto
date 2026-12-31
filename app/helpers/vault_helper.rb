@@ -2,11 +2,11 @@ module VaultHelper
   # L'icône d'une ligne d'aperçu, par type. Une table plutôt qu'une cascade de
   # `if` : un type ajouté au coffre se voit ici, il ne retombe pas en silence
   # sur l'icône du document.
-  APERCU_ICONS = {
+  PREVIEW_ICONS = {
     "Vault" => "folder", "Document" => "document", "Upload" => "paperclip", "CloudLink" => "external_link"
   }.freeze
 
-  def vault_apercu_icon(recording) = APERCU_ICONS.fetch(recording.recordable_type, "document")
+  def vault_preview_icon(recording) = PREVIEW_ICONS.fetch(recording.recordable_type, "document")
 
   # ── LE COFFRE RENDU DANS LA LENTILLE ACADEMY (2026-10-08) ────────────────
   # `Academio::DocumentsController` rend le coffre du projet Academy avec
@@ -16,36 +16,36 @@ module VaultHelper
   # que l'écran rendait avant — `vault_path`, aucun champ, aucun paramètre.
 
   # L'adresse d'un coffre (ou d'un de ses dossiers) À L'ÉCRAN COURANT.
-  def coffre_path(vault, **opts)
+  def vault_screen_path(vault, **opts)
     # `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens : sans lui, un clic
     # (dossier, tri, type, extension) quitterait la v1 pour l'écran React.
-    return vault_path(vault, **opts.reverse_merge(ancienne: params[:ancienne].presence)) unless @coffre_lentille
+    return vault_path(vault, **opts.reverse_merge(ancienne: params[:ancienne].presence)) unless @lens_vault
 
     # La page v1 de la lentille n'est servie qu'en `?ancienne=1` (le reste mène à React) : elle le propage à ses liens.
-    academio_documents_path(**opts.reverse_merge(ancienne: params[:ancienne].presence), **coffre_dossier_param(vault))
+    academio_documents_path(**opts.reverse_merge(ancienne: params[:ancienne].presence), **vault_folder_param(vault))
   end
 
   # `dossier=` dans la lentille quand on est descendu sous la racine ; rien sinon.
   # Sert aussi de champ caché au filtre (un GET jette la query de son `action`).
-  def coffre_dossier_param(vault = @vault)
-    return {} if @coffre_lentille.nil? || vault.id == @coffre_lentille.id
+  def vault_folder_param(vault = @vault)
+    return {} if @lens_vault.nil? || vault.id == @lens_vault.id
 
     { dossier: vault.id }
   end
 
   # Ce que portent les gestes du coffre pour revenir dans la lentille
-  # (`ApplicationController#chemin_retour_coffre`).
+  # (`ApplicationController#vault_return_path`).
   # La page v1 demandée en `?ancienne=1` (sondes, bancs) garde ses gestes dans la v1 : ils portent le paramètre, et
-  # `chemin_retour_coffre` y ramène ; sans lui, chaque geste finirait sur l'écran React.
-  def retour_coffre_param
-    return { retour: "academio", **(params[:ancienne].present? ? { ancienne: 1 } : {}) } if @coffre_lentille
+  # `vault_return_path` y ramène ; sans lui, chaque geste finirait sur l'écran React.
+  def vault_return_param
+    return { retour: "academio", **(params[:ancienne].present? ? { ancienne: 1 } : {}) } if @lens_vault
 
     params[:ancienne].present? ? { ancienne: 1 } : {}
   end
 
-  def champ_retour_coffre
+  def vault_return_field
     fields = []
-    fields << hidden_field_tag(:retour, "academio", id: nil) if @coffre_lentille
+    fields << hidden_field_tag(:retour, "academio", id: nil) if @lens_vault
     fields << hidden_field_tag(:ancienne, 1, id: nil) if params[:ancienne].present?
     safe_join(fields) if fields.any?
   end
@@ -76,11 +76,11 @@ module VaultHelper
   #
   # D'où ce paramètre : ce qu'une carte veut écouter en plus, elle le passe, et
   # il n'y a qu'un seul attribut à l'arrivée.
-  GESTES_DU_GLISSER = "dragstart->vault-drag#start dragover->vault-drag#over " \
+  DRAG_ACTIONS = "dragstart->vault-drag#start dragover->vault-drag#over " \
                       "drop->vault-drag#drop dragend->vault-drag#end".freeze
 
   def drag_attrs(recording, active, actions: nil)
-    actions_list = [ actions, (GESTES_DU_GLISSER if active) ].compact_blank.join(" ")
+    actions_list = [ actions, (DRAG_ACTIONS if active) ].compact_blank.join(" ")
     data = { action: actions_list.presence }
     data.merge!(vault_drag_target: "item", id: recording.id) if active
 

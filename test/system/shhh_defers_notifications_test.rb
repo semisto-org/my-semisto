@@ -7,12 +7,12 @@ require "application_system_test_case"
 class ShhhDefersNotificationsTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
-    [ @user, @autre ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    [ @user, @other_one ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    @message = Recording.compose!(bucket: @project, creator: @autre, parent: board,
+    @message = Recording.compose!(bucket: @project, creator: @other_one, parent: board,
                                   recordable: Message.new, title: "Rotation des cultures 2027")
   end
 
@@ -29,7 +29,7 @@ class ShhhDefersNotificationsTest < ApplicationSystemTestCase
     assert @user.reload.notifications_silenced?
 
     # Ce qui arrive PENDANT le silence est créé — c'est tout l'objet de #794.
-    @message.notify!(kind: "comment", actor: @autre, recipients: [ @user ])
+    @message.notify!(kind: "comment", actor: @other_one, recipients: [ @user ])
     assert_equal 1, Notification.where(recipient: @user).count
 
     visit root_path(ancienne: 1)

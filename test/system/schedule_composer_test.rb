@@ -33,7 +33,7 @@ class ScheduleComposerTest < ApplicationSystemTestCase
     page.execute_script("document.querySelectorAll('[data-composer-actions-target=section]').forEach((s) => { s.hidden = false })")
     # Choisir « Hebdomadaire personnalisé… » révèle l'intervalle + les jours.
     select I18n.t("schedule.recurrence.weekly_custom"), from: "schedule_entry[recurrence]"
-    assert_selector "[data-testid=custom-weekly]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=custom-weekly]:not([hidden])", wait: SERVER_WAIT
     assert_selector "[data-testid=repeat-until]:not([hidden])"
     screenshot_responsive("calendar-composer-custom")
   end

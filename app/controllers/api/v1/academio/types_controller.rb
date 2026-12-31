@@ -24,7 +24,7 @@ module Api
 
         def update
           type = find_type
-          exiger_corps_relisible!("notes_not_editable", "notes", params.key?(:notes), type.notes)
+          require_readable_body!("notes_not_editable", "notes", params.key?(:notes), type.notes)
           type.update!(type_params(type))
           render json: { type: serialize(type) }
         end
@@ -43,8 +43,8 @@ module Api
         def type_params(type = nil)
           attributes = params.permit(*TrainingType::EDITABLE_ATTRIBUTES)
           if attributes[:notes].present?
-            attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
-                                                              existants: CorpsRicheAvecPieces.sgids_de(type&.notes))
+            attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                              existants: RichBodyWithAttachments.sgids_of(type&.notes))
           end
           attributes
         end
@@ -52,11 +52,11 @@ module Api
         def serialize(type)
           {
             id: type.id, name: type.name, description: type.description, color: type.color,
-            website_url: type.website_url, notes: HtmlRiche.assaini(type.notes), experience: type.experience,
+            website_url: type.website_url, notes: RichHtml.assaini(type.notes), experience: type.experience,
             registration_question: type.registration_question,
             registration_question_required: type.registration_question_required,
             default_categories: type.default_categories, default_packs: type.default_packs,
-            trainer_ids: type.trainer_ids_du_hub, email_settings: type.email_settings
+            trainer_ids: type.hub_trainer_ids, email_settings: type.email_settings
           }
         end
       end

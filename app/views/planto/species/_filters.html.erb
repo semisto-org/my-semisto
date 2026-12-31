@@ -7,7 +7,7 @@
       options_for_select([ [ t("planto.filters.all_types"), "" ] ] + Plant::Species::PLANT_TYPES.map { |v| [ planto_value_label("plant_type", v), v ] }, params[:plant_type]),
       class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-type" } %>
 <%= select_tag :strate,
-      options_for_select([ [ t("planto.filters.all_strates"), "" ] ] + Plant::Species::STRATES.map { |v| [ planto_value_label("strate", v), v ] }, params[:strate]),
+      options_for_select([ [ t("planto.filters.all_strates"), "" ] ] + Plant::Species::LAYERS.map { |v| [ planto_value_label("strate", v), v ] }, params[:strate]),
       class: sel, data: { action: "change->planto-grid#submitFilters", testid: "filter-strate" } %>
 <%= select_tag :edible,
       options_for_select([ [ t("planto.filters.edible_all"), "" ], [ t("planto.filters.edible_yes"), "yes" ], [ t("planto.filters.edible_no"), "no" ] ], params[:edible]),

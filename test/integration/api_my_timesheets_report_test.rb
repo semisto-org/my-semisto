@@ -8,26 +8,26 @@ require "test_helper"
 class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Date.new(2026, 11, 18).in_time_zone.change(hour: 12)
-    @moi = users(:one)
+    @me = users(:one)
     @hub = hubs(:wallonie)
-    sign_in_as @moi
+    sign_in_as @me
     post switch_hub_path(@hub)
-    @verger = projet("Verger")
+    @orchard = projet("Verger")
   end
 
   def projet(name, hub: @hub, suivi: true)
-    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @moi, time_tracking_enabled: suivi)
-    p.project_memberships.find_or_create_by!(user: @moi)
+    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @me, time_tracking_enabled: suivi)
+    p.project_memberships.find_or_create_by!(user: @me)
     p
   end
 
-  def heure(hours:, billable: true, worked_on: Date.current, project: @verger, user: @moi, beyond_package: false, rate_cents: nil, kilometers: 0)
+  def heure(hours:, billable: true, worked_on: Date.current, project: @orchard, user: @me, beyond_package: false, rate_cents: nil, kilometers: 0)
     Recording.compose!(bucket: project, creator: user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: user, hours: hours, billable: billable, worked_on: worked_on, beyond_package: beyond_package,
                                                  rate_cents: rate_cents, kilometers: kilometers, description: "Taille"))
   end
 
-  def lire(**params)
+  def read(**params)
     get "/api/v1/my/timesheets/report", params: params
     assert_response :success
     JSON.parse(response.body)["my_timesheets"]
@@ -42,7 +42,7 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     heure(hours: 40, project: projet("Sans suivi", suivi: false))
     heure(hours: 40, project: projet("Ailleurs", hub: hubs(:catalunya)))
 
-    r = lire
+    r = read
     assert_equal [ "2026-01-01", "2026-11-18", "year" ], r.values_at("from", "to", "preset")
     assert_equal 75, r.dig("ratio", "share")
     assert_equal [ 8.0, 5.0, 1.0, 2.0 ], r["ratio"].values_at("total_hours", "within_package_hours", "beyond_package_hours", "volunteer_hours")
@@ -51,7 +51,7 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     assert_equal 3, r["entries"].size
     first = r["entries"].first
     assert_equal [ "2026-11-10", "beyond_package", 12, false, "Taille" ], first.values_at("worked_on", "nature", "kilometers", "kilometers_locked", "description")
-    assert_equal({ "id" => @verger.id, "name" => "Verger" }, first["project"])
+    assert_equal({ "id" => @orchard.id, "name" => "Verger" }, first["project"])
     assert_equal "/timesheets/#{b.id}/edit", first["edit_url"]
     assert first["trashable"]
     assert_equal "/api/v1/my/timesheets/export?from=2026-01-01&preset=year&to=2026-11-18", r["csv_url"]
@@ -60,9 +60,9 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   test "une ligne reprise dans une note de frais : ni ses kilomètres ni la corbeille" do
     row = heure(hours: 2, kilometers: 30)
     row.recordable.update!(mileage_claim: MileageClaim.create!(
-      hub: @hub, user: @moi, structure: structures(:semisto_asbl),
+      hub: @hub, user: @me, structure: structures(:semisto_asbl),
       period: Date.current.strftime("%Y-%m"), kilometers: 30, sequence_number: 1))
-    entry = lire["entries"].first
+    entry = read["entries"].first
     assert_equal [ true, false ], entry.values_at("kilometers_locked", "trashable")
   end
 
@@ -120,20 +120,20 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
 
   test "saisir, corriger et jeter par l'API de l'écran : un refus nomme son champ" do
     origin = { "Origin" => "http://www.example.com" }
-    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "0", billable: false }, headers: origin
+    post "/api/v1/timesheets", params: { project_id: @orchard.id, worked_on: "2026-11-18", hours: "0", billable: false }, headers: origin
     assert_response :unprocessable_content
     assert_equal [ "hours" ], JSON.parse(response.body).dig("error", "fields")
     # Le libellé français de la colonne, comme la v1, jamais « Hours … ».
     assert_match(/\AHeures : /, JSON.parse(response.body).dig("error", "messages").first)
 
-    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "1.5", billable: false }, headers: origin
+    post "/api/v1/timesheets", params: { project_id: @orchard.id, worked_on: "2026-11-18", hours: "1.5", billable: false }, headers: origin
     assert_response :created
     id = JSON.parse(response.body).dig("recording", "id") || JSON.parse(response.body).dig("recordings", "id")
     id ||= Recording.where(recordable_type: "Timesheet").order(:id).last.id
 
     patch "/api/v1/timesheets/#{id}", params: { hours: "2.25" }, headers: origin
     assert_response :success
-    assert_equal 2.25, lire["entries"].first["hours"]
+    assert_equal 2.25, read["entries"].first["hours"]
 
     patch "/api/v1/timesheets/#{id}", params: { worked_on: "" }, headers: origin
     assert_response :unprocessable_content
@@ -142,22 +142,22 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
 
     delete "/api/v1/recordings/#{id}", headers: origin
     assert_response :no_content
-    assert_empty lire["entries"]
+    assert_empty read["entries"]
   end
 
   test "un preset, des dates libres qui priment, « tout » depuis ma première heure, une date illisible ignorée" do
     heure(hours: 1, worked_on: Date.new(2024, 5, 6))
     heure(hours: 2, worked_on: Date.new(2026, 11, 3))
 
-    assert_equal [ "2026-11-01", "month" ], lire(preset: "month").values_at("from", "preset")
-    assert_equal "2026-10-01", lire(preset: "quarter")["from"]
-    all = lire(preset: "all")
+    assert_equal [ "2026-11-01", "month" ], read(preset: "month").values_at("from", "preset")
+    assert_equal "2026-10-01", read(preset: "quarter")["from"]
+    all = read(preset: "all")
     assert_equal [ "2024-05-06", 3.0 ], [ all["from"], all.dig("ratio", "total_hours") ]
-    free = lire(from: "2026-11-01", to: "2026-11-05")
+    free = read(from: "2026-11-01", to: "2026-11-05")
     assert_equal [ "2026-11-01", "2026-11-05", nil, 1 ], [ free["from"], free["to"], free["preset"], free["entries"].size ]
-    assert_equal "2026-01-01", lire(from: "pas-une-date")["from"]
+    assert_equal "2026-01-01", read(from: "pas-une-date")["from"]
     # Au-delà de 128 caractères, `Date.iso8601` lève un ArgumentError nu : ignoré aussi.
-    assert_equal [ "2026-01-01", "2026-11-18" ], lire(from: "1" * 300, to: "2" * 300).values_at("from", "to")
+    assert_equal [ "2026-01-01", "2026-11-18" ], read(from: "1" * 300, to: "2" * 300).values_at("from", "to")
   end
 
   test "l'écran v1 ignore aussi une date de 300 caractères" do
@@ -171,10 +171,10 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     heure(hours: 2, project: template)
     heure(hours: 1)
 
-    rows = lire["by_project"].index_by { |p| p["name"] }
+    rows = read["by_project"].index_by { |p| p["name"] }
     assert_equal [ "Gabarit", "Verger" ], rows.keys.sort
     assert_nil rows["Gabarit"]["reporting_url"]
-    assert_equal "/projects/#{@verger.id}/reporting", rows["Verger"]["reporting_url"]
+    assert_equal "/projects/#{@orchard.id}/reporting", rows["Verger"]["reporting_url"]
   end
 
   test "le résumé par projet, le plus chargé d'abord ; une période vide le dit sans 0 %" do
@@ -182,18 +182,18 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     heure(hours: 1)
     heure(hours: 3, project: vegetable_garden, billable: false)
 
-    r = lire
+    r = read
     assert_equal [ "Potager", "Verger" ], r["by_project"].map { |p| p["name"] }
     assert_equal [ 3.0, 0.0, 0.0, 3.0 ], r["by_project"].first.values_at("hours", "within_package_hours", "beyond_package_hours", "volunteer_hours")
     assert(r["by_project"].all? { |p| p.key?("reporting_url") })
 
-    empty = lire(from: "2020-01-01", to: "2020-01-31")
+    empty = read(from: "2020-01-01", to: "2020-01-31")
     assert_nil empty.dig("ratio", "share")
     assert_empty empty["entries"]
   end
 
   test "sans projecto : 403 ; sans session : 401" do
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "sans-projecto", scopes: %w[academio])
     get "/api/v1/my/timesheets/report", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     delete session_path

@@ -17,19 +17,19 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
   include WcagContrastHelper
 
   # Les couleurs de l'app, relevées dans `app/assets/tailwind/application.css`.
-  TEXTE_COURANT = "#332d25".freeze # --color-loam-700, la couleur du body
-  TEXTE_FORT    = "#1b1712".freeze # --color-loam-900, titres et libellés
+  CURRENT_TEXT = "#332d25".freeze # --color-loam-700, la couleur du body
+  STRONG_TEXT    = "#1b1712".freeze # --color-loam-900, titres et libellés
   SURFACE       = "#ffffff".freeze # les cartes, panneaux et champs
 
   # AA exige 4,5:1 pour le texte courant. On se donne une marge et on exige 7:1
   # (le seuil AAA) : la teinte est un CONFORT, elle n'a aucune raison de
   # consommer le budget d'accessibilité de l'app.
-  SEUIL_TEXTE = 7.0
+  TEXT_THRESHOLD = 7.0
   # Contre une surface blanche, il ne s'agit pas de lisibilité mais de
   # PERCEPTIBILITÉ : la carte doit se détacher du fond. 1,03:1 est faible par
   # construction — ce sont des teintes pâles — mais un fond qui rendrait le blanc
   # invisible effacerait la structure de la page.
-  SEUIL_SURFACE = 1.03
+  SURFACE_THRESHOLD = 1.03
 
   test "l'échelle de contraste est juste — vérifiée sur des couples connus" do
     # Sans ce cas, une erreur dans la formule rendrait tous les autres verts.
@@ -39,13 +39,13 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
 
   test "chaque teinte de la palette reste lisible sous le texte de l'app" do
     statement = User::BACKGROUND_TINTS.map do |key, color|
-      current = contraste(color, TEXTE_COURANT)
-      strong    = contraste(color, TEXTE_FORT)
+      current = contraste(color, CURRENT_TEXT)
+      strong    = contraste(color, STRONG_TEXT)
 
-      assert_operator current, :>=, SEUIL_TEXTE,
-        "teinte « #{key} » (#{color}) : #{current}:1 sous le texte courant, seuil #{SEUIL_TEXTE}"
-      assert_operator strong, :>=, SEUIL_TEXTE,
-        "teinte « #{key} » (#{color}) : #{strong}:1 sous le texte fort, seuil #{SEUIL_TEXTE}"
+      assert_operator current, :>=, TEXT_THRESHOLD,
+        "teinte « #{key} » (#{color}) : #{current}:1 sous le texte courant, seuil #{TEXT_THRESHOLD}"
+      assert_operator strong, :>=, TEXT_THRESHOLD,
+        "teinte « #{key} » (#{color}) : #{strong}:1 sous le texte fort, seuil #{TEXT_THRESHOLD}"
 
       [ key, color, current, strong ]
     end
@@ -59,7 +59,7 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
   test "chaque teinte laisse les surfaces blanches se détacher du fond" do
     User::BACKGROUND_TINTS.each do |key, color|
       gap = contraste(color, SURFACE)
-      assert_operator gap, :>=, SEUIL_SURFACE,
+      assert_operator gap, :>=, SURFACE_THRESHOLD,
         "teinte « #{key} » (#{color}) : #{gap}:1 contre une carte blanche — la structure s'efface"
     end
   end
@@ -78,7 +78,7 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
   # `DashboardHelper#pole_ink` assombrit donc l'encre jusqu'à ce que le rapport
   # passe. Ici on RE-MESURE le résultat, avec la formule de ce fichier — pas avec
   # celle du helper, sinon le test ne prouverait que sa propre cohérence.
-  SEUIL_PASTILLE = 4.5
+  BADGE_THRESHOLD = 4.5
 
   test "l'encre de chaque pôle reste lisible sur le fond doux de sa pastille" do
     help = Class.new { include DashboardHelper }.new
@@ -88,8 +88,8 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
       ink = help.readable_ink(tint)
       measure = contraste(ink, background)
 
-      assert_operator measure, :>=, SEUIL_PASTILLE,
-        "pôle « #{key} » : #{measure}:1 entre l'encre #{ink} et le fond #{background}, seuil #{SEUIL_PASTILLE}"
+      assert_operator measure, :>=, BADGE_THRESHOLD,
+        "pôle « #{key} » : #{measure}:1 entre l'encre #{ink} et le fond #{background}, seuil #{BADGE_THRESHOLD}"
       [ key, tint, ink, background, measure, contraste(tint, background) ]
     end
 

@@ -3,7 +3,7 @@ module PlaybookHelper
   # SEUL sur sa ligne devient la vidéo elle-même (lecteur intégré) ; un lien
   # au milieu d'une phrase reste un lien. L'adresse du lecteur est reconstruite
   # depuis l'identifiant de la vidéo, jamais recopiée du lien.
-  def playbook_corps(page)
+  def playbook_body(page)
     html = page.body.to_s
     return html unless html.match?(/youtu\.?be|vimeo\.com/)
 

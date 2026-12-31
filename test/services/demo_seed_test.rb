@@ -125,14 +125,14 @@ class DemoSeedTest < ActiveSupport::TestCase
   # ── Le retrait — le cœur de l'issue ────────────────────────────────────────
 
   test "générer puis retirer ramène la base exactement à son point de départ" do
-    before = photo_de_la_base
+    before = base_photo
 
     semer
-    assert_not_equal before, photo_de_la_base, "la génération n'a rien créé — le test ne prouverait rien"
+    assert_not_equal before, base_photo, "la génération n'a rien créé — le test ne prouverait rien"
 
     retirer
 
-    assert_equal before, photo_de_la_base
+    assert_equal before, base_photo
   end
 
   test "le retrait ne laisse rien à la corbeille, ni recording ni projet" do
@@ -185,7 +185,7 @@ class DemoSeedTest < ActiveSupport::TestCase
                           total_incl_vat_cents: 12_000, name: "Recette collée par erreur",
                           structure: structures(:semisto_asbl))
 
-    error = assert_raises(Demo::Teardown::Bloque) { retirer }
+    error = assert_raises(Demo::Teardown::Blocked) { retirer }
     assert_match(/comptabilité/, error.message)
     assert Project.exists?(project.id), "le projet a été détruit malgré le refus"
   end
@@ -204,11 +204,11 @@ class DemoSeedTest < ActiveSupport::TestCase
 
   test "rejouée, la génération ne crée pas de doublon" do
     semer
-    after_one = photo_de_la_base
+    after_one = base_photo
 
     result = semer
 
-    assert_equal after_one, photo_de_la_base
+    assert_equal after_one, base_photo
     assert_equal 0, result.created
     assert_equal 2, result.existing
   end
@@ -216,29 +216,29 @@ class DemoSeedTest < ActiveSupport::TestCase
   # ── Les agrégats métier ────────────────────────────────────────────────────
 
   test "les heures du hub sont identiques avant génération et après retrait" do
-    before = heures_du_hub
+    before = hub_hours
     semer
     retirer
 
-    assert_equal before, heures_du_hub
+    assert_equal before, hub_hours
   end
 
   test "les heures de démonstration n'entrent JAMAIS dans le total du hub, même pendant la démo" do
-    before = heures_du_hub
+    before = hub_hours
     projects = semer.projects
 
     set = projects.sum { |p| p.recordings.where(recordable_type: "Timesheet").count }
     assert_operator set, :>, 0, "aucune heure pointée : le test ne prouverait rien"
 
-    assert_equal before, heures_du_hub,
+    assert_equal before, hub_hours,
       "des heures de démonstration sont entrées dans le rapport du hub"
   end
 
   test "le chiffre d'affaires du hub ne bouge pas — la démo ne crée aucune recette" do
-    before = ca_du_hub
+    before = hub_turnover
     projects = semer.projects
 
-    assert_equal before, ca_du_hub
+    assert_equal before, hub_turnover
     projects.each do |p|
       assert_equal 0, p.revenues.count, "#{p.name} porte une recette"
       assert_equal 0, p.expenses.count, "#{p.name} porte une dépense"
@@ -251,7 +251,7 @@ class DemoSeedTest < ActiveSupport::TestCase
     expected = Academio::ExpectedRevenue.new(@hub, [ training.id ]).total_cents
     assert_operator expected, :>, 0, "les inscrits n'ont pas de tarif : le test ne prouverait rien"
 
-    outside_demo = Project.in_hub(@hub).active.hors_demo.where(kind: "academy").pluck(:id)
+    outside_demo = Project.in_hub(@hub).active.outside_demo.where(kind: "academy").pluck(:id)
     assert_equal 0, Academio::ExpectedRevenue.new(@hub, outside_demo).total_cents
   end
 
@@ -274,7 +274,7 @@ class DemoSeedTest < ActiveSupport::TestCase
 
   test "la génération refuse de tourner dans une session utilisateur" do
     Current.user = @user
-    error = assert_raises(Demo::Seeder::Erreur) { semer }
+    error = assert_raises(Demo::Seeder::Failure) { semer }
     assert_match(/Current\.user/, error.message)
     assert_equal 0, @hub.projects.demos.count
   end
@@ -284,7 +284,7 @@ class DemoSeedTest < ActiveSupport::TestCase
   # L'empreinte de tout ce que la démo peut toucher. Volontairement large : si
   # une table s'ajoute au périmètre et que le retrait l'oublie, ce test rougit
   # sans qu'on ait à y penser.
-  def photo_de_la_base
+  def base_photo
     [ Project, Recording, Contact, Tool, Notification, Event, Subscription,
       Comment, Message, Todo, Todolist, ScheduleEntry, Document, Timesheet,
       Participant, ParticipantCategory, CampfireLine, Revenue, Expense,
@@ -293,12 +293,12 @@ class DemoSeedTest < ActiveSupport::TestCase
 
   # LA VALEUR MÉTIER, pas un compte de lignes : le total d'heures que l'écran
   # Rapports affiche pour le hub.
-  def heures_du_hub
+  def hub_hours
     Reports::TimesheetQuery.new(user: @user, hub: @hub,
                                 from: Date.current - 2.years, to: Date.current + 2.years).total_hours
   end
 
-  def ca_du_hub
+  def hub_turnover
     Reports::FinanceQuery.new(hub: @hub, from: Date.current - 2.years, to: Date.current + 2.years)
                          .total_revenues_cents
   end

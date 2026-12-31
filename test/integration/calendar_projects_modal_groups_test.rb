@@ -16,8 +16,8 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
     @leffe   = projet("Abbaye de Leffe", pole: @pole_design)
     @brakel  = projet("Brakel", pole: @pole_design)
     @hq      = projet("Semisto HQ")
-    @ancien  = projet("Plantation Beauvechain", pole: @pole_design)
-    @ancien.archive!
+    @former  = projet("Plantation Beauvechain", pole: @pole_design)
+    @former.archive!
 
     sign_in_as @patron
     post switch_hub_path(@hub)
@@ -44,13 +44,13 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def bascule(title)
+  def toggle(title)
     css_select("[data-testid=calendar-project-group]")
       .find { |li| li.css("span").first.text.squish == title }
       .at_css("[data-testid=calendar-group-toggle]")
   end
 
-  def ids_de(link)
+  def ids_of(link)
     Rack::Utils.parse_nested_query(URI(link["href"]).query)["project_ids"].to_a.map(&:to_i)
   end
 
@@ -71,9 +71,9 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
 
   test "sans filtre, l'intitulé décoche tout le groupe" do
     get calendar_path(ancienne: 1)
-    link = bascule(@pole_design.label)
+    link = toggle(@pole_design.label)
     assert_equal "Tout décocher", link.text.squish
-    ids = ids_de(link)
+    ids = ids_of(link)
     refute_includes ids, @leffe.id
     refute_includes ids, @brakel.id
     assert_includes ids, @cursus.id
@@ -82,12 +82,12 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
 
   test "un groupe partiellement coché se coche en entier" do
     get calendar_path(project_ids: [ @cursus.id, @leffe.id ], ancienne: 1)
-    link = bascule(@pole_design.label)
+    link = toggle(@pole_design.label)
     assert_equal "Tout cocher", link.text.squish
-    assert_equal [ @cursus.id, @leffe.id, @brakel.id ].sort, ids_de(link).sort
+    assert_equal [ @cursus.id, @leffe.id, @brakel.id ].sort, ids_of(link).sort
 
-    link = bascule(@pole_academy.label)
+    link = toggle(@pole_academy.label)
     assert_equal "Tout décocher", link.text.squish
-    assert_equal [ @leffe.id ], ids_de(link)
+    assert_equal [ @leffe.id ], ids_of(link)
   end
 end

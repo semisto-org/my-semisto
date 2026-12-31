@@ -8,16 +8,16 @@ require "test_helper"
 class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
     # Les fixtures d'utilisateurs n'ont pas de nom ; une @mention se cherche par
     # le nom — sans lui, le test de la mention mesurerait le vide.
     @user.update!(full_name: "Michael Brasseur") if @user.composed_name.blank?
-    @membre.update!(full_name: "Maïlys Vanloo") if @membre.composed_name.blank?
+    @member.update!(full_name: "Maïlys Vanloo") if @member.composed_name.blank?
     sign_in_as @user
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Verger de Purnode", kind: "circle", creator: @user)
-    [ @user, @membre ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    [ @user, @member ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
   end
 
   # ── Le socle ───────────────────────────────────────────────────────────────
@@ -82,8 +82,8 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert first.auto_subscribe?
     assert_not second.auto_subscribe?, "un second salon n'inclut pas tout le monde (parité Basecamp)"
 
-    assert first.root_recording.subscribed?(@membre)
-    assert_not second.root_recording.subscribed?(@membre)
+    assert first.root_recording.subscribed?(@member)
+    assert_not second.root_recording.subscribed?(@member)
   end
 
   test "arriver dans le projet n'abonne qu'aux salons à abonnement automatique" do
@@ -104,12 +104,12 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     [ first, second ].each { |o| o.root_recording.recordable.update_column(:last_activity_at, 7.hours.ago) }
 
     # Le premier salon réveille : le membre est prévenu bien qu'il n'ait rien fait.
-    assert_difference -> { chats(@membre).count }, 1 do
+    assert_difference -> { chats(@member).count }, 1 do
       first.root_recording.recordable.lines.create!(creator: @user, body: "On reprend lundi ?")
     end
 
     # Le second, non : personne n'y est abonné, et le réveil n'y supplée pas.
-    assert_no_difference -> { chats(@membre).count } do
+    assert_no_difference -> { chats(@member).count } do
       second.root_recording.recordable.lines.create!(creator: @user, body: "Bétonnière livrée.")
     end
   end
@@ -121,14 +121,14 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     channel = second.root_recording
 
     # La mention atteint qui n'est pas abonné.
-    assert_difference -> { Notification.where(recipient: @membre, kind: "mention").count }, 1 do
-      channel.recordable.lines.create!(creator: @user, body: "@#{@membre.composed_name} tu passes ?")
+    assert_difference -> { Notification.where(recipient: @member, kind: "mention").count }, 1 do
+      channel.recordable.lines.create!(creator: @user, body: "@#{@member.composed_name} tu passes ?")
     end
 
     # La cloche aussi : abonné à la main, le membre reçoit l'ambiant.
-    channel.subscribe!(@membre)
+    channel.subscribe!(@member)
     channel.recordable.update_column(:last_activity_at, 1.minute.ago)
-    assert_difference -> { chats(@membre).count }, 1 do
+    assert_difference -> { chats(@member).count }, 1 do
       channel.recordable.lines.create!(creator: @user, body: "Le sable est arrivé.")
     end
   end
@@ -157,7 +157,7 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{tool.id}"
     end
 
-    json = ReglagesDuProjet.new(@user, @project).as_json
+    json = ProjectSettings.new(@user, @project).as_json
     assert_not json[:outils].any? { |o| o[:id].in?([ channel.id, agenda.id ]) }, "ils ne sont pas des onglets"
     outside = json[:outils_hors_onglets].index_by { |o| o[:id] }
     assert_equal %w[auto_subscribe], outside.fetch(channel.id)[:reglages].map { |r| r[:cle] }
@@ -191,7 +191,7 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
     get edit_project_tool_path(@project, board)
     assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{board.id}"
-    assert_empty ReglagesDuProjet.new(@user, @project).as_json[:outils].find { _1[:id] == board.id }[:reglages]
+    assert_empty ProjectSettings.new(@user, @project).as_json[:outils].find { _1[:id] == board.id }[:reglages]
   end
 
   # ── L'API dit ce que l'écran dit ───────────────────────────────────────────
@@ -216,9 +216,9 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
   # vivre dans le projet pour que les calendriers puissent la voir (ou non).
   def compose_todo(title, due_on)
     @todoset ||= @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste ||= Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list ||= Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                   recordable: Todolist.new, title: "Chantier")
-    Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                        recordable: Todo.new(due_on: due_on), title: title)
   end
 end

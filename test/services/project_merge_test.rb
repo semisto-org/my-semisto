@@ -7,16 +7,16 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
+    Membership.find_or_create_by!(user: @member, hub: @hub).update_column(:role, "member")
 
     @source = Project.create!(hub: @hub, name: "Administratif", kind: "circle", creator: @admin, access: "invite_only")
-    @cible = Project.create!(hub: @hub, name: "Guilde administrative", kind: "circle", creator: @admin, access: "all_access")
+    @target = Project.create!(hub: @hub, name: "Guilde administrative", kind: "circle", creator: @admin, access: "all_access")
     @source.project_memberships.find_or_create_by!(user: @admin)
-    @source.project_memberships.find_or_create_by!(user: @membre)
+    @source.project_memberships.find_or_create_by!(user: @member)
     %w[todoset vault campfire card_table].each { |k| @source.install_tool!(kind: k, creator: @admin) }
-    %w[todoset vault campfire].each { |k| @cible.install_tool!(kind: k, creator: @admin) }
+    %w[todoset vault campfire].each { |k| @target.install_tool!(kind: k, creator: @admin) }
   end
 
   test "tout le contenu passe dans la cible, outil par outil, et la source est archivée" do
@@ -34,28 +34,28 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
     row = CampfireLine.create!(campfire: racine(@source, "campfire").recordable, creator: @admin, body: "Salut")
     event = Event.create!(bucket: @source, target: doc, actor: @admin, action: "created")
 
-    result = ProjectMerge.new(source: @source, target: @cible, actor: @admin).call
+    result = ProjectMerge.new(source: @source, target: @target, actor: @admin).call
 
     [ list, task, comment, archived, free, doc, card, sheet ].each do |rec|
-      assert_equal @cible.id, rec.reload.bucket_id, "#{rec.recordable_type} « #{rec.title} » est resté dans la source"
+      assert_equal @target.id, rec.reload.bucket_id, "#{rec.recordable_type} « #{rec.title} » est resté dans la source"
     end
-    assert_equal racine(@cible, "todoset").id, list.parent_id
-    assert_equal racine(@cible, "todoset").id, archived.parent_id
-    assert_equal racine(@cible, "todoset").loose_todolist.id, free.parent_id
-    assert_equal racine(@cible, "vault").id, doc.parent_id
+    assert_equal racine(@target, "todoset").id, list.parent_id
+    assert_equal racine(@target, "todoset").id, archived.parent_id
+    assert_equal racine(@target, "todoset").loose_todolist.id, free.parent_id
+    assert_equal racine(@target, "vault").id, doc.parent_id
     assert_equal task.id, comment.parent_id
 
     # La cible n'avait pas de tableau : il voyage entier, racine comprise.
-    table = @cible.tools.find_by(kind: "card_table")
+    table = @target.tools.find_by(kind: "card_table")
     assert table, "le tableau de cartes n'a pas rejoint la cible"
-    assert_equal @cible.id, table.root_recording.bucket_id
+    assert_equal @target.id, table.root_recording.bucket_id
     assert_equal table.root_recording.id, card.reload.parent.parent_id
 
-    assert_equal racine(@cible, "campfire").recordable_id, row.reload.campfire_id
-    assert_equal @cible.id, event.reload.bucket_id
-    assert @cible.project_memberships.exists?(user: @membre)
-    assert @cible.reload.time_tracking_enabled
-    assert Event.exists?(bucket: @cible, target: @source, action: "project_merged")
+    assert_equal racine(@target, "campfire").recordable_id, row.reload.campfire_id
+    assert_equal @target.id, event.reload.bucket_id
+    assert @target.project_memberships.exists?(user: @member)
+    assert @target.reload.time_tracking_enabled
+    assert Event.exists?(bucket: @target, target: @source, action: "project_merged")
 
     assert_equal "archived", @source.reload.status
     assert result.archived
@@ -64,19 +64,19 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "cible sur invitation : les membres de la source gardent leurs assignations (liste et tâche libre)" do
-    @cible.update!(access: "invite_only")
-    refute @cible.project_memberships.exists?(user: @membre)
+    @target.update!(access: "invite_only")
+    refute @target.project_memberships.exists?(user: @member)
     list = compose(@source, racine(@source, "todoset"), Todolist.new, "Gestion de l'ASBL")
     task = compose(@source, list, Todo.new, "Dépôt des comptes")
     free = compose(@source, racine(@source, "todoset").loose_todolist!(creator: @admin), Todo.new, "Tâche libre")
-    [ task, free ].each { |t| t.recordable.update!(assignee_ids: [ @membre.id ]) }
+    [ task, free ].each { |t| t.recordable.update!(assignee_ids: [ @member.id ]) }
 
-    ProjectMerge.new(source: @source, target: @cible, actor: @admin).call
+    ProjectMerge.new(source: @source, target: @target, actor: @admin).call
 
-    assert @cible.project_memberships.exists?(user: @membre)
+    assert @target.project_memberships.exists?(user: @member)
     [ task, free ].each do |t|
-      assert_equal @cible.id, t.reload.bucket_id
-      assert_includes t.recordable.reload.assignee_ids, @membre.id,
+      assert_equal @target.id, t.reload.bucket_id
+      assert_includes t.recordable.reload.assignee_ids, @member.id,
                       "« #{t.title} » a perdu son assigné pendant la fusion"
     end
   end
@@ -85,56 +85,56 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
     list = compose(@source, racine(@source, "todoset"), Todolist.new, "Assurances")
     compose(@source, list, Todo.new, "Renouveler la RC")
 
-    result = ProjectMerge.new(source: @source, target: @cible, actor: @admin).call(dry_run: true)
+    result = ProjectMerge.new(source: @source, target: @target, actor: @admin).call(dry_run: true)
 
     assert result.dry_run
     assert_equal 1, result.moved["Todolist"]
     assert_equal @source.id, list.reload.bucket_id
     assert_equal "active", @source.reload.status
-    assert_not @cible.tools.exists?(kind: "card_table")
+    assert_not @target.tools.exists?(kind: "card_table")
   end
 
   test "un second tableau de cartes : les colonnes système versent leurs cartes, les autres s'ajoutent" do
-    @cible.install_tool!(kind: "card_table", creator: @admin)
+    @target.install_tool!(kind: "card_table", creator: @admin)
     columns = racine(@source, "card_table").children.to_a
     triage = columns.detect { |c| c.recordable.triage? }
     in_progress = columns.detect { |c| c.recordable.kind == "normal" }
     card = compose(@source, triage, Card.new, "À trier")
     compose(@source, in_progress, Card.new, "En cours")
 
-    ProjectMerge.new(source: @source, target: @cible, actor: @admin).call
+    ProjectMerge.new(source: @source, target: @target, actor: @admin).call
 
-    triage_target = racine(@cible, "card_table").children.detect { |c| c.recordable.triage? }
+    triage_target = racine(@target, "card_table").children.detect { |c| c.recordable.triage? }
     assert_equal triage_target.id, card.reload.parent_id
-    assert_equal racine(@cible, "card_table").id, in_progress.reload.parent_id
-    assert_equal @cible.id, in_progress.bucket_id
+    assert_equal racine(@target, "card_table").id, in_progress.reload.parent_id
+    assert_equal @target.id, in_progress.bucket_id
   end
 
   test "le QG ne se fusionne pas ailleurs, et un projet ne se fusionne pas en lui-même" do
     qg = @hub.ensure_hq!(@admin)
-    assert_raises(Project::HqProtege) { ProjectMerge.new(source: qg, target: @cible, actor: @admin).call }
-    error = assert_raises(ProjectMerge::Error) { ProjectMerge.new(source: @cible, target: @cible, actor: @admin).call }
+    assert_raises(Project::ProtectedHq) { ProjectMerge.new(source: qg, target: @target, actor: @admin).call }
+    error = assert_raises(ProjectMerge::Error) { ProjectMerge.new(source: @target, target: @target, actor: @admin).call }
     assert_equal "same_project", error.message
   end
 
   test "l'API : geste d'admin, dry_run puis fusion" do
     compose(@source, racine(@source, "vault"), Document.new(body: "PV"), "PV de l'AG")
 
-    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @cible.id }, headers: jeton(@membre)
+    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id }, headers: jeton(@member)
     assert_response :forbidden
 
-    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @cible.id, dry_run: true },
+    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id, dry_run: true },
                                                  headers: jeton(@admin)
     assert_response :success
     assert_equal 1, json.dig("moved", "Document")
     assert_equal "active", @source.reload.status
 
-    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @cible.id }, headers: jeton(@admin)
+    post "/api/v1/projects/#{@source.id}/merge", params: { target_project_id: @target.id }, headers: jeton(@admin)
     assert_response :success
     assert_equal "archived", @source.reload.status
-    assert_equal 1, @cible.recordings.where(recordable_type: "Document").count
+    assert_equal 1, @target.recordings.where(recordable_type: "Document").count
 
-    post "/api/v1/projects/#{@cible.id}/merge", params: { target_project_id: @source.id }, headers: jeton(@admin)
+    post "/api/v1/projects/#{@target.id}/merge", params: { target_project_id: @source.id }, headers: jeton(@admin)
     assert_response :unprocessable_content
     assert_equal "target_not_active", json.dig("error", "code")
   end

@@ -8,7 +8,7 @@ require "test_helper"
 class MessageSchedulingTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -104,29 +104,29 @@ class MessageSchedulingTest < ActionDispatch::IntegrationTest
   # La publication différée doit prévenir comme la publication manuelle : un
   # message qui part seul et que personne ne voit ne sert à rien.
   test "le message publié par le job prévient, selon le mode figé à la programmation" do
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     post message_board_messages_path(@board),
          params: { message: { title: "Rentrée", body: "<div>x</div>" },
                    commit_action: "schedule", publish_at: "2026-09-01T09:00",
-                   notify: "selected", notify_user_ids: [ @autre.id ] }
+                   notify: "selected", notify_user_ids: [ @other_one.id ] }
     draft = Draft.order(:id).last
 
-    assert_difference -> { Notification.where(recipient: @autre).count }, 1 do
+    assert_difference -> { Notification.where(recipient: @other_one).count }, 1 do
       ScheduledDraftPublishJob.new.perform(now: draft.publish_at + 1.minute)
     end
-    notif = Notification.where(recipient: @autre).order(:id).last
+    notif = Notification.where(recipient: @other_one).order(:id).last
     assert_equal "message", notif.kind
     assert_equal @user, notif.actor
   end
 
   test "en mode « personne », le job ne prévient personne" do
-    @project.project_memberships.find_or_create_by!(user: @autre)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     post message_board_messages_path(@board),
          params: { message: { title: "Discret", body: "<div>x</div>" },
                    commit_action: "schedule", publish_at: "2026-09-01T09:00", notify: "none" }
     draft = Draft.order(:id).last
 
-    assert_no_difference -> { Notification.where(recipient: @autre).count } do
+    assert_no_difference -> { Notification.where(recipient: @other_one).count } do
       ScheduledDraftPublishJob.new.perform(now: draft.publish_at + 1.minute)
     end
   end

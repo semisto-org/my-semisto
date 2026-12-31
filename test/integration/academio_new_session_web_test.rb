@@ -11,10 +11,10 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    @formatrice = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    @trainer = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     @type = @hub.training_types.create!(name: "Stage court", description: "Cinq jours au jardin",
-                                        default_categories: "Adulte | 350 | 100 | 14", trainer_ids: [ @formatrice.id ])
-    @lieu = @hub.training_locations.create!(name: "Les 4 Sources")
+                                        default_categories: "Adulte | 350 | 100 | 14", trainer_ids: [ @trainer.id ])
+    @venue = @hub.training_locations.create!(name: "Les 4 Sources")
   end
 
   # 2026-12-01 (Mohammad) — un type sans tarif par défaut NI modèle de coûts
@@ -26,7 +26,7 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     assert bare.cost_model.blank?
 
     get new_academio_activity_path(training_type_id: bare.id)
-    assert_redirected_to "/app/academy/sessions/new?type=#{bare.id}" # le formulaire vide d'un type nu : api_my_academy_nouvelle_test
+    assert_redirected_to "/app/academy/sessions/new?type=#{bare.id}" # le formulaire vide d'un type nu : api_my_academy_news_item_test
 
     assert_difference -> { @hub.projects.where(kind: "academy").count }, 1 do
       post academio_activities_path, params: { session: {
@@ -41,8 +41,8 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
   test "crée la session, ses séances, son prix, et y mène" do
     assert_difference -> { @hub.projects.where(kind: "academy").count }, 1 do
       post academio_activities_path, params: { session: {
-        training_type_id: @type.id, name: "Stage court — mars", training_location_id: @lieu.id,
-        facilitator_ids: [ "", @formatrice.id ], price_euros: "320", deposit_euros: "80", vat_rate: "0",
+        training_type_id: @type.id, name: "Stage court — mars", training_location_id: @venue.id,
+        facilitator_ids: [ "", @trainer.id ], price_euros: "320", deposit_euros: "80", vat_rate: "0",
         max_participants: "12", registration_mode: "invite", requires_accommodation: "1", start_workflow: "0",
         days: [ { date: "2027-03-16", starts: "09:30", ends: "16:30" },
                 { date: "2027-03-15", starts: "09:00", ends: "17:00" },
@@ -54,8 +54,8 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
 
     assert_equal "academy", session.kind
     assert_equal @type, session.training_type
-    assert_equal @lieu, session.training_location
-    assert_equal [ @formatrice.id ], session.facilitator_ids
+    assert_equal @venue, session.training_location
+    assert_equal [ @trainer.id ], session.facilitator_ids
     assert_equal 12, session.max_participants
     assert_equal "invite", session.registration_mode
     assert session.requires_accommodation
@@ -72,7 +72,7 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     assert_equal Time.zone.local(2027, 3, 15, 9, 0), class_sessions.first.starts_at
     assert_equal Time.zone.local(2027, 3, 16, 16, 30), class_sessions.last.ends_at
     assert_equal "Les 4 Sources", class_sessions.first.location
-    assert_equal [ @formatrice.id ], class_sessions.first.facilitator_ids.map(&:to_i)
+    assert_equal [ @trainer.id ], class_sessions.first.facilitator_ids.map(&:to_i)
     assert_nil session.workflow_started_at
   end
 

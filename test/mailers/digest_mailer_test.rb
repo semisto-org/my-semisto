@@ -9,12 +9,12 @@ class DigestMailerTest < ActionMailer::TestCase
   setup do
     @hub = hubs(:wallonie)
     @user = users(:one)
-    @auteur = users(:two)
+    @author = users(:two)
   end
 
   test "le résumé porte l'activité de la veille, projets étoilés en tête" do
-    workshops = projet_avec_activite("Ateliers", "Programme d'automne")
-    zoning   = projet_avec_activite("Zonage du verger", "Rotation 2027", starred: true)
+    workshops = project_with_activity("Ateliers", "Programme d'automne")
+    zoning   = project_with_activity("Zonage du verger", "Rotation 2027", starred: true)
     hier!
 
     assert_empty Notification.unread.where(recipient: @user), "le mail doit partir SANS notification non lue"
@@ -32,8 +32,8 @@ class DigestMailerTest < ActionMailer::TestCase
   end
 
   test "aucune activité la veille : aucun mail, même avec des notifications non lues" do
-    project = projet_avec_activite("Cercle IT", "Migration du serveur") # activité d'AUJOURD'HUI
-    Notification.create!(recipient: @user, actor: @auteur, kind: "mention",
+    project = project_with_activity("Cercle IT", "Migration du serveur") # activité d'AUJOURD'HUI
+    Notification.create!(recipient: @user, actor: @author, kind: "mention",
                          recording: project.recordings.first, read_at: nil)
 
     assert DailyDigest.new(user: @user).empty?
@@ -41,11 +41,11 @@ class DigestMailerTest < ActionMailer::TestCase
   end
 
   test "a line about an email leads to its conversation, only with the Mail lens" do
-    projet_avec_activite("Ateliers", "Programme d'automne")
+    project_with_activity("Ateliers", "Programme d'automne")
     hier!
     mailbox = Mailbox.create!(hub: @hub, email_address: "wallonie@exemple.org", name: "Wallonie", color: "plum", status: "active", refresh_token: "1//fake")
     conversation = mailbox.conversations.create!(gmail_thread_id: "t", subject: "La cour de la maison")
-    Notification.create!(recipient: @user, actor: @auteur, kind: "mention", hub: @hub, mail_conversation: conversation)
+    Notification.create!(recipient: @user, actor: @author, kind: "mention", hub: @hub, mail_conversation: conversation)
     assert_not_includes DigestMailer.daily(@user).to_s, "La cour de la maison"
 
     InterfaceGrant.create!(user: @user, hub: @hub, interface: "mail", granted_by: @user)
@@ -55,7 +55,7 @@ class DigestMailerTest < ActionMailer::TestCase
   end
 
   test "le sujet compte les nouveautés de mes projets, pas les notifications" do
-    projet_avec_activite("Ateliers", "Programme d'automne")
+    project_with_activity("Ateliers", "Programme d'automne")
     hier!
 
     # Un message posté, c'est UN objet qui a bougé.
@@ -64,8 +64,8 @@ class DigestMailerTest < ActionMailer::TestCase
   end
 
   test "membre de deux hubs : un seul mail, un bloc par hub nommé" do
-    projet_avec_activite("Ateliers", "Programme d'automne")
-    projet_avec_activite("Vergers", "Taille d'hiver", hub: hubs(:catalunya))
+    project_with_activity("Ateliers", "Programme d'automne")
+    project_with_activity("Vergers", "Taille d'hiver", hub: hubs(:catalunya))
     hier!
 
     mail = DigestMailer.daily(@user)
@@ -76,25 +76,25 @@ class DigestMailerTest < ActionMailer::TestCase
 
   test "l'activité d'un projet fermé dont on n'est pas membre reste dehors" do
     private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
-                            creator: @auteur, access: "invite_only")
-    board = private.install_tool!(kind: "message_board", name: "Annonces", creator: @auteur).root_recording
-    Recording.compose!(bucket: private, creator: @auteur, parent: board, recordable: Message.new, title: "Secret")
-           .record_event!(actor: @auteur, action: "created")
+                            creator: @author, access: "invite_only")
+    board = private.install_tool!(kind: "message_board", name: "Annonces", creator: @author).root_recording
+    Recording.compose!(bucket: private, creator: @author, parent: board, recordable: Message.new, title: "Secret")
+           .record_event!(actor: @author, action: "created")
     hier!
 
     # `users(:two)` est simple membre du hub : il ne voit pas le projet fermé.
-    assert DailyDigest.new(user: @auteur).empty?
+    assert DailyDigest.new(user: @author).empty?
   end
 
   private
 
   # Un projet, un message — donc de l'activité — et l'appartenance de @user.
-  def projet_avec_activite(name, title, starred: false, hub: @hub)
-    project = Project.create!(hub: hub, name: name, kind: "circle", creator: @auteur)
+  def project_with_activity(name, title, starred: false, hub: @hub)
+    project = Project.create!(hub: hub, name: name, kind: "circle", creator: @author)
     project.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
-    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @auteur).root_recording
-    message = Recording.compose!(bucket: project, creator: @auteur, parent: board, recordable: Message.new, title: title)
-    message.record_event!(actor: @auteur, action: "created")
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @author).root_recording
+    message = Recording.compose!(bucket: project, creator: @author, parent: board, recordable: Message.new, title: title)
+    message.record_event!(actor: @author, action: "created")
     project
   end
 

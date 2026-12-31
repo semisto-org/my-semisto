@@ -2,7 +2,7 @@ class ApplicationController < ActionController::Base
   include Authentication
   include Tenancy
   include NotificationsSidebar
-  include RedirigeVersReact
+  include RedirectsToReact
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
@@ -17,7 +17,7 @@ class ApplicationController < ActionController::Base
   # toi ? » lui répond OUI depuis le 2026-09-09 — il a le droit de le lire. Lui
   # répondre 404 mentirait sur ce qu'il a sous les yeux. Même arbitrage que le
   # refus de coordination du design (#1159).
-  rescue_from Project::ReadOnlyAccess, with: :refuser_lecture_seule
+  rescue_from Project::ReadOnlyAccess, with: :refuse_read_only
 
   # « Vu en ligne » : on note la présence de l'utilisateur INTERNE courant. Throttlé
   # au niveau modèle (User#record_seen!), donc pas d'écriture à chaque requête. Le
@@ -44,7 +44,7 @@ class ApplicationController < ActionController::Base
     return @current_event_windows = [] unless Current.user && current_hub
 
     panes = CurrentEventsQuery.new(user: Current.user, hub: current_hub).windows
-    @current_event_windows = panes.reject { |f| sur_la_page_de_l_evenement?(f.recording_id) }
+    @current_event_windows = panes.reject { |f| on_event_page?(f.recording_id) }
   end
 
   helper_method :unread_notifications_count
@@ -114,22 +114,22 @@ class ApplicationController < ActionController::Base
   # `X-Sec-Purpose` est l'en-tête que pose Turbo (JS ne peut pas écrire
   # `Sec-Purpose`, qui est interdit aux scripts) ; `Sec-Purpose` est celui que
   # posent les navigateurs pour leur propre spéculation. On lit les deux.
-  helper_method :requete_speculative?
-  def requete_speculative?
+  helper_method :speculative_query?
+  def speculative_query?
     %w[X-Sec-Purpose Sec-Purpose].any? { |key| request.headers[key].to_s.include?("prefetch") }
   end
 
   private
 
   # ISC-1271 (#1256) — « je suis déjà sur cette page ». Voir `current_event_windows`.
-  def sur_la_page_de_l_evenement?(recording_id)
+  def on_event_page?(recording_id)
     root = schedule_entry_path(recording_id)
     request.path == root || request.path.start_with?("#{root}/")
   end
 
   # ISC-1072 — le refus se DIT, sans corps : Turbo affiche l'écran d'erreur, l'API
   # a son propre traducteur (`Api::V1::BaseController`), et la console lève.
-  def refuser_lecture_seule = head :forbidden
+  def refuse_read_only = head :forbidden
 
   # ISC-1072 (#1170) — LA GARDE POUR CE QUI N'ÉCRIT PAS DE MODÈLE GARDÉ.
   #
@@ -142,7 +142,7 @@ class ApplicationController < ActionController::Base
   #
   # Même refus, même code, même exception : c'est la lecture du même invariant,
   # pas une seconde règle.
-  def exiger_ecriture!(project)
+  def require_write!(project)
     raise Project::ReadOnlyAccess, project unless project&.writable_by?(Current.user)
   end
 
@@ -210,21 +210,21 @@ class ApplicationController < ActionController::Base
   # ce qui évite de proposer un geste qui répondra 403.
   helper_method :lecture_seule?
   def lecture_seule?(target = nil)
-    return true if salon_archive?(target)
+    return true if archived_channel?(target)
 
-    project_read_only?(projet_de_l_ecran(target) || projet_de_l_ecran(@project))
+    project_read_only?(screen_project(target) || screen_project(@project))
   end
 
   # Michael, 2026-10-07 — le salon d'un projet ARCHIVÉ se lit, on n'y écrit
   # plus : désarchiver le projet réactive le canal. Le reste du projet archivé
   # garde ses règles ; seul le chat se fige. La frontière est au modèle
-  # (`CampfireLine#refuser_si_salon_archive`), ceci évite d'offrir le geste.
-  helper_method :salon_archive?
-  def salon_archive?(target)
+  # (`CampfireLine#refuse_if_channel_archived`), ceci évite d'offrir le geste.
+  helper_method :archived_channel?
+  def archived_channel?(target)
     target.is_a?(Recording) && target.recordable_type == "Campfire" && target.bucket&.archived? == true
   end
 
-  def projet_de_l_ecran(target)
+  def screen_project(target)
     return nil if target.nil?
     return target if target.is_a?(Project)
 
@@ -261,7 +261,7 @@ class ApplicationController < ActionController::Base
   # qui suit répond 403. Les LISTES, elles, n'ont pas bougé (`visible_recordings`).
   def visible_recording!(types, id, scope: openable_recordings)
     recording = scope.where(recordable_type: Array(types).map(&:to_s)).find(id)
-    raise ActiveRecord::RecordNotFound if tool_disabled_dans_le_hub?(recording)
+    raise ActiveRecord::RecordNotFound if tool_disabled_in_hub?(recording)
     # Un canal supprimé (2026-11-02) n'est plus un endroit où l'on lit ni où
     # l'on écrit : il attend dans la corbeille du projet qu'on le restaure.
     raise ActiveRecord::RecordNotFound if recording.recordable_type == "Campfire" && recording.status == "trashed"
@@ -277,7 +277,7 @@ class ApplicationController < ActionController::Base
   # coordination dans le projet qu'elle voulait justement ne plus ouvrir.
   # Le paramètre ne choisit qu'une page de la lentille, jamais une URL libre :
   # aucune redirection ouverte possible.
-  def chemin_retour_coffre(vault)
+  def vault_return_path(vault)
     # `?ancienne=1` : la page v1 d'où part le geste (sondes, bancs) y ramène ; sinon la racine du coffre mène à React.
     return vault_path(vault, ancienne: params[:ancienne].presence) unless params[:retour] == "academio"
 
@@ -317,7 +317,7 @@ class ApplicationController < ActionController::Base
   # ne naît avec un outil éteint, et `Recording#root_recording` remonte la chaîne
   # des parents — on ne la paie que dans un hub qui a vraiment éteint quelque
   # chose.
-  def tool_disabled_dans_le_hub?(recording)
+  def tool_disabled_in_hub?(recording)
     off = Tool.disabled_kinds_for(current_hub)
     return false if off.empty?
 

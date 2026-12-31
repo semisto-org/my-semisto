@@ -17,8 +17,8 @@ require_relative "test_helpers/conceptio_prefs_test_helper"
 require_relative "test_helpers/wcag_contrast_helper"
 require_relative "test_helpers/word_import_test_helper"
 require_relative "test_helpers/financio_test_helper"
-require_relative "test_helpers/portail_en_banc_systeme"
-require_relative "test_helpers/portail_sur_hote_dedie"
+require_relative "test_helpers/portal_in_system_bench"
+require_relative "test_helpers/portal_on_dedicated_host"
 
 # ── #1191 — LE RAMASSAGE DES BASES DE TEST ORPHELINES ────────────────────────
 #
@@ -32,31 +32,31 @@ require_relative "test_helpers/portail_sur_hote_dedie"
 #
 # Le coût sur le chemin normal est une lecture de `mtime` : au plus une passe
 # par 24 h, machine entière. Rien n'est imprimé quand il n'y a rien à dire.
-# Tout est décrit dans `lib/bases_de_test.rb`.
+# Tout est décrit dans `lib/bases_of_test.rb`.
 #
 # #1236 — la passe retire aussi les WORKTREES d'agent terminés (propres,
 # entièrement poussés, sans session en vol, inactifs depuis 12 h), sans quoi
 # elle ne ramasse plus rien : c'est un worktree survivant à sa session qui
 # protégeait les bases pour toujours. Règle complète et justification dans
-# `lib/bases_de_test/worktrees.rb`.
+# `lib/bases_of_test/worktrees.rb`.
 #
 # `TN_PURGE_BASES=0` coupe tout, mais c'est un réglage de DÉBOGAGE LOCAL : un
 # agent nocturne ne doit pas le poser — il désarme la machine entière au lieu
 # de ménager les autres agents. Il s'annonce à voix haute quand il est posé.
-BasesDeTest.ramasser_si_besoin
+BasesOfTest.collect_if_needed
 
 # #1236 — le garde-fou d'espace, juste après la passe (donc en tenant compte de
 # ce qu'elle vient de rendre) et bien avant la première assertion. Le 2026-09-15,
 # une suite a tourné trente minutes avant de mourir en `PG::DiskFull` ; le prix
 # n'était pas le disque plein, c'était de l'apprendre trop tard.
-BasesDeTest.alerter_si_disque_plein
+BasesOfTest.alert_if_disque_full
 
 # 2026-10-28 — VIES (le n° de TVA remplit la fiche) ne sort jamais sur le réseau
 # sous test : un formulaire de contact qui porte un numéro l'interroge au
 # chargement. Par défaut il « ne répond pas » ; un test qui veut une réponse pose
 # la sienne et remet celle-ci après.
-VIES_SILENT = ->(_uri) { [ 503, "" ] }
-ViesClient.default_http = VIES_SILENT
+SILENT_LIVES = ->(_uri) { [ 503, "" ] }
+ClientLives.default_http = SILENT_LIVES
 
 module ActiveSupport
   class TestCase
@@ -70,7 +70,7 @@ module ActiveSupport
     # bloc dit au nom de QUI le décor est posé.
     #
     # Ce n'est pas un contournement de la garde : c'est l'acteur réel, écrit.
-    def ecrire_en_tant_que(user)
+    def write_as(user)
       former = Current.user
       Current.user = user
       yield
@@ -110,11 +110,11 @@ module ActiveSupport
     # et laisse le serveur DRb attendre un client qui ne reviendra pas — le banc
     # se fige au lieu de parler. On note donc l'observation, et c'est
     # `test/parallel_worker_databases_test.rb` qui la juge, comme un test.
-    BASE_DU_WORKER = {}
+    WORKER_DATABASE = {}
     parallelize_setup do |worker|
       base = ActiveRecord::Base.connection_db_config.database
-      BASE_DU_WORKER[:numero] = worker
-      BASE_DU_WORKER[:base] = base
+      WORKER_DATABASE[:numero] = worker
+      WORKER_DATABASE[:base] = base
       warn "[bases] worker #{worker} → #{base}" if ENV["TN_TRACE_BASES"]
       next if base.end_with?("_#{worker}")
 
@@ -156,7 +156,7 @@ module ActiveSupport
 
     # Les pages v1 d'un message, d'un document, d'un fichier, d'une carte, d'une colonne, d'un lien
     # cloud, d'un transfert, d'une rétrospective, de la colline et des modèles de liste redirigent vers
-    # l'app React (`RedirectionReact`), SAUF pour une session Academy, dont les écrans React sont clés
+    # l'app React (`ReactRedirect`), SAUF pour une session Academy, dont les écrans React sont clés
     # par la session : sa page v1 reste servie. Un test qui mesure le contenu d'une de ces pages v1
     # (le fil, les •••, les formulaires) la mesure donc dans une session Academy dont `user` est membre.
     #
@@ -181,31 +181,31 @@ module ActiveSupport
     # À poser en `setup`, à rendre en `teardown` : la constante est globale au
     # processus, un test qui l'emprunte sans la rendre décide pour ses voisins.
     #
-    #   setup    { montrer_types!("questionnaire") }
-    #   teardown { restaurer_types_masques! }
-    def montrer_types!(*kinds)
-      @types_masques_originaux ||= Tool::HIDDEN_KINDS
-      poser_types_masques(@types_masques_originaux - kinds.flatten.map(&:to_s))
+    #   setup    { show_types!("questionnaire") }
+    #   teardown { restore_mask_types! }
+    def show_types!(*kinds)
+      @original_hidden_types ||= Tool::HIDDEN_KINDS
+      set_hidden_types(@original_hidden_types - kinds.flatten.map(&:to_s))
     end
 
-    # Refonte, étape 8 — la base de plantes est GELÉE (`Plant::Gel`). Les tests
+    # Refonte, étape 8 — la base de plantes est GELÉE (`Plant::FreezeSwitch`). Les tests
     # qui éprouvent son écriture (tableurs, API, Nova) la dégèlent le temps
     # d'un test — même règle que ci-dessous : posé en `setup`, rendu en
     # `teardown`.
     #
-    #   setup    { lever_le_gel_des_plantes! }
-    #   teardown { regeler_les_plantes! }
-    def lever_le_gel_des_plantes! = Plant::Gel.degeler!
-    def regeler_les_plantes! = Plant::Gel.regeler!
+    #   setup    { lift_plant_freeze! }
+    #   teardown { refreeze_plants! }
+    def lift_plant_freeze! = Plant::FreezeSwitch.degeler!
+    def refreeze_plants! = Plant::FreezeSwitch.refreeze!
 
-    def restaurer_types_masques!
-      return if @types_masques_originaux.nil?
+    def restore_mask_types!
+      return if @original_hidden_types.nil?
 
-      poser_types_masques(@types_masques_originaux)
-      @types_masques_originaux = nil
+      set_hidden_types(@original_hidden_types)
+      @original_hidden_types = nil
     end
 
-    private def poser_types_masques(list)
+    private def set_hidden_types(list)
       silence_warnings { Tool.const_set(:HIDDEN_KINDS, list.freeze) }
     end
   end
@@ -215,4 +215,4 @@ end
 # programme la récupération de son aperçu ; un banc qui exécute les jobs
 # (`perform_enqueued_jobs`) partirait chercher la page. Ce transport refuse
 # tout, et les tests d'aperçu posent le leur.
-LinkPreview.fetcher = LinkPreview::Fetcher.new(transport: ->(*) { raise LinkPreview::Fetcher::Refus, "pas de réseau en test" })
+LinkPreview.fetcher = LinkPreview::Fetcher.new(transport: ->(*) { raise LinkPreview::Fetcher::Refusal, "pas de réseau en test" })

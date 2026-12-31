@@ -457,7 +457,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     user
   end
 
-  def tache_du_projet(title)
+  def project_task(title)
     backstage do
       root = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @other).root_recording
       list = Recording.compose!(bucket: @project, creator: @other, parent: root, recordable: Todolist.new, title: "Liste")
@@ -467,7 +467,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
 
   test "PATCH /todos/:id refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
     foreign = personne!("Etrangere", hub: hubs(:catalunya))
-    t = tache_du_projet("Tailler")
+    t = project_task("Tailler")
     assert_no_difference -> { Notification.where(recipient: foreign).count } do
       write :patch, "/api/v1/todos/#{t.id}", { assignee_ids: [ foreign.id ] }
     end
@@ -479,7 +479,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
 
   test "PATCH /todos/:id refuse aussi un étranger glissé dans les sous-tâches à ajouter, sans rien écrire" do
     foreign = personne!("Etrangere", hub: hubs(:catalunya))
-    t = tache_du_projet("Tailler")
+    t = project_task("Tailler")
     assert_no_difference -> { t.children.count } do
       write :patch, "/api/v1/todos/#{t.id}", { title: "Renommée", subtask_titles: [ "Affûter" ], subtask_assignee_ids: [ foreign.id ] }
     end
@@ -505,7 +505,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
   test "un assigné déjà présent qui a quitté le projet reste accepté au renvoi, un nouvel intrus non" do
     gone = personne!("Partie", hub: @hub) # membre du hub, pas du projet fermé
     foreign = personne!("Etrangere", hub: hubs(:catalunya))
-    t = tache_du_projet("Tailler")
+    t = project_task("Tailler")
     t.recordable.update!(assignee_ids: [ gone.id ])
 
     write :patch, "/api/v1/todos/#{t.id}", { title: "Tailler tôt", assignee_ids: [ gone.id, @me.id ] }
@@ -577,8 +577,8 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
 
   test "POST /todosets/:id/todos/bulk assign refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
     foreign = personne!("Etrangere", hub: hubs(:catalunya))
-    a = tache_du_projet("Tailler")
-    b = tache_du_projet("Greffer")
+    a = project_task("Tailler")
+    b = project_task("Greffer")
     todoset = a.parent.parent
     assert_no_difference -> { Notification.where(recipient: foreign).count } do
       write :post, "/api/v1/todosets/#{todoset.id}/todos/bulk",

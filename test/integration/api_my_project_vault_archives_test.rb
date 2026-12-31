@@ -13,11 +13,11 @@ require "test_helper"
 # - ranger à la main : l'ordre est écrit pour qui écrit, un lecteur est refusé.
 class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
-    @auth = auth_for(@moi)
+    @auth = auth_for(@me)
   end
 
   def auth_for(user, hub: @hub)
@@ -25,17 +25,17 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
-  def projet(name, membres: [ @moi ], hub: @hub)
-    Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
-      ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
-      vault = p.install_tool!(kind: "vault", creator: @autre).root_recording
+  def projet(name, membres: [ @me ], hub: @hub)
+    Current.set(user: @other_one, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
+      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      vault = p.install_tool!(kind: "vault", creator: @other_one).root_recording
       [ p, vault ]
     end
   end
 
   def document(project, parent, title)
-    Current.set(user: @autre, hub: project.hub) { Document.post!(parent, creator: @autre, title: title, body: "<div>#{title}</div>") }
+    Current.set(user: @other_one, hub: project.hub) { Document.post!(parent, creator: @other_one, title: title, body: "<div>#{title}</div>") }
   end
 
   def archive_path(p, folder) = "/api/v1/my/projects/#{p.id}/vaults/#{folder.id}/archive"
@@ -56,7 +56,7 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
     assert vault.recordable.reload.archive_preparing?
     job = enqueued_jobs.find { _1["job_class"] == "VaultZipJob" }
     assert_equal [ a.id, b.id ].sort, job["arguments"].first["only_ids"].sort
-    assert_equal @moi.id, job["arguments"].first["user_id"]
+    assert_equal @me.id, job["arguments"].first["user_id"]
   end
 
   test "un lecteur est refusé : rien n'est enfilé, l'archive attachée reste, la demande n'est pas horodatée" do

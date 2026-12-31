@@ -8,14 +8,14 @@ require "test_helper"
 class ProjectTrashTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)     # admin de Wallonie
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
-    Membership.find_or_create_by!(user: @membre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @member, hub: @hub) { |m| m.role = "member" }
 
     @project = Project.create!(hub: @hub, name: "Verger expérimental", kind: "circle",
                                creator: @admin, access: "all_access")
     @project.project_memberships.find_or_create_by!(user: @admin)
-    @project.project_memberships.find_or_create_by!(user: @membre)
+    @project.project_memberships.find_or_create_by!(user: @member)
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
     @message = Recording.compose!(bucket: @project, creator: @admin, parent: board,
                                   recordable: Message.new, title: "Plan de plantation")
@@ -46,7 +46,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
   # ── Le refus ────────────────────────────────────────────────────────────────
   test "un membre du projet qui n'est pas admin du hub ne peut pas corbeiller" do
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
 
     patch move_to_trash_project_path(@project)
@@ -56,7 +56,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
   # La faille que l'issue nomme : `update` acceptait `status` en vrac.
   test "un PATCH forgé sur status ne met plus un projet à la corbeille" do
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
 
     patch project_path(@project), params: { project: { status: "trashed" } }
@@ -123,7 +123,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
   test "un non-admin n'atteint pas la corbeille de l'Adminland" do
     @project.trash!
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
 
     get hub_settings_trash_path
@@ -150,7 +150,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
   test "un membre ne voit pas la section corbeille des archives" do
     @project.trash!
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
 
     get "/api/v1/my/project_archives"

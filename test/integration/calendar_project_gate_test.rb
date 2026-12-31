@@ -12,16 +12,16 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @avec = Project.create!(hub: @hub, name: "Avec agenda", kind: "circle",
+    @with_values = Project.create!(hub: @hub, name: "Avec agenda", kind: "circle",
                             access: "all_access", creator: @user)
-    @avec.install_tool!(kind: "schedule", creator: @user)
+    @with_values.install_tool!(kind: "schedule", creator: @user)
 
-    @sans = Project.create!(hub: @hub, name: "Sans agenda", kind: "circle",
+    @without = Project.create!(hub: @hub, name: "Sans agenda", kind: "circle",
                             access: "all_access", creator: @user)
 
-    @eteint = Project.create!(hub: @hub, name: "Agenda eteint", kind: "circle",
+    @off = Project.create!(hub: @hub, name: "Agenda eteint", kind: "circle",
                               access: "all_access", creator: @user)
-    @eteint.install_tool!(kind: "schedule", creator: @user).update!(enabled: false)
+    @off.install_tool!(kind: "schedule", creator: @user).update!(enabled: false)
   end
 
   test "la liste-filtre du calendrier ne montre que les projets au calendrier allumé" do
@@ -37,20 +37,20 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
     get new_calendar_event_path(ancienne: 1)
     assert_response :success
 
-    assert_select "[data-testid=target-project-select] option[value='#{@avec.id}']", 1
-    assert_select "[data-testid=target-project-select] option[value='#{@sans.id}']", 0
-    assert_select "[data-testid=target-project-select] option[value='#{@eteint.id}']", 0
+    assert_select "[data-testid=target-project-select] option[value='#{@with_values.id}']", 1
+    assert_select "[data-testid=target-project-select] option[value='#{@without.id}']", 0
+    assert_select "[data-testid=target-project-select] option[value='#{@off.id}']", 0
   end
 
   # Les sélections d'URL s'intersectent avec la même source : un id forcé à la
   # main ne ressuscite ni le projet ni ses événements.
   test "un project_ids forcé dans l'URL ne fait pas rentrer un calendrier éteint" do
-    Recording.compose!(bucket: @eteint, creator: @user,
-                       parent: @eteint.tools.find_by(kind: "schedule").root_recording,
+    Recording.compose!(bucket: @off, creator: @user,
+                       parent: @off.tools.find_by(kind: "schedule").root_recording,
                        recordable: ScheduleEntry.new(starts_at: Date.current.noon, ends_at: Date.current.noon + 1.hour, all_day: false),
                        title: "Reunion fantome")
 
-    get calendar_path(project_ids: [ @eteint.id ], ancienne: 1)
+    get calendar_path(project_ids: [ @off.id ], ancienne: 1)
     assert_response :success
     assert_no_match(/Reunion fantome/, response.body)
   end
@@ -63,11 +63,11 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
   # c'est la combinaison que personne ne pense à essayer, et c'est celle qui
   # laisserait fuir un chantier qu'on avait explicitement retiré de l'écran.
   test "ISC-1342 un projet archivé au calendrier éteint reste hors de l'écran" do
-    Recording.compose!(bucket: @eteint, creator: @user,
-                       parent: @eteint.tools.find_by(kind: "schedule").root_recording,
+    Recording.compose!(bucket: @off, creator: @user,
+                       parent: @off.tools.find_by(kind: "schedule").root_recording,
                        recordable: ScheduleEntry.new(starts_at: Date.current.noon),
                        title: "Reunion rangee et eteinte")
-    @eteint.archive!
+    @off.archive!
 
     get calendar_path(ancienne: 1)
     assert_response :success
@@ -80,14 +80,14 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
   # POST forgé sur son identifiant ne crée RIEN — la preuve se lit sur le COMPTE
   # de `ScheduleEntry`, jamais sur le seul flash.
   test "ISC-1340 le composer ignore un projet archivé, et le POST forgé ne crée rien" do
-    @avec.archive!
+    @with_values.archive!
 
     get new_calendar_event_path(ancienne: 1)
-    assert_select "[data-testid=target-project-select] option[value='#{@avec.id}']", 0
+    assert_select "[data-testid=target-project-select] option[value='#{@with_values.id}']", 0
 
     assert_no_difference -> { ScheduleEntry.count } do
       post calendar_events_path, params: {
-        target_project_id: @avec.id,
+        target_project_id: @with_values.id,
         schedule_entry: { title: "Reunion dans un projet range",
                           starts_at: Date.current.noon.to_s, all_day: "0", recurrence: "none" }
       }

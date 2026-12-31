@@ -62,7 +62,7 @@ module Legacy
     # défaut depuis Reference/StructurelMemberMap.yml — les heures Conceptio et
     # structurelles portent les MÊMES identifiants Notion, elles méritent le même
     # arbitrage. Fichier absent → map vide → comportement inchangé.
-    def initialize(hub:, creator:, member_overrides: {}, member_email_overrides: Structurel::MemberMap.load)
+    def initialize(hub:, creator:, member_overrides: {}, member_email_overrides: Structural::MemberMap.load)
       @hub = hub
       @creator = creator
       @member_overrides = member_overrides

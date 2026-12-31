@@ -17,7 +17,7 @@ module Api
         def index
           project = accessible_projects.find(params[:project_id])
           linked = project.project_groups.pluck(:group_id).to_set
-          derived = project.project_memberships.derivees.pluck(:user_id).to_set
+          derived = project.project_memberships.derived.pluck(:user_id).to_set
 
           groups = Current.hub.groups.order(:name).preload(:users).map { |group|
             {
@@ -38,7 +38,7 @@ module Api
           return if performed? || !admin!
           group = Current.hub.groups.find(params.require(:group_id))
 
-          link = ProjectGroup.lier!(project: project, group: group)
+          link = ProjectGroup.link!(project: project, group: group)
           render json: { linked: link.group_id, project_id: link.project_id,
                          members: project.reload.member_ids.size }, status: :created
         end

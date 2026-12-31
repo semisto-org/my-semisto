@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : « Mon herbier » de l'Espace Membre (`HerbierMembre`), ce que rend
+    # v2 : « Mon herbier » de l'Espace Membre (`MemberHerbarium`), ce que rend
     # l'écran My Semisto `MySemisto::HerbariumController#show`. Lecture seule,
     # pour MA fiche membre, tous hubs. Sans fiche membre : 404 `no_member` ; pas
     # membre de l'association : 403 `not_a_member`, sauf en prise d'identité,
@@ -12,7 +12,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        herbarium = HerbierMembre.new(member_actor, impersonation: impersonating?)
+        herbarium = MemberHerbarium.new(member_actor, impersonation: impersonating?)
         return render_error("no_member", :not_found) if herbarium.introuvable?
         return render_error("not_a_member", :forbidden) unless herbarium.autorise?
         render json: { herbarium: herbarium.as_json }

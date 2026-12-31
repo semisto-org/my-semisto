@@ -51,7 +51,7 @@ class HomeDashboardTest < ApplicationSystemTestCase
     sign_in_as @user
     visit root_path(ancienne: 1)
 
-    assert_selector "h1", wait: ATTENTE_SERVEUR
+    assert_selector "h1", wait: SERVER_WAIT
     greetings = [ I18n.t("ui.bonjour"), I18n.t("ui.bon_apres_midi"), I18n.t("ui.bonsoir") ]
     assert_match(/#{greetings.map { |g| Regexp.escape(g) }.join("|")}/, find("h1").text)
     assert_text "Jardin-forêt école"

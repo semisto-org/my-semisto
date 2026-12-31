@@ -30,13 +30,13 @@ module Api
       # Le dépôt d'un enregistrement : un plafond et des types, côté serveur (le
       # `accept` de l'écran n'est qu'un confort). Une réunion de plusieurs heures
       # tient dans 2 Go ; au-delà ou hors audio/vidéo, 422 nommé.
-      AUDIO_MAX_OCTETS = 2.gigabytes
+      AUDIO_MAX_BYTES = 2.gigabytes
       AUDIO_TYPES = %r{\A(audio/|video/|application/ogg\z)}
 
       # Lire un transcript est ouvert à qui OUVRE l'événement (le même droit que la
       # page, lecteur non membre du projet compris) ; l'écrire, le relancer ou
       # nommer ses voix reste réservé à la spine (`visible_recordings`).
-      LECTURES = %w[show attribution audio_file download].freeze
+      READS = %w[show attribution audio_file download].freeze
 
       def show
         transcript = entry.meeting_transcript
@@ -46,17 +46,17 @@ module Api
       end
 
       # Le dépôt d'AUDIO, pour l'écran React (multipart, `audio`) : même méthode
-      # de modèle que l'écran v1 (`deposer_audio!`), même job ensuite. Le serveur
+      # de modèle que l'écran v1 (`drop_audio!`), même job ensuite. Le serveur
       # ne refuse pas un dépôt parce que la chaîne n'est pas installée : c'est le
       # job qui le constate et pose l'état. 422 `audio_missing` sans fichier,
       # 409 `transcript_processing` pendant une transcription.
       def audio
         file = params[:audio]
         return render_error("audio_missing", :unprocessable_content) unless file.respond_to?(:original_filename)
-        return render_error("audio_too_large", :unprocessable_content, max_bytes: AUDIO_MAX_OCTETS) if file.size > AUDIO_MAX_OCTETS
+        return render_error("audio_too_large", :unprocessable_content, max_bytes: AUDIO_MAX_BYTES) if file.size > AUDIO_MAX_BYTES
         return render_error("audio_type_invalid", :unprocessable_content) unless AUDIO_TYPES.match?(file.content_type.to_s)
 
-        transcript = MeetingTranscript.deposer_audio!(entry: entry, by: Current.user, fichier: file)
+        transcript = MeetingTranscript.drop_audio!(entry: entry, by: Current.user, fichier: file)
         TranscriptionJob.perform_later(transcript.id)
         render json: { transcript: serialize(transcript.reload) }, status: :created
       end
@@ -99,7 +99,7 @@ module Api
             people: transcript.candidates.map { |u| { value: "user:#{u.id}", label: u.display_name, attended: seen.include?(u.id) } },
             contacts: transcript.contact_candidates.map { |c| { value: "contact:#{c.id}", label: c.display_name } },
             excerpts: transcript.speakers.to_h do |v|
-              [ v.id, v.extraits.map { |x| { text: x["text"], start: x["start"], rank: x["rang"] } } ]
+              [ v.id, v.excerpts.map { |x| { text: x["text"], start: x["start"], rank: x["rang"] } } ]
             end
           }
         }
@@ -113,7 +113,7 @@ module Api
         raise MeetingTranscript::InvalidPayload if content.blank?
 
         content = content.map { |l| l.respond_to?(:to_unsafe_h) ? l.to_unsafe_h : l } if content.is_a?(Array)
-        transcript = MeetingTranscript.deposer_json!(entry: entry, by: Current.user, contenu: content)
+        transcript = MeetingTranscript.drop_json!(entry: entry, by: Current.user, contenu: content)
         render json: { transcript: serialize(transcript) }, status: :created
       end
 
@@ -129,23 +129,23 @@ module Api
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
 
-        requests = attributions
+        requests = assignments
         raise MeetingTranscript::InvalidPayload if requests.empty?
 
         requests.each do |id, designation|
           voice = transcript.speakers.find_by(id: id)
           return render_error("speaker_not_found", :not_found) if voice.nil?
 
-          voice.attribuer!(designation)
+          voice.assign!(designation)
         end
-        MeetingTranscript.diffuser(entry)
+        MeetingTranscript.broadcast(entry)
         render json: { transcript: serialize(transcript.reload) }
       end
 
       # Parité interface ↔ API (#1110, ISC-1023) — LA PERSONNE EXTÉRIEURE :
       # `speaker_id`, `full_name`, `email?`. Le contact est retrouvé ou créé dans
       # le hub du TRANSCRIPT, puis la voix lui est attribuée — même méthode que
-      # l'écran (`MeetingTranscript#attribuer_contact!`). 404
+      # l'écran (`MeetingTranscript#assign_contact!`). 404
       # `speaker_not_found`, 422 `name_missing`, 422 `invalid` (contact refusé).
       def contact
         transcript = entry.meeting_transcript
@@ -157,7 +157,7 @@ module Api
         name = params[:full_name].to_s.squish
         return render_error("name_missing", :unprocessable_content) if name.blank?
 
-        contact = transcript.attribuer_contact!(voice, nom: name, email: params[:email])
+        contact = transcript.assign_contact!(voice, nom: name, email: params[:email])
         render json: { contact: { id: contact.id, display_name: contact.display_name },
                        transcript: serialize(transcript.reload) }
       end
@@ -170,7 +170,7 @@ module Api
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
 
-        transcript.relancer!
+        transcript.remind!
         render json: { transcript: serialize(transcript.reload) }, status: :accepted
       end
 
@@ -180,7 +180,7 @@ module Api
       # sont des IDENTIFIANTS, pas un schéma : on lit clé par clé plutôt que de
       # « permit! » une forme qu'on ne peut pas énumérer, et tout ce qui n'est
       # pas un scalaire est un refus nommé.
-      def attributions
+      def assignments
         requests = params[:voices]
         return {} unless requests.respond_to?(:each_key)
 
@@ -193,7 +193,7 @@ module Api
       end
 
       def entry
-        reach = LECTURES.include?(action_name) ? openable_recordings : visible_recordings
+        reach = READS.include?(action_name) ? openable_recordings : visible_recordings
         @entry ||= reach.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
       end
 

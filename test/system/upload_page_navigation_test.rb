@@ -20,19 +20,19 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
 
   test "le titre mène à la page du fichier, la vignette garde l'aperçu rapide" do
     sign_in_as @user
-    choisir_le_hub
+    choose_hub
     visit vault_path(@vault, ancienne: 1)
 
     # La vignette : l'aperçu rapide, tel qu'il était (rien n'est perdu).
     first("[data-testid=vault-preview]").click
-    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: SERVER_WAIT
     page.execute_script("document.querySelector('[data-testid=\"lightbox-close\"]').click()")
-    assert_no_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=lightbox-modal]:not([hidden])", wait: SERVER_WAIT
 
     # Le titre : la page du fichier, dans l'app React (la v1 y redirige), avec sa spine entière.
     find("a[data-testid=vault-item-title]", text: "avatar.png").click
-    assert_current_path chemin_react(@image), wait: ATTENTE_SERVEUR
-    assert_selector "h1", text: "avatar.png", wait: ATTENTE_SERVEUR
+    assert_current_path react_path(@image), wait: SERVER_WAIT
+    assert_selector "h1", text: "avatar.png", wait: SERVER_WAIT
     assert_selector "img[alt='avatar.png']"
     assert_link "Télécharger avatar.png"
     assert_selector "section[aria-labelledby]", text: "Remplacer par une nouvelle version"
@@ -44,22 +44,22 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
 
   test "la flèche suivant mène au fichier suivant du même coffre, et pas plus loin" do
     sign_in_as @user
-    choisir_le_hub
-    visit chemin_react(@image)
+    choose_hub
+    visit react_path(@image)
     neighbours = "nav[aria-label='Fichiers voisins du dossier']"
 
     # Premier fichier : pas de « précédent », un « suivant » vers le PDF.
-    assert_selector "h1", text: "avatar.png", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "avatar.png", wait: SERVER_WAIT
     assert_no_selector "#{neighbours} a", text: "Précédent"
     find("#{neighbours} a", text: "Suivant").click
-    assert_current_path chemin_react(@pdf), wait: ATTENTE_SERVEUR
-    assert_selector "h1", text: "document.pdf", wait: ATTENTE_SERVEUR
+    assert_current_path react_path(@pdf), wait: SERVER_WAIT
+    assert_selector "h1", text: "document.pdf", wait: SERVER_WAIT
     screenshot_responsive "970-fleches"
 
     # Dernier fichier : le « suivant » disparaît plutôt que de pointer ailleurs.
     assert_no_selector "#{neighbours} a", text: "Suivant"
     find("#{neighbours} a", text: "Précédent").click
-    assert_current_path chemin_react(@image), wait: ATTENTE_SERVEUR
+    assert_current_path react_path(@image), wait: SERVER_WAIT
   end
 
   # Le fil d'une page de fichier est celui de la v1 (partial partagé) : la page que `?ancienne=1` garde
@@ -73,18 +73,18 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
     editor.click
     editor.send_keys("Le plan est bon pour la parcelle nord")
     click_button "Commenter"
-    assert_text "Le plan est bon pour la parcelle nord", wait: ATTENTE_SERVEUR
+    assert_text "Le plan est bon pour la parcelle nord", wait: SERVER_WAIT
   end
 
   private
 
-    def chemin_react(file) = "/app/projects/#{@project.id}/documents/file/#{file.id}"
+    def react_path(file) = "/app/projects/#{@project.id}/documents/file/#{file.id}"
 
     # L'écran React lit le hub de la session : on le choisit comme le fait la personne (`/hubs`).
-    def choisir_le_hub
+    def choose_hub
       visit hubs_path(ancienne: 1)
       within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-      assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+      assert_no_current_path hubs_path, wait: SERVER_WAIT
     end
 
     def attach_upload(filename, content_type, caption:)
@@ -92,7 +92,7 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
                                      recordable: Upload.new(caption: caption), title: filename)
       recording.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files", filename)),
                                        filename: filename, content_type: content_type)
-      precuire_apercu!(recording.recordable.file) # #1042 — course d'aperçu ActiveStorage
+      prebake_preview!(recording.recordable.file) # #1042 — course d'aperçu ActiveStorage
       recording
     end
 end

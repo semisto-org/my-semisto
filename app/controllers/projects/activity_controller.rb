@@ -51,7 +51,7 @@ module Projects
     # Le FIL COMPLET, première tranche, rendu dans le même cadre que l'essentiel
     # (« Voir tout le fil »).
     def feed
-      charger_la_tranche
+      load_slice
       @next_url = @next_cursor && page_project_activity_path(@project, event_cursor_params(@next_cursor))
       render layout: false
     end
@@ -59,7 +59,7 @@ module Projects
     # LA TRANCHE SUIVANTE, dans le cadre paresseux posé par la précédente —
     # exactement le geste de `ActivityController#page`.
     def page
-      charger_la_tranche(cursor: true)
+      load_slice(cursor: true)
       # La première journée de cette tranche est-elle la MÊME que la dernière de
       # la précédente ? Si oui, la vue omet son en-tête : « 2 septembre » deux
       # fois de suite se lirait comme deux journées.
@@ -71,7 +71,7 @@ module Projects
 
     private
 
-    def charger_la_tranche(cursor: false)
+    def load_slice(cursor: false)
       scope = activity_feed_scope(hub: current_hub, project_id: @project.id)
       scope = after_event_cursor(scope) if cursor
       @events = activity_slice(scope, limit: PAGE_LIMIT)
@@ -79,7 +79,7 @@ module Projects
       # `fold_ancestors: true` et l'encart de pointage : les deux réglages de
       # l'écran du hub. Le fil du projet est le sien, filtré — pas une variante.
       @days = build_days(@events, fold_ancestors: true,
-                         pointages: activity_pointages(@events, @next_cursor, hub: current_hub, project: @project.id))
+                         pointages: activity_clockings(@events, @next_cursor, hub: current_hub, project: @project.id))
     end
 
     # La MÊME garde que `ProjectsController#set_project` : un projet d'un autre

@@ -44,7 +44,7 @@
     <% end %>
   </div>
 
-  <% if (today = header.seance_today) %>
+  <% if (today = header.class_session_today) %>
     <%# Refonte, étape 6 — le jour d'une séance, l'accueil est à un pouce. %>
     <%= link_to academy_session_v2_path(list, "day-of", seance: today.id), class: "btn btn-primary w-full justify-center sm:w-auto",
           data: { testid: "session-jour-j" } do %>

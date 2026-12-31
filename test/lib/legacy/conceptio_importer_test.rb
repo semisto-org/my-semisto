@@ -15,7 +15,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
 
   # `member_email_overrides: {}` par défaut — les tests restent hermétiques au
   # fichier Reference/StructurelMemberMap.yml, que la classe lit en production.
-  def importer(member_overrides: {}, member_email_overrides: {})
+  def import(member_overrides: {}, member_email_overrides: {})
     Legacy::ConceptioImporter.new(hub: @hub, creator: @creator,
                                   member_overrides: member_overrides,
                                   member_email_overrides: member_email_overrides)
@@ -109,7 +109,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   test "importe la chaîne complète et la chaîne via LegacyRef" do
     create_linked_member!
     create_linked_variety!
-    importer.run(**full_args)
+    import.run(**full_args)
 
     # design_project → Project (kind: design) dans le hub, avec ses outils.
     project = project_for(1)
@@ -199,7 +199,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   test "timestamps legacy préservés à la création (projet, item, timesheet)" do
     create_linked_member!
     create_linked_variety!
-    importer.run(**full_args)
+    import.run(**full_args)
 
     assert_equal LEGACY_CREATED, project_for(1).created_at
     assert_equal LEGACY_UPDATED, project_for(1).updated_at
@@ -208,7 +208,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "statut legacy → cycle de vie du bucket : completed/archived → archived, pending → active" do
-    importer.run(projects: [ project_row(id: 1, status: "completed"),
+    import.run(projects: [ project_row(id: 1, status: "completed"),
                              project_row(id: 2, status: "archived", name: "Deux"),
                              project_row(id: 3, status: "pending", name: "Trois") ])
     assert_equal "archived", project_for(1).status
@@ -219,7 +219,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   # --- T9 (ISC-508) : champs design, phases D1/D1bis, calage, annotations ----
 
   test "phase legacy → design_phase : 1:1, co-gestion ET termine → completed, inconnu → reception" do
-    importer.run(projects: [ project_row(id: 1, phase: "offre"),
+    import.run(projects: [ project_row(id: 1, phase: "offre"),
                              project_row(id: 2, phase: "co-gestion", name: "Deux"),
                              project_row(id: 3, phase: "termine", name: "Trois"),
                              project_row(id: 4, phase: "mise-en-oeuvre", name: "Quatre"),
@@ -235,7 +235,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "surface, type et nature legacy conservés (D1) ; surface nulle ignorée" do
-    importer.run(projects: [ project_row(id: 1, area: 1200, project_type: "prive", kind: "client"),
+    import.run(projects: [ project_row(id: 1, area: 1200, project_type: "prive", kind: "client"),
                              project_row(id: 2, area: 0, project_type: nil, kind: "interne", name: "Deux") ])
     assert_equal 1200.0, project_for(1).design_area_m2.to_f
     assert_equal "prive", project_for(1).design_project_type
@@ -247,7 +247,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
 
   test "scale_data legacy → calibration de la scène (2 points + realWorldCm)" do
     scale = { "point1" => { "x" => 0.1, "y" => 0.5 }, "point2" => { "x" => 0.2, "y" => 0.5 }, "realWorldCm" => 200 }
-    importer.run(projects: [ project_row ], plans: [ plan_row(scale_data: scale.to_json) ])
+    import.run(projects: [ project_row ], plans: [ plan_row(scale_data: scale.to_json) ])
 
     concept = LegacyRef.for("design_planting_plans", 1).new_record
     assert concept.calibrated?
@@ -259,7 +259,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "scale_data dégénéré ou absent → scène non calée, import sans erreur" do
-    importer.run(projects: [ project_row ],
+    import.run(projects: [ project_row ],
                  plans: [ plan_row(scale_data: { "point1" => { "x" => 0.1, "y" => 0.5 },
                                                 "point2" => { "x" => 0.1, "y" => 0.5 },
                                                 "realWorldCm" => 200 }.to_json) ])
@@ -267,17 +267,17 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "une scène déjà calée dans la prod vivante n'est jamais réécrite au rejeu" do
-    importer.run(projects: [ project_row ], plans: [ plan_row ])
+    import.run(projects: [ project_row ], plans: [ plan_row ])
     concept = LegacyRef.for("design_planting_plans", 1).new_record
     concept.calibrate!(ax: 0.0, ay: 0.0, bx: 1.0, by: 0.0, distance_m: 40)
 
     scale = { "point1" => { "x" => 0.1, "y" => 0.5 }, "point2" => { "x" => 0.2, "y" => 0.5 }, "realWorldCm" => 200 }
-    importer.run(projects: [ project_row ], plans: [ plan_row(scale_data: scale.to_json) ])
+    import.run(projects: [ project_row ], plans: [ plan_row(scale_data: scale.to_json) ])
     assert_equal 40.0, concept.reload.width_m, "le rejeu ne doit pas écraser le calage vivant"
   end
 
   test "annotation d'un porteur → attribution + statut résolu dans le corps, creator d'import" do
-    importer.run(projects: [ project_row ], documents: [ document_row ],
+    import.run(projects: [ project_row ], documents: [ document_row ],
                  annotations: [ annotation_row(author_type: "client", author_name: "Famille Dupont", resolved: true) ])
 
     annotation = LegacyRef.for("design_annotations", 1).new_record
@@ -289,7 +289,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "annotation dont le document manque → différée puis réparée au rejeu" do
-    imp = importer
+    imp = import
     imp.run(annotations: [ annotation_row ])
     assert_nil LegacyRef.for("design_annotations", 1)
     assert_equal 1, LegacyUnresolvedRef.where(from_table: "design_annotations").count
@@ -303,7 +303,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   test "rejeu × 2 = zéro doublon sur toute la chaîne" do
     create_linked_member!
     create_linked_variety!
-    imp = importer
+    imp = import
     imp.run(**full_args) # 1er passage : crée tout
 
     assert_no_difference [ -> { Project.count }, -> { Palette.count }, -> { PaletteItem.count },
@@ -320,7 +320,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   test "le rejeu marque tout inchangé, aucun enrichissement spurious" do
     create_linked_member!
     create_linked_variety!
-    imp = importer
+    imp = import
     imp.run(**full_args)
     report = imp.run(**full_args)
     assert_equal 0, report.except(:document_orphans, :unknown_methodology_nodes).values.sum { |r| r[:enriched] }
@@ -333,7 +333,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
 
   test "enfants d'un projet absent → différés et loggés, aucun LegacyRef posé" do
     create_linked_member!
-    imp = importer
+    imp = import
     assert_no_difference [ -> { Palette.count }, -> { Document.count },
                            -> { ScheduleEntry.count }, -> { ProjectMembership.count }, -> { Timesheet.count } ] do
       imp.run(palettes: [ palette_row(project_id: 999) ], documents: [ document_row(project_id: 999) ],
@@ -345,7 +345,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "healing : le projet arrive, le rejeu résout les enfants différés" do
-    imp = importer
+    imp = import
     imp.run(palettes: [ palette_row ], plans: [ plan_row ]) # projet absent → différés
     assert_nil LegacyRef.for("design_project_palettes", 1)
 
@@ -355,7 +355,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "item dont la palette manque → différé puis réparé au rejeu" do
-    imp = importer
+    imp = import
     assert_no_difference -> { PaletteItem.count } do
       imp.run(projects: [ project_row ], palette_items: [ item_row ]) # palette absente
     end
@@ -366,19 +366,19 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   end
 
   test "variété Planto absente → item créé sans lien, loggé, réparé au rejeu (healing)" do
-    report = importer.run(projects: [ project_row ], palettes: [ palette_row ], palette_items: [ item_row ]).fetch(:palette_items)
+    report = import.run(projects: [ project_row ], palettes: [ palette_row ], palette_items: [ item_row ]).fetch(:palette_items)
     item = LegacyRef.for("design_project_palette_items", 1).new_record
     assert_nil item.external_variety_id # non bloquant : l'item (nom, strate, prix) est préservé
     assert_equal 1, report[:unresolved]
     assert LegacyUnresolvedRef.exists?(from_table: "design_project_palette_items", fk_column: "variety_id")
 
     variety = create_linked_variety!
-    importer.run(palette_items: [ item_row ]) # la variété est là → enrich remplit le champ vide
+    import.run(palette_items: [ item_row ]) # la variété est là → enrich remplit le champ vide
     assert_equal variety.id.to_s, item.reload.external_variety_id
   end
 
   test "marqueur dont l'item manque → créé sans lien puis réparé au rejeu" do
-    imp = importer
+    imp = import
     imp.run(projects: [ project_row ], plans: [ plan_row ], markers: [ marker_row ]) # item absent
     marker = LegacyRef.for("design_plant_markers", 1).new_record
     assert_nil marker.palette_item_id
@@ -392,7 +392,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
 
   test "deux rôles du même membre → UNE adhésion, deux LegacyRef" do
     create_linked_member!
-    importer.run(projects: [ project_row ],
+    import.run(projects: [ project_row ],
                  team_members: [ team_member_row(id: 1, role: "designer"),
                                  team_member_row(id: 2, role: "project-manager") ])
     assert_equal 1, ProjectMembership.where(project: project_for(1)).where.not(user: User.nova).count
@@ -402,7 +402,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
 
   test "membre sans User → adhésion différée (loggée), réparée après promotion" do
     member = create_linked_member!(with_user: false)
-    imp = importer
+    imp = import
     imp.run(projects: [ project_row ]) # crée le bucket d'abord (+ membership Nova auto)
     assert_no_difference -> { ProjectMembership.count } do
       imp.run(team_members: [ team_member_row ])
@@ -421,7 +421,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
     Member.create!(name: "Teresa Bellini", email: "teresa@example.org", locale: "fr").promote_to_user!(password: "mot-de-passe-costaud")
     Member.create!(name: "Anne Lemercier", email: "anne@example.org", locale: "fr").promote_to_user!(password: "mot-de-passe-costaud")
 
-    importer.run(projects: [ project_row ], timesheets: [
+    import.run(projects: [ project_row ], timesheets: [
       timesheet_row(id: 1, member_id: "eric-renaux"),
       timesheet_row(id: 2, member_id: "bellini-teresa"), # nom inversé
       timesheet_row(id: 3, member_id: "anne-l")           # préfixe unique
@@ -441,7 +441,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
     Member.create!(name: "Michaël Collignon", email: "md@example.org", locale: "fr").promote_to_user!(password: "mot-de-passe-costaud")
     LegacyRef.link!("members", 26, brasseur)
 
-    imp = importer
+    imp = import
     assert_difference -> { Timesheet.count }, 1 do
       imp.run(projects: [ project_row ], timesheets: [ timesheet_row(member_id: "michael") ])
     end
@@ -455,7 +455,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
     # retiré, ET la ref non résolue purgée du ledger (le sweep, aveugle à la map,
     # ne saurait jamais la résoudre — run prod v3).
     assert_no_difference -> { Timesheet.count } do
-      importer(member_overrides: { "michael" => "26" }).run(timesheets: [ timesheet_row(member_id: "michael") ])
+      import(member_overrides: { "michael" => "26" }).run(timesheets: [ timesheet_row(member_id: "michael") ])
     end
     ts.reload
     assert_equal brasseur.user, ts.user
@@ -473,13 +473,13 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
     weberling = Member.create!(name: "Mohammad Weberling", email: "mohammad@exemple.org", locale: "fr")
     weberling.promote_to_user!(password: "mot-de-passe-costaud")
 
-    imp = importer
+    imp = import
     imp.run(projects: [ project_row ], timesheets: [ timesheet_row(member_id: uuid) ])
     ts = LegacyRef.for("design_project_timesheets", 1).new_record
     assert_equal imp.creator, ts.user
     assert_match(/Membre legacy non rattaché : #{Regexp.escape(uuid)}/, ts.description)
 
-    importer(member_email_overrides: { uuid => "mohammad@exemple.org" })
+    import(member_email_overrides: { uuid => "mohammad@exemple.org" })
       .run(timesheets: [ timesheet_row(member_id: uuid) ])
     ts.reload
     assert_equal weberling.user, ts.user
@@ -494,27 +494,27 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
     brasseur.promote_to_user!(password: "mot-de-passe-costaud")
     LegacyRef.link!("members", 26, brasseur)
 
-    importer(member_overrides: { "michael" => "26" }).run(projects: [ project_row ], timesheets: [ timesheet_row(member_id: "michael") ])
+    import(member_overrides: { "michael" => "26" }).run(projects: [ project_row ], timesheets: [ timesheet_row(member_id: "michael") ])
     ts = LegacyRef.for("design_project_timesheets", 1).new_record
     assert_equal brasseur.user, ts.user # résolue dès la création — aucun marqueur
 
     LegacyUnresolvedRef.log!(from_table: "design_project_timesheets", from_legacy_id: "1",
                              fk_column: "member_id", target_table: "members", target_legacy_id: "michael")
-    importer(member_overrides: { "michael" => "26" }).run(timesheets: [ timesheet_row(member_id: "michael") ])
+    import(member_overrides: { "michael" => "26" }).run(timesheets: [ timesheet_row(member_id: "michael") ])
     assert_equal 0, LegacyUnresolvedRef.where(from_table: "design_project_timesheets", fk_column: "member_id").count
     assert_equal brasseur.user, ts.reload.user
   end
 
   test "mode semos → heures non facturables (billable false)" do
     create_linked_member!
-    importer.run(projects: [ project_row ], timesheets: [ timesheet_row(mode: "semos") ])
+    import.run(projects: [ project_row ], timesheets: [ timesheet_row(mode: "semos") ])
     assert_not LegacyRef.for("design_project_timesheets", 1).new_record.billable
   end
 
   # --- 6. Documents : orphelins comptés, jamais importés --------------------
 
   test "document sans project_id (artefact Notion) → compté orphelin, ni importé ni loggé" do
-    imp = importer
+    imp = import
     assert_no_difference [ -> { Document.count }, -> { LegacyUnresolvedRef.count } ] do
       imp.run(projects: [ project_row ], documents: [ document_row(id: 7, project_id: nil) ])
     end
@@ -528,7 +528,7 @@ class LegacyConceptioImporterTest < ActiveSupport::TestCase
   test "le récap agrège un Report par table + les orphelins documents" do
     create_linked_member!
     create_linked_variety!
-    report = importer.run(**full_args)
+    report = import.run(**full_args)
 
     assert_equal %i[projects palettes palette_items plans markers documents meetings
                     team_members timesheets annotations document_orphans

@@ -19,7 +19,7 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
                                 academy_status: "confirmed", registration_mode: "closed",
                                 creator: @user, access: "all_access")
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    @participant = inscrire!("Ada", "ada.journal@example.com")
+    @participant = register!("Ada", "ada.journal@example.com")
   end
 
   test "record_once! ne réserve qu'une fois — la seconde tentative dit non" do
@@ -104,7 +104,7 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
 
   private
 
-  def inscrire!(first_name, email)
+  def register!(first_name, email)
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Journal", email: email)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"),

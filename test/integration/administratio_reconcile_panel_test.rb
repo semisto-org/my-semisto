@@ -14,8 +14,8 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @caisse = CashAccount.caisse_for(@hub)
-    @jour = Date.new(2026, 8, 1)
+    @cash_register = CashAccount.cash_register_for(@hub)
+    @day = Date.new(2026, 8, 1)
   end
 
   def appelante(tx) = "/app/administration/vat?quarter=2026-T3&record=#{tx.id}"
@@ -23,8 +23,8 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
 
   test "le volet propose la pièce de même TTC ; le geste la rapproche et revient à la page appelante" do
     expense = @hub.expenses.create!(name: "Terreau bio", supplier: "Delbard", amount_excl_vat_euros: "300", vat_rate: "21", status: "paid",
-                                    expense_type: "merchandise", invoice_date: @jour)
-    tx = @caisse.transactions.create!(date: @jour, amount_cents: -36_300, counterpart: "Delbard", source: "manual", status: "unmatched", currency: "EUR")
+                                    expense_type: "merchandise", invoice_date: @day)
+    tx = @cash_register.transactions.create!(date: @day, amount_cents: -36_300, counterpart: "Delbard", source: "manual", status: "unmatched", currency: "EUR")
 
     get reconcile_panel_administratio_transaction_path(tx), headers: referer(tx)
     assert_response :success
@@ -39,7 +39,7 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
   end
 
   test "créer la pièce depuis le volet : le formulaire part du mouvement, la création rapproche et revient à la page appelante" do
-    tx = @caisse.transactions.create!(date: @jour, amount_cents: -12_100, counterpart: "Brico", memo: "Visserie serre",
+    tx = @cash_register.transactions.create!(date: @day, amount_cents: -12_100, counterpart: "Brico", memo: "Visserie serre",
                                       source: "manual", status: "unmatched", currency: "EUR")
     get reconcile_panel_administratio_transaction_path(tx), headers: referer(tx)
     create = css_select("[data-testid=reconcile-create-document]").first
@@ -47,14 +47,14 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     assert_includes create["href"], "from_transaction=#{tx.id}"
     assert_includes create["href"], CGI.escape(appelante(tx)), "le retour est la page appelante"
 
-    # Le formulaire est celui du tiroir React (préremplissage : `api_my_administratif_depuis_mouvement_test.rb`).
+    # Le formulaire est celui du tiroir React (préremplissage : `api_my_administration_from_transaction_test.rb`).
     # Un retour qui n'est pas le Rapprochement n'est pas repris : l'écran revient à son propre Rapprochement.
     get new_administratio_expense_path(from_transaction: tx.id, return_to: appelante(tx))
     assert_redirected_to "/app/administration/expenses?from=#{tx.id}&record=new"
 
     post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: appelante(tx), expense: {
       name: "Visserie serre", amount_excl_vat_euros: "100", vat_rate: "21", status: "processing", payment_type: "bank_transfer",
-      expense_type: "merchandise", billing_zone: "belgium", invoice_date: @jour
+      expense_type: "merchandise", billing_zone: "belgium", invoice_date: @day
     } }
     assert_redirected_to appelante(tx)
     assert tx.reload.reconciled?
@@ -62,7 +62,7 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
   end
 
   test "le volet d'un mouvement d'un autre hub est introuvable" do
-    elsewhere = CashAccount.caisse_for(hubs(:catalunya)).transactions.create!(date: @jour, amount_cents: -100, counterpart: "Ailleurs",
+    elsewhere = CashAccount.cash_register_for(hubs(:catalunya)).transactions.create!(date: @day, amount_cents: -100, counterpart: "Ailleurs",
                                                                            source: "manual", status: "unmatched", currency: "EUR")
     get reconcile_panel_administratio_transaction_path(elsewhere)
     assert_response :not_found

@@ -53,7 +53,7 @@ class MeetingTypeLink < ApplicationRecord
 
   # Interne ou externe — ce qui décide du même onglet ou d'un nouveau. Un chemin
   # est interne par construction ; une adresse complète l'est si son hôte est
-  # le nôtre (même liste que `ChatFormattingHelper#hotes_du_hub` : l'hôte
+  # le nôtre (même liste que `ChatFormattingHelper#hub_hosts` : l'hôte
   # canonique, celui des URL générées, et celui de la requête quand il y en a
   # une — la fiche se rend aussi hors requête, en diffusion Turbo).
   def internal?(request_host = nil)
@@ -68,7 +68,7 @@ class MeetingTypeLink < ApplicationRecord
   def self.own_hosts(request_host = nil)
     [
       ENV["CANONICAL_HOST"],
-      *Adresse.hotes, # étape 8 — un lien d'avant la bascule reste interne
+      *Address.hosts, # étape 8 — un lien d'avant la bascule reste interne
       Rails.application.routes.default_url_options[:host],
       ActionMailer::Base.default_url_options[:host],
       request_host

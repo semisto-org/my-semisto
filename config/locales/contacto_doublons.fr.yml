@@ -1,5 +1,5 @@
 # 2026-10-22 — Contacto › Doublons : les fiches qui décrivent probablement la
-# même personne, et leur fusion par groupe (`ContactDoublons`).
+# même personne, et leur fusion par groupe (`ContactDuplicates`).
 fr:
   contacto_doublons:
     entree: Doublons

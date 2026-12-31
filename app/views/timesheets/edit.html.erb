@@ -23,7 +23,7 @@
     <%# ISC-1460 — le retour voyage AVEC le formulaire : sans lui, un
         enregistrement (ou un refus de validation) ramènerait dans « Mes heures »
         alors qu'on corrige une ligne depuis la fiche d'un événement. %>
-    <% if @retour %><%= hidden_field_tag :retour, @retour.id %><% end %>
+    <% if @return_location %><%= hidden_field_tag :retour, @return_location.id %><% end %>
 
     <% if @timesheet.errors.any? %>
       <p class="rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-600"
@@ -101,7 +101,7 @@
 
     <div class="flex flex-wrap items-center gap-3">
       <%= f.submit t("ui.enregistrer"), class: "btn btn-primary", data: { testid: "timesheet-edit-submit" } %>
-      <%= link_to t("ui.annuler"), @retour ? schedule_entry_path(@retour) : my_timesheets_path,
+      <%= link_to t("ui.annuler"), @return_location ? schedule_entry_path(@return_location) : my_timesheets_path,
             class: "btn btn-secondary", data: { testid: "timesheet-edit-cancel" } %>
     </div>
   <% end %>
@@ -123,7 +123,7 @@
       on le DIT à la place du bouton, plutôt que d'offrir un geste refusé. %>
   <div class="mt-4 flex justify-end border-t border-loam-100 pt-4">
     <% if @timesheet.trashable_by?(Current.user) %>
-      <%= button_to t("ui.supprimer"), trash_recording_path(@recording, evenement: @retour&.id), method: :patch,
+      <%= button_to t("ui.supprimer"), trash_recording_path(@recording, evenement: @return_location&.id), method: :patch,
             class: "text-sm text-loam-400 transition hover:text-danger-600",
             form: { data: { testid: "timesheet-delete",
                             turbo_confirm: t("ui.timesheet_supprimer_confirm") } } %>

@@ -5,19 +5,19 @@
 # quand une étape s'ajoute. Ici, la liste ci-dessous est la seule vérité.
 module WelcomeHelper
   # L'ordre du parcours, du premier clic à la dernière découverte.
-  ETAPES = %w[people password projects nova tools meeting].freeze
+  STEPS = %w[people password projects nova tools meeting].freeze
 
   def welcome_step_key
     case action_name
     when "index", "hubs", "confirm", "identify" then "people"
     when "password", "create_password"          then "password"
     when "projects"                             then "projects"
-    when "discover"                             then params[:step].to_s.presence_in(ETAPES)
+    when "discover"                             then params[:step].to_s.presence_in(STEPS)
     end
   end
 
   def welcome_step_position
     key = welcome_step_key
-    key && ETAPES.index(key)&.succ
+    key && STEPS.index(key)&.succ
   end
 end

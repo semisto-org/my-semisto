@@ -1,5 +1,5 @@
 # Rapprochement « parfait » (2026-10-20) — le moteur de propositions et l'écran
-# en deux volets (`Transaction::Propositions`, `administratio/reconciliation`).
+# en deux volets (`Transaction::ProposalsList`, `administratio/reconciliation`).
 fr:
   administratio:
     reconciliation:

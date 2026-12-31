@@ -34,25 +34,25 @@ module Academio
                     .order(:created_at).to_a
     end
 
-    def groupes = @groupes ||= recs.group_by { |r| r.recordable.status }
+    def groupes = @groups ||= recs.group_by { |r| r.recordable.status }
 
     # Le vivant : confirmées puis inscrites, comme la v1 ; « À traiter » en sort.
-    def vivantes = @vivantes ||= groupes.fetch("confirmed", []) + groupes.fetch("registered", [])
-    def a_traiter = @a_traiter ||= vivantes.select { |r| r.recordable.stale_deposit? }
-    def inscriptions = vivantes - a_traiter
+    def live = @live ||= groupes.fetch("confirmed", []) + groupes.fetch("registered", [])
+    def a_traiter = @to_process ||= live.select { |r| r.recordable.stale_deposit? }
+    def inscriptions = live - a_traiter
     def liste_attente = groupes.fetch("waitlist", [])
     def annulees = groupes.fetch("cancelled", [])
 
-    def comptees = @comptees ||= vivantes.map(&:recordable)
-    def attendu_cents = comptees.sum(&:expected_cents)
-    def encaisse_cents = comptees.sum(&:paid_cents)
+    def counted = @counted ||= live.map(&:recordable)
+    def attendu_cents = counted.sum(&:expected_cents)
+    def encaisse_cents = counted.sum(&:paid_cents)
 
     # #1076 : le reste en deux populations, l'acompte reçu et le rien reçu.
-    def reste = @reste ||= comptees.select { |pa| pa.expected_cents > pa.paid_cents }
+    def reste = @remainder ||= counted.select { |pa| pa.expected_cents > pa.paid_cents }
     def reste_partiel = reste.count { |pa| pa.paid_cents.positive? }
     def reste_sans_paiement = reste.size - reste_partiel
 
-    def places = @places ||= SeatCounts.from(comptees)
+    def places = @places ||= SeatCounts.from(counted)
 
     # La capacité de la page v1 : places déclarées, sinon somme des quotas.
     def capacite
@@ -64,14 +64,14 @@ module Academio
     end
 
     # Le tarif ne se lit sur la ligne que s'il distingue quelqu'un.
-    def tarifs_multiples? = recs.map { |r| r.recordable.participant_category_id }.compact.uniq.size > 1
+    def multiple_rates? = recs.map { |r| r.recordable.participant_category_id }.compact.uniq.size > 1
 
     def packs
       @packs ||= list.children.where(recordable_type: "TrainingPack").active.count
     end
 
-    def liste_inscription
-      @liste_inscription ||= list.recordable.tap do |rl|
+    def registration_list
+      @registration_list ||= list.recordable.tap do |rl|
         rl.ensure_registration_token! if rl.registration_open?
       end
     end

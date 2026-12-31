@@ -34,7 +34,7 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
   # `Recording` déclare l'association avec un `dependent:`. Tout le reste est
   # une `PG::ForeignKeyViolation` qui attend son heure.
   test "toute clé étrangère vers recordings déclare une politique de suppression" do
-    discoveries = fks_vers_recordings.reject { |table, fk| politique_pour(table, fk) }
+    discoveries = fks_to_recordings.reject { |table, fk| policy_for(table, fk) }
 
     assert_empty discoveries.map { |table, fk| "#{table}.#{fk.column}" },
                  "ces FK pointent la spine sans dire ce qui leur arrive quand un Recording est détruit — " \
@@ -137,14 +137,14 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
 
   private
 
-  def fks_vers_recordings
+  def fks_to_recordings
     conn = ActiveRecord::Base.connection
     conn.tables.flat_map { |table| conn.foreign_keys(table).map { |fk| [ table, fk ] } }
         .select { |_table, fk| fk.to_table == "recordings" }
   end
 
   # `dependent:` déclaré sur Recording, ou `on_delete:` porté par la FK.
-  def politique_pour(table, fk)
+  def policy_for(table, fk)
     return true if fk.on_delete.present?
 
     Recording.reflect_on_all_associations.any? do |reflection|

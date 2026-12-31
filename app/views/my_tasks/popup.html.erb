@@ -32,10 +32,10 @@
             </div>
           </div>
 
-          <%= render "my_tasks/tabs", courant: @onglet, q: @q, popup: true,
+          <%= render "my_tasks/tabs", courant: @tab, q: @q, popup: true,
                 completed: params[:completed] %>
 
-          <% if @onglet == :assigned %>
+          <% if @tab == :assigned %>
             <%= render "my_tasks/assigned_content", popup: true %>
           <% else %>
             <%= render "my_tasks/content", popup: true %>

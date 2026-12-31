@@ -51,7 +51,7 @@ class ImpersonationSession < ApplicationRecord
   #
   # `||=` : une valeur explicitement passée gagne, et une relecture ultérieure
   # ne réécrit jamais ce qui a été enregistré (c'est `on: :create`).
-  before_validation :capturer_le_role_de_la_cible, on: :create
+  before_validation :capture_target_role, on: :create
 
   def open? = ended_at.nil?
 
@@ -69,7 +69,7 @@ class ImpersonationSession < ApplicationRecord
 
   private
 
-  def capturer_le_role_de_la_cible
+  def capture_target_role
     return if target_role.present?
     return if hub_id.blank? || target_user_id.blank?
 

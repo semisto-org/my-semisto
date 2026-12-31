@@ -10,22 +10,22 @@ require "test_helper"
 class ApiSpotlightsTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @membre = users(:two)   # membre du hub ET du projet
+    @member = users(:two)   # membre du hub ET du projet
     @admin = users(:one)
 
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin, access: "all_access")
-    @project.project_memberships.create!(user: @membre)
+    @project.project_memberships.create!(user: @member)
 
-    @token = ApiToken.create!(user: @membre, hub: @hub, name: "test", scopes: %w[projecto])
+    @token = ApiToken.create!(user: @member, hub: @hub, name: "test", scopes: %w[projecto])
     @auth = { "Authorization" => "Bearer #{@token.raw_token}" }
 
-    @board = Recording.compose!(bucket: @project, creator: @membre, recordable: MessageBoard.new, title: "Annonces")
-    @message = Recording.compose!(bucket: @project, creator: @membre, parent: @board,
+    @board = Recording.compose!(bucket: @project, creator: @member, recordable: MessageBoard.new, title: "Annonces")
+    @message = Recording.compose!(bucket: @project, creator: @member, parent: @board,
                                   recordable: Message.new, title: "Point météo")
   end
 
-  def un_message(title)
-    Recording.compose!(bucket: @project, creator: @membre, parent: @board, recordable: Message.new, title: title)
+  def a_message(title)
+    Recording.compose!(bucket: @project, creator: @member, parent: @board, recordable: Message.new, title: title)
   end
 
   # ── Les deux verbes ────────────────────────────────────────────────────────
@@ -35,7 +35,7 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert JSON.parse(response.body)["spotlighted"]
     assert @message.reload.spotlighted?
-    assert_equal @membre.id, @message.spotlighted_by_id
+    assert_equal @member.id, @message.spotlighted_by_id
 
     delete "/api/v1/recordings/#{@message.id}/spotlight", headers: @auth, as: :json
     assert_response :success
@@ -50,7 +50,7 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton sans le scope projecto n'y touche pas" do
-    planto = ApiToken.create!(user: @membre, hub: @hub, name: "planto", scopes: %w[planto])
+    planto = ApiToken.create!(user: @member, hub: @hub, name: "planto", scopes: %w[planto])
     post "/api/v1/recordings/#{@message.id}/spotlight",
          headers: { "Authorization" => "Bearer #{planto.raw_token}" }, as: :json
     assert_response :forbidden
@@ -60,7 +60,7 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
   # ── Le plafond, par CETTE porte aussi ──────────────────────────────────────
 
   test "la onzième mise en avant est refusée par l'API, avec son code" do
-    Recording::SPOTLIGHT_CAP.times { |i| un_message("M#{i}").spotlight!(by: @membre) }
+    Recording::SPOTLIGHT_CAP.times { |i| a_message("M#{i}").spotlight!(by: @member) }
 
     post "/api/v1/recordings/#{@message.id}/spotlight", headers: @auth, as: :json
     assert_response :unprocessable_content
@@ -89,7 +89,7 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
   end
 
   test "un type sans page à lui est refusé par l'API" do
-    comment = @message.comment!(creator: @membre, body: "<div>Bien reçu</div>")
+    comment = @message.comment!(creator: @member, body: "<div>Bien reçu</div>")
     post "/api/v1/recordings/#{comment.id}/spotlight", headers: @auth, as: :json
     assert_response :forbidden
     assert_not comment.reload.spotlighted?
@@ -116,11 +116,11 @@ class ApiSpotlightsTest < ActionDispatch::IntegrationTest
     assert body.key?("spotlighted_at"), "le champ existe même quand il est nul"
     assert_nil body["spotlighted_at"]
 
-    @message.spotlight!(by: @membre)
+    @message.spotlight!(by: @member)
     get "/api/v1/recordings/#{@message.id}", headers: @auth, as: :json
     body = JSON.parse(response.body)["recording"]
     assert_not_nil body["spotlighted_at"]
-    assert_equal @membre.id, body["spotlighted_by_id"]
+    assert_equal @member.id, body["spotlighted_by_id"]
   end
 
   test "l'OpenAPI SERVI décrit les deux verbes et le champ" do

@@ -12,14 +12,14 @@ class NotesTabsTest < ApplicationSystemTestCase
   test "créer, nommer, écrire, changer d'onglet, supprimer avec confirmation" do
     sign_in_as @user
     visit root_path(ancienne: 1)
-    ouvrir_le_tiroir! "[data-testid=tray-notes]"
-    assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: ATTENTE_SERVEUR
+    open_drawer! "[data-testid=tray-notes]"
+    assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: SERVER_WAIT
 
     find("[data-testid=notes-tab-new]").click
-    field = find("[data-testid=notes-tab-input]", wait: ATTENTE_SERVEUR)
+    field = find("[data-testid=notes-tab-input]", wait: SERVER_WAIT)
     assert_equal "Nouvelle note", field.value
     field.send_keys([ :control, "a" ], "Pépinière", :enter)
-    assert_selector "[data-testid=notes-tab-active]", text: "Pépinière", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notes-tab-active]", text: "Pépinière", wait: SERVER_WAIT
     assert_selector "[data-testid=notes-tab-link]", text: "Mes notes"
     second = Note.where(user: @user).find_by!(title: "Pépinière")
 
@@ -28,15 +28,15 @@ class NotesTabsTest < ApplicationSystemTestCase
     assert_eventually(true) { second.reload.body.to_plain_text.include?("pommiers") }
 
     find("[data-testid=notes-tab-link]", text: "Mes notes").click
-    assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: SERVER_WAIT
     assert_no_text "Greffer les pommiers"
 
     find("[data-testid=notes-tab-link]", text: "Pépinière").click
-    assert_selector "[data-testid=notes-tab-active]", text: "Pépinière", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notes-tab-active]", text: "Pépinière", wait: SERVER_WAIT
     assert_text "Greffer les pommiers"
 
     accept_confirm(/Supprimer l'onglet « Pépinière »/) { find("[data-testid=notes-tab-delete]").click }
-    assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: SERVER_WAIT
     assert_no_selector "[data-testid=notes-tab-link]"
     assert_not Note.exists?(second.id)
   end

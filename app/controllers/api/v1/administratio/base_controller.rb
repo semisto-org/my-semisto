@@ -17,11 +17,11 @@ module Api
         # Le verrou d'exercice (`FiscalYearGuarded`) a son code : une pièce ou un
         # mouvement d'un exercice clôturé ne se modifie plus, et le client doit
         # pouvoir le dire autrement qu'une saisie invalide. Le reste ne change pas.
-        VERROUS_EXERCICE = %i[fiscal_year_closed fiscal_year_closed_payment fiscal_year_closed_dates].freeze
+        FISCAL_YEAR_LOCKS = %i[fiscal_year_closed fiscal_year_closed_payment fiscal_year_closed_dates].freeze
 
         def render_invalid(e)
           errors = e.record.errors.details[:base].map { |d| d[:error] }
-          return super if (errors & VERROUS_EXERCICE).empty?
+          return super if (errors & FISCAL_YEAR_LOCKS).empty?
 
           render_error("fiscal_year_closed", :unprocessable_content, messages: e.record.errors.full_messages)
         end
@@ -31,7 +31,7 @@ module Api
         # pièce, motif manquant), c'est `undeletable` comme avant.
         def render_undeletable(record)
           errors = record.errors.details[:base].map { |d| d[:error] }
-          code = (errors & VERROUS_EXERCICE).any? ? "fiscal_year_closed" : "undeletable"
+          code = (errors & FISCAL_YEAR_LOCKS).any? ? "fiscal_year_closed" : "undeletable"
           render_error(code, :unprocessable_content, messages: record.errors.full_messages)
         end
 
@@ -41,7 +41,7 @@ module Api
         # (`POST /direct_uploads`, 2026-10-22) — la voie des clients JSON, MCP en tête.
         # Lu AVANT toute écriture : un signed_id refusé ne laisse pas derrière lui
         # une pièce modifiée à moitié.
-        def piece_documents_param
+        def record_documents_param
           ([ params[:document] ] + Array(params[:documents])).compact_blank.map do |file|
             file.is_a?(String) ? ApiDirectUpload.blob_for!(file, user: Current.user, hub: current_hub) : file
           end

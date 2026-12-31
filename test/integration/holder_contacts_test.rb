@@ -38,14 +38,14 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def ouvrir_la_conception!
+  def open_design!
     get project_conception_path(@design)
     follow_redirect!
   end
 
   # ── ISC-1120 : la carte porte ce dont on se sert ──────────────────────────
   test "la carte d'un porteur porte son nom, son e-mail en mailto et son téléphone en tel" do
-    ouvrir_la_conception!
+    open_design!
     assert_response :success
 
     assert_select "[data-testid=holder-card-#{@holder.id}]", 1
@@ -59,7 +59,7 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
 
   test "une coordonnée absente se dit, elle ne laisse pas une ligne vide" do
     @contact.update!(email: nil, phone: nil)
-    ouvrir_la_conception!
+    open_design!
 
     # Le testid existe TOUJOURS : c'est la mention d'absence qu'il porte, pas le
     # vide. Un bloc qui disparaît laisserait croire à un oubli d'affichage.
@@ -72,7 +72,7 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
   # ── ISC-1121 : les trois états My Semisto, testés séparément ──────────────
   test "un porteur sans compte My Semisto affiche « pas de compte »" do
     assert_nil @holder.member
-    ouvrir_la_conception!
+    open_design!
 
     assert_select "[data-testid=holder-freshness-no-account-#{@holder.id}]", 1
     assert_select "[data-testid=holder-freshness-never-#{@holder.id}]", 0
@@ -83,7 +83,7 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
   test "un porteur avec un compte jamais visité affiche « jamais venu »" do
     @contact.update!(member: Member.create!(email: "camille-jamais@example.com", name: "Camille", locale: "fr"))
     assert_nil @holder.reload.member.last_seen_at
-    ouvrir_la_conception!
+    open_design!
 
     assert_select "[data-testid=holder-freshness-never-#{@holder.id}]", 1
     assert_select "[data-testid=holder-freshness-no-account-#{@holder.id}]", 0
@@ -95,7 +95,7 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
     member = Member.create!(email: "camille-vue@example.com", name: "Camille", locale: "fr",
                             last_seen_at: Time.zone.local(2026, 9, 3, 8, 30))
     @contact.update!(member: member)
-    ouvrir_la_conception!
+    open_design!
 
     assert_select "[data-testid=holder-freshness-seen-#{@holder.id}]", 1
     assert_select "[data-testid=holder-freshness-never-#{@holder.id}]", 0
@@ -124,7 +124,7 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
     assert_equal :never_seen, never.portal_freshness
     assert_equal :seen, seen.portal_freshness
 
-    ouvrir_la_conception!
+    open_design!
     assert_select "[data-testid=holder-freshness-no-account-#{without_account.id}]", 1
     assert_select "[data-testid=holder-freshness-never-#{never.id}]", 1
     assert_select "[data-testid=holder-freshness-seen-#{seen.id}]", 1

@@ -10,16 +10,16 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
 
-    @verger = projet!("Verger nord")
-    set = @verger.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @semis = liste!(@verger, set, "Semis")
-    @pepiniere = projet!("Pépinière")
-    set2 = @pepiniere.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @rempotage = liste!(@pepiniere, set2, "Rempotage")
+    @orchard = projet!("Verger nord")
+    set = @orchard.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @seedling = liste!(@orchard, set, "Semis")
+    @nursery = projet!("Pépinière")
+    set2 = @nursery.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @rempotage = liste!(@nursery, set2, "Rempotage")
 
-    @tache = TodoComposer.add!(@semis, creator: @user,
+    @task = TodoComposer.add!(@seedling, creator: @user,
                                        attrs: { title: "Commander les graines", assignee_ids: [ @user.id ] })
-    @rappel = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler le pépiniériste")
+    @reminder = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler le pépiniériste")
     sign_in_as @user
   end
 
@@ -34,13 +34,13 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
   end
 
   # 2026-10-30 — le menu se cherche : il s'ouvre déjà déplié, la recherche prête.
-  def choisir_destination(search, list)
+  def choose_destination(search, list)
     find("[data-testid=task-move-search]", visible: true).fill_in(with: search)
     find("[data-testid=task-move-list] button", text: list, exact_text: true).click
     assert_selector "[data-testid=task-move-button]", text: list
   end
 
-  def ouvrir_popup
+  def open_popup
     visit calendar_path(ancienne: 1)
     find("[data-testid=tray-toggle-tasks]").click
     assert_selector "[data-testid=my-tasks-popup]", visible: true
@@ -48,35 +48,35 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
   end
 
   test "replié, le formulaire « Nouvelle tâche » ne laisse aucun blanc ; ouvert, il reprend sa place" do
-    ouvrir_popup
+    open_popup
     height = -> { page.evaluate_script("document.querySelector('#quick-task').getBoundingClientRect().height").round }
-    attendre_en_base!("le formulaire replié occupe encore de la place") { height.call.zero? }
+    wait_for_database!("le formulaire replié occupe encore de la place") { height.call.zero? }
     screenshot_desktop("1-popup-sans-blanc")
 
     find("[data-testid=quick-task-open]").click
     assert_selector "[data-testid=quick-task-title]", visible: true
-    attendre_en_base!("le formulaire ouvert n'a pas repris sa place") { height.call > 80 }
+    wait_for_database!("le formulaire ouvert n'a pas repris sa place") { height.call > 80 }
   end
 
   test "déplacer une tâche vers une liste d'un autre projet, puis ranger un rappel, sans quitter la popup" do
-    ouvrir_popup
+    open_popup
     departure = current_path
 
     within("[data-testid=my-task]", text: "Commander les graines") { find("[data-testid=task-move-open]").click }
     assert_selector "[data-testid=task-move-form]", visible: true
-    choisir_destination("pepini", "Rempotage")
+    choose_destination("pepini", "Rempotage")
     screenshot_desktop("2-deplacer-une-tache")
     find("[data-testid=task-move-submit]").click
 
     assert_selector "[data-testid=task-moved]", text: "Tâche déplacée vers « Pépinière › Rempotage »"
     assert_selector "[data-testid=my-tasks-sublist]", text: "Rempotage"
     assert_selector "[data-testid=my-tasks-popup]", visible: true
-    assert_equal @rempotage, @tache.reload.parent
+    assert_equal @rempotage, @task.reload.parent
     screenshot_desktop("3-tache-deplacee")
 
     within("[data-testid=my-reminder]", text: "Appeler le pépiniériste") { find("[data-testid=task-move-open]").click }
     assert_selector "[data-testid=task-move-form]", visible: true
-    choisir_destination("semis", "Semis")
+    choose_destination("semis", "Semis")
     screenshot_desktop("4-ranger-un-rappel")
     find("[data-testid=task-move-submit]").click
 
@@ -92,8 +92,8 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
   # à chaque geste : `frame-scroll` garde la position, puis amène le formulaire
   # dans la vue.
   test "ouvrir « Déplacer » sur une tâche du bas garde la position du panneau" do
-    12.times { |i| TodoComposer.add!(@semis, creator: @user, attrs: { title: "Semer la planche #{i + 1}", assignee_ids: [ @user.id ] }) }
-    ouvrir_popup
+    12.times { |i| TodoComposer.add!(@seedling, creator: @user, attrs: { title: "Semer la planche #{i + 1}", assignee_ids: [ @user.id ] }) }
+    open_popup
     scrolled = -> { page.evaluate_script("document.querySelector('[data-testid=my-tasks-popup]').scrollTop").to_i }
     last = all("[data-testid=my-task]").last
     page.execute_script("arguments[0].scrollIntoView({ block: 'end' })", last)
@@ -102,13 +102,13 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
 
     within(last) { find("[data-testid=task-move-open]").click }
     assert_selector "[data-testid=task-move-search]", visible: true
-    attendre_en_base!("le panneau est remonté en haut") { scrolled.call >= before }
+    wait_for_database!("le panneau est remonté en haut") { scrolled.call >= before }
     in_view = <<~JS
       (() => { const d = document.querySelector('[data-testid=my-tasks-popup]').getBoundingClientRect();
                const f = document.querySelector('[data-testid=task-move]').getBoundingClientRect();
                return f.top >= d.top && f.bottom <= d.bottom + 1 })()
     JS
-    attendre_en_base!("le formulaire « Déplacer » n'est pas dans la vue") { page.evaluate_script(in_view) }
+    wait_for_database!("le formulaire « Déplacer » n'est pas dans la vue") { page.evaluate_script(in_view) }
   end
 
   private

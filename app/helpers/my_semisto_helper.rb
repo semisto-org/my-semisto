@@ -70,7 +70,7 @@ module MySemistoHelper
     # { key: :nursery, subpath: "/nursery", color: "#EF9B0D", enabled: true, members_only: true },
     # Base de données botanique — couleur du pôle design (artichaud) : c'est
     # l'outil de conception du membre, pas un catalogue de vente.
-    # Refonte, étape 8 (Michael, 2026-10-18) — la base est GELÉE (`Plant::Gel`) :
+    # Refonte, étape 8 (Michael, 2026-10-18) — la base est GELÉE (`Plant::FreezeSwitch`) :
     # elle vit dans Semisto Terranova. L'entrée quitte le menu ; les fiches
     # restent joignables par leur adresse. Dégeler = remettre la ligne :
     # { key: :database,  subpath: "/database",  color: "#6d7a00", enabled: true, members_only: true },
@@ -325,7 +325,7 @@ module MySemistoHelper
   end
 
   # « RDV {heure} · {lieu} » — seulement si un point de rendez-vous est renseigné.
-  def my_semisto_session_rdv(entry)
+  def my_semisto_session_meeting_point(entry)
     point = entry.meeting_point.presence
     return nil unless point
 
@@ -510,11 +510,11 @@ module MySemistoHelper
   # Payload JSON des membres géolocalisés, consommé par le contrôleur Stimulus de
   # la carte (épingles + popups). Aucune donnée d'un membre non opt-in n'y figure :
   # `members` vient déjà du scope annuaire. La position est celle de la COMMUNE
-  # (`AnnuaireMembres.positions_communes`, décision Michael 2026-12), jamais
+  # (`MemberDirectory.municipality_positions`, décision Michael 2026-12), jamais
   # celle du membre : ses coordonnées précises ne quittent pas le serveur.
-  def my_semisto_map_members_json(members, positions = AnnuaireMembres.positions_communes)
+  def my_semisto_map_members_json(members, positions = MemberDirectory.municipality_positions)
     data = members.filter_map do |m|
-      municipality_position = AnnuaireMembres.position_de(m, positions)
+      municipality_position = MemberDirectory.position_of(m, positions)
       next if municipality_position.nil?
 
       {
@@ -528,7 +528,7 @@ module MySemistoHelper
         skills:   my_semisto_normalized_skills(m),
         # 2026-11-04 — la carte par commune : on regroupe sur la commune (le
         # dernier morceau de la ville, « Les 4 Sources, Yvoir » → « Yvoir »).
-        place:    my_semisto_commune(m.city).to_s,
+        place:    my_semisto_municipality(m.city).to_s,
         # La clé de commune normalisée par le serveur : seule clé de regroupement.
         place_key: CommunePosition.key_for_city(m.city),
         search:   [ m.name, m.city, m.bio_text, Array(m.expertise).join(" ") ].join(" ").downcase,
@@ -547,13 +547,13 @@ module MySemistoHelper
   # 2026-11-04 — la commune d'un membre, telle qu'il l'a écrite : le dernier
   # morceau de sa ville (« Les 4 Sources, Yvoir » → « Yvoir »). La carte de
   # l'annuaire montre la commune, jamais l'adresse.
-  def my_semisto_commune(city)
-    CommunePosition.commune_of(city)
+  def my_semisto_municipality(city)
+    CommunePosition.municipality_of(city)
   end
 
   # Le nombre de communes distinctes (casse et accents ignorés).
-  def my_semisto_communes_count(members)
-    members.filter_map { my_semisto_commune(_1.city) }.map { I18n.transliterate(_1).downcase }.uniq.size
+  def my_semisto_municipalities_count(members)
+    members.filter_map { my_semisto_municipality(_1.city) }.map { I18n.transliterate(_1).downcase }.uniq.size
   end
 
   # Compétences d'un membre, nettoyées et normalisées (strip + minuscules, sans

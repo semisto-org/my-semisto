@@ -27,11 +27,11 @@ module Api
           transcription = upload.transcriptions.first
           return render_error("transcript_not_found", :not_found) if transcription.nil?
 
-          render json: { transcript: serialize(transcription), documents: documents_prets }
+          render json: { transcript: serialize(transcription), documents: ready_documents }
         end
 
         def create
-          transcription = UploadTranscription.lancer!(upload: upload, by: Current.user)
+          transcription = UploadTranscription.launch!(upload: upload, by: Current.user)
           UploadTranscriptionJob.perform_later(transcription.id)
           render json: { transcript: serialize(transcription) }, status: :created
         end
@@ -47,7 +47,7 @@ module Api
           transcription = upload.transcriptions.first
           return render_error("transcript_not_found", :not_found) if transcription.nil?
 
-          UploadTranscriptionJob.perform_later(transcription.relancer!.id)
+          UploadTranscriptionJob.perform_later(transcription.remind!.id)
           render json: { transcript: serialize(transcription) }
         end
 
@@ -67,7 +67,7 @@ module Api
         # D4 : un fichier peut porter plusieurs transcriptions ; celles qui ont
         # produit un document se listent, la plus récente en premier (v1
         # `uploads/transcripts/_stream`).
-        def documents_prets
+        def ready_documents
           upload.transcriptions.select { |t| t.ready? && t.document&.recording }
                 .map { |t| { id: t.id, document_recording_id: t.document.recording.id, created_at: t.created_at } }
         end
@@ -96,7 +96,7 @@ module Api
             # seul obligerait le client à deviner lequel.
             document_id: transcription.document_id,
             document_recording_id: transcription.document&.recording&.id,
-            voices_total: transcription.voix_ordonnees.size,
+            voices_total: transcription.ordered_voices.size,
             lines: transcription.lines,
             created_at: transcription.created_at,
             updated_at: transcription.updated_at

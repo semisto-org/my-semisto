@@ -1,7 +1,7 @@
 require "test_helper"
 
 # 2026-10-29, les gestes v1 et l'API du message des factures envoyées par e-mail (l'écran est en React :
-# ses règles de lecture, d'aperçu et d'héritage se prouvent dans `api_my_administratif_factures_test.rb`).
+# ses règles de lecture, d'aperçu et d'héritage se prouvent dans `api_my_administration_invoices_test.rb`).
 class AdministratioInvoiceEmailsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)

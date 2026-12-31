@@ -9,7 +9,7 @@ require "test_helper"
 # formulaire ne la posait. Elle était vide partout, et rien ne distinguait un
 # lien Drive d'un lien Figma dans un coffre qui en compte trente.
 class CloudLinksEditTest < ActionDispatch::IntegrationTest
-  FILET = %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>).freeze
+  HAIRLINE = %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>).freeze
 
   setup do
     @user = users(:one)
@@ -66,7 +66,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
 
   test "des notes à pièce non-fichier (filet) se modifient dans l'app React" do
     @lien.recordable.update!(notes: "<p>Avant</p>")
-    ActionText::RichText.where(record: @lien.recordable).update_all(body: FILET) # corps déjà stocké, hors tri
+    ActionText::RichText.where(record: @lien.recordable).update_all(body: HAIRLINE) # corps déjà stocké, hors tri
     get edit_cloud_link_path(@lien)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
   end

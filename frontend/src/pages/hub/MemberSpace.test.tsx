@@ -208,7 +208,7 @@ describe("Hub settings: Semos outlets", () => {
     expect(price).toHaveValue("1,5");
     expect(price).toHaveAttribute("inputmode", "decimal");
 
-    // What the server's reader (`MontantSaisi`) refuses is refused here first, on the field.
+    // What the server's reader (`EnteredAmount`) refuses is refused here first, on the field.
     for (const typed of ["1,555", "1.234", "1e9", "Infinity", "0", "-2", "deux"]) {
       fireEvent.change(price, { target: { value: typed } });
       fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));

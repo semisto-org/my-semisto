@@ -8,7 +8,7 @@
     objet (`ReadingQueue`), mêmes comptes, même règle d'extrait : le contenu d'un
     fichier ne fuit jamais, on dit qu'un fichier a été partagé.
     Chaque ligne mène DANS la conversation : la Messagerie rend la conversation (adresses de
-    `Messagerie::Liens`, un mail n'a pas de barre latérale à ouvrir) et le
+    `MessagingHub::Links`, un mail n'a pas de barre latérale à ouvrir) et le
     salon — l'ouverture pose le « lu » et la ligne disparaît du prochain mail. %>
 <% if @digest.waiting.any? %>
   <p style="<%= tn_mail(:section) %>margin-top:8px;"><%= t("mailers.digest.waiting_heading") %></p>
@@ -21,13 +21,13 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <% file.pings.each do |ligne| %>
         <tr>
-          <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
-            <a href="<%= root_url.chomp("/") + Messagerie::Liens.direct(ligne.conversation) %>" style="<%= tn_mail(:lien) %>"><%= ligne.conversation.title_for(@user) %></a>
+          <td style="<%= tn_mail(:ligne) %><%= tn_mail_font %>">
+            <a href="<%= root_url.chomp("/") + MessagingHub::Links.direct(ligne.conversation) %>" style="<%= tn_mail(:lien) %>"><%= ligne.conversation.title_for(@user) %></a>
             <span style="<%= tn_mail(:retard) %>padding-left:4px;"><%= t("mailers.digest.waiting_ping_count", count: ligne.count) %></span>
             <br>
             <%# Un ping à deux porte déjà le nom de l'autre en titre : le répéter
                 devant l'extrait (« Camille · Camille · … ») n'apprend rien. %>
-            <span style="color:<%= tn_mail_couleur(:texte) %>;"><% if ligne.author && ligne.author.display_name != ligne.conversation.title_for(@user) %><strong><%= ligne.author.display_name %></strong> · <% end %><%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
+            <span style="color:<%= tn_mail_color(:texte) %>;"><% if ligne.author && ligne.author.display_name != ligne.conversation.title_for(@user) %><strong><%= ligne.author.display_name %></strong> · <% end %><%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
             <br>
             <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %></span>
           </td>
@@ -38,12 +38,12 @@
       <% end %>
       <% file.chats.each do |ligne| %>
         <tr>
-          <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
-            <a href="<%= root_url.chomp("/") + Messagerie::Liens.salon(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= ligne.project.name %></a>
+          <td style="<%= tn_mail(:ligne) %><%= tn_mail_font %>">
+            <a href="<%= root_url.chomp("/") + MessagingHub::Links.salon(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= ligne.project.name %></a>
             <span style="<%= tn_mail(:pastille) %>"><%= t("mailers.digest.waiting_chat") %></span>
             <span style="<%= tn_mail(:retard) %>padding-left:4px;"><%= t("mailers.digest.waiting_ping_count", count: ligne.count) %></span>
             <br>
-            <span style="color:<%= tn_mail_couleur(:texte) %>;"><strong><%= ligne.author&.display_name %></strong> · <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
+            <span style="color:<%= tn_mail_color(:texte) %>;"><strong><%= ligne.author&.display_name %></strong> · <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %></span>
             <br>
             <span style="<%= tn_mail(:meta) %>"><%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %></span>
           </td>
@@ -73,10 +73,10 @@
     <p style="margin:16px 0 0;<%= tn_mail(:meta) %>font-weight:700;"><%= bloc[:hub].name %></p>
   <% end %>
   <% bloc[:projects].each do |projet| %>
-    <p style="margin:16px 0 4px;font-size:15px;line-height:21px;font-weight:700;color:<%= tn_mail_couleur(:encre) %>;">
-      <% if projet[:starred] %><span style="color:<%= tn_mail_couleur(:marque) %>;"><%= t("mailers.digest.starred_mark") %></span> <% end %>
+    <p style="margin:16px 0 4px;font-size:15px;line-height:21px;font-weight:700;color:<%= tn_mail_color(:encre) %>;">
+      <% if projet[:starred] %><span style="color:<%= tn_mail_color(:marque) %>;"><%= t("mailers.digest.starred_mark") %></span> <% end %>
       <% if projet[:project] %>
-        <a href="<%= project_url(projet[:project]) %>" style="color:<%= tn_mail_couleur(:encre) %>;text-decoration:none;"><%= projet[:project].name %></a>
+        <a href="<%= project_url(projet[:project]) %>" style="color:<%= tn_mail_color(:encre) %>;text-decoration:none;"><%= projet[:project].name %></a>
       <% else %>
         <%= t("mailers.digest.no_project") %>
       <% end %>
@@ -84,10 +84,10 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <% projet[:lines].each do |ligne| %>
         <tr>
-          <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>color:<%= tn_mail_couleur(:texte) %>;">
-            <strong><%= digest_acteurs(ligne.actors) %></strong>
-            <%= digest_verbe(ligne) %>
-            <a href="<%= everything_item_url(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= digest_titre(ligne.recording) %></a>
+          <td style="<%= tn_mail(:ligne) %><%= tn_mail_font %>color:<%= tn_mail_color(:texte) %>;">
+            <strong><%= digest_actors(ligne.actors) %></strong>
+            <%= digest_verb(ligne) %>
+            <a href="<%= everything_item_url(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= digest_title(ligne.recording) %></a>
             <% if ligne.count == 1 %><span style="<%= tn_mail(:meta) %>">· <%= recordable_label(ligne.recording.recordable_type) %></span><% end %>
           </td>
         </tr>
@@ -105,7 +105,7 @@
     <% montres = bloc[:others].first(6) %>
     <p style="margin:20px 0 0;<%= tn_mail(:meta) %>">
       <%= t("mailers.digest.others_heading") %><%= " (#{bloc[:hub].name})" if plusieurs_hubs %> :
-      <% montres.each_with_index do |autre, i| %><a href="<%= project_activity_url(autre[:project]) %>" style="color:<%= tn_mail_couleur(:doux) %>;"><%= autre[:project].name %></a> (<%= autre[:total] %>)<%= ", " unless i == montres.size - 1 %><% end %><% if bloc[:others].size > montres.size %> <%= t("mailers.digest.others_more", count: bloc[:others].size - montres.size) %><% end %>
+      <% montres.each_with_index do |autre, i| %><a href="<%= project_activity_url(autre[:project]) %>" style="color:<%= tn_mail_color(:doux) %>;"><%= autre[:project].name %></a> (<%= autre[:total] %>)<%= ", " unless i == montres.size - 1 %><% end %><% if bloc[:others].size > montres.size %> <%= t("mailers.digest.others_more", count: bloc[:others].size - montres.size) %><% end %>
     </p>
   <% end %>
 <% end %>
@@ -121,7 +121,7 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <% @notifications.each do |n| %>
       <tr>
-        <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
+        <td style="<%= tn_mail(:ligne) %><%= tn_mail_font %>">
           <% unless n.kind == "reminder" || n.actor.nil? %><strong><%= n.actor.full_name %></strong><% end %>
           <%= t("notifications.kinds.#{n.kind}", default: n.kind.humanize) %>
           <% if n.recording %>

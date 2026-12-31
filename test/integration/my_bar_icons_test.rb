@@ -14,20 +14,20 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
   # les quatre assertions de ce banc (une icône, pas de libellé écrit, `title` +
   # `aria-label`, glyphe distinct et non replié) continuent de porter sur elle —
   # sous l'autre testid.
-  ACCES = %w[tasks events bookmarks my-activity notes timesheets].freeze
+  ACCESS = %w[tasks events bookmarks my-activity notes timesheets].freeze
   # 2026-10-08 — « Brouillons », dernier accès simple, a quitté la barre
   # (demande Michael) : il ne vit plus que dans le menu avatar.
   # #771 — Pings a quitté LIENS sans devenir un panneau : c'est un OUVREUR de la
   # barre latérale (`sidebar-launcher#toggle`), donc un `<button>`. Ses garanties
   # de barre restent exactement les mêmes — une icône, aucun libellé écrit, un
   # `title` et un `aria-label` en FR, un glyphe distinct et non replié — d'où sa
-  # présence dans `tous_les_acces` plutôt qu'une exemption.
-  OUVREURS = { "my-bar-pings" => "ui.pings_2" }.freeze
+  # présence dans `all_access` plutôt qu'une exemption.
+  OPENERS = { "my-bar-pings" => "ui.pings_2" }.freeze
 
   # Les sélecteurs de TOUS les accès de la barre, quelle que soit leur nature.
-  def self.tous_les_acces
-    ACCES.map { |k| "[data-testid=tray-toggle-#{k}]" } +
-      OUVREURS.keys.map { |k| "[data-testid=#{k}]" }
+  def self.all_access
+    ACCESS.map { |k| "[data-testid=tray-toggle-#{k}]" } +
+      OPENERS.keys.map { |k| "[data-testid=#{k}]" }
   end
 
   setup do
@@ -39,7 +39,7 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque panneau rend une ICÔNE, sans libellé écrit, et garde son nom accessible" do
-    ACCES.each do |key|
+    ACCESS.each do |key|
       trigger = css_select("[data-testid=tray-toggle-#{key}]").sole
       assert_equal 1, trigger.css("svg").size, "#{key} : une icône et une seule"
       # Redesign 2026-10-24 (PR 5) — le libellé REVIENT, mais seulement là où il
@@ -67,10 +67,10 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
   # #771 — le bouton Pings passe le même examen que les autres. Depuis le
   # 2026-10-05 il redevient un LIEN : il mène à la Messagerie de l'app React (2026-12).
   test "le bouton Pings est une icône nommée en FR qui mène à la Messagerie" do
-    OUVREURS.each do |testid, n_i18_key|
+    OPENERS.each do |testid, n_i18_key|
       button = css_select("[data-testid=#{testid}]").sole
       assert_equal "a", button.name, "#{testid} : un lien vers la Messagerie"
-      assert_equal Messagerie::Liens.accueil, button["href"], "la Messagerie de l'app React"
+      assert_equal MessagingHub::Links.accueil, button["href"], "la Messagerie de l'app React"
       assert_equal 1, button.css("svg").size, "#{testid} : une icône"
       assert_equal button.css(".tn-my-bar-libelle").text.strip, button.text.strip,
         "#{testid} : aucun texte hors du libellé large (redesign PR 5)"
@@ -81,7 +81,7 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
   end
 
   test "un glyphe DISTINCT par accès — deux accès ne se confondent pas" do
-    glyphs = self.class.tous_les_acces.map { |sel| css_select("#{sel} svg").sole.inner_html }
+    glyphs = self.class.all_access.map { |sel| css_select("#{sel} svg").sole.inner_html }
     assert_equal glyphs.size, glyphs.uniq.size, "deux accès de la barre partagent le même dessin"
   end
 
@@ -90,13 +90,13 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
     # inexplicable plutôt qu'une erreur. Un nom mal orthographié passerait donc
     # inaperçu ; ici il ne passe plus.
     fallback = DashboardHelper::DASH_ICONS["activity"]
-    self.class.tous_les_acces.each do |sel|
+    self.class.all_access.each do |sel|
       assert_not_equal fallback, css_select("#{sel} svg").sole.inner_html, "#{sel} : glyphe inconnu, replié sur activity"
     end
   end
 
   test "les testids des panneaux et le menu avatar ne bougent pas" do
-    ACCES.each { |key| assert_select "[data-testid=tray-toggle-#{key}]", 1 }
+    ACCESS.each { |key| assert_select "[data-testid=tray-toggle-#{key}]", 1 }
     assert_select "[data-testid=my-bar-account]"
     assert_select "[data-testid=logout]"
   end

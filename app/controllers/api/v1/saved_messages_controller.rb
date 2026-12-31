@@ -6,7 +6,7 @@ module Api
     # `projecto`. Garder un message demande de pouvoir le lire (salon visible,
     # conversation dont on est) ; une marque qui n'est pas à soi répond 404.
     class SavedMessagesController < BaseController
-      GARDES_MAX = 200
+      MAX_GUARDS = 200
 
       before_action :set_saved, only: %i[show update destroy task]
 
@@ -20,7 +20,7 @@ module Api
         when "all" then marks.order(created_at: :desc)
         else marks.open.order(created_at: :desc)
         end
-        render json: SavedMessageResource.new(lisibles(marks.limit(GARDES_MAX).to_a)).serialize
+        render json: SavedMessageResource.new(readable(marks.limit(MAX_GUARDS).to_a)).serialize
       end
 
       def show
@@ -30,7 +30,7 @@ module Api
       # `kind` (campfire|ping) et `message_id`. Idempotent : garder de nouveau
       # un message traité le remet à traiter.
       def create
-        saved = SavedMessage.keep!(Current.user, Current.hub, message_demande)
+        saved = SavedMessage.keep!(Current.user, Current.hub, request_message)
         render json: SavedMessageResource.new(saved).serialize, status: :created
       end
 
@@ -62,13 +62,13 @@ module Api
       # extrait vivant). Seul le retrait reste permis, pour faire le ménage.
       def set_saved
         @saved = mine.find(params[:id])
-        raise ActiveRecord::RecordNotFound if action_name != "destroy" && lisibles([ @saved ]).empty?
+        raise ActiveRecord::RecordNotFound if action_name != "destroy" && readable([ @saved ]).empty?
       end
 
       # Comme la vue v1 (`messagerie#saved`) : un message dont le canal m'est
       # devenu inaccessible se tait. Sa marque reste, il revient avec l'accès ;
       # l'API ne montre pas plus que l'écran (relecture de la PR 3 v2).
-      def lisibles(marks)
+      def readable(marks)
         marks = marks.select(&:message)
         rows, directs = marks.map(&:message).partition { |m| m.is_a?(CampfireLine) }
         channels = openable_recordings.where(recordable_type: "Campfire", recordable_id: rows.map(&:campfire_id).uniq)
@@ -81,7 +81,7 @@ module Api
         end
       end
 
-      def message_demande
+      def request_message
         id = params.require(:message_id)
         case params.require(:kind)
         when "campfire"

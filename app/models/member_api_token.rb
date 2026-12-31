@@ -18,12 +18,12 @@
 class MemberApiToken
   # Screens open to a portal session: the single home `/app`, member depth under
   # `/app/member/…`, Semos, marketplace and news of the month. Never a team lens.
-  ECRANS = %w[member semos marketplace news].freeze
+  SCREENS = %w[member semos marketplace news].freeze
 
   # `/app`, `/app/member/missions` → true ; `/app/projects` → false.
-  def self.ecran?(path)
+  def self.screen?(path)
     first = path.to_s.delete_prefix("/app").split("/").reject(&:blank?).first
-    first.nil? || ECRANS.include?(first)
+    first.nil? || SCREENS.include?(first)
   end
 
   attr_reader :member

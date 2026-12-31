@@ -40,7 +40,7 @@ module GoogleMeet
     # CONSÉQUENCE, et elle est assumée : LE LIEN EST LA CLÉ. Qui l'a entre. Il ne
     # se publie donc pas hors de Terranova — c'est écrit dans
     # `Plans/GoogleMeet.md`, § « Qui peut entrer ».
-    CONFIG_ESPACE = { config: { accessType: "OPEN", entryPointAccess: "ALL" } }.freeze
+    SPACE_CONFIG = { config: { accessType: "OPEN", entryPointAccess: "ALL" } }.freeze
 
     def initialize(transport: Transport.new)
       @transport = transport
@@ -51,7 +51,7 @@ module GoogleMeet
     def creer_espace!
       raise NotConfigured unless Config.available?
 
-      space = @transport.post_json(Config.spaces_url, CONFIG_ESPACE, bearer: access_token)
+      space = @transport.post_json(Config.spaces_url, SPACE_CONFIG, bearer: access_token)
       url = space["meetingUri"].presence
       raise ApiError, "Google n'a pas renvoyé d'adresse de visio" if url.nil?
 
@@ -61,7 +61,7 @@ module GoogleMeet
       # entre-temps : on jette le cache, pour que le prochain clic reparte d'un
       # échange neuf plutôt que de rejouer un jeton mort pendant une heure.
       TokenCache.reset!
-      raise traduire(e)
+      raise translate(e)
     end
 
     # 2026-10-28 (Michael) — COMBIEN DE PERSONNES SONT DANS LA VISIO, maintenant.
@@ -98,7 +98,7 @@ module GoogleMeet
       total
     rescue ApiError => e
       TokenCache.reset! if %w[invalid_grant UNAUTHENTICATED].include?(e.code)
-      raise traduire(e)
+      raise translate(e)
     end
 
     private
@@ -122,7 +122,7 @@ module GoogleMeet
     # Les refus qu'on rencontre EN VRAI, traduits en geste à refaire plutôt
     # qu'en slug anglais. Le détail de Google reste accolé — il est utile au
     # diagnostic — et il est caviardé à la racine (`GoogleMeet::Error`).
-    def traduire(error)
+    def translate(error)
       explanation = case error.code
       when "invalid_grant"
         "le jeton de rafraîchissement Google n'est plus valable : révoqué, expiré, " \
@@ -140,8 +140,8 @@ module GoogleMeet
       # message, l'échec ressemblerait à une panne alors que c'est un réglage.
       when "INVALID_ARGUMENT", "FAILED_PRECONDITION"
         "Google refuse la configuration d'accès de l'espace " \
-        "(accessType=#{CONFIG_ESPACE.dig(:config, :accessType)}, " \
-        "entryPointAccess=#{CONFIG_ESPACE.dig(:config, :entryPointAccess)}). " \
+        "(accessType=#{SPACE_CONFIG.dig(:config, :accessType)}, " \
+        "entryPointAccess=#{SPACE_CONFIG.dig(:config, :entryPointAccess)}). " \
         "Refaire le jeton en demandant le scope #{Config.scope}, et vérifier que la console " \
         "Workspace autorise les réunions ouvertes (Plans/GoogleMeet.md, § « Qui peut entrer »)"
       end

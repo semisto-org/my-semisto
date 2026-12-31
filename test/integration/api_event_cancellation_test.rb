@@ -10,7 +10,7 @@ require "test_helper"
 class ApiEventCancellationTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
                                creator: @user, access: "all_access")

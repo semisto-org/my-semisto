@@ -21,7 +21,7 @@ class NotifLineTest < ApplicationSystemTestCase
     # Ouvrir la sidebar via l'événement réel (celui de Shift+S / du bouton opener) —
     # le clic Capybara sur le bouton fixe n'est pas fiable sous selenium.
     page.execute_script("document.dispatchEvent(new CustomEvent('notifications-sidebar:toggle'))")
-    assert_selector "[data-testid=notifications-sidebar]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notifications-sidebar]:not([hidden])", wait: SERVER_WAIT
     assert_selector "[data-testid=notif-item] [data-testid=notif-avatar]"
     # #1274 (ISC-1347/1349) — DEUX ÉCARTS, et ils sont le sujet de l'issue.
     # La ligne s'ouvre désormais sur la TUILE DE FAMILLE (« le type avant
@@ -30,7 +30,7 @@ class NotifLineTest < ApplicationSystemTestCase
     # permanence : il se révèle au survol, comme chez eux (art. 1150), donc il
     # est à `opacity: 0` au repos sur desktop et Selenium le déclare non affiché.
     # `visible: :all` juge sa PRÉSENCE, qui est ce que ce banc a toujours voulu
-    # dire ; c'est `notif_sidebar_sans_rechargement_test` qui mesure la
+    # dire ; c'est `notif_sidebar_without_reload_test` qui mesure la
     # révélation elle-même, à l'opacité.
     assert_selector "[data-testid=notif-item] [data-testid=notif-tile]"
     assert_selector "[data-testid=notif-item] [data-testid=overflow-trigger]", visible: :all

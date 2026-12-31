@@ -9,9 +9,9 @@ require "zip"
 class HubExportTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     sign_in_as @admin
     post switch_hub_path(@hub)
   end
@@ -73,7 +73,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   # serait une fuite livrée en pièce jointe.
   test "l'archive ne contient RIEN d'un autre hub" do
     garnir!(@hub, "Verger nord", "Plan de plantation")
-    garnir!(@autre_hub, "Horta catalana", "Secret catalan")
+    garnir!(@other_hub, "Horta catalana", "Secret catalan")
 
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
@@ -148,12 +148,12 @@ class HubExportTest < ActionDispatch::IntegrationTest
   test "un export qui échoue le dit au lieu de rester « en cours » pour toujours" do
     export = @hub.hub_exports.create!(requester: @admin)
 
-    original = HubExportJob.instance_method(:construire)
-    HubExportJob.define_method(:construire) { |_| raise "disque plein" }
+    original = HubExportJob.instance_method(:build)
+    HubExportJob.define_method(:build) { |_| raise "disque plein" }
     begin
       assert_raises(RuntimeError) { HubExportJob.perform_now(export.id) }
     ensure
-      HubExportJob.define_method(:construire, original)
+      HubExportJob.define_method(:build, original)
     end
 
     export.reload
@@ -204,7 +204,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
 
   # ── L'accès ─────────────────────────────────────────────────────────────────
   test "un non-admin n'atteint ni l'écran ni le lancement" do
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
 
     get hub_settings_exports_path
@@ -216,7 +216,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   test "l'export d'un autre hub est introuvable depuis celui-ci" do
-    foreign = @autre_hub.hub_exports.create!(requester: @admin, status: "ready")
+    foreign = @other_hub.hub_exports.create!(requester: @admin, status: "ready")
 
     # `find` sur `current_hub.hub_exports` lève RecordNotFound, que Rails rend en
     # 404 dans le banc — c'est la réponse qui compte, pas l'exception.

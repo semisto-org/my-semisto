@@ -8,7 +8,7 @@ module Api
       #     `Group#destroy` refuse (422 `group_protected`, avec le message) ;
       #   • sortir quelqu'un d'un groupe dans le même cas → `GroupMembership#destroy`
       #     refuse (422 `member_protected`).
-      # L'ajout est un LOT (`Group#ajouter_membres!`) : pas de tout-ou-rien, les
+      # L'ajout est un LOT (`Group#add_members!`) : pas de tout-ou-rien, les
       # ids qui ne sont pas des membres du hub reviennent NOMMÉS dans `unknown`.
       class GroupsController < BaseController
         before_action :set_group, only: %i[update destroy add_members remove_member]
@@ -37,7 +37,7 @@ module Api
         end
 
         def add_members
-          batch = @group.ajouter_membres!(params.require(:user_ids))
+          batch = @group.add_members!(params.require(:user_ids))
           render json: { group: group_json(@group.reload), added: batch.trouves.map(&:id), unknown: batch.inconnus }
         end
 

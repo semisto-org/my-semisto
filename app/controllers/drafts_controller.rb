@@ -49,7 +49,7 @@ class DraftsController < ApplicationController
     # Reprendre un brouillon se fait en React (son composeur, ou la page libre d'un
     # brouillon sans destination). L'éditeur v1 ne garde que ce que l'éditeur de
     # l'app ne sait pas relire (une pièce qui n'est pas un fichier, un filet…).
-    address = MesBrouillons.adresse_v2(Current.user, @draft)
+    address = MyDrafts.v2_address(Current.user, @draft)
     # La page libre d'un brouillon sans destination dit son hub (`?hub=` déjà dans l'adresse).
     return redirect_to("/app#{address}") if address && request.get?
 
@@ -180,7 +180,7 @@ class DraftsController < ApplicationController
     return [] unless board
 
     MessageCategory.seed_defaults!(board.bucket)
-    MySemisto::NouvellesDuMois.proposees(MessageCategory.where(bucket: board.bucket).ordered.to_a, Current.user,
+    MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: board.bucket).ordered.to_a, Current.user,
                                          garder: draft.message_category)
   end
 end

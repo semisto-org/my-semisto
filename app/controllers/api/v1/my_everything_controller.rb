@@ -5,7 +5,7 @@ module Api
     # commentaires) et le contenu de chacun : jusqu'à 50 éléments, filtrables
     # par personne du hub, sur ce que je vois dans le hub courant. La table,
     # le plafond, le filtre et l'isolation sont ceux de l'écran v1, écrits une
-    # fois dans `LaTotale`.
+    # fois dans `EverythingView`.
     class MyEverythingController < BaseController
       before_action -> { require_scope!(:projecto) }
 
@@ -13,27 +13,27 @@ module Api
       EXCERPT_TYPES = %w[Message InboxForward Comment Answer].freeze
 
       def index
-        render json: { everything: { screens: LaTotale::KEYS.map { |key| screen(key) } } }
+        render json: { everything: { screens: EverythingView::KEYS.map { |key| screen(key) } } }
       end
 
       def show
         key = params[:screen].to_s
-        return render_not_found unless LaTotale::KEYS.include?(key)
+        return render_not_found unless EverythingView::KEYS.include?(key)
 
-        person_id = LaTotale.person_id(Current.hub, params[:person_id])
-        items = LaTotale.items(Current.user, Current.hub, key, person_id: person_id)
-        precharger_les_corps(items)
-        precharger_les_assignes(items)
+        person_id = EverythingView.person_id(Current.hub, params[:person_id])
+        items = EverythingView.items(Current.user, Current.hub, key, person_id: person_id)
+        preload_bodies(items)
+        preload_assignees(items)
         ids = items.map(&:id)
-        @commentaires = Recording.comment_counts_for(ids)
-        @sous_taches = key == "tasks" ? Recording.subtask_counts_for(ids) : {}
-        @fiches_commentaires = key == "comments" ? CommentairesDeTout.new(Current.user).pour(items) : {}
+        @comment_rows = Recording.comment_counts_for(ids)
+        @subtasks = key == "tasks" ? Recording.subtask_counts_for(ids) : {}
+        @comment_records = key == "comments" ? AllComments.new(Current.user).pour(items) : {}
         render json: {
           everything_screen: screen(key).merge(
-            limit: LaTotale::PER_GROUP_LIMIT,
+            limit: EverythingView::PER_GROUP_LIMIT,
             person_id: person_id,
             hub_id: Current.hub.id,
-            people: LaTotale.people(Current.hub).map { |u| { id: u.id, name: u.full_name } },
+            people: EverythingView.people(Current.hub).map { |u| { id: u.id, name: u.full_name } },
             items: items.map { |r| item(r) }
           )
         }
@@ -59,7 +59,7 @@ module Api
           completed: recording.recordable_type.in?(%w[Todo Card]) ? !!(recordable.try(:completed?) || recordable.try(:done?)) : nil,
           excerpt: excerpt(recording),
           lien: lien(recording)
-        }.merge(details(recording)).merge(@fiches_commentaires.key?(recording.id) ? { commentaire: @fiches_commentaires[recording.id] } : {}).merge(fichier(recording))
+        }.merge(details(recording)).merge(@comment_records.key?(recording.id) ? { commentaire: @comment_records[recording.id] } : {}).merge(fichier(recording))
       end
 
       # Ce que la ligne d'un fichier, d'un document ou d'un lien montre et fait,
@@ -94,8 +94,8 @@ module Api
       end
 
       def peut_ecrire?(recording)
-        @ecriture ||= {}
-        @ecriture.fetch(recording.bucket_id) { @ecriture[recording.bucket_id] = recording.bucket.writable_by?(Current.user) ? true : false }
+        @writing ||= {}
+        @writing.fetch(recording.bucket_id) { @writing[recording.bucket_id] = recording.bucket.writable_by?(Current.user) ? true : false }
       end
 
       # Ce que la ligne de l'outil montre, comme l'écran v1 : une tâche ou une
@@ -105,13 +105,13 @@ module Api
         recordable = recording.recordable
         case recording.recordable_type
         when "Todo", "Card"
-          st = @sous_taches[recording.id]
+          st = @subtasks[recording.id]
           { assignees: Array(recordable.try(:assignees)).map { |u| { id: u.id, name: u.full_name } },
             due_on: recordable.try(:due_on),
-            comments_count: @commentaires.fetch(recording.id, 0),
+            comments_count: @comment_rows.fetch(recording.id, 0),
             subtasks: st && { total: st[:total], done: st[:done] } }
         when "Message", "InboxForward"
-          { category: recordable.try(:category_label).presence, comments_count: @commentaires.fetch(recording.id, 0) }
+          { category: recordable.try(:category_label).presence, comments_count: @comment_rows.fetch(recording.id, 0) }
         else
           {}
         end
@@ -137,7 +137,7 @@ module Api
       # Un commentaire mène à ce qu'il commente.
       def lien(recording)
         target = recording.recordable_type.in?(%w[Comment Answer]) && recording.parent ? recording.parent : recording
-        app = LienV2.app_path(target)
+        app = LinkV2.app_path(target)
         app ? { app: app } : { v1: "/open/recording/#{target.id}" }
       end
 
@@ -147,7 +147,7 @@ module Api
 
       # Les assignés d'une tâche ou d'une carte, la catégorie d'un message : un
       # lot par classe.
-      def precharger_les_assignes(items)
+      def preload_assignees(items)
         items.map(&:recordable).compact.group_by(&:class).each do |klass, batch|
           assocs = %i[assignees message_category].select { |name| klass.reflect_on_association(name) }
           next if assocs.empty?
@@ -158,7 +158,7 @@ module Api
 
       # Le corps riche vit dans sa propre table : un lot par classe, jamais une
       # requête par ligne.
-      def precharger_les_corps(items)
+      def preload_bodies(items)
         uploads = items.map(&:recordable).select { |r| r.is_a?(Upload) }
         ActiveRecord::Associations::Preloader.new(records: uploads, associations: { file_attachment: :blob }).call if uploads.any?
         items.map(&:recordable).compact.group_by(&:class).each do |klass, batch|

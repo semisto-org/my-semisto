@@ -17,7 +17,7 @@ module ConceptionToolTestHelper
 
   # Une route disparue : `recognize_path` refuse de la reconnaître. On ne peut pas
   # la sonder par un GET — l'helper d'URL n'existe plus non plus.
-  def assert_route_absente(path, method: :get)
+  def assert_route_absent(path, method: :get)
     Rails.application.routes.recognize_path(path, method: method)
     flunk "la route #{method.to_s.upcase} #{path} existe encore"
   rescue ActionController::RoutingError

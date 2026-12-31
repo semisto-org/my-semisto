@@ -12,19 +12,19 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
     @other = hubs(:catalunya)
     @owner = users(:one)
-    @autre_membre = users(:two)
+    @other_member = users(:two)
     @nova = User.nova
     @project = Project.create!(hub: @hub, name: "Jardin-forêt test", kind: "design", creator: @owner)
     @project.project_memberships.find_or_create_by!(user: @nova)
     @project.project_memberships.find_or_create_by!(user: @owner)
-    @project.project_memberships.find_or_create_by!(user: @autre_membre)
+    @project.project_memberships.find_or_create_by!(user: @other_member)
     @tools = NovaTools.new(hub: @hub, project: @project, actor: @nova)
   end
 
   # ── Cocher, et rouvrir ─────────────────────────────────────────────────────
 
   test "complete_todo marque la tâche terminée, au nom de Nova et dans l'activité" do
-    task = creer_tache("Planter les framboisiers")
+    task = create_task("Planter les framboisiers")
 
     result = @tools.execute("complete_todo", { "recording_id" => task.id })
 
@@ -35,7 +35,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "complete_todo avec completed=false rouvre la tâche et le dit dans l'activité" do
-    task = creer_tache("Arroser")
+    task = create_task("Arroser")
     @tools.execute("complete_todo", { "recording_id" => task.id })
 
     result = @tools.execute("complete_todo", { "recording_id" => task.id, "completed" => false })
@@ -47,7 +47,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "complete_todo ne ment pas quand il n'y a rien à faire" do
-    task = creer_tache("Pailler")
+    task = create_task("Pailler")
 
     assert_match(/n'était pas terminée/,
                  @tools.execute("complete_todo", { "recording_id" => task.id, "completed" => false }))
@@ -58,7 +58,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   # ── Les gardes de la spine ─────────────────────────────────────────────────
 
   test "complete_todo refuse une tâche d'un AUTRE hub" do
-    foreign = tache_dans_un_autre_hub
+    foreign = task_in_another_hub
 
     result = @tools.execute("complete_todo", { "recording_id" => foreign.id })
 
@@ -67,7 +67,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "complete_todo refuse une tâche que Nova ne voit pas dans son hub" do
-    invisible = tache_invisible_du_hub
+    invisible = invisible_hub_task
 
     result = @tools.execute("complete_todo", { "recording_id" => invisible.id })
 
@@ -76,7 +76,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "update_todo refuse une tâche d'un AUTRE hub" do
-    foreign = tache_dans_un_autre_hub
+    foreign = task_in_another_hub
 
     result = @tools.execute("update_todo", { "recording_id" => foreign.id, "title" => "Détourné" })
 
@@ -85,7 +85,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "update_todo refuse une tâche que Nova ne voit pas dans son hub" do
-    invisible = tache_invisible_du_hub
+    invisible = invisible_hub_task
 
     result = @tools.execute("update_todo", { "recording_id" => invisible.id, "title" => "Détourné" })
 
@@ -96,7 +96,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   # ── Modifier ───────────────────────────────────────────────────────────────
 
   test "update_todo change l'intitulé, l'échéance et la personne assignée" do
-    task = creer_tache("Planter")
+    task = create_task("Planter")
 
     result = @tools.execute("update_todo", {
       "recording_id" => task.id, "title" => "Planter les pommiers",
@@ -111,15 +111,15 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "update_todo réassigne d'une personne à une autre" do
-    task = creer_tache("Tailler", assignee_email: @owner.email_address)
+    task = create_task("Tailler", assignee_email: @owner.email_address)
 
-    @tools.execute("update_todo", { "recording_id" => task.id, "assignee_email" => @autre_membre.email_address })
+    @tools.execute("update_todo", { "recording_id" => task.id, "assignee_email" => @other_member.email_address })
 
-    assert_equal [ @autre_membre ], task.recordable.reload.assignees.to_a
+    assert_equal [ @other_member ], task.recordable.reload.assignees.to_a
   end
 
   test "update_todo retire l'échéance et l'assignation sur chaîne vide" do
-    task = creer_tache("Semer", assignee_email: @owner.email_address, due_on: "2026-10-01")
+    task = create_task("Semer", assignee_email: @owner.email_address, due_on: "2026-10-01")
 
     result = @tools.execute("update_todo", { "recording_id" => task.id, "due_on" => "", "assignee_email" => "" })
 
@@ -130,7 +130,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "update_todo refuse d'assigner quelqu'un qui n'est pas membre du projet" do
-    task = creer_tache("Bêcher")
+    task = create_task("Bêcher")
     outside = User.create!(email_address: "dehors-1130@example.org", first_name: "Dehors",
                           password: "motdepasse-solide")
 
@@ -141,7 +141,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "update_todo refuse une échéance illisible sans rien modifier" do
-    task = creer_tache("Butter")
+    task = create_task("Butter")
 
     result = @tools.execute("update_todo", {
       "recording_id" => task.id, "due_on" => "pas une date du tout",
@@ -154,7 +154,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "update_todo refuse un intitulé vide" do
-    task = creer_tache("Récolter")
+    task = create_task("Récolter")
 
     assert_match(/ne peut pas être vide/,
                  @tools.execute("update_todo", { "recording_id" => task.id, "title" => "  " }))
@@ -162,7 +162,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   end
 
   test "update_todo sans aucun champ le dit plutôt que d'inventer un succès" do
-    task = creer_tache("Désherber")
+    task = create_task("Désherber")
 
     result = @tools.execute("update_todo", { "recording_id" => task.id })
 
@@ -173,7 +173,7 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
   # ── Le chaînage : list_todos donne l'id que les deux outils attendent ───────
 
   test "list_todos rend l'id de chaque tâche" do
-    task = creer_tache("Composter")
+    task = create_task("Composter")
 
     assert_match(/##{task.id} Composter/, @tools.execute("list_todos", { "project_id" => @project.id }))
   end
@@ -186,21 +186,21 @@ class NovaToolsTodoEditionTest < ActiveSupport::TestCase
 
   private
 
-  def creer_tache(title, assignee_email: nil, due_on: nil)
+  def create_task(title, assignee_email: nil, due_on: nil)
     @tools.execute("create_todo", { "project_id" => @project.id, "title" => title,
                                     "assignee_email" => assignee_email, "due_on" => due_on }.compact)
     Recording.where(recordable_type: "Todo", bucket_id: @project.id).order(:created_at).last
   end
 
   # Un hub où Nova est membre du projet : seule l'ISOLATION doit la refuser.
-  def tache_dans_un_autre_hub
+  def task_in_another_hub
     project = Project.create!(hub: @other, name: "Autre hub", kind: "design", creator: @owner)
     project.project_memberships.find_or_create_by!(user: @nova)
     Recording.compose!(bucket: project, creator: @owner, recordable: Todo.new, title: "Tâche catalane")
   end
 
   # Même hub, projet `invite_only` dont Nova n'est pas membre.
-  def tache_invisible_du_hub
+  def invisible_hub_task
     project = Project.create!(hub: @hub, name: "Cercle privé", kind: "circle", creator: @owner)
     project.project_memberships.where(user: @nova).destroy_all
     Recording.compose!(bucket: project, creator: @owner, recordable: Todo.new, title: "Tâche privée")

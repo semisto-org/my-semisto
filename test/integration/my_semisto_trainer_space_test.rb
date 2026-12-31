@@ -5,7 +5,7 @@ require "test_helper"
 # qu'il voit (ressources partagées, activités, infos générales, dépôt), et que
 # « Mes formations » reste l'espace des participant·es.
 class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!
@@ -26,7 +26,7 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
                     starts_on: starts_on, ends_on: ends_on, **attrs)
   end
 
-  def trainer_contact(member = @member) = Contact.pour_utilisateur!(@hub, User.find_by!(member_id: member.id))
+  def trainer_contact(member = @member) = Contact.for_user!(@hub, User.find_by!(member_id: member.id))
 
   def make_trainer(activity, member: @member)
     activity.update!(facilitator_ids: (activity.facilitator_ids | [ trainer_contact(member).id ]))
@@ -229,7 +229,7 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
   end
 
   # La page v1 redirige vers l'écran React, qui fait naître le dossier par son propre geste
-  # (POST /api/v1/my/academy/documents/trainers_folder, prouvé dans api_my_academy_lentille_test) : la redirection,
+  # (POST /api/v1/my/academy/documents/trainers_folder, prouvé dans api_my_academy_lens_test) : la redirection,
   # elle, n'écrit rien.
   test "la page v1 redirigée n'écrit pas : le dossier naît par le geste de l'écran React" do
     root = academy_vault

@@ -15,21 +15,21 @@ require "test_helper"
 class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @proprio = users(:one)   # admin du hub, membre du projet
+    @owner = users(:one)   # admin du hub, membre du projet
     @lecteur = users(:two)   # membre du hub, PAS du projet
     Membership.find_or_create_by!(user: @lecteur, hub: @hub) { |m| m.role = "member" }
 
     @projet = Project.create!(hub: @hub, name: "Academy 2026-2027", kind: "circle",
-                              creator: @proprio, access: "invite_only")
-    @projet.project_memberships.find_or_create_by!(user: @proprio)
+                              creator: @owner, access: "invite_only")
+    @projet.project_memberships.find_or_create_by!(user: @owner)
 
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @proprio).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @proprio, parent: @board,
+    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @owner).root_recording
+    @message = Recording.compose!(bucket: @projet, creator: @owner, parent: @board,
                                   recordable: Message.new(body: "Compte rendu"), title: "Réunion du 9 septembre")
-    @todoset = @projet.install_tool!(kind: "todoset", creator: @proprio).root_recording
-    @todolist = Recording.compose!(bucket: @projet, creator: @proprio, parent: @todoset,
+    @todoset = @projet.install_tool!(kind: "todoset", creator: @owner).root_recording
+    @todolist = Recording.compose!(bucket: @projet, creator: @owner, parent: @todoset,
                                    recordable: Todolist.new, title: "Réunion Academy — 9 septembre")
-    @todo = Recording.compose!(bucket: @projet, creator: @proprio, parent: @todolist,
+    @todo = Recording.compose!(bucket: @projet, creator: @owner, parent: @todolist,
                                recordable: Todo.new, title: "Écrire le programme")
 
     sign_in_as @lecteur
@@ -70,7 +70,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
 
   # La page d'un message est celle de l'app React (#293), qui lit `writable` et `edit` : ni composeur, ni
   # boost, ni abonnement, ni geste (`Message.test.tsx`, projet en lecture seule) ; le signet, LUI, reste
-  # (`api_gestes_de_l_element_test`, signet sur un projet qu'on ne fait que lire).
+  # (`api_item_actions_test`, signet sur un projet qu'on ne fait que lire).
   test "ni sur la page d'un message : l'API dit `writable` faux et ne porte pas `edit`" do
     get "/api/v1/my/projects/#{@projet.id}/messages/#{@message.id}"
     assert_response :success
@@ -155,7 +155,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre du projet, lui, écrit toujours — la garde ne gêne personne d'autre" do
-    sign_in_as @proprio
+    sign_in_as @owner
     post switch_hub_path(@hub)
     assert_difference -> { Recording.where(recordable_type: "Comment").count }, 1 do
       post message_comments_path(@message), params: { comment: { body: "Bien noté" } }
@@ -202,7 +202,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
 
   test "l'isolation inter-hubs tient : un projet d'un autre hub reste un 404" do
     elsewhere = Project.create!(hub: hubs(:catalunya), name: "Horta", kind: "circle",
-                               creator: @proprio, access: "all_access")
+                               creator: @owner, access: "all_access")
     get project_path(elsewhere, ancienne: 1)
     assert_response :not_found
   end

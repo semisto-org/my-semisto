@@ -44,7 +44,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
     click_on I18n.t("ui.ajouter_l_evenement")
     # L'enregistrement finit sur l'Agenda React (l'adresse v1 du calendrier du projet y redirige) : c'est le signal que la
     # requête est terminée ; ce que le formulaire a enregistré se lit en base.
-    assert_current_path(%r{\A/app/agenda}, wait: ATTENTE_SERVEUR)
+    assert_current_path(%r{\A/app/agenda}, wait: SERVER_WAIT)
     entry = ScheduleEntry.order(:id).last
     assert_equal Time.zone.parse("2026-12-10 14:30"), entry.starts_at
     assert_equal Time.zone.parse("2026-12-10 17:00"), entry.ends_at

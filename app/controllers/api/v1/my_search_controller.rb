@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : la recherche de l'app web, tous mes hubs fusionnés
-    # (`RecherchePersonnelle`). Même index et même portée que l'écran v1, hub
+    # (`PersonalSearch`). Même index et même portée que l'écran v1, hub
     # par hub ; `q` vide rend une liste vide (l'écran affiche alors un conseil).
     #
     # Les filtres de la page v1 : `outil`, `tri`, `periode`, `personne`,
@@ -12,12 +12,12 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def index
-        search = RecherchePersonnelle.new(Current.user, q: params[:q], outil: params[:tool],
+        search = PersonalSearch.new(Current.user, q: params[:q], outil: params[:tool],
                                                            tri: params[:sort], periode: params[:period],
                                                            personne: params[:person], sans_chats: params[:without_chats],
                                                            archives: params[:archived], projets: projets,
                                                            portee: params[:portee], projet: params[:project],
-                                                           hub_id: params[:hub_id], contacts: contacts_permis?)
+                                                           hub_id: params[:hub_id], contacts: allowed_contacts?)
         render json: { my_search: search.as_json }
       end
 
@@ -25,7 +25,7 @@ module Api
 
       # Les contacts sont la lentille `contacto` : un jeton Bearer `projecto` seul n'y
       # lit rien. La session de l'écran garde la section, comme la v1.
-      def contacts_permis?
+      def allowed_contacts?
         screen_session? || @current_api_token.scope?(:contacto, Current.hub)
       end
 

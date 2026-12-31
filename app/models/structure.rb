@@ -28,7 +28,7 @@ class Structure < ApplicationRecord
   # :destroy` effaçaient un exercice clôturé ou un mandat avec la structure, et
   # une assemblée ou une adhésion levait une violation de clé étrangère. Le hub
   # qui disparaît l'emporte, lui (`destroyed_by_association`).
-  REGISTRES = {
+  REGISTERS = {
     expenses: -> { expenses }, revenues: -> { revenues }, sales_invoices: -> { sales_invoices },
     cash_accounts: -> { cash_accounts }, vat_declarations: -> { vat_declarations },
     general_assemblies: -> { general_assemblies }, member_enrollments: -> { member_enrollments },
@@ -36,7 +36,7 @@ class Structure < ApplicationRecord
     closed_fiscal_years: -> { fiscal_years.closed }, approved_budgets: -> { budgets.where(status: "approved") }
   }.freeze
 
-  def registres_portes = REGISTRES.select { |_key, rel| instance_exec(&rel).exists? }.keys
+  def registres_portes = REGISTERS.select { |_key, rel| instance_exec(&rel).exists? }.keys
   def deletable? = registres_portes.empty?
 
   before_destroy prepend: true do

@@ -5,7 +5,7 @@ module Api
       # (index), la fiche d'un fournisseur telle que le panneau latéral la montre
       # (show, by_name) et l'édition en ligne d'un champ de sa fiche de
       # facturation (field). Jumeau de `::Administratio::SuppliersController` :
-      # même calcul (`AdministratioFournisseur`), même lecture dans le hub,
+      # même calcul (`AdministratioSupplier`), même lecture dans le hub,
       # même liste blanche de cellule.
       #
       # « Fournisseur » au sens large : la contrepartie d'une pièce, client
@@ -18,17 +18,17 @@ module Api
         # totaux du pied portent toujours sur tout le jeu filtré.
         CAP = 5_000
         class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
-        # L'édition en ligne de la v1 (`CHAMPS_EN_LIGNE`) : l'API ne permet
+        # L'édition en ligne de la v1 (`INLINE_FIELDS`) : l'API ne permet
         # pas plus que la cellule.
-        FIELDS = ::Administratio::SuppliersController::CHAMPS_EN_LIGNE
+        FIELDS = ::Administratio::SuppliersController::INLINE_FIELDS
         # La fiche de facturation, lue comme le panneau la montre.
-        CONTACT_FIELDS = ::Administratio::SuppliersController::CHAMPS_CONTACT
-        RECENT_PIECES = ::Administratio::SuppliersController::PIECES_TIROIR
+        CONTACT_FIELDS = ::Administratio::SuppliersController::CONTACT_FIELDS
+        RECENT_RECORDS = ::Administratio::SuppliersController::DRAWER_RECORDS
 
         # GET /administratio/suppliers[?structure_id=&year=&q=&roles[]=&sort=&direction=]
         def index
-          sort = params[:sort].presence_in(AdministratioFournisseur::TRIS.keys)
-          rows = AdministratioFournisseur.repertoire(current_hub, structure: structure, periode: periode,
+          sort = params[:sort].presence_in(AdministratioSupplier::SORTS.keys)
+          rows = AdministratioSupplier.directory(current_hub, structure: structure, periode: periode,
                                                                     q: params[:q].presence, roles: Array(params[:roles]),
                                                                     tri: sort, sens: (sort && params[:direction] == "asc" ? "asc" : "desc"))
           render json: { suppliers: {
@@ -42,7 +42,7 @@ module Api
 
         # GET /administratio/suppliers/:id — un contact du hub.
         def show
-          render json: { supplier: fiche_json(fournisseur(contact: current_hub.contacts.find(params[:id]))) }
+          render json: { supplier: record_json(fournisseur(contact: current_hub.contacts.find(params[:id]))) }
         end
 
         # GET /administratio/suppliers/by-name?name= — un fournisseur tapé ; un
@@ -51,8 +51,8 @@ module Api
           name = params[:name].to_s.squish
           return render_error("name_required", :unprocessable_content) if name.blank?
 
-          contact = AdministratioFournisseur.contact_au_nom(current_hub, name)
-          render json: { supplier: fiche_json(contact ? fournisseur(contact: contact) : fournisseur(nom: name)) }
+          contact = AdministratioSupplier.contact_named(current_hub, name)
+          render json: { supplier: record_json(contact ? fournisseur(contact: contact) : fournisseur(nom: name)) }
         end
 
         # PATCH /administratio/suppliers/:id/field {field, value} — UN champ de
@@ -70,7 +70,7 @@ module Api
                                                                     messages: contact.errors.full_messages_for(field.to_sym))
           end
 
-          row = AdministratioFournisseur.repertoire(current_hub, structure: structure, periode: periode)
+          row = AdministratioSupplier.directory(current_hub, structure: structure, periode: periode)
                                           .find { |l| l.contact&.id == contact.id }
           render json: { contact: contact_json(contact), row: row && row_json(row) }
         end
@@ -93,7 +93,7 @@ module Api
         def periode = annee && Date.new(annee).all_year
 
         def fournisseur(contact: nil, nom: nil)
-          AdministratioFournisseur.new(current_hub, contact: contact, nom: nom, structure: structure, annee: annee)
+          AdministratioSupplier.new(current_hub, contact: contact, nom: nom, structure: structure, annee: annee)
         end
 
         def row_json(l)
@@ -108,16 +108,16 @@ module Api
           }
         end
 
-        def fiche_json(f)
+        def record_json(f)
           role = if f.fournisseur? && f.client? then "both" elsif f.client? then "client" else "supplier" end
           {
             contact_id: f.contact&.id, name: f.nom, role: role, year: annee, structure_id: structure&.id,
             first_piece_on: f.premiere_piece, last_piece_on: f.derniere_piece, years: f.annees,
             expenses_incl_vat_cents: f.depenses_ttc, expenses_excl_vat_cents: f.depenses_ht, expenses_count: f.depenses_nb,
             revenues_incl_vat_cents: f.recettes_ttc, revenues_excl_vat_cents: f.recettes_ht, revenues_count: f.recettes_nb,
-            to_pay_cents: f.a_payer_cents, to_collect_cents: f.a_encaisser_cents, missing_receipts_count: f.sans_justificatif_nb,
+            to_pay_cents: f.to_pay_cents, to_collect_cents: f.to_collect_cents, missing_receipts_count: f.without_receipt_count,
             contact: f.contact && contact_json(f.contact),
-            recent_pieces: dernieres(f).map do |p|
+            recent_pieces: last(f).map do |p|
               expense = p.is_a?(Expense)
               { type: expense ? "expense" : "revenue", id: p.id, date: expense ? p.invoice_date : p.date,
                 name: p.name, total_incl_vat_cents: p.total_incl_vat_cents }
@@ -129,12 +129,12 @@ module Api
           { id: c.id, kind: c.kind, **CONTACT_FIELDS.index_with { |k| c.public_send(k) } }
         end
 
-        # Les dernières pièces du panneau v1 (`charger_tiroir`), dépenses et
+        # Les dernières pièces du panneau v1 (`load_drawer`), dépenses et
         # recettes mêlées, la plus récente d'abord.
-        def dernieres(f)
-          (f.depenses.recent.limit(RECENT_PIECES).to_a + f.recettes.recent.limit(RECENT_PIECES).to_a)
+        def last(f)
+          (f.depenses.recent.limit(RECENT_RECORDS).to_a + f.recettes.recent.limit(RECENT_RECORDS).to_a)
             .sort_by { |p| p.is_a?(Expense) ? (p.invoice_date || p.created_at.to_date) : (p.date || p.created_at.to_date) }
-            .reverse.first(RECENT_PIECES)
+            .reverse.first(RECENT_RECORDS)
         end
       end
     end

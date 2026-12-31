@@ -2,12 +2,12 @@ module Api
   module V1
     # v2 : l'équipe d'une mission des Food Forest Heroes, dans l'Espace Membre.
     # Ce que fait `MySemisto::MissionTeamController` en v1, par la MÊME règle
-    # (`MissionEquipe`, que les deux appellent) :
+    # (`MissionTeam`, que les deux appellent) :
     #   show        → ce que l'écran de gestion lit : candidats à confier,
     #                 projets du hub, heures qui attendent un ok, enveloppe ;
     #   assign / unassign → un admin du hub confie la mission (la personne reçoit
     #                 un e-mail) ou retire un appel pas encore accepté ;
-    #   engagement / accept_engagement → la personne lit la note d'organisation
+    #   engagement / accept_commitment → la personne lit la note d'organisation
     #                 (loi du 3 juillet 2005) et l'accepte : elle devient Hero ;
     #   link_project → un admin relie un projet du hub, ou le crée en un clic ;
     #   clear_flag  → le référent (ou un admin) dit ok à des heures au-delà du
@@ -31,7 +31,7 @@ module Api
       before_action :load_mission
       before_action :require_mission_admin!, only: %i[assign unassign link_project]
       before_action :require_reviewer!, only: %i[clear_flag envelope]
-      before_action :require_screen!, only: %i[assign accept_engagement link_project clear_flag envelope]
+      before_action :require_screen!, only: %i[assign accept_commitment link_project clear_flag envelope]
       before_action :require_team_access!, only: :show
 
       rescue_from SemosFlag::OwnFlag do |e|
@@ -59,15 +59,15 @@ module Api
       def engagement
         assignment = @mission.assignment_of(@missions.member)
         return render_not_found unless assignment
-        render json: { engagement: engagement_json(assignment) }
+        render json: { engagement: commitment_json(assignment) }
       end
 
-      def accept_engagement
+      def accept_commitment
         return render_not_found unless @mission.assignment_of(@missions.member)
         unless ActiveModel::Type::Boolean.new.cast(params[:engagement])
           return render_error("engagement_required", :unprocessable_content, message: I18n.t("missions.engagement.tick_required"))
         end
-        equipe.accept_engagement
+        equipe.accept_commitment
         done(I18n.t("missions.engagement.welcome"))
       end
 
@@ -84,7 +84,7 @@ module Api
 
       def envelope
         result = equipe.set_envelope(params[:hours_envelope], admin: admin?)
-        if result == MissionEquipe::ONLY_ENLARGE
+        if result == MissionTeam::ONLY_ENLARGE
           render_error("only_enlarge", :unprocessable_content, message: I18n.t("missions.hours.only_enlarge"))
         elsif result
           done(I18n.t("missions.hours.envelope_updated"))
@@ -95,7 +95,7 @@ module Api
 
       private
 
-      def equipe = @equipe ||= MissionEquipe.new(@mission, @missions.member)
+      def equipe = @team ||= MissionTeam.new(@mission, @missions.member)
       def admin? = @missions.admin_of?(@mission)
       def reviewer? = equipe.can_review_hours?(admin: admin?)
 
@@ -142,7 +142,7 @@ module Api
         if admin
           # Ceux qui ont levé la main d'abord, puis les membres du hub.
           interested = @mission.interests.includes(:member).map(&:member)
-          candidates = (interested + MissionEquipe.hub_members(@mission.hub_id)).uniq.reject { taken.include?(_1.id) }
+          candidates = (interested + MissionTeam.hub_members(@mission.hub_id)).uniq.reject { taken.include?(_1.id) }
           json[:candidates] = candidates.map { person(_1) }
           json[:projects] = Project.where(hub_id: @mission.hub_id).active.where(is_template: false).order(:name).map { { id: _1.id, name: _1.name } }
         end
@@ -169,7 +169,7 @@ module Api
         }
       end
 
-      def engagement_json(assignment)
+      def commitment_json(assignment)
         keys = %w[organisation purpose insurance costs discretion leave]
         {
           mission: { id: @mission.id, title: @mission.title },

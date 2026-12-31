@@ -17,11 +17,11 @@ module HubSettings
     # autre hub reste un 404 (`set_type` passe avant). Ajouter, renommer, supprimer et les
     # liens (POST, PATCH, DELETE) restent ici ; leurs refus rendent encore ces deux vues.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def show
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

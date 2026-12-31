@@ -126,7 +126,7 @@ module DashboardHelper
   # `shared/_avatar` et ses helpers `avatar_bg` / `avatar_initial`. Le doublon
   # qui vivait ici (`avatar_color` / `user_initials`) a nourri cinq vues qui
   # montraient des lettres à des gens qui avaient un visage — supprimé le
-  # 2026-08-04, et `avatar_registre_lint_test` rougit s'il renaît.
+  # 2026-08-04, et `avatar_registry_lint_test` rougit s'il renaît.
 
   # « il y a 3 heures » — distance courte en français.
   def dash_time_ago(time)

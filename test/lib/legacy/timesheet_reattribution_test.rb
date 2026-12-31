@@ -19,7 +19,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
 
   # Une heure importée en fallback : attribuée au créateur, identifiant tracé en
   # tête de description, et le titre du recording porte l'identifiant legacy.
-  def heure_marquee!(identifiant, hours: 4.0, suite: nil)
+  def marked_hour!(identifiant, hours: 4.0, suite: nil)
     Recording.compose!(
       bucket: @project, creator: @creator,
       recordable: Timesheet.new(user: @creator, worked_on: Date.new(2024, 6, 1), hours: hours,
@@ -31,7 +31,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
 
   test "à blanc par défaut : rien n'est écrit, mais le compte est rendu" do
     louise = membre!("Louise Lefebvre", "l.lefebvre@exemple.org")
-    ts = heure_marquee!("9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e")
+    ts = marked_hour!("9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e")
 
     result = Legacy::TimesheetReattribution.new(
       email_overrides: { "9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e" => "l.lefebvre@exemple.org" }
@@ -45,7 +45,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
 
   test "UUID opaque arbitré par email : ré-attribué, marqueur retiré, titre réparé" do
     louise = membre!("Louise Lefebvre", "l.lefebvre@exemple.org")
-    ts = heure_marquee!("9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e", suite: "Relevé terrain")
+    ts = marked_hour!("9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e", suite: "Relevé terrain")
 
     Legacy::TimesheetReattribution.new(
       email_overrides: { "9f1e2d3c-dd8e-413e-a34a-1138c8a0b97e" => "l.lefebvre@exemple.org" }, dry_run: false
@@ -60,7 +60,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   test "forme « Nom / id » (structurel) : l'identifiant est retrouvé dans le segment" do
     durieux = membre!("Julie Durieux", "j.durieux@exemple.org")
     membre!("Julie Charles", "julie.charles@example.org", avec_compte: false) # rend « julie » ambigu
-    ts = heure_marquee!("Julie / julie")
+    ts = marked_hour!("Julie / julie")
 
     Legacy::TimesheetReattribution.new(
       email_overrides: { "julie" => "j.durieux@exemple.org" }, dry_run: false
@@ -75,7 +75,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   test "l'arbitrage explicite l'emporte sur un rapprochement de nom unique mais faux" do
     girardin = membre!("Arnaud Girardin", "a.girardin@exemple.org")
     leroux = membre!("Arnaud Leroux", "a_leroux@exemple.org")
-    ts = heure_marquee!("Arnaud / arnaud")
+    ts = marked_hour!("Arnaud / arnaud")
 
     Legacy::TimesheetReattribution.new(
       email_overrides: { "arnaud" => "a.girardin@exemple.org" }, dry_run: false
@@ -86,7 +86,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   end
 
   test "identifiant non résolu : la ligne reste intacte et se compte" do
-    ts = heure_marquee!("3e2f1a0b-57a2-44d8-a5b4-995b8e46477b")
+    ts = marked_hour!("3e2f1a0b-57a2-44d8-a5b4-995b8e46477b")
 
     result = Legacy::TimesheetReattribution.new(email_overrides: {}, dry_run: false).run
 
@@ -99,7 +99,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   # chaîne finit sur `member.user`. C'est pourquoi les comptes se créent AVANT.
   test "membre sans compte : non résolu, rien n'est écrit" do
     membre!("Coralie Morelle", "morellecarine@exemple.org", avec_compte: false)
-    ts = heure_marquee!("morelle-coralie")
+    ts = marked_hour!("morelle-coralie")
 
     result = Legacy::TimesheetReattribution.new(
       email_overrides: { "morelle-coralie" => "morellecarine@exemple.org" }, dry_run: false
@@ -111,7 +111,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
 
   test "idempotente : un second passage ne trouve plus rien à guérir" do
     membre!("Salomé Moreels", "s.moreels@exemple.org")
-    heure_marquee!("7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb")
+    marked_hour!("7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb")
     map = { "7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb" => "s.moreels@exemple.org" }
 
     Legacy::TimesheetReattribution.new(email_overrides: map, dry_run: false).run
@@ -124,7 +124,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
   # se compterait éternellement en « non résolue » et le rapport annoncerait du
   # travail restant là où il n'y en a plus.
   test "les lignes à la corbeille sortent du scan" do
-    ts = heure_marquee!("5d4c3b2a-7137-4471-a02c-dc756e46665d")
+    ts = marked_hour!("5d4c3b2a-7137-4471-a02c-dc756e46665d")
     ts.recording.trash!
 
     result = Legacy::TimesheetReattribution.new(email_overrides: {}, dry_run: false).run
@@ -135,7 +135,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
 
   test "une ligne jetée n'est pas guérie même quand son identifiant résout" do
     membre!("Salomé Moreels", "s.moreels@exemple.org")
-    ts = heure_marquee!("7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb")
+    ts = marked_hour!("7a6b5c4d-4998-4a7f-ad8e-8281b0001dbb")
     ts.recording.trash!
 
     Legacy::TimesheetReattribution.new(
@@ -148,7 +148,7 @@ class Legacy::TimesheetReattributionTest < ActiveSupport::TestCase
 
   test "rapprochement par nom seul : un candidat unique guérit sans arbitrage" do
     eric = membre!("Eric Renaux", "e.renaux@exemple.org")
-    ts = heure_marquee!("Eric Renaux / eric-renaux")
+    ts = marked_hour!("Eric Renaux / eric-renaux")
 
     Legacy::TimesheetReattribution.new(email_overrides: {}, dry_run: false).run
 

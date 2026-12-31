@@ -14,10 +14,10 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     InterfaceGrant.create!(user: @user, interface: "conceptio", hub: @hub)
-    @chantier = Project.create!(hub: @hub, name: "Beauvechain", kind: "design", creator: @user,
+    @worksite = Project.create!(hub: @hub, name: "Beauvechain", kind: "design", creator: @user,
                                 access: "all_access", design_phase: "co_management")
-    @chantier.project_memberships.create!(user: @user)
-    @autre = Project.create!(hub: @hub, name: "Chiny", kind: "design", creator: @user,
+    @worksite.project_memberships.create!(user: @user)
+    @other_one = Project.create!(hub: @hub, name: "Chiny", kind: "design", creator: @user,
                              access: "all_access", design_phase: "detailed_design")
   end
 
@@ -63,15 +63,15 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
     # #1350 — LA LIGNE SE DÉSIGNE PAR SON NOM, plus par un nœud gardé en
     # variable : les trois gestes qui suivent refont chacun leur `find`, sous la
     # reprise partagée.
-    reveler_les_actions!("Beauvechain")
+    reveal_actions!("Beauvechain")
     assert_selector "[data-testid=put-on-hold]"
-    assert_atteignable!("Beauvechain", "[data-testid=put-on-hold]",
+    assert_reachable!("Beauvechain", "[data-testid=put-on-hold]",
                         "le bouton de mise en veille est rogné par le conteneur à défilement (#1053)")
 
-    accept_confirm { js_click_dans("Beauvechain", "[data-testid=put-on-hold]") }
+    accept_confirm { js_click_in("Beauvechain", "[data-testid=put-on-hold]") }
 
-    attendre_en_base!("la mise en veille n'a pas atterri") { @chantier.reload.design_on_hold? }
-    assert_equal "co_management", @chantier.design_phase, "la veille n'efface pas l'étape"
+    wait_for_database!("la mise en veille n'a pas atterri") { @worksite.reload.design_on_hold? }
+    assert_equal "co_management", @worksite.design_phase, "la veille n'efface pas l'étape"
 
     assert_selector "[data-testid=row-hold]", text: "En veille"
     assert_selector "[data-testid=row-phase]", text: "Co-gestion"
@@ -84,7 +84,7 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   end
 
   test "captures du cycle de vie, 1440" do
-    @autre.put_design_on_hold!(reason: "Permis bloqué à l'urbanisme", since: Date.new(2026, 7, 3))
+    @other_one.put_design_on_hold!(reason: "Permis bloqué à l'urbanisme", since: Date.new(2026, 7, 3))
     sign_in_as @user
     page.driver.browser.manage.window.resize_to(1440, 1100)
     visit conceptio_designs_path
@@ -110,13 +110,13 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # une fois, indexée dans un Hash, puis gardée en variable pendant trois gestes :
   # un re-rendu du tableau entre deux la périmait, et l'échec accusait le nœud
   # mort plutôt que le code fautif.
-  def ligne_de(name) = find("[data-testid=design-row]", text: name)
+  def row_of(name) = find("[data-testid=design-row]", text: name)
 
   # Lève l'opacité du groupe d'actions, comme le ferait le survol.
-  def reveler_les_actions!(name)
+  def reveal_actions!(name)
     sur_le_noeud_vivant!("actions de la ligne #{name}") do
       page.execute_script("arguments[0].closest('form').style.opacity = 1",
-                          ligne_de(name).find("[data-testid=put-on-hold]", visible: :all).native)
+                          row_of(name).find("[data-testid=put-on-hold]", visible: :all).native)
     end
   end
 
@@ -124,9 +124,9 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # ligne — plusieurs lignes portent le même testid. Le geste reste écrit ici,
   # mais c'est la reprise PARTAGÉE qui le tient, pas une boucle locale, et le
   # `find` est DANS le bloc — un seul geste à effet par enveloppe (ISC-1433).
-  def js_click_dans(name, selector)
+  def js_click_in(name, selector)
     sur_le_noeud_vivant!("clic sur #{selector} dans la ligne #{name}") do
-      el = ligne_de(name).find(selector, visible: :all)
+      el = row_of(name).find(selector, visible: :all)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", el.native)
     end
   end
@@ -135,9 +135,9 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # le clic à l'aplomb du bouton ; un nœud rogné rend le contenu derrière lui.
   # Les deux instructions sont sans EFFET (un défilement et une lecture) : les
   # rejouer ensemble ne peut rien envoyer deux fois.
-  def assert_atteignable!(name, selector, message)
+  def assert_reachable!(name, selector, message)
     received = sur_le_noeud_vivant!("atteignabilité de #{selector} dans la ligne #{name}") do
-      el = ligne_de(name).find(selector, visible: :all)
+      el = row_of(name).find(selector, visible: :all)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", el.native)
       page.evaluate_script(<<~JS, el.native)
         ((node) => {

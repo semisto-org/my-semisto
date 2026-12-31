@@ -13,11 +13,11 @@
     <p class="mt-1 text-sm text-loam-500"><%= t("carnets.proposals.intro") %></p>
   </section>
 
-  <%= tn_form_with model: @carnet, url: my_semisto_path("/notebooks/proposals"), scope: :carnet,
+  <%= tn_form_with model: @notebook, url: my_semisto_path("/notebooks/proposals"), scope: :carnet,
         class: "my-card my-fade-up mt-6 space-y-5 p-6", data: { testid: "carnet-proposal-form" } do |f| %>
-    <% if @carnet.errors.any? %>
+    <% if @notebook.errors.any? %>
       <div class="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="carnet-proposal-errors">
-        <%= @carnet.errors.full_messages.to_sentence %>
+        <%= @notebook.errors.full_messages.to_sentence %>
       </div>
     <% end %>
 

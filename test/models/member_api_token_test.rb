@@ -3,16 +3,16 @@ require "test_helper"
 # La session du portail vue de l'API : aucun droit d'équipe, jamais un `User`.
 class MemberApiTokenTest < ActiveSupport::TestCase
   setup do
-    @membre = Member.create!(email: "ines.portail@exemple.org", name: "Inès Portail", locale: "fr", portal_enabled: true)
-    @jeton = MemberApiToken.new(@membre)
+    @member = Member.create!(email: "ines.portail@exemple.org", name: "Inès Portail", locale: "fr", portal_enabled: true)
+    @token = MemberApiToken.new(@member)
   end
 
   test "elle ne porte aucun scope et n'en accorde aucun, même `projecto` ou `network`" do
-    assert_equal [], @jeton.scopes
-    assert_equal [], @jeton.effective_scopes
+    assert_equal [], @token.scopes
+    assert_equal [], @token.effective_scopes
     (ApiToken::SCOPES + %w[projecto network]).each do |scope|
-      assert_not @jeton.scope?(scope), scope
-      assert_not @jeton.carries?(scope), scope
+      assert_not @token.scope?(scope), scope
+      assert_not @token.carries?(scope), scope
     end
   end
 
@@ -23,16 +23,16 @@ class MemberApiTokenTest < ActiveSupport::TestCase
 
   test "ses écrans sont l'accueil, la profondeur membre, les Semos, la marketplace et les nouvelles" do
     %w[/app /app/ /app/member /app/member/missions/hero-month /app/semos/send /app/marketplace/orders/3 /app/news/9].each do |path|
-      assert MemberApiToken.ecran?(path), path
+      assert MemberApiToken.screen?(path), path
     end
     %w[/app/projects /app/academy /app/administration /app/account /app/members /app/network/hubs /app/membership].each do |path|
-      assert_not MemberApiToken.ecran?(path), path
+      assert_not MemberApiToken.screen?(path), path
     end
   end
 
   test "ses hubs sont ceux de ses adhésions, pas d'autres" do
-    MemberEnrollment.create!(member: @membre, hub: hubs(:wallonie), structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
-    assert_equal [ hubs(:wallonie).id ], @jeton.hubs.pluck(:id)
+    MemberEnrollment.create!(member: @member, hub: hubs(:wallonie), structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    assert_equal [ hubs(:wallonie).id ], @token.hubs.pluck(:id)
   end
 
   test "MemberActor lit la fiche d'un User comme celle d'un Member, et ne remonte jamais d'une fiche à un User" do

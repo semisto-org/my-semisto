@@ -44,7 +44,7 @@ class DeepLinkCompletenessTest < ActionDispatch::IntegrationTest
 
   # La route nommée derrière un helper `…_path` sert-elle bien un `GET /…/:id`
   # en action `show` ?
-  def page_dediee?(helper)
+  def dedicated_page?(helper)
     route = Rails.application.routes.named_routes.get(helper.to_s.sub(/_path\z/, ""))
     return false unless route
 
@@ -64,7 +64,7 @@ class DeepLinkCompletenessTest < ActionDispatch::IntegrationTest
   end
 
   test "aucun lien profond ne pointe vers une page qui n'existe pas" do
-    ghosts = EverythingHelper::DEEP_LINKED_TYPES.reject { |_type, helper| page_dediee?(helper) }.keys
+    ghosts = EverythingHelper::DEEP_LINKED_TYPES.reject { |_type, helper| dedicated_page?(helper) }.keys
 
     assert_empty ghosts,
       "ces types sont déclarés liés en profondeur mais n'ont pas de `GET /…/:id` : " \

@@ -14,7 +14,7 @@ require "test_helper"
 class ActivitySilencesTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -64,7 +64,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
 
   test "chaque journée annonce combien de personnes ont bougé" do
     evenement("A", @user, Time.current.middle_of_day)
-    evenement("B", @autre, Time.current.middle_of_day - 1.minute)
+    evenement("B", @other_one, Time.current.middle_of_day - 1.minute)
     evenement("C", @user, Time.current.middle_of_day - 2.minutes)
 
     get activity_feed_path
@@ -76,9 +76,9 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
 
   test "le fil se filtre par personne, et le filtre reste dans le même formulaire que le projet" do
     evenement("Fait par moi", @user, Time.current.middle_of_day)
-    evenement("Fait par elle", @autre, Time.current.middle_of_day - 1.minute)
+    evenement("Fait par elle", @other_one, Time.current.middle_of_day - 1.minute)
 
-    get activity_feed_path(person_id: @autre.id)
+    get activity_feed_path(person_id: @other_one.id)
     assert_response :success
 
     assert_match "Fait par elle", response.body
@@ -119,12 +119,12 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   end
 
   test "on peut filtrer sur le nom du projet ou celui de la personne" do
-    evenement("Chose", @autre, Time.current.middle_of_day)
+    evenement("Chose", @other_one, Time.current.middle_of_day)
 
     get activity_feed_path(q: "Cercle IT")
     assert_match "Chose", response.body, "le nom du PROJET fait partie de ce qu'on lit dans la ligne"
 
-    get activity_feed_path(q: @autre.display_name)
+    get activity_feed_path(q: @other_one.display_name)
     assert_match "Chose", response.body, "le nom de l'ACTEUR aussi"
   end
 
@@ -300,7 +300,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
     vault = @project.tools.find_by(kind: "vault")&.root_recording ||
             @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     upload = Upload.new
-    upload.file.attach(io: StringIO.new(contenu_image(type)), filename: name, content_type: type)
+    upload.file.attach(io: StringIO.new(image_content(type)), filename: name, content_type: type)
     recording = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                                    recordable: upload, title: name)
     recording.record_event!(actor: @user, action: "created")
@@ -312,7 +312,7 @@ class ActivitySilencesTest < ActionDispatch::IntegrationTest
   # qui n'est pas une image, et le test doit exercer le vrai chemin. Un DWG reçoit
   # ses vrais octets (en-tête AC1032) : des octets PNG feraient ré-identifier le
   # blob en image/png par Marcel, et le test raterait le cas de prod.
-  def contenu_image(type)
+  def image_content(type)
     return "AC1032" + "\x00" * 32 if type == "image/vnd.dwg"
     return "pas une image" unless type.start_with?("image/")
 

@@ -16,8 +16,8 @@ class NotificationsController < ApplicationController
     @notification = Notification.where(recipient: Current.user).find_by(id: params[:id])
     return head :not_found unless @notification
 
-    @lue = params[:read].to_s != "0"
-    @lue ? @notification.mark_read! : @notification.mark_unread!
+    @read_one = params[:read].to_s != "0"
+    @read_one ? @notification.mark_read! : @notification.mark_unread!
     # #1261 — `UnreadTally.for` et non le helper mémoïsé : la notification vient
     # de changer d'état, un compteur lu avant le geste serait faux d'un.
     @tally = UnreadTally.for(Current.user, current_hub)
@@ -50,7 +50,7 @@ class NotificationsController < ApplicationController
     # réponse, et `update_all` ne les retrouverait plus après coup. Ordre
     # CROISSANT parce que chacune part en `prepend` : la dernière posée finit en
     # tête de « Précédentes », donc la plus récente.
-    @lues = reach.outside_messaging.includes(:actor, recording: :bucket)
+    @read_ones = reach.outside_messaging.includes(:actor, recording: :bucket)
                   .order(created_at: :asc).to_a
     reach.update_all(read_at: Time.current)
     # #804 — `update_all` ne déclenche aucun callback : le badge se diffuse ici,
@@ -81,7 +81,7 @@ class NotificationsController < ApplicationController
     # SURVOLER un lien n'est pas le suivre. Sans cette garde, le préchargement
     # de Turbo la marquait lue et sa diffusion `remove` l'effaçait sous le
     # curseur, avant lecture.
-    notification.mark_read! unless requete_speculative?
+    notification.mark_read! unless speculative_query?
     return redirect_to notifications_path unless notification.recording
 
     # `everything_item_path` est un helper de vue (EverythingHelper) : on

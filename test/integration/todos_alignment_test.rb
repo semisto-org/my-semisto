@@ -24,13 +24,13 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
                               access: "all_access", creator: @user)
     @projet.project_memberships.find_or_create_by!(user: @user)
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Semis")
-    @active = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    @active = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                  recordable: Todo.new, title: "Trier les graines")
-    @faite = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
+    @done = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
                                 recordable: Todo.new, title: "Commander le terreau")
-    @faite.recordable.complete!(by: @user)
+    @done.recordable.complete!(by: @user)
     sign_in_as @user
     post switch_hub_path(@hub)
   end
@@ -52,7 +52,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
 
   # ── B ──────────────────────────────────────────────────────────────────────
   test "le formulaire d'ajout réserve la gouttière de sélection" do
-    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
+    get todoset_path(@todoset, nouvelle_tache: @selected_list.id, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todo-add-form] [data-testid=todo-select-gutter]", 1,
       "sans ce vide, la case du formulaire remonte de 22 px vers la gauche"
@@ -61,7 +61,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
   test "une tâche ACCOMPLIE retombe dans la même colonne qu'une tâche active" do
     # Le décalage ne concernait pas que le formulaire : il existait ENTRE les
     # lignes. Une accomplie ne rend pas la case de sélection.
-    get todoset_path(@todoset, completed: [ @liste.id ], ancienne: 1)
+    get todoset_path(@todoset, completed: [ @selected_list.id ], ancienne: 1)
     assert_response :success
     # `{ minimum: 1 }` accolé : sans les accolades, Ruby lit un hash suivi
     # d'une chaîne orpheline et refuse le fichier. Piège déjà rencontré.
@@ -110,6 +110,6 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
     created = Recording.find_by(title: "Rappeler la pépinière")
     assert created, "la tâche doit exister"
     assert_equal @projet.id, created.bucket_id
-    refute_equal @liste.id, created.parent_id, "une tâche libre n'entre pas dans une liste ordinaire"
+    refute_equal @selected_list.id, created.parent_id, "une tâche libre n'entre pas dans une liste ordinaire"
   end
 end

@@ -22,11 +22,11 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
     @projet.project_memberships.create!(user: @user)
 
     @table = @projet.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    @colonnes = @table.children.where(recordable_type: "CardColumn").order(:position, :created_at).to_a
+    @columns = @table.children.where(recordable_type: "CardColumn").order(:position, :created_at).to_a
   end
 
   test "les rapports s'ouvrent quand le hub contient une carte" do
-    carte("Réparer la serre", @colonnes.first, due_on: Date.current + 2, assignee: @user)
+    carte("Réparer la serre", @columns.first, due_on: Date.current + 2, assignee: @user)
 
     %i[upcoming_report_path overdue_report_path unassigned_report_path].each do |route|
       get send(route, ancienne: 1)
@@ -35,21 +35,21 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
   end
 
   test "une carte à échéance proche apparaît dans « à venir »" do
-    carte("Commander les greffons", @colonnes.first, due_on: Date.current + 3, assignee: @user)
+    carte("Commander les greffons", @columns.first, due_on: Date.current + 3, assignee: @user)
 
     get upcoming_report_path(ancienne: 1)
     assert_match "Commander les greffons", response.body
   end
 
   test "une carte en retard apparaît dans « en retard »" do
-    carte("Bâcher le tas", @colonnes.first, due_on: Date.current - 5, assignee: @user)
+    carte("Bâcher le tas", @columns.first, due_on: Date.current - 5, assignee: @user)
 
     get overdue_report_path(ancienne: 1)
     assert_match "Bâcher le tas", response.body
   end
 
   test "une carte sans personne apparaît dans « sans assigné »" do
-    carte("Personne dessus", @colonnes.first, due_on: Date.current + 1)
+    carte("Personne dessus", @columns.first, due_on: Date.current + 1)
 
     get unassigned_report_path(ancienne: 1)
     assert_match "Personne dessus", response.body
@@ -59,11 +59,11 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
   # la colonne « terminé » n'est plus du travail ouvert (ISC-122 — il n'y a pas
   # de booléen, c'est l'appartenance qui fait foi).
   test "une carte dans la colonne terminée ne compte plus comme du travail" do
-    done = @colonnes.find { |c| c.recordable.done? }
+    done = @columns.find { |c| c.recordable.done? }
     assert done, "le tableau doit avoir une colonne terminée"
 
     carte("Déjà fait", done, due_on: Date.current + 2, assignee: @user)
-    carte("Encore à faire", @colonnes.first, due_on: Date.current + 2, assignee: @user)
+    carte("Encore à faire", @columns.first, due_on: Date.current + 2, assignee: @user)
 
     get upcoming_report_path(ancienne: 1)
     assert_match "Encore à faire", response.body

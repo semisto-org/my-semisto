@@ -14,7 +14,7 @@ module GoogleMeet
       uri = URI(url)
       query = Net::HTTP::Post.new(uri)
       query.set_form_data(params)
-      executer(uri, query)
+      run_code(uri, query)
     end
 
     # Le POST JSON des appels d'API, porteur du jeton d'accès.
@@ -24,7 +24,7 @@ module GoogleMeet
       uri.query = URI.encode_www_form(params) if params.any?
       query = Net::HTTP::Get.new(uri)
       query["authorization"] = "Bearer #{bearer}"
-      executer(uri, query)
+      run_code(uri, query)
     end
 
     def post_json(url, body, bearer:)
@@ -33,12 +33,12 @@ module GoogleMeet
       query["authorization"] = "Bearer #{bearer}"
       query["content-type"] = "application/json"
       query.body = body.to_json
-      executer(uri, query)
+      run_code(uri, query)
     end
 
     private
 
-    def executer(uri, query)
+    def run_code(uri, query)
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = uri.scheme == "https"
       http.open_timeout = OPEN_TIMEOUT

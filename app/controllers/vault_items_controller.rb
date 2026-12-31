@@ -23,11 +23,11 @@ class VaultItemsController < ApplicationController
     batch = VaultBulk.new(vault: vault, actor: Current.user, scope: visible_recordings)
     selection = batch.selection(params[:ids])
 
-    return redirect_to(chemin_retour_coffre(vault), alert: t("flash.vault_items.bulk_empty")) if op.nil? || selection.empty?
+    return redirect_to(vault_return_path(vault), alert: t("flash.vault_items.bulk_empty")) if op.nil? || selection.empty?
 
     count = batch.call(op, selection, target_folder_id: params[:target_folder_id],
                                     title: params[:title], color: params[:color])
 
-    redirect_to chemin_retour_coffre(vault), notice: t("flash.vault_items.bulk_#{op}", count: count)
+    redirect_to vault_return_path(vault), notice: t("flash.vault_items.bulk_#{op}", count: count)
   end
 end

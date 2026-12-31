@@ -17,7 +17,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # Le geste arrêté AU MILIEU : `dragstart` puis `dragover`, sans lâcher. Il vit
   # en constante depuis #1350, pour que les deux `find` qui le nourrissent
   # tiennent sur la même ligne d'appel, sous la reprise partagée.
-  GLISSEMENT_SANS_LACHER = <<~JS.freeze
+  DRAG_WITHOUT_RELEASE = <<~JS.freeze
     const [from, to] = [arguments[0], arguments[1]]
     const dt = new DataTransfer()
     const depart = from.getBoundingClientRect()
@@ -44,7 +44,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # `pousse` pixels. Retourne la visibilité RÉELLE de la cible au moment du
   # lâcher — c'est ce qui prouve qu'une cible révélée pendant le seul glissement
   # l'était bien.
-  def glisser(de, to, pousse: 0)
+  def drag(de, to, pousse: 0)
     page.execute_script(<<~JS, find(de), to, pousse)
       const from = arguments[0], pousse = arguments[2]
       const dt = new DataTransfer()
@@ -73,7 +73,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     visit vault_path(@vault, ancienne: 1)
     assert_selector ligne(@dossier)
 
-    glisser ligne(@doc), ligne(@dossier)
+    drag ligne(@doc), ligne(@dossier)
     assert_eventually(@dossier.id) { @doc.reload.parent_id }
 
     # ISC-1111 — la liste reflète le déplacement sans que personne ne recharge :
@@ -98,7 +98,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     other = item!(Vault.new, "Photos")
     visit vault_path(@vault, ancienne: 1)
 
-    glisser ligne(other), ligne(@dossier)
+    drag ligne(other), ligne(@dossier)
     assert_eventually(@dossier.id) { other.reload.parent_id }
   end
 
@@ -109,14 +109,14 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     # #1350 — les deux captures sont DANS le bloc de reprise. Le geste s'arrête
     # avant le lâcher : il ne dépose rien, donc un rejeu ne déplace rien deux fois.
     sur_le_noeud_vivant!("glissement arrêté au survol du dossier") do
-      page.execute_script(GLISSEMENT_SANS_LACHER, find(ligne(@lien)), find(ligne(@dossier)))
+      page.execute_script(DRAG_WITHOUT_RELEASE, find(ligne(@lien)), find(ligne(@dossier)))
     end
 
     assert_selector "#{ligne(@lien)}.tn-drag-lifted"
     assert_selector "#{ligne(@dossier)}.tn-drop-host"
     # Un document n'accueille rien : il ne s'allume donc jamais.
     assert_no_selector "#{ligne(@doc)}.tn-drop-host"
-    capture_ecran("1177-glissement-en-cours")
+    screenshot("1177-glissement-en-cours")
   end
 
   # (b) ISC-1107 — « Remonter dans … » : invisible au repos, révélée pendant le
@@ -131,7 +131,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     zone = find("[data-testid=vault-move-up-dropzone]", visible: :all)
     assert_equal I18n.t("ui.docs_move_up_to", dossier: @vault.title), zone.text(:all).squish
 
-    assert glisser(ligne(inside), "[data-testid=vault-move-up-dropzone]"),
+    assert drag(ligne(inside), "[data-testid=vault-move-up-dropzone]"),
            "la cible « Remonter dans … » devrait être révélée pendant le glissement"
     assert_eventually(@vault.id) { inside.reload.parent_id }
   end
@@ -156,7 +156,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     JS
 
     assert_selector "[data-testid=vault-move-up-dropzone].is-drag-over", visible: true
-    capture_ecran("1177-remonter-dans")
+    screenshot("1177-remonter-dans")
   end
 
   test "à la racine du coffre, il n'y a rien au-dessus où remonter" do
@@ -172,7 +172,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     visit vault_path(@vault, sort: "manual", ancienne: 1)
     assert_selector ligne(@lien)
 
-    glisser ligne(@lien), ligne(@dossier), pousse: 0
+    drag ligne(@lien), ligne(@dossier), pousse: 0
 
     assert_eventually([ @lien.id, @dossier.id, @doc.id ]) do
       @vault.children.active.order(:position).pluck(:id)
@@ -184,7 +184,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     [ @dossier, @doc, @lien ].each_with_index { |r, i| r.update!(position: i) }
     visit vault_path(@vault, sort: "manual", ancienne: 1)
 
-    glisser ligne(@lien), ligne(@dossier), pousse: 40
+    drag ligne(@lien), ligne(@dossier), pousse: 40
 
     assert_eventually(@dossier.id) { @lien.reload.parent_id }
   end
@@ -193,7 +193,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   test "le coffre au repos, desktop et mobile" do
     visit vault_path(@vault, ancienne: 1)
     assert_selector ligne(@dossier)
-    capture_ecran("1177-coffre")
+    screenshot("1177-coffre")
   end
 
   private
@@ -202,7 +202,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     end
 
     # Desktop 1440 et mobile 390 — les deux largeurs que la PR doit montrer.
-    def capture_ecran(name)
+    def screenshot(name)
       folder = Rails.root.join("tmp", "screenshots")
       FileUtils.mkdir_p(folder)
       { "desktop" => [ 1440, 900 ], "mobile" => [ 390, 844 ] }.each do |label, size|

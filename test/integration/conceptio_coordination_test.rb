@@ -27,40 +27,40 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # du hub entre déjà — un test y prouverait la mauvaise chose.
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @admin = users(:one) # admin du hub : il monte le décor et sert de source de comparaison
 
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
     InterfaceGrant.find_or_create_by!(user: @admin, hub: @hub, interface: "conceptio")
 
     # La coordinatrice : porteuse du grant, membre d'AUCUN projet design.
-    @coordinatrice = User.create!(email_address: "coordination@exemple.be", password: "password",
+    @coordinator = User.create!(email_address: "coordination@exemple.be", password: "password",
                                   first_name: "Colette", last_name: "Coordination")
-    Membership.create!(user: @coordinatrice, hub: @hub, role: "member")
-    @grant = InterfaceGrant.create!(user: @coordinatrice, hub: @hub, interface: "conceptio")
+    Membership.create!(user: @coordinator, hub: @hub, role: "member")
+    @grant = InterfaceGrant.create!(user: @coordinator, hub: @hub, interface: "conceptio")
 
-    @chantier = creer_design("Beauvechain", phase: "detailed_design")
-    @demande = creer_design("Genappe", phase: "offer")
-    garnir!(@chantier)
-    Recording.compose!(bucket: @demande, creator: @admin,
+    @worksite = create_design("Beauvechain", phase: "detailed_design")
+    @pending_request = create_design("Genappe", phase: "offer")
+    garnir!(@worksite)
+    Recording.compose!(bucket: @pending_request, creator: @admin,
                        recordable: Quote.new(vat_rate: "21"), title: "Devis Genappe")
              .recordable.send!(on: Date.new(2026, 8, 10))
 
     # Les trois exclusions d'ISC-949, montées ici pour que chaque borne ait un
     # sujet réel plutôt qu'un id inventé.
-    @corbeille = creer_design("Chantier jeté", phase: "detailed_design")
-    @corbeille.update!(status: "trashed")
-    @non_design = Project.create!(hub: @hub, name: "Cercle confidentiel", kind: "circle",
+    @trash = create_design("Chantier jeté", phase: "detailed_design")
+    @trash.update!(status: "trashed")
+    @not_design = Project.create!(hub: @hub, name: "Cercle confidentiel", kind: "circle",
                                   creator: @admin, access: "invite_only")
-    @ailleurs = Project.create!(hub: @autre_hub, name: "Chantier catalan", kind: "design",
+    @elsewhere = Project.create!(hub: @other_hub, name: "Chantier catalan", kind: "design",
                                 creator: @admin, access: "invite_only")
   end
 
   # ── ISC-948 — les deux listes, chiffres compris ────────────────────────────
 
   test "ISC-948 : l'écran Projets rend à la coordinatrice EXACTEMENT ce qu'il rend à l'admin" do
-    reference = ecran(@admin, conceptio_designs_path)
-    view = ecran(@coordinatrice, conceptio_designs_path)
+    reference = screen(@admin, conceptio_designs_path)
+    view = screen(@coordinator, conceptio_designs_path)
 
     assert_includes view, "Beauvechain", "le chantier dont elle n'est pas membre doit être listé"
     assert_equal reference, view,
@@ -68,7 +68,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-948 : les chiffres de la ligne ne retombent pas à zéro" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
     get conceptio_designs_path
     assert_response :success
 
@@ -85,12 +85,12 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-948 : l'écran Demandes montre toutes les demandes et le dernier devis de chacune" do
-    reference = ecran(@admin, conceptio_requests_path)
-    view = ecran(@coordinatrice, conceptio_requests_path)
+    reference = screen(@admin, conceptio_requests_path)
+    view = screen(@coordinator, conceptio_requests_path)
 
     assert_includes view, "Genappe"
     assert_equal reference, view
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
     get conceptio_requests_path
     # Le dernier devis passe par les recordings : sans le second geste d'ISC-948,
     # la pastille dirait « Aucun devis » sur une demande qui en porte un.
@@ -98,7 +98,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-948 : les compteurs des deux onglets comptent tous les chantiers du hub" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
     get conceptio_requests_path
     assert_select "[data-testid=conceptio-tab-requests] span", text: "1"
     assert_select "[data-testid=conceptio-tab-projects] span", text: "1"
@@ -107,28 +107,28 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # ── ISC-949 — un chantier s'ouvre en lecture, et pas un de plus ────────────
 
   test "ISC-949 : chaque écran par design s'ouvre en lecture à la coordinatrice" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
-    lectures_par_design.each do |name, query|
+    reads_by_design.each do |name, query|
       query.call
       assert_response :success, "#{name} : un porteur du grant coordonne ce chantier, il doit l'ouvrir"
     end
   end
 
   test "ISC-949 : la page de l'outil « Conception » s'ouvre, et par sa porte stable" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
-    get project_conception_path(@chantier)
-    assert_redirected_to concept_path(scene(@chantier))
+    get project_conception_path(@worksite)
+    assert_redirected_to concept_path(scene(@worksite))
     follow_redirect!
     assert_response :success
     assert_select "body", /Beauvechain/
   end
 
   test "ISC-949 borne : un projet à la corbeille reste invisible, même à un admin" do
-    [ @coordinatrice, @admin ].each do |person|
-      connecter(person)
-      get project_conception_editor_path(@corbeille)
+    [ @coordinator, @admin ].each do |person|
+      sign_in(person)
+      get project_conception_editor_path(@trash)
       assert_response :not_found, "#807 — un projet jeté n'est accessible à PERSONNE"
       get conceptio_designs_path
       assert_no_match "Chantier jeté", response.body
@@ -136,27 +136,27 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-949 borne : un projet non-design invite_only reste 404" do
-    connecter(@coordinatrice)
-    get project_conception_editor_path(@non_design)
+    sign_in(@coordinator)
+    get project_conception_editor_path(@not_design)
     assert_response :not_found, "la coordination ne borde que le design"
-    get project_conception_path(@non_design)
+    get project_conception_path(@not_design)
     assert_response :not_found
   end
 
   test "ISC-949 borne : le grant d'un hub n'ouvre rien dans un autre" do
-    connecter(@coordinatrice)
-    get project_conception_editor_path(@ailleurs)
+    sign_in(@coordinator)
+    get project_conception_editor_path(@elsewhere)
     assert_response :not_found, "aucune fuite inter-hubs — le grant est porté PAR hub"
 
     # Et l'inverse : porteuse du grant dans l'autre hub, elle n'y voit toujours
     # rien du hub d'ici. Le scope est ancré sur le hub COURANT.
-    Membership.create!(user: @coordinatrice, hub: @autre_hub, role: "member")
-    InterfaceGrant.create!(user: @coordinatrice, hub: @autre_hub, interface: "conceptio")
-    connecter(@coordinatrice, hub: @autre_hub)
+    Membership.create!(user: @coordinator, hub: @other_hub, role: "member")
+    InterfaceGrant.create!(user: @coordinator, hub: @other_hub, interface: "conceptio")
+    sign_in(@coordinator, hub: @other_hub)
     get conceptio_designs_path
     assert_response :success
     assert_no_match "Beauvechain", response.body
-    get project_conception_editor_path(@chantier)
+    get project_conception_editor_path(@worksite)
     assert_response :not_found
   end
 
@@ -164,9 +164,9 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     without_grant = User.create!(email_address: "sans.grant@exemple.be", password: "password",
                               first_name: "Sacha", last_name: "Sansgrant")
     Membership.create!(user: without_grant, hub: @hub, role: "member")
-    connecter(without_grant)
+    sign_in(without_grant)
 
-    get project_conception_path(@chantier)
+    get project_conception_path(@worksite)
     assert_response :not_found
     get conceptio_designs_path
     assert_redirected_to root_path, "sans grant, la lentille reste fermée (ISC-934)"
@@ -175,42 +175,42 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # ── ISC-950 — les deux gestes de coordination, et rien d'autre ─────────────
 
   test "ISC-950 : la coordinatrice note la prochaine étape depuis la liste" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
-    patch project_design_path(@chantier, return_to: "designs"),
+    patch project_design_path(@worksite, return_to: "designs"),
           params: { project: { design_next_step: "Julie rappelle pour caler la visite" } }
     assert_redirected_to conceptio_designs_path
-    assert_equal "Julie rappelle pour caler la visite", @chantier.reload.design_next_step
+    assert_equal "Julie rappelle pour caler la visite", @worksite.reload.design_next_step
   end
 
   test "ISC-950 : la coordinatrice fait passer une phase" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
     assert_difference -> { PhaseTransition.count }, 1 do
-      post project_phase_transitions_path(@chantier, return_to: "designs"),
+      post project_phase_transitions_path(@worksite, return_to: "designs"),
            params: { phase_transition: { to_phase: "implementation" } }
     end
-    assert_equal "implementation", @chantier.reload.design_phase
+    assert_equal "implementation", @worksite.reload.design_phase
   end
 
   test "ISC-950 : les deux gestes ne sont PAS un passe-droit sur les autres champs du design" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
-    patch project_design_path(@chantier), params: { project: { design_area_m2: "9999" } }
+    patch project_design_path(@worksite), params: { project: { design_area_m2: "9999" } }
     assert_equal I18n.t("conceptio.editor.roles.coordination_read_only"), flash[:alert]
-    assert_nil @chantier.reload.design_area_m2, "la surface du terrain n'est pas une décision de réunion"
+    assert_nil @worksite.reload.design_area_m2, "la surface du terrain n'est pas une décision de réunion"
 
     # Et le refus ne se contourne pas en glissant le champ interdit à côté du permis.
-    patch project_design_path(@chantier),
+    patch project_design_path(@worksite),
           params: { project: { design_next_step: "…", design_received_on: "2020-01-01" } }
-    assert_nil @chantier.reload.design_received_on
+    assert_nil @worksite.reload.design_received_on
   end
 
   test "ISC-950 : CHAQUE écriture interdite est refusée, une assertion par contrôleur" do
-    contact_du_hub # monté AVANT le relevé : sa création est une écriture du CRM, pas du design
-    connecter(@coordinatrice)
+    hub_contact # monté AVANT le relevé : sa création est une écriture du CRM, pas du design
+    sign_in(@coordinator)
 
-    ecritures_interdites.each do |name, query|
+    forbidden_writes.each do |name, query|
       before = Recording.count
       query.call
       assert_not response.successful?, "#{name} : une écriture de non-membre ne réussit pas"
@@ -227,30 +227,30 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-950 : les mutations refusées laissent l'objet intact et le disent" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
     post conception_patches_path,
-         params: { concept_id: scene(@chantier).id,
+         params: { concept_id: scene(@worksite).id,
                    patch: { vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ].to_json } }
     assert_equal I18n.t("conceptio.editor.roles.coordination_read_only"), flash[:alert],
       "le message nomme la coordination, pas une bascule de rôle qu'elle ne peut pas faire"
 
-    patch concept_path(scene(@chantier)),
+    patch concept_path(scene(@worksite)),
           params: { concept: { calibrate: { ax: "0", ay: "0", bx: "1", by: "0", distance_m: "10" } } }
-    assert_equal 40.0, scene(@chantier).recordable.reload.width_m.to_f, "l'échelle n'a pas bougé"
+    assert_equal 40.0, scene(@worksite).recordable.reload.width_m.to_f, "l'échelle n'a pas bougé"
   end
 
   test "ISC-950 : la coordinatrice est Lectrice d'office et ne peut pas basculer en Éditrice" do
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
-    patch conception_role_path, params: { design_id: @chantier.id, role: "editor" }
+    patch conception_role_path, params: { design_id: @worksite.id, role: "editor" }
     assert_equal I18n.t("conceptio.editor.roles.coordination_read_only"), flash[:alert]
 
     # La bascule refusée, le canvas reste fermé — c'est TOUT le lot qui tiendrait
     # sur ce seul verrou si on l'oubliait.
     assert_no_difference -> { Patch.count } do
       post conception_patches_path,
-           params: { concept_id: scene(@chantier).id,
+           params: { concept_id: scene(@worksite).id,
                      patch: { vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ].to_json } }
     end
   end
@@ -262,16 +262,16 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     member = users(:two)
     Membership.find_or_create_by!(user: member, hub: @hub).update_column(:role, "member")
     InterfaceGrant.find_or_create_by!(user: member, hub: @hub, interface: "conceptio")
-    @chantier.project_memberships.find_or_create_by!(user: member)
-    connecter(member)
+    @worksite.project_memberships.find_or_create_by!(user: member)
+    sign_in(member)
 
     assert_difference -> { Patch.count }, 1 do
       post conception_patches_path,
-           params: { concept_id: scene(@chantier).id,
+           params: { concept_id: scene(@worksite).id,
                      patch: { vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ].to_json } }
     end
-    patch project_design_path(@chantier), params: { project: { design_area_m2: "420" } }
-    assert_equal 420, @chantier.reload.design_area_m2.to_i
+    patch project_design_path(@worksite), params: { project: { design_area_m2: "420" } }
+    assert_equal 420, @worksite.reload.design_area_m2.to_i
   end
 
   # La seule écriture qu'un coordinateur déclenche, MESURÉE plutôt que supposée :
@@ -280,16 +280,16 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # chantiers dont on parle en réunion : les nouveaux), et on borne — ce qui naît
   # est le contenant vide, jamais du contenu de conception.
   test "ISC-950 écart assumé : ouvrir un chantier sans scène en pose la racine, et rien d'autre" do
-    new = creer_design("Chantier tout neuf", phase: "reception")
+    new = create_design("Chantier tout neuf", phase: "reception")
     assert_nil new.tools.find_by(kind: "plan"), "la probe ne vaut que si le chantier n'a pas de scène"
-    connecter(@coordinatrice)
+    sign_in(@coordinator)
 
     assert_difference -> { Concept.count }, 1 do
       get project_conception_path(new)
     end
     assert_response :redirect
     scene = new.reload.tools.find_by(kind: "plan").root_recording
-    assert_equal @coordinatrice, scene.creator, "l'attribution est vraie : c'est elle qui a ouvert"
+    assert_equal @coordinator, scene.creator, "l'attribution est vraie : c'est elle qui a ouvert"
     assert_empty scene.children.active, "la racine naît vide — aucun contenu de conception"
 
     # Et la seconde ouverture n'écrit rien : le geste est idempotent.
@@ -301,16 +301,16 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # ── ISC-952 — rien d'autre ne s'ouvre ──────────────────────────────────────
 
   test "ISC-952 : la spine rend EXACTEMENT la même chose avec et sans le grant" do
-    with = releve_spine(@coordinatrice)
+    with = raised_spine(@coordinator)
     @grant.destroy!
-    without = releve_spine(@coordinatrice)
+    without = raised_spine(@coordinator)
 
     assert_equal without, with, <<~MSG
       le grant de coordination a débordé hors de la lentille : Projecto, la recherche,
       La totale, le calendrier et l'API doivent rendre les MÊMES ids qu'avant (ISC-952).
       Diff : #{(with.to_a - without.to_a).inspect}
     MSG
-    assert_not_includes with[:projecto], @chantier.id,
+    assert_not_includes with[:projecto], @worksite.id,
       "la contre-épreuve ne vaut que si le chantier coordonné n'est PAS dans Projecto"
   end
 
@@ -320,31 +320,31 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # décision du 2026-09-09 — non pas parce que le grant l'ouvre, mais parce que
   # tout membre du hub lit tout projet de son hub (« pas de projet secret »).
   test "ISC-952 : l'API ne connaît pas la coordination — la LISTE ne bouge pas" do
-    token = ApiToken.create!(user: @coordinatrice, hub: @hub, name: "coord", scopes: %w[projecto])
+    token = ApiToken.create!(user: @coordinator, hub: @hub, name: "coord", scopes: %w[projecto])
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
 
     get "/api/v1/projects", headers: auth
     assert_response :success
     ids = JSON.parse(response.body)["projects"].map { |p| p["id"] }
-    assert_not_includes ids, @chantier.id, "un grant de lentille n'élargit jamais l'API de la spine"
+    assert_not_includes ids, @worksite.id, "un grant de lentille n'élargit jamais l'API de la spine"
 
     # #1170 — le détail se lit, et l'API le dit : `writable: false`.
-    get "/api/v1/projects/#{@chantier.id}", headers: auth
+    get "/api/v1/projects/#{@worksite.id}", headers: auth
     assert_response :success
     assert_equal false, JSON.parse(response.body).dig("project", "writable")
 
-    get "/api/v1/recordings/#{scene(@chantier).id}", headers: auth
+    get "/api/v1/recordings/#{scene(@worksite).id}", headers: auth
     assert_response :success
   end
 
   test "ISC-952 : Recording.visible_to et Project.accessible_to ne changent pas de sens" do
-    assert_not_includes Project.accessible_to(@coordinatrice, @hub).pluck(:id), @chantier.id
-    assert_not_includes Recording.visible_to(@coordinatrice, @hub).pluck(:id), scene(@chantier).id
+    assert_not_includes Project.accessible_to(@coordinator, @hub).pluck(:id), @worksite.id
+    assert_not_includes Recording.visible_to(@coordinator, @hub).pluck(:id), scene(@worksite).id
 
     # …et le scope de coordination, lui, les voit — c'est bien deux règles, à côté.
-    assert_includes Project.design_coordination_for(@coordinatrice, @hub).pluck(:id), @chantier.id
-    assert_includes Recording.readable_with_design_coordination(@coordinatrice, @hub).pluck(:id),
-                    scene(@chantier).id
+    assert_includes Project.design_coordination_for(@coordinator, @hub).pluck(:id), @worksite.id
+    assert_includes Recording.readable_with_design_coordination(@coordinator, @hub).pluck(:id),
+                    scene(@worksite).id
   end
 
   # ── Le cliquet : aucun écran d'écriture sans garde ─────────────────────────
@@ -352,8 +352,8 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # La liste des contrôleurs se LIT dans le dossier, pas dans un tableau recopié
   # qui vieillirait en silence. Un 26e écran d'écriture né sans garde rougit ici
   # plutôt que de s'ouvrir en production au premier porteur du grant.
-  GARDES = /ensure_editor!|ensure_project_member!|ensure_coordination_editor!|require_admin/
-  ACTIONS_ECRITURE = /^\s*def (create|update|destroy|destroy_all|new_version|restore|toggle)\b/
+  GUARDS = /ensure_editor!|ensure_project_member!|ensure_coordination_editor!|require_admin/
+  WRITE_ACTIONS = /^\s*def (create|update|destroy|destroy_all|new_version|restore|toggle)\b/
 
   # ── #1192 (ISC-1215) — L'EXCEPTION, NOMMÉE, MOTIVÉE ET BORNÉE À UNE ────────
   #
@@ -376,15 +376,15 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
   # La liste est une liste de FICHIERS, pas un motif : y ajouter un contrôleur
   # demande de l'écrire ici, avec sa raison. C'est exactement ce qu'un cliquet
   # doit coûter.
-  SANS_GARDE_DE_ROLE = %w[layer_preferences_controller.rb].freeze
+  WITHOUT_ROLE_GUARD = %w[layer_preferences_controller.rb].freeze
 
   test "cliquet : tout contrôleur d'écriture du design porte une garde" do
-    writers = fichiers_controleurs_design.select do |path|
-      sans_commentaires(path).match?(ACTIONS_ECRITURE)
+    writers = design_controller_files.select do |path|
+      without_comments(path).match?(WRITE_ACTIONS)
     end
     offenders = writers
-                  .reject { |path| SANS_GARDE_DE_ROLE.include?(Pathname(path).basename.to_s) }
-                  .reject { |path| sans_commentaires(path).match?(GARDES) }
+                  .reject { |path| WITHOUT_ROLE_GUARD.include?(Pathname(path).basename.to_s) }
+                  .reject { |path| without_comments(path).match?(GUARDS) }
 
     assert_empty offenders.map { |c| Pathname(c).basename.to_s }, <<~MSG
       ces contrôleurs du design écrivent SANS garde de rôle : depuis #1059 un porteur
@@ -401,25 +401,25 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
 
   private
 
-  def sans_commentaires(path)
+  def without_comments(path)
     File.read(path).lines.reject { |l| l.strip.start_with?("#") }.join
   end
 
-  def connecter(user, hub: @hub)
+  def sign_in(user, hub: @hub)
     sign_in_as user
     post switch_hub_path(hub)
   end
 
   # Le corps rendu d'un écran, vu par quelqu'un — débarrassé de ce qui change
   # d'une personne à l'autre par nature (jeton CSRF, avatar, nom dans la barre).
-  def ecran(user, path)
-    connecter(user)
+  def screen(user, path)
+    sign_in(user)
     get path
     assert_response :success, "#{path} doit s'ouvrir à #{user.email_address}"
     css_select("[data-testid=designs-table], [data-testid=requests-list], main").first&.text.to_s.gsub(/\s+/, " ").strip
   end
 
-  def creer_design(name, phase:)
+  def create_design(name, phase:)
     Project.create!(hub: @hub, name: name, kind: "design", creator: @admin,
                     access: "invite_only", design_phase: phase)
   end
@@ -461,34 +461,34 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
 
   # Une lecture par écran servi sous `/conceptio/designs/:design_id/…` (plus les
   # deux frames montées à plat), pour que chaque surface réponde pour elle-même.
-  def lectures_par_design
-    quote = @chantier.recordings.active.where(recordable_type: "Quote").order(:id).last
+  def reads_by_design
+    quote = @worksite.recordings.active.where(recordable_type: "Quote").order(:id).last
     {
-      "éditeur" => -> { get project_conception_editor_path(@chantier) },
-      "plan PDF" => -> { get project_plan_pdf_path(@chantier) },
-      "analyse" => -> { get project_analysis_path(@chantier) },
-      "analyse — onglet entrevue" => -> { get project_analysis_path(@chantier, tab: "interview") },
-      "suivi" => -> { get project_follow_up_path(@chantier) },
-      "photos de chantier" => -> { get project_worksite_photos_path(@chantier) },
-      "devis (liste)" => -> { get project_quotes_path(@chantier) },
-      "devis (fiche)" => -> { get project_quote_path(@chantier, quote) },
-      "nouveau devis" => -> { get new_project_quote_path(@chantier) },
-      "export palette" => -> { get project_palette_export_path(@chantier, format: :csv) },
-      "export plantation" => -> { get project_planting_export_path(@chantier, format: :csv) },
-      "page de l'outil Conception" => -> { get concept_path(scene(@chantier)) },
-      "timeline des versions" => -> { get conception_versions_path(design_id: @chantier.id) },
-      "commentaires du plan" => -> { get conception_annotations_path(design_id: @chantier.id) },
-      "pépinière" => -> { get conception_nursery_path(design_id: @chantier.id, q: "cassis") }
+      "éditeur" => -> { get project_conception_editor_path(@worksite) },
+      "plan PDF" => -> { get project_plan_pdf_path(@worksite) },
+      "analyse" => -> { get project_analysis_path(@worksite) },
+      "analyse — onglet entrevue" => -> { get project_analysis_path(@worksite, tab: "interview") },
+      "suivi" => -> { get project_follow_up_path(@worksite) },
+      "photos de chantier" => -> { get project_worksite_photos_path(@worksite) },
+      "devis (liste)" => -> { get project_quotes_path(@worksite) },
+      "devis (fiche)" => -> { get project_quote_path(@worksite, quote) },
+      "nouveau devis" => -> { get new_project_quote_path(@worksite) },
+      "export palette" => -> { get project_palette_export_path(@worksite, format: :csv) },
+      "export plantation" => -> { get project_planting_export_path(@worksite, format: :csv) },
+      "page de l'outil Conception" => -> { get concept_path(scene(@worksite)) },
+      "timeline des versions" => -> { get conception_versions_path(design_id: @worksite.id) },
+      "commentaires du plan" => -> { get conception_annotations_path(design_id: @worksite.id) },
+      "pépinière" => -> { get conception_nursery_path(design_id: @worksite.id, q: "cassis") }
     }
   end
 
   # Une écriture par contrôleur : c'est la granularité qui compte, une assertion
   # globale ne dirait pas LEQUEL est ouvert.
-  def ecritures_interdites
-    concept = scene(@chantier)
-    patch_rec = @chantier.recordings.active.where(recordable_type: "Patch").first
-    item_rec = @chantier.recordings.active.where(recordable_type: "PaletteItem").first
-    quote = @chantier.recordings.active.where(recordable_type: "Quote").order(:id).last
+  def forbidden_writes
+    concept = scene(@worksite)
+    patch_rec = @worksite.recordings.active.where(recordable_type: "Patch").first
+    item_rec = @worksite.recordings.active.where(recordable_type: "PaletteItem").first
+    quote = @worksite.recordings.active.where(recordable_type: "Quote").order(:id).last
     {
       "Conceptio::PatchesController" => -> {
         post conception_patches_path, params: { concept_id: concept.id, patch: { vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ].to_json } }
@@ -512,66 +512,66 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
         patch conception_data_layers_path, params: { concept_id: concept.id, lat: "50.3", lng: "4.8" }
       },
       "Conceptio::VersionsController" => -> {
-        post conception_versions_path, params: { design_id: @chantier.id, name: "Version pirate" }
+        post conception_versions_path, params: { design_id: @worksite.id, name: "Version pirate" }
       },
       "Conceptio::AnnotationsController" => -> {
         post conception_annotations_path, params: { concept_id: concept.id, annotation: { body: "Pirate", x: "0.5", y: "0.5" } }
       },
       "Conceptio::RolesController" => -> {
-        patch conception_role_path, params: { design_id: @chantier.id, role: "editor" }
+        patch conception_role_path, params: { design_id: @worksite.id, role: "editor" }
       },
       "Projects::SiteAnalysesController" => -> {
-        patch project_site_analysis_path(@chantier), params: { section: "climate", field: "rain", value: "pirate" }
+        patch project_site_analysis_path(@worksite), params: { section: "climate", field: "rain", value: "pirate" }
       },
       "Projects::InterviewsController" => -> {
-        patch project_interview_path(@chantier), params: { notes: "pirate" }
+        patch project_interview_path(@worksite), params: { notes: "pirate" }
       },
       "Projects::MethodologyItemsController" => -> {
-        post project_methodology_items_path(@chantier), params: { node_key: DesignMethodology.flat_node_keys.first }
+        post project_methodology_items_path(@worksite), params: { node_key: DesignMethodology.flat_node_keys.first }
       },
       "Projects::ObservationNotesController" => -> {
-        post project_observation_notes_path(@chantier), params: { body: "pirate" }
+        post project_observation_notes_path(@worksite), params: { body: "pirate" }
       },
       "Projects::SoilSamplesController" => -> {
-        post project_soil_samples_path(@chantier), params: { location_label: "pirate", depth_cm: "30" }
+        post project_soil_samples_path(@worksite), params: { location_label: "pirate", depth_cm: "30" }
       },
       "Projects::FollowUpsController" => -> {
-        patch project_follow_up_path(@chantier), params: { design_planted_on: "2026-03-01" }
+        patch project_follow_up_path(@worksite), params: { design_planted_on: "2026-03-01" }
       },
       "Projects::FollowUpEntriesController" => -> {
-        post project_follow_up_entries_path(@chantier), params: { entry: "intervention", kind: "mulching", notes: "pirate" }
+        post project_follow_up_entries_path(@worksite), params: { entry: "intervention", kind: "mulching", notes: "pirate" }
       },
       "Projects::WorksitePhotosController" => -> {
-        patch project_worksite_photos_path(@chantier), params: {}
+        patch project_worksite_photos_path(@worksite), params: {}
       },
       "Projects::QuotesController" => -> {
-        post project_quotes_path(@chantier), params: { title: "Devis pirate", vat_rate: "21" }
+        post project_quotes_path(@worksite), params: { title: "Devis pirate", vat_rate: "21" }
       },
       "Projects::QuoteLinesController" => -> {
-        post project_quote_lines_path(@chantier, quote), params: { description: "pirate", quantity: "1", unit_price: "10" }
+        post project_quote_lines_path(@worksite, quote), params: { description: "pirate", quantity: "1", unit_price: "10" }
       },
       "Conceptio::NurseryController" => -> {
-        post conception_nursery_path, params: { design_id: @chantier.id, species_id: Plant::Species.first&.id }
+        post conception_nursery_path, params: { design_id: @worksite.id, species_id: Plant::Species.first&.id }
       },
       "ConceptsController" => -> {
         patch concept_path(concept), params: { concept: { scene_width_m: "999" } }
       },
       "Projects::HoldersController" => -> {
-        post project_holders_path(@chantier), params: { contact_id: contact_du_hub.id }
+        post project_holders_path(@worksite), params: { contact_id: hub_contact.id }
       },
       "Projects::DesignsController (champ hors coordination)" => -> {
-        patch project_design_path(@chantier), params: { project: { design_area_m2: "9999" } }
+        patch project_design_path(@worksite), params: { project: { design_area_m2: "9999" } }
       }
     }
   end
 
-  def contact_du_hub
-    @contact_du_hub ||= Contact.create!(hub: @hub, first_name: "Cliente", last_name: "Test", kind: "person")
+  def hub_contact
+    @hub_contact ||= Contact.create!(hub: @hub, first_name: "Cliente", last_name: "Test", kind: "person")
   end
 
   # Le relevé de la spine, hors lentille : ce qui ne doit PAS bouger.
-  def releve_spine(user)
-    connecter(user)
+  def raised_spine(user)
+    sign_in(user)
     token = ApiToken.create!(user: user, hub: @hub, name: "spine-#{SecureRandom.hex(4)}", scopes: %w[projecto])
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
 
@@ -589,7 +589,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     notifications = [ response.status, response.body.scan(/Beauvechain/).size ]
     get "/api/v1/projects", headers: auth
     api = JSON.parse(response.body)["projects"].map { |p| p["id"] }.sort
-    get "/api/v1/recordings", headers: auth, params: { project_id: @chantier.id }
+    get "/api/v1/recordings", headers: auth, params: { project_id: @worksite.id }
     api_recordings = response.status
 
     {
@@ -608,7 +608,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
 
   # Les contrôleurs du design : la lentille entière, plus les gestes de projet
   # qui touchent un design.
-  def fichiers_controleurs_design
+  def design_controller_files
     Dir.glob(Rails.root.join("app/controllers/conceptio/**/*.rb")).sort +
       # Epic #1014, Phase 4 (ISC-848), le 2026-09-12 : les douze contrôleurs du
       # CANVAS ont quitté la lentille pour `app/controllers/conception/`. Ils

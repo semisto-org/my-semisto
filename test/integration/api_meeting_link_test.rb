@@ -11,18 +11,18 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   MEET = "https://meet.google.com/abc-defg-hij".freeze
 
   setup do
-    @organisateur = users(:one)
+    @organizer = users(:one)
     @participant = users(:two)
     @hub = hubs(:wallonie)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
-                               creator: @organisateur, access: "all_access")
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
+                               creator: @organizer, access: "all_access")
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                                     recordable: ScheduleEntry.new(starts_at: 2.days.from_now,
                                                                   location: "Les 4 Sources — grande salle"),
                                     title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @organisateur.id ])
+    @entry.designate_organizers!([ @organizer.id ])
   end
 
   def auth(user)
@@ -31,7 +31,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton de non-organisateur obtient aussi le lien (2026-11-03)" do
-    avec_google do
+    with_google do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@participant)
     end
     assert_response :success
@@ -39,8 +39,8 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton d'organisateur obtient le lien, et le recording sérialisé le porte" do
-    avec_google do
-      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+    with_google do
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
     end
     assert_response :success
     assert_equal MEET, @entry.reload.meeting_url
@@ -52,10 +52,10 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "un second appel reçoit 422 meeting_link_exists — jamais deux portes" do
-    avec_google do
-      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+    with_google do
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
       assert_response :success
-      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
     end
     assert_response :unprocessable_content
     assert_equal "meeting_link_exists", JSON.parse(response.body).dig("error", "code")
@@ -64,9 +64,9 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
 
   test "force=true est l'intention explicite : le lien est REMPLACÉ, pas doublé" do
     @entry.update!(location: "Salle du bas · https://meet.google.com/deja-la-xxx")
-    avec_google do
+    with_google do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", params: { force: true },
-           headers: auth(@organisateur)
+           headers: auth(@organizer)
     end
     assert_response :success
     assert_equal "Salle du bas · #{MEET}", @entry.reload.location
@@ -75,7 +75,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   test "force=true par quelqu'un qui n'organise pas : 403 organizers_only, la salle reste la même" do
     former = "Salle du bas · https://meet.google.com/deja-lax-xxx"
     @entry.update!(location: former)
-    avec_google do
+    with_google do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", params: { force: true }, headers: auth(@participant)
     end
     assert_response :forbidden
@@ -87,7 +87,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
     admin = User.create!(email_address: "admin-visio@exemple.org", password: "secret123!", first_name: "Admin", last_name: "Fictive")
     Membership.create!(user: admin, hub: @hub, role: "admin")
     @entry.update!(location: "https://meet.google.com/deja-lax-xxx")
-    avec_google do
+    with_google do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", params: { force: true }, headers: auth(admin)
     end
     assert_response :success
@@ -96,14 +96,14 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
 
   test "au-delà de 10 liens en 10 minutes par personne : 429 nommé, en français" do
     GoogleMeet::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
-    avec_google do
+    with_google do
       10.times do
         @entry.reload.update!(location: "Les 4 Sources")
-        post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+        post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
         assert_response :success
       end
       @entry.reload.update!(location: "Les 4 Sources")
-      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
       assert_response :too_many_requests
       body = JSON.parse(response.body)
       assert_equal "rate_limited", body.dig("error", "code")
@@ -117,7 +117,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
 
   test "Google pas configuré : 503, et la liste NOMME ce qui manque" do
     stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
-      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
     end
     assert_response :service_unavailable
     body = JSON.parse(response.body)
@@ -128,7 +128,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
 
   test "Google refuse : 502 avec SA raison, jamais un secret" do
     stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::ApiError, "403 Domain-wide delegation not granted" }) do
-      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organizer)
     end
     assert_response :bad_gateway
     body = JSON.parse(response.body)
@@ -138,9 +138,9 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "sur un recording qui n'est pas un événement, le refus est nommé" do
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @organisateur).root_recording
-    avec_google do
-      post "/api/v1/recordings/#{board.id}/meeting_link", headers: auth(@organisateur)
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @organizer).root_recording
+    with_google do
+      post "/api/v1/recordings/#{board.id}/meeting_link", headers: auth(@organizer)
     end
     assert_response :unprocessable_content
     assert_equal "schedule_entry_only", JSON.parse(response.body).dig("error", "code")
@@ -152,7 +152,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "le geste est déclaré dans l'OpenAPI servi" do
-    get "/api/v1/openapi", headers: auth(@organisateur)
+    get "/api/v1/openapi", headers: auth(@organizer)
     assert_response :success
     path = JSON.parse(response.body).dig("paths", "/recordings/{id}/meeting_link", "post")
     assert path.present?, "le lien de visio doit être documenté dans l'OpenAPI"
@@ -161,7 +161,7 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
 
   private
 
-  def avec_google(url = MEET, &block)
+  def with_google(url = MEET, &block)
     stub_singleton(GoogleMeet, :creer_espace!, -> { url }, &block)
   end
 end

@@ -49,14 +49,14 @@ module Financio
     end
 
     # Le taux horaire tel qu'on le SAISIT (« 85 », « 85,50 », « 1 250 ») →
-    # centimes, nil si vide. Lu par `MontantSaisi`, comme tout montant tapé ;
+    # centimes, nil si vide. Lu par `EnteredAmount`, comme tout montant tapé ;
     # une seule conversion pour l'écran v1, l'API et l'écran v2. Ce qui ne se
     # lit pas, zéro, un négatif ou un taux hors bornes est REFUSÉ (`Invalid`),
     # jamais ramené à 1,00 €.
     def self.rate_cents_from_euros(raw)
       return nil if raw.blank?
 
-      cents = MontantSaisi.cents(raw)
+      cents = EnteredAmount.cents(raw)
       bounds = BOUNDS["reference_hourly_rate_cents"]
       return cents if cents && bounds.cover?(cents)
 
@@ -68,7 +68,7 @@ module Financio
     # Le seuil de sécurité saisi (« 4 », « 4,5 ») → un nombre de mois, par
     # pas de 0,5, dans les bornes. Le reste est refusé (`Invalid`).
     def self.safety_months_from(raw)
-      months = MontantSaisi.cents(raw)
+      months = EnteredAmount.cents(raw)
       bounds = BOUNDS["safety_months"]
       return months / 100.0 if months && (months % 50).zero? && bounds.cover?(months / 100.0)
 

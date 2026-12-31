@@ -13,12 +13,12 @@
     <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-loam-600">
       <% if p.date %>
         <span class="font-semibold tabular-nums text-loam-800"><%= p.date.strftime("%d/%m/%Y") %></span>
-        <span class="text-loam-500">(<%= peppol_ecart(p.date, invoice.order_date) %>)</span>
+        <span class="text-loam-500">(<%= peppol_gap(p.date, invoice.order_date) %>)</span>
       <% end %>
       <% [ p.tiers, p.reference ].compact_blank.each do |bout| %>
         <span aria-hidden="true">·</span><span class="tabular-nums"><%= bout %></span>
       <% end %>
-      <span aria-hidden="true">·</span><%= liste_badge(badge_cls, status_label) %>
+      <span aria-hidden="true">·</span><%= list_badge(badge_cls, status_label) %>
     </div>
     <div class="mt-0.5 flex flex-wrap gap-1.5">
       <% p.raisons.each do |raison| %>

@@ -49,10 +49,10 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
   # se perd : Selenium headless en perd par intermittence (documenté 2026-07-10).
   def open_sidebar
     press_shortcut("S")
-    unless has_selector?("[data-testid=notifications-sidebar]", visible: true, wait: ATTENTE_SERVEUR)
+    unless has_selector?("[data-testid=notifications-sidebar]", visible: true, wait: SERVER_WAIT)
       page.execute_script("document.querySelector('[data-testid=notifications-sidebar]').hidden=false")
     end
-    assert_selector "[data-testid=notifications-sidebar]", visible: true, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notifications-sidebar]", visible: true, wait: SERVER_WAIT
   end
 
   # Simule une frappe clavier globale (le keyboard_controller écoute sur document).
@@ -82,7 +82,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
   #      plutôt que de laisser chercher pendant vingt secondes.
   def submit_form(action_path)
     selector = "form[action='#{action_path}']"
-    assert_selector selector, visible: :all, wait: ATTENTE_SERVEUR
+    assert_selector selector, visible: :all, wait: SERVER_WAIT
     gone = page.evaluate_script(<<~JS, selector)
       ((sel) => {
         const f = document.querySelector(sel)
@@ -96,7 +96,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
   end
 
   # Attend qu'une condition serveur soit vraie (le POST Turbo est asynchrone).
-  def wait_until(timeout: ATTENTE_SERVEUR)
+  def wait_until(timeout: SERVER_WAIT)
     deadline = Time.now + timeout
     until yield
       raise Minitest::Assertion, "condition non atteinte dans le délai" if Time.now > deadline
@@ -121,7 +121,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     # du bas ; le lanceur vit dans l'EN-TÊTE et porte un POINT rouge quand il y a
     # du non-lu (pas un compteur).
     assert_no_selector "[data-testid=notifications-opener]"
-    assert_selector "[data-testid=cadre-notifications]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=cadre-notifications]", wait: SERVER_WAIT
     assert_selector "[data-testid=cadre-notifications-dot]"
 
     open_sidebar
@@ -161,7 +161,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     within "[data-testid=notifications-sidebar]" do
       find("[data-testid=notif-filter]").set("Sujet important")
       # L'item « Sujet important » reste visible ; « Autre sujet » est masqué (hidden).
-      assert_selector "[data-testid=notif-item]", text: "Sujet important", visible: true, wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=notif-item]", text: "Sujet important", visible: true, wait: SERVER_WAIT
       assert_no_selector "[data-testid=notif-item]", text: "Autre sujet", visible: true
     end
     screenshot_responsive "notif-sidebar-02-filtered"
@@ -178,11 +178,11 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=notifications-sidebar]", visible: true
 
     press_shortcut("S")                                   # 1re frappe → ouvre
-    assert_selector "[data-testid=notifications-sidebar]", visible: true, wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=notifications-sidebar]", visible: true, wait: SERVER_WAIT
     assert_equal current, current_path                    # n'a PAS navigué
 
     press_shortcut("S")                                   # 2e frappe → ferme (toggle)
-    assert_no_selector "[data-testid=notifications-sidebar]", visible: true, wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=notifications-sidebar]", visible: true, wait: SERVER_WAIT
   end
 
   # ---- ISC-192 : états vides « all caught up » -----------------------------
@@ -264,7 +264,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     # ce qui tourne autour de lui.
     #
     # CE QUI A ÉTÉ ÉCARTÉ, chacun par une mesure :
-    #   · le seuil d'abandon — `wait_until` attend déjà ATTENTE_SERVEUR (20 s),
+    #   · le seuil d'abandon — `wait_until` attend déjà SERVER_WAIT (20 s),
     #     et les deux rouges sont tombés à des charges TRÈS différentes (42 puis
     #     14), ce qui ne ressemble pas à une machine trop lente ;
     #   · le formulaire remplacé en vol — la garde de #915 était VERTE les deux
@@ -289,7 +289,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     rescue Minitest::Assertion
       remaining = Notification.where(recipient: @user, read_at: nil).count
       flunk("« tout marquer lu » n'a pas atterri : #{remaining} notification(s) encore " \
-            "non lue(s) après #{ATTENTE_SERVEUR} s, alors que le formulaire " \
+            "non lue(s) après #{SERVER_WAIT} s, alors que le formulaire " \
             "#{read_all_notifications_path} a bien été soumis (garde #915 verte). " \
             "Cause inconnue — voir le commentaire ci-dessus (#1042).")
     end
@@ -371,7 +371,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     # Fermeture par le ✕ — passe par #closePanel (data-open="false" puis, au
     # bout du délai, `hidden`). --force-prefers-reduced-motion rend le délai
     # nul mais reste asynchrone (`setTimeout`) : on attend le signal, pas une
-    # durée fixe (cf. ATTENTE_SERVEUR / assert_eventually du projet).
+    # durée fixe (cf. SERVER_WAIT / assert_eventually du projet).
     find("[data-testid=notifications-sidebar] header button").click
     assert_eventually(true) { page.evaluate_script("document.querySelector('[data-testid=notifications-sidebar]').hidden") }
 

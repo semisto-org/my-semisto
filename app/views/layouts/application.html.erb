@@ -66,7 +66,7 @@
       la teinte ne part pas à l'imprimante. Vérifié, pas supposé (voir le test). %>
   <% teinte_de_fond = Current.user&.background_tint_color %>
   <% chrome = Current.user %>
-  <% cadre = chrome && cadre_actif? %>
+  <% cadre = chrome && frame_active? %>
   <body class="min-h-screen <%= cadre ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-avec-cadre" if cadre %>"
         <%= tag.attributes(style: "background-color: #{teinte_de_fond}", data: { testid: "tinted-body" }) if teinte_de_fond %>
         data-controller="keyboard<%= " cadre-tiroir" if cadre %>"
@@ -80,7 +80,7 @@
     <%= render "cadre/tiroir" if cadre %>
     <% if chrome %>
       <%# print:hidden (#31) — le chrome du shell est retiré à l'impression (Basecamp 1135). %>
-      <header data-tn-entete="shell" class="<%= "lg:hidden" if cadre && cadre_plein? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
+      <header data-tn-entete="shell" class="<%= "lg:hidden" if cadre && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
         <%# Leur composition (2026-08-17) : Accueil de l'outil · nom de l'outil
             (→ menu de saut) · notifications. Une seule implémentation, partagée
             avec le layout des lentilles — le détail vit dans le partial. %>

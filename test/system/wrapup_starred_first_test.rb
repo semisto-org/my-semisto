@@ -13,16 +13,16 @@ class WrapupStarredFirstTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
 
-    creer_projet("Ateliers", "Programme d'automne")
-    creer_projet("Cercle IT", "Migration du serveur")
-    creer_projet("Zonage du verger", "Rotation des cultures 2027", starred: true)
+    create_project("Ateliers", "Programme d'automne")
+    create_project("Cercle IT", "Migration du serveur")
+    create_project("Zonage du verger", "Rotation des cultures 2027", starred: true)
   end
 
   test "le Résumé range les projets étoilés d'abord" do
     sign_in_as @user
     visit activity_feed_path(vue: "resume")
 
-    assert_selector "[data-testid=activity-wrapup]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=activity-wrapup]", wait: SERVER_WAIT
     pills = page.all("[data-testid=wrapup-project-pill]").map(&:text)
     assert_equal "Zonage du verger", pills.first,
       "l'étoile passe devant l'alphabet — sinon « Ateliers » ouvrait le résumé"
@@ -31,7 +31,7 @@ class WrapupStarredFirstTest < ApplicationSystemTestCase
 
   private
 
-  def creer_projet(name, title, starred: false)
+  def create_project(name, title, starred: false)
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user)
     project.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
     board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording

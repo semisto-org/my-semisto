@@ -4,7 +4,7 @@ import { homeQueryKey } from "./home";
 import type { RecordingThread } from "./recordingThread";
 
 // Le tableau de cartes d'un projet : GET /api/v1/my/projects/:id/card_tables/:id,
-// la page d'une colonne et celle d'une carte (app/models/tableau_de_cartes_du_projet.rb).
+// la page d'une colonne et celle d'une carte (app/models/project_card_table.rb).
 // Les gestes passent par les portes existantes, avec le hub du projet en X-Hub-Id :
 //   · colonnes : POST /card_tables/:id/columns, PATCH|DELETE /card_columns/:id,
 //     POST /card_columns/:id/archive, PATCH /card_tables/:id/columns/reorder ;

@@ -22,8 +22,8 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
     rate = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
                                recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 60_000), title: "Plein tarif").recordable
-    @ada = inscrire!("Ada", rate, paid: 60_000)
-    @bruno = inscrire!("Bruno", rate, paid: 20_000)
+    @ada = register!("Ada", rate, paid: 60_000)
+    @bruno = register!("Bruno", rate, paid: 20_000)
     @hub.revenues.create!(name: "Subside régional", amount_excl_vat_euros: "100", vat_rate: "0", payment_method: "bank_transfer",
                           status: "received", received_at: Date.new(2026, 11, 2), project: @activity)
     other = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @admin, access: "all_access")
@@ -33,7 +33,7 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
     # encaissé 800, autres recettes 100, dépenses 200 → net 700 : 350 au pot commun, 350 au pot Academy.
   end
 
-  def inscrire!(first_name, rate, paid:)
+  def register!(first_name, rate, paid:)
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     rec = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
                              recordable: Participant.new(contact: contact, status: "confirmed", source: "manual", participant_category: rate), title: first_name)
@@ -41,12 +41,12 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
     rec
   end
 
-  def connecte!(user)
+  def connected!(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
-  def lire
+  def read
     get "/api/v1/my/academy/sessions/#{@list.id}/finances"
     assert_response :success
     JSON.parse(response.body)["academy_session_finances"]
@@ -58,16 +58,16 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   # 2026-12-24: receipts and expenses are compared excluding VAT.
   test "at 21 %, the net and the common pot rest on receipts excluding VAT" do
     @activity.update!(vat_rate: 21)
-    connecte!(@member)
-    f = lire
+    connected!(@member)
+    f = read
     assert_equal [ 80_000, 66_116, 10_000, 66_116 + 10_000 - 20_000 ], f["summary"].values_at("collected_cents", "collected_excl_vat_cents", "other_revenue_excl_vat_cents", "net_cents")
     assert_equal 28_058, f.dig("contribution", "pole", "common_pot_cents")
     assert_equal 40_000, f["summary"]["outstanding_cents"], "what people still owe stays VAT included"
   end
 
   test "a member without any grant reads the same figures as the report, tables included" do
-    connecte!(@member)
-    f = lire
+    connected!(@member)
+    f = read
     report = Academio::ActivityFinancialReport.for(@activity)
     assert_equal({ "collected_cents" => 80_000, "pending_cents" => 0, "other_revenue_cents" => 10_000,
                    "collected_excl_vat_cents" => 80_000, "other_revenue_excl_vat_cents" => 10_000, "vat_rate" => 0.0, "expenses_cents" => 20_000,
@@ -86,15 +86,15 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "a member without the right cannot close" do
-    connecte!(@member)
-    cloturer(lire.dig("contribution", "figures"))
+    connected!(@member)
+    cloturer(read.dig("contribution", "figures"))
     assert_response :forbidden
     assert_nil ContributionClosing.find_by(project_id: @activity.id)
   end
 
   test "the admin closes what was confirmed, once; a replay is refused; reopening puts it back" do
-    connecte!(@admin)
-    f = lire
+    connected!(@admin)
+    f = read
     assert f.dig("contribution", "can_close")
     figures = f.dig("contribution", "figures")
     assert_equal({ "net_cents" => 70_000, "common_pot_cents" => 35_000, "pole_pot_cents" => 35_000 }, figures)
@@ -109,7 +109,7 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
     assert_equal "already_closed", body.dig("error", "code")
     assert_equal 1, ContributionClosing.where(project_id: @activity.id).count
 
-    c = lire["contribution"]
+    c = read["contribution"]
     assert_equal [ "closed", Date.current.iso8601, false, true ], c.values_at("status", "closed_on", "can_close", "can_reopen")
     assert_nil c["figures"]
 
@@ -122,8 +122,8 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "finances that moved since the screen was read are not frozen" do
-    connecte!(@admin)
-    figures = lire.dig("contribution", "figures")
+    connected!(@admin)
+    figures = read.dig("contribution", "figures")
     @hub.expenses.create!(name: "Repas", amount_excl_vat_euros: "50", vat_rate: "0", payment_type: "bank_transfer",
                           status: "paid", invoice_date: Date.new(2026, 11, 16), project: @activity)
     cloturer(figures)
@@ -141,18 +141,18 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "a closed finance that moved since says by how much" do
-    connecte!(@admin)
-    cloturer(lire.dig("contribution", "figures"))
+    connected!(@admin)
+    cloturer(read.dig("contribution", "figures"))
     @hub.expenses.create!(name: "Repas", amount_excl_vat_euros: "50", vat_rate: "0", payment_type: "bank_transfer",
                           status: "paid", invoice_date: Date.new(2026, 11, 16), project: @activity)
-    c = lire["contribution"]
+    c = read["contribution"]
     assert_equal [ 70_000, -5_000 ], c.values_at("net_cents", "drift_cents")
   end
 
   test "only an admin reopens" do
-    connecte!(@admin)
-    cloturer(lire.dig("contribution", "figures"))
-    connecte!(@member)
+    connected!(@admin)
+    cloturer(read.dig("contribution", "figures"))
+    connected!(@member)
     delete "/api/v1/participant_lists/#{@list.id}/finance_closing", headers: ORIGIN
     assert_response :forbidden
     assert ContributionClosing.find_by(project_id: @activity.id)
@@ -161,7 +161,7 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   test "outside the project, or in another hub, it is a 404" do
     outsider = Project.create!(hub: @hub, name: "Fermée", kind: "academy", creator: @admin, access: "invite_only")
     list = outsider.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
-    connecte!(@member)
+    connected!(@member)
     get "/api/v1/my/academy/sessions/#{list.id}/finances"
     assert_response :not_found
     post "/api/v1/participant_lists/#{list.id}/finance_closing", headers: ORIGIN, params: { figures: { net_cents: 0 } }, as: :json
@@ -172,15 +172,15 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
       far = Project.create!(hub: other_hub, name: "Ailleurs", kind: "academy", creator: @admin)
       far.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
     end
-    connecte!(@admin)
+    connected!(@admin)
     get "/api/v1/my/academy/sessions/#{far_list.id}/finances"
     assert_response :not_found
   end
 
   test "freezing the contribution is a screen gesture: a Bearer token gets 403 screen_only" do
     token = ApiToken.create!(user: @admin, hub: @hub, name: "cli")
-    connecte!(@admin)
-    figures = lire.dig("contribution", "figures")
+    connected!(@admin)
+    figures = read.dig("contribution", "figures")
     post "/api/v1/participant_lists/#{@list.id}/finance_closing", headers: { "Authorization" => "Bearer #{token.raw_token}" }, params: { figures: figures }, as: :json
     assert_response :forbidden
     assert_equal "screen_only", body.dig("error", "code")
@@ -190,8 +190,8 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   # Deux onglets, deux gestes au même instant : chacun a lu le bilan avant que
   # l'autre n'écrive. Le second ne fige rien de plus et ne casse pas en 500.
   test "a concurrent second closing answers 409 already_closed" do
-    connecte!(@admin)
-    figures = lire.dig("contribution", "figures")
+    connected!(@admin)
+    figures = read.dig("contribution", "figures")
     report = Academio::ActivityFinancialReport.for(@activity)
     assert_not report.contribution.closed?
     Academio::ActivityFinancialReport.for(@activity).contribution.close!(by: @admin) # l'autre onglet, juste avant
@@ -202,8 +202,8 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
   end
 
   test "a concurrent second reopening answers 409 not_closed" do
-    connecte!(@admin)
-    cloturer(lire.dig("contribution", "figures"))
+    connected!(@admin)
+    cloturer(read.dig("contribution", "figures"))
     report = Academio::ActivityFinancialReport.for(@activity)
     assert report.contribution.closed?
     ContributionClosing.where(project_id: @activity.id).delete_all # l'autre onglet, juste avant

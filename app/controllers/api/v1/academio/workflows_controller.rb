@@ -108,26 +108,26 @@ module Api
                         actions: [ :id, :_destroy, :kind, :position, :title, :assignee_role, :due_offset_days,
                                    :auto_check, :subject, :body, :send_mode, :catch_up, :duration_minutes, { recipients: [] } ])
                 .tap { |p| p[:actions_attributes] = p.delete(:actions) if p.key?(:actions) }
-                .tap { |p| p[:actions_attributes] = actions_normalisees(p[:actions_attributes]).map { |a| corps_avec_pieces(a, step) } if p.key?(:actions_attributes) }
+                .tap { |p| p[:actions_attributes] = normalized_actions(p[:actions_attributes]).map { |a| body_with_attachments(a, step) } if p.key?(:actions_attributes) }
         end
 
         # Les actions arrivent en tableau ou en forme indexée ({ "0" => {...} }) :
         # on les ramène toujours à un tableau pour que la garde des pièces
         # s'applique aux deux formes.
-        def actions_normalisees(raw)
+        def normalized_actions(raw)
           list = raw.respond_to?(:values) ? raw.values : Array(raw)
           list.select { |a| a.respond_to?(:key?) }
         end
 
         # Le message d'une action : ses pièces gardées (celles de CETTE action),
         # neuves ou retirées.
-        def corps_avec_pieces(action, step)
+        def body_with_attachments(action, step)
           kept = step && action[:id].present? ? step.actions.find_by(id: action[:id]) : nil
-          exiger_corps_relisible!("body_not_editable", "body", action.key?(:body), kept&.body) if kept
+          require_readable_body!("body_not_editable", "body", action.key?(:body), kept&.body) if kept
           return action unless action[:body].present?
 
-          action[:body] = CorpsRicheAvecPieces.resoudre(action[:body].to_s, user: Current.user, hub: Current.hub,
-                                                        existants: CorpsRicheAvecPieces.sgids_de(kept&.body))
+          action[:body] = RichBodyWithAttachments.resolve(action[:body].to_s, user: Current.user, hub: Current.hub,
+                                                        existants: RichBodyWithAttachments.sgids_of(kept&.body))
           action
         end
 
@@ -144,7 +144,7 @@ module Api
             actions: step.actions.map do |a|
               { id: a.id, kind: a.kind, position: a.position, title: a.title,
                 assignee_role: a.assignee_role, due_offset_days: a.due_offset_days, auto_check: a.auto_check,
-                recipients: a.recipients, subject: a.subject, body: HtmlRiche.assaini(a.body), send_mode: a.send_mode,
+                recipients: a.recipients, subject: a.subject, body: RichHtml.assaini(a.body), send_mode: a.send_mode,
                 catch_up: a.catch_up, duration_minutes: a.duration_minutes, unknown_variables: a.unknown_variables }
             end
           }

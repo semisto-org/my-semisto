@@ -76,7 +76,7 @@ module MySemistoRouting
   end
 
   # Étape 8 — plus dédié du tout une fois l'adresse unique en place (`Adresse`).
-  def on_dedicated_host? = Adresse.portail_dedie?(request.host)
+  def on_dedicated_host? = Address.dedicated_portal?(request.host)
 
   # Construit un chemin du portail. `subpath` peut être "", "/", "login" ou
   # "/academy/5" ; le préfixe dépend du host courant.

@@ -116,7 +116,7 @@ class MileageClaimTest < ActiveSupport::TestCase
     assert_not c.destroy, "une note décidée exige un motif"
     c.deletion_reason = "Jamais remboursée"
     assert c.destroy
-    assert_equal "Jamais remboursée", FinanceAuditEvent.for_piece(c).find_by(action: "deleted").reason
+    assert_equal "Jamais remboursée", FinanceAuditEvent.for_record(c).find_by(action: "deleted").reason
   end
 
   test "une note liée à une dépense fige ses kilomètres et son tarif" do

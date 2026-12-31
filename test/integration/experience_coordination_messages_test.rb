@@ -6,7 +6,7 @@ require "action_mailbox/test_helper"
 # du formateur ; le formateur reçoit une copie cachée et retrouve la réponse
 # dans son fil My Semisto.
 class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActionMailbox::TestHelper
   include ActionMailer::TestHelper
@@ -43,7 +43,7 @@ class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "la coordination répond : l'inscrit reçoit au nom de la coordination, le formateur en copie cachée" do
-    connecte!(@user)
+    connected!(@user)
     sent = capture_emails do
       perform_enqueued_jobs do
         post reply_academio_experience_conversation_path(@relay), params: { experience_message: { subject: "", body: "Oui, des gants de jardin." } }
@@ -71,7 +71,7 @@ class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
 
   test "un fil fermé (inscription annulée) ne reçoit plus de réponse" do
     @participant.update!(status: "cancelled")
-    connecte!(@user)
+    connected!(@user)
     assert_no_difference -> { ExperienceMessage.count } do
       post reply_academio_experience_conversation_path(@relay), params: { experience_message: { body: "Bonjour" } }
     end
@@ -81,12 +81,12 @@ class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
   test "le fil d'un autre hub est introuvable" do
     other = hubs(:catalunya)
     @relay.update_columns(hub_id: other.id)
-    connecte!(@user)
+    connected!(@user)
     get academio_experience_conversation_path(@relay)
     assert_response :not_found
   end
 
-  def connecte!(user)
+  def connected!(user)
     InterfaceGrant.find_or_create_by!(user: user, interface: "academio", hub: @hub)
     sign_in_as user
     post switch_hub_path(@hub)

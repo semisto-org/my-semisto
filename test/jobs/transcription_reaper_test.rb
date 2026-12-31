@@ -14,19 +14,19 @@ require "test_helper"
 # parce qu'une file doublée ne prouverait rien de ce qu'elle sait d'un job mort.
 class TranscriptionReaperTest < ActiveSupport::TestCase
   setup do
-    @un = users(:one)
+    @first_one = users(:one)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @un)
-    @project.project_memberships.create!(user: @un)
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @first_one)
+    @project.project_memberships.create!(user: @first_one)
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
 
     # La vraie file, pas l'adaptateur de test : ce banc regarde ce que Solid
     # Queue ÉCRIT, donc il lui faut de vraies lignes.
-    @adaptateur = ActiveJob::Base.queue_adapter
+    @adapter = ActiveJob::Base.queue_adapter
     ActiveJob::Base.queue_adapter = :solid_queue
   end
 
-  teardown { ActiveJob::Base.queue_adapter = @adaptateur }
+  teardown { ActiveJob::Base.queue_adapter = @adapter }
 
   # ── Le plafond, dérivé du fichier ───────────────────────────────────────────
 
@@ -79,8 +79,8 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
 
   test "un transcript dont Solid Queue a CONSTATÉ la mort du job n'attend pas le plafond" do
     transcript = en_cours!(duree: 19_800, depuis: 2.minutes.ago)
-    job = mettre_en_file!(transcript)
-    tuer_le_worker!(job)
+    job = enqueue!(transcript)
+    kill_worker!(job)
 
     assert_not transcript.processing_overdue?, "deux minutes sur un plafond de 17 h"
     assert_equal [ transcript ], Transcription::Watchdog.balayer!,
@@ -92,12 +92,12 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
 
   test "Solid Queue relâche lui-même la serrure quand il élague un processus mort" do
     transcript = en_cours!(duree: 600, depuis: 10.hours.ago)
-    job = mettre_en_file!(transcript)
-    key = Transcription::Watchdog.cle_de_serrure
+    job = enqueue!(transcript)
+    key = Transcription::Watchdog.lock_key
 
     assert_equal 0, SolidQueue::Semaphore.find_by(key: key).value, "la serrure est PRISE pendant le travail"
 
-    tuer_le_worker!(job)
+    kill_worker!(job)
 
     assert_equal 1, SolidQueue::Semaphore.find_by(key: key).value,
       "élaguer le processus rend la serrure (Process#prune → ClaimedExecution#failed_with → unblock_next_blocked_job)"
@@ -107,7 +107,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
 
   test "une serrure restée prise sans aucun job vivant est relâchée par le balayage" do
     transcript = en_cours!(duree: 600, depuis: 10.hours.ago)
-    key = Transcription::Watchdog.cle_de_serrure
+    key = Transcription::Watchdog.lock_key
     SolidQueue::Semaphore.create!(key: key, value: 0, expires_at: 12.hours.from_now)
 
     Transcription::Watchdog.balayer!
@@ -119,8 +119,8 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
 
   test "une serrure prise par un travail VIVANT n'est jamais relâchée" do
     transcript = en_cours!(duree: 600, depuis: 10.hours.ago)
-    mettre_en_file!(transcript)
-    key = Transcription::Watchdog.cle_de_serrure
+    enqueue!(transcript)
+    key = Transcription::Watchdog.lock_key
 
     Transcription::Watchdog.balayer!
 
@@ -145,10 +145,10 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   # Un transcript EN COURS depuis `depuis`, avec son audio attaché — l'état
   # exact du transcript 2 de la réunion 8395 le 03/09.
   def en_cours!(duree:, depuis: Time.current)
-    recording = Recording.compose!(bucket: @project, creator: @un, parent: @schedule,
+    recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Réunion #{SecureRandom.hex(3)}")
-    transcript = MeetingTranscript.deposer_audio!(
-      entry: recording.recordable, by: @un,
+    transcript = MeetingTranscript.drop_audio!(
+      entry: recording.recordable, by: @first_one,
       fichier: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
     )
     transcript.start_processing!
@@ -156,7 +156,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
     transcript
   end
 
-  def mettre_en_file!(transcript)
+  def enqueue!(transcript)
     TranscriptionJob.perform_later(transcript.id)
     SolidQueue::Job.order(:id).last
   end
@@ -164,7 +164,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   # Le SIGKILL du 03/09, rejoué sur les tables : le worker a réclamé le job,
   # puis son conteneur a disparu — plus de battement. C'est le superviseur du
   # conteneur SUIVANT qui l'élague (`SolidQueue.process_alive_threshold`).
-  def tuer_le_worker!(job)
+  def kill_worker!(job)
     process = SolidQueue::Process.register(kind: "Worker", pid: 4242, name: "worker-mort", metadata: {})
     job.ready_execution&.destroy!
     SolidQueue::ClaimedExecution.create!(job: job, process: process)

@@ -18,7 +18,7 @@ module Api
       before_action :load_event
       before_action :refuse_impersonation!, only: :update
 
-      LIBELLE_MAX = 200
+      MAX_LABEL = 200
 
       def show
         render json: { registration_form: screen(@entry.registration_form || @entry.build_registration_form(enabled: true)) }
@@ -26,7 +26,7 @@ module Api
 
       def update
         form = @entry.registration_form || @entry.build_registration_form
-        form.assign_attributes(attributs)
+        form.assign_attributes(attributes)
         if params.key?(:fields)
           list = Array(params[:fields]).each_with_index.to_h do |f, i|
             f = f.respond_to?(:permit) ? f.permit(:id, :kind, :label, :help, :required, :options, options: []).to_h : {}
@@ -37,11 +37,11 @@ module Api
         end
 
         valid = form.valid?
-        errors = erreurs_des_champs(form)
+        errors = field_errors(form)
         if errors.any? || !valid
           return render_error("invalid", :unprocessable_content,
                               messages: form.errors.full_messages.presence || [ I18n.t("event_registration_forms.editor.fields_invalid") ],
-                              fields: errors, form_fields: erreurs_du_formulaire(form))
+                              fields: errors, form_fields: form_errors(form))
         end
 
         form.save!
@@ -50,10 +50,10 @@ module Api
 
       private
 
-      def attributs
+      def attributes
         a = params.permit(:title, :description, :enabled, :phone_requirement, :submit_label,
                           :thank_you_title, :thank_you_message, :practical_info).to_h
-        %w[title submit_label thank_you_title].each { |k| a[k] = a[k].to_s.squish.first(LIBELLE_MAX) if a.key?(k) }
+        %w[title submit_label thank_you_title].each { |k| a[k] = a[k].to_s.squish.first(MAX_LABEL) if a.key?(k) }
         a["enabled"] = ActiveModel::Type::Boolean.new.cast(a["enabled"]) || false if a.key?("enabled")
         a
       end
@@ -61,7 +61,7 @@ module Api
       # Le refus PORTÉ par un bloc : sa position dans la liste envoyée, et
       # l'attribut en cause (`label` ou `options`), pour que l'éditeur le dise
       # sur le bon champ.
-      def erreurs_des_champs(form)
+      def field_errors(form)
         form.fields.each_with_index.flat_map do |f, i|
           e = []
           e << { index: i, attribute: "label", message: I18n.t("event_registration_forms.editor.label_missing") } if f["label"].blank?
@@ -72,7 +72,7 @@ module Api
         end
       end
 
-      def erreurs_du_formulaire(form)
+      def form_errors(form)
         form.errors.select { _1.attribute == :phone_requirement }.map { { attribute: "phone_requirement", message: _1.full_message } }
       end
 

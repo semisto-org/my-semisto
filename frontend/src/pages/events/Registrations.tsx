@@ -27,7 +27,7 @@ import { useFocusToArrival } from "../project/arrivalAnnouncement";
 // liste avec la présence (présent·e, excusé·e, absent·e) et « Désinscrire »,
 // les désinscriptions, puis le remerciement aux présent·es et aux excusé·es.
 // « Configurer le formulaire » ouvre l'éditeur React (/events/:eventId/registration-form) : les pages v1 des
-// inscriptions et du formulaire y redirigent (`RedirectionReact`).
+// inscriptions et du formulaire y redirigent (`ReactRedirect`).
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const targetClass = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold no-underline aria-disabled:opacity-60 ${focus}`;

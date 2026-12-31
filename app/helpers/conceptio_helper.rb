@@ -180,12 +180,12 @@ module ConceptioHelper
   # La couleur du texte n'est PAS dans la base : le bouton offline la bascule
   # (`paintOfflineButton`), et deux couleurs posées ensemble se départagent à
   # l'ordre de la feuille, pas à celui de l'attribut.
-  BANDE_PASTILLE_BASE = "group relative flex h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-xl bg-white px-3 text-xs font-bold shadow-md transition-colors hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 md:h-9 md:min-w-9 md:px-[9px]"
-  BANDE_LIBELLE = "flex max-w-0 items-center overflow-hidden whitespace-nowrap opacity-0 transition-[max-width,opacity,margin] duration-200 ease-out group-hover:ml-1.5 group-hover:max-w-64 group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-64 group-focus-visible:opacity-100 motion-reduce:transition-none"
+  STRIP_BADGE_BASE = "group relative flex h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-xl bg-white px-3 text-xs font-bold shadow-md transition-colors hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 md:h-9 md:min-w-9 md:px-[9px]"
+  STRIP_LABEL = "flex max-w-0 items-center overflow-hidden whitespace-nowrap opacity-0 transition-[max-width,opacity,margin] duration-200 ease-out group-hover:ml-1.5 group-hover:max-w-64 group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-64 group-focus-visible:opacity-100 motion-reduce:transition-none"
 
-  def bande_pastille_class = "#{BANDE_PASTILLE_BASE} text-loam-600"
-  def bande_pastille_base_class = BANDE_PASTILLE_BASE
-  def bande_libelle_class = BANDE_LIBELLE
+  def strip_badge_class = "#{STRIP_BADGE_BASE} text-loam-600"
+  def strip_badge_base_class = STRIP_BADGE_BASE
+  def strip_label_class = STRIP_LABEL
 
   WASPA_LAYER_LIST_OPEN = "flex flex-col gap-1"
   WASPA_LAYER_LIST_COLLAPSED = "hidden"

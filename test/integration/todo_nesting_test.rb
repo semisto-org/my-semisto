@@ -28,71 +28,71 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @set,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @set,
                                 recordable: Todolist.new, title: "Sprint")
-    @hote = tache("Réparer la clôture")
-    @tache = tache("Commander le grillage")
+    @host = tache("Réparer la clôture")
+    @task = tache("Commander le grillage")
   end
 
   def tache(title)
-    Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                        recordable: Todo.new, title: title)
   end
 
-  def entetes(id) = { "Turbo-Frame" => "todo_line_#{id}", "Accept" => "text/vnd.turbo-stream.html, text/html" }
+  def request_headers(id) = { "Turbo-Frame" => "todo_line_#{id}", "Accept" => "text/vnd.turbo-stream.html, text/html" }
 
   # ── Les règles, prises au modèle ────────────────────────────────────────────
 
   test "une tâche déposée sur une autre en devient la sous-tâche" do
-    @tache.nest_under_todo!(@hote, actor: @user)
+    @task.nest_under_todo!(@host, actor: @user)
 
-    assert_equal @hote.id, @tache.reload.parent_id
-    assert_equal [ @tache.id ], @hote.children.where(recordable_type: "Todo").active.pluck(:id)
-    assert_equal 0, @tache.position, "elle atterrit au pied du porteur"
+    assert_equal @host.id, @task.reload.parent_id
+    assert_equal [ @task.id ], @host.children.where(recordable_type: "Todo").active.pluck(:id)
+    assert_equal 0, @task.position, "elle atterrit au pied du porteur"
   end
 
   test "une tâche ne s'imbrique pas dans elle-même" do
-    assert_raises(ArgumentError) { @tache.nest_under_todo!(@tache, actor: @user) }
+    assert_raises(ArgumentError) { @task.nest_under_todo!(@task, actor: @user) }
   end
 
   test "la profondeur est bornée à un cran : on ne range pas sous une sous-tâche" do
-    @tache.nest_under_todo!(@hote, actor: @user)
+    @task.nest_under_todo!(@host, actor: @user)
     third = tache("Tendre le fil")
 
-    assert_raises(ArgumentError) { third.nest_under_todo!(@tache.reload, actor: @user) }
-    assert_equal @liste.id, third.reload.parent_id
+    assert_raises(ArgumentError) { third.nest_under_todo!(@task.reload, actor: @user) }
+    assert_equal @selected_list.id, third.reload.parent_id
   end
 
   test "une tâche QUI PORTE des sous-tâches ne s'imbrique pas" do
-    post todo_subtasks_path(@tache), params: { todo: { title: "Une sous-tâche" } }
+    post todo_subtasks_path(@task), params: { todo: { title: "Une sous-tâche" } }
 
-    assert_raises(ArgumentError) { @tache.reload.nest_under_todo!(@hote, actor: @user) }
-    assert_equal @liste.id, @tache.reload.parent_id, "ses enfants seraient tombés au deuxième cran"
+    assert_raises(ArgumentError) { @task.reload.nest_under_todo!(@host, actor: @user) }
+    assert_equal @selected_list.id, @task.reload.parent_id, "ses enfants seraient tombés au deuxième cran"
   end
 
   test "une série ne s'imbrique pas — c'est un planning, pas du travail" do
     series = tache("Arroser")
     series.recordable.update!(due_on: Date.current, recurrence: "weekly", recurrence_role: "series")
 
-    assert_raises(ArgumentError) { series.nest_under_todo!(@hote, actor: @user) }
+    assert_raises(ArgumentError) { series.nest_under_todo!(@host, actor: @user) }
   end
 
   test "une occurrence ne s'imbrique pas — elle appartient à sa série" do
     occurrence = tache("Arroser lundi")
     occurrence.recordable.update!(recurrence_role: "instance")
 
-    assert_raises(ArgumentError) { occurrence.nest_under_todo!(@hote, actor: @user) }
+    assert_raises(ArgumentError) { occurrence.nest_under_todo!(@host, actor: @user) }
   end
 
   # ── Le geste, par l'écran ───────────────────────────────────────────────────
 
   test "imbriquer répond par le retrait de la ligne et le tiroir OUVERT de l'accueil" do
-    patch nest_todo_path(@tache), params: { host_id: @hote.id }, headers: entetes(@tache.id)
+    patch nest_todo_path(@task), params: { host_id: @host.id }, headers: request_headers(@task.id)
 
     assert_response :success
-    assert_equal @hote.id, @tache.reload.parent_id
-    assert_select "turbo-stream[action=remove][target=?]", "todo_line_#{@tache.id}"
-    assert_select "turbo-stream[action=replace][target=?]", "todo_line_#{@hote.id}"
+    assert_equal @host.id, @task.reload.parent_id
+    assert_select "turbo-stream[action=remove][target=?]", "todo_line_#{@task.id}"
+    assert_select "turbo-stream[action=replace][target=?]", "todo_line_#{@host.id}"
     assert_select "template" do
       assert_select "[data-testid=todo-subtasks-drawer]", 1, "le tiroir s'ouvre sur ce qui vient d'arriver"
       assert_select "[data-testid=todo-subtask-row]", text: /Commander le grillage/
@@ -101,12 +101,12 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
   end
 
   test "un refus du modèle rend 422, et rien ne bouge" do
-    post todo_subtasks_path(@tache), params: { todo: { title: "Une sous-tâche" } }
+    post todo_subtasks_path(@task), params: { todo: { title: "Une sous-tâche" } }
 
-    patch nest_todo_path(@tache), params: { host_id: @hote.id }, headers: entetes(@tache.id)
+    patch nest_todo_path(@task), params: { host_id: @host.id }, headers: request_headers(@task.id)
 
     assert_response :unprocessable_entity
-    assert_equal @liste.id, @tache.reload.parent_id
+    assert_equal @selected_list.id, @task.reload.parent_id
   end
 
   # L'isolation qui compte est celle des HUBS : à l'intérieur d'un hub, un admin
@@ -123,31 +123,31 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
     foreign = Recording.compose!(bucket: other, creator: users(:two), parent: list,
                                    recordable: Todo.new, title: "Pas la tienne")
 
-    patch nest_todo_path(@tache), params: { host_id: foreign.id }
+    patch nest_todo_path(@task), params: { host_id: foreign.id }
 
     assert_response :not_found
-    assert_equal @liste.id, @tache.reload.parent_id
+    assert_equal @selected_list.id, @task.reload.parent_id
   end
 
   # ── Le geste inverse ────────────────────────────────────────────────────────
 
   test "une sous-tâche ressort au rang de tâche, dans la liste de son porteur" do
-    @tache.nest_under_todo!(@hote, actor: @user)
+    @task.nest_under_todo!(@host, actor: @user)
 
-    patch unnest_todo_path(@tache), headers: entetes(@hote.id)
+    patch unnest_todo_path(@task), headers: request_headers(@host.id)
 
     assert_response :success
-    assert_equal @liste.id, @tache.reload.parent_id
-    assert_select "turbo-stream[action=replace][target=?]", "todo_line_#{@hote.id}"
+    assert_equal @selected_list.id, @task.reload.parent_id
+    assert_select "turbo-stream[action=replace][target=?]", "todo_line_#{@host.id}"
     # Le flux qu'on avait oublié, et que la passe navigateur a attrapé : la ligne
     # promue doit REPARAÎTRE dans sa liste. Sans lui, la sous-tâche quittait le
     # tiroir et n'apparaissait nulle part — « où est passée ma tâche ? ».
-    assert_select "turbo-stream[action=append][target=?]", "todo_container_#{@liste.id}"
-    assert_select "turbo-stream[action=append] template li[data-todo-drag-id=?]", @tache.id.to_s
+    assert_select "turbo-stream[action=append][target=?]", "todo_container_#{@selected_list.id}"
+    assert_select "turbo-stream[action=append] template li[data-todo-drag-id=?]", @task.id.to_s
   end
 
   test "seule une sous-tâche se promeut" do
-    assert_raises(ArgumentError) { @tache.unnest_to_list!(@liste, actor: @user) }
+    assert_raises(ArgumentError) { @task.unnest_to_list!(@selected_list, actor: @user) }
   end
 
   # ── L'écran ne ment pas ─────────────────────────────────────────────────────
@@ -158,7 +158,7 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
 
     get todoset_path(@set, ancienne: 1)
 
-    row = css_select("li[data-todo-drag-id='#{@tache.id}']").first
+    row = css_select("li[data-todo-drag-id='#{@task.id}']").first
     assert_equal "true", row["data-todo-host"]
     assert_equal "true", row["data-todo-nestable"]
 
@@ -173,15 +173,15 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
     get todoset_path(@set, ancienne: 1)
     assert_select "a[data-testid=todo-line-nest]", minimum: 1
 
-    get todoset_path(@set, imbrication: @tache.id, ancienne: 1)
+    get todoset_path(@set, imbrication: @task.id, ancienne: 1)
     assert_select "[data-testid=todo-nest-card]" do
-      assert_select "form[action=?]", nest_todo_path(@tache)
+      assert_select "form[action=?]", nest_todo_path(@task)
       assert_select "select[name=host_id] option", text: "Réparer la clôture"
       assert_select "select[name=host_id] option", text: "Commander le grillage", count: 0
     end
 
-    patch nest_todo_path(@tache), params: { host_id: @hote.id }
+    patch nest_todo_path(@task), params: { host_id: @host.id }
     assert_response :redirect
-    assert_equal @hote.id, @tache.reload.parent_id
+    assert_equal @host.id, @task.reload.parent_id
   end
 end

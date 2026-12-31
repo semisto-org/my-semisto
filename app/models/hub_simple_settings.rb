@@ -44,10 +44,10 @@ class HubSimpleSettings
   def nova
     local = hub.nova_skills.includes(:meeting_type, :proposed_by, :rich_text_body)
     {
-      proposals: local.savoirs.proposes.order(:created_at).map { |s| skill(s) },
-      skills: local.savoirs.valides.order(:title).map { |s| skill(s) },
-      templates: local.gabarits.order(:title).map { |s| skill(s) },
-      network_skills: NovaSkill.where(hub_id: nil).savoirs.order(:title).map { |s| { id: s.id, title: s.title, usage: s.usage.presence } },
+      proposals: local.knowledge.proposed.order(:created_at).map { |s| skill(s) },
+      skills: local.knowledge.valid.order(:title).map { |s| skill(s) },
+      templates: local.templates.order(:title).map { |s| skill(s) },
+      network_skills: NovaSkill.where(hub_id: nil).knowledge.order(:title).map { |s| { id: s.id, title: s.title, usage: s.usage.presence } },
       repos: NovaSkillRepo.where(hub: hub).order(:created_at).map { |r| repo(r) },
       network_repos: NovaSkillRepo.where(hub_id: nil).order(:created_at).map { |r| repo(r) },
       meeting_types: hub.meeting_types.order(:name).map { |t| { id: t.id, name: t.name } },
@@ -86,12 +86,12 @@ class HubSimpleSettings
   # Le tarif kilométrique s'affiche comme à l'écran v1 (« 0,42 ») ; le plafond
   # légal en vigueur dit s'il est dépassé.
   def taxes
-    ceiling = BaremeVolontariat.km_voiture
+    ceiling = VolunteeringScale.km_voiture
     {
       vat_rates: hub.vat_rates_text,
       mileage_rate: format("%.2f", hub.mileage_rate_euros).tr(".", ","),
       mileage_ceiling: ceiling && ceiling.to_s("F").tr(".", ","),
-      above_ceiling: ceiling ? BaremeVolontariat.tarif_au_dessus?(hub.mileage_rate_cents) == true : false
+      above_ceiling: ceiling ? VolunteeringScale.rate_above?(hub.mileage_rate_cents) == true : false
     }
   end
 
@@ -120,7 +120,7 @@ class HubSimpleSettings
       body_html: body ? body.to_html : "",
       # Le corps tel que l'éditeur le reprend, pièces jointes décrites. Nil quand il porte un
       # élément que l'éditeur ne sait pas garder : il se lit alors tel quel, sans se réécrire.
-      body_source_html: (CorpsRicheAvecPieces.source_html(skill.body) if EditeurRiche.relisible_avec_pieces?(skill.body))
+      body_source_html: (RichBodyWithAttachments.source_html(skill.body) if RichEditor.readable_back_with_attachments?(skill.body))
     }
   end
 

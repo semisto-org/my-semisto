@@ -20,22 +20,22 @@ class MyTasksMailer < ApplicationMailer
   # une vue qui trie est une vue qui finira par trier autrement que l'écran.
   def weekly(user)
     @user = user
-    @par_hub = user.hubs.order(:name).filter_map do |hub|
+    @by_hub = user.hubs.order(:name).filter_map do |hub|
       recordings = MyTasksQuery.new(user, hub).open_recordings
-      [ hub, sections_pour(user, hub, recordings) ] if recordings.any?
+      [ hub, sections_for(user, hub, recordings) ] if recordings.any?
     end
-    return if @par_hub.empty?
+    return if @by_hub.empty?
 
-    @total = @par_hub.sum { |_, sections| sections[:total] }
-    @en_retard = @par_hub.sum { |_, sections| sections[:en_retard].size }
+    @total = @by_hub.sum { |_, sections| sections[:total] }
+    @overdue = @by_hub.sum { |_, sections| sections[:en_retard].size }
     # Boucle « emails utiles » (2026-09-27) — CE QUE L'EMAIL ANNONCE, C'EST LA
     # SEMAINE. « Tes 92 tâches de la semaine » était faux : la plupart n'avaient
     # ni échéance ni priorité, et l'email les listait toutes (68 lignes pour
     # Michael). Le compte qui fait foi est celui des trois piles qui demandent
     # quelque chose cette semaine — en retard, prioritaires, à rendre d'ici
     # dimanche ; le reste n'est plus qu'un nombre et un lien vers « Mes tâches ».
-    @a_faire = @par_hub.sum { |_, sections| sections[:a_faire] }
-    @autres = @total - @a_faire
+    @to_do = @by_hub.sum { |_, sections| sections[:a_faire] }
+    @others = @total - @to_do
 
     mail(to: user.email_address, subject: sujet)
   end
@@ -46,7 +46,7 @@ class MyTasksMailer < ApplicationMailer
   # qu'UNE fois : en retard prime sur prioritaire, qui prime sur le reste. Sans
   # cette exclusion, une tâche en retard ET prioritaire serait comptée deux fois,
   # et l'e-mail annoncerait plus de travail qu'il n'y en a.
-  def sections_pour(user, hub, recordings)
+  def sections_for(user, hub, recordings)
     priority_ids = UpNextItem.recordings_for(user, hub).map(&:id).to_set
 
     overdue = recordings.select { |r| en_retard?(r) }
@@ -55,7 +55,7 @@ class MyTasksMailer < ApplicationMailer
     remainder -= priority
     this_week = remainder.select { |r| cette_semaine?(r) }
 
-    { en_retard: trier(overdue), prioritaires: trier(priority), cette_semaine: trier(this_week),
+    { en_retard: sort_rows(overdue), prioritaires: sort_rows(priority), cette_semaine: sort_rows(this_week),
       a_faire: overdue.size + priority.size + this_week.size, total: recordings.size }
   end
 
@@ -63,15 +63,15 @@ class MyTasksMailer < ApplicationMailer
   # 2 en retard ». Sans rien d'urgent, il le dit aussi — l'email part quand même
   # (qui reçoit quoi et quand n'a pas bougé), mais il ne prétend plus rien.
   def sujet
-    return t("mailers.weekly_tasks.subject_calme") if @a_faire.zero?
+    return t("mailers.weekly_tasks.subject_calme") if @to_do.zero?
 
-    base = t("mailers.weekly_tasks.subject_semaine", count: @a_faire)
-    @en_retard.positive? ? t("mailers.weekly_tasks.subject_retard", base: base, count: @en_retard) : base
+    base = t("mailers.weekly_tasks.subject_semaine", count: @to_do)
+    @overdue.positive? ? t("mailers.weekly_tasks.subject_retard", base: base, count: @overdue) : base
   end
 
   # « en retard depuis le 1 nov. » se lisait comme une date À VENIR : c'était
   # le 1er novembre 2025. Hors de l'année en cours, l'année s'écrit.
-  helper_method def date_echeance(date)
+  helper_method def due_date(date)
     date.year == Date.current.year ? I18n.l(date, format: :short) : I18n.l(date, format: :long)
   end
 
@@ -87,7 +87,7 @@ class MyTasksMailer < ApplicationMailer
   end
 
   # Ce qui presse en tête, le sans-date à la fin — l'ordre de l'écran.
-  def trier(recordings)
+  def sort_rows(recordings)
     recordings.sort_by { |r| [ r.recordable.try(:due_on) ? 0 : 1, r.recordable.try(:due_on) || Date.current ] }
   end
 end

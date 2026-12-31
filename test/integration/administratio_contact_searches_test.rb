@@ -11,7 +11,7 @@ class AdministratioContactSearchesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     InterfaceGrant.find_or_create_by!(user: users(:one), interface: "administratio", hub: @hub)
 
-    @verger = @hub.contacts.create!(kind: "organisation", organisation_name: "SPRL Verger des Saveurs")
+    @orchard = @hub.contacts.create!(kind: "organisation", organisation_name: "SPRL Verger des Saveurs")
     @dupont = @hub.contacts.create!(kind: "person", first_name: "Marie", last_name: "Dupont")
   end
 
@@ -21,7 +21,7 @@ class AdministratioContactSearchesTest < ActionDispatch::IntegrationTest
   end
 
   test "la recherche filtre sur l'organisation, le nom et le prénom" do
-    assert_equal [ @verger.id ], search("verger").map { |c| c["id"] }
+    assert_equal [ @orchard.id ], search("verger").map { |c| c["id"] }
     assert_equal [ @dupont.id ], search("dupont").map { |c| c["id"] }
     assert_equal [ @dupont.id ], search("marie").map { |c| c["id"] }
   end
@@ -81,8 +81,8 @@ class AdministratioContactSearchesTest < ActionDispatch::IntegrationTest
     # Le champ du formulaire se cherche dans l'écran React ; l'écriture v1 (POST) reste.
     post administratio_expenses_path, params: { expense: {
       name: "Achat", amount_excl_vat_euros: "10", vat_rate: "21", status: "paid",
-      supplier_contact_id: @verger.id
+      supplier_contact_id: @orchard.id
     } }
-    assert_equal @verger.id, @hub.expenses.order(:id).last.supplier_contact_id
+    assert_equal @orchard.id, @hub.expenses.order(:id).last.supplier_contact_id
   end
 end

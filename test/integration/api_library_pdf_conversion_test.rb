@@ -9,7 +9,7 @@ class ApiLibraryPdfConversionTest < ActionDispatch::IntegrationTest
     @user = users(:one)
     token = ApiToken.create!(user: @user, hub: @hub, name: "pdf", scopes: %w[projecto])
     @headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s, "Accept" => "application/json" }
-    @root = BibliothequeDuHub.new(@user, @hub).library.root_recording
+    @root = HubLibrary.new(@user, @hub).library.root_recording
     @file = add_file("Contrat.docx", Upload::WORD_TYPE)
   end
 

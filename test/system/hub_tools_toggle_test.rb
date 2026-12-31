@@ -3,7 +3,7 @@ require "application_system_test_case"
 # #1025 : ce que la bascule d'un outil fait au PROJET, dans un vrai navigateur :
 # « Cartes » désactivé dans le hub, l'outil quitte le dock d'un projet QUI L'AVAIT ;
 # réactivé, tout revient. L'écran des outils est en React (la page v1 redirige) : le
-# geste y est prouvé par l'API (`api_parite_reglages_test`, « outils : renommer,
+# geste y est prouvé par l'API (`api_parity_settings_test`, « outils : renommer,
 # désactiver, réactiver ») et par vitest ; ici on garde la seule preuve qui ne
 # s'obtient qu'au navigateur, sur la page du projet, toujours servie par la v1.
 class HubToolsToggleTest < ApplicationSystemTestCase
@@ -21,14 +21,14 @@ class HubToolsToggleTest < ApplicationSystemTestCase
   # `users(:one)` est admin de DEUX hubs (fixtures) et le hub courant retombe sur
   # « la première adhésion » : on choisit explicitement, par le vrai sélecteur de
   # hub, sinon le projet du test serait cherché dans le mauvais tenant.
-  def bascule_sur_le_hub!
+  def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
-    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+    assert_no_current_path hubs_path, wait: SERVER_WAIT
   end
 
   def capture_390(name)
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
       overflowed = page.evaluate_script(
         "document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
@@ -42,7 +42,7 @@ class HubToolsToggleTest < ApplicationSystemTestCase
   test "désactiver Cartes vide le dock du projet, réactiver le ramène" do
     FileUtils.mkdir_p(Rails.root.join("tmp", "screenshots"))
     sign_in_as @user
-    bascule_sur_le_hub!
+    switched_to_hub!
 
     # ── Le dock du projet, AVANT
     visit project_path(@project, ancienne: 1)

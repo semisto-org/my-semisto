@@ -1,4 +1,4 @@
-// La saison du moment, dite comme sur l'accueil v1 (`SaisonsHelper#saison_phrase`) : Semisto travaille avec
+// La saison du moment, dite comme sur l'accueil v1 (`SeasonsHelper#saison_phrase`) : Semisto travaille avec
 // le vivant, le calendrier le dit. Bornes astronomiques arrondies (hémisphère nord) : 21/3, 21/6, 23/9, 21/12.
 
 export type Season = "printemps" | "ete" | "automne" | "hiver";

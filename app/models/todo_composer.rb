@@ -39,7 +39,7 @@ class TodoComposer
   #
   # `borner: false` : réservé à l'Academy, dont la lentille « Tâches » confie
   # une tâche à n'importe quel humain du hub, projet fermé compris (v1 : tests
-  # `api_my_academy_lentille_test`). Tout autre appelant est borné au projet.
+  # `api_my_academy_lens_test`). Tout autre appelant est borné au projet.
   def self.add!(list, creator:, attrs:, apres: nil, en_tete: false, borner: true)
     attrs = attrs.to_h.with_indifferent_access
     borner_assignes!(list.bucket, attrs[:assignee_ids], attrs[:subtask_assignee_ids]) if borner
@@ -72,7 +72,7 @@ class TodoComposer
   # Éditer une tâche PAR CLÉ PRÉSENTE (titre, échéance, notes, assignés,
   # guetteurs, sous-tâches à ajouter ou à corriger, règle de récurrence, case
   # « fait »). Sans la clé, rien ne bouge — éditer un titre n'achève rien.
-  def self.revise!(recording, attrs, actor:)
+  def self.revised!(recording, attrs, actor:)
     attrs = attrs.to_h.with_indifferent_access
     todo = recording.recordable
     # Avant TOUTE écriture : un assigné déjà présent reste accepté.
@@ -178,8 +178,8 @@ class TodoComposer
     return if edits.blank?
 
     scoped = parent.children.where(recordable_type: "Todo").index_by { |r| r.id.to_s }
-    hash_brut(edits).each do |id, attrs|
-      attrs = hash_brut(attrs).with_indifferent_access
+    raw_hash(edits).each do |id, attrs|
+      attrs = raw_hash(attrs).with_indifferent_access
       sub = scoped[id.to_s] or next
       next sub.trash! if attrs[:trash].to_s == "1"
 
@@ -221,8 +221,8 @@ class TodoComposer
   # Un hash imbriqué venu d'un formulaire ou d'un corps JSON : ses clés sont des
   # ids, impossibles à lister dans un `permit` — seules les clés connues
   # (title, completed, trash) en sont lues ensuite.
-  def self.hash_brut(value)
+  def self.raw_hash(value)
     value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value.to_h
   end
-  private_class_method :hash_brut
+  private_class_method :raw_hash
 end

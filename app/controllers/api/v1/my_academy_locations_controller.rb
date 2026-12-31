@@ -7,10 +7,10 @@ module Api
     # /api/v1/academio/locations`. Un lieu d'un autre hub n'existe pas : 404.
     class MyAcademyLocationsController < Academio::BaseController
       def index
-        render json: AcademyLieuxResource.new({ lieux: Current.hub.training_locations.order(:name).to_a }).serialize
+        render json: AcademyPlacesResource.new({ lieux: Current.hub.training_locations.order(:name).to_a }).serialize
       end
 
-      Fiche = Data.define(:lieu, :types, :sessions_rattachees)
+      RecordView = Data.define(:lieu, :types, :sessions_rattachees)
 
       # `::Academio::LocationsController#edit` : le décompte de la confirmation
       # de suppression est le sien (les sessions actives du hub qui s'y tiennent).
@@ -18,7 +18,7 @@ module Api
         venue = Current.hub.training_locations.find(params[:id])
         attached = Current.hub.projects.active
                             .where(kind: "academy", is_template: false, training_location_id: venue.id).count
-        render json: AcademyLieuResource.new(Fiche.new(venue, Current.hub.training_types.order(:name).to_a, attached)).serialize
+        render json: AcademyVenueResource.new(RecordView.new(venue, Current.hub.training_types.order(:name).to_a, attached)).serialize
       end
     end
   end

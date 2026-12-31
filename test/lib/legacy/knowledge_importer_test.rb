@@ -16,7 +16,7 @@ class LegacyKnowledgeImporterTest < ActiveSupport::TestCase
     @creator = users(:one)
   end
 
-  def importer = Legacy::KnowledgeImporter.new(hub: @hub, creator: @creator)
+  def import = Legacy::KnowledgeImporter.new(hub: @hub, creator: @creator)
 
   def section_row(overrides = {})
     { id: 1, name: "Recherche & Veille", position: 0, description: "Veille botanique",
@@ -33,7 +33,7 @@ class LegacyKnowledgeImporterTest < ActiveSupport::TestCase
   def ref(table, id) = LegacyRef.for(table, id)&.new_record
 
   test "crée le projet d'archive, les dossiers de section et les articles" do
-    summary = importer.run(sections: [ section_row ],
+    summary = import.run(sections: [ section_row ],
                            topics: [ topic_row, topic_row(id: 2, section_id: nil, title: "Notion brut", content: NOTION_DUMP) ])
 
     project = @hub.projects.find_by(name: "Base de connaissances (archive)")
@@ -72,7 +72,7 @@ class LegacyKnowledgeImporterTest < ActiveSupport::TestCase
   end
 
   test "timestamps legacy posés à la création" do
-    importer.run(sections: [ section_row ], topics: [ topic_row ])
+    import.run(sections: [ section_row ], topics: [ topic_row ])
     assert_equal LEGACY_CREATED, ref("knowledge_sections", 1).created_at
     # NB : updated_at d'un Document est re-touché par ActionText à la pose du
     # corps (belongs_to :record, touch: true) — même comportement que les
@@ -81,7 +81,7 @@ class LegacyKnowledgeImporterTest < ActiveSupport::TestCase
   end
 
   test "rejeu × 2 = zéro doublon (projet, dossiers, articles)" do
-    imp = importer
+    imp = import
     imp.run(sections: [ section_row ], topics: [ topic_row, topic_row(id: 2, section_id: nil) ])
 
     assert_no_difference [ -> { Project.count }, -> { Vault.count }, -> { Document.count },
@@ -92,7 +92,7 @@ class LegacyKnowledgeImporterTest < ActiveSupport::TestCase
   end
 
   test "section pas encore importée → article différé, réparé au rejeu" do
-    imp = importer
+    imp = import
     assert_no_difference -> { Document.count } do
       imp.run(topics: [ topic_row ]) # section 1 absente
     end
@@ -103,7 +103,7 @@ class LegacyKnowledgeImporterTest < ActiveSupport::TestCase
   end
 
   test "dump Notion sans plain_text → brut échappé en <pre>, compté illisible" do
-    summary = importer.run(topics: [ topic_row(id: 3, section_id: nil, content: '{"object"=>"block", "type"=>"divider"}') ])
+    summary = import.run(topics: [ topic_row(id: 3, section_id: nil, content: '{"object"=>"block", "type"=>"divider"}') ])
     doc = ref("knowledge_topics", 3)
     assert_includes doc.body.to_s, "divider"
     assert_equal 1, summary[:fidelity][:notion_dumps_unreadable]

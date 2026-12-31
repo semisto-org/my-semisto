@@ -52,17 +52,17 @@ class MessageCategory < ApplicationRecord
   class Reserved < StandardError; end
   SYSTEME = :systeme
 
-  def self.garde_reservee!(bucket, name, by)
+  def self.reserved_guard!(bucket, name, by)
     return if by == SYSTEME
 
-    raise Reserved if MySemisto::NouvellesDuMois.reservee_pour?(new(bucket: bucket, name: name), by)
+    raise Reserved if MySemisto::MonthlyNews.reserved_for?(new(bucket: bucket, name: name), by)
   end
 
   # Une nouvelle catégorie se range EN FIN de référentiel. Renvoie la catégorie,
   # sauvée ou non : l'appelant lit ses erreurs (nom vide, doublon). Lève `Reserved`
   # pour « Nouvelles du mois » au QG, hors admin du hub.
   def self.append(bucket, attrs, by:)
-    garde_reservee!(bucket, attrs.to_h.with_indifferent_access[:name], by)
+    reserved_guard!(bucket, attrs.to_h.with_indifferent_access[:name], by)
     position = (where(bucket: bucket).maximum(:position) || -1) + 1
     category = new(attrs.to_h.merge(bucket: bucket, position: position))
     category.save
@@ -74,8 +74,8 @@ class MessageCategory < ApplicationRecord
   # d'`update`.
   def rename(attrs, by:)
     # Ni renommer cette catégorie si elle est réservée, ni en prendre le nom.
-    self.class.garde_reservee!(bucket, name_was, by)
-    self.class.garde_reservee!(bucket, attrs.to_h.with_indifferent_access.fetch(:name, name), by)
+    self.class.reserved_guard!(bucket, name_was, by)
+    self.class.reserved_guard!(bucket, attrs.to_h.with_indifferent_access.fetch(:name, name), by)
     return false unless update(attrs.to_h)
 
     messages.update_all(category: name)
@@ -85,7 +85,7 @@ class MessageCategory < ApplicationRecord
   # Supprimer : `dependent: :nullify` détache les messages ; on efface aussi le
   # miroir, sinon la pastille afficherait une catégorie qui n'existe plus.
   def discard!(by:)
-    self.class.garde_reservee!(bucket, name, by)
+    self.class.reserved_guard!(bucket, name, by)
     messages.update_all(category: nil)
     destroy!
   end

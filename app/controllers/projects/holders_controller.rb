@@ -17,7 +17,7 @@ module Projects
     def candidates
       query = params[:q].to_s.strip
       contacts = if query.length >= MIN_QUERY
-        candidate_scope.recherche(query).tries_par_nom_affiche.limit(LIMIT)
+        candidate_scope.recherche(query).sorted_by_poster_name.limit(LIMIT)
       else
         Contact.none
       end

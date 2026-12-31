@@ -3,8 +3,8 @@ import { api } from "./client";
 import type { MessageCategory, TableMessage } from "./projectMessages";
 import type { ProposedCategory, ProjectMessage } from "./projectMessage";
 
-// La section « Discussions » du collectif, hors projet (app/models/messages_du_collectif.rb,
-// message_du_collectif.rb, MyHubMessagesController). Tout membre actif la lit et y
+// La section « Discussions » du collectif, hors projet (app/models/collective_messages.rb,
+// collective_message.rb, MyHubMessagesController). Tout membre actif la lit et y
 // publie ; un message peut être restreint à des groupes. Publier prévient toujours
 // toute l'audience : ni choix « prévenir », ni brouillon, ni note vocale.
 // GET /api/v1/my/hub_messages, /new, /:id ; POST, PATCH ; POST/DELETE /:id/pin ; POST /import.

@@ -16,28 +16,28 @@ require "application_system_test_case"
 # même page à elle-même, boule éteinte puis boule allumée.
 class UnreadBallTest < ApplicationSystemTestCase
   setup do
-    @un = users(:one)
-    @deux = users(:two)
-    @hub = @un.memberships.order(:created_at, :id).first.hub
+    @first_one = users(:one)
+    @second_one = users(:two)
+    @hub = @first_one.memberships.order(:created_at, :id).first.hub
     # Même ménage que `ping_realtime_test` : la session s'ouvre sur le PREMIER
     # hub du user ; sans ça la conversation serait hors champ.
-    [ @un, @deux ].each do |u|
+    [ @first_one, @second_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
       Membership.where(user: u).where.not(hub_id: @hub.id).delete_all
     end
-    @conversation = PingConversation.one_on_one(hub: @hub, users: [ @un, @deux ])
+    @conversation = PingConversation.one_on_one(hub: @hub, users: [ @first_one, @second_one ])
     @conversation.ping_messages.destroy_all
   end
 
   def pinguer!(number = 3)
-    number.times { |i| @conversation.ping_messages.create!(creator: @deux, body: "Message #{i}") }
+    number.times { |i| @conversation.ping_messages.create!(creator: @second_one, body: "Message #{i}") }
   end
 
   # `scrollWidth` de la barre ET du document : une boule qui dépasserait la
   # boîte de son bouton allongerait l'un ou l'autre. Clés en CHAÎNES — c'est ce
   # que rend `evaluate_script`, et un `nil` comparé à un `nil` passerait pour une
   # mesure identique.
-  def debordements
+  def overflows
     measures = page.evaluate_script(<<~JS)
       (() => {
         const barre = document.querySelector('footer.tn-my-bar')
@@ -50,7 +50,7 @@ class UnreadBallTest < ApplicationSystemTestCase
   end
 
   test "un ping allume la boule sans rechargement, une lecture ailleurs l'éteint" do
-    sign_in_as @un
+    sign_in_as @first_one
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=my-bar-pings]"
     assert_no_selector "[data-testid=my-bar-pings-badge]"
@@ -58,7 +58,7 @@ class UnreadBallTest < ApplicationSystemTestCase
 
     pinguer! 3
 
-    assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: SERVER_WAIT
     # 2026-11-02 : un ping n'allume plus la cloche : la boule suffit.
     assert_no_selector "[data-testid=cadre-notifications-dot]"
     # La pastille de la barre latérale (ISC-1315) n'est PAS rediffusée : elle est
@@ -68,29 +68,29 @@ class UnreadBallTest < ApplicationSystemTestCase
 
     # Lue ailleurs (l'autre onglet, la page pleine) : la boule descend jusqu'à
     # s'éteindre ICI aussi, sans qu'on ait rien rechargé.
-    @conversation.mark_read_for(@un)
-    assert_no_selector "[data-testid=my-bar-pings-badge]", wait: ATTENTE_SERVEUR
-    assert_no_selector "[data-testid=cadre-notifications-dot]", wait: ATTENTE_SERVEUR
+    @conversation.mark_read_for(@first_one)
+    assert_no_selector "[data-testid=my-bar-pings-badge]", wait: SERVER_WAIT
+    assert_no_selector "[data-testid=cadre-notifications-dot]", wait: SERVER_WAIT
   end
 
   test "ISC-1318 — à 390 px la boule se voit, et la rangée n'a pas gagné un pixel" do
-    sign_in_as @un
+    sign_in_as @first_one
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=my-bar-pings]"
 
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width, "prémisse : la page est bien composée à 390 px"
       assert_no_selector "[data-testid=my-bar-pings-badge]"
-      before = debordements
+      before = overflows
 
       pinguer! 3
-      assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: SERVER_WAIT
       # 2026-11-02 : un ping n'allume plus le lanceur d'en-tête : la boule
       # « Messagerie » suffit (Michael). Le recouvrement du titre par le
       # lanceur allumé reste gardé par `topbar_news_pill_mobile_test`.
       assert_no_selector "[data-testid=notif-launcher-dot]"
 
-      after = debordements
+      after = overflows
       assert_equal before["barre"], after["barre"],
         "la boule a élargi la My Bar — elle doit rester dans la boîte de son bouton"
       assert_equal before["document"], after["document"],
@@ -101,10 +101,10 @@ class UnreadBallTest < ApplicationSystemTestCase
   # Les captures jointes à la PR — desktop et 390 px, boule allumée, lanceur
   # d'en-tête allumé.
   test "captures : la My Bar avec sa boule, aux deux largeurs" do
-    sign_in_as @un
+    sign_in_as @first_one
     visit root_path(ancienne: 1)
     pinguer! 3
-    assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: SERVER_WAIT
 
     screenshot_responsive("1261-boule-non-lus")
   end

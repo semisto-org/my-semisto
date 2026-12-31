@@ -7,15 +7,15 @@ require "test_helper"
 class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
-    @project.project_memberships.create!(user: @autre)
+    @project.project_memberships.create!(user: @other_one)
     @set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @set,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @set,
                                 recordable: Todolist.new, title: "Sprint")
     @user.avatar.attach(fixture_file_upload("avatar.png", "image/png"))
   end
@@ -27,7 +27,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=todo-add-assignee-field] template" do |template|
       catalogue = Nokogiri::HTML.fragment(template.first.inner_html)
       with = catalogue.at_css("[data-id='#{@user.id}']")
-      without = catalogue.at_css("[data-id='#{@autre.id}']")
+      without = catalogue.at_css("[data-id='#{@other_one.id}']")
       assert_match %r{/rails/active_storage/}, with["data-avatar"]
       assert_equal "", without["data-avatar"].to_s
       # Les initiales de la pastille de secours viennent du nom COMPLET.
@@ -36,7 +36,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton déjà posé montre la photo par-dessus ses initiales" do
-    todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    todo = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                               recordable: Todo.new, title: "Tailler")
     todo.recordable.assignees << @user
     get todo_path(todo, ancienne: 1)

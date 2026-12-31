@@ -8,7 +8,7 @@ module Academio
 
     def index
       # La liste et « Nouveau code » (`?new=1`) sont en React (`/app/academy/settings/promo-codes`).
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create
@@ -22,7 +22,7 @@ module Academio
 
     def edit
       @promo_code = current_hub.promo_codes.find(params[:id])
-      redirige_vers_react(id: @promo_code.id) # la fiche d'un code, avec sa suppression, est en React
+      redirects_to_react(id: @promo_code.id) # la fiche d'un code, avec sa suppression, est en React
     end
 
     def update

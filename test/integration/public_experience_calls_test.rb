@@ -9,9 +9,9 @@ class PublicExperienceCallsTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    @lieu = @hub.training_locations.create!(name: "Jardins d'ici")
+    @venue = @hub.training_locations.create!(name: "Jardins d'ici")
     travel_to Date.new(2026, 12, 22)
-    @open = @hub.experience_slots.create!(training_type: @type, training_location: @lieu, date: Date.new(2027, 4, 10),
+    @open = @hub.experience_slots.create!(training_type: @type, training_location: @venue, date: Date.new(2027, 4, 10),
                                           start_time: "09:30", end_time: "15:30", theme: "Semis et boutures")
     @closed = @hub.experience_slots.create!(training_type: @type, date: Date.new(2027, 5, 8), start_time: "09:30", end_time: "15:30",
                                             status: "closed", theme: "Retiré")

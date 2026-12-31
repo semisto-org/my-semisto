@@ -3,7 +3,7 @@
 # préviendra et qui se choisit une à une.
 #
 # Le dossier est l'un de ceux du projet, sous un coffre visible
-# (`CoffresDuProjet#dossier!`), la première racine quand aucun n'est nommé.
+# (`ProjectVaults#dossier!`), la première racine quand aucun n'est nommé.
 # Écrire n'est offert que là où `Project#writable_by?` le dit ; la publication
 # elle-même lève `ProjectWriteGuarded` au modèle. La liste des abonnés est celle
 # que `PostNotification` prévient (les membres humains du projet, moins moi).
@@ -16,7 +16,7 @@ class DocumentComposer
     @user = user
     @project = project
     @hub = hub
-    @vault = CoffresDuProjet.new(project, hub).dossier!(vault_id)
+    @vault = ProjectVaults.new(project, hub).dossier!(vault_id)
     raise NotWritable unless project.writable_by?(user)
   end
 

@@ -31,7 +31,7 @@ class PersonCard
 
   private
 
-  CHEMINS = Rails.application.routes.url_helpers
+  PATHS = Rails.application.routes.url_helpers
 
   # L'avatar envoyé (comme `shared/_avatar` de la v1), sinon nil : l'écran
   # retombe sur les initiales.
@@ -41,9 +41,9 @@ class PersonCard
   # resized, else the original.
   def self.avatar_path(user)
     return nil unless user.avatar.attached?
-    return CHEMINS.rails_blob_path(user.avatar, only_path: true) unless user.avatar.variable?
+    return PATHS.rails_blob_path(user.avatar, only_path: true) unless user.avatar.variable?
 
-    CHEMINS.rails_representation_path(user.avatar_variant, only_path: true)
+    PATHS.rails_representation_path(user.avatar_variant, only_path: true)
   end
 
   def local_time

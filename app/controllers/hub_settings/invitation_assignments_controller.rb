@@ -12,12 +12,12 @@ module HubSettings
       return redirect_to hub_settings_people_path if @users.empty?
 
       # L'étape « dans quels projets ? » est celle de l'écran React (`?affecter=`), pour les seuls membres du hub.
-      redirige_vers_react(user_ids: @users.map(&:id).join(","))
+      redirects_to_react(user_ids: @users.map(&:id).join(","))
     end
 
     def create
       users = invited_users
-      projects = HubInvitation.affecter!(hub: current_hub, users: users, project_ids: params[:project_ids])
+      projects = HubInvitation.allocate!(hub: current_hub, users: users, project_ids: params[:project_ids])
 
       redirect_to hub_settings_people_path,
                   notice: t("flash.people.assigned",

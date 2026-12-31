@@ -36,11 +36,11 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   test "masquer Plantes puis recharger : le calque est toujours masqué" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
-    masquer_le_calque!("plants")
+    hide_layer!("plants")
     assert_no_selector "[data-patch-id='#{@patch.id}']", visible: true
-    attendre_la_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
+    wait_for_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
 
     visit project_conception_editor_path(@design)
 
@@ -60,25 +60,25 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   test "masquer le rail élargit le plan sans bouger la caméra, et le repli survit au rechargement" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
     assert_selector "[data-testid=rail-collapse]"
-    width_before = largeur_du_plan
+    width_before = plan_width
     camera_before = camera
 
     js_click "[data-testid=rail-collapse]"
 
     assert_no_selector "[data-testid=waspa-layers]", visible: true
     assert_selector "[data-testid=rail-expand]", visible: true
-    assert_operator largeur_du_plan, :>, width_before + 150,
+    assert_operator plan_width, :>, width_before + 150,
       "le rail fait 240 px, la poignée 28 : le plan doit récupérer la différence"
     assert_equal camera_before, camera,
       "le `viewBox` est fixe et la scène est en coordonnées monde — élargir le cadre ne déplace RIEN"
 
-    attendre_la_preference! { |prefs| prefs&.dig("ui", "rail") == "collapsed" }
+    wait_for_preference! { |prefs| prefs&.dig("ui", "rail") == "collapsed" }
 
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
     assert_no_selector "[data-testid=waspa-layers]", visible: true
     assert_equal "none", page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=waspa-layers]')).display"
@@ -89,13 +89,13 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
     @user.merge_view_preference!("conceptio:layers:#{@design.id}", { "ui" => { "rail" => "collapsed" } })
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
     js_click "[data-testid=rail-expand]"
 
     assert_selector "[data-testid=waspa-layers]", visible: true
     assert_selector "[data-testid=palette-rail]", visible: true
-    attendre_la_preference! { |prefs| prefs&.dig("ui", "rail") == "open" }
+    wait_for_preference! { |prefs| prefs&.dig("ui", "rail") == "open" }
   end
 
   # ── ISC-1402 — le raccourci `[`, et le champ où il ne doit RIEN faire ─────
@@ -107,19 +107,19 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
                        title: "Cassissier")
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
-    taper_crochet_sur "body"
+    type_bracket_on "body"
     assert_no_selector "[data-testid=waspa-layers]", visible: true
 
-    taper_crochet_sur "body"
+    type_bracket_on "body"
     assert_selector "[data-testid=waspa-layers]", visible: true
 
     # Le piège : `[` est un caractère qu'on TAPE. Dans un champ, il s'écrit — il
     # ne commande rien. (Le champ de recherche n'existe que si la palette a de
     # quoi chercher — d'où le specimen posé ci-dessus.)
     assert_selector "[data-testid=palette-rail-search]"
-    taper_crochet_sur "[data-testid=palette-rail-search]"
+    type_bracket_on "[data-testid=palette-rail-search]"
     assert_selector "[data-testid=waspa-layers]", visible: true
     assert_equal "flex", page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=waspa-layers]')).display"
@@ -131,10 +131,10 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   test "un glissement complet du curseur d'opacité ne fait qu'une écriture" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
     assert_selector "[data-testid=geo-opacity-ortho]", visible: :all
 
-    compter_les_ecritures!
+    count_writes!
     # Un `input` par pixel parcouru : c'est ce qu'émet un vrai glissement de 0 à
     # 100. Sans groupement, ce sont 101 requêtes pour UN geste.
     page.execute_script(<<~JS)
@@ -145,7 +145,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
       }
     JS
 
-    attendre_la_preference! { |prefs| prefs&.dig("geo", "ortho", "v") == 100 }
+    wait_for_preference! { |prefs| prefs&.dig("geo", "ortho", "v") == 100 }
     assert_operator page.evaluate_script("window.__ecrituresPrefs"), :<=, 2,
       "l'écriture est groupée : elle part une fois le geste posé, pas cent fois pendant"
     assert_operator page.evaluate_script("window.__ecrituresPrefs"), :>=, 1,
@@ -173,9 +173,9 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   test "quitter la page envoie tout de suite ce qui attendait" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
-    compter_les_ecritures!
+    count_writes!
     measure = page.evaluate_script(<<~JS)
       (() => {
         document.querySelector("[data-testid=layer-eye-plants]").click()
@@ -187,7 +187,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
 
     assert_equal 0, measure["avant"], "le geste attendait bien le silence — rien n'était parti"
     assert_equal 1, measure["apres"], "et le départ de page vide la file sur-le-champ, sans l'attendre"
-    attendre_la_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
+    wait_for_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
   end
 
   # ── #1227 — CE QUI N'EST PAS ARRIVÉ REPART ───────────────────────────────
@@ -204,23 +204,23 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   test "un envoi que le réseau avale repart au chargement suivant" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
-    avaler_les_ecritures!
-    masquer_le_calque!("plants")
+    swallow_writes!
+    hide_layer!("plants")
 
     # Rien n'est arrivé au serveur — et la file persistante, elle, tient le geste.
     assert_nil @user.reload.view_preference("conceptio:layers:#{@design.id}"),
       "c'est bien un envoi PERDU qu'on mesure"
-    assert_includes en_file.to_s, "plants", "la file garde ce que le serveur doit encore"
+    assert_includes queued.to_s, "plants", "la file garde ce que le serveur doit encore"
 
     # Un vrai chargement de page : la minuterie est morte, la requête aussi, et
     # personne ne refait le geste.
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
-    attendre_la_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
-    attendre_en_base!("la file ne s'est jamais vidée : elle rejouerait sans fin") { en_file.nil? }
+    wait_for_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
+    wait_for_database!("la file ne s'est jamais vidée : elle rejouerait sans fin") { queued.nil? }
   end
 
   # ── #1227 — UNE FILE REJOUÉE NE RESSUSCITE RIEN ──────────────────────────
@@ -237,11 +237,11 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   test "un rejeu n'écrase pas un réglage changé entre-temps ailleurs" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
-    avaler_les_ecritures!
-    masquer_le_calque!("plants")
-    masquer_le_calque!("water")
+    swallow_writes!
+    hide_layer!("plants")
+    hide_layer!("water")
     assert_nil @user.reload.view_preference("conceptio:layers:#{@design.id}")
 
     # Entre-temps, d'un autre onglet ou d'une autre machine : l'œil des plantes
@@ -251,11 +251,11 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
                                      patch: { "waspa" => { "plants" => { "hidden" => false } } })
 
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
     # « water », que personne n'a touché ailleurs, est bien rejoué.
-    attendre_la_preference! { |prefs| prefs&.dig("waspa", "water", "hidden") == true }
-    attendre_en_base!("la file ne s'est jamais vidée") { en_file.nil? }
+    wait_for_preference! { |prefs| prefs&.dig("waspa", "water", "hidden") == true }
+    wait_for_database!("la file ne s'est jamais vidée") { queued.nil? }
     # « plants » garde la valeur du serveur : le rejeu ne l'a pas ressuscité.
     assert_equal false, @user.reload.view_preference("conceptio:layers:#{@design.id}").dig("waspa", "plants", "hidden"),
       "un réglage changé ailleurs gagne contre une file rejouée"
@@ -266,7 +266,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   test "hors ligne le geste reste effectif, sans erreur visible, et se rejoue au retour du réseau" do
     sign_in_as @user
     visit project_conception_editor_path(@design)
-    attendre_le_canvas!
+    wait_for_canvas!
 
     # Réseau coupé : `fetch` échoue comme il le fait sur le terrain. On compte
     # aussi les croquis en file, pour prouver qu'un œil fermé n'y entre pas.
@@ -281,7 +281,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
       }
     JS
 
-    masquer_le_calque!("plants")
+    hide_layer!("plants")
 
     # Hors ligne, le geste reste effectif sur l'appareil.
     assert_no_selector "[data-patch-id='#{@patch.id}']", visible: true
@@ -295,7 +295,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
 
     # Retour du réseau : l'événement `online` rejoue ce qui attendait.
     page.execute_script('window.__reseau = true; window.dispatchEvent(new Event("online"))')
-    attendre_la_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
+    wait_for_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
   end
 
   private
@@ -314,8 +314,8 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   #
   # Rejouer le clic aurait été le mauvais remède : ce geste-ci est une BASCULE,
   # le rejouer rallumerait ce qu'on vient d'éteindre.
-  def attendre_le_canvas!(timeout: ATTENTE_SERVEUR)
-    attendre_en_base!("le contrôleur `concept-canvas` ne s'est jamais connecté", timeout: timeout) do
+  def wait_for_canvas!(timeout: SERVER_WAIT)
+    wait_for_database!("le contrôleur `concept-canvas` ne s'est jamais connecté", timeout: timeout) do
       page.evaluate_script(<<~JS)
         (() => {
           const el = document.querySelector("[data-controller~='concept-canvas']")
@@ -339,7 +339,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   # cliquer ce qu'une personne ne pourrait pas atteindre (hors écran, recouvert).
   # Rejouer le clic aurait été le mauvais remède de toute façon — ce geste est une
   # BASCULE, le rejouer rallumerait ce qu'on vient d'éteindre.
-  def masquer_le_calque!(key)
+  def hide_layer!(key)
     js_click "[data-testid=layer-eye-#{key}]"
     assert_selector "[data-testid=layer-eye-#{key}].text-loam-300"
   end
@@ -357,7 +357,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   #
   # L'URL n'est plus recopiée à la main : elle vient de l'helper de route, donc
   # un renommage casse le banc au lieu de le rendre muet.
-  def compter_les_ecritures!
+  def count_writes!
     page.execute_script(<<~JS)
       window.__ecrituresPrefs = 0
       const chemin = #{conception_layer_preferences_path.to_json}
@@ -374,7 +374,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   # C'est la version déterministe de ce que le déchargement de page fait perdre
   # quatre fois sur dix : la requête part, elle n'arrive pas. Le magasin ne voit
   # aucune différence entre les deux — un `fetch` qui n'aboutit pas.
-  def avaler_les_ecritures!
+  def swallow_writes!
     page.execute_script(<<~JS)
       const chemin = #{conception_layer_preferences_path.to_json}
       const original = window.fetch
@@ -387,17 +387,17 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
 
   # Ce que la file persistante tient encore : `nil` quand le serveur a tout
   # acquitté. C'est l'état lisible du dehors de la garantie de #1227.
-  def en_file
+  def queued
     page.evaluate_script("window.localStorage.getItem('conceptio:sortie:#{@design.id}')")
   end
 
   # L'écriture est GROUPÉE : il n'y a donc rien à attendre à l'écran (la page est
   # déjà peinte au geste). La base est le seul oracle honnête — même raison que
-  # `attendre_en_base!`, dont ceci est la forme lisant une préférence.
+  # `wait_for_database!`, dont ceci est la forme lisant une préférence.
   # #1322 — la largeur RÉELLE du plan à l'écran, et la caméra du contrôleur.
   # Deux mesures, pas deux impressions : la première dit que les pixels sont
   # rendus au plan, la seconde qu'ils le sont sans rien déplacer.
-  def largeur_du_plan
+  def plan_width
     page.evaluate_script(
       "document.querySelector('[data-concept-canvas-target=svg]').getBoundingClientRect().width"
     ).to_f
@@ -416,15 +416,15 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   # Le raccourci se joue en `keydown` sur la CIBLE voulue — c'est précisément la
   # cible qui décide (le garde-fou de `onKey` lit `e.target`), donc l'envoyer
   # ailleurs ne prouverait rien.
-  def taper_crochet_sur(selector)
+  def type_bracket_on(selector)
     page.execute_script(<<~JS)
       document.querySelector(#{selector.to_json})
         .dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true }))
     JS
   end
 
-  def attendre_la_preference!(&condition)
-    attendre_en_base!("la préférence de calques n'a pas atterri") do
+  def wait_for_preference!(&condition)
+    wait_for_database!("la préférence de calques n'a pas atterri") do
       prefs = @user.reload.view_preference("conceptio:layers:#{@design.id}")
       condition.call(prefs) ? prefs : nil
     end

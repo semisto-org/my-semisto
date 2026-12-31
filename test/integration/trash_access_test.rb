@@ -16,44 +16,44 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     Membership.find_by(user: @user, hub: @hub)&.update_column(:role, "member")
 
-    @ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    @closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                              access: "invite_only", creator: users(:two))
-    @ferme.project_memberships.find_or_create_by!(user: users(:two))
+    @closed.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est posé par users(:two), membre du cercle fermé. La
     # personne connectée, elle, n'en est pas membre : c'est la question du banc.
-    @secret = ecrire_en_tant_que(users(:two)) do
-      board = @ferme.install_tool!(kind: "message_board", name: "Annonces", creator: users(:two)).root_recording
-      Recording.compose!(bucket: @ferme, creator: users(:two), parent: board,
+    @secret = write_as(users(:two)) do
+      board = @closed.install_tool!(kind: "message_board", name: "Annonces", creator: users(:two)).root_recording
+      Recording.compose!(bucket: @closed, creator: users(:two), parent: board,
                          recordable: Message.new, title: "Secret du cercle fermé")
     end
   end
 
   test "la corbeille d'un projet fermé est refusée à qui n'y a pas accès" do
-    ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
+    write_as(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
-    get trash_project_path(@ferme)
+    get trash_project_path(@closed)
     assert_response :not_found
-    get "/api/v1/my/projects/#{@ferme.id}/trash"
+    get "/api/v1/my/projects/#{@closed.id}/trash"
     assert_response :not_found
     assert_no_match "Secret du cercle fermé", response.body
   end
 
   test "les archives d'un projet fermé sont refusées de la même façon" do
-    ecrire_en_tant_que(users(:two)) { @secret.archive! } # #1170 — écrit par son membre
+    write_as(users(:two)) { @secret.archive! } # #1170 — écrit par son membre
 
-    get archived_project_path(@ferme)
+    get archived_project_path(@closed)
     assert_response :not_found
-    get "/api/v1/my/projects/#{@ferme.id}/archived"
+    get "/api/v1/my/projects/#{@closed.id}/archived"
     assert_response :not_found
   end
 
   test "un membre du projet, lui, voit bien sa corbeille" do
-    @ferme.project_memberships.create!(user: @user)
-    ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
+    @closed.project_memberships.create!(user: @user)
+    write_as(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
-    get trash_project_path(@ferme)
-    assert_redirected_to "/app/projects/#{@ferme.id}/trash"
-    get "/api/v1/my/projects/#{@ferme.id}/trash"
+    get trash_project_path(@closed)
+    assert_redirected_to "/app/projects/#{@closed.id}/trash"
+    get "/api/v1/my/projects/#{@closed.id}/trash"
     assert_response :success
     assert_match "Secret du cercle fermé", response.body
   end
@@ -63,7 +63,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
   # Adminland est réservé aux admins du hub, comme le leur. Un membre ordinaire
   # n'y entre pas — et donc n'y lit rien.
   test "la corbeille du hub est refusée à un membre ordinaire" do
-    ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
+    write_as(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
     get hub_settings_trash_path
     assert_redirected_to root_path
@@ -78,7 +78,7 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
   # (« corbeille : ... »). La page v1 n'est plus qu'une porte vers cet écran.
   test "un admin du hub est mené à la corbeille React, après la garde admin" do
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
-    ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
+    write_as(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
     get hub_settings_trash_path
     assert_redirected_to "/app/hub/settings/trash"

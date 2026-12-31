@@ -17,10 +17,10 @@ class Planto::CommonNamesController < Planto::BaseController
                     details: { field: "common_name" })
       respond_to do |format|
         format.turbo_stream { @target = target }
-        format.html { redirect_to fiche_path(target) }
+        format.html { redirect_to record_path(target) }
       end
     else
-      redirect_to fiche_path(target), alert: @common_name.errors.full_messages.to_sentence
+      redirect_to record_path(target), alert: @common_name.errors.full_messages.to_sentence
     end
   end
 
@@ -30,7 +30,7 @@ class Planto::CommonNamesController < Planto::BaseController
     @common_name.destroy
     respond_to do |format|
       format.turbo_stream { @target = target }
-      format.html { redirect_to fiche_path(target) }
+      format.html { redirect_to record_path(target) }
     end
   end
 
@@ -45,12 +45,12 @@ class Planto::CommonNamesController < Planto::BaseController
     params.require(:common_name).permit(:name, :language)
   end
 
-  def fiche_path(target)
+  def record_path(target)
     case target
     when Plant::Genus   then planto_genera_path(target)
     when Plant::Species then planto_species_path(target)
     when Plant::Variety then planto_variety_path(target)
     end
   end
-  helper_method :fiche_path
+  helper_method :record_path
 end

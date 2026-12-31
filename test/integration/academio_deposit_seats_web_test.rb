@@ -8,9 +8,9 @@ require "test_helper"
 class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  PRIX = 98_000
+  PRICE = 98_000
   DUO  = 170_000
-  AUJOURDHUI = Time.zone.local(2026, 9, 3, 12, 0)
+  TODAY = Time.zone.local(2026, 9, 3, 12, 0)
 
   setup do
     @user = users(:one)
@@ -21,27 +21,27 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
     @list_rec = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
     @list = @list_rec.recordable
     @cat = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
-      recordable: ParticipantCategory.new(label: "Participation", price_cents: PRIX, deposit_cents: 20_000, quota: 8)).recordable
+      recordable: ParticipantCategory.new(label: "Participation", price_cents: PRICE, deposit_cents: 20_000, quota: 8)).recordable
     @pack = Recording.compose!(bucket: @activity, creator: @user, parent: @list_rec,
       recordable: TrainingPack.new(name: "Pack duo", price_cents: DUO)).recordable
     @pack.training_pack_items.create!(participant_category: @cat, quantity: 2)
 
-    travel_to(AUJOURDHUI - 51.days) do
-      jules = inscrire("Jules", "Hautecoeur")
+    travel_to(TODAY - 51.days) do
+      jules = register("Jules", "Hautecoeur")
       jules.payments.create!(amount_cents: 10_000, status: "paid", kind: "deposit", paid_at: Time.current)
     end
-    travel_to(AUJOURDHUI - 43.days) do
-      @valère = inscrire("Valère", "Svensson")
+    travel_to(TODAY - 43.days) do
+      @valère = register("Valère", "Svensson")
       @valère.payments.create!(amount_cents: 10_000, status: "pending", kind: "deposit")
     end
-    travel_to(AUJOURDHUI - 24.days) do
-      patricia = inscrire("Patricia", "Fischbach", pack_seat: true)
+    travel_to(TODAY - 24.days) do
+      patricia = register("Patricia", "Fischbach", pack_seat: true)
       patricia.registration_packs.create!(training_pack: @pack, quantity: 1)
       patricia.payments.create!(amount_cents: DUO, status: "paid", kind: "full", paid_at: Time.current)
-      inscrire("Octave", "Maesens", companion_of: patricia)
+      register("Octave", "Maesens", companion_of: patricia)
     end
-    travel_to(AUJOURDHUI - 3.days) do
-      @cécile = inscrire("Cécile", "Wenders")
+    travel_to(TODAY - 3.days) do
+      @cécile = register("Cécile", "Wenders")
       @cécile.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
     end
 
@@ -56,19 +56,19 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   # `GET /api/v1/my/academy/sessions/:id` (api_my_academy_session_test). Ici ne reste
   # que le compte des places, partagé avec le formulaire public.
   test "les places libres du formulaire : 8 moins 3 prises, les attentes de plus de 24 h ne retiennent rien" do
-    travel_to(AUJOURDHUI)
+    travel_to(TODAY)
     assert_equal 5, @cat.reload.spots_left, "le même chiffre que le formulaire public"
   end
 
   test "le Remplissage compte les mêmes places : 3 prises, 2 en attente d'acompte" do
-    travel_to(AUJOURDHUI)
+    travel_to(TODAY)
     accounts = Academio::SeatCounts.by_activity([ @activity.id ])[@activity.id]
     assert_equal [ 3, 2 ], [ accounts.taken, accounts.awaiting ]
   end
 
   test "une réservation de moins de 24 h réduit les places libres" do
-    travel_to(AUJOURDHUI)
-    fresh = inscrire("Zoé", "Pressée")
+    travel_to(TODAY)
+    fresh = register("Zoé", "Pressée")
     fresh.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
 
     assert_equal 4, @cat.reload.spots_left
@@ -82,7 +82,7 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   # ── LE GESTE MANUEL ────────────────────────────────────────────────────────
 
   test "« Relancer l'acompte » envoie la relance et le dit, une seule fois par jour" do
-    travel_to(AUJOURDHUI)
+    travel_to(TODAY)
     valère_rec = @valère.recording
 
     assert_enqueued_emails 1 do
@@ -98,14 +98,14 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
     assert_match "déjà partie aujourd'hui", flash[:alert]
 
     # La semaine suivante : oui — un geste manuel n'est pas un job.
-    travel_to(AUJOURDHUI + 7.days)
+    travel_to(TODAY + 7.days)
     assert_enqueued_emails 1 do
       post remind_deposit_participant_path(valère_rec)
     end
   end
 
   test "relancer quelqu'un qui a payé est refusé, sans e-mail" do
-    travel_to(AUJOURDHUI)
+    travel_to(TODAY)
     jules = Participant.joins(:contact).find_by(contacts: { first_name: "Jules" })
 
     assert_no_enqueued_emails do
@@ -115,7 +115,7 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "relancer un·e accompagnant·e de pack est refusé — sa place est payée" do
-    travel_to(AUJOURDHUI)
+    travel_to(TODAY)
     olivier = Participant.joins(:contact).find_by(contacts: { first_name: "Octave" })
 
     assert_no_enqueued_emails do
@@ -127,7 +127,7 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   # ── LA CAPACITÉ DU FORMULAIRE PUBLIC ───────────────────────────────────────
 
   test "une inscription abandonnée depuis plus de 24 h rend sa place" do
-    travel_to(AUJOURDHUI)
+    travel_to(TODAY)
     # 8 places. Prises : Jules, Patricia, Octave = 3. Valère et Cécile attendent leur
     # acompte depuis plus de 24 h : ils ne tiennent plus rien.
     assert_equal 5, @cat.reload.spots_left, "sur le commit de base : 3 — Valère et Cécile tenaient encore leur place"
@@ -136,8 +136,8 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une inscription de moins de 24 h garde sa place pendant qu'elle paie" do
-    travel_to(AUJOURDHUI)
-    fresh = inscrire("Zoé", "Pressée")
+    travel_to(TODAY)
+    fresh = register("Zoé", "Pressée")
     fresh.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
 
     assert_equal 4, @cat.reload.spots_left, "la réservation courte tient"
@@ -145,7 +145,7 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire public refuse une place quand tout est pris ou réservé" do
-    travel_to(AUJOURDHUI)
+    travel_to(TODAY)
     @cat.update!(quota: 3) # exactement les 3 places prises
 
     assert_no_difference "Participant.count" do
@@ -159,7 +159,7 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
 
   private
 
-  def inscrire(first, last, pack_seat: false, companion_of: nil)
+  def register(first, last, pack_seat: false, companion_of: nil)
     contact = @hub.contacts.create!(kind: "person", first_name: first, last_name: last,
                                     email: "#{first.parameterize}@example.com")
     participant = Participant.new(contact: contact, participant_category: @cat, status: "registered",

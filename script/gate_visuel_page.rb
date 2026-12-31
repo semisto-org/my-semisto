@@ -14,31 +14,31 @@ require "base64"
 require "fileutils"
 
 ROOT      = File.expand_path("..", __dir__)
-MANIFESTE = File.join(ROOT, "docs", "gate-visuel-conceptio.json")
+MANIFEST = File.join(ROOT, "docs", "gate-visuel-conceptio.json")
 ISA       = File.join(ROOT, "ISA.md")
-CAPTURES  = File.join(ROOT, "tmp", "visual")
+CAPTURED  = File.join(ROOT, "tmp", "visual")
 CACHE     = File.join(ROOT, "tmp", "gate-visuel-vignettes")
-SORTIE    = File.join(ROOT, "docs", "gate-visuel-conceptio.html")
+OUTPUT    = File.join(ROOT, "docs", "gate-visuel-conceptio.html")
 
 FileUtils.mkdir_p(CACHE)
 
 # 1100 px : assez pour lire une composition et juger une densité, pas pour
 # compter les pixels. Le jugement porte sur la composition, pas sur le rendu.
-LARGEUR = 1100
+WIDTH = 1100
 
-def echappe(text)
+def escaped(text)
   text.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub('"', "&quot;")
 end
 
 # Les captures pèsent lourd en PNG. `sips` est natif macOS : pas de dépendance.
 def vignette(slug, viewport)
-  source = File.join(CAPTURES, "#{slug}-#{viewport}.png")
+  source = File.join(CAPTURED, "#{slug}-#{viewport}.png")
   return nil unless File.exist?(source)
 
   target = File.join(CACHE, "#{slug}-#{viewport}.jpg")
   if !File.exist?(target) || File.mtime(source) > File.mtime(target)
     ok = system("sips", "-s", "format", "jpeg", "-s", "formatOptions", "70",
-                "-Z", LARGEUR.to_s, source, "--out", target,
+                "-Z", WIDTH.to_s, source, "--out", target,
                 out: File::NULL, err: File::NULL)
     return nil unless ok
   end
@@ -47,7 +47,7 @@ end
 
 # Le texte du critère vient de l'ISA, source de vérité — jamais recopié à la
 # main, sinon la planche et le registre divergent au premier amendement.
-def criteres_de_lisa
+def lisa_criteria
   table = {}
   File.readlines(ISA, chomp: true).each do |row|
     next unless row =~ /^- \[([x~ ])\] (ISC-[0-9.]+): (.+)$/
@@ -75,8 +75,8 @@ def criteres_de_lisa
   table
 end
 
-manifest = JSON.parse(File.read(MANIFESTE))
-criteria  = criteres_de_lisa
+manifest = JSON.parse(File.read(MANIFEST))
+criteria  = lisa_criteria
 
 # SECOND FILET. Le générateur ne sait pas à quoi un écran DEVRAIT ressembler,
 # mais il sait reconnaître le même écran rendu plusieurs fois : des captures
@@ -85,10 +85,10 @@ criteria  = criteres_de_lisa
 # connexion à 29 Ko pile, publiées comme des écrans de Conceptio. La garde de
 # session vit dans `visual_capture.rb` ; celle-ci attrape les autres chemins
 # par lesquels une page unique peut se retrouver partout.
-def refuse_les_captures_jumelles!
+def refuses_twin_captures!
   %w[desktop mobile].each do |viewport|
     sizes = Hash.new { |h, k| h[k] = [] }
-    Dir[File.join(CAPTURES, "cx-*-#{viewport}.png")].each do |f|
+    Dir[File.join(CAPTURED, "cx-*-#{viewport}.png")].each do |f|
       sizes[File.size(f)] << File.basename(f)
     end
     twins = sizes.select { |_, files| files.size >= 3 }
@@ -102,7 +102,7 @@ def refuse_les_captures_jumelles!
   end
 end
 
-refuse_les_captures_jumelles!
+refuses_twin_captures!
 
 blocks = []
 missing = []
@@ -123,24 +123,24 @@ manifest["ecrans"].each do |screen|
     criteria_total += 1
     <<~HTML
       <li class="critere">
-        <span class="cid">#{echappe(id)}</span>
+        <span class="cid">#{escaped(id)}</span>
         <div class="ctxt">
-          <p class="ctitre">#{echappe(c[:titre])}</p>
-          <p class="cpromesse">#{echappe(c[:promesse])}</p>
+          <p class="ctitre">#{escaped(c[:titre])}</p>
+          <p class="cpromesse">#{escaped(c[:promesse])}</p>
         </div>
       </li>
     HTML
   end.compact.join
 
   views = []
-  views << %(<figure class="vue vue-desktop"><img src="#{desktop}" alt="#{echappe(screen['nom'])} en 1440 px" loading="lazy"><figcaption>1440 × 900</figcaption></figure>) if desktop
-  views << %(<figure class="vue vue-mobile"><img src="#{mobile}" alt="#{echappe(screen['nom'])} en 390 px" loading="lazy"><figcaption>390 × 844</figcaption></figure>) if mobile
+  views << %(<figure class="vue vue-desktop"><img src="#{desktop}" alt="#{escaped(screen['nom'])} en 1440 px" loading="lazy"><figcaption>1440 × 900</figcaption></figure>) if desktop
+  views << %(<figure class="vue vue-mobile"><img src="#{mobile}" alt="#{escaped(screen['nom'])} en 390 px" loading="lazy"><figcaption>390 × 844</figcaption></figure>) if mobile
 
   blocks << <<~HTML
-    <section class="ecran" id="#{echappe(screen['slug'])}">
+    <section class="ecran" id="#{escaped(screen['slug'])}">
       <header class="ecran-tete">
-        <h2>#{echappe(screen['nom'])}</h2>
-        <code>#{echappe(screen['chemin'])}</code>
+        <h2>#{escaped(screen['nom'])}</h2>
+        <code>#{escaped(screen['chemin'])}</code>
       </header>
       #{list.empty? ? '' : %(<ul class="criteres">#{list}</ul>)}
       <div class="vues">#{views.join}</div>
@@ -150,10 +150,10 @@ end
 
 outside = manifest["hors_ecran"].map do |h|
   c = criteria[h["critere"]]
-  %(<li><span class="cid">#{echappe(h['critere'])}</span><div class="ctxt"><p class="ctitre">#{echappe(c ? c[:titre] : '')}</p><p class="cpromesse">#{echappe(h['note'])}</p></div></li>)
+  %(<li><span class="cid">#{escaped(h['critere'])}</span><div class="ctxt"><p class="ctitre">#{escaped(c ? c[:titre] : '')}</p><p class="cpromesse">#{escaped(h['note'])}</p></div></li>)
 end.join
 
-absent = missing.map { |e| %(<li><span class="cid">#{echappe(e['criteres'].join(' '))}</span><div class="ctxt"><p class="ctitre">#{echappe(e['nom'])}</p><p class="cpromesse">Pas de capture — #{echappe(e['chemin'])}</p></div></li>) }.join
+absent = missing.map { |e| %(<li><span class="cid">#{escaped(e['criteres'].join(' '))}</span><div class="ctxt"><p class="ctitre">#{escaped(e['nom'])}</p><p class="cpromesse">Pas de capture — #{escaped(e['chemin'])}</p></div></li>) }.join
 
 html = <<~HTML
   <title>Gate visuel — Conceptio</title>
@@ -280,8 +280,8 @@ html = <<~HTML
   <div class="wrap">
     <header class="chapeau">
       <p class="eyebrow">Terranova · règle 7 de SEQUENCING</p>
-      <h1>#{echappe(manifest['titre'])}</h1>
-      <p>#{echappe(manifest['sous_titre'])}</p>
+      <h1>#{escaped(manifest['titre'])}</h1>
+      <p>#{escaped(manifest['sous_titre'])}</p>
       <div class="compteurs">
         <div class="compteur"><strong>#{criteria_total}</strong><span>critères montrés</span></div>
         <div class="compteur"><strong>#{blocks.size}</strong><span>écrans capturés</span></div>
@@ -289,7 +289,7 @@ html = <<~HTML
       </div>
       <div class="mode-emploi">
         <p><b>Comment juger.</b> Descends la page. Pour chaque critère, la question est : <b>l'écran tient-il la promesse écrite à côté&nbsp;?</b> Réponds-moi par numéro — « 488 oui, 495 non, 497 à revoir » suffit. Ce qui passe devient <code>[x]</code> dans l'ISA ; ce qui ne passe pas devient une ligne de défaut que je corrige.</p>
-        <p style="margin-top:.75rem"><b>Les données sont réelles</b> — #{echappe(manifest['design'])}. Pas de fixtures&nbsp;: un état jugé sans données est un état non vérifié.</p>
+        <p style="margin-top:.75rem"><b>Les données sont réelles</b> — #{escaped(manifest['design'])}. Pas de fixtures&nbsp;: un état jugé sans données est un état non vérifié.</p>
       </div>
     </header>
 
@@ -304,7 +304,7 @@ html = <<~HTML
   </div>
 HTML
 
-File.write(SORTIE, html)
-weight = (File.size(SORTIE) / 1024.0 / 1024.0).round(2)
-warn "#{SORTIE} — #{blocks.size} écrans, #{criteria_total} critères, #{weight} Mo"
+File.write(OUTPUT, html)
+weight = (File.size(OUTPUT) / 1024.0 / 1024.0).round(2)
+warn "#{OUTPUT} — #{blocks.size} écrans, #{criteria_total} critères, #{weight} Mo"
 warn "MANQUANTS : #{missing.map { |m| m['slug'] }.join(', ')}" unless missing.empty?

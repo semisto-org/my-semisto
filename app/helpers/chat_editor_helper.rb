@@ -92,7 +92,7 @@ module ChatEditorHelper
     if line.rich_body?
       # Relecture de #24 : Lexxy rend les pièces du riche en ouvrant l'éditeur.
       # On le fait ici, une fois, pour qu'une pièce qui ne se rend pas (écrite
-      # avant le tri de `PiecesRichesSures`) n'empêche pas la page de s'afficher :
+      # avant le tri de `SafeRichAttachments`) n'empêche pas la page de s'afficher :
       # on la signale et l'éditeur s'ouvre sur le texte miroir.
       begin
         return respond_to?(:render_custom_attachments_in, true) ? render_custom_attachments_in(line.rich_body).to_s : line.rich_body

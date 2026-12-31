@@ -12,7 +12,7 @@
 # 1. `Current.user` NUL → on ne garde rien. Un import legacy, un job, un seed,
 #    une console de maintenance n'ont pas d'acteur : leur imposer une
 #    appartenance de projet arrêterait la moitié du système. C'est exactement la
-#    règle déjà tenue par `Recording#notifier_les_abonnes_du_conteneur` et par le
+#    règle déjà tenue par `Recording#notify_container_subscribers` et par le
 #    scan de @mentions — « pas d'acteur, pas de politique d'acteur ».
 #
 # 2. PAS DE PROJET RÉSOLU → on ne garde rien. Beaucoup de recordables vivent
@@ -30,27 +30,27 @@ module ProjectWriteGuarded
   extend ActiveSupport::Concern
 
   included do
-    before_save :refuser_si_projet_en_lecture_seule
-    before_destroy :refuser_si_projet_en_lecture_seule
+    before_save :refuse_if_project_read_only
+    before_destroy :refuse_if_project_read_only
   end
 
   private
 
-  def refuser_si_projet_en_lecture_seule
+  def refuse_if_project_read_only
     actor = Current.user
     return if actor.nil?
     return if Current.geste_gouverne_ailleurs
 
-    project = respond_to?(:projet_garde_ecriture, true) ? projet_garde_ecriture : nil
+    project = respond_to?(:project_write_guard, true) ? project_write_guard : nil
     return if project.nil?
     return if ProjectWriteGuarded.writable?(project, actor)
 
-    raise Bibliotheque::AccesRefuse, project if project.is_a?(Library)
+    raise LibraryAccess::AccessDenied, project if project.is_a?(Library)
 
     raise Project::ReadOnlyAccess, project
   end
 
-  # NB : ce concern NE DÉFINIT PAS `projet_garde_ecriture`. Ce serait le piège —
+  # NB : ce concern NE DÉFINIT PAS `project_write_guard`. Ce serait le piège —
   # `Recordable` l'inclut depuis son `included do`, si bien que le concern se
   # place AU-DESSUS de `Recordable` dans la chaîne d'ancêtres et masquerait sa
   # définition. Résultat mesuré avant correction : la coche d'une to-do passait
@@ -76,7 +76,7 @@ module ProjectWriteGuarded
   # UNE SECONDE EXCEPTION, NOMMÉE AUSSI, et qui ne passe PAS par ce bloc : le
   # participant désigné d'une réunion dépose et retire SA proposition de point
   # même lecteur du projet (décision Michael, 2026-09-29, PR #1406). Elle est
-  # portée par `AgendaProposal#projet_garde_ecriture`, bornée à l'auteur, au
+  # portée par `AgendaProposal#project_write_guard`, bornée à l'auteur, au
   # dépôt et au retrait, sur CET événement.
   #
   # Toute nouvelle utilisation de ce bloc est une DÉCISION, pas une commodité :

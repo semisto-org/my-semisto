@@ -16,15 +16,15 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
 
-    rescue_from GoogleCalendar::Disabled, with: :desactivee
-    rescue_from GoogleCalendar::NotConfigured, with: :pas_configure
+    rescue_from GoogleCalendar::Disabled, with: :disabled
+    rescue_from GoogleCalendar::NotConfigured, with: :not_configured
     rescue_from GoogleCalendar::ApiError, with: :google_refuse
 
     def create
-      return renvoyer(alert: t("google_calendar.erreur_organisateur")) unless @entry.actionable_by?(Current.user)
+      return resend(alert: t("google_calendar.erreur_organisateur")) unless @entry.actionable_by?(Current.user)
 
       GoogleCalendar.pousser!(@entry)
-      renvoyer(notice: t("google_calendar.flash_pousse"))
+      resend(notice: t("google_calendar.flash_pousse"))
     end
 
     private
@@ -34,18 +34,18 @@ module ScheduleEntries
       @entry = @recording.recordable
     end
 
-    def renvoyer(notice: nil, alert: nil)
+    def resend(notice: nil, alert: nil)
       redirect_to schedule_entry_path(@recording), notice: notice, alert: alert
     end
 
-    def desactivee = renvoyer(alert: t("google_calendar.erreur_desactivee"))
+    def disabled = resend(alert: t("google_calendar.erreur_desactivee"))
 
     # La liste nominative de ce qui manque part dans le LOG, pas à l'écran :
     # elle sert au diagnostic, et une personne devant sa fiche n'a rien à faire
     # d'un nom de variable d'environnement.
-    def pas_configure(error)
+    def not_configured(error)
       Rails.logger.warn("[GoogleCalendar] non configuré : #{error.missing.join(' · ')}")
-      renvoyer(alert: t("google_calendar.erreur_non_configure"))
+      resend(alert: t("google_calendar.erreur_non_configure"))
     end
 
     # Google a répondu, mais mal. Son message est LISIBLE et dit QUOI REFAIRE —
@@ -53,7 +53,7 @@ module ScheduleEntries
     # `GoogleCalendar::Error`.
     def google_refuse(error)
       Rails.logger.warn("[GoogleCalendar] refus de Google : #{error.message}")
-      renvoyer(alert: t("google_calendar.erreur_google", detail: error.message))
+      resend(alert: t("google_calendar.erreur_google", detail: error.message))
     end
   end
 end

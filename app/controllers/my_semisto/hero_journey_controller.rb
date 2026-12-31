@@ -7,7 +7,7 @@ module MySemisto
     before_action :require_asbl_member!
 
     def show
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @journey = HeroJourney.new(current_member)
       @journey.award_due! unless impersonating?

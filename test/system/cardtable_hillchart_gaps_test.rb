@@ -47,7 +47,7 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
     screenshot_responsive "gap1-cardtable-newcard-subtasks"
 
     page.execute_script("document.querySelector(\"form input[name='card[title]']\").form.requestSubmit()")
-    assert_selector "h1", text: "Tableau", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Tableau", wait: SERVER_WAIT
 
     card = Recording.where(recordable_type: "Card").order(:created_at).last
     assert_equal [ "Commander les godets", "Préparer le terreau" ],
@@ -71,11 +71,11 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
 
     sign_in_as @user
     visit todoset_path(set, ancienne: 1)
-    assert_selector "h1", text: set.title, wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: set.title, wait: SERVER_WAIT
 
     # Ouvre le composer dans le turbo-frame (bouton « Mettre à jour », bas-gauche).
     click_link "Mettre à jour"
-    assert_selector "[data-testid='hill-composer']", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid='hill-composer']", wait: SERVER_WAIT
 
     within "[data-testid='hill-composer']" do
       assert_no_selector "textarea[name='note']"                 # l'ancien textarea a disparu

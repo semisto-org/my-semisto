@@ -20,17 +20,17 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
 
     @hub.ensure_default_poles!
     @cursus = projet("Cursus 2026-2027", @hub.poles.find { |p| p.canonical_key == "academy" })
-    @jardin = projet("Jardin Dupont", @hub.poles.find { |p| p.canonical_key == "design_lab" })
+    @garden = projet("Jardin Dupont", @hub.poles.find { |p| p.canonical_key == "design_lab" })
     @it = projet("Cercle IT", nil)
 
-    confier(@cursus, "Chantier de septembre", "Relire le programme du module 3", @mailys, due: Date.current + 3)
-    confier(@cursus, "Chantier de septembre", "Réserver la salle de Namur", @louis, due: Date.current - 2)
-    confier(@jardin, "Relevé de terrain", "Photographier la haie nord", @mailys, due: Date.current + 9)
-    confier(@it, "Infrastructure", "Migrer le DNS vers Cloudflare", @louis)
-    carte(@jardin, "Commander le grillage de protection", @louis)
+    entrust(@cursus, "Chantier de septembre", "Relire le programme du module 3", @mailys, due: Date.current + 3)
+    entrust(@cursus, "Chantier de septembre", "Réserver la salle de Namur", @louis, due: Date.current - 2)
+    entrust(@garden, "Relevé de terrain", "Photographier la haie nord", @mailys, due: Date.current + 9)
+    entrust(@it, "Infrastructure", "Migrer le DNS vers Cloudflare", @louis)
+    carte(@garden, "Commander le grillage de protection", @louis)
 
-    confier(@cursus, "Chantier de septembre", "Envoyer les convocations", @mailys).recordable.complete!(by: @mailys)
-    confier(@jardin, "Relevé de terrain", "Commander les piquets", @louis).recordable.complete!(by: @louis)
+    entrust(@cursus, "Chantier de septembre", "Envoyer les convocations", @mailys).recordable.complete!(by: @mailys)
+    entrust(@garden, "Relevé de terrain", "Commander les piquets", @louis).recordable.complete!(by: @louis)
   end
 
   test "le dépliant des terminées s'ouvre et se referme, et la page tient à 390 px" do
@@ -59,7 +59,7 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
     visit my_assigned_tasks_path(ancienne: 1, completed: "1")
     assert_selector "[data-testid=assigned-completed]", wait: 10
 
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
       assert_selector "[data-testid=assigned-task-place]"
       overflowed = page.evaluate_script(
@@ -85,7 +85,7 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
     p
   end
 
-  def confier(project, title_list, title, person, due: nil)
+  def entrust(project, title_list, title, person, due: nil)
     todoset = project.tools.find_by(kind: "todoset")&.root_recording ||
               project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     list = todoset.children.detect { |c| c.recordable_type == "Todolist" && c.title == title_list } ||
@@ -129,14 +129,14 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
     # attendre, c'est deux fois la course de #1347 — et la hauteur mesurée entre
     # les deux pouvait être celle de la mise en page d'AVANT.
     #
-    # `en_mobile` pose une fois, attend l'événement `resize`, et `capturer_cadre!`
+    # `on_mobile` pose une fois, attend l'événement `resize`, et `capture_frame!`
     # fait le reste : le viewport RESTE à 390 × 844 (donc la mise en page reste
     # celle d'un téléphone) et Chrome compose l'image au-delà du cadre visible.
     # C'est exactement ce que `screenshot_fullpage` fait dans le socle depuis
     # #1215, pour la même raison.
-    en_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do |viewport|
+    on_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do |viewport|
       page.execute_script("window.scrollTo(0, 0)")
-      capturer_cadre!(
+      capture_frame!(
         dir.join("#{name}-mobile390.png").to_s,
         { "x" => 0, "y" => 0, "width" => viewport, "height" => [ height.call + 60, MOBILE_390[1] ].max }
       )

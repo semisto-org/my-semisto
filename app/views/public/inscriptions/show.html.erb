@@ -53,7 +53,7 @@
                 <%# 2026-11-04 : une séance sur PLUSIEURS JOURS (immersion de deux
                     jours) se lit « Du vendredi 21 mai à 9h30 au samedi 22 mai 2027
                     à 17h ». Elle affichait le seul premier jour. %>
-                <span class="<%= "line-through" if annulee %>"><%= inscription_seance_when(session) %></span>
+                <span class="<%= "line-through" if annulee %>"><%= registration_class_session_when(session) %></span>
                 <% if annulee %><span data-testid="session-cancelled"> <%= t("public.inscription.session_cancelled") %></span><% end %>
                 <% if session.location.present? %><span class="text-loam-400">· <%= session.location %></span><% end %>
               </span>

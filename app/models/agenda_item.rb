@@ -28,7 +28,7 @@ class AgendaItem < ApplicationRecord
   # ISC-1060 (#1168) — une PAUSE ne se marque pas traitée : on ne « traite » pas
   # un café. L'appel est une erreur de programme, pas un refus de droit — d'où
   # `ArgumentError` et non `NotOrganizer` : l'écran ne rend même pas l'affordance.
-  PAUSE_NON_COUVRABLE = "une pause ne se marque pas traitée"
+  BREAK_NOT_COVERABLE = "une pause ne se marque pas traitée"
 
   belongs_to :schedule_entry
   belongs_to :owner, class_name: "User", optional: true
@@ -63,9 +63,9 @@ class AgendaItem < ApplicationRecord
   # s'affiche « Pause » par défaut, cf. `display_title`).
   validates :title, presence: true, if: :point?
   validates :duration_minutes, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
-  validate :pause_sans_porteur
-  validate :pause_sans_descriptif
-  validate :porteur_recevable
+  validate :break_without_presenter
+  validate :break_without_description
+  validate :admissible_holder
 
   scope :ordered, -> { order(:position, :id) }
   scope :covered, -> { where.not(covered_at: nil) }
@@ -76,22 +76,22 @@ class AgendaItem < ApplicationRecord
   # parce qu'elle est plus fondamentale — la question « qui organise » ne se
   # pose pas sur un ordre du jour qui ne devrait pas exister.
   #
-  # Contrairement à `garde_organisateur!`, elle NE S'EFFACE PAS hors requête :
+  # Contrairement à `organizer_guard!`, elle NE S'EFFACE PAS hors requête :
   # la console, un job ou un import n'ont pas plus de raison qu'un humain
   # d'écrire l'ordre du jour d'une journée de plantation — et c'est justement ce
   # que le test « refus PAR LA CONSOLE » d'ISC-1260 exige.
-  before_save :garde_mode_reunion!
-  before_destroy :garde_mode_reunion!
-  before_save :garde_organisateur!
-  before_destroy :garde_organisateur!
+  before_save :meeting_mode_guard!
+  before_destroy :meeting_mode_guard!
+  before_save :organizer_guard!
+  before_destroy :organizer_guard!
   # T3 (ISC-828) — supprimer le point COURANT libère la fiche : la FK est déjà
   # nullifiée par la base (on_delete), mais `current_agenda_item_since` resterait
   # orphelin et l'objet en mémoire mentirait. On nettoie les deux d'un geste.
-  after_destroy :liberer_point_courant
+  after_destroy :release_current_point
   # #1254 — vider le descriptif le DÉTRUIT (voir `description=`). L'objet détruit
   # reste dans le cache d'association et continuerait de répondre à
   # `description?` : on oublie la cible, sans jamais la recharger pour rien.
-  after_save :oublier_descriptif_detruit
+  after_save :forget_destroyed_description
 
   # ── Live (D6, record-level) ────────────────────────────────────────────────
   # Toute mutation rejoue la SECTION ENTIÈRE (liste + total) chez tous les
@@ -101,10 +101,10 @@ class AgendaItem < ApplicationRecord
   # user-agnostique par construction — les affordances d'édition y figurent
   # mais ne se RÉVÈLENT que sous un wrapper `[data-agenda-editable="true"]`,
   # posé par le rendu de page PAR UTILISATEUR (voir `_section.html.erb`).
-  # UNE déclaration combinée, pas trois `after_*_commit :diffuser_odj` : les
+  # UNE déclaration combinée, pas trois `after_*_commit :broadcast_agenda` : les
   # callbacks se dédupliquent par filtre, et trois macros sur le même symbole ne
   # gardent que la DERNIÈRE (mesuré : create et update ne diffusaient plus rien).
-  after_commit :diffuser_odj, on: [ :create, :update, :destroy ]
+  after_commit :broadcast_agenda, on: [ :create, :update, :destroy ]
 
   def point? = kind == "point"
   def pause? = kind == "pause"
@@ -148,7 +148,7 @@ class AgendaItem < ApplicationRecord
   #     par l'autosave de l'association au `save` du point) — vider est un geste
   #     humain explicite, et il n'y a pas d'autosave de fond ici à s'en méfier.
   def description=(html)
-    if self.class.descriptif_vide?(html)
+    if self.class.empty_description?(html)
       return if rich_text_description.blank?
       rich_text_description.body = html
       rich_text_description.mark_for_destruction
@@ -159,7 +159,7 @@ class AgendaItem < ApplicationRecord
 
   # « Ce HTML ne dit rien » — la même question que `description?`, posée sur du
   # HTML brut avant qu'ActionText ne le range (patron `AgendaNote.vide?`).
-  def self.descriptif_vide?(html)
+  def self.empty_description?(html)
     ActionText::Content.new(html.to_s).to_plain_text.strip.empty?
   end
 
@@ -203,13 +203,13 @@ class AgendaItem < ApplicationRecord
   #   (et non plus mécaniquement au suivant par position), ou se libère au bout.
   #
   # La garde est celle de tout l'ODJ (D2, règle spine) : seuls les organisateurs.
-  # Elle est posée ICI avec l'utilisateur REÇU — `garde_organisateur!` (before_save)
+  # Elle est posée ICI avec l'utilisateur REÇU — `organizer_guard!` (before_save)
   # la rejouera sur `Current.user`, mais un appel hors requête ne doit pas pour
   # autant ouvrir la porte à n'importe quel `user`.
   def cover!(user)
-    raise ArgumentError, PAUSE_NON_COUVRABLE if pause?
+    raise ArgumentError, BREAK_NOT_COVERABLE if pause?
 
-    garde_utilisateur!(user)
+    user_guard!(user)
     was_current = schedule_entry.current_agenda_item_id == id
     transaction do
       # Une seule diffusion quand le curseur bouge aussi : `move_to_agenda_item!`
@@ -230,7 +230,7 @@ class AgendaItem < ApplicationRecord
   def confirm_pause!(user)
     raise ArgumentError, "seule une pause se confirme" unless pause?
 
-    garde_utilisateur!(user)
+    user_guard!(user)
     was_current = schedule_entry.current_agenda_item_id == id
     transaction do
       skip_broadcast! if was_current
@@ -254,9 +254,9 @@ class AgendaItem < ApplicationRecord
   # d'être participant de la cible, ce que le report d'une proposition existante
   # ne demande pas non plus. Rejouer le geste ne crée pas de doublon.
   def postpone!(user)
-    raise ArgumentError, PAUSE_NON_COUVRABLE if pause?
+    raise ArgumentError, BREAK_NOT_COVERABLE if pause?
 
-    garde_utilisateur!(user)
+    user_guard!(user)
     raise NotOrganizer unless schedule_entry.organized_by?(user)
 
     target = schedule_entry.postpone_target(user)
@@ -283,7 +283,7 @@ class AgendaItem < ApplicationRecord
   # DÉ-MARQUER. Réversible, et sans jamais toucher au curseur : rouvrir un point
   # ne rouvre pas la réunion dessus (pour ça, « Passer à ce point »).
   def uncover!(user)
-    garde_utilisateur!(user)
+    user_guard!(user)
     update!(covered_at: nil, covered_by: nil)
     self
   end
@@ -311,7 +311,7 @@ class AgendaItem < ApplicationRecord
         items << item
       end
     end
-    diffuser(schedule_entry) if items.any?
+    broadcast(schedule_entry) if items.any?
     items
   end
 
@@ -319,7 +319,7 @@ class AgendaItem < ApplicationRecord
   # `update` et pas `replace` : le partial ne ré-émet pas le div porteur de
   # l'id — un `replace` l'aurait retiré du DOM à la première diffusion, et
   # toutes les suivantes seraient tombées dans le vide (mesuré au navigateur).
-  def self.diffuser(schedule_entry)
+  def self.broadcast(schedule_entry)
     Turbo::StreamsChannel.broadcast_update_to(
       [ schedule_entry, :agenda ],
       target: ActionView::RecordIdentifier.dom_id(schedule_entry, :agenda_stream),
@@ -350,7 +350,7 @@ class AgendaItem < ApplicationRecord
 
   private
 
-  def garde_organisateur!
+  def organizer_guard!
     return if Current.user.nil?
     raise NotOrganizer unless schedule_entry&.agenda_editable_by?(Current.user)
   end
@@ -358,29 +358,29 @@ class AgendaItem < ApplicationRecord
   # ISC-1260 (#1255) — `ScheduleEntry::NotAMeeting`, levé par l'événement
   # lui-même : la règle est écrite UNE fois (`ScheduleEntry#ensure_meeting!`),
   # jamais recopiée ici.
-  def garde_mode_reunion! = schedule_entry&.ensure_meeting!
+  def meeting_mode_guard! = schedule_entry&.ensure_meeting!
 
   # La même garde, sur un utilisateur REÇU en argument plutôt que sur le contexte
   # ambiant — les gestes « traité / à traiter » nomment leur auteur (c'est lui
   # qu'on écrit dans `covered_by`), la question « a-t-il le droit ? » porte donc
   # sur lui. Même exception dédiée, même 403 `organizers_only` à l'arrivée.
-  def garde_utilisateur!(user)
+  def user_guard!(user)
     raise NotOrganizer unless user && schedule_entry&.agenda_editable_by?(user)
   end
 
   # D10 — une pause n'a jamais de porteur : on ne « porte » pas un café collectif.
-  def pause_sans_porteur
+  def break_without_presenter
     errors.add(:owner, :present) if pause? && owner_id.present?
   end
 
   # #1254, même patron et même raison — on ne décrit pas un café, comme on ne le
   # porte pas et comme on ne le documente pas. Au MODÈLE (règle spine #876) :
   # l'écran, l'API et la console écrivent par la même porte.
-  def pause_sans_descriptif
+  def break_without_description
     errors.add(:description, :present) if pause? && description?
   end
 
-  def oublier_descriptif_detruit
+  def forget_destroyed_description
     assoc = association(:rich_text_description)
     assoc.reset if assoc.loaded? && assoc.target&.destroyed?
   end
@@ -388,17 +388,17 @@ class AgendaItem < ApplicationRecord
   # #876, même porte que les organisateurs : le porteur d'un point est un HUMAIN
   # DU HUB de l'événement — un id forgé d'un autre hub, ou Nova, est refusé au
   # modèle, pas seulement par la liste que l'écran a bien voulu proposer.
-  def porteur_recevable
+  def admissible_holder
     return if owner_id.blank?
     errors.add(:owner, :invalid) unless schedule_entry&.designatable_ids([ owner_id ])&.include?(owner_id)
   end
 
-  def diffuser_odj
+  def broadcast_agenda
     return if @skip_broadcast
-    self.class.diffuser(schedule_entry)
+    self.class.broadcast(schedule_entry)
   end
 
-  def liberer_point_courant
+  def release_current_point
     entry = schedule_entry
     return unless entry && entry.current_agenda_item_id == id
 
@@ -407,5 +407,5 @@ class AgendaItem < ApplicationRecord
   end
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
-  def projet_garde_ecriture = schedule_entry&.bucket
+  def project_write_guard = schedule_entry&.bucket
 end

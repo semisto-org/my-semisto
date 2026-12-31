@@ -110,7 +110,7 @@ class Question < ApplicationRecord
   # 1051 §3.6 — corriger : question, cadence, heure, participants, et la pause
   # admin (« Ne plus poser cette question » / reprise), propriété de la
   # question. Seules les clés PRÉSENTES (et non vides) bougent.
-  def revise!(attrs)
+  def revised!(attrs)
     attrs = attrs.to_h.with_indifferent_access
     recording.update!(title: attrs[:title]) if attrs.key?(:title) && attrs[:title].present?
     fields = {}

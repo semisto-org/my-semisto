@@ -17,7 +17,7 @@
 #   • `failure_i18n_scope` — la famille de clés qui traduit un code d'échec en
 #     une phrase. Les réunions parlent de « déposer un transcript déjà fait » ;
 #     un fichier audio n'a pas cette porte, et sa phrase ne doit pas la nommer.
-#   • `notifier_la_fin!(kind)` — chaque modèle sait à quel recording accrocher
+#   • `notify_end!(kind)` — chaque modèle sait à quel recording accrocher
 #     sa ligne de « Hey ! », et sous quel kind. La garde anti-doublon
 #     (`saved_change_to_status?`) reste chez l'appelant, pour la même raison
 #     qu'avant : elle parle de CETTE sauvegarde.
@@ -155,12 +155,12 @@ module Transcribable
   # jour où le volume sera monté.
   def mark_unavailable!(detail: nil)
     update!(status: "unavailable", error_code: "chain_unavailable", error_detail: detail)
-    notifier_la_fin!(kind_de_notification("unavailable"))
+    notify_end!(notification_kind("unavailable"))
   end
 
   def mark_failed!(code, detail = nil)
     update!(status: "failed", error_code: code.to_s, error_detail: detail.to_s.truncate(2000))
-    notifier_la_fin!(kind_de_notification("failed"))
+    notify_end!(notification_kind("failed"))
   end
 
   # #1075 — la clé de la phrase à rendre. Un code hors liste retombe sur le
@@ -177,12 +177,12 @@ module Transcribable
   # Le kind de notification pour une issue donnée. Nommé par chaque modèle : les
   # trois lignes de « Hey ! » d'une réunion et celles d'un fichier n'appellent
   # pas les mêmes gestes, donc ne partagent pas leurs kinds.
-  def kind_de_notification(_issue) = raise(NotImplementedError)
+  def notification_kind(_issue) = raise(NotImplementedError)
 
   # `changement` est le CONTRE-DOUBLON : un état terminal reposé sur lui-même
   # (une relance qui retombe sur le même échec, un ramasseur qui repasse) ne
   # re-prévient pas. Il est un paramètre plutôt qu'une lecture interne parce
   # qu'un appelant peut avoir ré-enregistré l'objet entre-temps —
   # `saved_change_to_status?` ne parle que de la dernière sauvegarde.
-  def notifier_la_fin!(_kind, changement: saved_change_to_status?) = raise(NotImplementedError)
+  def notify_end!(_kind, changement: saved_change_to_status?) = raise(NotImplementedError)
 end

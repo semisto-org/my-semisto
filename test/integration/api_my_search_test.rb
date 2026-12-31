@@ -12,37 +12,37 @@ require "test_helper"
 # - 401 sans session.
 class ApiMySearchTest < ActionDispatch::IntegrationTest
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout le hub
-    @verger = projet("Verger", membre: true)
-    sign_in_as @moi
+    @orchard = projet("Verger", membre: true)
+    sign_in_as @me
   end
 
   def projet(name, membre: false, hub: @hub, **attrs)
-    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, **attrs)
-    p.project_memberships.create!(user: @moi) if membre
-    p.project_memberships.create!(user: @autre)
+    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, **attrs)
+    p.project_memberships.create!(user: @me) if membre
+    p.project_memberships.create!(user: @other_one)
     p
   end
 
   # Le tableau d'annonces du projet, installé une fois. L'auteur est @autre,
   # membre partout : la garde d'écriture du modèle le laisse poster.
   def annonces(project)
-    @tableaux ||= {}
-    @tableaux[project.id] ||= Current.set(user: @autre, hub: project.hub) do
-      project.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
+    @tables ||= {}
+    @tables[project.id] ||= Current.set(user: @other_one, hub: project.hub) do
+      project.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording
     end
   end
 
   # `message` est déjà un nom de Minitest : on poste.
   def poster(project, title, corps: nil)
     table = annonces(project)
-    Current.set(user: @autre, hub: project.hub) do
+    Current.set(user: @other_one, hub: project.hub) do
       m = Message.new
       m.body = corps if corps
-      Recording.compose!(bucket: project, creator: @autre, parent: table, recordable: m, title: title)
+      Recording.compose!(bucket: project, creator: @other_one, parent: table, recordable: m, title: title)
     end
   end
 
@@ -62,22 +62,22 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "un résultat porte son hub, son type, son projet, sa date et l'extrait surligné" do
-    poster(@verger, "Taille des pommiers", corps: "<p>On prévoit la taille des pommiers en février.</p>")
+    poster(@orchard, "Taille des pommiers", corps: "<p>On prévoit la taille des pommiers en février.</p>")
     body = chercher(q: "pommiers")
     row = body["resultats"].find { _1["title"] == "Taille des pommiers" }
     assert row
     assert_equal @hub.id, row["hub_id"]
     assert_equal "Message", row["type"]
     assert_equal "Message", row["type_label"]
-    assert_equal({ "id" => @verger.id, "name" => "Verger" }, row["projet"])
+    assert_equal({ "id" => @orchard.id, "name" => "Verger" }, row["projet"])
     assert row["date"].present?
-    assert_equal @autre.display_name, row["auteur"]
+    assert_equal @other_one.display_name, row["auteur"]
     found = row["extrait"].select { _1["trouve"] }.map { _1["texte"] }
     assert_equal [ "pommiers" ], found
   end
 
   test "insensible aux accents, comme la v1" do
-    poster(@verger, "Récolte des noisettes")
+    poster(@orchard, "Récolte des noisettes")
     assert_includes titres(chercher(q: "recolte")), "Récolte des noisettes"
   end
 
@@ -98,9 +98,9 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "jamais la corbeille, ni l'archivé" do
-    poster(@verger, "Pommiers jetés").trash!
-    poster(@verger, "Pommiers rangés").update!(status: "archived")
-    poster(@verger, "Pommiers vivants")
+    poster(@orchard, "Pommiers jetés").trash!
+    poster(@orchard, "Pommiers rangés").update!(status: "archived")
+    poster(@orchard, "Pommiers vivants")
     body = chercher(q: "pommiers")
     assert_equal [ "Pommiers vivants" ], titres(body)
   end
@@ -118,9 +118,9 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   test "jamais un hub dont je ne suis pas membre, même membre du projet" do
     elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    elsewhere.memberships.create!(user: @autre, role: "admin")
+    elsewhere.memberships.create!(user: @other_one, role: "admin")
     poster(projet("Étranger", membre: true, hub: elsewhere, access: "all_access"), "Pommiers étrangers")
-    poster(@verger, "Pommiers d'ici")
+    poster(@orchard, "Pommiers d'ici")
 
     body = chercher(q: "pommiers")
     assert_equal [ "Pommiers d'ici" ], titres(body)
@@ -128,10 +128,10 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "facettes : outil, tri par pertinence ou récence, période" do
-    old = poster(@verger, "Pommiers d'antan")
+    old = poster(@orchard, "Pommiers d'antan")
     old.update_columns(updated_at: 2.years.ago)
-    single_body = poster(@verger, "Note", corps: "<p>parler des pommiers</p>")
-    title = poster(@verger, "Pommiers récents")
+    single_body = poster(@orchard, "Note", corps: "<p>parler des pommiers</p>")
+    title = poster(@orchard, "Pommiers récents")
     single_body.update_columns(updated_at: 1.minute.from_now)
 
     assert_equal [ "Pommiers récents", "Note" ], titres(chercher(q: "pommiers")), "le titre d'abord, puis le seul corps"
@@ -143,9 +143,9 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "pertinence avant la limite : un vieux titre passe devant cent corps récents, et le plafond se dit" do
-    old = poster(@verger, "Pommiers d'automne")
+    old = poster(@orchard, "Pommiers d'automne")
     old.update_columns(updated_at: 3.months.ago)
-    101.times { |i| poster(@verger, "Note #{i}", corps: "<p>parler des pommiers</p>") }
+    101.times { |i| poster(@orchard, "Note #{i}", corps: "<p>parler des pommiers</p>") }
 
     body = chercher(q: "pommiers")
     assert_equal "Pommiers d'automne", body["resultats"].first["title"]
@@ -155,19 +155,19 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "les extras par type : l'heure d'un événement, l'état et les assignés d'une tâche" do
-    Current.set(user: @autre, hub: @hub) do
-      list = @verger.install_tool!(kind: "todoset", name: "Tâches", creator: @autre).root_recording
-      the_task = Recording.compose!(bucket: @verger, creator: @autre, parent: list, recordable: Todo.new, title: "Tailler les pommiers")
-      the_task.recordable.assignees << @moi
-      agenda = @verger.install_tool!(kind: "schedule", name: "Agenda", creator: @autre).root_recording
+    Current.set(user: @other_one, hub: @hub) do
+      list = @orchard.install_tool!(kind: "todoset", name: "Tâches", creator: @other_one).root_recording
+      the_task = Recording.compose!(bucket: @orchard, creator: @other_one, parent: list, recordable: Todo.new, title: "Tailler les pommiers")
+      the_task.recordable.assignees << @me
+      agenda = @orchard.install_tool!(kind: "schedule", name: "Agenda", creator: @other_one).root_recording
       start = Time.zone.parse("2026-12-03 14:30")
-      Recording.compose!(bucket: @verger, creator: @autre, parent: agenda, title: "Visite des pommiers",
+      Recording.compose!(bucket: @orchard, creator: @other_one, parent: agenda, title: "Visite des pommiers",
                          recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour))
     end
 
     body = chercher(q: "pommiers")
     task = body["resultats"].find { _1["title"] == "Tailler les pommiers" }
-    assert_equal({ "faite" => false, "assignes" => [ @moi.display_name ] }, task["tache"])
+    assert_equal({ "faite" => false, "assignes" => [ @me.display_name ] }, task["tache"])
     assert_nil task["evenement"]
     event = body["resultats"].find { _1["title"] == "Visite des pommiers" }
     assert_equal false, event["evenement"]["toute_la_journee"]
@@ -192,11 +192,11 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   # Le salon du projet, installé une fois.
   def salon(project, nom: "Chat")
-    @salons ||= {}
-    @salons[project.id] ||= Current.set(user: @autre, hub: project.hub) { project.install_tool!(kind: "campfire", name: nom, creator: @autre).root_recording }
+    @channels ||= {}
+    @channels[project.id] ||= Current.set(user: @other_one, hub: project.hub) { project.install_tool!(kind: "campfire", name: nom, creator: @other_one).root_recording }
   end
 
-  def ligne_de_chat(project, text, auteur: @autre)
+  def chat_row(project, text, auteur: @other_one)
     chat = salon(project)
     Current.set(user: auteur, hub: project.hub) { chat.recordable.lines.create!(creator: auteur, body: text) }
   end
@@ -204,17 +204,17 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   def conversations(body) = body["conversations"].map { _1["extrait"].map { |m| m["texte"] }.join }
 
   test "personne : seuls les contenus et les lignes de cet auteur ; un auteur hors de mes hubs est ignoré et dit" do
-    poster(@verger, "Pommiers de l'autre")
-    Current.set(user: @moi, hub: @hub) do
-      Recording.compose!(bucket: @verger, creator: @moi, parent: annonces(@verger), recordable: Message.new, title: "Pommiers de moi")
+    poster(@orchard, "Pommiers de l'autre")
+    Current.set(user: @me, hub: @hub) do
+      Recording.compose!(bucket: @orchard, creator: @me, parent: annonces(@orchard), recordable: Message.new, title: "Pommiers de moi")
     end
-    ligne_de_chat(@verger, "Les pommiers chez moi", auteur: @moi)
-    ligne_de_chat(@verger, "Les pommiers chez l'autre")
+    chat_row(@orchard, "Les pommiers chez moi", auteur: @me)
+    chat_row(@orchard, "Les pommiers chez l'autre")
 
-    body = chercher(q: "pommiers", personne: @autre.id)
+    body = chercher(q: "pommiers", personne: @other_one.id)
     assert_equal [ "Pommiers de l'autre" ], titres(body)
     assert_equal [ "Les pommiers chez l'autre" ], conversations(body)
-    assert_equal @autre.id, body["personne"]
+    assert_equal @other_one.id, body["personne"]
     assert_equal false, body["personne_ignoree"]
 
     foreign = User.create!(email_address: "ailleurs-recherche@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
@@ -226,11 +226,11 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "sans_chats : ni le salon, ni les lignes de chat, ni les messages directs" do
-    chat = salon(@verger)
+    chat = salon(@orchard)
     chat.update!(title: "Salon des pommiers")
-    chat.recordable.lines.create!(creator: @autre, body: "Les pommiers au chat")
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
-    PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ]).ping_messages.create!(creator: @autre, body: "Pommiers en direct")
+    chat.recordable.lines.create!(creator: @other_one, body: "Les pommiers au chat")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
+    PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ]).ping_messages.create!(creator: @other_one, body: "Pommiers en direct")
 
     body = chercher(q: "pommiers")
     assert_includes titres(body), "Salon des pommiers"
@@ -243,9 +243,9 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "archives : l'archivé revient quand on le demande, jamais la corbeille" do
-    poster(@verger, "Pommiers rangés").update!(status: "archived")
-    poster(@verger, "Pommiers jetés").trash!
-    poster(@verger, "Pommiers vivants")
+    poster(@orchard, "Pommiers rangés").update!(status: "archived")
+    poster(@orchard, "Pommiers jetés").trash!
+    poster(@orchard, "Pommiers vivants")
 
     assert_equal [ "Pommiers vivants" ], titres(chercher(q: "pommiers"))
     body = chercher(q: "pommiers", archives: "1")
@@ -254,10 +254,10 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "outil chats : le salon et les conversations ; un autre outil écarte les conversations" do
-    chat = salon(@verger)
+    chat = salon(@orchard)
     chat.update!(title: "Salon des pommiers")
-    chat.recordable.lines.create!(creator: @autre, body: "Les pommiers au chat")
-    poster(@verger, "Pommiers au tableau")
+    chat.recordable.lines.create!(creator: @other_one, body: "Les pommiers au chat")
+    poster(@orchard, "Pommiers au tableau")
 
     body = chercher(q: "pommiers", outil: "chats")
     assert_equal [ "Salon des pommiers" ], titres(body)
@@ -267,21 +267,21 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   test "projets : restreint aux projets choisis (liste, virgules ou projet courant), jamais un projet fermé ou d'un autre hub" do
     bosc = projet("Bosc", membre: true)
-    poster(@verger, "Pommiers du verger")
+    poster(@orchard, "Pommiers du verger")
     poster(bosc, "Pommiers du bosc")
-    ligne_de_chat(@verger, "Les pommiers du verger au chat")
-    ligne_de_chat(bosc, "Les pommiers du bosc au chat")
+    chat_row(@orchard, "Les pommiers du verger au chat")
+    chat_row(bosc, "Les pommiers du bosc au chat")
     closed = projet("Fermé", access: "invite_only")
     poster(closed, "Pommiers fermés")
     elsewhere = projet("Ailleurs", membre: true, hub: hubs(:catalunya))
     poster(elsewhere, "Pommiers d'ailleurs")
 
-    assert_equal [ "Pommiers du verger" ], titres(chercher(q: "pommiers", projets: [ @verger.id.to_s ]))
-    body = chercher(q: "pommiers", projets: "#{@verger.id},#{bosc.id}")
+    assert_equal [ "Pommiers du verger" ], titres(chercher(q: "pommiers", projets: [ @orchard.id.to_s ]))
+    body = chercher(q: "pommiers", projets: "#{@orchard.id},#{bosc.id}")
     assert_equal [ "Pommiers du bosc", "Pommiers du verger" ], titres(body).sort
     assert_equal [ "Bosc", "Verger" ], body["projets"].map { _1["name"] }.sort
 
-    current = chercher(q: "pommiers", portee: "current", projet: bosc.id, projets: @verger.id.to_s)
+    current = chercher(q: "pommiers", portee: "current", projet: bosc.id, projets: @orchard.id.to_s)
     assert_equal [ "Pommiers du bosc" ], titres(current), "le projet courant remplace les puces, comme en v1"
     assert_equal [ "Les pommiers du bosc au chat" ], conversations(current)
 
@@ -293,12 +293,12 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "restreindre à un projet écarte les messages directs, qui n'appartiennent à aucun" do
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
-    PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ]).ping_messages.create!(creator: @autre, body: "Ping sur les pommiers")
-    ligne_de_chat(@verger, "Chat sur les pommiers")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
+    PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ]).ping_messages.create!(creator: @other_one, body: "Ping sur les pommiers")
+    chat_row(@orchard, "Chat sur les pommiers")
 
     assert_equal 2, chercher(q: "pommiers")["conversations"].size
-    assert_equal [ "Chat sur les pommiers" ], conversations(chercher(q: "pommiers", projets: @verger.id.to_s))
+    assert_equal [ "Chat sur les pommiers" ], conversations(chercher(q: "pommiers", projets: @orchard.id.to_s))
   end
 
   test "un projet archivé reste une puce valable (on arrive de sa page), un gabarit ne remonte pas dans les projets trouvés" do
@@ -332,7 +332,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   test "projets et contacts ignorent les autres filtres, comme en v1" do
     projet("Pommiers du coin", membre: true)
     @hub.contacts.create!(kind: "person", first_name: "Pomme", last_name: "Exemple", email: "pomme@exemple.org")
-    body = chercher(q: "pomm", outil: "todos", sans_chats: "1", periode: "last_12_months", personne: @autre.id)
+    body = chercher(q: "pomm", outil: "todos", sans_chats: "1", periode: "last_12_months", personne: @other_one.id)
     assert_equal [ "Pommiers du coin" ], body["projets_trouves"].map { _1["name"] }
     assert_equal [ "pomme@exemple.org" ], body["contacts"].map { _1["email"] }
   end
@@ -341,7 +341,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     @hub.contacts.create!(kind: "person", first_name: "Pomme", last_name: "Exemple", email: "pomme@exemple.org")
     assert_equal [ "pomme@exemple.org" ], chercher(q: "pomme")["contacts"].map { _1["email"] }
 
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: [ "projecto" ])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test", scopes: [ "projecto" ])
     get "/api/v1/my/search", params: { q: "pomme" }, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :success
     assert_equal [], JSON.parse(response.body)["my_search"]["contacts"]
@@ -366,22 +366,22 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "conversations : une ligne de chat de mes projets, un message direct de MES conversations, avec un lien vers la Messagerie" do
-    chat = salon(@verger)
-    row = chat.recordable.lines.create!(creator: @autre, body: "On décide le sarrasin en deuxième rotation")
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
-    conversation = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    message = conversation.ping_messages.create!(creator: @autre, body: "Tu passes pour le sarrasin jeudi ?")
+    chat = salon(@orchard)
+    row = chat.recordable.lines.create!(creator: @other_one, body: "On décide le sarrasin en deuxième rotation")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
+    conversation = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
+    message = conversation.ping_messages.create!(creator: @other_one, body: "Tu passes pour le sarrasin jeudi ?")
 
     body = chercher(q: "sarrasin")
     chat_hit = body["conversations"].find { _1["kind"] == "chat" }
     ping_hit = body["conversations"].find { _1["kind"] == "ping" }
-    assert_equal Messagerie::Liens.salon(chat, message: row.id, hub: @hub.id), chat_hit["url"]
-    assert_equal Messagerie::Liens.direct(conversation, message: message.id, hub: @hub.id), ping_hit["url"]
+    assert_equal MessagingHub::Links.salon(chat, message: row.id, hub: @hub.id), chat_hit["url"]
+    assert_equal MessagingHub::Links.direct(conversation, message: message.id, hub: @hub.id), ping_hit["url"]
     assert_equal "Ligne de chat", chat_hit["label"]
     assert_equal "Message direct", ping_hit["label"]
     assert_equal "Verger", chat_hit["lieu"].split(" · ").last
-    assert_equal @autre.display_name, ping_hit["lieu"]
-    assert_equal @autre.display_name, chat_hit["auteur"]
+    assert_equal @other_one.display_name, ping_hit["lieu"]
+    assert_equal @other_one.display_name, chat_hit["auteur"]
     assert_equal [ "sarrasin" ], chat_hit["extrait"].select { _1["trouve"] }.map { _1["texte"] }
     assert ping_hit["date"].present?
     assert_equal @hub.id, chat_hit["hub_id"]
@@ -389,13 +389,13 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   test "conversations : jamais le chat d'un projet fermé, ni un message direct dont je ne suis pas, ni celui d'un autre hub, ni hors période" do
     closed = projet("Fermé", access: "invite_only")
-    ligne_de_chat(closed, "sarrasin2027 du projet fermé")
+    chat_row(closed, "sarrasin2027 du projet fermé")
     third_party = User.create!(email_address: "tiers-recherche@exemple.org", first_name: "Tim", last_name: "Tiers", password: "secret-secret-1")
-    [ @autre, third_party ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ]).ping_messages.create!(creator: @autre, body: "sarrasin2027 entre nous")
+    [ @other_one, third_party ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
+    PingConversation.one_on_one(hub: @hub, users: [ @other_one, third_party ]).ping_messages.create!(creator: @other_one, body: "sarrasin2027 entre nous")
     elsewhere = projet("Bosc", membre: true, hub: hubs(:catalunya))
-    ligne_de_chat(elsewhere, "sarrasin2027 de Catalunya")
-    former = ligne_de_chat(@verger, "sarrasin2027 d'il y a longtemps")
+    chat_row(elsewhere, "sarrasin2027 de Catalunya")
+    former = chat_row(@orchard, "sarrasin2027 d'il y a longtemps")
     former.update_columns(created_at: 2.years.ago)
 
     body = chercher(q: "sarrasin2027")
@@ -407,8 +407,8 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   end
 
   test "conversations : au plus 50, les plus récentes d'abord" do
-    chat = salon(@verger)
-    55.times { |i| chat.recordable.lines.create!(creator: @autre, body: "sarrasin numéro #{i}").update_columns(created_at: (i + 1).minutes.ago) }
+    chat = salon(@orchard)
+    55.times { |i| chat.recordable.lines.create!(creator: @other_one, body: "sarrasin numéro #{i}").update_columns(created_at: (i + 1).minutes.ago) }
     body = chercher(q: "sarrasin")
     assert_equal 50, body["conversations"].size
     assert_equal "sarrasin numéro 0", conversations(body).first
@@ -417,7 +417,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
   test "hub_id : un seul de mes hubs ; un hub dont je ne suis pas membre est ignoré (tous mes hubs)" do
     catalunya = hubs(:catalunya)
     poster(projet("Bosc", membre: true, hub: catalunya), "Pommiers catalans")
-    poster(@verger, "Pommiers wallons")
+    poster(@orchard, "Pommiers wallons")
     assert_equal [ "Pommiers catalans" ], titres(chercher(q: "pommiers", hub_id: catalunya.id))
     assert_equal catalunya.id, chercher(q: "pommiers", hub_id: catalunya.id)["hub_id"]
     assert_equal [ "Pommiers wallons" ], titres(chercher(q: "pommiers", hub_id: @hub.id))
@@ -454,7 +454,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   test "un jeton sans le scope projecto : 403" do
     delete session_path
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "test-financio", scopes: %w[financio])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "test-financio", scopes: %w[financio])
     get "/api/v1/my/search", params: { q: "pommiers" }, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")

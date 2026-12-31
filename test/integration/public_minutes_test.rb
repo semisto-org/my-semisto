@@ -5,23 +5,23 @@ require "test_helper"
 # de la spine s'ouvre aux événements, et ne publie QUE leur compte rendu.
 class PublicMinutesTest < ActionDispatch::IntegrationTest
   setup do
-    @orga = users(:one)
-    @autre = users(:two)
+    @organizer = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga)
-    [ @orga, @autre ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @organizer)
+    [ @organizer, @other_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11),
                                     location: "Les 4 Sources, Yvoir"),
       title: "Comité de pilotage")
     @entry = @recording.recordable
-    @entry.designate_organizers!([ @orga.id ])
-    @entry.designate_participants!([ @orga.id, @autre.id ])
+    @entry.designate_organizers!([ @organizer.id ])
+    @entry.designate_participants!([ @organizer.id, @other_one.id ])
     @entry.update!(notes: "<p>Note interne sur le budget</p>")
-    @entry.start_meeting!(@orga)
-    @entry.end_meeting!(@orga)
-    sign_in_as @orga
+    @entry.start_meeting!(@organizer)
+    @entry.end_meeting!(@organizer)
+    sign_in_as @organizer
     post switch_hub_path(@hub)
   end
 
@@ -32,7 +32,7 @@ class PublicMinutesTest < ActionDispatch::IntegrationTest
 
   test "la personne extérieure lit le compte rendu, et rien d'autre de la réunion" do
     ecrire!
-    @recording.comment!(creator: @orga, body: "<p>Commentaire interne</p>")
+    @recording.comment!(creator: @organizer, body: "<p>Commentaire interne</p>")
     post public_links_path, params: { recording_id: @recording.id, include_comments: "1" }
     link = @recording.reload.public_link
     assert_not link.include_comments, "les commentaires d'une réunion ne se publient jamais"
@@ -43,7 +43,7 @@ class PublicMinutesTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='public-minutes-title']", text: /Comité de pilotage/
     assert_select "[data-testid='public-minutes-body']", text: /On plante la haie en mars/
     assert_select "[data-testid='public-minutes-facts']", text: /Les 4 Sources, Yvoir/
-    assert_select "[data-testid='public-minutes-people']", text: /#{Regexp.escape(@autre.display_name)}/
+    assert_select "[data-testid='public-minutes-people']", text: /#{Regexp.escape(@other_one.display_name)}/
     assert_select "[data-testid='public-minutes-print']", 1
     assert_no_match(/Note interne sur le budget/, response.body)
     assert_select "[data-testid='public-comments']", 0

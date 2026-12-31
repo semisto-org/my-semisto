@@ -20,8 +20,8 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
                               creator: @user, max_participants: 12)
     project.project_memberships.create!(user: @user)
     list = project.participant_list_root(creator: @user)
-    inscrire(project, list, "Léa", "Martin")
-    class_session = planifier_seance(project, "Week-end 1", 4.days.from_now)
+    register(project, list, "Léa", "Martin")
+    class_session = schedule_class_session(project, "Week-end 1", 4.days.from_now)
 
     get project_path(project, ancienne: 1)
     assert_response :success
@@ -54,7 +54,7 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
 
   # Une inscription à 250 €, dont rien n'est encaissé → un impayé, celui que
   # l'aperçu doit annoncer.
-  def inscrire(project, list, first, last)
+  def register(project, list, first, last)
     cat = Recording.compose!(bucket: project, creator: @user, parent: list,
                              recordable: ParticipantCategory.new(label: "Plein", price_cents: 25000, quota: 8),
                              title: "Plein")
@@ -65,7 +65,7 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
                        title: contact.display_name)
   end
 
-  def planifier_seance(project, title, at)
+  def schedule_class_session(project, title, at)
     schedule = project.install_tool!(kind: "schedule", creator: @user).root_recording
     Recording.compose!(bucket: project, creator: @user, parent: schedule,
                        recordable: ScheduleEntry.new(starts_at: at.change(hour: 9), ends_at: at.change(hour: 17)),

@@ -35,7 +35,7 @@ import { Empty } from "../../ui/Empty";
 // totaux du pied du tableau. Le fichier Intervat est un fichier rendu par Rails ;
 // l'inscription du dépôt, le paiement, son retrait et les régularisations se font
 // dans la page (API `vat-declarations`, `vat-adjustments`). La page v1
-// `administratio/tva#show` mène ici (`RedirectionReact`).
+// `administratio/tva#show` mène ici (`ReactRedirect`).
 
 const linkClass = `font-bold text-prune underline ${focus}`;
 const sectionTitleClass = "m-0 text-lg font-black text-encre";

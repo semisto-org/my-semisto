@@ -7,7 +7,7 @@ require "test_helper"
 #     reply_to = expéditeur, message vide → 422), exclusion de « none » et de soi.
 #   • Trombinoscope OPT-IN : section présente si partage ON, ABSENTE si OFF.
 class MySemistoFeedbackCarpoolingTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   include ActiveJob::TestHelper
   include ActionMailer::TestHelper
@@ -57,7 +57,7 @@ class MySemistoFeedbackCarpoolingTest < ActionDispatch::IntegrationTest
   end
 
   def make_trainer(activity, member: @member)
-    contact = Contact.pour_utilisateur!(activity.hub, User.find_by!(member_id: member.id))
+    contact = Contact.for_user!(activity.hub, User.find_by!(member_id: member.id))
     activity.update!(facilitator_ids: (activity.facilitator_ids | [ contact.id ]))
   end
 

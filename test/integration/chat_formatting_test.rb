@@ -47,7 +47,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
     assert_match "<code", chat_body("lance `bin/rails test`")
   end
 
-  # Le tiret bas au milieu d'un mot n'est PAS de l'italique : `nom_de_fichier`
+  # Le tiret bas au milieu d'un mot n'est PAS de l'italique : `file_name`
   # s'écrit tous les jours dans un chat de chantier.
   test "un tiret bas dans un mot ne devient pas de l'italique" do
     render = chat_body("le fichier releve_sol_2026.csv")
@@ -91,7 +91,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   # annuler/refaire). Le test porte sur la SÉQUENCE et pas sur la présence de
   # chacun : une barre qui aurait les dix boutons dans le désordre ne serait pas
   # la leur, et un `assert_select` par bouton ne l'aurait jamais dit.
-  ORDRE_ATTENDU = %w[
+  EXPECTED_ORDER = %w[
     chat-format-bold chat-format-italic chat-format-strike chat-format-underline
     chat-format-heading chat-format-link chat-format-quote chat-format-code
     chat-format-bullet-list chat-format-number-list
@@ -100,7 +100,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   # Chaque bouton parle à Lexxy par une COMMANDE. Un bouton sans `data-command`
   # est un bouton qui ne fait rien : la barre est déclarative, c'est le seul
   # câblage qu'il y ait.
-  COMMANDES = {
+  COMMANDS = {
     "chat-format-bold" => "bold", "chat-format-italic" => "italic",
     "chat-format-strike" => "strikethrough", "chat-format-underline" => "underline",
     "chat-format-quote" => "insertQuoteBlock", "chat-format-code" => "insertCodeBlock",

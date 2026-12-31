@@ -3,7 +3,7 @@ import { readAmount, readPositifAmount, toInput, toShortInput } from "./enteredA
 import shares from "./enteredAmount.cas.json";
 import { centsEntered } from "../api/administrationCounterSales";
 
-// Les cas partagés avec le serveur (test/models/montant_saisi_parite_test.rb) :
+// Les cas partagés avec le serveur (test/models/entered_amount_parity_test.rb) :
 // ce que le front lit, le serveur le lit pareil, et l'inverse.
 const item = shares.cas as [string, number | null][];
 

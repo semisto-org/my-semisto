@@ -12,7 +12,7 @@
 <% end %>
 <%# Chaque ligne lue rejoint « Précédentes ». En `prepend_all`, dans l'ordre
     croissant préparé par le contrôleur : la dernière posée finit en tête. %>
-<% @lues.each do |n| %>
+<% @read_ones.each do |n| %>
   <%= turbo_stream.prepend_all(".notif-previous-list", partial: "shared/notification_item",
         locals: { n: n, unread: false, hub: current_hub }) %>
 <% end %>

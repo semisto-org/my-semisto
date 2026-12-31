@@ -1,5 +1,5 @@
 class ParticipantListsController < ApplicationController
-  include VersEcranReact
+  include ToReactScreen
 
   before_action :require_hub
 
@@ -16,20 +16,20 @@ class ParticipantListsController < ApplicationController
     # v2 (2026-12) : la page d'une FORMATION vit dans l'app React
     # (`/app/academy/sessions/:id`). Le seul rendu v1 qui reste est celui d'un
     # outil Participants posé sur un projet qui n'est pas une formation.
-    return vers_ecran_react(@list, nil, garder: %i[collect]) if @activity.academy?
+    return to_react_screen(@list, nil, garder: %i[collect]) if @activity.academy?
 
     # Un outil Participants posé sur un projet qui n'est pas une formation : la v2 ne sait plus le poser
     # (`Tool::UNINSTALLABLE_KINDS`, `Project#participant_list_root` ne sert que les sessions Academy). Une liste VIDE
     # n'a rien à montrer ni à perdre : on mène à l'accueil React du projet. Une liste qui porte des inscriptions, des
     # tarifs ou des packs (données d'avant) mène à `/app/projects/:projet/participants/:liste`, l'écran React qui en
-    # porte tous les gestes (`donnees` le dit à la table `RedirectionReact`). Restent servis : `?ancienne=1`, la prise
+    # porte tous les gestes (`donnees` le dit à la table `ReactRedirect`). Restent servis : `?ancienne=1`, la prise
     # d'identité, un cadre Turbo, un gabarit, le projet du Builder et un outil éteint ou masqué par le hub (l'écran
     # React y répondrait 404).
     if !@activity.is_template? && !turbo_frame_request?
       empty = @list.children.active.none?
-      if empty || LienV2.page_de_participants(@list)
+      if empty || LinkV2.participants_page(@list)
         # `collect` (le lien « Encaisser » d'une ligne) ne voyage que s'il est un identifiant.
-        return if redirige_ecran_du_hub_vers_react(id: @list.id, projet: @activity.id, donnees: (empty ? nil : 1),
+        return if redirects_hub_screen_to_react(id: @list.id, projet: @activity.id, donnees: (empty ? nil : 1),
                                                    collect: params[:collect].to_s[/\A\d+\z/])
       end
     end

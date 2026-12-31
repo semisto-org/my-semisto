@@ -20,7 +20,7 @@ module Legacy
   #
   # PERTES ACTÉES (lot B, volumes 2026-07-06) : knowledge_topic_revisions (1),
   # knowledge_topic_editors (1), knowledge_bookmarks (1), knowledge_comments (0)
-  # — comptées par StructurelExtractor#unmaterialized, le dump les conserve.
+  # — comptées par StructuralExtractor#unmaterialized, le dump les conserve.
   class KnowledgeImporter
     PROJECT_NAME = "Base de connaissances (archive)".freeze
 

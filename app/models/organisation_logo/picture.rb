@@ -24,7 +24,7 @@ class OrganisationLogo::Picture
     image = Vips::Image.new_from_buffer(bytes, "")
     raise OrganisationLogo::Unreadable, "too large" if image.width * image.height > MAX_PIXELS
 
-    @image = trim(normalise(image)).copy_memory
+    @image = trim(normalized(image)).copy_memory
     @width = @image.width
     @height = @image.height
     raise OrganisationLogo::Unreadable, "too small" if @width < MIN_WIDTH || @height < MIN_HEIGHT
@@ -49,7 +49,7 @@ class OrganisationLogo::Picture
 
   private
 
-  def normalise(image)
+  def normalized(image)
     image = image.autorot
     image = image.thumbnail_image(SIZE, height: SIZE, size: :down)
     image = image.colourspace(:srgb) unless image.interpretation == :srgb

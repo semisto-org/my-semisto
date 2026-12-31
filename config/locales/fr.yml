@@ -428,7 +428,7 @@ fr:
         # ISC-1235 (#1242) — une heure Semos n'a pas de forfait à dépasser : le
         # hors-forfait qualifie une prestation VENDUE. Depuis #1249 il n'y a plus
         # qu'un seul `errors:` sous `activerecord:` — les clés sœurs ont été
-        # fusionnées et une garde les interdit (`i18n_locales_doublons_test.rb`).
+        # fusionnées et une garde les interdit (`i18n_locales_duplicates_test.rb`).
         timesheet:
           attributes:
             beyond_package:
@@ -3022,7 +3022,7 @@ fr:
   # la My Bar. Bloc à lui : ce n'est pas un onglet de la barre (`my_bar`) ni un
   # libellé du calendrier (`schedule`), et le ranger sous l'un des deux aurait
   # rendu la clé introuvable. Une seule clé par nom dans ce bloc — la garde de
-  # #1249 (`i18n_locales_doublons_test`) le vérifie sur tout le fichier.
+  # #1249 (`i18n_locales_duplicates_test`) le vérifie sur tout le fichier.
   current_event:
     label: "En cours"
     # 2026-11-27 (Michael) : avant l'heure prévue, la pastille dit « Bientôt ».

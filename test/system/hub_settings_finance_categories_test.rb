@@ -2,7 +2,7 @@ require "application_system_test_case"
 
 # #387 : on ajoute une catégorie dans les Réglages du hub. Qu'elle soit ensuite
 # proposée dans les formulaires de dépense et de recette (écran React) est prouvé
-# par `api_my_administratif_formulaires_regles_v1_test.rb`.
+# par `api_my_administration_form_rules_v1_test.rb`.
 class HubSettingsFinanceCategoriesTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -19,7 +19,7 @@ class HubSettingsFinanceCategoriesTest < ApplicationSystemTestCase
     js_submit "[data-testid=add-finance-category]"
     # Les rows sont des formulaires d edition inline : le label est la VALUE
     # d un input, pas du texte (#696, tri « perime »).
-    assert_selector "[data-testid=finance-category-row] input[value=\"Semences et plants\"]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finance-category-row] input[value=\"Semences et plants\"]", wait: SERVER_WAIT
     screenshot_responsive("hub-settings-categories-finances")
   end
 end

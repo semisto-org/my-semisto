@@ -24,7 +24,7 @@ class VatDeclarationTest < ActiveSupport::TestCase
     assert_equal 21_000, declaration.balance_cents
     assert_not declaration.late?
     assert_equal Date.new(2026, 10, 25), declaration.due_on
-    event = FinanceAuditEvent.for_piece(declaration).last
+    event = FinanceAuditEvent.for_record(declaration).last
     assert_equal [ "created", "Déclaration TVA T3 2026" ], [ event.action, event.piece_reference ]
     assert_equal declaration, vat.declaration
   end

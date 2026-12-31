@@ -4,6 +4,6 @@
     `icon` (optionnel : nom d'une icône de `status_pill_icone`). %>
 <% kind = local_assigns.fetch(:kind, :neutre).to_sym %>
 <span class="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full px-2 text-xs font-bold tabular-nums <%= status_pill_classes(kind) %>" data-testid="status-pill" data-kind="<%= kind %>">
-  <%= status_pill_icone(local_assigns[:icon] || kind) %>
+  <%= status_pill_icon(local_assigns[:icon] || kind) %>
   <%= label %>
 </span>

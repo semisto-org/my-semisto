@@ -26,11 +26,11 @@ module Api
         entries = ScheduleEntry.awaiting_recap_summary(since: since, before: before).where(id: ids)
                                .preload(:meeting_type, :rich_text_minutes, recording: :bucket)
                                .order("action_text_rich_texts.updated_at")
-        render json: { since: since.iso8601, recap_summaries: entries.map { |e| a_resumer(e) } }
+        render json: { since: since.iso8601, recap_summaries: entries.map { |e| to_summarize(e) } }
       end
 
       def create
-        entry = trouver
+        entry = find
         return render_error("organizers_only", :forbidden) unless entry.actionable_by?(Current.user)
         return render_error("no_minutes", :conflict) unless entry.minutes?
 
@@ -45,7 +45,7 @@ module Api
       def update
         raise ActionController::ParameterMissing, :summary unless params.key?(:summary)
 
-        entry = trouver
+        entry = find
         return render_read_only_project unless entry.recording.bucket&.writable_by?(Current.user)
         return render_error("no_minutes", :conflict) unless entry.minutes?
 
@@ -66,7 +66,7 @@ module Api
 
       private
 
-      def trouver
+      def find
         visible_recordings.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
       end
 
@@ -81,7 +81,7 @@ module Api
       class InvalidDate < StandardError; end
       rescue_from(InvalidDate) { render_error("invalid_date", :bad_request) }
 
-      def a_resumer(entry)
+      def to_summarize(entry)
         recording = entry.recording
         { recording_id: recording.id,
           title: recording.title,

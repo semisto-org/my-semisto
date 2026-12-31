@@ -12,17 +12,17 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
   include Turbo::Broadcastable::TestHelper
 
   setup do
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @membre)
-    @project.project_memberships.create!(user: @membre)
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @membre).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @membre, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @member)
+    @project.project_memberships.create!(user: @member)
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @member).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @member, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 17)),
       title: "Semisto Day")
     @entry = @recording.recordable
     @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 16))
-    @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @membre, status: "processing")
+    @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @member, status: "processing")
   end
 
   # Un plan de 22 tranches (5 h 30 à 15 min), dont `faites` acquises.
@@ -33,32 +33,32 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
   end
 
   def page!
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
     # La fiche vit dans l'app React : l'état se lit dans `GET /api/v1/my/meetings/:id`.
     get "/api/v1/my/meetings/#{@recording.id}"
     assert_response :success
-    @etat = JSON.parse(response.body).dig("meeting", "transcript")
+    @state = JSON.parse(response.body).dig("meeting", "transcript")
   end
 
   test "pendant le traitement, la pastille dit la tranche EN COURS sur le total du plan" do
     en_cours!(faites: 4)
     page!
 
-    assert_equal "transcription en cours… · tranche 5 sur 22", @etat["status_label"]
+    assert_equal "transcription en cours… · tranche 5 sur 22", @state["status_label"]
   end
 
   test "la dernière tranche acquise, l'assemblage en cours lit encore « 22 sur 22 », jamais « 23 »" do
     en_cours!(faites: 22)
     page!
 
-    assert_equal "transcription en cours… · tranche 22 sur 22", @etat["status_label"]
+    assert_equal "transcription en cours… · tranche 22 sur 22", @state["status_label"]
   end
 
   test "sans plan encore (conversion en cours), la pastille reste « transcription en cours… »" do
     page!
 
-    assert_equal "transcription en cours…", @etat["status_label"]
+    assert_equal "transcription en cours…", @state["status_label"]
   end
 
   # #1092 — DEPUIS QUAND. Une transcription de deux heures qui n'affiche rien
@@ -69,15 +69,15 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
     @transcript.update!(processing_started_at: 2.hours.ago - 12.minutes)
     page!
 
-    assert_match(/2 h 12/, @etat["processing_since"])
+    assert_match(/2 h 12/, @state["processing_since"])
   end
 
   test "la mention « depuis » disparaît dès que le transcript quitte l'état en cours" do
     @transcript.mark_failed!(:worker_lost, "worker tué")
     page!
 
-    assert_nil @etat["processing_since"]
-    assert_match(/Le serveur a été redémarré pendant le traitement/, @etat["failure"])
+    assert_nil @state["processing_since"]
+    assert_match(/Le serveur a été redémarré pendant le traitement/, @state["failure"])
   end
 
   test "chaque tranche acquise se diffuse à tous les lecteurs, par le flux existant" do

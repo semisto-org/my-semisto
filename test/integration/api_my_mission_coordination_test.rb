@@ -15,7 +15,7 @@ require "test_helper"
 class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     MySemisto::AuthThrottle.reset!
@@ -41,7 +41,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
 
   def call(verb, path, user, params = {})
     sign_in_as user
-    send(verb, "/api/v1/my/missions#{path}", params: params, headers: ORIGINE.dup, as: :json)
+    send(verb, "/api/v1/my/missions#{path}", params: params, headers: ORIGIN.dup, as: :json)
   end
 
   def bearer(user)
@@ -113,10 +113,10 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_equal 1, Mission.where(hub: @hub).count
 
     impersonate!(@admin_user, @user)
-    post "/api/v1/my/missions", params: { mission: { title: "Pas en son nom" } }, headers: ORIGINE.dup, as: :json
+    post "/api/v1/my/missions", params: { mission: { title: "Pas en son nom" } }, headers: ORIGIN.dup, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", code
-    patch "/api/v1/my/missions/#{@mission.id}", params: { mission: { title: "Pas en son nom" } }, headers: ORIGINE.dup, as: :json
+    patch "/api/v1/my/missions/#{@mission.id}", params: { mission: { title: "Pas en son nom" } }, headers: ORIGIN.dup, as: :json
     assert_response :forbidden
     assert_equal "Tenir la grainothèque", @mission.reload.title
   end
@@ -258,9 +258,9 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
 
     @mission.assignments.create!(member: @member, assigned_by: @admin)
     impersonate!(@admin_user, @user)
-    get "/api/v1/my/missions/#{@mission.id}/engagement", headers: ORIGINE.dup
+    get "/api/v1/my/missions/#{@mission.id}/engagement", headers: ORIGIN.dup
     assert_response :success
-    post "/api/v1/my/missions/#{@mission.id}/engagement", params: { engagement: true }, headers: ORIGINE.dup, as: :json
+    post "/api/v1/my/missions/#{@mission.id}/engagement", params: { engagement: true }, headers: ORIGIN.dup, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", code
     assert @mission.assignments.sole.pending?
@@ -360,7 +360,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   test "l'enveloppe et les heures sont refusées en prise d'identité" do
     @mission.update!(referent: @member)
     impersonate!(@admin_user, @user)
-    patch "/api/v1/my/missions/#{@mission.id}/envelope", params: { hours_envelope: "9" }, headers: ORIGINE.dup, as: :json
+    patch "/api/v1/my/missions/#{@mission.id}/envelope", params: { hours_envelope: "9" }, headers: ORIGIN.dup, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", code
     assert_equal 4, @mission.reload.hours_envelope

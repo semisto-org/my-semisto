@@ -171,7 +171,7 @@ class User < ApplicationRecord
   after_save :ensure_member_enrollments, if: -> { kind == "human" && saved_change_to_member_id? }
   # #98 — une fiche qui reçoit son compte (création, inscription, invitation,
   # rattachement) perd les adresses secondaires posées par d'autres avant lui.
-  after_save -> { member.oublier_adresses_posees_par_d_autres! }, if: -> { saved_change_to_member_id? && member }
+  after_save -> { member.forget_addresses_set_by_others! }, if: -> { saved_change_to_member_id? && member }
 
   # ISC-202 — cet utilisateur détient-il un grant pour `interface` ? Les interfaces
   # hub-scopées vérifient le hub donné (défaut : Current.hub) ; les interfaces
@@ -209,16 +209,16 @@ class User < ApplicationRecord
 
   # « En ligne » (Michael, 2026-10-14) — la pastille verte des Messages directs.
   # Un onglet de Terranova OUVERT ET VISIBLE bat toutes les minutes
-  # (`presence_controller.js` → PresencesController), avec un throttle plus
+  # (`presence_controller.js` → OnlinePresencesController), avec un throttle plus
   # court que celui des requêtes : la présence se lit alors à la minute près,
-  # et EN_LIGNE laisse passer un battement manqué. Onglet fermé ou caché, la
-  # pastille s'éteint au plus tard EN_LIGNE après le dernier battement.
+  # et INLINE laisse passer un battement manqué. Onglet fermé ou caché, la
+  # pastille s'éteint au plus tard INLINE après le dernier battement.
   PRESENCE_THROTTLE = 50.seconds
-  EN_LIGNE = 3.minutes
+  INLINE = 3.minutes
 
-  scope :en_ligne, ->(now = Time.current) { where(last_seen_at: (now - EN_LIGNE)..) }
+  scope :en_ligne, ->(now = Time.current) { where(last_seen_at: (now - INLINE)..) }
 
-  def en_ligne?(now = Time.current) = last_seen_at.present? && last_seen_at >= now - EN_LIGNE
+  def en_ligne?(now = Time.current) = last_seen_at.present? && last_seen_at >= now - INLINE
 
   # ISC-919 (#1045) — « n'a JAMAIS rejoint ». Les DEUX signaux, et c'est le fond
   # de la portée : `last_seen_at` est écrit de façon throttlée juste au-dessus
@@ -589,10 +589,10 @@ class User < ApplicationRecord
   # avec un espace orphelin qu'aucune recherche ne trouverait. Chercher « Brasseur »
   # comme « Michael Brasseur » trouve, parce que le motif est cherché DANS le
   # composé et pas dans chaque moitié séparément.
-  NOM_COMPLET_SQL = "TRIM(BOTH ' ' FROM CONCAT_WS(' ', users.first_name, users.last_name))".freeze
+  FULL_NAME_SQL = "TRIM(BOTH ' ' FROM CONCAT_WS(' ', users.first_name, users.last_name))".freeze
 
-  scope :nom_ou_email_like, ->(reason) {
-    where("#{NOM_COMPLET_SQL} ILIKE :l OR users.email_address ILIKE :l", l: reason)
+  scope :name_or_email_like, ->(reason) {
+    where("#{FULL_NAME_SQL} ILIKE :l OR users.email_address ILIKE :l", l: reason)
   }
 
   # Square variant used by shared/_avatar (built lazily at render time).

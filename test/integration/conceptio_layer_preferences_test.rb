@@ -28,13 +28,13 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @designer = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     Membership.find_or_create_by!(user: @designer, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
+    Membership.find_or_create_by!(user: @other_one, hub: @hub).update_column(:role, "member")
 
     @design = Project.create!(hub: @hub, name: "Beauvechain", kind: "design",
                               creator: @designer, access: "invite_only")
-    @design.project_memberships.find_or_create_by!(user: @autre)
+    @design.project_memberships.find_or_create_by!(user: @other_one)
     @concept = @design.install_tool!(kind: "plan", creator: @designer).root_recording
     # Ancrée : sans emprise géo, aucun calque WalOnMap n'est rendu et la moitié
     # du banc ne dirait rien.
@@ -42,7 +42,7 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
                                 calibration: { "px_per_m" => 40 },
                                 geo: { "anchor" => { "x" => 190_000, "y" => 107_500 },
                                        "grid" => [ [ 100.0, 101.0 ], [ 102.0, 103.0 ] ] })
-    @croquis = Recording.compose!(bucket: @design, creator: @designer, parent: @concept,
+    @sketch = Recording.compose!(bucket: @design, creator: @designer, parent: @concept,
                                   recordable: SketchLayer.new(name: "Relevé", strokes: []),
                                   title: "Relevé")
   end
@@ -112,9 +112,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   # ── ISC-1210/1211 — LE CRITÈRE QUI COMPTE : les yeux WASPA survivent ──────
 
   test "masquer Plantes, recharger : Plantes est toujours masqué" do
-    connecter(@designer)
+    sign_in(@designer)
 
-    masquer!(waspa: { "plants" => { "hidden" => true } })
+    hide!(waspa: { "plants" => { "hidden" => true } })
     assert_response :no_content
 
     get project_conception_editor_path(@design)
@@ -128,9 +128,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "le cadenas survit au rechargement de la même façon" do
-    connecter(@designer)
+    sign_in(@designer)
 
-    masquer!(waspa: { "structures" => { "locked" => true } })
+    hide!(waspa: { "structures" => { "locked" => true } })
 
     get project_conception_editor_path(@design)
     assert_select '[data-layer="structures"][style*="pointer-events:none"]'
@@ -141,9 +141,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
 
   test "l'opacité d'un calque WalOnMap est celle de l'utilisateur, posée par-dessus celle du hub" do
     WalOnMapLayers.store!(@hub, { "ortho" => 100, "soils" => 60 })
-    connecter(@designer)
+    sign_in(@designer)
 
-    masquer!(geo: { "soils" => { "v" => 0, "last" => 60 } })
+    hide!(geo: { "soils" => { "v" => 0, "last" => 60 } })
 
     get project_conception_editor_path(@design)
     assert_select '[data-geo-image="soils"][style*="opacity: 0.0"]'
@@ -155,12 +155,12 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "le réglage suit l'utilisateur d'un navigateur à l'autre — il ne vit plus dans le navigateur" do
-    connecter(@designer)
-    masquer!(waspa: { "animals" => { "hidden" => true } })
+    sign_in(@designer)
+    hide!(waspa: { "animals" => { "hidden" => true } })
 
     # Autre « navigateur » : nouvelle session, aucun localStorage en jeu.
     sign_out
-    connecter(@designer)
+    sign_in(@designer)
 
     get project_conception_editor_path(@design)
     assert_select '[data-layer="animals"][style*="display:none"]'
@@ -169,26 +169,26 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   # ── ISC-1213 — les croquis suivent la même règle, une seule mécanique ─────
 
   test "l'œil d'un calque de croquis et le calque actif se rangent au même endroit" do
-    connecter(@designer)
+    sign_in(@designer)
 
-    masquer!(sketch: { "eyes" => { @croquis.id.to_s => 0 }, "active" => @croquis.id.to_s })
+    hide!(sketch: { "eyes" => { @sketch.id.to_s => 0 }, "active" => @sketch.id.to_s })
 
     get project_conception_editor_path(@design)
-    assert_select "[data-sketch-layer=\"#{@croquis.id}\"][style*=\"display:none\"]"
-    assert_select "[data-testid=\"sketch-eye-#{@croquis.id}\"].text-loam-300"
+    assert_select "[data-sketch-layer=\"#{@sketch.id}\"][style*=\"display:none\"]"
+    assert_select "[data-testid=\"sketch-eye-#{@sketch.id}\"].text-loam-300"
 
     rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
     assert_equal %w[sketch], rows.keys,
       "une seule clé de préférences pour tout l'éditeur — pas une par famille de calques"
-    assert_equal @croquis.id.to_s, rows.dig("sketch", "active")
+    assert_equal @sketch.id.to_s, rows.dig("sketch", "active")
   end
 
   test "les trois familles cohabitent dans une seule préférence" do
-    connecter(@designer)
+    sign_in(@designer)
 
-    masquer!(waspa: { "plants" => { "hidden" => true } })
-    masquer!(geo: { "soils" => { "v" => 0 } })
-    masquer!(sketch: { "eyes" => { @croquis.id.to_s => 0 } })
+    hide!(waspa: { "plants" => { "hidden" => true } })
+    hide!(geo: { "soils" => { "v" => 0 } })
+    hide!(sketch: { "eyes" => { @sketch.id.to_s => 0 } })
 
     rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
     assert_equal %w[geo sketch waspa], rows.keys.sort
@@ -199,26 +199,26 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   # ── ISC-1215 — personne ne change la vue de personne ──────────────────────
 
   test "A masque Plantes, B ne voit rien changer" do
-    connecter(@designer)
-    masquer!(waspa: { "plants" => { "hidden" => true } })
+    sign_in(@designer)
+    hide!(waspa: { "plants" => { "hidden" => true } })
 
     sign_out
-    connecter(@autre)
+    sign_in(@other_one)
     get project_conception_editor_path(@design)
 
     assert_response :success
     assert_select '[data-layer="plants"][style*="display:none"]', count: 0,
       message: "la vue de A n'a pas déteint sur celle de B"
-    assert_nil @autre.reload.view_preference("conceptio:layers:#{@design.id}")
+    assert_nil @other_one.reload.view_preference("conceptio:layers:#{@design.id}")
   end
 
   test "un LECTEUR a droit à ses préférences — écrire sa vue n'est pas écrire la conception" do
-    connecter(@autre)
+    sign_in(@other_one)
     patch conception_role_path, params: { design_id: @design.id, role: "reader" }
 
     # Le piège de l'issue : une garde `ensure_editor!` posée par réflexe
     # refuserait ceci, et laisserait au lecteur un éditeur dont les yeux sautent.
-    masquer!(waspa: { "plants" => { "hidden" => true } })
+    hide!(waspa: { "plants" => { "hidden" => true } })
     assert_response :no_content
 
     get project_conception_editor_path(@design)
@@ -233,9 +233,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "un utilisateur d'un autre hub reçoit 404, jamais un refus" do
-    connecter(@designer, hub: hubs(:catalunya))
+    sign_in(@designer, hub: hubs(:catalunya))
 
-    masquer!(waspa: { "plants" => { "hidden" => true } })
+    hide!(waspa: { "plants" => { "hidden" => true } })
 
     assert_response :not_found, "un refus confirmerait l'existence du design"
     assert_nil @designer.reload.view_preference("conceptio:layers:#{@design.id}")
@@ -245,9 +245,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
     foreign = User.create!(email_address: "etranger-calques@exemple.be", password: "password",
                             full_name: "Édouard Étranger")
     Membership.create!(user: foreign, hub: @hub, role: "member")
-    connecter(foreign)
+    sign_in(foreign)
 
-    masquer!(waspa: { "plants" => { "hidden" => true } })
+    hide!(waspa: { "plants" => { "hidden" => true } })
 
     assert_response :not_found
   end
@@ -255,9 +255,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   # ── Le client n'est pas une source de vérité ──────────────────────────────
 
   test "une clé inconnue est ignorée et une opacité est bornée" do
-    connecter(@designer)
+    sign_in(@designer)
 
-    masquer!(waspa: { "chimeres" => { "hidden" => true } },
+    hide!(waspa: { "chimeres" => { "hidden" => true } },
              geo: { "soils" => { "v" => 540 }, "licorne" => { "v" => 50 } },
              sketch: { "color" => "javascript:alert(1)", "size" => 9_000, "eyes" => { "moi" => 0 } })
 
@@ -281,8 +281,8 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "une préférence de design ne déborde pas sur un autre design" do
-    connecter(@designer)
-    masquer!(waspa: { "plants" => { "hidden" => true } })
+    sign_in(@designer)
+    hide!(waspa: { "plants" => { "hidden" => true } })
 
     other_design = Project.create!(hub: @hub, name: "Les Griants", kind: "design",
                                    creator: @designer, access: "all_access")
@@ -324,9 +324,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "le rail replié arrive replié, sans clignotement" do
-    connecter(@designer)
+    sign_in(@designer)
 
-    masquer!(ui: { "rail" => "collapsed" })
+    hide!(ui: { "rail" => "collapsed" })
     assert_response :no_content
 
     get project_conception_editor_path(@design)
@@ -342,7 +342,7 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans préférence, le rail est ouvert et la poignée ne prend aucune place" do
-    connecter(@designer)
+    sign_in(@designer)
     get project_conception_editor_path(@design)
 
     assert_equal ConceptioHelper::RAIL_ASIDE_OPEN, rail_aside["class"]
@@ -353,10 +353,10 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "replier le rail n'écrit que `ui` et laisse les calques intacts" do
-    connecter(@designer)
-    masquer!(waspa: { "plants" => { "hidden" => true } })
+    sign_in(@designer)
+    hide!(waspa: { "plants" => { "hidden" => true } })
 
-    masquer!(ui: { "rail" => "collapsed" })
+    hide!(ui: { "rail" => "collapsed" })
 
     rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
     assert_equal %w[ui waspa], rows.keys.sort
@@ -366,8 +366,8 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "le rail replié sur un chantier ne l'est pas sur un autre" do
-    connecter(@designer)
-    masquer!(ui: { "rail" => "collapsed" })
+    sign_in(@designer)
+    hide!(ui: { "rail" => "collapsed" })
 
     other_design = Project.create!(hub: @hub, name: "Wallin", kind: "design",
                                    creator: @designer, access: "all_access")
@@ -380,23 +380,23 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "le repli du rail suit la personne, pas le poste — et pas les autres" do
-    connecter(@designer)
-    masquer!(ui: { "rail" => "collapsed" })
+    sign_in(@designer)
+    hide!(ui: { "rail" => "collapsed" })
 
     sign_out
-    connecter(@autre)
+    sign_in(@other_one)
     get project_conception_editor_path(@design)
 
     assert_equal ConceptioHelper::RAIL_ASIDE_OPEN, rail_aside["class"],
       "le rail replié de A ne se replie pas chez B"
-    assert_nil @autre.reload.view_preference("conceptio:layers:#{@design.id}")
+    assert_nil @other_one.reload.view_preference("conceptio:layers:#{@design.id}")
   end
 
   test "un LECTEUR replie son rail comme n'importe qui — ce n'est pas de la conception" do
-    connecter(@autre)
+    sign_in(@other_one)
     patch conception_role_path, params: { design_id: @design.id, role: "reader" }
 
-    masquer!(ui: { "rail" => "collapsed" })
+    hide!(ui: { "rail" => "collapsed" })
     assert_response :no_content
 
     get project_conception_editor_path(@design)
@@ -426,12 +426,12 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   def rail_aside = css_select('[data-testid="waspa-layers"]').first
   def rail_handle = css_select('[data-testid="rail-expand"]').first
 
-  def connecter(user, hub: @hub)
+  def sign_in(user, hub: @hub)
     sign_in_as user
     post switch_hub_path(hub)
   end
 
-  def masquer!(**preferences)
+  def hide!(**preferences)
     patch conception_layer_preferences_path,
           params: { concept_id: @concept.id, preferences: preferences.deep_stringify_keys }
   end

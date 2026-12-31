@@ -24,7 +24,7 @@ module GoogleCalendar
       uri = URI(url)
       query = Net::HTTP::Post.new(uri)
       query.set_form_data(params)
-      executer(uri, query)
+      run_code(uri, query)
     end
 
     # GET : lire la liste des événements de l'agenda (le ménage des orphelins).
@@ -32,7 +32,7 @@ module GoogleCalendar
       uri = URI(url)
       query = Net::HTTP::Get.new(uri)
       query["authorization"] = "Bearer #{bearer}"
-      executer(uri, query)
+      run_code(uri, query)
     end
 
     def post_json(url, body, bearer:) = ecrire(Net::HTTP::Post, url, body, bearer)
@@ -44,7 +44,7 @@ module GoogleCalendar
       uri = URI(url)
       query = Net::HTTP::Delete.new(uri)
       query["authorization"] = "Bearer #{bearer}"
-      executer(uri, query, vide_permis: true)
+      run_code(uri, query, vide_permis: true)
     end
 
     private
@@ -55,10 +55,10 @@ module GoogleCalendar
       query["authorization"] = "Bearer #{bearer}"
       query["content-type"] = "application/json"
       query.body = body.to_json
-      executer(uri, query)
+      run_code(uri, query)
     end
 
-    def executer(uri, query, vide_permis: false)
+    def run_code(uri, query, vide_permis: false)
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = uri.scheme == "https"
       http.open_timeout = OPEN_TIMEOUT

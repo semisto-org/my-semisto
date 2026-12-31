@@ -12,9 +12,9 @@ require "test_helper"
 class WelcomeScreenTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     @admin = users(:one)
-    @attendue = creer_membre(@hub, "attendue@example.com", "Alice Attendue")
+    @expected = create_member(@hub, "attendue@example.com", "Alice Attendue")
   end
 
   # ── ISC-918 — L'écran n'existe que sur décision ────────────────────────────
@@ -24,10 +24,10 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   end
 
   test "allumé, /welcome répond sans authentification" do
-    allumer!
+    turn_on!
     get "/welcome"
     assert_response :success
-    assert_match @attendue.display_name, @response.body
+    assert_match @expected.display_name, @response.body
   end
 
   test "l'interrupteur s'actionne depuis les réglages du hub" do
@@ -44,7 +44,7 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non-admin ne touche pas à l'interrupteur" do
-    member = creer_membre(@hub, "simple@example.com", "Fred Simple")
+    member = create_member(@hub, "simple@example.com", "Fred Simple")
     sign_in_as member
     patch hub_settings_welcome_screen_path, params: { enabled: "1" }
     assert_not WelcomeScreen.enabled?(@hub.reload), "seuls les admins du hub allument"
@@ -58,19 +58,19 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
 
   # ── ISC-919 — La liste ne montre que qui n'a jamais rejoint ────────────────
   test "une personne déjà connectée ne figure pas dans la liste" do
-    allumer!
-    already = creer_membre(@hub, "deja@example.com", "Bob Déjà")
+    turn_on!
+    already = create_member(@hub, "deja@example.com", "Bob Déjà")
     already.sessions.create!
 
     get "/welcome"
     assert_response :success
     assert_no_match already.display_name, @response.body
-    assert_match @attendue.display_name, @response.body
+    assert_match @expected.display_name, @response.body
   end
 
   test "last_seen_at seul suffit à sortir de la liste" do
-    allumer!
-    seen = creer_membre(@hub, "vu@example.com", "Carla Vue")
+    turn_on!
+    seen = create_member(@hub, "vu@example.com", "Carla Vue")
     seen.update_column(:last_seen_at, Time.current)
 
     get "/welcome"
@@ -78,7 +78,7 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   end
 
   test "Nova et les comptes techniques n'apparaissent jamais" do
-    allumer!
+    turn_on!
     nova = User.nova
     Membership.create!(user: nova, hub: @hub, role: "member")
 
@@ -92,8 +92,8 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   end
 
   test "les membres d'un autre hub n'apparaissent pas" do
-    allumer!
-    elsewhere = creer_membre(@autre_hub, "ailleurs@example.com", "Dora Ailleurs")
+    turn_on!
+    elsewhere = create_member(@other_hub, "ailleurs@example.com", "Dora Ailleurs")
 
     get "/welcome"
     assert_no_match elsewhere.display_name, @response.body
@@ -101,25 +101,25 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
 
   # ── ISC-920 — Un écran de confirmation entre le clic et le mot de passe ────
   test "le formulaire de mot de passe est inatteignable sans la confirmation" do
-    allumer!
+    turn_on!
     get welcome_password_path
     assert_response :not_found
   end
 
   test "la confirmation montre le nom, l'email, et ouvre le formulaire" do
-    allumer!
-    get welcome_confirm_path(@attendue)
+    turn_on!
+    get welcome_confirm_path(@expected)
     assert_response :success
-    assert_match @attendue.email_address, @response.body
+    assert_match @expected.email_address, @response.body
 
-    post welcome_identify_path(@attendue)
+    post welcome_identify_path(@expected)
     assert_redirected_to welcome_password_path
     get welcome_password_path
     assert_response :success
   end
 
   test "une personne hors liste n'est pas joignable par la confirmation" do
-    allumer!
+    turn_on!
     @admin.sessions.create!
     get welcome_confirm_path(@admin)
     assert_response :not_found
@@ -127,16 +127,16 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
 
   # ── ISC-921 — Poser son mot de passe ouvre la session ─────────────────────
   test "poser son mot de passe connecte et fait sortir de la liste" do
-    allumer!
-    post welcome_identify_path(@attendue)
+    turn_on!
+    post welcome_identify_path(@expected)
     post welcome_password_path, params: { password: "chouette-mot-de-passe", password_confirmation: "chouette-mot-de-passe" }
     assert_redirected_to "/app/welcome"
 
-    assert @attendue.reload.authenticate("chouette-mot-de-passe"), "le mot de passe posé doit être celui du compte"
-    assert @attendue.last_seen_at.present?, "ISC-921 — last_seen_at est posé dans la requête qui valide"
+    assert @expected.reload.authenticate("chouette-mot-de-passe"), "le mot de passe posé doit être celui du compte"
+    assert @expected.last_seen_at.present?, "ISC-921 — last_seen_at est posé dans la requête qui valide"
 
     # Elle a quitté la liste : c'est ce qui referme la fenêtre toute seule.
-    assert_not WelcomeScreen.pending(@hub).exists?(id: @attendue.id)
+    assert_not WelcomeScreen.pending(@hub).exists?(id: @expected.id)
 
     # Et la session est bien ouverte : l'API de la visite répond, et les
     # anciennes adresses de la visite mènent à l'écran React.
@@ -149,25 +149,25 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   end
 
   test "une confirmation qui ne concorde pas ne pose rien" do
-    allumer!
-    post welcome_identify_path(@attendue)
+    turn_on!
+    post welcome_identify_path(@expected)
     post welcome_password_path, params: { password: "un-mot-de-passe", password_confirmation: "un-autre" }
     assert_response :unprocessable_entity
-    assert WelcomeScreen.pending(@hub).exists?(id: @attendue.id), "elle reste en attente"
+    assert WelcomeScreen.pending(@hub).exists?(id: @expected.id), "elle reste en attente"
   end
 
   private
 
-  def allumer!(hub = @hub) = WelcomeScreen.store!(hub, true)
+  def turn_on!(hub = @hub) = WelcomeScreen.store!(hub, true)
 
   def admin_du_hub
-    @admin_du_hub ||= User.create!(email_address: "admin-wallonie@example.com", full_name: "Gaby Admin",
+    @hub_admin ||= User.create!(email_address: "admin-wallonie@example.com", full_name: "Gaby Admin",
                                    password: SecureRandom.hex(16)).tap do |user|
       Membership.create!(user: user, hub: @hub, role: "admin")
     end
   end
 
-  def creer_membre(hub, email, name)
+  def create_member(hub, email, name)
     User.create!(email_address: email, full_name: name, password: SecureRandom.hex(16)).tap do |user|
       Membership.create!(user: user, hub: hub, role: "member")
     end
@@ -176,7 +176,7 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
   # Entrer par la porte, comme une vraie personne : c'est ce chemin-là qui pose
   # la session ET le hub courant. `sign_in_as` ne les poserait pas de la même
   # façon, et le banc mentirait sur ce que le parcours produit vraiment.
-  def entrer!(person)
+  def enter!(person)
     post welcome_identify_path(person)
     post welcome_password_path, params: { password: "mot-de-passe-neuf", password_confirmation: "mot-de-passe-neuf" }
   end

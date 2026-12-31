@@ -13,7 +13,7 @@ require "test_helper"
 # — une reprise qui dépendrait de la forme du modèle serait une reprise qu'on ne
 # pourrait plus rejouer dans six mois.
 class UserNameBackfillTest < ActiveSupport::TestCase
-  def poser_ancien_nom!(user, name)
+  def set_former_name!(user, name)
     ActiveRecord::Base.connection.update(
       ActiveRecord::Base.sanitize_sql_array(
         [ "UPDATE users SET name = ?, first_name = NULL, last_name = NULL WHERE id = ?", name, user.id ]
@@ -23,7 +23,7 @@ class UserNameBackfillTest < ActiveSupport::TestCase
 
   def compte!(email, former_name)
     user = User.create!(email_address: email, password: "password-1063")
-    poser_ancien_nom!(user, former_name)
+    set_former_name!(user, former_name)
     user
   end
 
@@ -31,40 +31,40 @@ class UserNameBackfillTest < ActiveSupport::TestCase
     # Les quatre cas que la stratégie de test de l'issue nomme.
     @simple   = compte!("simple-1063@terranova.test", "Michael Brasseur")
     @compose  = compte!("compose-1063@terranova.test", "Marie-Claire Van den Berg")
-    @sans_espace = compte!("nova-1063@terranova.test", "Nova")
-    @sans_nom = compte!("vide-1063@terranova.test", nil)
-    @miens = [ @simple, @compose, @sans_espace, @sans_nom ]
+    @without_space = compte!("nova-1063@terranova.test", "Nova")
+    @without_name = compte!("vide-1063@terranova.test", nil)
+    @mine = [ @simple, @compose, @without_space, @without_name ]
   end
 
-  def lignes_a_moi(report) = report.select { |l| @miens.map(&:id).map(&:to_s).include?(l.id.to_s) }
+  def my_rows(report) = report.select { |l| @mine.map(&:id).map(&:to_s).include?(l.id.to_s) }
 
   test "les quatre formes de nom se reprennent correctement" do
     UserNameBackfill.perform!
 
     assert_equal [ "Michael", "Brasseur" ], [ @simple.reload.first_name, @simple.last_name ]
     assert_equal [ "Marie-Claire", "Van den Berg" ], [ @compose.reload.first_name, @compose.last_name ]
-    assert_equal [ "Nova", nil ], [ @sans_espace.reload.first_name, @sans_espace.last_name ]
-    assert_equal [ nil, nil ], [ @sans_nom.reload.first_name, @sans_nom.last_name ]
+    assert_equal [ "Nova", nil ], [ @without_space.reload.first_name, @without_space.last_name ]
+    assert_equal [ nil, nil ], [ @without_name.reload.first_name, @without_name.last_name ]
   end
 
   test "Nova garde son nom : prénom seul, nom vide, et « Nova » à l'écran" do
     UserNameBackfill.perform!
-    assert_equal "Nova", @sans_espace.reload.display_name
-    assert_equal "Nova", @sans_espace.full_name
+    assert_equal "Nova", @without_space.reload.display_name
+    assert_equal "Nova", @without_space.full_name
   end
 
   test "un compte sans nom ne se replie pas sur une chaîne vide" do
     UserNameBackfill.perform!
-    assert_equal "vide-1063@terranova.test", @sans_nom.reload.display_name
-    assert_nil @sans_nom.composed_name
+    assert_equal "vide-1063@terranova.test", @without_name.reload.display_name
+    assert_nil @without_name.composed_name
   end
 
   test "la reprise est IDEMPOTENTE : la rejouer ne change rien" do
     UserNameBackfill.perform!
-    before = @miens.map { |u| [ u.reload.first_name, u.last_name ] }
+    before = @mine.map { |u| [ u.reload.first_name, u.last_name ] }
 
     UserNameBackfill.perform!
-    assert_equal before, @miens.map { |u| [ u.reload.first_name, u.last_name ] }
+    assert_equal before, @mine.map { |u| [ u.reload.first_name, u.last_name ] }
   end
 
   test "rejouer ne repasse JAMAIS sur une correction faite à l'écran" do
@@ -79,24 +79,24 @@ class UserNameBackfillTest < ActiveSupport::TestCase
   end
 
   test "le rapport nomme l'ancien nom, les deux moitiés et l'état de chaque compte" do
-    report = lignes_a_moi(UserNameBackfill.rapport)
+    report = my_rows(UserNameBackfill.rapport)
 
     michael = report.find { |l| l.email == @simple.email_address }
     assert_equal [ "Michael Brasseur", "Michael", "Brasseur", "repris" ],
                  [ michael.ancien, michael.prenom, michael.nom, michael.etat ]
 
-    empty = report.find { |l| l.email == @sans_nom.email_address }
+    empty = report.find { |l| l.email == @without_name.email_address }
     assert_equal "sans nom (rien à reprendre)", empty.etat
   end
 
   test "le rapport signale ce qui est déjà posé plutôt que de le reprendre" do
     UserNameBackfill.perform!
-    report = lignes_a_moi(UserNameBackfill.rapport)
+    report = my_rows(UserNameBackfill.rapport)
     assert_equal [ "déjà posé (intact)" ], report.map(&:etat).uniq - [ "sans nom (rien à reprendre)" ]
   end
 
   test "le rapport se rend en texte, une ligne par compte" do
-    text = UserNameBackfill.to_text(lignes_a_moi(UserNameBackfill.rapport))
+    text = UserNameBackfill.to_text(my_rows(UserNameBackfill.rapport))
     assert_equal 4, text.lines.size
     assert_match(/Michael Brasseur\s+→ Michael\s+\/ Brasseur/, text)
     assert_match(/Nova\s+→ Nova\s+\/ ∅/, text)

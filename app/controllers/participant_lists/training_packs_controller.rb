@@ -25,23 +25,23 @@ module ParticipantLists
     def create
       pack_rec = TrainingPack.add_to!(@list, creator: Current.user, attributes: pack_params)
       pack_rec.recordable.sync_items!(params[:items]&.to_unsafe_h)
-      redirect_to sous_page_path, notice: t("flash.training_packs.created")
+      redirect_to subpage_path, notice: t("flash.training_packs.created")
     rescue ActiveRecord::RecordInvalid => e
-      redirect_to sous_page_path, alert: e.record.errors.full_messages.to_sentence
+      redirect_to subpage_path, alert: e.record.errors.full_messages.to_sentence
     end
 
     # #975 — ON N'ÉCRIT QUE CE QUE LE FORMULAIRE A ENVOYÉ : la règle (et son histoire)
     # vit au modèle, `TrainingPack#update_from!`, partagée avec l'API.
     def update
       pack_recording(params[:id]).recordable.update_from!(pack_params, items: params[:items])
-      redirect_to sous_page_path, notice: t("flash.training_packs.updated")
+      redirect_to subpage_path, notice: t("flash.training_packs.updated")
     rescue ActiveRecord::RecordInvalid => e
-      redirect_to sous_page_path, alert: e.record.errors.full_messages.to_sentence
+      redirect_to subpage_path, alert: e.record.errors.full_messages.to_sentence
     end
 
     def destroy
       pack_recording(params[:id]).trash!
-      redirect_to sous_page_path, notice: t("flash.training_packs.deleted")
+      redirect_to subpage_path, notice: t("flash.training_packs.deleted")
     end
 
     # Flux d'inscription — le participant sélectionne le pack (recette engagée).
@@ -49,15 +49,15 @@ module ParticipantLists
       pack = pack_recording(params[:id]).recordable
       participant = participant_in_activity(params.require(:participant_id))
       participant.registration_packs.create!(training_pack: pack)
-      redirect_to sous_page_path, notice: t("flash.registration_packs.created")
+      redirect_to subpage_path, notice: t("flash.registration_packs.created")
     rescue ActiveRecord::RecordInvalid => e
-      redirect_to sous_page_path, alert: e.record.errors.full_messages.to_sentence
+      redirect_to subpage_path, alert: e.record.errors.full_messages.to_sentence
     end
 
     def remove_selection
       pack = pack_recording(params[:id]).recordable
       pack.registration_packs.find(params[:registration_pack_id]).destroy
-      redirect_to sous_page_path, notice: t("flash.registration_packs.deleted")
+      redirect_to subpage_path, notice: t("flash.registration_packs.deleted")
     end
 
     private
@@ -89,7 +89,7 @@ module ParticipantLists
 
     # On revient aux Réglages de la formation : c'est là que la section « Packs »
     # vit, sous les tarifs. Une liste hors formation retombe sur sa page.
-    def sous_page_path
+    def subpage_path
       @activity.academy? ? edit_project_training_path(@activity, anchor: "activity-packs") : participant_list_path(@list)
     end
   end

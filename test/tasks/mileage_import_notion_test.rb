@@ -59,7 +59,7 @@ class MileageImportNotionTest < ActiveSupport::TestCase
     # 50,40 € déjà justifié à la main dans le compte bancaire.
     expense = @hub.expenses.create!(name: "Virement KM ancien", vat_rate: "exempt", amount_excl_vat_cents: 5_040,
                                    invoice_date: Date.new(2025, 4, 2), status: "paid", payment_type: "bank_transfer")
-    account = CashAccount.caisse_for(@hub)
+    account = CashAccount.cash_register_for(@hub)
     tx = account.transactions.create!(amount_cents: -5_040, currency: "EUR", date: Date.new(2025, 4, 2),
                                       source: "manual", status: "unmatched")
     tx.reconcile_with!(expense)
@@ -72,7 +72,7 @@ class MileageImportNotionTest < ActiveSupport::TestCase
 end
 
 # Reprise 2026-10-20 — l'historique complet, avec le corps des pages Notion.
-class MileageRepriseNotionTest < ActiveSupport::TestCase
+class MileageNotionResumptionTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
     Rails.application.load_tasks unless Rake::Task.task_defined?("mileage:reprise_notion")
@@ -92,7 +92,7 @@ class MileageRepriseNotionTest < ActiveSupport::TestCase
     ]
   end
 
-  def run_reprise(confirm: "oui-importer", rows: @rows)
+  def run_resumption(confirm: "oui-importer", rows: @rows)
     file = Tempfile.new([ "km", ".json" ])
     file.write(rows.to_json)
     file.flush
@@ -109,12 +109,12 @@ class MileageRepriseNotionTest < ActiveSupport::TestCase
 
   test "sans CONFIRM, l'aperçu n'écrit rien" do
     assert_no_difference -> { @hub.mileage_claims.count } do
-      run_reprise(confirm: nil)
+      run_resumption(confirm: nil)
     end
   end
 
   test "importe le détail des trajets, les km décimaux et le montant au centime" do
-    run_reprise
+    run_resumption
 
     note = @hub.mileage_claims.find_by!(sequence_number: 23)
     assert_equal users(:two), note.user
@@ -129,7 +129,7 @@ class MileageRepriseNotionTest < ActiveSupport::TestCase
 
   test "un demandeur sans compte garde son nom, sans compte créé" do
     assert_no_difference -> { User.count } do
-      run_reprise
+      run_resumption
     end
     note = @hub.mileage_claims.find_by!(sequence_number: 5)
     assert_nil note.user
@@ -139,7 +139,7 @@ class MileageRepriseNotionTest < ActiveSupport::TestCase
 
   test "relie la dépense historique nommée, sans en créer, et lui donne un fournisseur" do
     assert_no_difference -> { @hub.expenses.count } do
-      run_reprise
+      run_resumption
     end
     assert_equal @km37, @hub.mileage_claims.find_by!(sequence_number: 37).expense
     assert_equal users(:one).full_name, @km37.reload.supplier
@@ -148,16 +148,16 @@ class MileageRepriseNotionTest < ActiveSupport::TestCase
 
   test "une dépense dont le montant ne colle pas fait tout échouer" do
     @km37.update!(amount_excl_vat_cents: 6_600)
-    assert_raises(ArgumentError) { run_reprise }
+    assert_raises(ArgumentError) { run_resumption }
     assert_equal 0, @hub.mileage_claims.count, "la transaction est annulée"
   end
 
   test "une note approuvée se paie par le rapprochement de son virement, et un rejeu ne la fait pas redescendre" do
-    run_reprise
+    run_resumption
     note = @hub.mileage_claims.find_by!(sequence_number: 5)
     assert_equal "approved", note.status
 
-    account = CashAccount.caisse_for(@hub)
+    account = CashAccount.cash_register_for(@hub)
     tx = account.transactions.create!(amount_cents: -54_180, currency: "EUR", date: Date.new(2025, 4, 23),
                                       source: "manual", status: "unmatched")
     tx.reconcile_with_mileage_claim!(note)
@@ -165,7 +165,7 @@ class MileageRepriseNotionTest < ActiveSupport::TestCase
     assert_equal "Salomé Moreels", note.expense.supplier
 
     assert_no_difference [ -> { @hub.mileage_claims.count }, -> { @hub.expenses.count } ] do
-      run_reprise
+      run_resumption
     end
     assert_equal "paid", note.reload.status
   end

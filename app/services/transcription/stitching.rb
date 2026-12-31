@@ -41,11 +41,11 @@ module Transcription
         # enrichi.
         match = {}
         Hash(slice["embeddings"]).sort_by { |label, _| -durations[label] }.each do |label, vector|
-          global, score = plus_proche(voice, vector)
+          global, score = nearest(voice, vector)
           if global && score >= threshold
             affiner(global, vector, durations[label])
           else
-            global = { "label" => "speaker_#{voice.size}", "vector" => normaliser(vector), "weight" => durations[label] }
+            global = { "label" => "speaker_#{voice.size}", "vector" => normalize(vector), "weight" => durations[label] }
             voice << global
           end
           match[label] = global["label"]
@@ -64,7 +64,7 @@ module Transcription
     # tranche — unique dans tout le fichier, et lisible dans un relevé.
     def orphan_label(label, index) = "#{label}_t#{index}"
 
-    def plus_proche(voice, vector)
+    def nearest(voice, vector)
       return [ nil, -1.0 ] if voice.empty?
 
       best = voice.max_by { |v| VoicePrint.cosine(v["vector"], vector) }
@@ -76,15 +76,15 @@ module Transcription
     # que de faire disparaître son apport.
     def affiner(global, vector, weight)
       weight = weight.positive? ? weight : 1.0
-      vector = normaliser(vector)
+      vector = normalize(vector)
       former = global["vector"]
       total = global["weight"] + weight
       mixed = former.each_with_index.map { |x, i| (x * global["weight"] + vector[i].to_f * weight) / total }
-      global["vector"] = normaliser(mixed)
+      global["vector"] = normalize(mixed)
       global["weight"] = total
     end
 
-    def normaliser(vector)
+    def normalize(vector)
       v = Array(vector).map(&:to_f)
       standard = Math.sqrt(v.sum { |x| x * x })
       standard.zero? ? v : v.map { |x| x / standard }

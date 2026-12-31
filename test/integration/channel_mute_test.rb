@@ -9,47 +9,47 @@ require "test_helper"
 class ChannelMuteTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    @projet = Project.create!(hub: @hub, name: "Verger Dupont", kind: "circle", creator: @autre)
-    @projet.project_memberships.create!(user: @autre)
-    @projet.project_memberships.create!(user: @moi).update_column(:created_at, 2.days.ago)
-    @salon = @projet.tools.find_by(kind: "campfire")&.root_recording ||
-             @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
-    @conversation = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    sign_in_as @moi
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
+    @projet = Project.create!(hub: @hub, name: "Verger Dupont", kind: "circle", creator: @other_one)
+    @projet.project_memberships.create!(user: @other_one)
+    @projet.project_memberships.create!(user: @me).update_column(:created_at, 2.days.ago)
+    @channel = @projet.tools.find_by(kind: "campfire")&.root_recording ||
+             @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
+    @conversation = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
+    sign_in_as @me
     post switch_hub_path(@hub)
   end
 
-  def campfire = @salon.recordable
+  def campfire = @channel.recordable
 
   test "en sourdine, le bavardage ne notifie plus, une @mention si" do
-    Subscription.find_or_create_by!(subscribable: @salon, user: @moi)
-    ChannelMute.mute!(@moi, campfire)
+    Subscription.find_or_create_by!(subscribable: @channel, user: @me)
+    ChannelMute.mute!(@me, campfire)
 
-    assert_no_difference -> { Notification.where(recipient: @moi).count } do
-      campfire.lines.create!(creator: @autre, body: "Il pleut")
+    assert_no_difference -> { Notification.where(recipient: @me).count } do
+      campfire.lines.create!(creator: @other_one, body: "Il pleut")
     end
 
-    campfire.lines.create!(creator: @autre, body: "@#{@moi.handle} tu viens ?")
-    assert Notification.where(recipient: @moi, kind: "mention").exists?, "une @mention passe la sourdine"
+    campfire.lines.create!(creator: @other_one, body: "@#{@me.handle} tu viens ?")
+    assert Notification.where(recipient: @me, kind: "mention").exists?, "une @mention passe la sourdine"
   end
 
   test "une conversation en sourdine ne compte plus dans la pastille des pings" do
-    @conversation.ping_messages.create!(creator: @autre, body: "Coucou")
-    assert_equal 1, PingConversation.total_unread_for(@moi, @hub)
-    ChannelMute.mute!(@moi, @conversation)
-    assert_equal 0, PingConversation.total_unread_for(@moi, @hub)
+    @conversation.ping_messages.create!(creator: @other_one, body: "Coucou")
+    assert_equal 1, PingConversation.total_unread_for(@me, @hub)
+    ChannelMute.mute!(@me, @conversation)
+    assert_equal 0, PingConversation.total_unread_for(@me, @hub)
   end
 
   test "dans son groupe, un canal en sourdine descend en bas" do
-    b = Project.create!(hub: @hub, name: "Arboretum", kind: "circle", creator: @autre)
-    b.project_memberships.create!(user: @moi)
-    b_channel = b.tools.find_by(kind: "campfire")&.root_recording || b.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
-    ChannelMute.mute!(@moi, b_channel.recordable)
+    b = Project.create!(hub: @hub, name: "Arboretum", kind: "circle", creator: @other_one)
+    b.project_memberships.create!(user: @me)
+    b_channel = b.tools.find_by(kind: "campfire")&.root_recording || b.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
+    ChannelMute.mute!(@me, b_channel.recordable)
 
-    names = Messagerie.new(user: @moi, hub: @hub).sections.flat_map(&:canaux).map(&:nom)
+    names = MessagingHub.new(user: @me, hub: @hub).sections.flat_map(&:canaux).map(&:nom)
     assert_equal [ "Verger Dupont", "Arboretum" ], names
   end
 end

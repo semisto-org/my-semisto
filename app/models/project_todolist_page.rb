@@ -1,31 +1,31 @@
 # v2 : la page d'une liste de tâches (`todolists#show` en v1), pour l'app React.
 #
-# Elle hérite de l'onglet Tâches (`TachesDuProjet`) tout ce qui touche aux
+# Elle hérite de l'onglet Tâches (`ProjectTasks`) tout ce qui touche aux
 # lignes : la même forme de liste, de groupe et de tâche, les mêmes décomptes.
 # Aucune règle d'accès n'est réécrite ici :
-#   · le projet se résout comme l'onglet (`TachesDuProjet.trouver`), et la
+#   · le projet se résout comme l'onglet (`ProjectTasks.trouver`), et la
 #     liste doit être une liste ORDINAIRE de SON outil Tâches (pas la liste
 #     système des tâches libres), active ou archivée ; ailleurs, 404 ;
 #   · « lecture seule » = `Project#read_only_for?`, comme l'onglet ;
 #   · les gestes (renommer, cocher, ajouter, archiver, commenter, suivre)
 #     passent par les portes existantes de l'API, avec le hub du projet.
-class ProjectTodolistPage < TachesDuProjet
-  include FilDuRecording
+class ProjectTodolistPage < ProjectTasks
+  include RecordingThread
 
-  attr_reader :liste_recording
+  attr_reader :list_recording
 
   def initialize(user, project, list_id)
     super(user, project)
     raise ActiveRecord::RecordNotFound unless todoset
 
-    @liste_recording = todoset.children.where(recordable_type: "Todolist", status: %w[active archived])
+    @list_recording = todoset.children.where(recordable_type: "Todolist", status: %w[active archived])
                               .without_loose_todolist.includes(:creator, recordable: :rich_text_description)
                               .find(list_id)
   end
 
   def as_json(*)
     single_reading = projet.read_only_for?(user)
-    l = liste_recording
+    l = list_recording
     description = l.recordable.description
     content = lignes
     {
@@ -48,31 +48,31 @@ class ProjectTodolistPage < TachesDuProjet
       ),
       fraction: { done: content[:terminees].size, total: @total },
       **fil(l, user),
-      edit: (single_reading ? nil : { description_editable: description_relisible?(description), description_source_html: (source_html_avec_pieces(description) if description_relisible?(description)) })
+      edit: (single_reading ? nil : { description_editable: readable_description?(description), description_source_html: (html_source_with_attachments(description) if readable_description?(description)) })
     }
   end
 
   private
 
-  # Comme la description d'un projet (`ReglagesDuProjet`) : l'éditeur ne la reprend
+  # Comme la description d'un projet (`ProjectSettings`) : l'éditeur ne la reprend
   # que s'il sait la relire, fichiers joints compris (un tableau ne passe pas).
   def autres_listes
     todoset.children.where(recordable_type: "Todolist").active.without_loose_todolist
-           .where.not(id: liste_recording.id).order(:position, :created_at).map { { id: _1.id, title: _1.title } }
+           .where.not(id: list_recording.id).order(:position, :created_at).map { { id: _1.id, title: _1.title } }
   end
 
-  def description_relisible?(description) = EditeurRiche.relisible_avec_pieces?(description)
+  def readable_description?(description) = RichEditor.readable_back_with_attachments?(description)
 
   # La liste, ses groupes et leurs tâches, au format de l'onglet Tâches.
   def lignes
-    groups = Recording.where(recordable_type: "TodoGroup", parent_id: liste_recording.id).active.order(:position, :created_at).to_a
-    containers = [ liste_recording.id ] + groups.map(&:id)
+    groups = Recording.where(recordable_type: "TodoGroup", parent_id: list_recording.id).active.order(:position, :created_at).to_a
+    containers = [ list_recording.id ] + groups.map(&:id)
     tasks = Recording.where(recordable_type: "Todo", parent_id: containers).active
-                      .order(:position, :created_at).includes(recordable: PRECHARGE).to_a
+                      .order(:position, :created_at).includes(recordable: PRELOADED).to_a
     ids = tasks.map(&:id)
-    @sous_taches = Recording.subtask_counts_for(ids)
-    @commentaires = Recording.comment_counts_for(ids)
+    @subtasks = Recording.subtask_counts_for(ids)
+    @comment_rows = Recording.comment_counts_for(ids)
     @total = tasks.size
-    liste(liste_recording, groups, tasks.group_by(&:parent_id), false)
+    liste(list_recording, groups, tasks.group_by(&:parent_id), false)
   end
 end

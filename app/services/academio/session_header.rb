@@ -52,7 +52,7 @@ module Academio
 
     # Les séances de la session, annulées exclues (#1161), dans l'ordre du temps.
     def seances
-      @seances ||= Recording.active.without_cancelled_events
+      @class_sessions ||= Recording.active.without_cancelled_events
                             .where(recordable_type: "ScheduleEntry", bucket_id: activity.id)
                             .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
                             .where("se.starts_at IS NOT NULL")
@@ -62,7 +62,7 @@ module Academio
     end
 
     # La séance du jour, s'il y en a une : le Jour J s'annonce dans l'en-tête.
-    def seance_today
+    def class_session_today
       today = Date.current
       seances.find { |rec| (rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date).cover?(today) }
     end

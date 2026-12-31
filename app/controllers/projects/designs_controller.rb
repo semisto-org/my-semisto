@@ -17,9 +17,9 @@ module Projects
   class DesignsController < DesignBaseController
     def update
       return unless ensure_coordination_editor!(@design.id)
-      return unless ensure_champs_autorises!
+      return unless ensure_allowed_fields!
 
-      if @design.update(params.require(:project).permit(*champs_autorises))
+      if @design.update(params.require(:project).permit(*allowed_fields))
         redirect_to return_location(@design), status: :see_other
       else
         # Le montant du devis (2026-10-24) se saisit en texte libre : son erreur
@@ -37,13 +37,13 @@ module Projects
 
     # #1159 — la liste vit dans `ConceptionWriteAccess`, partagée avec l'API :
     # deux portes, un seul jeu de champs.
-    def champs_autorises = ConceptionWriteAccess.writable_fields(coordination_only?(@design.id))
+    def allowed_fields = ConceptionWriteAccess.writable_fields(coordination_only?(@design.id))
 
-    def ensure_champs_autorises!
-      refused = params.require(:project).keys - champs_autorises
+    def ensure_allowed_fields!
+      refused = params.require(:project).keys - allowed_fields
       return true if refused.empty?
 
-      refuser_ecriture!("conceptio.editor.roles.coordination_read_only")
+      refuse_write!("conceptio.editor.roles.coordination_read_only")
     end
   end
 end

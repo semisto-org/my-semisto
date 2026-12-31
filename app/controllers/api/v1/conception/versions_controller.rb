@@ -27,7 +27,7 @@ module Api
           return unless ensure_editor!(recording.bucket_id)
 
           design = recording.bucket
-          recording.recordable.restaurer!(
+          recording.recordable.restore!(
             concept_recording_of(design), actor: Current.user,
             filet_name: I18n.t("conceptio.editor.versions.before_restore_name",
                                date: I18n.l(Time.current, format: :short))

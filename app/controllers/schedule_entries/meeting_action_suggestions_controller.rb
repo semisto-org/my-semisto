@@ -14,7 +14,7 @@ module ScheduleEntries
     before_action :require_hub
     before_action :set_entry
 
-    rescue_from MeetingActionSuggestion::AlreadyResolved, with: :deja_tranchee
+    rescue_from MeetingActionSuggestion::AlreadyResolved, with: :already_settled_decision
 
     def accept
       suggestion.accept!(by: Current.user)
@@ -35,6 +35,6 @@ module ScheduleEntries
 
     def suggestion = @suggestion ||= @entry.meeting_action_suggestions.find(params[:id])
 
-    def deja_tranchee = head(:conflict)
+    def already_settled_decision = head(:conflict)
   end
 end

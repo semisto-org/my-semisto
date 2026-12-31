@@ -51,14 +51,14 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
   setup do
     travel_to instant
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
                                creator: @user, access: "all_access")
     @project.project_memberships.create!(user: @user)
-    @project.project_memberships.create!(user: @autre)
+    @project.project_memberships.create!(user: @other_one)
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
     @recording = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                                     recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 1, 10)),
@@ -169,10 +169,10 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
   # ── Prévenir ────────────────────────────────────────────────────────────────
 
   test "la ligne Hey! rend la phrase en FRANÇAIS, motif compris — jamais un humanize" do
-    @entry.designate_participants!([ @autre.id ])
+    @entry.designate_participants!([ @other_one.id ])
     @entry.cancel!(@user, reason: "Reporté au 12 octobre")
 
-    sign_in_as @autre
+    sign_in_as @other_one
     post switch_hub_path(@hub)
     get panneau_notifications_path
     assert_response :success

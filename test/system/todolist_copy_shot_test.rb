@@ -10,10 +10,10 @@ class TodolistCopyShotTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Préparation du terrain")
     [ "Commander les plants", "Décompacter la bande nord", "Poser le paillage" ].each do |title|
-      Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+      Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                          recordable: Todo.new, title: title)
     end
     other = Project.create!(hub: @hub, name: "Rucher", kind: "circle", creator: @user)
@@ -38,7 +38,7 @@ class TodolistCopyShotTest < ApplicationSystemTestCase
     assert_selector "[data-testid=todolist-menu-copy]"
     screenshot_responsive("648-todolist-menu")
 
-    visit todoset_path(@todoset, copie_liste: @liste.id, ancienne: 1)
+    visit todoset_path(@todoset, copie_liste: @selected_list.id, ancienne: 1)
     assert_selector "[data-testid=todolist-copy-form]"
     assert_text "Copier cette liste"
     screenshot_fullpage("648-todolist-copy")

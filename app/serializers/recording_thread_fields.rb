@@ -16,7 +16,7 @@ module RecordingThreadFields
       # Lisible par tous, posé et retiré par qui écrit au projet (`Boost` garde la frontière).
       boosts: recording.boosts.includes(:booster).map { |b| { id: b.id, content: b.content, author: b.booster&.display_name, mine: b.booster_id == viewer&.id } },
       can_boost: writable,
-      subscription: abonnement(recording, viewer, writable)
+      subscription: subscription(recording, viewer, writable)
     }
   end
 
@@ -37,7 +37,7 @@ module RecordingThreadFields
   # l'audience (`comment_audience`) : `can_manage_people` est faux (on change
   # les prévenus en changeant les participants), `can_opt_out` est faux pour
   # eux, et leurs lignes candidat portent `locked`.
-  def abonnement(recording, viewer, writable)
+  def subscription(recording, viewer, writable)
     strengths = recording.always_comment_recipients.index_by(&:id)
     force_circle = recording.recordable.respond_to?(:always_comment_recipients)
     subscribers = recording.comment_audience.sort_by { |u| [ strengths.key?(u.id) ? 0 : 1, u.display_name.to_s ] }

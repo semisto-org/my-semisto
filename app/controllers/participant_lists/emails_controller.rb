@@ -23,7 +23,7 @@ module ParticipantLists
   # 2026-10-24 les emails écrits aux participant·es (`MessagesController`) et
   # leur rattrapage (`CatchUpsController`), que cette page liste en tête.
   class EmailsController < ApplicationController
-    include VersEcranReact
+    include ToReactScreen
 
     before_action :require_hub
 
@@ -31,7 +31,7 @@ module ParticipantLists
       @list = visible_recording!("ParticipantList", params[:participant_list_id])
       raise ActiveRecord::RecordNotFound unless @list.bucket.academy?
 
-      vers_ecran_react(@list, "emails", garder: %i[kind participant])
+      to_react_screen(@list, "emails", garder: %i[kind participant])
     end
   end
 end

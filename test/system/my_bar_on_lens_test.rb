@@ -15,7 +15,7 @@ require "application_system_test_case"
 class MyBarOnLensTest < ApplicationSystemTestCase
   # Chaque panneau, et le repère de son contenu CHARGÉ (pas son enveloppe : le
   # `<turbo-frame>` d'accueil existe avant même que le panneau soit ouvert).
-  PANNEAUX = {
+  PANELS = {
     "events" => "[data-testid=tray-see-all]",
     "bookmarks" => "[data-testid=tray-see-all]",
     "my-activity" => "[data-testid=tray-see-all]",
@@ -37,23 +37,23 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
   # ── ISC-1280 · les panneaux répondent DEPUIS une lentille ──────────────────
 
-  PANNEAUX.each do |key, landmark|
+  PANELS.each do |key, landmark|
     test "depuis Planto, le panneau « #{key} » s'ouvre, charge son contenu et se referme" do
       sign_in_as @user
       visit planto_root_path
       assert_selector "footer.tn-my-bar"
 
-      ouvrir_le_tiroir! "[data-testid=tray-#{key}]"
+      open_drawer! "[data-testid=tray-#{key}]"
       # Le contenu arrive par Turbo Frame : le `src` n'est posé qu'à l'ouverture.
       # S'il n'arrive pas, c'est que le panneau s'affiche sans rien faire — le
       # défaut exact qu'une recopie du seul `<footer>` aurait produit.
-      assert_selector landmark, wait: ATTENTE_SERVEUR
+      assert_selector landmark, wait: SERVER_WAIT
       assert_no_text "Chargement…"
 
       # 2026-10-28 — le pointage s'ouvre en modale centrée : son onglet est sous
       # le fond assombri, on le referme par son bouton « Fermer ».
       js_click(key.to_s == "timesheets" ? "[data-testid=tray-close]" : "[data-testid=tray-toggle-#{key}]")
-      assert_no_selector "[data-testid=tray-#{key}][open]", wait: ATTENTE_SERVEUR
+      assert_no_selector "[data-testid=tray-#{key}][open]", wait: SERVER_WAIT
     end
   end
 
@@ -62,7 +62,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     visit planto_root_path
 
     js_click "[data-testid=tray-toggle-tasks]"
-    assert_selector "[data-testid=my-tasks-popup]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=my-tasks-popup]", wait: SERVER_WAIT
 
     # LE PIÈGE, MESURÉ PLUTÔT QUE RELU : le `<footer>` porte un `backdrop-blur`,
     # il devient donc le bloc conteneur de tout descendant `fixed`. Une popup
@@ -88,8 +88,8 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     sign_in_as @user
     visit planto_root_path
 
-    ouvrir_le_tiroir! "[data-testid=tray-notes]"
-    assert_selector "[data-testid=notes-pad]", wait: ATTENTE_SERVEUR
+    open_drawer! "[data-testid=tray-notes]"
+    assert_selector "[data-testid=notes-pad]", wait: SERVER_WAIT
     assert_eventually 1.0 do
       page.evaluate_script("parseFloat(getComputedStyle(document.querySelector('[data-testid=my-bar-veil]')).opacity)")
     end
@@ -122,8 +122,8 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
     page.driver.browser.action.key_down(:shift).send_keys("e").key_up(:shift).perform
 
-    assert_selector "[data-testid=tray-events][open]", wait: ATTENTE_SERVEUR
-    assert_selector "[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-events][open]", wait: SERVER_WAIT
+    assert_selector "[data-testid=tray-see-all]", wait: SERVER_WAIT
   end
 
   test "depuis Planto, « ? » ouvre l'aide clavier" do
@@ -143,7 +143,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     presser_point_interrogation!
     received = page.evaluate_script("window.__touche")
 
-    assert_selector "[data-testid=kbd-help]", visible: true, wait: ATTENTE_SERVEUR,
+    assert_selector "[data-testid=kbd-help]", visible: true, wait: SERVER_WAIT,
       text: I18n.t("ui.kbd_title")
   rescue Minitest::Assertion => error
     raise Minitest::Assertion, "#{error.message}\n(touche reçue par la page : #{received.inspect})"
@@ -156,13 +156,13 @@ class MyBarOnLensTest < ApplicationSystemTestCase
   # mesure quand même.
   test "à 390 px, la barre tient sur trois lentilles et son panneau s'ouvre en entier" do
     sign_in_as @user
-    poser_les_grants!
+    set_grants!
 
     [ planto_root_path, academio_root_path, administratio_deadlines_path(ancienne: 1) ].each do |path|
       visit path
       assert_selector "footer.tn-my-bar"
 
-      en_mobile do |width|
+      on_mobile do |width|
         assert_equal 390, width
 
         overflow = page.evaluate_script(
@@ -192,9 +192,9 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     sign_in_as @user
     visit planto_root_path
 
-    en_mobile do |width|
-      ouvrir_le_tiroir! "[data-testid=tray-events]"
-      assert_selector "[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR
+    on_mobile do |width|
+      open_drawer! "[data-testid=tray-events]"
+      assert_selector "[data-testid=tray-see-all]", wait: SERVER_WAIT
 
       box = page.evaluate_script(
         "document.querySelector('[data-testid=tray-panel-events]').getBoundingClientRect().toJSON()"
@@ -209,7 +209,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
   test "captures : la barre sur trois lentilles, desktop et mobile, panneau ouvert" do
     sign_in_as @user
-    poser_les_grants!
+    set_grants!
 
     { "planto" => planto_root_path,
       "academio" => academio_root_path,
@@ -220,13 +220,13 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     end
 
     visit planto_root_path
-    ouvrir_le_tiroir! "[data-testid=tray-events]"
-    assert_selector "[data-testid=tray-see-all]", wait: ATTENTE_SERVEUR
+    open_drawer! "[data-testid=tray-events]"
+    assert_selector "[data-testid=tray-see-all]", wait: SERVER_WAIT
     screenshot_responsive("1257-my-bar-panneau-ouvert").each { |label, path| puts "SHOT panneau #{label}: #{path}" }
 
     visit planto_root_path
-    ouvrir_le_tiroir! "[data-testid=tray-notes]"
-    assert_selector "[data-testid=notes-pad]", wait: ATTENTE_SERVEUR
+    open_drawer! "[data-testid=tray-notes]"
+    assert_selector "[data-testid=notes-pad]", wait: SERVER_WAIT
     screenshot_responsive("1257-my-bar-pad-voile").each { |label, path| puts "SHOT pad #{label}: #{path}" }
   end
 
@@ -257,7 +257,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
     # Academio et Administratio sont hub-scopées : sans grant, la lentille
     # renvoie à l'accueil et la capture montrerait Projecto.
-    def poser_les_grants!
+    def set_grants!
       %w[academio administratio].each do |key|
         InterfaceGrant.find_or_create_by!(user: @user, interface: key, hub: @hub)
       end

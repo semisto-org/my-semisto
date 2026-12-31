@@ -17,7 +17,7 @@ class Group < ApplicationRecord
   # passer AVANT les cascades `dependent: :destroy` déclarées plus haut — sans
   # quoi c'est une `GroupMembership` qui refuserait, et l'écran n'aurait aucun
   # message à rendre (les erreurs d'un enfant ne remontent pas au parent).
-  before_destroy :refuser_si_un_projet_se_vidait, prepend: true
+  before_destroy :refuse_if_a_project_emptied, prepend: true
 
   # Handle used in @group mentions, e.g. "Cercle Design" -> @cercle-design.
   def handle = name.parameterize
@@ -28,19 +28,19 @@ class Group < ApplicationRecord
   # l'était pas (`inconnus`), pour que l'appelant le NOMME. `find_or_create_by!`
   # rend le geste idempotent. Une seule écriture pour l'écran des Réglages et
   # l'API (`POST /api/v1/hub_settings/groups/{id}/members`).
-  Lot = Struct.new(:demandes, :trouves, :inconnus, keyword_init: true)
+  Batch = Struct.new(:demandes, :trouves, :inconnus, keyword_init: true)
 
-  def ajouter_membres!(user_ids)
+  def add_members!(user_ids)
     requests = Array(user_ids).map(&:to_s).reject(&:blank?).uniq
     found = hub.users.where(id: requests).to_a
     found.each { |u| group_memberships.find_or_create_by!(user: u) }
-    Lot.new(demandes: requests, trouves: found, inconnus: requests - found.map { |u| u.id.to_s })
+    Batch.new(demandes: requests, trouves: found, inconnus: requests - found.map { |u| u.id.to_s })
   end
 
   private
 
-  def refuser_si_un_projet_se_vidait
-    orphaned = project_groups.select(&:viderait_le_projet?).map { |pg| pg.project.name }
+  def refuse_if_a_project_emptied
+    orphaned = project_groups.select(&:would_empty_project?).map { |pg| pg.project.name }
     return if orphaned.empty?
 
     errors.add(:base, I18n.t("errors.group.last_human", projects: orphaned.to_sentence))

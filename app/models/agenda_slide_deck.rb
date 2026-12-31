@@ -23,7 +23,7 @@ class AgendaSlideDeck < ApplicationRecord
 
   has_many_attached :files
 
-  validate :fichiers_valides
+  validate :valid_files
   validates :page_count, numericality: { greater_than: 0, less_than_or_equal_to: MAX_PAGES }
 
   after_commit -> { entry&.broadcast_meeting_live! }, on: [ :create, :destroy ]
@@ -55,7 +55,7 @@ class AgendaSlideDeck < ApplicationRecord
   # Avancer (ou reculer) : la slide courante de TOUTE la réunion.
   def move_to!(index, by:)
     update!(current_index: index.to_i.clamp(0, page_count - 1), moved_by: by)
-    diffuser_position!
+    broadcast_position!
     self
   end
 
@@ -73,17 +73,17 @@ class AgendaSlideDeck < ApplicationRecord
 
   def entry = agenda_item&.schedule_entry
 
-  def projet_garde_ecriture = entry&.bucket
+  def project_write_guard = entry&.bucket
 
   # Le signal porte la position : les pages ouvertes la posent sans relire la
   # réunion entière (la même chose que ce que l'API rend à ces lecteurs).
-  def diffuser_position!
+  def broadcast_position!
     stream = entry.meeting_live_stream
     payload = { type: "slide", agenda_item_id: agenda_item_id, index: current_index, moved_by: moved_by&.display_name, moved_by_id: moved_by_id }
     ActiveRecord.after_all_transactions_commit { ActionCable.server.broadcast(stream, payload) }
   end
 
-  def fichiers_valides
+  def valid_files
     types = files.map(&:content_type)
     if types.empty?
       errors.add(:files, :blank)

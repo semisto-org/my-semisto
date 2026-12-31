@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : l'annuaire de l'Espace Membre (`AnnuaireMembres`), ce que rendent les
+    # v2 : l'annuaire de l'Espace Membre (`MemberDirectory`), ce que rendent les
     # écrans My Semisto `MySemisto::DirectoryController#show` et `#member`.
     # Lecture seule, tous hubs (l'annuaire est celui de l'association).
     # Sans fiche membre : 404 `no_member` ; pas membre de l'association : 403
@@ -12,25 +12,25 @@ module Api
       serves_member_session!
 
       before_action -> { require_scope!(:projecto) }
-      before_action :load_annuaire
+      before_action :load_directory
 
       def index
-        render json: { directory: @annuaire.as_json }
+        render json: { directory: @directory.as_json }
       end
 
       def show
-        record = @annuaire.fiche(params[:id])
+        record = @directory.fiche(params[:id])
         return render_not_found if record.nil?
         render json: { member: record }
       end
 
       private
 
-      def load_annuaire
+      def load_directory
         return if performed?
-        @annuaire = AnnuaireMembres.new(member_actor, impersonation: impersonating?)
-        return render_error("no_member", :not_found) if @annuaire.introuvable?
-        render_error("not_a_member", :forbidden) unless @annuaire.autorise?
+        @directory = MemberDirectory.new(member_actor, impersonation: impersonating?)
+        return render_error("no_member", :not_found) if @directory.introuvable?
+        render_error("not_a_member", :forbidden) unless @directory.autorise?
       end
     end
   end

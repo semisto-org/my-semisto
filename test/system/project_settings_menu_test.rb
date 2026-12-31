@@ -24,10 +24,10 @@ class ProjectSettingsMenuTest < ApplicationSystemTestCase
       # Clic + filet de RÉVÉLATION JS : le clic synthétique se perd sous charge
       # de batterie (#696 — la cause des rouges batterie-only).
       find("[data-testid=overflow-trigger]").click
-      unless has_selector?("[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR)
+      unless has_selector?("[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT)
         page.execute_script("document.querySelectorAll('[data-overflow-menu-target=panel]').forEach((p) => { p.hidden = false; p.classList.add('is-open') })")
       end
-      assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT
       within "[data-testid=overflow-panel]" do
         assert_text I18n.t("ui.dossier")
         assert_text I18n.t("ui.save_as_template")
@@ -48,7 +48,7 @@ class ProjectSettingsMenuTest < ApplicationSystemTestCase
     sign_in_as @user
     visit project_path(qg, ancienne: 1)
 
-    ouvrir_le_menu!
+    open_menu!
     within "[data-testid=overflow-panel]" do
       # Ce qui reste : le QG garde ses réglages ordinaires.
       assert_text I18n.t("ui.dossier")
@@ -65,13 +65,13 @@ class ProjectSettingsMenuTest < ApplicationSystemTestCase
 
   # Clic + filet de RÉVÉLATION JS : le clic synthétique se perd sous charge de
   # batterie (#696 — la cause des rouges batterie-only).
-  def ouvrir_le_menu!
+  def open_menu!
     within "[data-testid=project-settings-menu]" do
       find("[data-testid=overflow-trigger]").click
     end
-    unless has_selector?("[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR)
+    unless has_selector?("[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT)
       page.execute_script("document.querySelectorAll('[data-overflow-menu-target=panel]').forEach((p) => { p.hidden = false; p.classList.add('is-open') })")
     end
-    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=overflow-panel]:not([hidden])", wait: SERVER_WAIT
   end
 end

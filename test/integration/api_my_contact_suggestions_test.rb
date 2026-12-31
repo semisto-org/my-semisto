@@ -105,7 +105,7 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
     assert_equal "helene@exemple.test", row["details"]["email"]
 
     assert_difference("Contact.count", 2) { write "accept", items: [ { id: row["id"] } ] }
-    card = Contact.personne_par_email(@hub, "helene@exemple.test")
+    card = Contact.person_by_email(@hub, "helene@exemple.test")
     assert_equal [ "Hélène", [ "École des Tilleuls" ] ], [ card.first_name, card.linked_organisations.map(&:organisation_name) ]
   end
 
@@ -114,7 +114,7 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
     arrive("h.marchal@ecole.exemple.test", "MARCHAL Hélène", "Bonjour", answered: true)
     assert_empty rows("new_contact")
     assert_no_difference("Contact.count") { write "accept", items: [ { id: rows("email", contact: helene).sole["id"] } ] }
-    assert_equal helene, Contact.personne_par_email(@hub, "h.marchal@ecole.exemple.test")
+    assert_equal helene, Contact.person_by_email(@hub, "h.marchal@ecole.exemple.test")
     assert_empty rows("email")
   end
 
@@ -233,6 +233,6 @@ class ApiMyContactSuggestionsTest < ActionDispatch::IntegrationTest
     ContactCompletionJob.perform_now
     get "/api/v1/my/contacts/suggestions"
     coverage = json["contact_suggestions"]["coverage"]
-    assert_equal [ @hub.contacts.hors_demo.people.count, 1 ], coverage.values_at("people", "with_organisation")
+    assert_equal [ @hub.contacts.outside_demo.people.count, 1 ], coverage.values_at("people", "with_organisation")
   end
 end

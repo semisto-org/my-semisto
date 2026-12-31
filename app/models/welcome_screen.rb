@@ -61,7 +61,7 @@ class WelcomeScreen
         # #1063 — le tri se lit dans les colonnes VIVANTES : `users.name` est
         # gelée au jour de la migration et vaut NULL pour tout compte créé
         # ensuite, c'est-à-dire précisément ceux que cet écran liste.
-        .order(Arel.sql("LOWER(COALESCE(NULLIF(#{User::NOM_COMPLET_SQL}, ''), users.email_address))"))
+        .order(Arel.sql("LOWER(COALESCE(NULLIF(#{User::FULL_NAME_SQL}, ''), users.email_address))"))
   end
 
   # La même liste, mais sur TOUS les hubs allumés : c'est elle qui autorise (ou

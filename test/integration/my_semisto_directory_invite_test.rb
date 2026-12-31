@@ -4,7 +4,7 @@ require "test_helper"
 # est invité à s'y ajouter (accueil + annuaire). Un clic l'y ajoute ; « Plus
 # tard » fait taire l'invitation un mois.
 class MySemistoDirectoryInviteTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!
@@ -50,7 +50,7 @@ class MySemistoDirectoryInviteTest < ActionDispatch::IntegrationTest
 
   test "later silences the invitation for a month, then it comes back" do
     sign_in_portal
-    post "/my/directory/snooze", headers: { "HTTP_REFERER" => "http://#{PortailSurHoteDedie::HOTE_DEDIE}/directory" }
+    post "/my/directory/snooze", headers: { "HTTP_REFERER" => "http://#{PortalOnDedicatedHost::DEDICATED_HOST}/directory" }
     assert_redirected_to "/my/directory"
     assert_not @member.reload.visible_in_directory
 

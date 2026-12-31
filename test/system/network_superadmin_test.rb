@@ -9,7 +9,7 @@ class NetworkSuperadminSystemTest < ApplicationSystemTestCase
 
   # Un champ contrôlé par React : sa valeur passe par le setter natif, puis
   # l'événement que React écoute.
-  def saisir(label, value)
+  def enter(label, value)
     page.execute_script(<<~JS, find_field(label), value)
       const [el, v] = arguments
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v)
@@ -29,7 +29,7 @@ class NetworkSuperadminSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=network-hubs] [data-testid=hub-row]", minimum: 1
     assert_selector "[data-testid=github-state]"
     assert_no_text "Bientôt disponible"
-    en_mobile do |viewport|
+    on_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
       assert_operator debord, :<=, 0, "la table des hubs fait déborder la page à 390 px"
     end
@@ -38,13 +38,13 @@ class NetworkSuperadminSystemTest < ApplicationSystemTestCase
     js_click "[data-testid=new-hub]"
     assert_current_path "/app/network/hubs/new"
     assert_selector "[data-testid=new-hub-form] form"
-    en_mobile { assert_operator debord, :<=, 0, "le formulaire de provisioning fait déborder la page à 390 px" }
+    on_mobile { assert_operator debord, :<=, 0, "le formulaire de provisioning fait déborder la page à 390 px" }
     screenshot_fullpage("network-hub-provisioning-form")
 
-    saisir "Nom (obligatoire)", "Semisto Occitanie"
-    saisir "Pays", "FR"
-    saisir "E-mail de l'admin initial (obligatoire)", "oc-admin@exemple.org"
-    saisir "Nom de l'admin", "Léa Fictive"
+    enter "Nom (obligatoire)", "Semisto Occitanie"
+    enter "Pays", "FR"
+    enter "E-mail de l'admin initial (obligatoire)", "oc-admin@exemple.org"
+    enter "Nom de l'admin", "Léa Fictive"
     js_click "[data-testid=submit-hub]"
 
     assert_selector "[data-testid=hub-annonce]", text: "Hub « Semisto Occitanie » créé. L'admin initial a reçu son invitation."

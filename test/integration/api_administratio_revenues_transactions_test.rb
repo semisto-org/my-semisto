@@ -10,7 +10,7 @@ class ApiAdministratioRevenuesTransactionsTest < ActionDispatch::IntegrationTest
     grant!(@user, :administratio, hub: @hub) # ISC-372
     @token = ApiToken.create!(user: @user, hub: @hub, name: "admin", scopes: %w[administratio])
     @auth = { "Authorization" => "Bearer #{@token.raw_token}" }
-    @caisse = CashAccount.caisse_for(@hub)
+    @cash_register = CashAccount.cash_register_for(@hub)
   end
 
   test "requires the administratio scope" do
@@ -77,7 +77,7 @@ class ApiAdministratioRevenuesTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "lists, filters and shows transactions" do
-    tx = @caisse.transactions.create!(date: Date.new(2026, 5, 2), amount_cents: -1100,
+    tx = @cash_register.transactions.create!(date: Date.new(2026, 5, 2), amount_cents: -1100,
       counterpart: "EUR", memo: "FACEBK *X", source: "manual", status: "unmatched", currency: "EUR")
     get "/api/v1/administratio/transactions", headers: @auth, params: { q: "FACEBK", status: "unmatched" }
     assert_response :success
@@ -89,7 +89,7 @@ class ApiAdministratioRevenuesTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "reconcile, unreconcile, ignore, restore via the API" do
-    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 12_100,
+    tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 12_100,
       counterpart: "CLIENT", source: "manual", status: "unmatched", currency: "EUR")
     revenue = @hub.revenues.create!(name: "Vente", vat_rate: "21", amount_excl_vat_cents: 10_000, status: "confirmed")
 
@@ -101,7 +101,7 @@ class ApiAdministratioRevenuesTransactionsTest < ActionDispatch::IntegrationTest
     assert_equal "received", revenue.reload.status # invariant reconcile_with!
 
     # Une pièce déjà rapprochée est refusée sur une autre transaction.
-    tx2 = @caisse.transactions.create!(date: Date.current, amount_cents: 12_100,
+    tx2 = @cash_register.transactions.create!(date: Date.current, amount_cents: 12_100,
       counterpart: "CLIENT2", source: "manual", status: "unmatched", currency: "EUR")
     post "/api/v1/administratio/transactions/#{tx2.id}/reconcile", headers: @auth,
       params: { document_type: "Revenue", document_id: revenue.id }, as: :json
@@ -144,7 +144,7 @@ class ApiAdministratioRevenuesTransactionsTest < ActionDispatch::IntegrationTest
   end
 
   test "cannot reconcile with a document of another hub" do
-    tx = @caisse.transactions.create!(date: Date.current, amount_cents: 500,
+    tx = @cash_register.transactions.create!(date: Date.current, amount_cents: 500,
       counterpart: "X", source: "manual", status: "unmatched", currency: "EUR")
     foreign = @other_hub.revenues.create!(name: "Étranger", vat_rate: "0", amount_excl_vat_cents: 500)
     post "/api/v1/administratio/transactions/#{tx.id}/reconcile", headers: @auth,

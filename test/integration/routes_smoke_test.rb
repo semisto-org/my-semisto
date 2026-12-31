@@ -119,7 +119,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   # Depuis la phase 4 (ISC-848), l'ÉDITEUR y est aussi : il était le dernier
   # écran par design de la lentille. Plus rien ne subsiste sous
   # `/conceptio/designs/:id/`.
-  ROUTES_DEMENAGEES = [
+  MOVED_ROUTES = [
     # Phase 2 (ISC-846) — l'amont.
     [ :get,   "analysis" ], [ :patch, "site_analysis" ], [ :patch, "interview" ],
     [ :post,  "methodology_items" ], [ :post, "observation_notes" ], [ :post, "soil_samples" ],
@@ -139,7 +139,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   # et non sous `/conceptio/designs/:id/…` : ils recevaient leur design par
   # paramètre. Ils vivent désormais sous `/conception/…`, gardés par
   # « recording + projet » et non plus par le grant de la lentille.
-  GESTES_CANVAS_DEMENAGES = [
+  MOVED_CANVAS_ACTIONS = [
     [ :post,   "patches" ], [ :get, "patches/1" ], [ :patch, "patches/1" ], [ :delete, "patches/1" ],
     [ :post,   "canvas_features" ], [ :get, "canvas_features/1" ],
     [ :post,   "sketch_layers" ], [ :patch, "sketch_layers/1" ],
@@ -156,7 +156,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   ].freeze
 
   test "les gestes du canvas n'existent plus sous /conceptio" do
-    survivors = GESTES_CANVAS_DEMENAGES.filter_map do |method, suffix|
+    survivors = MOVED_CANVAS_ACTIONS.filter_map do |method, suffix|
       path = "/conceptio/#{suffix}"
       Rails.application.routes.recognize_path(path, method: method)
       "#{method.to_s.upcase} #{path}"
@@ -172,7 +172,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   # Une liste qui prouve la DISPARITION sans prouver l'ARRIVÉE laisserait passer
   # un déménagement où rien n'arrive.
   test "les gestes du canvas répondent sous /conception" do
-    missing = GESTES_CANVAS_DEMENAGES.filter_map do |method, suffix|
+    missing = MOVED_CANVAS_ACTIONS.filter_map do |method, suffix|
       path = "/conception/#{suffix}"
       Rails.application.routes.recognize_path(path, method: method)
       nil
@@ -192,7 +192,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   end
 
   test "les routes déménagées dans l'outil « Conception » n'existent plus sous /conceptio" do
-    surviving = ROUTES_DEMENAGEES.filter_map do |method, suffix|
+    surviving = MOVED_ROUTES.filter_map do |method, suffix|
       path = "/conceptio/designs/#{@project.id}/#{suffix}"
       Rails.application.routes.recognize_path(path, method: method)
       "#{method.to_s.upcase} #{path}"
@@ -288,7 +288,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "questions#show",          question_path(@question) ],
 
       # campfires#show et pings#show/files/index sont retirés (2026-12) : leurs
-      # adresses redirigent vers la Messagerie (retrait_campfire_pings_test).
+      # adresses redirigent vers la Messagerie (campfire_pings_removal_test).
       # chatbots#index (#247) est en React depuis 2026-12 : `/campfires/:id/chatbots`
       # mène à `/app/chats/:id/chatbots` (chatbots_web_test le garde).
 

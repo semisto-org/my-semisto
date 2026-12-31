@@ -14,7 +14,7 @@ module Academio
     def show
       # Le workflow est en React (`/app/academy/types/:id/workflow`) : l'éditeur y ouvre ses formulaires
       # à sa place. Le type est celui du hub courant (`set_type`) : un autre hub reste un 404.
-      redirige_vers_react(id: @type.id)
+      redirects_to_react(id: @type.id)
     end
 
     # Qui tient chaque rôle, par défaut, dans les sessions de ce type (chaque

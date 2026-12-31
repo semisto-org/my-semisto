@@ -1,11 +1,11 @@
 # v2 « My Bar », the personal bar at the bottom of every team screen
 # (frontend/src/app/MyBar.tsx): what it shows before any panel opens, and the
 # days of the Agenda panel. No reading rule is rewritten here:
-#   · task counts come from « Mes tâches » (`MesTaches#ouvertes`), all hubs
+#   · task counts come from « Mes tâches » (`MyTasks#ouvertes`), all hubs
 #     merged, with the buckets of that screen: `today` is « Ma journée »
 #     (overdue, due today, or starred), `overdue` is due before today, `week` is
 #     due in the next seven days;
-#   · events are « Mon agenda » (`AgendaPersonnel`, scope moi, events only), all
+#   · events are « Mon agenda » (`PersonalAgenda`, scope moi, events only), all
 #     hubs merged, from today for DAYS days; `next_event` is today's first event
 #     that is not over (all-day and cancelled events never count);
 #   · `hours_today` is the sum of my timesheets of today in the current hub
@@ -41,7 +41,7 @@ class MyBar
   end
 
   def task_counts
-    open = MesTaches.new(user).ouvertes
+    open = MyTasks.new(user).ouvertes
     lines = open[:taches].map { |t| [ t[:due_on], t[:prioritaire] ] } + open[:rappels].map { |r| [ r[:due_on], false ] }
     {
       today: lines.count { |due, starred| starred || (due && due <= today) },
@@ -71,7 +71,7 @@ class MyBar
   private
 
   def agenda
-    @agenda ||= AgendaPersonnel.new(user, debut: today, fin: today + (DAYS - 1), scope: "mine", show: "events", visio_notes: @projecto)
+    @agenda ||= PersonalAgenda.new(user, debut: today, fin: today + (DAYS - 1), scope: "mine", show: "events", visio_notes: @projecto)
   end
 
   def countable?(event) = !event[:all_day] && !event[:cancelled]

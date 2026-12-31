@@ -12,20 +12,20 @@ require "test_helper"
 class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
-    @proprio = users(:one)
+    @owner = users(:one)
     @lecteur = users(:two)
     Membership.find_or_create_by!(user: @lecteur, hub: @hub) { |m| m.role = "member" }
 
     @dossier = Folder.create!(hub: @hub, name: "Pôle Academy", icon: "🎓")
 
     @secret = creer("Academy 2026-2027", access: "invite_only", folder: @dossier)
-    @ouvert = creer("Place du village", access: "all_access")
-    @mien = creer("Pépinière-école", access: "invite_only")
-    @mien.project_memberships.find_or_create_by!(user: @lecteur)
+    @open = creer("Place du village", access: "all_access")
+    @mine = creer("Pépinière-école", access: "invite_only")
+    @mine.project_memberships.find_or_create_by!(user: @lecteur)
     @archive = creer("Hortifolies 2025", access: "invite_only")
     @archive.update!(status: "archived")
-    @jete = creer("Doublon", access: "all_access")
-    @jete.update!(status: "trashed", trashed_at: Time.current)
+    @discarded = creer("Doublon", access: "all_access")
+    @discarded.update!(status: "trashed", trashed_at: Time.current)
 
     sign_in_as @lecteur
     post switch_hub_path(@hub)
@@ -87,12 +87,12 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
     # lit `Current.user`, et le banc est connecté en lecteur. Poser le décor sous
     # l'identité du lecteur lèverait `Project::ReadOnlyAccess` — ce qui est
     # exactement ce qu'on veut ailleurs.
-    ecrire_en_tant_que(@proprio) do
-      board = @secret.install_tool!(kind: "message_board", creator: @proprio).root_recording
-      Recording.compose!(bucket: @secret, creator: @proprio, parent: board,
+    write_as(@owner) do
+      board = @secret.install_tool!(kind: "message_board", creator: @owner).root_recording
+      Recording.compose!(bucket: @secret, creator: @owner, parent: board,
                          recordable: Message.new, title: "Chrysanthème confidentiel")
-      board_mine = @mien.install_tool!(kind: "message_board", creator: @proprio).root_recording
-      Recording.compose!(bucket: @mien, creator: @proprio, parent: board_mine,
+      board_mine = @mine.install_tool!(kind: "message_board", creator: @owner).root_recording
+      Recording.compose!(bucket: @mine, creator: @owner, parent: board_mine,
                          recordable: Message.new, title: "Chrysanthème partagé")
     end
 
@@ -103,9 +103,9 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   end
 
   test "La totale n'est pas élargie non plus" do
-    ecrire_en_tant_que(@proprio) do
-      board = @secret.install_tool!(kind: "message_board", creator: @proprio).root_recording
-      Recording.compose!(bucket: @secret, creator: @proprio, parent: board,
+    write_as(@owner) do
+      board = @secret.install_tool!(kind: "message_board", creator: @owner).root_recording
+      Recording.compose!(bucket: @secret, creator: @owner, parent: board,
                          recordable: Message.new, title: "Rhododendron confidentiel")
     end
 
@@ -117,9 +117,9 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   private
 
   def creer(name, access:, folder: nil)
-    Project.create!(hub: @hub, name: name, kind: "circle", creator: @proprio,
+    Project.create!(hub: @hub, name: name, kind: "circle", creator: @owner,
                     access: access, folder: folder).tap do |project|
-      project.project_memberships.find_or_create_by!(user: @proprio)
+      project.project_memberships.find_or_create_by!(user: @owner)
     end
   end
 end

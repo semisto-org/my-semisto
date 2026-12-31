@@ -11,39 +11,39 @@ require "test_helper"
 # - jeter : admin du hub seulement, jamais le QG ;
 # - un projet d'un hub dont je ne suis pas membre : 404.
 class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
-    @moi = users(:one)
-    @autre = users(:two)
+    @me = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
     @projet = projet("Verger", role: "admin")
-    sign_in_as @moi
+    sign_in_as @me
   end
 
   def projet(name, role: nil, hub: @hub, **attrs)
-    Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, **attrs)
-      p.project_memberships.find_or_create_by!(user: @autre)
-      p.project_memberships.find_or_create_by!(user: @moi).update!(role: role) if role
-      %w[message_board todoset vault schedule].each { |k| p.install_tool!(kind: k, creator: @autre) }
+    Current.set(user: @other_one, hub: hub) do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, **attrs)
+      p.project_memberships.find_or_create_by!(user: @other_one)
+      p.project_memberships.find_or_create_by!(user: @me).update!(role: role) if role
+      %w[message_board todoset vault schedule].each { |k| p.install_tool!(kind: k, creator: @other_one) }
       p
     end
   end
 
-  def lire(p)
+  def read(p)
     get "/api/v1/my/projects/#{p.id}/settings"
     JSON.parse(response.body)
   end
 
   def ecrire(verb, path, params = {})
-    send(verb, "/api/v1#{path}", params: params, headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s), as: :json)
+    send(verb, "/api/v1#{path}", params: params, headers: ORIGIN.merge("X-Hub-Id" => @hub.id.to_s), as: :json)
   end
 
   test "un admin du projet lit ses réglages : nom, description, accès, onglets sans le calendrier" do
     @projet.update!(description: "<p>Un <strong>verger</strong> haute tige.</p>", access: "invite_only")
-    body = lire(@projet)
+    body = read(@projet)
     assert_response :success
     r = body["project_settings"]
     assert_equal "Verger", r["projet"]["name"]
@@ -59,12 +59,12 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
 
   test "un Membre du projet, ou un membre du hub sur un projet ouvert à tous : 403" do
     member = projet("Haie", role: "member")
-    lire(member)
+    read(member)
     assert_response :forbidden
     assert_equal "project_admins_only", JSON.parse(response.body).dig("error", "code")
 
     open = projet("Ouvert", access: "all_access")
-    lire(open)
+    read(open)
     assert_response :forbidden
 
     ecrire(:patch, "/projects/#{open.id}", access: "invite_only")
@@ -76,7 +76,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     video = %(<video src="https://exemple.org/v.mp4"></video>)
     @projet.update!(description: "<p>Avant</p>")
     ActionText::RichText.where(record: @projet, name: "description").update_all(body: %(<p>Avant</p>#{video}))
-    edition = lire(@projet).dig("project_settings", "projet")
+    edition = read(@projet).dig("project_settings", "projet")
     assert edition["description_editable"]
     assert_includes edition["description_source_html"], "<bloc-garde"
     assert_not_includes edition["description_source_html"], "<video", "l'éditeur ne reçoit jamais la balise"
@@ -95,7 +95,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
   test "PATCH /projects/{id} : écrire access est un geste de l'écran, un jeton Bearer est refusé" do
     memberships(:one_wallonie).update_column(:role, "admin")
     open = projet("Ouvert", access: "all_access")
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "admin", scopes: %w[projecto])
+    token = ApiToken.create!(user: @me, hub: @hub, name: "admin", scopes: %w[projecto])
     sign_out
     patch "/api/v1/projects/#{open.id}", params: { access: "invite_only" }, as: :json,
           headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
@@ -111,15 +111,15 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
   test "un admin du hub règle tout projet, et peut le jeter ; jamais le QG" do
     memberships(:one_wallonie).update_column(:role, "admin")
     open = projet("Ouvert", access: "all_access")
-    r = lire(open)["project_settings"]
+    r = read(open)["project_settings"]
     assert r["peut_jeter"]
 
     ecrire(:post, "/projects/#{open.id}/trash")
     assert_response :no_content
     assert_equal "trashed", open.reload.status
 
-    hq = @hub.ensure_hq!(@moi)
-    r = lire(hq)["project_settings"]
+    hq = @hub.ensure_hq!(@me)
+    r = read(hq)["project_settings"]
     assert_not r["peut_archiver"]
     assert_not r["peut_jeter"]
     ecrire(:post, "/projects/#{hq.id}/trash")
@@ -153,7 +153,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     ecrire(:patch, "/projects/#{@projet.id}", status: "archived")
     assert_response :success
     assert_equal "archived", @projet.reload.status
-    assert lire(@projet)["project_settings"]["projet"]["archived"]
+    assert read(@projet)["project_settings"]["projet"]["archived"]
 
     ecrire(:patch, "/projects/#{@projet.id}", status: "active")
     assert_response :success
@@ -165,7 +165,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     ecrire(:patch, "/projects/#{@projet.id}/tools/#{tool.id}", enabled: false)
     assert_response :success
     assert_not tool.reload.enabled
-    assert_not lire(@projet)["project_settings"]["outils"].find { _1["id"] == tool.id }["enabled"]
+    assert_not read(@projet)["project_settings"]["outils"].find { _1["id"] == tool.id }["enabled"]
 
     ecrire(:patch, "/projects/#{@projet.id}/tools/#{tool.id}", enabled: true)
     assert tool.reload.enabled
@@ -175,7 +175,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     pole = @hub.poles.create!(label: "Jardin", canonical_key: "garden", position: 0, enabled: true)
     @hub.poles.create!(label: "Éteint", canonical_key: "off", position: 1, enabled: false)
     @projet.update!(starts_on: "2026-03-01", pole: pole, nova_watch: true)
-    r = lire(@projet)["project_settings"]
+    r = read(@projet)["project_settings"]
     assert_equal "2026-03-01", r.dig("projet", "starts_on")
     assert_nil r.dig("projet", "ends_on")
     assert_equal pole.id, r.dig("projet", "pole_id")
@@ -226,18 +226,18 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     docs = @projet.tools.find_by!(kind: "vault")
     ecrire(:patch, "/projects/#{@projet.id}/tools/#{messages.id}", name: "Discussions")
     assert_response :success
-    tools = lire(@projet)["project_settings"]["outils"]
+    tools = read(@projet)["project_settings"]["outils"]
     assert_equal "Discussions", tools.find { _1["id"] == messages.id }["name"]
     assert_equal "Discussions", tools.find { _1["id"] == messages.id }["custom_name"]
 
     ecrire(:patch, "/projects/#{@projet.id}/tools/#{messages.id}", name: "")
-    assert_equal "", lire(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["custom_name"]
+    assert_equal "", read(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["custom_name"]
 
-    order = lire(@projet)["project_settings"]["outils"].map { _1["id"] }
+    order = read(@projet)["project_settings"]["outils"].map { _1["id"] }
     wanted = [ docs.id ] + (order - [ docs.id ])
     ecrire(:patch, "/projects/#{@projet.id}/tools/reorder", order: wanted.each_with_index.map { |id, i| { id: id, column: 0, position: i } })
     assert_response :no_content
-    assert_equal wanted, lire(@projet)["project_settings"]["outils"].map { _1["id"] }
+    assert_equal wanted, read(@projet)["project_settings"]["outils"].map { _1["id"] }
 
     ecrire(:post, "/projects/#{@projet.id}/tools", kind: "external_link")
     assert_response :unprocessable_content
@@ -245,20 +245,20 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
 
     ecrire(:post, "/projects/#{@projet.id}/tools", kind: "external_link", name: "Plan du site", url: "https://exemple.org/plan")
     assert_response :created
-    link = lire(@projet)["project_settings"]["outils"].find { _1["kind"] == "external_link" }
+    link = read(@projet)["project_settings"]["outils"].find { _1["kind"] == "external_link" }
     assert_equal "Plan du site", link["name"]
     assert_equal "https://exemple.org/plan", link["url"]
     assert link["removable"]
 
     ecrire(:delete, "/projects/#{@projet.id}/tools/#{link["id"]}")
     assert_response :no_content
-    assert_nil lire(@projet)["project_settings"]["outils"].find { _1["kind"] == "external_link" }
+    assert_nil read(@projet)["project_settings"]["outils"].find { _1["kind"] == "external_link" }
   end
 
   test "la rétrospective s'ajoute depuis l'écran, une seule fois, puis sort des outils ajoutables" do
     ecrire(:post, "/projects/#{@projet.id}/tools", kind: "retrospective")
     assert_response :created
-    r = lire(@projet)["project_settings"]
+    r = read(@projet)["project_settings"]
     assert_equal 1, r["outils"].count { _1["kind"] == "retrospective" }
     assert_not_includes r["ajoutables"].map { _1["kind"] }, "retrospective"
   end
@@ -268,7 +268,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
       ecrire(:post, "/projects/#{@projet.id}/tools", kind: kind)
       assert_response :created
     end
-    r = lire(@projet)["project_settings"]
+    r = read(@projet)["project_settings"]
     assert_equal 1, r["outils"].count { _1["kind"] == "card_table" }
     assert_equal 1, r["outils"].count { _1["kind"] == "reporting" }
     assert_not_includes r["ajoutables"].map { _1["kind"] }, "card_table"
@@ -287,7 +287,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     ecrire(:post, "/projects/#{@projet.id}/tools", kind: "designer_map", url: "https://designer.semisto.org/maps/42")
     assert_response :created
     # Plusieurs cartes sont normales : l'outil reste ajoutable.
-    assert_includes lire(@projet)["project_settings"]["ajoutables"].map { _1["kind"] }, "designer_map"
+    assert_includes read(@projet)["project_settings"]["ajoutables"].map { _1["kind"] }, "designer_map"
   end
 
   test "l'accueil dit si les réglages s'ouvrent" do
@@ -299,12 +299,12 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet d'un autre hub : 404 ; sans session : 401" do
-    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @other_one)
     memberships(:one_catalunya).delete
-    lire(elsewhere)
+    read(elsewhere)
     assert_response :not_found
     sign_out
-    lire(@projet)
+    read(@projet)
     assert_response :unauthorized
   end
 
@@ -312,7 +312,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
 
   PNG = File.binread(Rails.root.join("test/fixtures/files/avatar.png")).freeze
 
-  def envoi(bytes = PNG, nom: "verger.png", type: "image/png", user: @moi, hub: @hub)
+  def envoi(bytes = PNG, nom: "verger.png", type: "image/png", user: @me, hub: @hub)
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: bytes.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
     blob.upload(StringIO.new(bytes))
@@ -320,12 +320,12 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'image : posée par un envoi direct, lue dans les réglages, remplacée puis retirée" do
-    assert_nil lire(@projet).dig("project_settings", "projet", "image_url")
+    assert_nil read(@projet).dig("project_settings", "projet", "image_url")
 
     ecrire(:patch, "/projects/#{@projet.id}", icon: envoi)
     assert_response :success
     assert @projet.reload.icon.attached?
-    assert_match(%r{\A/}, lire(@projet).dig("project_settings", "projet", "image_url"))
+    assert_match(%r{\A/}, read(@projet).dig("project_settings", "projet", "image_url"))
 
     former = @projet.icon.blob_id
     ecrire(:patch, "/projects/#{@projet.id}", icon: envoi(PNG, nom: "autre.png"))
@@ -335,7 +335,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     ecrire(:patch, "/projects/#{@projet.id}", remove_icon: true)
     assert_response :success
     assert_not @projet.reload.icon.attached?
-    assert_nil lire(@projet).dig("project_settings", "projet", "image_url")
+    assert_nil read(@projet).dig("project_settings", "projet", "image_url")
   end
 
   test "l'image : un fichier qui n'est pas une image, ou un envoi qui n'est pas le mien, est refusé" do
@@ -343,7 +343,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_not @projet.reload.icon.attached?
 
-    ecrire(:patch, "/projects/#{@projet.id}", icon: envoi(PNG, user: @autre))
+    ecrire(:patch, "/projects/#{@projet.id}", icon: envoi(PNG, user: @other_one))
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
     assert_not @projet.reload.icon.attached?
@@ -363,7 +363,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     ecrire(:post, "/projects/#{@projet.id}/tools", kind: "external_link", name: "Drive", url: "https://exemple.org/a")
     link = @projet.tools.find_by!(kind: "external_link")
 
-    tools = lire(@projet)["project_settings"]["outils"]
+    tools = read(@projet)["project_settings"]["outils"]
     render = tools.find { _1["id"] == link.id }
     assert_equal [ true, "" ], [ render["url_kind"], render["description"] ]
     assert_equal [ false, nil, [] ], tools.find { _1["id"] == messages.id }.values_at("url_kind", "description", "reglages")
@@ -372,7 +372,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_response :success
     link.reload
     assert_equal [ "Drive Semisto", "https://exemple.org/b", "Les devis 2026." ], [ link.name, link.url, link.description ]
-    assert_equal "Les devis 2026.", lire(@projet)["project_settings"]["outils"].find { _1["id"] == link.id }["description"]
+    assert_equal "Les devis 2026.", read(@projet)["project_settings"]["outils"].find { _1["id"] == link.id }["description"]
 
     ecrire(:patch, "/projects/#{@projet.id}/tools/#{link.id}", url: "")
     assert_response :unprocessable_content
@@ -381,11 +381,11 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
 
   test "un outil vide se retire, un outil qui porte du travail se refuse sous un code nommé" do
     messages = @projet.tools.find_by!(kind: "message_board")
-    assert lire(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["removable"]
-    Current.set(user: @autre, hub: @hub) do
-      Recording.compose!(bucket: @projet, creator: @autre, parent: messages.root_recording, recordable: Message.new, title: "Point météo")
+    assert read(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["removable"]
+    Current.set(user: @other_one, hub: @hub) do
+      Recording.compose!(bucket: @projet, creator: @other_one, parent: messages.root_recording, recordable: Message.new, title: "Point météo")
     end
-    assert_not lire(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["removable"]
+    assert_not read(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["removable"]
 
     ecrire(:delete, "/projects/#{@projet.id}/tools/#{messages.id}")
     assert_response :unprocessable_content
@@ -397,7 +397,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: name, content_type: "image/png")
   end
 
-  def envoi_direct(octets: "carte du verger", user: @moi)
+  def direct_upload(octets: "carte du verger", user: @me)
     blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: "carte.txt", byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
     blob.upload(StringIO.new(octets))
@@ -409,12 +409,12 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     foreign = blob_png("autre.png")
     @projet.update!(description: %(<p>Le plan</p><action-text-attachment sgid="#{kept.attachable_sgid}"></action-text-attachment>))
 
-    r = lire(@projet)["project_settings"]["projet"]
+    r = read(@projet)["project_settings"]["projet"]
     assert r["description_editable"]
     assert_equal 1, Nokogiri::HTML5.fragment(r["description_source_html"]).css("action-text-attachment[sgid]").size
 
     body = r["description_source_html"] +
-            %(<action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>) +
+            %(<action-text-attachment signed-id="#{direct_upload}"></action-text-attachment>) +
             %(<action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>)
     ecrire(:patch, "/projects/#{@projet.id}", description: body)
     assert_response :success
@@ -426,37 +426,37 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "une description : le fichier d'une autre personne est refusé en 422 sur le champ description" do
-    ecrire(:patch, "/projects/#{@projet.id}", description: %(<p>x</p><action-text-attachment signed-id="#{envoi_direct(user: @autre)}"></action-text-attachment>))
+    ecrire(:patch, "/projects/#{@projet.id}", description: %(<p>x</p><action-text-attachment signed-id="#{direct_upload(user: @other_one)}"></action-text-attachment>))
     assert_response :unprocessable_content
     error = JSON.parse(response.body)["error"]
     assert_equal "invalid_signed_id", error["code"]
     assert_equal "description", error["field"]
   end
 
-  def en_bearer(verb, path, params)
-    token = ApiToken.create!(user: @moi, hub: @hub, name: "admin", scopes: %w[projecto])
+  def as_bearer(verb, path, params)
+    token = ApiToken.create!(user: @me, hub: @hub, name: "admin", scopes: %w[projecto])
     sign_out
     send(verb, "/api/v1#{path}", params: params, as: :json, headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s })
   end
 
   test "PATCH /projects/{id} par jeton Bearer : un sgid étranger est retiré, un fichier réservé dans un autre hub est refusé" do
     foreign = blob_png("autre.png")
-    en_bearer(:patch, "/projects/#{@projet.id}", description: %(<p>x</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>))
+    as_bearer(:patch, "/projects/#{@projet.id}", description: %(<p>x</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>))
     assert_response :success
     assert_equal 0, @projet.reload.description.body.attachments.size
 
     other_hub = hubs(:catalunya)
-    blob = ApiDirectUpload.reserve!(user: @moi, hub: other_hub, filename: "ailleurs.txt", byte_size: 3,
+    blob = ApiDirectUpload.reserve!(user: @me, hub: other_hub, filename: "ailleurs.txt", byte_size: 3,
                                     checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
     blob.upload(StringIO.new("abc"))
-    en_bearer(:patch, "/projects/#{@projet.id}", description: %(<p>y</p><action-text-attachment signed-id="#{blob.signed_id}"></action-text-attachment>))
+    as_bearer(:patch, "/projects/#{@projet.id}", description: %(<p>y</p><action-text-attachment signed-id="#{blob.signed_id}"></action-text-attachment>))
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
   end
 
   test "POST /projects : la description passe par la même porte, un sgid étranger est retiré" do
     foreign = blob_png("autre.png")
-    ecrire(:post, "/projects", name: "Neuf", kind: "circle", description: %(<p>Plan</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>))
+    ecrire(:post, "/projects", name: "Neuf", kind: "circle", description: %(<p>Plan</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{direct_upload}"></action-text-attachment>))
     assert_response :created
     new = Project.find(JSON.parse(response.body)["project"]["id"])
     assert_equal %w[carte.txt], new.description.body.attachments.map { _1.attachable.filename.to_s }

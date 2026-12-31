@@ -5,10 +5,10 @@ module MySemisto
   # dans le portail.
   class NouvellesController < BaseController
     def show
-      @nouvelle = MySemisto::NouvellesDuMois.new(current_member).trouver(params[:id])
-      raise ActiveRecord::RecordNotFound unless @nouvelle
+      @new = MySemisto::MonthlyNews.new(current_member).find(params[:id])
+      raise ActiveRecord::RecordNotFound unless @new
 
-      redirige_vers_react(id: @nouvelle.id)
+      redirects_to_react(id: @new.id)
     end
   end
 end

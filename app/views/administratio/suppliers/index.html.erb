@@ -17,7 +17,7 @@
 <% filtre_actif = (@query || @annee).present? || @roles.any? %>
 <% resume = capture do %>
   <span class="text-xs text-loam-500" data-testid="fournisseurs-resume">
-    <%= t("administratio.fournisseurs.resume", depenses: eur_cents(@depenses_ht), recettes: eur_cents(@recettes_ht)) %>
+    <%= t("administratio.fournisseurs.resume", depenses: eur_cents(@expenses_excl_vat), recettes: eur_cents(@revenues_excl_vat)) %>
   </span>
 <% end %>
 <%# 2026-11-01 — le filtre RÔLES, à choix multiple : des cases dans un <details>
@@ -29,7 +29,7 @@
       <span class="opacity-60"><%= dash_icon("chevron-down", size: 12) %></span>
     </summary>
     <div class="absolute left-0 top-full z-20 mt-2 w-60 rounded-lg bg-white p-2 shadow-card ring-1 ring-loam-200">
-      <% AdministratioFournisseur::ROLES.each do |r| %>
+      <% AdministratioSupplier::ROLES.each do |r| %>
         <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-loam-800 hover:bg-loam-50">
           <%= check_box_tag "roles[]", r, @roles.include?(r), id: "roles_#{r}", class: "size-3.5 rounded border-loam-300 text-adm focus:ring-adm/30",
                 onchange: "this.form.requestSubmit()", data: { testid: "fournisseurs-role-#{r}" } %>
@@ -44,12 +44,12 @@
       recherche: { value: @query, placeholder: t("administratio.fournisseurs.recherche") },
       selects: [
         { name: :annee, label: t("administratio.fournisseurs.annee"), selected: @annee, testid: "fournisseurs-annee",
-          options: [ [ t("administratio.fournisseurs.toutes_annees"), "" ] ] + @annees.map { |a| [ a.to_s, a ] } }
+          options: [ [ t("administratio.fournisseurs.toutes_annees"), "" ] ] + @years.map { |a| [ a.to_s, a ] } }
       ],
       bascules: [], pastilles: pastille_roles,
       reset_path: administratio_fournisseurs_path(keep.slice(:structure_id, :tri, :sens)), actif: filtre_actif, resume: resume %>
 
-<% if @lignes.any? %>
+<% if @rows.any? %>
   <div class="relative -mx-4 mt-4 overflow-x-auto sm:-mx-8 lg:overflow-visible">
     <table class="min-w-full border-y border-loam-100 text-sm" data-testid="fournisseurs-table" data-columns-table="suppliers" data-table-columns-target="table">
       <thead>
@@ -63,7 +63,7 @@
              link_to administratio_fournisseurs_path(request.query_parameters.except("page").merge("tri" => cle, "sens" => sens)),
                      class: "link-plain inline-flex items-center gap-1 transition hover:text-loam-900 #{actif ? "text-adm-ink" : ""}",
                      aria: { sort: (actif ? (@sens == "asc" ? "ascending" : "descending") : nil) }, data: { testid: "fournisseurs-tri-#{cle}" } do
-               safe_join([ t("administratio.fournisseurs.colonnes.#{AdministratioFournisseur::SORTED_COLUMNS.fetch(cle)}"), fleche ].compact)
+               safe_join([ t("administratio.fournisseurs.colonnes.#{AdministratioSupplier::SORTED_COLUMNS.fetch(cle)}"), fleche ].compact)
              end
            end %>
         <%# Un en-tête se glisse pour réordonner les colonnes (2026-11-01). %>
@@ -75,7 +75,7 @@
         <% heads = Administratio::TableColumns::TABLES["suppliers"][:columns].index_with { |col| entete.(col, table_column_label(col, "suppliers")) } %>
         <% heads["pieces"] = entete.("pieces", table_column_label("pieces", "suppliers"), true) %>
         <% heads["semos"] = entete.("semos", table_column_label("semos", "suppliers"), true) %>
-        <% AdministratioFournisseur::SORTED_COLUMNS.each { |cle, col| heads[col] = entete.(col, trier.call(cle), true) } %>
+        <% AdministratioSupplier::SORTED_COLUMNS.each { |cle, col| heads[col] = entete.(col, trier.call(cle), true) } %>
         <tr>
           <%= table_open_head(th) %>
           <%= table_columns_cells(:suppliers, heads) %>
@@ -83,14 +83,14 @@
         </tr>
       </thead>
       <tbody>
-        <% @lignes.each do |l| %>
+        <% @rows.each do |l| %>
           <%= render "rangee", l: l, periode: periode, courante: false %>
         <% end %>
       </tbody>
       <%= render "administratio/table_columns_footer", table: "suppliers", count: @total_count,
             count_label: t("administratio.fournisseurs.fournisseurs", count: @total_count),
             td: "px-3 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
-            totaux: { "depenses" => @depenses_ht, "recettes" => @recettes_ht, "a_payer" => @a_payer } %>
+            totaux: { "depenses" => @expenses_excl_vat, "recettes" => @revenues_excl_vat, "a_payer" => @to_pay } %>
     </table>
   </div>
 <% else %>

@@ -20,20 +20,20 @@ class HubSettingsV2Test < ApplicationSystemTestCase
     ApiToken.create!(user: @user, hub: @hub, name: "outil-au-nom-tres-long-sans-espace-pour-tester-la-coupure")
   end
 
-  def bascule_sur_le_hub!
+  def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
-    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+    assert_no_current_path hubs_path, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "une admin écrit un savoir dans l'app, le voit et le coupe" do
     sign_in_as @user
-    bascule_sur_le_hub!
+    switched_to_hub!
     visit hub_settings_root_path(ancienne: 1)
     js_click("[data-testid=hub-settings-nova-skills-link]")
-    assert_selector "h1", text: "Nova", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Nova", wait: SERVER_WAIT
     assert_selector "[data-testid=nova-proposal]"
 
     find("[data-testid=nova-add-skill]").click
@@ -46,29 +46,29 @@ class HubSettingsV2Test < ApplicationSystemTestCase
     assert_selector "#nova-body", text: "Un scion greffé"
     find("[data-testid=nova-save]").click
 
-    assert_selector "[data-testid=settings-announcement]", text: "Savoir « Tarifs de la pépinière » ajouté.", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=settings-announcement]", text: "Savoir « Tarifs de la pépinière » ajouté.", wait: SERVER_WAIT
     skill = NovaSkill.find_by!(hub: @hub, title: "Tarifs de la pépinière")
     assert_includes skill.corps, "Un scion greffé : 12 €."
     assert_equal "quand on demande un prix", skill.usage
 
     find("button[aria-label='Couper « Tarifs de la pépinière »']").click
-    attendre_en_base!("le savoir n'a pas été coupé") { !skill.reload.enabled }
-    assert_selector "button[aria-label='Activer « Tarifs de la pépinière »']", wait: ATTENTE_SERVEUR
+    wait_for_database!("le savoir n'a pas été coupé") { !skill.reload.enabled }
+    assert_selector "button[aria-label='Activer « Tarifs de la pépinière »']", wait: SERVER_WAIT
   end
 
   test "aucun écran ne déborde, à 1280 comme à 320 px" do
     sign_in_as @user
-    bascule_sur_le_hub!
+    switched_to_hub!
     page.current_window.resize_to(1280, 900)
     SCREENS.each do |path, key|
       visit "/app/hub/settings/#{path}"
-      assert_selector "[data-testid=entree-#{key}][aria-current=page]", visible: :all, wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=entree-#{key}][aria-current=page]", visible: :all, wait: SERVER_WAIT
       assert_not deborde?, "#{path} déborde à 1280 px"
     end
-    en_mobile(largeur: 320, hauteur: 700) do
+    on_mobile(largeur: 320, hauteur: 700) do
       SCREENS.each do |path, key|
         visit "/app/hub/settings/#{path}"
-        assert_selector "[data-testid=entree-#{key}][aria-current=page]", visible: :all, wait: ATTENTE_SERVEUR
+        assert_selector "[data-testid=entree-#{key}][aria-current=page]", visible: :all, wait: SERVER_WAIT
         assert_not deborde?, "#{path} déborde à 320 px"
       end
     end

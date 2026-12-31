@@ -577,7 +577,7 @@ export function useManageChannel(hubId: number | null, id: number) {
 
 // Chercher dans une conversation (`MessagerieController#recherche`).
 // `extrait` : la fenêtre du message centrée sur le premier mot trouvé
-// (`Messagerie::Extrait`, comme la v1) ; `mots` : ce que l'écran y surligne.
+// (`MessagingHub::Excerpt`, comme la v1) ; `mots` : ce que l'écran y surligne.
 export type Result = {
   id: number;
   extrait: string;

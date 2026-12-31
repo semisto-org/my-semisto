@@ -18,7 +18,7 @@ class AdministratioDeadlinesTest < ActionDispatch::IntegrationTest
   def ligne(key, period = "") = calendrier.items.find { |i| i.key == key && i.period.to_s == period }
 
   # Le calcul des obligations et la franchise sont prouvés par
-  # `api_my_administratif_echeancier_test.rb` (les obligations sont celles de la v1).
+  # `api_my_administration_schedule_test.rb` (les obligations sont celles de la v1).
   # Ici : la page v1 mène à l'écran React, avec la structure et l'exercice.
   test "the v1 screen leads to the React Échéancier, with the structure and the year" do
     get administratio_deadlines_path(structure_id: @semisto.id, year: @year)

@@ -11,7 +11,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
     @structure = @filter_structure
     # La liste est l'écran React (`/app/administration/fiscal-years`, qui crée à la demande les exercices
     # manquants comme ici) : la structure est celle du hub que la garde vient de retenir.
-    redirige_vers_react(structure_id: @structure&.id)
+    redirects_to_react(structure_id: @structure&.id)
   end
 
   def show
@@ -26,12 +26,12 @@ class Administratio::FiscalYearsController < Administratio::BaseController
       other = @fiscal_year.structure.fiscal_years.where("EXTRACT(YEAR FROM starts_on) = ?", year).first
       return redirect_to(other ? administratio_fiscal_year_path(other) : administratio_fiscal_years_path(structure_id: @fiscal_year.structure_id))
     end
-    aligner_exercice_sur(@fiscal_year.starts_on.year)
-    @exercice_lu = true
+    align_fiscal_year_on(@fiscal_year.starts_on.year)
+    @fiscal_year_read = true
     @filter_structure = @structure = @fiscal_year.structure
     # La fiche de l'exercice est un tiroir de l'écran React (bilan, contrôles, comptes annuels, approbation,
     # clôture) ; l'exercice est celui que la garde a retrouvé dans le hub, sa structure aussi.
-    redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
+    redirects_to_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
   end
 
   # Priorité 3 — les comptes annuels en PDF : pour l'assemblée générale, puis
@@ -44,7 +44,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
   # L'annexe : ce que les pièces ne savent pas (biens durables, stocks, dettes
   # hors pièces, règles d'évaluation, droits et engagements).
   def annex
-    redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
+    redirects_to_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
   end
 
   # Priorité 4 — l'AG qui a approuvé les comptes, la décharge, le dépôt au greffe.
@@ -84,7 +84,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
   def set_fiscal_year = @fiscal_year = current_hub.fiscal_years.find(params[:id])
 
   def annex_params
-    params.require(:annex).permit(*FiscalYear::ANNEX_TEXTS, patrimoine: FiscalYear::MANUAL_PATRIMOINE).to_h
+    params.require(:annex).permit(*FiscalYear::ANNEX_TEXTS, patrimoine: FiscalYear::MANUAL_ASSETS).to_h
   end
 
   def hub_admin? = current_membership&.admin?

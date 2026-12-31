@@ -71,8 +71,8 @@ module Api
       def reminder_params
         attrs = params.require(:personal_reminder).permit(:title, :due_on, :completed, :notes).to_h.symbolize_keys
         if attrs.key?(:notes)
-          attrs[:notes] = CorpsRicheAvecPieces.resoudre(attrs[:notes].to_s, user: Current.user, hub: Current.hub,
-                                                        existants: CorpsRicheAvecPieces.sgids_de(@reminder&.notes))
+          attrs[:notes] = RichBodyWithAttachments.resolve(attrs[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                        existants: RichBodyWithAttachments.sgids_of(@reminder&.notes))
         end
         attrs
       end

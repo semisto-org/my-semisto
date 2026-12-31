@@ -35,7 +35,7 @@ module Conceptio
         lat, lng = points[m.id]
         next if lat.nil?
 
-        { id: m.id, name: m.display_name, place: CommunePosition.commune_of(m.city).to_s, lat: lat, lng: lng,
+        { id: m.id, name: m.display_name, place: CommunePosition.municipality_of(m.city).to_s, lat: lat, lng: lng,
           color: helpers.my_semisto_avatar_color(m), initials: helpers.my_semisto_initials(m),
           avatar: (m.avatar_image.attached? ? url_for(m.avatar_image) : nil), anchor: "intern-#{m.id}" }
       end

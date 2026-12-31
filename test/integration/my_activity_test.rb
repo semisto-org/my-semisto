@@ -9,13 +9,13 @@ require "test_helper"
 class MyActivityTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
-    @autre = users(:two)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user, access: "all_access")
     @project.project_memberships.find_or_create_by!(user: @user)
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                recordable: Todolist.new, title: "Semis")
@@ -31,7 +31,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   # ── Le périmètre : MOI, mon hub, mes projets accessibles ───────────────
   test "le fil ne montre QUE mes événements" do
     evenement(actor: @user, target: @todo)
-    evenement(actor: @autre, target: @list)
+    evenement(actor: @other_one, target: @list)
     get my_activity_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-activity-entry]", 1
@@ -44,14 +44,14 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     # et `users(:one)` en est un. La règle qu'on éprouve ici est celle d'un
     # MEMBRE ordinaire : c'est lui qui ne doit rien voir du projet fermé.
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
-    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @autre, access: "invite_only")
-    closed.project_memberships.find_or_create_by!(user: @autre)
+    closed = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @other_one, access: "invite_only")
+    closed.project_memberships.find_or_create_by!(user: @other_one)
     # #1170 — le décor est posé par @autre, qui est membre du projet fermé : la
     # garde du modèle refuserait cette écriture à l'utilisateur connecté, qui ne
     # l'est pas (c'est tout le sujet du test).
-    set, secret = ecrire_en_tant_que(@autre) do
-      s = closed.install_tool!(kind: "todoset", name: "Feina", creator: @autre).root_recording
-      [ s, Recording.compose!(bucket: closed, creator: @autre, parent: s,
+    set, secret = write_as(@other_one) do
+      s = closed.install_tool!(kind: "todoset", name: "Feina", creator: @other_one).root_recording
+      [ s, Recording.compose!(bucket: closed, creator: @other_one, parent: s,
                               recordable: Todolist.new, title: "Secret défense") ]
     end
     # Un événement dont JE suis l'acteur, dans un projet que je ne peux plus voir
@@ -135,10 +135,10 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   # événements posés « il y a 10, 9, 8 minutes » juste après minuit tombent sur
   # deux jours (vu en CI à 23:08 UTC). On se place donc en plein jour, demain
   # (plus tard que tout ce que le setup a créé).
-  def en_plein_jour = travel_to(Time.zone.tomorrow.in_time_zone.change(hour: 12))
+  def in_broad_daylight = travel_to(Time.zone.tomorrow.in_time_zone.change(hour: 12))
 
   test "des créations consécutives se replient en une fournée qui liste ses éléments" do
-    en_plein_jour
+    in_broad_daylight
     three = 3.times.map do |i|
       r = Recording.compose!(bucket: @project, creator: @user, parent: @list,
                              recordable: Todo.new, title: "Tâche #{i}")
@@ -161,7 +161,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   # pas : il ne rend plus de frise du tout, seulement le résumé — et un résumé
   # groupe par projet, pas par geste.
   test "l'écran Activité du HUB ne replie pas les fournées — il rend le résumé" do
-    en_plein_jour
+    in_broad_daylight
     three = 3.times.map do |i|
       Recording.compose!(bucket: @project, creator: @user, parent: @list, recordable: Todo.new, title: "T#{i}")
     end

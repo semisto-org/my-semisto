@@ -6,7 +6,7 @@ class CheckinAskJobTest < ActiveSupport::TestCase
     # et un outil masqué ne pose plus rien. Les scénarios de CADENCE se placent
     # donc dans le monde où l'outil est montré ; ceux du masquage, plus bas,
     # rendent la constante et prouvent le silence.
-    montrer_types!("questionnaire")
+    show_types!("questionnaire")
     @hub = hubs(:wallonie)
     @creator = users(:one)
     @other = users(:two)
@@ -22,7 +22,7 @@ class CheckinAskJobTest < ActiveSupport::TestCase
 
   teardown do
     travel_back
-    restaurer_types_masques!
+    restore_mask_types!
   end
 
   def make_question(frequency: "weekly", last_asked_at: nil)
@@ -193,7 +193,7 @@ class CheckinAskJobTest < ActiveSupport::TestCase
   # ce test : c'est le monde de Michael, celui où plus aucune question ne part.
   test "le masquage produit de Check-ins suffit à taire toutes les questions" do
     question = make_question
-    restaurer_types_masques!
+    restore_mask_types!
     assert_includes Tool::HIDDEN_KINDS, "questionnaire", "garde-fou : le test ne prouve rien sans ça"
 
     assert_no_difference -> { Notification.where(kind: "checkin").count } do

@@ -34,8 +34,8 @@ class CloudLinkEditTest < ApplicationSystemTestCase
     js_submit "[data-testid=cloud-link-submit]"
 
     # L'enregistrement ramène à la page du lien, qui est celle de l'app React.
-    assert_current_path %r{/app/projects/\d+/documents/link/\d+}, wait: ATTENTE_SERVEUR
-    assert_selector "h1", text: "Tableur de suivi 2027", wait: ATTENTE_SERVEUR
+    assert_current_path %r{/app/projects/\d+/documents/link/\d+}, wait: SERVER_WAIT
+    assert_selector "h1", text: "Tableur de suivi 2027", wait: SERVER_WAIT
 
     # Et la pastille suit jusque dans la liste du coffre.
     visit vault_path(@vault, ancienne: 1)

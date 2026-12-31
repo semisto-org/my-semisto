@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : l'ATELIER DES CARNETS, comme l'écran My Semisto
-    # `MySemisto::CarnetWorkshopController` (`AtelierDesCarnets`) : l'équipe
+    # `MySemisto::CarnetWorkshopController` (`NotebookWorkshop`) : l'équipe
     # éditoriale y fait avancer les propositions des membres. Hors de l'équipe
     # (relecteur, graphiste, ou admin d'un hub) : 403 `not_in_team`.
     #
@@ -19,25 +19,25 @@ module Api
       # v2 : ouvert à la session du portail (espace membre), voir BaseController.
       serves_member_session!
 
-      include CarnetsApi
+      include NotebooksApi
 
       STEPS = { "approve_topic" => :reviewer, "request_changes" => :reviewer, "approve_manuscript" => :reviewer,
                 "decline" => :reviewer, "publish" => :designer }.freeze
 
-      before_action :load_atelier
+      before_action :load_workshop
       before_action :refuse_impersonation, only: :step
 
       def index
-        render json: { workshop: @atelier.as_json }
+        render json: { workshop: @workshop.as_json }
       end
 
       def step
         step = params[:step].to_s
         return render_error("unknown_step", :unprocessable_content) unless STEPS.key?(step)
 
-        notebook = @atelier.carnet(params[:id])
+        notebook = @workshop.carnet(params[:id])
         return render_error("not_found", :not_found) unless notebook
-        unless @atelier.peut?(notebook, STEPS[step])
+        unless @workshop.can?(notebook, STEPS[step])
           return render_error("not_your_role", :forbidden, message: I18n.t("carnets.workshop.flash.not_your_role"))
         end
 
@@ -55,7 +55,7 @@ module Api
           notebook.public_send(:"#{step}!", params[:note])
         end
         flash = step == "publish" ? "published" : step
-        render json: { workshop: @atelier.as_json, message: I18n.t("carnets.workshop.flash.#{flash}") }
+        render json: { workshop: @workshop.as_json, message: I18n.t("carnets.workshop.flash.#{flash}") }
       rescue Carnet::Editorial::StepRefused
         render_error("wrong_stage", :conflict, message: I18n.t("carnets.workshop.flash.stale"))
       rescue ActiveRecord::RecordInvalid
@@ -66,10 +66,10 @@ module Api
 
       private
 
-      def load_atelier
+      def load_workshop
         return if performed?
-        @atelier = AtelierDesCarnets.new(@carnets)
-        render_error("not_in_team", :forbidden) unless @atelier.equipe?
+        @workshop = NotebookWorkshop.new(@notebooks)
+        render_error("not_in_team", :forbidden) unless @workshop.equipe?
       end
     end
   end

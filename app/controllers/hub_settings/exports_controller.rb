@@ -4,7 +4,7 @@ module HubSettings
   # export appartient à SON hub, on ne télécharge pas celui du voisin.
   class ExportsController < BaseController
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

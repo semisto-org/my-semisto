@@ -18,7 +18,7 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
   end
 
   test "valider une vente cash crée la vente, sa recette et crédite la caisse une fois" do
-    cash_register = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.cash_register_for(@hub)
     assert_difference -> { @hub.shop_sales.count }, 1 do
       post administratio_sales_path, params: { sale: {
         sold_at: Date.current, payment_method: "cash",
@@ -50,9 +50,9 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
   test "supprimer une vente retire la recette et le mouvement de caisse" do
     sale = @hub.shop_sales.create!(sold_at: Date.current, payment_method: "cash",
       items_attributes: [ { shop_product_id: @product.id, quantity: "1" } ])
-    assert_equal 4_000, CashAccount.caisse_for(@hub).balance_cents
+    assert_equal 4_000, CashAccount.cash_register_for(@hub).balance_cents
     delete administratio_sale_path(sale)
-    assert_equal 0, CashAccount.caisse_for(@hub).balance_cents
+    assert_equal 0, CashAccount.cash_register_for(@hub).balance_cents
     assert_equal 0, Revenue.where(shop_sale_id: sale.id).count
   end
 
@@ -88,7 +88,7 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
     assert_equal 5_100, revenue.total_incl_vat_cents
     assert_equal "bank_card", revenue.payment_method
     assert_equal contact, revenue.contact
-    assert_equal 0, CashAccount.caisse_for(@hub).balance_cents, "plus en espèces : la caisse est rendue"
+    assert_equal 0, CashAccount.cash_register_for(@hub).balance_cents, "plus en espèces : la caisse est rendue"
     assert_equal 9, @product.reload.stock_quantity
   end
 

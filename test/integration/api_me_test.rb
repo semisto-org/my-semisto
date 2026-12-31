@@ -82,7 +82,7 @@ class ApiMeTest < ActionDispatch::IntegrationTest
 
     activity = Project.create!(hub: @hub, name: "Taille fruitière", kind: "academy", creator: @user, academy_status: "confirmed",
                                starts_on: Date.current + 7, ends_on: Date.current + 7)
-    activity.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    activity.update!(facilitator_ids: [ Contact.for_user!(@hub, @user).id ])
     get "/api/v1/me", headers: @auth
     assert_equal true, JSON.parse(response.body).dig("me", "espace_formateur")
 

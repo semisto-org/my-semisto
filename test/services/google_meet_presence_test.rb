@@ -4,7 +4,7 @@ require "test_helper"
 # Meet ? ». Sans jamais appeler Google : un double de transport rend ce que
 # l'API Meet rendrait.
 class GoogleMeetPresenceTest < ActiveSupport::TestCase
-  IDENTIFIANTS = { "GOOGLE_MEET_CLIENT_ID" => "1234-abc.apps.googleusercontent.com",
+  CREDENTIALS = { "GOOGLE_MEET_CLIENT_ID" => "1234-abc.apps.googleusercontent.com",
                    "GOOGLE_MEET_CLIENT_SECRET" => "GOCSPX-secret",
                    "GOOGLE_MEET_REFRESH_TOKEN" => "1//04-jeton" }.freeze
 
@@ -20,41 +20,41 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
   end
 
   test "conférence en cours : on compte les participants qui ne sont pas sortis, toutes pages" do
-    avec_env(IDENTIFIANTS) do
+    with_env(CREDENTIALS) do
       double = TransportDouble.new(
         conferences: [ { "name" => "conferenceRecords/conf-1" } ],
         pages: [ { "participants" => [ {}, {} ], "nextPageToken" => "p2" }, { "participants" => [ {} ] } ]
       )
       assert_equal 3, GoogleMeet::Client.new(transport: double).participants_en_ligne("abc-defg-hij")
 
-      list = double.lectures.first
+      list = double.readings.first
       assert_equal "https://meet.googleapis.com/v2/conferenceRecords", list[:url]
       assert_equal %(space.meeting_code = "abc-defg-hij" AND end_time IS NULL), list[:params][:filter]
       assert_equal "un-jeton", list[:bearer]
 
-      participants = double.lectures.second
+      participants = double.readings.second
       assert_equal "https://meet.googleapis.com/v2/conferenceRecords/conf-1/participants", participants[:url]
       assert_equal "latest_end_time IS NULL", participants[:params][:filter]
-      assert_equal "p2", double.lectures.third[:params][:pageToken]
+      assert_equal "p2", double.readings.third[:params][:pageToken]
     end
   end
 
   test "aucune conférence en cours : zéro, sans lire de participants" do
-    avec_env(IDENTIFIANTS) do
+    with_env(CREDENTIALS) do
       double = TransportDouble.new(conferences: [])
       assert_equal 0, GoogleMeet::Client.new(transport: double).participants_en_ligne("abc-defg-hij")
-      assert_equal 1, double.lectures.size
+      assert_equal 1, double.readings.size
     end
   end
 
   test "la façade rend nil quand Google refuse, sans lever, et nil sans configuration" do
-    avec_env(IDENTIFIANTS) do
+    with_env(CREDENTIALS) do
       error = ->(_code) { raise GoogleMeet::ApiError.new("403 nope", code: "PERMISSION_DENIED") }
       stub_singleton_instance(GoogleMeet::Client, :participants_en_ligne, error) do
         assert_nil GoogleMeet.presents("https://meet.google.com/abc-defg-hij")
       end
     end
-    avec_env(IDENTIFIANTS.keys.index_with { nil }) do
+    with_env(CREDENTIALS.keys.index_with { nil }) do
       assert_nil GoogleMeet.presents("https://meet.google.com/abc-defg-hij")
     end
     assert_nil GoogleMeet.presents("https://zoom.us/j/1")
@@ -82,18 +82,18 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
   private
 
   class TransportDouble
-    attr_reader :lectures
+    attr_reader :readings
 
     def initialize(conferences: [], pages: [])
       @conferences = conferences
       @pages = pages.dup
-      @lectures = []
+      @readings = []
     end
 
     def post_form(_url, _params) = { "access_token" => "un-jeton", "expires_in" => 3599 }
 
     def get_json(url, params = {}, bearer:)
-      @lectures << { url: url, params: params, bearer: bearer }
+      @readings << { url: url, params: params, bearer: bearer }
       return { "conferenceRecords" => @conferences } if url.end_with?("/conferenceRecords")
 
       @pages.shift || {}
@@ -108,7 +108,7 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
     klass.send(:define_method, name, original)
   end
 
-  def avec_env(values)
+  def with_env(values)
     before = values.keys.index_with { |key| ENV[key] }
     values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     yield

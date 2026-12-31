@@ -87,7 +87,7 @@
             boule d'« Agenda » (2026-10-28, Michael). %>
         <span class="tn-my-bar-qui hidden min-w-0 flex-col leading-tight sm:flex">
           <span class="font-semibold text-bar-fg"><%= Current.user.display_name %></span>
-          <% if (sous_titre = my_bar_sous_titre(Current.user)) %>
+          <% if (sous_titre = my_bar_subtitle(Current.user)) %>
             <span class="max-w-56 truncate text-xs text-bar-fg2" data-testid="my-bar-sous-titre"><%= sous_titre %></span>
           <% end %>
         </span>
@@ -136,10 +136,10 @@
       <%= dash_icon("check-square", size: 18) %>
       <span class="tn-my-bar-libelle"><%= t("my_bar.tasks") %></span>
     <% end %>
-    <% reunion = my_bar_reunion_a_venir %>
+    <% reunion = my_bar_upcoming_meeting %>
     <%= render "shared/my_bar_tray", key: "events", icon: "calendar", label: t("my_bar.events"),
           src: my_events_tray_path, path: calendar_path(view: "agenda"),
-          boule: (t("my_bar.prochain", titre: reunion.title.truncate(28), heure: quand_heure(reunion.starts_at)) if reunion) %>
+          boule: (t("my_bar.prochain", titre: reunion.title.truncate(28), heure: when_hour(reunion.starts_at)) if reunion) %>
     <%# #883 — un SIGNET, pas une étoile. Le geste s'appelle « Bookmark »
         partout dans l'app et se dessinait ici autrement : deux symboles
         pour un même sens apprennent qu'il s'agit de deux gestes.
@@ -199,7 +199,7 @@
         remplacent) : il a quitté la barre latérale. Dans Administratif, la
         barre du haut porte déjà le sien — deux exemplaires d'un même `id`
         feraient qu'une diffusion n'en rafraîchirait qu'un. %>
-    <% unless administratio_coquille? %>
+    <% unless administratio_shell? %>
       <%# Sous `lg`, l'en-tête du haut reste là et porte son lanceur : la cloche
           ne s'y double pas, et la rangée tient à 390 px (#1269). %>
       <span class="tn-my-bar-cloche hidden lg:inline-flex" data-testid="my-bar-cloche">

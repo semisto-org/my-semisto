@@ -33,8 +33,8 @@ namespace :administratio do
       payment_id = tx.memo[/\[stripe-payment:(\d+)\]/, 1] or next
       revenue = Revenue.find_by(id: tx.reconciled_document_id, contact_id: nil) or next
       payment = Payment.find_by(id: payment_id) or next
-      existing = StripeLedger.payer_contact_existant(payment, revenue.hub)
-      payer = StripeLedger.payeur(payment)
+      existing = StripeLedger.existing_payer_contact(payment, revenue.hub)
+      payer = StripeLedger.payer(payment)
       if existing || payer[:email].present?
         plan << [ revenue, existing, payer ]
       else
@@ -47,7 +47,7 @@ namespace :administratio do
       next unless chunk.include?("@")
 
       if revenue.name.length < 120 && chunk.match?(/\A[^@\s]+@[^@\s]+\.[a-z]{2,}\z/)
-        existing = StripeLedger.contact_par_email(revenue.hub, email: chunk)
+        existing = StripeLedger.contact_by_email(revenue.hub, email: chunk)
         plan << [ revenue, existing, { email: chunk } ]
       else
         candidates = revenue.hub.contacts.people.where("LOWER(contacts.email) LIKE ?", "#{Contact.sanitize_sql_like(chunk)}%").to_a
@@ -61,7 +61,7 @@ namespace :administratio do
 
     plan.sort_by! { |r, _, _| r.id }
     plan.each do |r, c, p|
-      target = c ? "#{c.nom_civil}  (existant)" : "#{[ p[:nom].presence, "<#{p[:email]}>" ].compact.join(' ')}  (à créer)"
+      target = c ? "#{c.civil_name}  (existant)" : "#{[ p[:nom].presence, "<#{p[:email]}>" ].compact.join(' ')}  (à créer)"
       puts format("  %-12s %s  %s  →  %s", r.piece_reference || "R#{r.id}", r.date || "—", r.name.truncate(70), target)
     end
     puts
@@ -76,8 +76,8 @@ namespace :administratio do
       done = plan.count do |r, c, p|
         # Un même e-mail peut revenir plusieurs fois : le contact créé pour la
         # première recette est retrouvé pour les suivantes.
-        contact = c || StripeLedger.contact_par_email(r.hub, email: p[:email], member: p[:member]) ||
-                  StripeLedger.creer_contact(r.hub, **p)
+        contact = c || StripeLedger.contact_by_email(r.hub, email: p[:email], member: p[:member]) ||
+                  StripeLedger.create_contact(r.hub, **p)
         next false unless contact
 
         r.update!(contact: contact)

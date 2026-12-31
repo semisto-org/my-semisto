@@ -19,7 +19,7 @@ module Projects
       # n'est pas refusé par un garde ajouté après coup, il n'existe simplement
       # pas ici (404). Le modèle ferme la même porte pour l'API et l'import.
       group = current_hub.groups.find(params[:group_id])
-      ProjectGroup.lier!(project: @project, group: group)
+      ProjectGroup.link!(project: @project, group: group)
       redirect_to project_people_path(@project), notice: t("flash.project_groups.linked", name: group.name)
     rescue ActiveRecord::RecordInvalid => e
       redirect_to project_people_path(@project), alert: e.record.errors.full_messages.to_sentence

@@ -6,7 +6,7 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      redirige_vers_react # le bilan est en React (`/app/academy/reporting/finances`)
+      redirects_to_react # le bilan est en React (`/app/academy/reporting/finances`)
     end
   end
 end

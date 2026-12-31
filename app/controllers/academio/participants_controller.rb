@@ -10,7 +10,7 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
-      redirige_vers_react # les participant·es sont en React (`/app/academy/directory`)
+      redirects_to_react # les participant·es sont en React (`/app/academy/directory`)
     end
   end
 end

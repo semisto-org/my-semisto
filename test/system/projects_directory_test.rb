@@ -28,8 +28,8 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     @secret = creer("Academy 2026-2027", access: "invite_only", folder: @dossier)
     @secret.update!(description: "Le cursus long, de la conception à la pépinière.")
     creer("Place du village", access: "all_access")
-    @mien = creer("Pépinière-école", access: "invite_only")
-    @mien.project_memberships.find_or_create_by!(user: @lecteur)
+    @mine = creer("Pépinière-école", access: "invite_only")
+    @mine.project_memberships.find_or_create_by!(user: @lecteur)
     creer("Hortifolies 2025", access: "invite_only").update!(status: "archived")
 
     # Une tâche, pas un message : la page v1 d'un message d'un projet ordinaire est celle de l'app React
@@ -37,7 +37,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     todoset = @secret.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
     list = Recording.compose!(bucket: @secret, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Réunions")
-    @tache = Recording.compose!(bucket: @secret, creator: @user, parent: list,
+    @task = Recording.compose!(bucket: @secret, creator: @user, parent: list,
                                 recordable: Todo.new, title: "Réunion Academy du 9 septembre")
   ensure
     Current.user = nil
@@ -61,7 +61,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
   test "le bookmark, lui, passe — la seule écriture tolérée" do
     sign_in_as @lecteur
 
-    visit todo_path(@tache, ancienne: 1)
+    visit todo_path(@task, ancienne: 1)
     assert_text "Réunion Academy du 9 septembre"
     # Ni composeur de commentaire, ni boost — la lecture seule ne propose rien.
     assert_no_selector "[data-testid=comment-form]"
@@ -71,7 +71,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     js_click "[data-testid=pt-bookmark] button, [data-testid=pt-bookmark]"
     assert_selector "[data-testid=pt-bookmark][data-state=on]"
     screenshot_responsive("1170-bookmark-lecture-seule")
-    assert @tache.reload.bookmarked?(@lecteur)
+    assert @task.reload.bookmarked?(@lecteur)
   end
 
   private

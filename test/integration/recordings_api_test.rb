@@ -107,7 +107,7 @@ class RecordingsApiTest < ActionDispatch::IntegrationTest
   # l'expliquait pas : une question non mise en pause se tait aussi quand son
   # outil est éteint. Sans ce champ, Nova ne pouvait que constater le silence.
   test "a Question recording says whether it can still be asked" do
-    montrer_types!("questionnaire")
+    show_types!("questionnaire")
     tool = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @user)
     question = Recording.compose!(bucket: @project, creator: @user, parent: tool.root_recording,
                                   recordable: Question.new(frequency: "daily"), title: "Ça va ?")
@@ -123,7 +123,7 @@ class RecordingsApiTest < ActionDispatch::IntegrationTest
     assert_equal false, body.dig("question", "askable"), "outil éteint : la question ne part plus"
     assert_equal false, body.dig("question", "paused"), "et ce n'est PAS une pause admin — d'où le champ"
   ensure
-    restaurer_types_masques!
+    restore_mask_types!
   end
 
   # Le champ est documenté : un client qui lit le schéma sait qu'il existe et ce

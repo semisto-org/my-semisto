@@ -12,7 +12,7 @@
 # clone nocturne et leurs worktrees, et dont l'état est le MÉLANGE de toutes les
 # branches en vol (mesuré le 2026-09-16 : 3 colonnes `google_*` de
 # `schedule_entries` manquantes, `beyond_package` d'une branche non mergée en
-# trop). `lib/garde_dump_schema.rb` refuse ce dump-là ; celui-ci est l'autre
+# trop). `lib/schema_dump_guard.rb` refuse ce dump-là ; celui-ci est l'autre
 # porte.
 #
 #   bin/schema-dump              régénère db/schema.rb

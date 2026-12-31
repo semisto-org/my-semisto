@@ -8,8 +8,8 @@ module Api
       # avec ses réponses, une ligne gardée porte son `id`. `member_ids` remplace
       # les invités. `GET /{id}` rend le tableau des réponses et le décompte.
       class PollsController < BaseController
-        LignesInvalides = Class.new(StandardError)
-        rescue_from LignesInvalides do
+        InvalidRows = Class.new(StandardError)
+        rescue_from InvalidRows do
           render_error("items_invalid", :unprocessable_content)
         end
 
@@ -67,7 +67,7 @@ module Api
           return nil unless params.key?(:items)
 
           rows = Array(params[:items])
-          raise LignesInvalides unless rows.all?(ActionController::Parameters)
+          raise InvalidRows unless rows.all?(ActionController::Parameters)
 
           rows.map { |r| r.permit(:id, :date, :start_time, :end_time, :label).to_h.symbolize_keys }
         end

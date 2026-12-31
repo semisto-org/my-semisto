@@ -55,8 +55,8 @@ module Api
         preremplir(contact, params[:q].to_s.strip)
         # Les étiquettes telles que le hub les écrit (« Academy », « Formateur·rice »…),
         # trouvées sans tenir compte de la casse comme `academy_tag` en v1.
-        labels = [ nom_d_etiquette(Contact::ACADEMY_TAG) ]
-        labels << nom_d_etiquette(Contact::FACILITATOR_TAG) if trainer
+        labels = [ label_name(Contact::ACADEMY_TAG) ]
+        labels << label_name(Contact::FACILITATOR_TAG) if trainer
         render json: AcademyContactResource.formulaire(contact, formateur: trainer, etiquettes: labels,
                                                                 etiquettes_du_hub: current_hub.tags.order(:name).pluck(:name))
       end
@@ -64,14 +64,14 @@ module Api
       # POST /my/academy/contacts : `Academio::ContactsController#create`.
       def create
         @contact = current_hub.contacts.new(contact_params)
-        aligner_les_etiquettes!
+        align_labels!
         # La fiche, ses étiquettes et « academy » : tout ou rien. Une étiquette
         # refusée ne laisse pas derrière elle un contact hors de l'annuaire.
         created = Contact.transaction do
           raise ActiveRecord::Rollback unless @contact.save
 
           sync_associations!(@contact)
-          @contact.ranger_dans_academy!
+          @contact.file_in_academy!
           true
         end
         unless created
@@ -88,7 +88,7 @@ module Api
       # dans le même périmètre que la fiche.
       def edit
         @contact = academy_contacts.includes(:tags).find(params[:id])
-        render json: AcademyContactResource.formulaire_edition(@contact, organisations: linkable_organisations.to_a,
+        render json: AcademyContactResource.edition_form(@contact, organisations: linkable_organisations.to_a,
                                                                          etiquettes_du_hub: current_hub.tags.order(:name).pluck(:name))
       end
 
@@ -99,12 +99,12 @@ module Api
       def update
         @contact = academy_contacts.find(params[:id])
         @contact.assign_attributes(contact_params)
-        aligner_les_etiquettes!
+        align_labels!
         saved = Contact.transaction do
           raise ActiveRecord::Rollback unless @contact.save
 
           sync_associations!(@contact)
-          @contact.ranger_dans_academy!
+          @contact.file_in_academy!
           true
         end
         unless saved
@@ -147,22 +147,22 @@ module Api
 
       def contact_params
         attributes = super
-        exiger_corps_relisible!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
+        require_readable_body!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
         if attributes[:notes].present?
-          attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: current_hub,
-                                                            existants: CorpsRicheAvecPieces.sgids_de(@contact&.notes))
+          attributes[:notes] = RichBodyWithAttachments.resolve(attributes[:notes].to_s, user: Current.user, hub: current_hub,
+                                                            existants: RichBodyWithAttachments.sgids_of(@contact&.notes))
         end
         attributes
       end
 
-      def nom_d_etiquette(name)
+      def label_name(name)
         current_hub.tags.where("LOWER(name) = ?", name.downcase).pick(:name) || name
       end
 
       # Le champ « Étiquettes » nomme une étiquette existante dans une autre casse
       # (« academy » pour « Academy ») : on reprend le nom du hub, sinon
       # `sync_associations!` tenterait d'en créer une seconde, que l'unicité refuse.
-      def aligner_les_etiquettes!
+      def align_labels!
         return unless params[:contact].respond_to?(:key?) && params[:contact].key?(:tag_list)
 
         names = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
@@ -177,7 +177,7 @@ module Api
 
         if text.include?("@")
           contact.email = text
-        elsif Contact.chiffres_de_telephone(text).present?
+        elsif Contact.phone_figures(text).present?
           contact.phone = text
         else
           first_name, name = text.split(/\s+/, 2)

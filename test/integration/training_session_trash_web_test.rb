@@ -15,7 +15,7 @@ class TrainingSessionTrashWebTest < ActionDispatch::IntegrationTest
   end
 
   # Le bouton et le message de blocage sont dans l'écran React des réglages
-  # (api_my_academy_reglages_test) ; l'adresse v1 y mène, ou au projet sans outil Formation.
+  # (api_my_academy_settings_test) ; l'adresse v1 y mène, ou au projet sans outil Formation.
   test "les Réglages v1 mènent à l'écran React, ou au projet sans outil Formation" do
     sign_in_hub @admin
     get edit_project_training_path(@activity)

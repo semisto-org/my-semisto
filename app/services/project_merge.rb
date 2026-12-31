@@ -65,7 +65,7 @@ class ProjectMerge
   def verify!
     raise Error, "same_project" if source.id == target.id
     raise Error, "other_hub" if source.hub_id != target.hub_id
-    raise Project::HqProtege if source.hq?
+    raise Project::ProtectedHq if source.hq?
     raise Error, "target_not_active" unless target.status == "active"
   end
 

@@ -12,7 +12,7 @@
 # LECTURE PURE. Les dates arrivent déjà dites en français (`*_label`), avec le
 # même format que la v1, à côté de leur valeur ISO.
 class AcademySessionEmailsResource
-  CHEMINS = Rails.application.routes.url_helpers
+  PATHS = Rails.application.routes.url_helpers
 
   class << self
     def call(page, scope:, lecture:, user:)
@@ -55,7 +55,7 @@ class AcademySessionEmailsResource
           from: I18n.t("training_messages.show.from_#{message.channel || 'pending'}"),
           mode: I18n.t("training_messages.modes.#{message.recipients_mode}"),
           cc: message.cc_addresses,
-          files: message.files.map { |f| { name: f.filename.to_s, url: CHEMINS.rails_blob_path(f, disposition: "attachment", only_path: true) } },
+          files: message.files.map { |f| { name: f.filename.to_s, url: PATHS.rails_blob_path(f, disposition: "attachment", only_path: true) } },
           body_html: message.body.to_s,
           delivered: delivered.map do |r|
             { name: r.participant.contact&.display_name, email: r.email,
@@ -165,7 +165,7 @@ class AcademySessionEmailsResource
         {
           id: d.id, sent_at: d.sent_at&.iso8601, sent_at_label: email_time(d.sent_at),
           registration_id: rec.id, name: rec.recordable.contact.display_name, url: registration_url(list, rec),
-          kind: d.kind, kind_label: kind_label(d.kind), seance: seance_label(d.schedule_entry), manual: d.manual
+          kind: d.kind, kind_label: kind_label(d.kind), seance: class_session_label(d.schedule_entry), manual: d.manual
         }
       end
       {
@@ -175,7 +175,7 @@ class AcademySessionEmailsResource
       }
     end
 
-    def seance_label(entry)
+    def class_session_label(entry)
       return nil if entry.nil?
 
       entry.recording&.title.presence || entry.starts_at&.in_time_zone&.strftime("%d/%m/%Y")

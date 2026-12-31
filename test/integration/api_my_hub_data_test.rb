@@ -8,13 +8,13 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   BASE = "/api/v1/my/hub/settings".freeze
-  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @admin = users(:one)
-    @membre = users(:two)
+    @member = users(:two)
     @hub = hubs(:wallonie)
-    @autre_hub = hubs(:catalunya)
+    @other_hub = hubs(:catalunya)
     sign_in_as @admin
     post switch_hub_path(@hub)
   end
@@ -37,20 +37,20 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   end
 
   def download_link(export)
-    post "#{BASE}/exports/#{export.id}/download_link", headers: MEME_ORIGINE
+    post "#{BASE}/exports/#{export.id}/download_link", headers: SAME_ORIGIN
     assert_response :created
     body_json.fetch("url")
   end
 
   test "un membre non admin : 403 partout, aucun export lancé" do
-    sign_in_as @membre
+    sign_in_as @member
     post switch_hub_path(@hub)
     %w[exports trash emails].each do |screen|
       get "#{BASE}/#{screen}"
       assert_response :forbidden, screen
     end
     assert_no_difference -> { HubExport.count } do
-      post "#{BASE}/exports", headers: MEME_ORIGINE
+      post "#{BASE}/exports", headers: SAME_ORIGIN
     end
     assert_response :forbidden
   end
@@ -69,7 +69,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_not body_json.dig("hub_settings_exports", "running")
 
     assert_enqueued_with(job: HubExportJob) do
-      post "#{BASE}/exports", headers: MEME_ORIGINE
+      post "#{BASE}/exports", headers: SAME_ORIGIN
     end
     assert_response :accepted
     id = body_json.dig("export", "id")
@@ -79,7 +79,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_equal @admin.display_name, body_json.dig("export", "requested_by")
 
     assert_no_difference -> { HubExport.count } do
-      post "#{BASE}/exports", headers: MEME_ORIGINE
+      post "#{BASE}/exports", headers: SAME_ORIGIN
     end
     assert_response :unprocessable_content
     assert_equal "already_running", body_json.dig("error", "code")
@@ -92,10 +92,10 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_equal HubExport.find(id).recordings_count, body_json.dig("export", "recordings")
     assert_kind_of Integer, body_json.dig("export", "files")
 
-    elsewhere = @autre_hub.hub_exports.create!(requester: @admin)
+    elsewhere = @other_hub.hub_exports.create!(requester: @admin)
     get "#{BASE}/exports/#{elsewhere.id}"
     assert_response :not_found
-    post "#{BASE}/exports/#{elsewhere.id}/download_link", headers: MEME_ORIGINE
+    post "#{BASE}/exports/#{elsewhere.id}/download_link", headers: SAME_ORIGIN
     assert_response :not_found
     get "#{BASE}/exports"
     assert_not_includes body_json.dig("hub_settings_exports", "exports").map { |e| e["id"] }, elsewhere.id
@@ -141,7 +141,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
 
     # Le jeton d'un AUTRE admin du hub ne m'ouvre rien.
     memberships(:two_wallonie).update!(role: "admin")
-    other_token = Api::V1::MyHubDataController.verifier.generate({ "e" => export.id, "u" => @membre.id }, expires_in: 5.minutes, purpose: :archive)
+    other_token = Api::V1::MyHubDataController.verifier.generate({ "e" => export.id, "u" => @member.id }, expires_in: 5.minutes, purpose: :archive)
     get "#{BASE}/exports/#{export.id}/archive", params: { token: other_token }
     assert_response :forbidden
 
@@ -163,7 +163,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     export.update!(expires_at: 1.minute.ago)
     get url
     assert_response :gone
-    post "#{BASE}/exports/#{export.id}/download_link", headers: MEME_ORIGINE
+    post "#{BASE}/exports/#{export.id}/download_link", headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert_equal "not_ready", body_json.dig("error", "code")
   end
@@ -206,7 +206,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     trashed_project.trash!
     _, message = project!(@hub, "Haie Exemple", "Note jetée")
     message.trash!
-    _, elsewhere = project!(@autre_hub, "Projet Ailleurs", "Missatge esborrat")
+    _, elsewhere = project!(@other_hub, "Projet Ailleurs", "Missatge esborrat")
     elsewhere.trash!
 
     get "#{BASE}/trash"
@@ -220,9 +220,9 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_not trash["truncated"]
 
     # Restaurer passe par les gestes déjà dans l'API.
-    post "/api/v1/hub_settings/trash/projects/#{trashed_project.id}/restore", headers: MEME_ORIGINE
+    post "/api/v1/hub_settings/trash/projects/#{trashed_project.id}/restore", headers: SAME_ORIGIN
     assert_response :success
-    post "/api/v1/recordings/#{message.id}/restore", headers: MEME_ORIGINE
+    post "/api/v1/recordings/#{message.id}/restore", headers: SAME_ORIGIN
     assert_response :success
     get "#{BASE}/trash"
     assert_equal [], body_json.dig("hub_settings_trash", "projects")
@@ -230,14 +230,14 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   end
 
   test "corbeille : un admin voit l'élément jeté par un membre dans un projet sur invitation dont il n'est pas membre" do
-    closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", access: "invite_only", creator: @membre)
-    closed.project_memberships.find_or_create_by!(user: @membre)
-    secret = ecrire_en_tant_que(@membre) do
-      board = closed.install_tool!(kind: "message_board", name: "Annonces", creator: @membre).root_recording
-      Recording.compose!(bucket: closed, creator: @membre, parent: board,
+    closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", access: "invite_only", creator: @member)
+    closed.project_memberships.find_or_create_by!(user: @member)
+    secret = write_as(@member) do
+      board = closed.install_tool!(kind: "message_board", name: "Annonces", creator: @member).root_recording
+      Recording.compose!(bucket: closed, creator: @member, parent: board,
                          recordable: Message.new, title: "Secret du cercle fermé")
     end
-    ecrire_en_tant_que(@membre) { secret.trash! }
+    write_as(@member) { secret.trash! }
 
     get "#{BASE}/trash"
     assert_response :success
@@ -245,7 +245,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert item, "l'admin du hub voit toute la corbeille, même d'un cercle dont il n'est pas membre"
     assert_equal "Cercle fermé", item.dig("project", "name"), "sans le projet, un titre ne dit pas d'où il vient"
 
-    post "/api/v1/recordings/#{secret.id}/restore", headers: MEME_ORIGINE
+    post "/api/v1/recordings/#{secret.id}/restore", headers: SAME_ORIGIN
     assert_response :success
     assert_equal "active", secret.reload.status
   end
@@ -267,8 +267,8 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   end
 
   test "journal des e-mails : les adresses du hub seulement, filtres, libellés du design" do
-    EmailDelivery.create!(recipient: @membre.email_address.downcase, mailer: "MySemistoMailer", action: "login_link", status: "sent")
-    EmailDelivery.create!(recipient: @membre.email_address.downcase, mailer: "AcademyMailer", action: "payment_link", status: "failed", error_message: "554 refus")
+    EmailDelivery.create!(recipient: @member.email_address.downcase, mailer: "MySemistoMailer", action: "login_link", status: "sent")
+    EmailDelivery.create!(recipient: @member.email_address.downcase, mailer: "AcademyMailer", action: "payment_link", status: "failed", error_message: "554 refus")
     EmailDelivery.create!(recipient: "inconnu@exemple.org", mailer: "MySemistoMailer", action: "login_link", status: "sent")
 
     get "#{BASE}/emails"
@@ -284,7 +284,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_equal [ "sent" ], body_json.dig("hub_settings_emails", "emails").map { |l| l["status"] }
     get "#{BASE}/emails", params: { status: "failed" }
     assert_equal [ "failed" ], body_json.dig("hub_settings_emails", "emails").map { |l| l["status"] }
-    get "#{BASE}/emails", params: { q: @membre.email_address[0, 4] }
+    get "#{BASE}/emails", params: { q: @member.email_address[0, 4] }
     assert_equal 2, body_json.dig("hub_settings_emails", "emails").size
     assert_not_includes response.body, "inconnu@exemple.org"
     get "#{BASE}/emails", params: { q: "personne-absente" }

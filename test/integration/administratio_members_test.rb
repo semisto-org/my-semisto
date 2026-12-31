@@ -17,8 +17,8 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   # ── Liste + filtres ────────────────────────────────────────────────────────
   # 2026-12-10 : la liste est l'écran React (`/app/administration/members`). Ses règles (adhésions du hub, sans
   # pagination, filtres de type et de cotisation, compteurs, structure) sont prouvées par
-  # `api_my_administratif_membres_test.rb` et `Membres.test.tsx` ; la redirection, ses paramètres et ses garde-fous
-  # par `redirections_react_test.rb`.
+  # `api_my_administration_members_test.rb` et `Membres.test.tsx` ; la redirection, ses paramètres et ses garde-fous
+  # par `react_redirects_test.rb`.
   test "la liste des membres renvoie à l'écran React avec ses filtres" do
     get administratio_members_path(membership_type: "effectif", fee_status: "current")
     assert_redirected_to "/app/administration/members?fee_status=current&membership_type=effectif"
@@ -65,7 +65,7 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   # ── Promotion de contacts ──────────────────────────────────────────────────
   # 2026-12-11 : la page « Promouvoir des contacts » est l'écran React (`/app/administration/members/promote`) ; la règle
   # « les contacts promouvables » (un e-mail, pas déjà membre, jamais d'un autre hub) est prouvée par
-  # `api_my_administratif_membres_masse_test.rb`, la redirection par `redirections_react_test.rb`.
+  # `api_my_administration_members_bulk_test.rb`, la redirection par `react_redirects_test.rb`.
   test "promotion en masse : adhésions + cotisations offertes + emails de bienvenue" do
     c1 = @hub.contacts.create!(first_name: "Rita", last_name: "Un", email: "rita@example.com")
     c2 = @hub.contacts.create!(first_name: "Sam", last_name: "Deux", email: "sam@example.com")
@@ -197,7 +197,7 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   end
 
   # « Cotisation créée mais non envoyée : À régler, sans « demande envoyée » » et « la demande envoyée s'affiche datée » :
-  # le suivi de la liste est celui de l'API (`api_my_administratif_membres_test.rb`, « le suivi de la cotisation »).
+  # le suivi de la liste est celui de l'API (`api_my_administration_members_test.rb`, « le suivi de la cotisation »).
   test "cotisation créée non envoyée : le panneau v1 propose toujours « Marquer payée »" do
     enrollment = MemberEnrollment.create!(member: Member.create!(email: "attente@example.com", name: "At Tente", locale: "fr"),
       hub: @hub, status: "active", joined_on: Date.current)

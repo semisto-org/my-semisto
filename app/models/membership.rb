@@ -39,13 +39,13 @@ class Membership < ApplicationRecord
   # garde ne couvrait que le départ : « Membre » dans un menu de rôle (Réglages
   # du hub, Personnes d'un projet, et leurs API) laissait le hub sans admin. Elle
   # vit dans le MODÈLE, si bien que tout chemin d'écriture la rencontre.
-  validate :pas_le_dernier_admin, on: :update, if: -> { will_save_change_to_role?(from: "admin") }
+  validate :not_the_last_admin, on: :update, if: -> { will_save_change_to_role?(from: "admin") }
 
-  # Rend false sans rien écrire quand la garde refuse ; `dernier_admin_refuse?`
+  # Rend false sans rien écrire quand la garde refuse ; `last_admin_refused?`
   # dit alors pourquoi.
-  def changer_role!(new) = update(role: new)
+  def change_role!(new) = update(role: new)
 
-  def dernier_admin_refuse? = errors.details[:base].any? { |d| d[:error] == :dernier_admin }
+  def last_admin_refused? = errors.details[:base].any? { |d| d[:error] == :dernier_admin }
 
   # Remove this person from the hub: drop the membership and every
   # ProjectMembership they hold in the hub's projects, in one transaction.
@@ -62,7 +62,7 @@ class Membership < ApplicationRecord
 
   private
 
-  def pas_le_dernier_admin
+  def not_the_last_admin
     other = hub.memberships.where(role: "admin").where.not(id: id)
     errors.add(:base, :dernier_admin, message: I18n.t("flash.people.last_admin_role")) unless other.exists?
   end

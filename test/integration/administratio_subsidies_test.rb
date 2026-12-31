@@ -12,15 +12,15 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
     @structure = Structure.default_for(@hub)
     @year = Date.current.year
-    @tranche = @hub.revenues.create!(name: "Tranche SPW", amount_excl_vat_cents: 3_000_00, vat_rate: "exempt", legal_rubric: "subsides",
+    @slice = @hub.revenues.create!(name: "Tranche SPW", amount_excl_vat_cents: 3_000_00, vat_rate: "exempt", legal_rubric: "subsides",
                                      status: "received", date: Date.new(@year, 2, 1), received_at: Date.new(@year, 2, 1), structure: @structure)
-    @depense = @hub.expenses.create!(name: "Plants subsidiés", amount_excl_vat_cents: 1_200_00, vat_rate: "6", status: "paid",
+    @expense = @hub.expenses.create!(name: "Plants subsidiés", amount_excl_vat_cents: 1_200_00, vat_rate: "6", status: "paid",
                                      invoice_date: Date.new(@year, 1, 15), structure: @structure)
   end
 
   test "enregistrer, relier, détacher" do
     # La liste (vide, puis remplie) et le formulaire sont l'écran React : les pages v1 y mènent
-    # (règle prouvée par `api_my_administratif_subsides_test.rb`, « la liste » et « créer, modifier »).
+    # (règle prouvée par `api_my_administration_subsidies_test.rb`, « la liste » et « créer, modifier »).
     get administratio_subsidies_path
     assert_redirected_to "/app/administration/subsidies?structure_id=#{@structure.id}"
     get new_administratio_subsidy_path
@@ -33,11 +33,11 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     assert_equal 5_000_00, subsidy.granted_cents
     assert_redirected_to administratio_subsidy_path(subsidy)
     # Les pièces candidates à relier (tranche et dépense de la structure) sont celles de l'API (« la fiche »).
-    assert_includes subsidy.candidate_revenues.map(&:id), @tranche.id
-    assert_includes subsidy.candidate_expenses.map(&:id), @depense.id
+    assert_includes subsidy.candidate_revenues.map(&:id), @slice.id
+    assert_includes subsidy.candidate_expenses.map(&:id), @expense.id
 
-    post link_administratio_subsidy_path(subsidy), params: { kind: "revenues", ids: [ @tranche.id ] }
-    post link_administratio_subsidy_path(subsidy), params: { kind: "expenses", ids: [ @depense.id ] }
+    post link_administratio_subsidy_path(subsidy), params: { kind: "revenues", ids: [ @slice.id ] }
+    post link_administratio_subsidy_path(subsidy), params: { kind: "expenses", ids: [ @expense.id ] }
     subsidy.reload
     assert_equal [ 3_000_00, 2_000_00, 1_200_00 ], [ subsidy.received_cents, subsidy.to_receive_cents, subsidy.justified_cents ]
     get administratio_subsidy_path(subsidy)
@@ -53,13 +53,13 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     assert_match "Haies 2026", rights["valeur"]
     assert_match I18n.t("administratio.fiscal_years.annex.fields.droits_engagements_subsidies"), rights["aide"]
 
-    delete unlink_administratio_subsidy_path(subsidy), params: { kind: "expenses", piece_id: @depense.id }
-    assert_nil @depense.reload.subsidy_id
+    delete unlink_administratio_subsidy_path(subsidy), params: { kind: "expenses", piece_id: @expense.id }
+    assert_nil @expense.reload.subsidy_id
 
     patch administratio_subsidy_path(subsidy), params: { subsidy: { title: "" } }
     assert_response :unprocessable_content
     delete administratio_subsidy_path(subsidy)
-    assert_nil @tranche.reload.subsidy_id
+    assert_nil @slice.reload.subsidy_id
   end
 
   test "l'API : créer, relier, lire, détacher" do
@@ -69,15 +69,15 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     assert_response :created
     id = response.parsed_body.dig("subsidy", "id")
 
-    post link_api_v1_administratio_subsidy_path(id), params: { revenue_ids: [ @tranche.id ], expense_ids: [ @depense.id ] }, headers: headers, as: :json
+    post link_api_v1_administratio_subsidy_path(id), params: { revenue_ids: [ @slice.id ], expense_ids: [ @expense.id ] }, headers: headers, as: :json
     body = response.parsed_body["subsidy"]
     assert_equal 2_000_00, body["to_receive_cents"]
-    assert_equal [ @depense.id ], body["expense_ids"]
+    assert_equal [ @expense.id ], body["expense_ids"]
 
     post link_api_v1_administratio_subsidy_path(id), params: { revenue_ids: [ 0 ] }, headers: headers, as: :json
     assert_response :not_found
 
-    post unlink_api_v1_administratio_subsidy_path(id), params: { expense_ids: [ @depense.id ] }, headers: headers, as: :json
+    post unlink_api_v1_administratio_subsidy_path(id), params: { expense_ids: [ @expense.id ] }, headers: headers, as: :json
     assert_empty response.parsed_body.dig("subsidy", "expense_ids")
     get api_v1_administratio_subsidies_path, headers: headers
     assert_equal 1, response.parsed_body["subsidies"].size

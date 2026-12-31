@@ -20,14 +20,14 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
   end
 
-  def lire
+  def read
     get "/api/v1/my/academy/sessions/#{@list.id}/tasks"
     assert_response :success
     JSON.parse(response.body)["academy_session_tasks"]
   end
 
   test "a session without the tool offers to enable it; enabling installs it once" do
-    t = lire
+    t = read
     assert_nil t["todoset"]
     assert t["can_enable"]
     assert_nil t["outil_url"]
@@ -39,7 +39,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal 1, @activity.tools.where(kind: "todoset").count
 
-    t = lire
+    t = read
     assert t["todoset"]
     assert_not t["can_enable"]
     assert_equal "/app/projects/#{@activity.id}/tasks", t["outil_url"]
@@ -76,7 +76,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     assert_match "de retour le", body["avertissement"]
     @user.update!(away_from: nil, away_until: nil)
 
-    t = lire
+    t = read
     assert_equal [ "Imprimer les feuilles", "Pendant l'absence" ], t.dig("todoset", "libres", "taches").map { |x| x["title"] }
     assert_equal [ @user.id ], t["personnes"].map { |p| p["id"] }
 
@@ -100,7 +100,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     activity = @activity
     stub_singleton(Project, :accessible_to, ->(*_a, **_k) { Project.none }) do
       stub_singleton(Project, :readable_in_hub, ->(*_a, **_k) { Project.where(id: activity.id) }) do
-        t = lire
+        t = read
         assert_not t["can_write"]
         assert_not t["can_enable"]
         assert_empty t["personnes"]
@@ -116,7 +116,7 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
 
   test "a hub that does not offer the tool: nothing to enable" do
     @hub.update!(disabled_tools: [ "todoset" ])
-    t = lire
+    t = read
     assert_not t["can_enable"]
     assert_not t["can_write"]
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks/seed", headers: ORIGIN

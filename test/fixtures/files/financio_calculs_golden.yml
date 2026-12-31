@@ -1,5 +1,5 @@
 # Golden output of « D'où vient ce chiffre ? », captured from the v1 rendering
-# BEFORE the Financio::Calculs refactor (main ad75e60ad), on build_financio_world!
+# BEFORE the Financio::Calculations refactor (main ad75e60ad), on build_financio_world!
 # at 2026-11-18 10:00. One line per detail panel: its title => its result line.
 home:
 - Disponible sur les comptes => = Disponible 25 200 €

@@ -11,7 +11,7 @@ module HubSettings
   class SchoolHolidaysController < BaseController
     # Les congés scolaires sont en React (`/app/school-holidays`) ; poser et retirer restent ici.
     def index
-      redirige_vers_react
+      redirects_to_react
     end
 
     def create

@@ -244,12 +244,12 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
   # --- ISC-1232 : la recherche remplace la liste plate ----------------------
 
-  class Recherche < ActionDispatch::IntegrationTest
+  class SearchView < ActionDispatch::IntegrationTest
     setup do
       @superadmin = users(:one)
       @superadmin.update!(superadmin: true)
       @hub = hubs(:wallonie)
-      @autre_hub = hubs(:catalunya)
+      @other_hub = hubs(:catalunya)
 
       @camille = User.create!(email_address: "camille@example.com", first_name: "Camille",
                               last_name: "Delvaux", password: "password")
@@ -289,12 +289,12 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "une ligne PAR HUB : la même personne membre de deux hubs donne deux lignes" do
-      Membership.create!(user: @camille, hub: @autre_hub, role: "admin")
+      Membership.create!(user: @camille, hub: @other_hub, role: "admin")
 
       rows = resultats("delv")["results"]
       assert_equal 2, rows.size
       assert_equal %w[admin member], rows.map { |l| l["role"] }.sort
-      assert_equal [ @autre_hub.id, @hub.id ].sort, rows.map { |l| l.dig("hub", "id") }.sort
+      assert_equal [ @other_hub.id, @hub.id ].sort, rows.map { |l| l.dig("hub", "id") }.sort
     end
 
     test "la recherche ne se propose jamais soi-même, ni un compte non humain" do
@@ -346,7 +346,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
   # bandeau de 40 px DANS LE FLUX d'un `body` en `h-dvh overflow-hidden`, et un
   # bandeau qui ne se repliait pas. Les deux sont couverts ici ; la preuve
   # VISUELLE (le dernier pixel réellement cliquable) est au banc système.
-  class Bandeau < ActionDispatch::IntegrationTest
+  class BannerItem < ActionDispatch::IntegrationTest
     setup do
       @superadmin = users(:one)
       @superadmin.update!(superadmin: true)
@@ -359,11 +359,11 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     # La bascule telle que Turbo la poste depuis le `button_to` du bandeau.
-    def replier!
+    def fold!
       patch impersonation_banner_path, headers: { "Accept" => "text/vnd.turbo-stream.html" }
     end
 
-    def poser_un_design(name)
+    def place_design(name)
       design = Project.create!(hub: @hub, name: name, kind: "design",
                                creator: @superadmin, access: "all_access")
       scene = Recording.compose!(bucket: design, creator: @superadmin,
@@ -381,7 +381,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "PATCH /impersonation/banner en turbo_stream remplace le bandeau par la languette" do
-      replier!
+      fold!
       assert_response :success
       assert_equal "text/vnd.turbo-stream.html", response.media_type
       assert_match 'target="impersonation-banner"', response.body
@@ -390,7 +390,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "la page SUIVANTE arrive déjà repliée — aucun flash du bandeau complet" do
-      replier!
+      fold!
       get root_path(ancienne: 1)
       assert_select "[data-testid=impersonation-banner]", false
       assert_select "[data-testid=impersonation-tab]", 1
@@ -401,8 +401,8 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "un second PATCH redéploie le bandeau complet" do
-      replier!
-      replier!
+      fold!
+      fold!
       assert_match "impersonation-quit", response.body
 
       get root_path(ancienne: 1)
@@ -420,7 +420,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "la prise d'identité SUIVANTE repart dépliée — la sécurité recommence au maximum" do
-      replier!
+      fold!
       delete impersonation_path
       assert_response :redirect
 
@@ -432,7 +432,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
     test "la bascule est joignable par l'impersoné, qui n'est pas superadmin" do
       assert_not @target.superadmin?, "prérequis : la cible n'est pas superadmin"
-      replier!
+      fold!
       assert_response :success
     end
 
@@ -448,7 +448,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     # --- ISC-1363 : le layout de l'éditeur laisse sa place au bandeau ---------
 
     test "l'éditeur Conception compose une COLONNE : bandeau flex-none, éditeur min-h-0 flex-1" do
-      design = poser_un_design("Jardin-forêt Gaëtan")
+      design = place_design("Jardin-forêt Gaëtan")
 
       get project_conception_editor_path(design)
       assert_response :success
@@ -464,9 +464,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "sous l'éditeur aussi, la languette remplace le bandeau" do
-      design = poser_un_design("Jardin-forêt replié")
+      design = place_design("Jardin-forêt replié")
 
-      replier!
+      fold!
       get project_conception_editor_path(design)
       assert_response :success
       assert_select "[data-testid=impersonation-banner]", false

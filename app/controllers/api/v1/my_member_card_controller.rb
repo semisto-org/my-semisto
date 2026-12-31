@@ -49,7 +49,7 @@ module Api
       # La fiche de l'annuaire du portail, comme `my_semisto_card_profile_url` :
       # sur l'hôte dédié du portail, sans le préfixe /my.
       def directory_url
-        prefix = Adresse.portail_dedie?(request.host) ? "" : "/my"
+        prefix = Address.dedicated_portal?(request.host) ? "" : "/my"
         "#{request.base_url}#{prefix}/directory/#{@member.id}"
       end
 

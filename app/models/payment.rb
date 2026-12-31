@@ -190,7 +190,7 @@ class Payment < ApplicationRecord
     when MembershipApplication then payable.name.presence
     when MarketplaceOrder then payable.buyer.name.presence
     when GiftVoucher then payable.buyer_name.presence
-    else participant&.contact&.nom_civil # #1176 (ISC-1104) — pièce comptable : casse civile
+    else participant&.contact&.civil_name # #1176 (ISC-1104) — pièce comptable : casse civile
     end
   end
 
@@ -205,7 +205,7 @@ class Payment < ApplicationRecord
   def start_checkout!(method:, success_url:, cancel_url:)
     return nil unless payable? && CHECKOUT_METHODS.include?(method)
 
-    with_lock { payable? ? ouvrir_checkout!(method, success_url, cancel_url) : nil }
+    with_lock { payable? ? open_checkout!(method, success_url, cancel_url) : nil }
   rescue Stripe::StripeError => e
     Rails.logger.error("[Stripe] Checkout Session failed for payment ##{id}: #{e.class} — #{e.message}")
     # Une session refusée ne se voyait que dans les journaux : désormais dans Sentry.
@@ -213,7 +213,7 @@ class Payment < ApplicationRecord
     nil
   end
 
-  def ouvrir_checkout!(method, success_url, cancel_url)
+  def open_checkout!(method, success_url, cancel_url)
     expire_open_checkout_session!
 
     params = {
@@ -274,7 +274,7 @@ class Payment < ApplicationRecord
     update!(stripe_checkout_session_id: session.id, payment_method: method)
     session
   end
-  private :ouvrir_checkout!
+  private :open_checkout!
 
   # L'échéancier en self-service dont ce paiement porte une mensualité, s'il y en a un.
   def self_service_plan

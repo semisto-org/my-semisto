@@ -20,12 +20,12 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
 
     # Deux orthos VISIBLEMENT différentes — une claire, une sombre : une capture
     # de PR doit montrer d'un coup d'œil que le fond a changé.
-    @clair = @concept.add_background!(
+    @light = @concept.add_background!(
       { io: StringIO.new(ortho_jpeg(base: [ 232, 214, 170 ], trame: [ 120, 150, 90 ])),
         filename: "drone-automne-2025.jpg", content_type: "image/jpeg" },
       name: "Drone automne 2025"
     )
-    @sombre = @concept.add_background!(
+    @dark = @concept.add_background!(
       { io: StringIO.new(ortho_jpeg(base: [ 38, 52, 40 ], trame: [ 150, 190, 130 ])),
         filename: "drone-ete-2026.jpg", content_type: "image/jpeg" },
       name: "Drone été 2026"
@@ -43,7 +43,7 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
 
   def desktop! = page.driver.browser.manage.window.resize_to(*DESKTOP)
 
-  def ouvrir_les_parametres!
+  def open_settings!
     js_click "[data-testid=view-settings] > summary"
     assert_selector "[data-testid=view-settings][open]"
   end
@@ -86,9 +86,9 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
     visit project_conception_editor_path(@design)
 
     # #1384 (ISC-1488) — les fonds vivent en tête de « Paramètres de la vue ».
-    ouvrir_les_parametres!
+    open_settings!
     assert_selector "[data-testid=backgrounds]"
-    assert_equal @clair.id.to_s, background_id, "on ouvre sur le fond par défaut"
+    assert_equal @light.id.to_s, background_id, "on ouvre sur le fond par défaut"
     screenshot_responsive("fonds-clair")
 
     # Un marqueur posé dans la page : s'il survit, aucun `turbo:load` n'a eu lieu.
@@ -96,10 +96,10 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
     set_camera(x: -240, y: -120, s: 2.5)
     before = camera
 
-    js_click "[data-testid=background-choose-#{@sombre.id}]"
+    js_click "[data-testid=background-choose-#{@dark.id}]"
 
-    assert_equal @sombre.id.to_s, background_id
-    assert_equal rails_representation_path(@sombre.source(:display)), background_href
+    assert_equal @dark.id.to_s, background_id
+    assert_equal rails_representation_path(@dark.source(:display)), background_href
     assert_equal "vivant", page.evaluate_script("window.__cn1325"),
                  "basculer de fond ne recharge PAS la page"
     assert_equal before, camera, "la caméra est en monde 1600×900 : elle ne bouge pas"
@@ -112,7 +112,7 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
         window.Stimulus.getControllerForElementAndIdentifier(el, "concept-canvas").cycleBackground()
       })()
     JS
-    assert_equal @clair.id.to_s, background_id, "⇧B fait défiler les fonds"
+    assert_equal @light.id.to_s, background_id, "⇧B fait défiler les fonds"
   end
 
   test "ajuster la pose bouge le FOND, jamais les objets de la scène" do
@@ -120,13 +120,13 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
     sign_in_as @user
     visit project_conception_editor_path(@design)
 
-    ouvrir_les_parametres!
-    js_click "[data-testid=background-menu-#{@sombre.id}] > summary"
-    js_click "[data-testid=background-pose-#{@sombre.id}]"
+    open_settings!
+    js_click "[data-testid=background-menu-#{@dark.id}] > summary"
+    js_click "[data-testid=background-pose-#{@dark.id}]"
     assert_selector "[data-testid=background-pose-panel]", visible: :all
 
     # Ouvrir le panneau pose le fond REGARDÉ : on cale ce qu'on voit.
-    assert_equal @sombre.id.to_s, background_id
+    assert_equal @dark.id.to_s, background_id
     neutral = background_transform
     assert_includes neutral, "scale(1)"
 

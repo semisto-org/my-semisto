@@ -211,10 +211,10 @@ module MySemisto
     }.freeze
 
     # Mois actifs (1-12) d'une valeur calendrier jsonb hétérogène : décode les mois
-    # (via PlantoFicheHelper::MONTHS — EN/FR, abrégés ou complets) ET étale les saisons.
+    # (via PlantoRecordHelper::MONTHS — EN/FR, abrégés ou complets) ET étale les saisons.
     def nursery_month_set(value)
       tokens = planto_list(value)
-      months  = tokens.filter_map { |tok| PlantoFicheHelper::MONTHS[tok.downcase] }
+      months  = tokens.filter_map { |tok| PlantoRecordHelper::MONTHS[tok.downcase] }
       months += tokens.flat_map { |tok| NURSERY_SEASON_MONTHS[tok.downcase] || [] }
       months.uniq.sort.to_set
     end
@@ -241,7 +241,7 @@ module MySemisto
       active = nursery_month_set(value)
       return if active.empty?
 
-      initials = PlantoFicheHelper::MONTH_INITIALS
+      initials = PlantoRecordHelper::MONTH_INITIALS
       names = active.to_a.sort.map { |m| t("date.month_names")[m] }.join(", ")
       tag.div(class: "flex gap-0.5", role: "img", "aria-label": names) do
         safe_join((1..12).map do |m|

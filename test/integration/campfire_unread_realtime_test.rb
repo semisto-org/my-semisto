@@ -17,18 +17,18 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
 
   setup do
     @hub = hubs(:wallonie)
-    @ailleurs = hubs(:catalunya)
-    @moi = users(:one)
-    @autre = users(:two)
-    [ @moi, @autre ].each do |u|
+    @elsewhere = hubs(:catalunya)
+    @me = users(:one)
+    @other_one = users(:two)
+    [ @me, @other_one ].each do |u|
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
-      Membership.find_or_create_by!(user: u, hub: @ailleurs) { |m| m.role = "member" }
+      Membership.find_or_create_by!(user: u, hub: @elsewhere) { |m| m.role = "member" }
     end
-    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @autre)
-    [ @moi, @autre ].each do |u|
+    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @other_one)
+    [ @me, @other_one ].each do |u|
       @projet.project_memberships.create!(user: u).update_column(:created_at, 2.days.ago)
     end
-    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre)
+    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => false })
     # Le décor de l'issue : membre du projet, PAS abonné au salon. Sans ça, la
     # `Notification` d'abonnement diffuserait elle aussi et l'on ne saurait plus
@@ -44,17 +44,17 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
     Turbo::StreamsChannel.send(:stream_name_from, [ user, hub, :notifications ])
   end
 
-  def charge_de(diffusions) = diffusions.last.to_s
+  def charge_of(diffusions) = diffusions.last.to_s
 
-  def ligne(auteur: @autre, corps: "Une ligne")
+  def ligne(auteur: @other_one, corps: "Une ligne")
     @chat.recordable.lines.create!(creator: auteur, body: corps)
   end
 
   test "une ligne de salon rafraîchit le compteur des MEMBRES du projet" do
-    diffusions = capture_broadcasts(flux(@moi)) { ligne }
+    diffusions = capture_broadcasts(flux(@me)) { ligne }
 
     assert_equal 1, diffusions.size
-    charge = charge_de(diffusions)
+    charge = charge_of(diffusions)
     assert_includes charge, "notifications_launcher", "le lanceur d'en-tête"
     # 2026-11-02 : un salon n'allume plus la cloche ; la boule Messagerie le dit.
     assert_not_includes charge, "notif-launcher-dot", "…mais il reste ÉTEINT"
@@ -62,8 +62,8 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
   end
 
   test "l'AUTEUR ne reçoit rien — sa propre ligne ne lui est pas non lue" do
-    assert_no_broadcasts flux(@autre) do
-      ligne(auteur: @autre)
+    assert_no_broadcasts flux(@other_one) do
+      ligne(auteur: @other_one)
     end
   end
 
@@ -76,6 +76,6 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
   end
 
   test "le flux visé est celui du HUB du projet, jamais un autre" do
-    assert_no_broadcasts flux(@moi, @ailleurs) { ligne }
+    assert_no_broadcasts flux(@me, @elsewhere) { ligne }
   end
 end

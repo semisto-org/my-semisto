@@ -18,7 +18,7 @@ module MySemisto
     before_action :set_referent_candidates, only: %i[new create edit update]
 
     def index
-      return if redirige_vers_react
+      return if redirects_to_react
 
       @category = params[:category].presence_in(Mission::CATEGORIES)
       @q = params[:q].to_s.strip.first(100)
@@ -41,7 +41,7 @@ module MySemisto
     end
 
     def show
-      return if redirige_vers_react_sauf_ancienne(id: @mission.id)
+      return if redirects_to_react_unless_former(id: @mission.id)
 
       @interest = @mission.interest_of(current_member)
       @admin = admin_of?(@mission)
@@ -57,7 +57,7 @@ module MySemisto
     end
 
     def new
-      return if redirige_vers_react_sauf_ancienne
+      return if redirects_to_react_unless_former
 
       @mission = Mission.new(hub_id: @admin_hub_ids.first, places: 1)
       @mission.referent = Mission.default_referent_for(@mission.hub)
@@ -75,7 +75,7 @@ module MySemisto
     end
 
     def edit
-      redirige_vers_react_sauf_ancienne(id: @mission.id)
+      redirects_to_react_unless_former(id: @mission.id)
     end
 
     def update
@@ -135,7 +135,7 @@ module MySemisto
       @referent_candidates = hub_members(@admin_hub_ids)
     end
 
-    def hub_members(hub_ids) = MissionEquipe.hub_members(hub_ids)
+    def hub_members(hub_ids) = MissionTeam.hub_members(hub_ids)
 
     def chosen_hub_id
       wanted = params.dig(:mission, :hub_id).to_i

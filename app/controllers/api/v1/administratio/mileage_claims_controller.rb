@@ -39,8 +39,8 @@ module Api
         # delà, `capped` le dit. Les totaux portent toujours sur tout le filtre.
         CAP = 5_000
         class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
-        # Les cellules modifiables du tableau v1 (`CHAMPS_EN_LIGNE`).
-        FIELDS = ::Administratio::MileageClaimsController::CHAMPS_EN_LIGNE
+        # Les cellules modifiables du tableau v1 (`INLINE_FIELDS`).
+        FIELDS = ::Administratio::MileageClaimsController::INLINE_FIELDS
 
         before_action :set_visible_claim, only: %i[update approve reject mark_paid destroy field]
         before_action :require_decider!, only: %i[approve reject]
@@ -52,7 +52,7 @@ module Api
           visible = MileageClaim.visible_to(Current.user, current_hub)
           # L'exercice du tableau v1 : la période d'une note est un texte libre
           # (« 01-03/2026 »), la note se range donc à sa date de création.
-          if (year = annee_param)
+          if (year = year_param)
             visible = visible.where(created_at: Date.new(year).all_year.then { |r| r.first.beginning_of_day..r.last.end_of_day })
           end
           scope = visible.with_status(params[:status])
@@ -63,7 +63,7 @@ module Api
           admin = admin? # une fois par requête, pas une fois par ligne
 
           render json: {
-            mileage_claims: rows.map { |claim| ligne_json(claim, admin) },
+            mileage_claims: rows.map { |claim| row_json(claim, admin) },
             year: year, counts_by_status: MileageClaim::STATUSES.index_with(0).merge(visible.group(:status).count),
             totals: { count: total, amount_cents: scope.sum(:amount_cents), kilometers: nombre(scope.sum(:kilometers)) },
             cap: (plafond if all), capped: (total > plafond if all)
@@ -74,7 +74,7 @@ module Api
         # que le porteur du jeton peut en faire (les gardes de l'écran).
         def show
           claim = MileageClaim.visible_to(Current.user, current_hub).includes(:expense, :decided_by).find(params[:id])
-          render json: fiche_json(claim)
+          render json: record_json(claim)
         end
 
         # PATCH /administratio/mileage_claims/:id/field {field, value} — UNE
@@ -85,7 +85,7 @@ module Api
           field = params[:field].to_s
           return render_error("field_not_editable", :unprocessable_content, fields: FIELDS) unless FIELDS.include?(field)
           return render_error("not_editable", :forbidden) unless @claim.editable_by?(Current.user)
-          if cellule_refusee(@claim, field)
+          if refused_cell(@claim, field)
             return render_error(field == "kilometers" ? "amount_locked" : "journey_multiline", :unprocessable_content, field: field)
           end
 
@@ -95,7 +95,7 @@ module Api
             return render_error("invalid", :unprocessable_content, field: field, value: params[:value].to_s, messages: messages)
           end
 
-          render json: fiche_json(@claim)
+          render json: record_json(@claim)
         end
 
         # PATCH — seules les clés envoyées s'écrivent (`MileageClaimEdit`).
@@ -126,7 +126,7 @@ module Api
           # Le verrou d'exercice porte sur la PIÈCE : la dépense de
           # remboursement ne s'écrit pas dans un exercice clôturé, et la note
           # reste approuvée (tout se défait ensemble).
-          raise unless (code = verrou_exercice(e.record))
+          raise unless (code = fiscal_year_lock(e.record))
 
           render_error(code, :unprocessable_content, messages: e.record.errors.full_messages)
         end
@@ -143,14 +143,14 @@ module Api
 
         private
 
-        VERROUS = %i[fiscal_year_closed fiscal_year_closed_payment].freeze
+        LOCKS = %i[fiscal_year_closed fiscal_year_closed_payment].freeze
 
-        def verrou_exercice(record)
+        def fiscal_year_lock(record)
           details = record.errors.details[:base].map { |d| d[:error] }
-          (details & VERROUS).any? ? "fiscal_year_closed" : nil
+          (details & LOCKS).any? ? "fiscal_year_closed" : nil
         end
 
-        def annee_param
+        def year_param
           a = params[:year].to_i
           a if a.between?(2000, 2100)
         end
@@ -165,22 +165,22 @@ module Api
         # Une ligne du tableau v1 (`_rangee.html.erb`) : la note, son demandeur
         # tel que la cellule l'affiche, sa dépense (colonne « Dépense ») et les
         # cellules que le porteur du jeton peut modifier.
-        def ligne_json(claim, admin)
+        def row_json(claim, admin)
           MileageClaimResource.new(claim).to_h.merge(
             requester_display_name: claim.requester_display_name,
             expense: claim.expense && { id: claim.expense.id, name: claim.expense.name },
             amount_locked: claim.amount_locked?,
-            edit_fields: cellules(claim, admin)
+            edit_fields: cells(claim, admin)
           )
         end
 
-        def cellules(claim, admin)
+        def cells(claim, admin)
           return [] unless claim.editable_by?(Current.user, hub_admin: admin)
 
-          FIELDS.reject { |f| cellule_refusee(claim, f) }
+          FIELDS.reject { |f| refused_cell(claim, f) }
         end
 
-        def fiche_json(claim)
+        def record_json(claim)
           me = Current.user
           admin = admin?
           {
@@ -190,18 +190,18 @@ module Api
               decided_by_system: claim.decided_at.present? && claim.decided_by_id.nil?,
               amount_locked: claim.amount_locked?,
               # Le journal de la note (v1 `_piece_journal` de sa fiche) : chaque geste, qui, quand, ce qui a changé.
-              journal: ::Administratio::JournalDePiece.lignes(claim),
+              journal: ::Administratio::RecordJournal.lignes(claim),
               expense: claim.expense && { id: claim.expense.id, name: claim.expense.name,
                                           total_incl_vat_cents: claim.expense.total_incl_vat_cents, status: claim.expense.status },
               can: { edit: claim.editable_by?(me, hub_admin: admin), decide: claim.decidable_by?(me),
                      pay: admin && claim.approved?, delete: claim.deletable_by?(me),
-                     edit_fields: cellules(claim, admin) }
+                     edit_fields: cells(claim, admin) }
             )
           }
         end
 
         # Les cellules que la v1 refuse même à qui peut modifier la note.
-        def cellule_refusee(claim, field)
+        def refused_cell(claim, field)
           (field == "kilometers" && claim.amount_locked?) || (field == "journey" && claim.journey.to_s.include?("\n"))
         end
 

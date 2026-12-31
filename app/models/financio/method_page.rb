@@ -7,14 +7,14 @@ module Financio
     M = "financio.methodology.show".freeze
     BRIDGE = [ [ :admin, :admin_ttc_cents, "" ], [ :vat, :vat_cents, "− " ], [ :unrealized, :unrealized_cents, "− " ],
                [ :future, :future_cents, "− " ], [ :lens, :lens_cents, "" ] ].freeze
-    CONVENTIONS = %w[vat date realized structures poles autonomy projection].freeze
+    AGREEMENTS = %w[vat date realized structures poles autonomy projection].freeze
     SHOWS = %w[names km readonly no_bank donors].freeze
     GLOSSARY = %w[treasury result outstanding reconciliation common contribution semos beyond].freeze
 
     def as_json(*)
       { frame: frame_json, title: t("#{M}.title"), subtitle: t("#{M}.subtitle"), trust: trust_json, sources: sources_json, bridge: bridge_json,
         conventions: { title: t("#{M}.conventions.title"),
-                       items: CONVENTIONS.map { { title: t("#{M}.conventions.#{_1}.title"), body: t("#{M}.conventions.#{_1}.body", months: months) } } },
+                       items: AGREEMENTS.map { { title: t("#{M}.conventions.#{_1}.title"), body: t("#{M}.conventions.#{_1}.body", months: months) } } },
         shows: { title: t("#{M}.shows.title"), items: SHOWS.map { t("#{M}.shows.#{_1}") } },
         accounts: { title: t("#{M}.accounts.title"), body: t("#{M}.accounts.body") },
         glossary: { title: t("#{M}.glossary.title"),

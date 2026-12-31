@@ -5,7 +5,7 @@ require "test_helper"
 # appartenir à l'activité (sinon 404). Blanc = efface (AC-6) ; lien non-URL rejeté
 # (AC-7). Reprend la matrice album AC-1→8 (plan §4).
 class MySemistoPhotoAlbumTest < ActionDispatch::IntegrationTest
-  include PortailSurHoteDedie
+  include PortalOnDedicatedHost
 
   setup do
     MySemisto::AuthThrottle.reset!
@@ -44,7 +44,7 @@ class MySemistoPhotoAlbumTest < ActionDispatch::IntegrationTest
   end
 
   def make_trainer(activity, member: @member)
-    contact = Contact.pour_utilisateur!(activity.hub, User.find_by!(member_id: member.id))
+    contact = Contact.for_user!(activity.hub, User.find_by!(member_id: member.id))
     activity.update!(facilitator_ids: (activity.facilitator_ids | [ contact.id ]))
   end
 

@@ -18,30 +18,30 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
 
   test "le lecteur audio s'affiche, la barre de vitesse apparaît et pose la vitesse sur le média" do
     sign_in_as @user
-    ouvrir_le_lecteur @note
+    open_reader @note
 
     assert_selector "[data-testid=upload-audio]"
 
     # Au repos : ×1, un seul bouton enfoncé.
     assert_selector "[data-testid=playback-rate-1][aria-pressed=true]"
-    assert_equal 1, boutons_enfonces
-    assert_in_delta 1.0, vitesse_du_media, 0.001
+    assert_equal 1, pressed_buttons
+    assert_in_delta 1.0, media_speed, 0.001
 
     find("[data-testid=playback-rate-1-5]").click
-    assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: ATTENTE_SERVEUR
-    assert_equal 1, boutons_enfonces, "un seul taux actif à la fois"
-    assert_in_delta 1.5, vitesse_du_media, 0.001
+    assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: SERVER_WAIT
+    assert_equal 1, pressed_buttons, "un seul taux actif à la fois"
+    assert_in_delta 1.5, media_speed, 0.001
     # La capture jointe à la PR se prend ICI : un taux choisi se voit mieux
     # qu'un taux par défaut.
     screenshot_responsive "1260-lecteur-audio"
 
     find("[data-testid=playback-rate-2]").click
-    assert_selector "[data-testid=playback-rate-2][aria-pressed=true]", wait: ATTENTE_SERVEUR
-    assert_in_delta 2.0, vitesse_du_media, 0.001
+    assert_selector "[data-testid=playback-rate-2][aria-pressed=true]", wait: SERVER_WAIT
+    assert_in_delta 2.0, media_speed, 0.001
 
     find("[data-testid=playback-rate-1]").click
-    assert_selector "[data-testid=playback-rate-1][aria-pressed=true]", wait: ATTENTE_SERVEUR
-    assert_in_delta 1.0, vitesse_du_media, 0.001
+    assert_selector "[data-testid=playback-rate-1][aria-pressed=true]", wait: SERVER_WAIT
+    assert_in_delta 1.0, media_speed, 0.001
   end
 
   # ISC-1307 — « SANS INTERROMPRE LA LECTURE », prouvé par ce qui NE se produit
@@ -55,7 +55,7 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
   # — allumerait `loadstart` et remettrait la position à zéro.
   test "changer de vitesse ne touche pas au flux du média" do
     sign_in_as @user
-    ouvrir_le_lecteur @note
+    open_reader @note
 
     # On pose une position, ET ON ATTEND QUE LE SEEK SOIT RETOMBÉ avant de
     # brancher les écouteurs — `currentTime =` déclenche son propre `seeking`,
@@ -63,8 +63,8 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     # notre propre geste comme une rupture du clic.
     page.execute_script(
       "document.querySelector('[data-testid=\"upload-audio\"]').currentTime = 0.4")
-    attendre_le_calme_du_media
-    assert_in_delta 0.4, position_du_media, 0.001
+    wait_for_media_calm
+    assert_in_delta 0.4, media_position, 0.001
 
     page.execute_script(<<~JS)
       const media = document.querySelector('[data-testid="upload-audio"]')
@@ -75,12 +75,12 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     JS
 
     find("[data-testid=playback-rate-2]").click
-    assert_selector "[data-testid=playback-rate-2][aria-pressed=true]", wait: ATTENTE_SERVEUR
-    assert_in_delta 2.0, vitesse_du_media, 0.001
+    assert_selector "[data-testid=playback-rate-2][aria-pressed=true]", wait: SERVER_WAIT
+    assert_in_delta 2.0, media_speed, 0.001
 
     assert_equal [], page.evaluate_script("window.__evenements"),
                  "le changement de vitesse ne doit déclencher aucun événement de rupture"
-    assert_in_delta 0.4, position_du_media, 0.001, "la position de lecture ne bouge pas"
+    assert_in_delta 0.4, media_position, 0.001, "la position de lecture ne bouge pas"
   end
 
   # ISC-1308 — UNE SEULE CLÉ POUR TOUTE L'APP : la vitesse choisie sur un
@@ -89,19 +89,19 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     other = attach_upload("note.mp3", "audio/mp4", titre: "note-2.m4a")
 
     sign_in_as @user
-    ouvrir_le_lecteur @note
+    open_reader @note
     find("[data-testid=playback-rate-1-5]").click
-    assert_in_delta 1.5, vitesse_du_media, 0.001
+    assert_in_delta 1.5, media_speed, 0.001
 
     # Rechargement de la MÊME page.
     visit upload_path(@note, ancienne: 1)
-    assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: ATTENTE_SERVEUR
-    assert_in_delta 1.5, vitesse_du_media, 0.001
+    assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: SERVER_WAIT
+    assert_in_delta 1.5, media_speed, 0.001
 
     # Un AUTRE fichier : même vitesse, sans recliquer.
     visit upload_path(other, ancienne: 1)
-    assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: ATTENTE_SERVEUR
-    assert_in_delta 1.5, vitesse_du_media, 0.001
+    assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: SERVER_WAIT
+    assert_in_delta 1.5, media_speed, 0.001
 
     # Une seule clé en magasin, et c'est celle de l'app.
     keys = page.evaluate_script("Object.keys(window.localStorage).filter((k) => k.includes('playback'))")
@@ -120,9 +120,9 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
   # l'oracle porte donc sur la ZONE D'APERÇU, qui est ce que cette PR livre.
   test "à 390 px le lecteur et sa barre tiennent dans l'écran" do
     sign_in_as @user
-    ouvrir_le_lecteur @note
+    open_reader @note
 
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
       assert_selector "[data-testid=upload-audio]"
 
@@ -178,28 +178,28 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     # s'affiche, on clique dessus, puis le corps frais le remplace et le
     # contrôleur se remonte — le clic est perdu. Mesuré : le clic partait bien
     # (trace de l'événement) et l'écran revenait à ×1.
-    def ouvrir_le_lecteur(recording)
+    def open_reader(recording)
       page.execute_script("try { window.localStorage.removeItem('terranova:playback-rate') } catch (e) {}")
       visit upload_path(recording, ancienne: 1)
-      assert_selector "[data-testid=upload-playback-rate]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=upload-playback-rate]", wait: SERVER_WAIT
     end
 
-    def attendre_le_calme_du_media
-      Timeout.timeout(ATTENTE_SERVEUR) do
+    def wait_for_media_calm
+      Timeout.timeout(SERVER_WAIT) do
         sleep 0.05 while page.evaluate_script(
           "document.querySelector('[data-testid=\"upload-audio\"]').seeking")
       end
     end
 
-    def vitesse_du_media
+    def media_speed
       page.evaluate_script("document.querySelector('[data-testid=\"upload-audio\"]').playbackRate").to_f
     end
 
-    def position_du_media
+    def media_position
       page.evaluate_script("document.querySelector('[data-testid=\"upload-audio\"]').currentTime").to_f
     end
 
-    def boutons_enfonces
+    def pressed_buttons
       all("[data-testid=upload-playback-rate] button[aria-pressed=true]", visible: :all).size
     end
 

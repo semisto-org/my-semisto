@@ -31,9 +31,9 @@ class SeedsTest < ActiveSupport::TestCase
   SEEDS = Rails.root.join("db/seeds.rb")
 
   # Les tables intouchables : celles que Rails tient pour lui.
-  HORS_TRONCATURE = %w[schema_migrations ar_internal_metadata].freeze
+  OUTSIDE_TRUNCATION = %w[schema_migrations ar_internal_metadata].freeze
 
-  TYPES_ATTENDUS = {
+  EXPECTED_TYPES = {
     "Hub" => Hub, "Structure" => Structure, "User" => User, "Membership" => Membership,
     "MemberEnrollment" => MemberEnrollment, "MembershipFeeRate" => MembershipFeeRate,
     "Pole" => Pole, "Project" => Project, "ProjectMembership" => ProjectMembership,
@@ -42,18 +42,18 @@ class SeedsTest < ActiveSupport::TestCase
 
   setup do
     Current.reset
-    vider_la_base!
+    clear_database!
   end
 
   test "db:seed aboutit sur une base vierge et annonce ce qu'il a créé" do
     output = semer
 
-    TYPES_ATTENDUS.each do |name, klass|
+    EXPECTED_TYPES.each do |name, klass|
       assert_operator klass.count, :>, 0, "le seed n'a créé aucun #{name}"
       assert_match(/#{name}\s+\d+/, output, "le relevé final ne compte pas les #{name}")
     end
 
-    hub = hub_de_demarrage
+    hub = starting_hub
     assert_equal 1, hub.structures.count, "la structure par défaut manque — c'est elle qui a cassé le seed"
     assert hub.hq_project, "pas de QG (ISC-38)"
   end
@@ -61,7 +61,7 @@ class SeedsTest < ActiveSupport::TestCase
   test "l'adhésion créée par le seed est bien rattachée à la structure par défaut du hub" do
     semer
 
-    hub = hub_de_demarrage
+    hub = starting_hub
     default = hub.structures.find_by(default: true)
     assert default, "le hub n'a pas de structure par défaut"
     assert_equal [ default.id ], hub.member_enrollments.pluck(:structure_id).uniq
@@ -69,12 +69,12 @@ class SeedsTest < ActiveSupport::TestCase
 
   test "rejouer le seed ne lève rien et ne duplique rien" do
     semer
-    first = decompte
+    first = count
 
     output = semer
 
-    assert_equal first, decompte, "un second passage a modifié les décomptes"
-    TYPES_ATTENDUS.each_key do |name|
+    assert_equal first, count, "un second passage a modifié les décomptes"
+    EXPECTED_TYPES.each_key do |name|
       assert_match(/#{name}\s+\d+\s+\(\+0\)/, output, "le relevé n'annonce pas « +0 » pour les #{name}")
     end
   end
@@ -82,7 +82,7 @@ class SeedsTest < ActiveSupport::TestCase
   test "le seed donne de quoi REGARDER un écran : des personnes, un projet outillé, des enregistrements" do
     semer
 
-    hub = hub_de_demarrage
+    hub = starting_hub
     assert_operator hub.users.where(kind: "human").count, :>=, 2, "un seul humain : rien à regarder"
 
     circle = hub.projects.find_by(name: "Cercle interne")
@@ -120,16 +120,16 @@ class SeedsTest < ActiveSupport::TestCase
   def semer = capture_io { load SEEDS }.first
 
   # Le hub que le seed compose pour DÉMARRER : le seul.
-  def hub_de_demarrage = Hub.sole
+  def starting_hub = Hub.sole
 
-  def decompte = TYPES_ATTENDUS.transform_values(&:count)
+  def count = EXPECTED_TYPES.transform_values(&:count)
 
   # Une base vierge, obtenue dans la transaction du test : `TRUNCATE` est
   # transactionnel sous PostgreSQL, `CASCADE` règle l'ordre des clés étrangères,
   # et le rollback de fin de test rend les fixtures au banc.
-  def vider_la_base!
+  def clear_database!
     connection = ActiveRecord::Base.connection
-    tables = (connection.tables - HORS_TRONCATURE).map { |t| connection.quote_table_name(t) }
+    tables = (connection.tables - OUTSIDE_TRUNCATION).map { |t| connection.quote_table_name(t) }
     connection.execute("TRUNCATE #{tables.join(', ')} CASCADE")
   end
 end

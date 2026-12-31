@@ -26,7 +26,7 @@ class AcademySessionWorkflowResource
 
   attribute :type do |h|
     type = h[:activity].training_type
-    type && { nom: type.name, workflow_url: Academio::LiensReact.type_workflow(type.id),
+    type && { nom: type.name, workflow_url: Academio::ReactLinks.type_workflow(type.id),
               sous_titre: I18n.t("#{WF}.session.subtitle", type: type.name) }
   end
 

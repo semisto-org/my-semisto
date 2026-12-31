@@ -32,7 +32,7 @@
       <%= link_to t("administratio.members.change_type"), edit_type_administratio_member_path(@enrollment), class: bouton, data: { testid: "change-type" } %>
       <%= link_to t("administratio.members.edit_registry"), edit_registry_administratio_member_path(@enrollment), class: bouton, data: { testid: "edit-registry" } %>
       <%# #98 (sécurité) — admins du hub, et jamais les adresses d'une personne qui a un compte. %>
-      <% if current_membership&.admin? && !member.adresses_gerees_par_la_personne? %>
+      <% if current_membership&.admin? && !member.person_managed_addresses? %>
         <%= link_to t("adresses_secondaires.ui.title"), edit_emails_administratio_member_path(@enrollment), class: bouton, data: { turbo_frame: "_top", testid: "edit-emails" } %>
       <% end %>
       <% if pending_fee && pending_fee.amount_cents.to_i.positive? && member.email.present? %>

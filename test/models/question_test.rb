@@ -5,7 +5,7 @@ class QuestionTest < ActiveSupport::TestCase
     # #1141 — Check-ins est masqué à l'échelle du produit et un outil masqué ne
     # pose plus rien : les tests de CADENCE se placent dans le monde où l'outil
     # est montré. Ceux d'`askable?`, plus bas, éteignent eux-mêmes ce qu'il faut.
-    montrer_types!("questionnaire")
+    show_types!("questionnaire")
     @hub = hubs(:wallonie)
     @creator = users(:one)
     @other = users(:two)
@@ -16,7 +16,7 @@ class QuestionTest < ActiveSupport::TestCase
     @questionnaire = @outil.root_recording
   end
 
-  teardown { restaurer_types_masques! }
+  teardown { restore_mask_types! }
 
   def build_question(frequency:, last_asked_at: nil, ask_hour: 9, paused: false)
     rec = Recording.compose!(bucket: @project, creator: @creator, parent: @questionnaire,
@@ -182,7 +182,7 @@ class QuestionTest < ActiveSupport::TestCase
   # Le masquage PRODUIT, c'est-à-dire l'état réel de la prod depuis le 2026-08-03.
   test "askable? est faux quand le produit masque Check-ins" do
     question = build_question(frequency: "weekly")
-    restaurer_types_masques!
+    restore_mask_types!
     assert_includes Tool::HIDDEN_KINDS, "questionnaire", "garde-fou : le test ne prouve rien sans ça"
     assert_not question.askable?
   end

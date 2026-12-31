@@ -12,7 +12,7 @@ module MySemisto
 
     # Le magasin du `rate_limit` du relais (API v2) : le cache de l'app, qu'un
     # test remplace par une mémoire (le cache de test est un null_store), comme
-    # `ContactsListe::Cadence`.
+    # `ContactsList::Cadence`.
     module Cadence
       class << self
         attr_accessor :backend
@@ -77,7 +77,7 @@ module MySemisto
     def anon_first_name(contact)
       return I18n.t("my_semisto.academy.carpooling.someone") if contact.nil?
 
-      (contact.first_name.presence || contact.nom_civil.to_s.split(/[\s@]/).first).to_s
+      (contact.first_name.presence || contact.civil_name.to_s.split(/[\s@]/).first).to_s
     end
   end
 end

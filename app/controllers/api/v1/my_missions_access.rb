@@ -27,7 +27,7 @@ module Api
         member = current_member
         return render_error("no_member", :not_found) unless member
         return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
-        @missions = MissionsMembre.new(member, impersonation: impersonation?)
+        @missions = MemberMissions.new(member, impersonation: impersonation?)
       end
 
       def refuse_impersonation!

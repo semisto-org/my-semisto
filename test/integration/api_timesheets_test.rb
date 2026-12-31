@@ -20,7 +20,7 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
                                creator: @user, time_tracking_enabled: true)
   end
 
-  def pointer_par_jeton!(description:, hours: "6")
+  def clock_by_token!(description:, hours: "6")
     post "/api/v1/recordings",
          params: { type: "Timesheet", project_id: @project.id, user_id: @user.id,
                    worked_on: Date.current.to_s, hours: hours, billable: true,
@@ -30,7 +30,7 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "la création accepte la note et la pose sur la ligne" do
     assert_difference -> { Timesheet.count }, 1 do
-      pointer_par_jeton!(description: "Semisto Day")
+      clock_by_token!(description: "Semisto Day")
     end
 
     assert_response :created
@@ -38,7 +38,7 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
   end
 
   test "la lecture renvoie la note — et le reste de la ligne" do
-    pointer_par_jeton!(description: "Semisto Day")
+    clock_by_token!(description: "Semisto Day")
     assert_response :created
     id = JSON.parse(response.body)["recording"]["id"]
 
@@ -66,7 +66,7 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
   # valide le recordable neuf, donc une tirade est refusée avant toute écriture.
   test "une note trop longue est refusée, et rien n'est écrit" do
     assert_no_difference -> { Timesheet.count } do
-      pointer_par_jeton!(description: "x" * (Timesheet::NOTE_MAX + 1))
+      clock_by_token!(description: "x" * (Timesheet::NOTE_MAX + 1))
     end
 
     assert_response :unprocessable_content
@@ -99,7 +99,7 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans `beyond_package`, la ligne n'est pas hors forfait" do
-    pointer_par_jeton!(description: "Semisto Day")
+    clock_by_token!(description: "Semisto Day")
     assert_response :created
 
     id = JSON.parse(response.body)["recording"]["id"]
@@ -157,7 +157,7 @@ class ApiTimesheetsTest < ActionDispatch::IntegrationTest
   # La garde de la corbeille vaut à l'API comme à l'écran : un jeton n'ouvre
   # pas ce qu'un formulaire refuse.
   test "un jeton ne supprime que ses propres heures, et jamais une ligne remboursée" do
-    pointer_par_jeton!(description: "à moi")
+    clock_by_token!(description: "à moi")
     rec = Recording.find(JSON.parse(response.body).dig("recording", "id"))
 
     member = users(:two)

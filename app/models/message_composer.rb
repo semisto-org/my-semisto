@@ -6,12 +6,12 @@
 #   · the project arrives already resolved in `Project.openable_by` of ITS hub
 #     (the controller, like the Messages tab);
 #   · the board is one of the project's visible boards
-#     (`MessagesDuProjet#tableaux`), the first one when none is named;
+#     (`ProjectMessages#tableaux`), the first one when none is named;
 #   · composing is offered only where `Project#writable_by?` says so; the
 #     publication itself goes through `POST /message_boards/{id}/messages`
 #     (or `/drafts`), where `ProjectWriteGuarded` refuses at the model.
 #
-# The categories are those v1 proposes (`NouvellesDuMois.proposees`): « Nouvelles
+# The categories are those v1 proposes (`MonthlyNews.proposees`): « Nouvelles
 # du mois » only for whoever may post it. The « abonnés » list is the one
 # `NotifyChooser#notify_post` warns (the project's human members, minus me),
 # so the screen never says one thing and does another.
@@ -24,7 +24,7 @@ class MessageComposer
     @user = user
     @project = project
     @hub = hub
-    boards = MessagesDuProjet.new(user, project, hub).tableaux
+    boards = ProjectMessages.new(user, project, hub).tableaux
     @board = board_id.present? ? boards.find { |b| b.id == board_id.to_i } : boards.first
     raise ActiveRecord::RecordNotFound unless @board
     raise NotWritable unless project.writable_by?(user)
@@ -34,7 +34,7 @@ class MessageComposer
     {
       project: { id: project.id, name: project.name, hub_id: project.hub_id },
       board: { id: board.id, title: board.title },
-      categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::NouvellesDuMois.categorie?(c) } },
+      categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) } },
       subscribers: (project.notified_members.to_a - [ user ]).map { person(_1) },
       people: project.assignable_users.to_a.reject { _1.id == user.id || _1.ai? }.map { person(_1) }
     }
@@ -48,7 +48,7 @@ class MessageComposer
     rescue ActiveRecord::RecordNotUnique
       nil # two first openings at once: the set the first one wrote is enough
     end
-    MySemisto::NouvellesDuMois.proposees(MessageCategory.where(bucket: project).ordered.to_a, user, garder: keep)
+    MySemisto::MonthlyNews.proposed(MessageCategory.where(bucket: project).ordered.to_a, user, garder: keep)
   end
 
   private

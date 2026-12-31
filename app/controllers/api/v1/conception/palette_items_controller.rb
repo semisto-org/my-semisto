@@ -8,7 +8,7 @@ module Api
       #     `Conception::NurseryController#create`). Idempotent : une espèce déjà
       #     en palette rend la ligne existante sous 200.
       #   · `update` — les cellules du tableur, le prix, et le rattachement
-      #     botanique (`PaletteItem#reviser_fiche!`, jumeau de
+      #     botanique (`PaletteItem#revise_record!`, jumeau de
       #     `Conception::PaletteItemsController#update`).
       #   · `destroy` — retirer un specimen, REFUSÉ tant qu'il est composé, placé
       #     ou au registre (ISC-570) : le refus NOMME ce qui le retient.
@@ -30,7 +30,7 @@ module Api
           recording = design_recording!("PaletteItem", params[:id])
           return unless ensure_editor!(recording.bucket_id)
 
-          recording.recordable.reviser_fiche!(
+          recording.recordable.revise_record!(
             params.permit(*PaletteItem::EDITABLE_FIELDS, :unit_price_euros, *PaletteItem::BOTANICAL_KEYS)
           )
           broadcast!(recording.bucket_id)

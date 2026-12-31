@@ -30,7 +30,7 @@ module Projects
 
       # Les deux gestes (un résultat, ou les attributs de la ligne) vivent au
       # modèle (`SoilSample#enregistrer!`), partagés avec l'API.
-      sample.enregistrer!(params.permit(:result_key, :value, :lab_status, :pollutant_flag,
+      sample.store!(params.permit(:result_key, :value, :lab_status, :pollutant_flag,
                                         :depth_cm, :location_label))
 
       respond_to do |format|

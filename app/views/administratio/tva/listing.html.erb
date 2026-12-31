@@ -46,7 +46,7 @@
 </div>
 
 <%# ── Les clients à déclarer ──────────────────────────────────────────── %>
-<%= render "shared/section_header", label: t("administratio.tva.listing.clients_title"), icon: "users", accent: tva_accent %>
+<%= render "shared/section_header", label: t("administratio.tva.listing.clients_title"), icon: "users", accent: vat_accent %>
 <% if @listing.nihil? %>
   <p class="rounded-2xl border border-lichen-200 bg-lichen-50/60 p-4 text-sm text-lichen-800" data-testid="listing-nihil">
     <%= t("administratio.tva.listing.nihil", year: @listing.year) %>
@@ -96,7 +96,7 @@
 </div>
 
 <%# ── À compléter ─────────────────────────────────────────────────────── %>
-<%= render "shared/section_header", label: t("administratio.tva.listing.missing_title"), icon: "alert-triangle", accent: tva_accent %>
+<%= render "shared/section_header", label: t("administratio.tva.listing.missing_title"), icon: "alert-triangle", accent: vat_accent %>
 <% if @listing.missing.empty? %>
   <p class="text-sm text-loam-500" data-testid="listing-missing-none"><%= t("administratio.tva.listing.missing_none") %></p>
 <% else %>

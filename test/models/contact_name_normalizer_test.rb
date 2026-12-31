@@ -9,59 +9,59 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   # ── ISC-1099 — nettoyage, et RIEN de plus ────────────────────────────────
 
   test "nettoyer enlève les espaces de tête, de queue et les doublons internes" do
-    assert_equal "Jean Pierre", ContactNameNormalizer.nettoyer("  Jean   Pierre  ")
+    assert_equal "Jean Pierre", ContactNameNormalizer.clean("  Jean   Pierre  ")
   end
 
   test "nettoyer normalise les espaces insécables" do
-    assert_equal "Jean Dupont", ContactNameNormalizer.nettoyer("Jean Dupont")
-    assert_equal "Jean Dupont", ContactNameNormalizer.nettoyer("Jean Dupont")
+    assert_equal "Jean Dupont", ContactNameNormalizer.clean("Jean Dupont")
+    assert_equal "Jean Dupont", ContactNameNormalizer.clean("Jean Dupont")
   end
 
   test "nettoyer ramène une chaîne vide à nil, jamais à une chaîne vide" do
-    assert_nil ContactNameNormalizer.nettoyer("   ")
-    assert_nil ContactNameNormalizer.nettoyer("")
-    assert_nil ContactNameNormalizer.nettoyer(nil)
+    assert_nil ContactNameNormalizer.clean("   ")
+    assert_nil ContactNameNormalizer.clean("")
+    assert_nil ContactNameNormalizer.clean(nil)
   end
 
   test "nettoyer ne force JAMAIS la casse" do
     [ "van den Berg", "d'Hondt", "McCarthy", "PEETERS", "peeters" ].each do |name|
-      assert_equal name, ContactNameNormalizer.nettoyer(name), "#{name} doit sortir intact du nettoyage"
+      assert_equal name, ContactNameNormalizer.clean(name), "#{name} doit sortir intact du nettoyage"
     end
   end
 
   # ── ISC-1101 — la casse, particules et traits d'union respectés ──────────
 
   test "casse_civile recase un nom entièrement en capitales" do
-    assert_equal "Peeters", ContactNameNormalizer.casse_civile("PEETERS")
+    assert_equal "Peeters", ContactNameNormalizer.civil_case("PEETERS")
   end
 
   test "casse_civile recase un nom entièrement en minuscules" do
-    assert_equal "Peeters", ContactNameNormalizer.casse_civile("peeters")
+    assert_equal "Peeters", ContactNameNormalizer.civil_case("peeters")
   end
 
   test "casse_civile respecte les traits d'union" do
-    assert_equal "Jean-Pierre", ContactNameNormalizer.casse_civile("JEAN-PIERRE")
-    assert_equal "Jean-Pierre", ContactNameNormalizer.casse_civile("jean-pierre")
+    assert_equal "Jean-Pierre", ContactNameNormalizer.civil_case("JEAN-PIERRE")
+    assert_equal "Jean-Pierre", ContactNameNormalizer.civil_case("jean-pierre")
   end
 
   test "casse_civile respecte les apostrophes" do
-    assert_equal "D'Hondt", ContactNameNormalizer.casse_civile("D'HONDT")
-    assert_equal "O'Brien", ContactNameNormalizer.casse_civile("o'brien")
+    assert_equal "D'Hondt", ContactNameNormalizer.civil_case("D'HONDT")
+    assert_equal "O'Brien", ContactNameNormalizer.civil_case("o'brien")
   end
 
   test "casse_civile garde les particules en minuscules" do
-    assert_equal "van den Berg", ContactNameNormalizer.casse_civile("VAN DEN BERG")
-    assert_equal "de Villers", ContactNameNormalizer.casse_civile("DE VILLERS")
+    assert_equal "van den Berg", ContactNameNormalizer.civil_case("VAN DEN BERG")
+    assert_equal "de Villers", ContactNameNormalizer.civil_case("DE VILLERS")
   end
 
   test "casse_civile ne touche PAS une casse mixte plausible" do
     [ "McCarthy", "van der Meulen", "D'Hondt", "Di Rupo", "Jean-Pierre" ].each do |name|
-      assert_equal name, ContactNameNormalizer.casse_civile(name), "#{name} est plausible : ne pas y toucher"
+      assert_equal name, ContactNameNormalizer.civil_case(name), "#{name} est plausible : ne pas y toucher"
     end
   end
 
   test "casse_civile recase les lettres accentuées" do
-    assert_equal "Étienne", ContactNameNormalizer.casse_civile("ÉTIENNE")
+    assert_equal "Étienne", ContactNameNormalizer.civil_case("ÉTIENNE")
   end
 
   # ── ISC-1100, règle 1 — un seul champ en CAPITALES ───────────────────────
@@ -91,8 +91,8 @@ class ContactNameNormalizerTest < ActiveSupport::TestCase
   end
 
   test "règle 1 — une initiale isolée ne prouve rien (moins de deux lettres)" do
-    assert_not ContactNameNormalizer.tout_en_capitales?("A.")
-    assert ContactNameNormalizer.tout_en_capitales?("AB")
+    assert_not ContactNameNormalizer.all_in_capitales?("A.")
+    assert ContactNameNormalizer.all_in_capitales?("AB")
   end
 
   # ── ISC-1100, règle 2 — un seul champ est un prénom connu ────────────────

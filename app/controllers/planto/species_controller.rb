@@ -80,7 +80,7 @@ class Planto::SpeciesController < Planto::BaseController
       { key: :genus_id, type: :assoc, options: genus_options, display: ->(r) { r.genus&.latin_name }, filter: :genus_id },
       { key: :common_names_fr, type: :text, width: "w-44" },
       { key: :plant_type, type: :select, options: opts(Plant::Species::PLANT_TYPES), scope: "plant_type", filter: :plant_type, sort: "type" },
-      { key: :strate, type: :select, options: opts(Plant::Species::STRATES), scope: "strate", filter: :strate },
+      { key: :strate, type: :select, options: opts(Plant::Species::LAYERS), scope: "strate", filter: :strate },
       { key: :edible_rating, type: :rating, sort: "edible" },
       { key: :medicinal_rating, type: :rating },
       { key: :foliage_type, type: :select, options: opts(Plant::Species::FOLIAGE_TYPES), scope: "foliage_type" },

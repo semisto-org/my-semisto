@@ -25,7 +25,7 @@ namespace :contacts do
       puts ContactNamesUniformisation.to_text(rows)
       puts
       puts "Fiches ambiguës — à corriger à la main dans Contacto :"
-      puts ContactNamesUniformisation.ambigues_to_text(rows)
+      puts ContactNamesUniformisation.ambiguous_to_text(rows)
       puts
       puts "→ relire le rapport, puis : CONFIRM=oui-corriger bin/rails contacts:noms:uniformiser" unless write
     end

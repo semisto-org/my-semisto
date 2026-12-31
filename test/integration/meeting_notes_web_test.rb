@@ -10,13 +10,13 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   include ActionCable::TestHelper
 
   setup do
-    @un = users(:one)
-    @deux = users(:two)
+    @first_one = users(:one)
+    @second_one = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @un)
-    [ @un, @deux ].each { |u| @project.project_memberships.create!(user: u) }
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @un, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @first_one)
+    [ @first_one, @second_one ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 7.days.from_now.change(hour: 9, min: 30),
                                     ends_at: 7.days.from_now.change(hour: 16, min: 30)),
       title: "Semisto Day — automne")
@@ -25,12 +25,12 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
 
   def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :notes ])
 
-  def connecte(user)
+  def connected(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
-  def note_de(user, body)
+  def note_of(user, body)
     Current.user = user
     note = @entry.meeting_notes.create!(user: user, body: body)
     Current.user = nil
@@ -40,7 +40,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   # ── L'autosave crée puis réécrit, et chaque sauvegarde diffuse ─────────────
 
   test "ma note naît à la première écriture (204) et chaque sauvegarde diffuse liste + modale" do
-    connecte(@un)
+    connected(@first_one)
 
     assert_difference -> { MeetingNote.count }, 1 do
       assert_broadcasts flux, 2 do
@@ -49,7 +49,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :no_content
-    note = @entry.meeting_notes.find_by!(user: @un)
+    note = @entry.meeting_notes.find_by!(user: @first_one)
     assert_equal "Parcelle sud — le devis est arrivé.", note.body.to_plain_text.strip
 
     # Seconde sauvegarde : pas de nouvelle ligne — la note est réécrite, et la
@@ -73,7 +73,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'import crée ma note, diffuse comme l'autosave, et renvoie l'éditeur rempli" do
-    connecte(@un)
+    connected(@first_one)
 
     assert_difference -> { MeetingNote.count }, 1 do
       # Mêmes deux diffusions que l'autosave : la liste + la modale appendue.
@@ -84,7 +84,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
 
-    note = @entry.meeting_notes.find_by!(user: @un)
+    note = @entry.meeting_notes.find_by!(user: @first_one)
     expected = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
     assert_equal expected, note.body.body.to_html
 
@@ -98,8 +98,8 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "append recolle à la suite, replace écrase — et append ne colle pas deux vides" do
-    connecte(@un)
-    note = note_de(@un, "<p>Déjà écrit à la main.</p><p></p>")
+    connected(@first_one)
+    note = note_of(@first_one, "<p>Déjà écrit à la main.</p><p></p>")
 
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx, mode: "append" },
          headers: { "Accept" => "text/vnd.turbo-stream.html" }
@@ -113,12 +113,12 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     expected = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
     assert_equal expected, note.reload.body.body.to_html
-    assert_equal 1, @entry.meeting_notes.where(user: @un).count
+    assert_equal 1, @entry.meeting_notes.where(user: @first_one).count
   end
 
   test "chaque refus répond DANS la modale et ne touche pas à la note" do
-    connecte(@un)
-    note = note_de(@un, "<p>Intacte.</p>")
+    connected(@first_one)
+    note = note_of(@first_one, "<p>Intacte.</p>")
     before = note.body.body.to_html
 
     refusal = [
@@ -142,7 +142,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un fichier trop lourd est refusé par son poids, avant d'être lu" do
-    connecte(@un)
+    connected(@first_one)
     # La taille est stubbée plutôt que commiter 10 Mo de fixture : c'est la
     # RÈGLE qu'on teste, et elle vit dans `WordImport.taille`.
     stub_singleton(WordImport, :taille, ->(_file) { WordImport::MAX_BYTES + 1 }) do
@@ -155,7 +155,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans JS, l'import retombe sur une redirection avec flash" do
-    connecte(@un)
+    connected(@first_one)
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx }
     assert_redirected_to schedule_entry_path(@recording)
     assert_match "Importé depuis", flash[:notice]
@@ -176,23 +176,23 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     Membership.create!(user: foreign, hub: @hub, role: "member")
     @project.update!(access: "invite_only")
 
-    connecte(foreign)
+    connected(foreign)
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx }
     assert_response :forbidden
     assert_equal 0, MeetingNote.count
   end
 
   test "un import n'écrit JAMAIS que la note de celui qui importe" do
-    two_one = note_de(@deux, "<p>La note de deux, intacte.</p>")
+    two_one = note_of(@second_one, "<p>La note de deux, intacte.</p>")
 
-    connecte(@un)
+    connected(@first_one)
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx },
          headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
 
     assert_equal "<p>La note de deux, intacte.</p>", two_one.reload.body.body.to_html
     assert_equal 2, @entry.meeting_notes.count
-    mine = @entry.meeting_notes.find_by!(user: @un)
+    mine = @entry.meeting_notes.find_by!(user: @first_one)
     assert_includes mine.body.body.to_html, "<h2>Réunion du 8 septembre</h2>"
   end
 end

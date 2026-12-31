@@ -51,7 +51,7 @@
     <% end %>
   <% end %>
 
-  <%= render "polls/awaiting", polls: @sondages %>
+  <%= render "polls/awaiting", polls: @polls %>
   <%= render "my_semisto/directory/invite" if @directory_invite %>
   <%# Food Forest Heroes : la quête du Welcome Day, jusqu'au badge. %>
   <%= render "my_semisto/missions/quest" if @welcome_quest %>
@@ -103,16 +103,16 @@
 </section>
 
 <%# ── Les nouvelles du mois, écrites dans le fil du QG ─────────────────────── %>
-<% if cadre_actif? && @nouvelles %>
-  <% message = @nouvelles.recordable %>
-  <% longue = MySemisto::NouvellesDuMois.longue?(@nouvelles) %>
+<% if frame_active? && @news %>
+  <% message = @news.recordable %>
+  <% longue = MySemisto::MonthlyNews.long?(@news) %>
   <section class="mh-section">
     <article class="mh-edito mh-fade" style="--i:3" data-testid="accueil-nouvelles">
       <div class="mh-edito__text">
         <p class="mh-eyebrow"><%= t("accueils.membre.nouvelles.titre") %></p>
-        <h2 class="mh-edito__title"><%= @nouvelles.title %></h2>
+        <h2 class="mh-edito__title"><%= @news.title %></h2>
         <p class="mh-edito__by">
-          <%= t("accueils.membre.nouvelles.par", date: l(@nouvelles.created_at.to_date, format: "%-d %B %Y"), auteur: @nouvelles.creator&.display_name) %>
+          <%= t("accueils.membre.nouvelles.par", date: l(@news.created_at.to_date, format: "%-d %B %Y"), auteur: @news.creator&.display_name) %>
         </p>
         <%# Une nouvelle longue est coupée (fondu en bas) : l'accueil reste léger,
             la suite s'ouvre sur sa page. %>
@@ -123,7 +123,7 @@
           <% end %>
         </div>
         <% if longue %>
-          <%= link_to my_semisto_nouvelle_path(@nouvelles), class: "mh-more mt-3 inline-flex items-center gap-1.5", data: { testid: "accueil-nouvelles-suite" } do %>
+          <%= link_to my_semisto_nouvelle_path(@news), class: "mh-more mt-3 inline-flex items-center gap-1.5", data: { testid: "accueil-nouvelles-suite" } do %>
             <%= t("accueils.membre.nouvelles.lire_la_suite") %><%= my_semisto_icon(:arrow_right, size: 16) %>
           <% end %>
         <% end %>

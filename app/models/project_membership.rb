@@ -30,7 +30,7 @@ class ProjectMembership < ApplicationRecord
     super
   end
 
-  # Last-admin guard, as for the hub (`Membership#pas_le_dernier_admin`): a
+  # Last-admin guard, as for the hub (`Membership#not_the_last_admin`): a
   # project that has admins keeps at least one human admin. Nova does not count.
   validate :keeps_a_project_admin, on: :update, if: -> { will_save_change_to_role?(from: "admin") }
 
@@ -64,8 +64,8 @@ class ProjectMembership < ApplicationRecord
   #
   # La cloche reste l'arbitre individuel : se désabonner d'un salon tient, on ne
   # le ré-abonne pas à chaque sauvegarde — seule l'ARRIVÉE dans le projet abonne.
-  after_create_commit :abonner_aux_salons
-  after_destroy_commit :desabonner_des_salons
+  after_create_commit :subscribe_to_channels
+  after_destroy_commit :unsubscribe_from_channels
 
   # ── #1021 (ISC-860) — D'OÙ VIENT CETTE APPARTENANCE ? ───────────────────────
   #
@@ -73,8 +73,8 @@ class ProjectMembership < ApplicationRecord
   # JAMAIS au gré des groupes. `direct: false` = apportée par un groupe lié : elle
   # disparaît le jour où plus aucun groupe lié ne la porte. Sans cette provenance,
   # sortir quelqu'un d'un groupe éjecterait une personne qui avait sa place à elle.
-  scope :directes, -> { where(direct: true) }
-  scope :derivees, -> { where(direct: false) }
+  scope :direct_ones, -> { where(direct: true) }
+  scope :derived, -> { where(direct: false) }
 
   # Faire ENTRER quelqu'un par un groupe. Rend `true` si la personne entre
   # VRAIMENT — une membership déjà là garde son `direct` inchangé (une invitée en
@@ -89,17 +89,17 @@ class ProjectMembership < ApplicationRecord
     # admin on the screen, a job with no actor): the link does not store who
     # made it, so the role cannot depend on it. Admin is given by hand.
     create!(project: project, user: user, direct: false, role: "member")
-    prevenir(user, project)
+    notify_people(user, project)
     true
   end
 
   # …et l'inverse : retirer l'accès DÉRIVÉ que plus aucun groupe lié ne porte.
   # Appelée après la disparition de la source (lien délié, sortie de groupe) :
   # elle relit la base, donc la source qui vient de partir n'y est plus.
-  def self.retirer_si_orpheline!(project:, user:)
+  def self.remove_if_orphaned!(project:, user:)
     pm = find_by(project_id: project.id, user_id: user.id)
     return false if pm.nil? || pm.direct?
-    return false if project.groupes_porteurs(user).exists?
+    return false if project.holder_groups(user).exists?
 
     pm.destroy!
     true
@@ -109,7 +109,7 @@ class ProjectMembership < ApplicationRecord
   # l'invitation individuelle (`Projects::PeopleController#attach!`), période
   # calme comprise (ISC-614). Sans acteur connu (import, console, job), on ne
   # prévient pas : le courriel dit « X t'a ajouté·e » et ne peut pas mentir.
-  def self.prevenir(user, project)
+  def self.notify_people(user, project)
     invite = Current.user
     return false if invite.nil? || user.quiet_email?
 
@@ -121,7 +121,7 @@ class ProjectMembership < ApplicationRecord
   # la seule vérité que l'écran a besoin de nommer pour dire pourquoi un retrait
   # individuel ne suffit pas — pas de liste d'exclusions, qui serait une
   # troisième vérité à côté du direct et du dérivé.
-  def groupes_porteurs = project.groupes_porteurs(user)
+  def holder_groups = project.holder_groups(user)
 
   # ISC-862 — et la règle est la MÊME quelle que soit la provenance : tant qu'un
   # groupe lié contient la personne, l'accès existe PAR LUI, et un retrait
@@ -133,13 +133,13 @@ class ProjectMembership < ApplicationRecord
   # API) : une garde écrite dans une seule d'entre elles serait fausse dans
   # l'autre. Les CASCADES en sont exemptées (`destroyed_by_association`) — un
   # projet purgé emporte ses appartenances, ce n'est pas un geste de retrait.
-  before_destroy :refuser_le_retrait_porte_par_un_groupe
+  before_destroy :refuse_removal_carried_by_group
 
   private
 
-  def refuser_le_retrait_porte_par_un_groupe
+  def refuse_removal_carried_by_group
     return if destroyed_by_association
-    return if (holders = groupes_porteurs.to_a).empty?
+    return if (holders = holder_groups.to_a).empty?
 
     errors.add(:base, I18n.t("errors.project_membership.carried_by_groups",
                              groups: holders.map(&:name).to_sentence))
@@ -151,7 +151,7 @@ class ProjectMembership < ApplicationRecord
   # #825 — les salons qui abonnent D'OFFICE. Un second Chat n'inclut pas tout le
   # monde (parité Basecamp) : arriver dans le projet ne doit pas y inscrire non
   # plus, sinon le réglage ne tiendrait que le jour de l'installation.
-  def salons_a_abonnement_auto
+  def auto_subscribed_channels
     # #1025 — un hub qui a éteint le Chat n'abonne plus personne d'office : les
     # salons ont quitté les docks, une notification y mènerait à un écran que le
     # hub ne propose plus. Les abonnements DÉJÀ posés ne sont pas touchés —
@@ -162,16 +162,16 @@ class ProjectMembership < ApplicationRecord
     salons.where(id: roots)
   end
 
-  def abonner_aux_salons
+  def subscribe_to_channels
     return if user.ai? # Nova est membre de tout projet et ne lit pas de notifications
 
-    salons_a_abonnement_auto.each { |channel| channel.subscribe!(user) }
+    auto_subscribed_channels.each { |channel| channel.subscribe!(user) }
   end
 
   # Quitter le projet retire les abonnements : sans ça, une personne sortie
   # continuerait de recevoir les notifications d'un salon qu'elle ne peut plus
   # ouvrir — une notification qui mène à un 404.
-  def desabonner_des_salons = Subscription.where(subscribable: salons, user_id: user_id).destroy_all
+  def unsubscribe_from_channels = Subscription.where(subscribable: salons, user_id: user_id).destroy_all
 
   def keeps_a_project_admin
     others = ProjectMembership.where(project_id: project_id, role: "admin").where.not(id: id)

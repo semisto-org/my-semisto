@@ -94,7 +94,7 @@ namespace :demo do
 
     begin
       result = Demo::Teardown.new(hub: hub).call(dry_run: dry)
-    rescue Demo::Teardown::Bloque => e
+    rescue Demo::Teardown::Blocked => e
       abort "[demo:clear] #{e.message}"
     end
 

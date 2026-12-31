@@ -16,7 +16,7 @@ require "test_helper"
 class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
@@ -53,7 +53,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   test "un Hero donne des nouvelles, avec une photo envoyée par lui ; la mission relue les porte" do
-    post url("updates"), headers: ORIGINE, as: :json, params: { body: "<p>Vingt sachets triés ce mois-ci.</p>", photo: image_blob.signed_id }
+    post url("updates"), headers: ORIGIN, as: :json, params: { body: "<p>Vingt sachets triés ce mois-ci.</p>", photo: image_blob.signed_id }
     assert_response :created
     update = @mission.updates.sole
     assert_equal [ @hero, Date.current.beginning_of_month ], [ update.author, update.month ]
@@ -66,16 +66,16 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
 
   test "une nouvelle vide, une photo qui n'est pas la mienne ou pas une image : refusée au champ" do
     assert_no_difference -> { MissionUpdate.count } do
-      post url("updates"), headers: ORIGINE, as: :json, params: { body: "<p></p>" }
+      post url("updates"), headers: ORIGIN, as: :json, params: { body: "<p></p>" }
       assert_response :unprocessable_content
       assert_equal "body", json.dig("error", "field")
 
-      post url("updates"), headers: ORIGINE, as: :json, params: { body: "<p>Un mot</p>", photo: image_blob(user: @admin_user).signed_id }
+      post url("updates"), headers: ORIGIN, as: :json, params: { body: "<p>Un mot</p>", photo: image_blob(user: @admin_user).signed_id }
       assert_response :unprocessable_content
       assert_equal "invalid_signed_id", json.dig("error", "code")
       assert_equal "photo", json.dig("error", "field")
 
-      post url("updates"), headers: ORIGINE, as: :json, params: { body: "<p>Un mot</p>", photo: image_blob(type: "application/pdf").signed_id }
+      post url("updates"), headers: ORIGIN, as: :json, params: { body: "<p>Un mot</p>", photo: image_blob(type: "application/pdf").signed_id }
       assert_response :unprocessable_content
       assert_equal "photo", json.dig("error", "field")
     end
@@ -83,12 +83,12 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
 
   test "un simple membre n'écrit pas de nouvelle ; une mission accomplie n'en reçoit plus" do
     @assignment.end!(kind: "handover")
-    post url("updates"), headers: ORIGINE, as: :json, params: { body: "<p>Encore moi</p>" }
+    post url("updates"), headers: ORIGIN, as: :json, params: { body: "<p>Encore moi</p>" }
     assert_response :not_found
 
     sign_in_as @admin_user
     @mission.update!(status: "completed")
-    post url("updates"), headers: ORIGINE, as: :json, params: { body: "<p>Trop tard</p>" }
+    post url("updates"), headers: ORIGIN, as: :json, params: { body: "<p>Trop tard</p>" }
     assert_response :unprocessable_content
     assert_equal "mission_closed", json.dig("error", "code")
   end
@@ -96,38 +96,38 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   test "on retire sa nouvelle, pas celle d'un autre ; un admin retire n'importe laquelle" do
     mine = @mission.updates.create!(author: @hero, body: "<p>Ma nouvelle</p>")
     other = @mission.updates.create!(author: @admin, body: "<p>Celle du référent</p>")
-    delete url("updates/#{other.id}"), headers: ORIGINE
+    delete url("updates/#{other.id}"), headers: ORIGIN
     assert_response :not_found
     assert MissionUpdate.exists?(other.id)
-    delete url("updates/#{mine.id}"), headers: ORIGINE
+    delete url("updates/#{mine.id}"), headers: ORIGIN
     assert_response :success
     assert_not MissionUpdate.exists?(mine.id)
 
     sign_in_as @admin_user
-    delete url("updates/#{@mission.updates.create!(author: @hero, body: "<p>Autre</p>").id}"), headers: ORIGINE
+    delete url("updates/#{@mission.updates.create!(author: @hero, body: "<p>Autre</p>").id}"), headers: ORIGIN
     assert_response :success
   end
 
   test "la pause, puis la reprise ; trois mois au plus" do
-    post url("pause"), headers: ORIGINE, as: :json, params: { until: (Date.current + 4.months).iso8601 }
+    post url("pause"), headers: ORIGIN, as: :json, params: { until: (Date.current + 4.months).iso8601 }
     assert_response :unprocessable_content
     assert_equal "until", json.dig("error", "field")
     assert_nil @assignment.reload.paused_until
 
-    post url("pause"), headers: ORIGINE, as: :json, params: { until: (Date.current + 1.month).iso8601 }
+    post url("pause"), headers: ORIGIN, as: :json, params: { until: (Date.current + 1.month).iso8601 }
     assert_response :success
     assert @assignment.reload.paused?
     assignment = json.dig("member_mission", "assignment")
     assert_equal [ true, true ], [ assignment["paused"], assignment["paused_until"].present? ]
 
-    delete url("pause"), headers: ORIGINE
+    delete url("pause"), headers: ORIGIN
     assert_response :success
     assert_not @assignment.reload.paused?
   end
 
   test "une pause sans date ou avec une date illisible : 422, rien d'écrit" do
     [ {}, { until: "bientôt" }, { until: 42 } ].each do |params|
-      post url("pause"), headers: ORIGINE, as: :json, params: params
+      post url("pause"), headers: ORIGIN, as: :json, params: params
       assert_response :unprocessable_content
     end
     assert_nil @assignment.reload.paused_until
@@ -136,7 +136,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   test "« Je continue » : la date de renouvellement est posée" do
     @assignment.update!(engagement_accepted_at: 7.months.ago)
     assert @assignment.reload.renewal_due?
-    post url("renew"), headers: ORIGINE
+    post url("renew"), headers: ORIGIN
     assert_response :success
     assert_not @assignment.reload.renewal_due?
     assert_equal I18n.t("missions.life.renewed"), json["notice"]
@@ -144,7 +144,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
 
   test "passer le relais rouvre la place et prévient le référent" do
     assert_enqueued_email_with MissionMailer, :handover, args: ->(args) { args.first == @assignment } do
-      post url("handover"), headers: ORIGINE, as: :json, params: { handover_note: "Le carnet est sur l'étagère du haut." }
+      post url("handover"), headers: ORIGIN, as: :json, params: { handover_note: "Le carnet est sur l'étagère du haut." }
     end
     assert_response :success
     @assignment.reload
@@ -156,16 +156,16 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   test "sans être Hero de la mission, ni pause ni renouvellement ni relais : 404" do
     sign_in_as users(:one)
     %w[renew handover].each do |action|
-      post url(action), headers: ORIGINE
+      post url(action), headers: ORIGIN
       assert_response :not_found
     end
-    post url("pause"), headers: ORIGINE, as: :json, params: { until: (Date.current + 1.week).iso8601 }
+    post url("pause"), headers: ORIGIN, as: :json, params: { until: (Date.current + 1.week).iso8601 }
     assert_response :not_found
   end
 
   test "un admin retire un Hero : motif privé, jamais lu par un autre membre" do
     sign_in_as @admin_user
-    post url("assignments/#{@assignment.id}/remove"), headers: ORIGINE, as: :json, params: { reason: "Plus disponible" }
+    post url("assignments/#{@assignment.id}/remove"), headers: ORIGIN, as: :json, params: { reason: "Plus disponible" }
     assert_response :success
     assert_equal [ "removed", "Plus disponible" ], [ @assignment.reload.end_kind, @assignment.end_reason ]
     assert_equal "open", @mission.reload.status
@@ -177,9 +177,9 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   test "retirer ou déclarer accomplie : 404 pour un membre qui n'est pas admin du hub" do
-    post url("assignments/#{@assignment.id}/remove"), headers: ORIGINE, as: :json, params: { reason: "x" }
+    post url("assignments/#{@assignment.id}/remove"), headers: ORIGIN, as: :json, params: { reason: "x" }
     assert_response :not_found
-    post url("complete"), headers: ORIGINE
+    post url("complete"), headers: ORIGIN
     assert_response :not_found
     assert_equal "active", @assignment.reload.status
     assert_equal "filled", @mission.reload.status
@@ -188,14 +188,14 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   test "un admin déclare la mission accomplie : chaque Hero reçoit un merci" do
     sign_in_as @admin_user
     assert_enqueued_emails 1 do
-      post url("complete"), headers: ORIGINE
+      post url("complete"), headers: ORIGIN
     end
     assert_response :success
     assert_equal "completed", @mission.reload.status
     assert_equal "completed", @assignment.reload.end_kind
     assert_equal "completed", json.dig("member_mission", "status", "key")
 
-    post url("complete"), headers: ORIGINE
+    post url("complete"), headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal "already_completed", json.dig("error", "code")
   end
@@ -204,14 +204,14 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     key_before = ENV["MAGNIFIC_API_KEY"]
     get "/api/v1/my/missions/#{@mission.id}"
     assert_nil json.dig("member_mission", "crest"), "un simple membre ne voit pas le geste"
-    post url("crest"), headers: ORIGINE
+    post url("crest"), headers: ORIGIN
     assert_response :not_found
 
     sign_in_as @admin_user
     ENV.delete("MAGNIFIC_API_KEY")
     get "/api/v1/my/missions/#{@mission.id}"
     assert_equal({ "status" => nil, "error" => nil, "configured" => false, "attached" => false }, json.dig("member_mission", "crest"))
-    post url("crest"), headers: ORIGINE
+    post url("crest"), headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal "crest_no_key", json.dig("error", "code")
     assert_match "MAGNIFIC_API_KEY", json.dig("error", "message")
@@ -221,7 +221,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     fake = Object.new
     def fake.start(_prompt) = "task-7"
     stub_singleton(Magnific::Client, :new, ->(**) { fake }) do
-      post url("crest"), headers: ORIGINE
+      post url("crest"), headers: ORIGIN
     end
     assert_response :success
     assert_equal I18n.t("missions.crest.started"), json["notice"]
@@ -229,7 +229,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     assert_equal "pending", json.dig("member_mission", "crest", "status")
 
     assert_no_enqueued_jobs only: MissionCrestJob do
-      post url("crest"), headers: ORIGINE
+      post url("crest"), headers: ORIGIN
     end
     assert_response :success
     assert_equal I18n.t("missions.crest.pending"), json["notice"], "déjà en cours : rien ne repart"
@@ -244,7 +244,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     refusal = Object.new
     def refusal.start(_prompt) = raise(Magnific::Error, "quota atteint")
     stub_singleton(Magnific::Client, :new, ->(**) { refusal }) do
-      post url("crest"), headers: ORIGINE
+      post url("crest"), headers: ORIGIN
     end
     assert_response :unprocessable_content
     assert_equal "crest_failed", json.dig("error", "code")
@@ -256,7 +256,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     idea = Mission.create!(hub: @hub, title: "Une idée", places: 1, status: "proposed", created_by: @hero)
     get "/api/v1/my/missions/#{idea.id}"
     assert_nil json.dig("member_mission", "crest")
-    post "/api/v1/my/missions/#{idea.id}/crest", headers: ORIGINE
+    post "/api/v1/my/missions/#{idea.id}/crest", headers: ORIGIN
     assert_response :not_found
   ensure
     key_before.nil? ? ENV.delete("MAGNIFIC_API_KEY") : ENV["MAGNIFIC_API_KEY"] = key_before
@@ -278,17 +278,17 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
 
   test "remercier un Hero actif, avec un mot ; jamais soi-même, jamais un inconnu" do
     sign_in_as @admin_user
-    post url("thanks"), headers: ORIGINE, as: :json, params: { to_member_id: @hero.id, note: "  Merci pour samedi  " }
+    post url("thanks"), headers: ORIGIN, as: :json, params: { to_member_id: @hero.id, note: "  Merci pour samedi  " }
     assert_response :created
     thanks = @mission.thanks.sole
     assert_equal [ @admin, @hero, "Merci pour samedi" ], [ thanks.from_member, thanks.to_member, thanks.note ]
     assert_equal 1, json.dig("member_mission", "team", "thanks_count")
 
     sign_in_as @user
-    post url("thanks"), headers: ORIGINE, as: :json, params: { to_member_id: @hero.id }
+    post url("thanks"), headers: ORIGIN, as: :json, params: { to_member_id: @hero.id }
     assert_response :unprocessable_content
     assert_equal "invalid", json.dig("error", "code")
-    post url("thanks"), headers: ORIGINE, as: :json, params: { to_member_id: @pair.id }
+    post url("thanks"), headers: ORIGIN, as: :json, params: { to_member_id: @pair.id }
     assert_response :not_found
     assert_equal 1, @mission.thanks.count
   end
@@ -296,9 +296,9 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   test "la mission d'un autre hub n'existe pas pour ces gestes" do
     other = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
     elsewhere = Mission.create!(hub: other, title: "Ailleurs", places: 1, duration_kind: "role", status: "filled")
-    post "/api/v1/my/missions/#{elsewhere.id}/thanks", headers: ORIGINE, as: :json, params: { to_member_id: @hero.id }
+    post "/api/v1/my/missions/#{elsewhere.id}/thanks", headers: ORIGIN, as: :json, params: { to_member_id: @hero.id }
     assert_response :not_found
-    post "/api/v1/my/missions/#{elsewhere.id}/updates", headers: ORIGINE, as: :json, params: { body: "<p>Non</p>" }
+    post "/api/v1/my/missions/#{elsewhere.id}/updates", headers: ORIGIN, as: :json, params: { body: "<p>Non</p>" }
     assert_response :not_found
   end
 
@@ -314,7 +314,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     [ [ :post, "updates", { body: "<p>Au nom du membre</p>" } ], [ :post, "pause", { until: (Date.current + 1.week).iso8601 } ],
       [ :delete, "pause", {} ], [ :post, "renew", {} ], [ :post, "handover", {} ], [ :post, "complete", {} ], [ :post, "crest", {} ],
       [ :post, "assignments/#{@assignment.id}/remove", {} ], [ :post, "thanks", { to_member_id: @hero.id } ] ].each do |verb, path, params|
-      send(verb, url(path), headers: ORIGINE, as: :json, params: params)
+      send(verb, url(path), headers: ORIGIN, as: :json, params: params)
       assert_response :forbidden, "#{verb} #{path}"
       assert_equal "impersonation_refused", json.dig("error", "code")
     end

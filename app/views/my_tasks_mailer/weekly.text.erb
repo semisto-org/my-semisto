@@ -2,14 +2,14 @@
 <%# Boucle « emails utiles » (2026-09-27) — même histoire que le HTML : la semaine
     (en retard, prioritaires, d'ici dimanche), dix lignes par pile, le reste en
     un nombre. %>
-<% if @a_faire.positive? %>
+<% if @to_do.positive? %>
 
-<%= t("mailers.weekly_tasks.intro", count: @a_faire) %>
+<%= t("mailers.weekly_tasks.intro", count: @to_do) %>
 <% end %>
-<% if @en_retard.positive? %>
-<%= t("mailers.weekly_tasks.late", count: @en_retard) %>
+<% if @overdue.positive? %>
+<%= t("mailers.weekly_tasks.late", count: @overdue) %>
 <% end %>
-<% @par_hub.each do |hub, sections| %>
+<% @by_hub.each do |hub, sections| %>
 
 == <%= hub.name %> ==
 <% [ [ :en_retard, t("mailers.weekly_tasks.section_late") ],
@@ -18,7 +18,7 @@
 <% lignes = sections[cle].first(10) %>
 <% next if lignes.empty? %>
 <%= intitule %>
-<% lignes.each do |r| %>- <%= r.title %> · <%= r.bucket.name %><% if r.recordable.try(:due_on) %> (<%= r.recordable.due_on < Date.current ? t("mailers.weekly_tasks.overdue_on", date: date_echeance(r.recordable.due_on)) : l(r.recordable.due_on, format: :short) %>)<% end %>
+<% lignes.each do |r| %>- <%= r.title %> · <%= r.bucket.name %><% if r.recordable.try(:due_on) %> (<%= r.recordable.due_on < Date.current ? t("mailers.weekly_tasks.overdue_on", date: due_date(r.recordable.due_on)) : l(r.recordable.due_on, format: :short) %>)<% end %>
   <%= everything_item_url(r) %>
 <% end %>
 <% if sections[cle].size > lignes.size %>  <%= t("mailers.weekly_tasks.section_more", count: sections[cle].size - lignes.size) %>
@@ -28,9 +28,9 @@
 <%= t("mailers.weekly_tasks.nothing_urgent") %>
 <% end %>
 <% end %>
-<% if @autres.positive? %>
+<% if @others.positive? %>
 
-<%= t("mailers.weekly_tasks.others_line", count: @autres) %>
+<%= t("mailers.weekly_tasks.others_line", count: @others) %>
 <% end %>
 <%= t("mailers.weekly_tasks.cta") %> : <%= my_tasks_url %>
 

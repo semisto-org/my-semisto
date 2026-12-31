@@ -24,7 +24,7 @@ module Administratio
       # Une saisie libre depuis un formulaire de facture désigne presque toujours une
       # ORGANISATION (fournisseur, client). Le contact reste éditable dans Contacto.
       # L'acheteur d'une vente du comptoir est une PERSONNE (`kind=person`) :
-      # « Prénom Nom », même découpe que `Contact.trouver_ou_creer_personne!`.
+      # « Prénom Nom », même découpe que `Contact.find_or_create_person!`.
       contact = if params[:kind] == "person"
         first_name, last_name = label.squish.split(" ", 2)
         current_hub.contacts.create!(kind: "person", first_name: first_name, last_name: last_name)
@@ -37,10 +37,10 @@ module Administratio
     private
 
     # #1174 — la recherche et l'ordre vivent au MODÈLE (`Contact.recherche`,
-    # `tries_par_nom_affiche`), partagés avec le typeahead du porteur de projet : deux
+    # `sorted_by_poster_name`), partagés avec le typeahead du porteur de projet : deux
     # définitions divergentes, ce sont deux listes différentes pour la même frappe.
     def search_scope(query)
-      current_hub.contacts.recherche(query).tries_par_nom_affiche
+      current_hub.contacts.recherche(query).sorted_by_poster_name
     end
 
     def serialize(contact)

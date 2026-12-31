@@ -133,7 +133,7 @@ class MyTasksQuery
   # fait disparaître ce qu'on y avait confié — y compris de la liste des
   # terminées — sinon l'écran garderait des titres qu'on n'a plus le droit de lire.
   def delegated_for(type, join, key, completed)
-    by_target = join.confiees_par(user).preload(:user).group_by { |l| l.public_send(key) }
+    by_target = join.entrusted_by(user).preload(:user).group_by { |l| l.public_send(key) }
     return [] if by_target.empty?
 
     lot(type, by_target.keys)

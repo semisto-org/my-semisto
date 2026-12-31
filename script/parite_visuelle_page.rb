@@ -10,10 +10,10 @@ require "base64"
 require "fileutils"
 
 ROOT      = File.expand_path("..", __dir__)
-MANIFESTE = File.join(ROOT, "docs", "parite-visuelle.json")
-SORTIE    = File.join(ROOT, "docs", "parite-visuelle.html")
+MANIFEST = File.join(ROOT, "docs", "parite-visuelle.json")
+OUTPUT    = File.join(ROOT, "docs", "parite-visuelle.html")
 CACHE     = File.join(ROOT, "tmp", "parite-visuelle-vignettes")
-LARGEUR   = 900 # px — assez pour lire une composition, pas pour compter les pixels
+WIDTH   = 900 # px — assez pour lire une composition, pas pour compter les pixels
 
 FileUtils.mkdir_p(CACHE)
 
@@ -25,7 +25,7 @@ def vignette(relative_path)
   if !File.exist?(target) || File.mtime(source) > File.mtime(target)
     # `sips` est natif macOS : pas de dépendance à installer pour une vignette.
     system("sips", "-s", "format", "jpeg", "-s", "formatOptions", "72",
-           "-Z", LARGEUR.to_s, source, "--out", target,
+           "-Z", WIDTH.to_s, source, "--out", target,
            out: File::NULL, err: File::NULL) or return nil
   end
   "data:image/jpeg;base64,#{Base64.strict_encode64(File.binread(target))}"
@@ -36,43 +36,43 @@ def slug(text)
   text.to_s.unicode_normalize(:nfd).gsub(/\p{Mn}/, "").downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
 end
 
-def echapper(text)
+def escape(text)
   text.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub('"', "&quot;")
 end
 
-manifest = JSON.parse(File.read(MANIFESTE))
+manifest = JSON.parse(File.read(MANIFEST))
 missing = []
 
 blocks = manifest["etats"].map do |state|
   captures = state["captures"].map do |c|
     uri = vignette(c["fichier"])
     missing << c["fichier"] if uri.nil?
-    next %(<figure class="shot shot--absente"><figcaption>#{echapper(c['legende'])} — capture absente</figcaption></figure>) if uri.nil?
+    next %(<figure class="shot shot--absente"><figcaption>#{escape(c['legende'])} — capture absente</figcaption></figure>) if uri.nil?
 
-    %(<figure class="shot"><img src="#{uri}" alt="#{echapper(c['legende'])}" loading="lazy">) +
-      %(<figcaption>#{echapper(c['legende'])}</figcaption></figure>)
+    %(<figure class="shot"><img src="#{uri}" alt="#{escape(c['legende'])}" loading="lazy">) +
+      %(<figcaption>#{escape(c['legende'])}</figcaption></figure>)
   end.join("\n")
 
   counters = state["compteurs"].map do |c|
-    %(<tr><th scope="row">#{echapper(c['nom'])}</th>) +
-      %(<td class="num num--avant">#{echapper(c['avant'])}</td>) +
-      %(<td class="num num--apres">#{echapper(c['apres'])}</td>) +
-      %(<td class="num num--eux">#{echapper(c['eux'])}</td></tr>)
+    %(<tr><th scope="row">#{escape(c['nom'])}</th>) +
+      %(<td class="num num--avant">#{escape(c['avant'])}</td>) +
+      %(<td class="num num--apres">#{escape(c['apres'])}</td>) +
+      %(<td class="num num--eux">#{escape(c['eux'])}</td></tr>)
   end.join("\n")
 
-  diffs = state["diffs"].map { |d| "<li>#{echapper(d)}</li>" }.join("\n")
+  diffs = state["diffs"].map { |d| "<li>#{escape(d)}</li>" }.join("\n")
 
   <<~HTML
-    <section class="etat" id="#{echapper(state['id'])}">
+    <section class="etat" id="#{escape(state['id'])}">
       <header class="etat__tete">
-        <p class="eyebrow"><span class="outil">#{echapper(state['outil'])}</span> · #{echapper(state['id'])}</p>
-        <h2>#{echapper(state['titre'])}</h2>
-        <p class="statut statut--#{slug(state['statut'])}">#{echapper(state['statut'])}</p>
+        <p class="eyebrow"><span class="outil">#{escape(state['outil'])}</span> · #{escape(state['id'])}</p>
+        <h2>#{escape(state['titre'])}</h2>
+        <p class="statut statut--#{slug(state['statut'])}">#{escape(state['statut'])}</p>
       </header>
 
       <div class="prose">
-        <p class="intention"><span class="etiq">Intention</span>#{echapper(state['intention'])}</p>
-        <p class="defaut"><span class="etiq">Le défaut</span>#{echapper(state['defaut'])}</p>
+        <p class="intention"><span class="etiq">Intention</span>#{escape(state['intention'])}</p>
+        <p class="defaut"><span class="etiq">Le défaut</span>#{escape(state['defaut'])}</p>
       </div>
 
       <div class="tableau-enveloppe">
@@ -85,7 +85,7 @@ blocks = manifest["etats"].map do |state|
 
       <div class="shots">#{captures}</div>
 
-      <p class="preuve"><span class="etiq">Preuve</span>#{echapper(state['preuve'])}</p>
+      <p class="preuve"><span class="etiq">Preuve</span>#{escape(state['preuve'])}</p>
 
       <div class="reste">
         <h3>Ce qui diffère encore</h3>
@@ -96,12 +96,12 @@ blocks = manifest["etats"].map do |state|
 end
 
 index = manifest["etats"].map do |e|
-  %(<li><a href="##{echapper(e['id'])}"><span>#{echapper(e['outil'])} · #{echapper(e['titre'])}</span>) +
-    %(<em class="statut statut--#{slug(e['statut'])}">#{echapper(e['statut'])}</em></a></li>)
+  %(<li><a href="##{escape(e['id'])}"><span>#{escape(e['outil'])} · #{escape(e['titre'])}</span>) +
+    %(<em class="statut statut--#{slug(e['statut'])}">#{escape(e['statut'])}</em></a></li>)
 end.join("\n")
 
 html = <<~HTML
-  <title>#{echapper(manifest['titre'])}</title>
+  <title>#{escape(manifest['titre'])}</title>
   <style>
   /* Tokens dérivés du design system Terranova (Humus & Prune). Les webfonts du
      produit (EB Garamond, Instrument Sans) ne peuvent pas être chargées ici :
@@ -207,8 +207,8 @@ html = <<~HTML
 
   <main class="page">
     <header class="tete">
-      <h1>#{echapper(manifest['titre'])}</h1>
-      <p>#{echapper(manifest['sous_titre'])}</p>
+      <h1>#{escape(manifest['titre'])}</h1>
+      <p>#{escape(manifest['sous_titre'])}</p>
       <p class="horodatage">Reconstruit le #{Time.now.strftime('%d/%m/%Y à %H:%M')} · #{manifest['etats'].size} état(s)</p>
     </header>
 
@@ -220,6 +220,6 @@ html = <<~HTML
   </main>
 HTML
 
-File.write(SORTIE, html)
+File.write(OUTPUT, html)
 warn "captures absentes : #{missing.join(', ')}" if missing.any?
-puts "#{SORTIE} — #{(File.size(SORTIE) / 1024.0).round} Ko, #{manifest['etats'].size} état(s)"
+puts "#{OUTPUT} — #{(File.size(OUTPUT) / 1024.0).round} Ko, #{manifest['etats'].size} état(s)"

@@ -22,7 +22,7 @@
 # une dépense existante pour qu'on ait le justificatif »). Une facture porte sa
 # `direction` : `income` → recette, `cost` → dépense. La plupart des dépenses
 # naissent du relevé bancaire, « à compléter avec la facture PDF » : la facture
-# Peppol vient alors s'y rattacher (`BillitInvoice::Propositions`). Une facture
+# Peppol vient alors s'y rattacher (`BillitInvoice::ProposalsList`). Une facture
 # déjà en compta autrement (encodée avant Peppol) peut être ÉCARTÉE, et remise
 # dans la file d'un geste.
 #
@@ -152,7 +152,7 @@ class BillitInvoice < ApplicationRecord
   end
 
   # Les dépenses proposées au rattachement d'un achat, notées et expliquées.
-  def propositions(limit: 5) = Propositions.new(self).liste.first(limit)
+  def propositions(limit: 5) = ProposalsList.new(self).liste.first(limit)
 
   # Les recettes auxquelles la facture ressemble le plus : d'abord le doublon
   # probable de `best_guess` (numéro cité, client, date), puis
@@ -194,7 +194,7 @@ class BillitInvoice < ApplicationRecord
 
     mine = self.class.name_tokens(counterparty)
     return false if mine.empty?
-    names = [ contact&.nom_civil, contact&.organisation_name, self.class.client_of(revenue) ]
+    names = [ contact&.civil_name, contact&.organisation_name, self.class.client_of(revenue) ]
     names.any? { |n| (theirs = self.class.name_tokens(n)).any? && theirs == mine }
   end
 
@@ -367,8 +367,8 @@ class BillitInvoice < ApplicationRecord
   end
 
   def self.normalize_vat(value)
-    number = NumeroTva.normalize(value)
-    number if number && NumeroTva.valid?(number)
+    number = VatNumber.normalize(value)
+    number if number && VatNumber.valid?(number)
   end
 
   # La recette encodée à la main qui est très probablement cette facture : SANS

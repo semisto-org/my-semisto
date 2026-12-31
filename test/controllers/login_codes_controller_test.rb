@@ -10,7 +10,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
 
   # Demande un lien comme le ferait l'écran, exécute le job d'envoi, et rend
   # [lien, code] lus DANS l'email reçu (le seul endroit où ils existent en clair).
-  def demander_et_lire_email(email = @user.email_address)
+  def request_and_read_email(email = @user.email_address)
     perform_enqueued_jobs { post login_code_path, params: { email_address: email } }
     mail = ActionMailer::Base.deliveries.last
     text = mail.text_part.body.decoded
@@ -86,7 +86,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1557 — le GET du lien ne consomme rien : un scanner peut le suivre autant qu'il veut" do
-    link, = demander_et_lire_email
+    link, = request_and_read_email
 
     3.times do
       get login_code_path(token: link)
@@ -103,7 +103,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1558 — le lien ne sert qu'une fois ; le second passage dit qu'il est mort" do
-    link, = demander_et_lire_email
+    link, = request_and_read_email
     post redeem_login_code_path, params: { token: link }
     assert_redirected_to accueil_path
 
@@ -115,7 +115,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1559 — un lien vieux de plus de 2 heures est mort" do
-    link, = demander_et_lire_email
+    link, = request_and_read_email
     travel 121.minutes do
       post redeem_login_code_path, params: { token: link }
       assert_redirected_to new_login_code_path
@@ -124,7 +124,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1554 — le code connecte (la voie PWA), depuis l'adresse gardée en session" do
-    _, code = demander_et_lire_email
+    _, code = request_and_read_email
     get code_login_code_path
     assert_select "input[type=hidden][name=email_address][value=?]", @user.email_address
     assert_select "input[name=code][autocomplete=one-time-code][inputmode=numeric]"
@@ -135,7 +135,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1554 — le code marche aussi sans session (l'app relancée) si l'on redonne l'adresse" do
-    _, code = demander_et_lire_email
+    _, code = request_and_read_email
     reset!
 
     get code_login_code_path
@@ -145,7 +145,7 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1560 — cinq mauvais codes, et le bon ne passe plus" do
-    _, code = demander_et_lire_email
+    _, code = request_and_read_email
     no = code == "000000" ? "111111" : "000000"
 
     LoginCode::MAX_ATTEMPTS.times do
@@ -174,14 +174,14 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     get hub_settings_people_path # page protégée → pose return_to et renvoie vers la connexion
     assert_redirected_to new_session_path
 
-    _, code = demander_et_lire_email
+    _, code = request_and_read_email
     post code_login_code_path, params: { code: code }
     assert_redirected_to hub_settings_people_url
   end
 
   test "ISC-1562 — après le lien ouvert dans le même navigateur, on revient là où l'on allait" do
     get hub_settings_people_path
-    link, = demander_et_lire_email
+    link, = request_and_read_email
     post redeem_login_code_path, params: { token: link }
     assert_redirected_to hub_settings_people_url
   end

@@ -57,9 +57,9 @@ require "application_system_test_case"
 # avait laissé). Le banc lisait la nouvelle et l'ancienne dans la même phrase.
 # Cinq cents millisecondes plus tard, sans un geste, tout retombait à 390.
 #
-# La cause est retirée là où elle vit — `emuler_viewport!` attend désormais le
+# La cause est retirée là où elle vit — `emulate_viewport!` attend désormais le
 # `resize` que le renderer dispatche APRÈS avoir appliqué la taille, et
-# `rendre_la_fenetre_au_desktop!` ne rend plus la main au test suivant en plein
+# `restore_desktop_window!` ne rend plus la main au test suivant en plein
 # redimensionnement. Rien n'a bougé ici : les cinq oracles de #1269 sont
 # intacts, aux mêmes seuils.
 class MyBarOverflow1269Test < ApplicationSystemTestCase
@@ -81,12 +81,12 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
   test "à 390 px la page d'un fichier ne déborde pas et la My Bar tient dans l'écran" do
     sign_in_as @user
     visit upload_path(@image, ancienne: 1)
-    assert_selector "[data-testid=upload-replace]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=upload-replace]", wait: SERVER_WAIT
 
-    en_mobile do |width|
+    on_mobile do |width|
       assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
 
-      measures = mesurer_la_page
+      measures = measure_page
       assert_operator measures["scrollWidth"], :<=, measures["clientWidth"] + TOLERANCE,
                       "la page déborde de #{measures['scrollWidth'] - measures['clientWidth']} px " \
                       "à #{width} px — coupables : #{measures['coupables'].inspect}"
@@ -95,7 +95,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
       assert_equal 0, page.evaluate_script("window.scrollX").to_i,
                    "l'écran glisse latéralement sous le doigt alors que rien ne le justifie"
 
-      assert_empty debordements_de_la_barre,
+      assert_empty bar_overflows,
                    "la My Bar sort de l'écran, tiroir FERMÉ"
     end
   end
@@ -105,12 +105,12 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
   test "à 390 px le panneau d'un tiroir ouvert tient entièrement dans l'écran" do
     sign_in_as @user
     visit upload_path(@image, ancienne: 1)
-    assert_selector "[data-testid=tray-toggle-timesheets]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-toggle-timesheets]", wait: SERVER_WAIT
 
-    en_mobile do |width|
+    on_mobile do |width|
       # Le tiroir est DÉSIGNABLE au doigt — c'est déjà une mesure : avant #1269
       # il vivait à `left: 410`, hors de l'écran, et Capybara ne le trouvait pas.
-      ouvrir_le_tiroir_des_heures
+      open_hour_drawer
       frame = rectangle("[data-testid=tray-panel-timesheets]")
       assert_operator frame["left"], :>=, -TOLERANCE,
                       "le panneau sort par la gauche (left: #{frame['left']})"
@@ -120,7 +120,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
                       "un panneau qui tient dans l'écran en se réduisant à la largeur de son onglet " \
                       "ne serait pas une correction (width: #{frame['width']})"
 
-      assert_empty debordements_de_la_barre,
+      assert_empty bar_overflows,
                    "la My Bar sort de l'écran, tiroir OUVERT"
     end
   end
@@ -134,8 +134,8 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
     sign_in_as @user
     visit upload_path(@image, ancienne: 1)
 
-    ouvrir_le_tiroir_des_heures
-    assert_selector "[data-testid=tray-panel-timesheets]:modal", wait: ATTENTE_SERVEUR
+    open_hour_drawer
+    assert_selector "[data-testid=tray-panel-timesheets]:modal", wait: SERVER_WAIT
     panel = rectangle("[data-testid=tray-panel-timesheets]")
     screen   = page.evaluate_script("document.documentElement.clientWidth").to_i
 
@@ -147,15 +147,15 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
 
   # LES CAPTURES DE LA PR — bureau 1440 et téléphone 390, tiroir fermé puis
   # ouvert, comme #1269 les demande. Un test à part : `screenshot_responsive`
-  # déplace le viewport, et le faire au milieu d'un `en_mobile` mesurerait une
+  # déplace le viewport, et le faire au milieu d'un `on_mobile` mesurerait une
   # chose en photographiant l'autre.
   test "captures — la My Bar, tiroir fermé puis ouvert" do
     sign_in_as @user
     visit upload_path(@image, ancienne: 1)
-    assert_selector "[data-testid=tray-toggle-timesheets]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=tray-toggle-timesheets]", wait: SERVER_WAIT
 
     screenshot_responsive "1269-my-bar-tiroir-ferme"
-    ouvrir_le_tiroir_des_heures
+    open_hour_drawer
     screenshot_responsive "1269-my-bar-tiroir-ouvert"
   end
 
@@ -166,7 +166,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
     # `details.open = true` est celui de `my_bar_trays_test` (#696, clic perdu
     # sous charge de batterie) : il ne doit jamais masquer le premier, d'où
     # l'assertion de position qui le précède.
-    def ouvrir_le_tiroir_des_heures
+    def open_hour_drawer
       tab = rectangle("[data-testid=tray-toggle-timesheets]")
       screen = page.evaluate_script("document.documentElement.clientWidth").to_i
       assert_operator tab["right"], :<=, screen + TOLERANCE,
@@ -174,11 +174,11 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
                       "il n'y a pas de doigt qui l'atteigne"
 
       find("[data-testid=tray-toggle-timesheets]").click
-      unless has_selector?("[data-testid=tray-timesheets][open]", wait: ATTENTE_SERVEUR)
+      unless has_selector?("[data-testid=tray-timesheets][open]", wait: SERVER_WAIT)
         page.execute_script(
           "const d = document.querySelector('[data-testid=tray-timesheets]'); if (d && !d.open) d.open = true")
       end
-      assert_selector "[data-testid=tray-timesheets][open]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=tray-timesheets][open]", wait: SERVER_WAIT
     end
 
     def attach_upload(filename, content_type)
@@ -191,7 +191,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
 
     # Le document, et — s'il déborde — QUI le fait déborder. Un banc qui se
     # contente de « 401 > 390 » laisse la personne suivante refaire le balayage.
-    def mesurer_la_page
+    def measure_page
       page.evaluate_script(<<~JS)
         (() => {
           const racine = document.documentElement
@@ -224,7 +224,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
     # Le balayage de diagnostic de l'issue, réduit à la My Bar et gardé : il
     # NOMME le coupable au lieu de dire « ça déborde ». Un `data-testid` ou, à
     # défaut, la première classe utilitaire suffit à retrouver la ligne fautive.
-    def debordements_de_la_barre
+    def bar_overflows
       page.evaluate_script(<<~JS)
         (() => {
           const limite = document.documentElement.clientWidth

@@ -5,7 +5,7 @@ require "test_helper"
 # Quatre fois en un mois, le même défaut a coûté une nuit à quelqu'un : #1215
 # (le plancher de ~500 px de la fenêtre Chrome, le dézoom « shrink to fit », le
 # fragment sans `<meta name="viewport">`), #1225 (les 26 copies locales de
-# `en_mobile`, rapatriées dans le socle), #1347 (le redimensionnement POSTÉ :
+# `on_mobile`, rapatriées dans le socle), #1347 (le redimensionnement POSTÉ :
 # `clientWidth` dit déjà la nouvelle largeur quand `scrollWidth` et `innerWidth`
 # disent encore l'ancienne). À chaque fois, la parade a été écrite dans
 # `ApplicationSystemTestCase` — et à chaque fois, des bancs ont continué de
@@ -18,9 +18,9 @@ require "test_helper"
 #
 # LE CHEMIN SANCTIONNÉ, selon ce qu'on veut :
 #
-#   en_mobile { |viewport| … }                   un bloc à 390 × 844, restauré
-#   emuler_viewport!(l, h, dpr:, mobile:)        une pose impérative, vérifiée
-#   rendre_la_fenetre_au_desktop!                le retour au bureau, attendu
+#   on_mobile { |viewport| … }                   un bloc à 390 × 844, restauré
+#   emulate_viewport!(l, h, dpr:, mobile:)        une pose impérative, vérifiée
+#   restore_desktop_window!                le retour au bureau, attendu
 #   screenshot_responsive / screenshot_fullpage  les captures aux deux largeurs
 #
 # `poser_viewport!` (la pose NUE, sans vérification ni barrière) reste réservée
@@ -29,13 +29,13 @@ require "test_helper"
 class ViewportPoseLintTest < ActiveSupport::TestCase
   # Les commandes CDP d'émulation de viewport. `set…` est celle qui porte la
   # bombe de #1347 ; `clear…` est l'autre moitié du geste — un banc qui la
-  # tape lui-même court-circuite `rendre_la_fenetre_au_desktop!`, donc
+  # tape lui-même court-circuite `restore_desktop_window!`, donc
   # l'ATTENTE du `resize` de retour, et laisse au test SUIVANT un navigateur en
   # plein milieu d'un changement de taille. C'est précisément l'état qui
   # traversait les tests avant #1347. `setPageScaleFactor` est le troisième
   # morceau : sans lui, Chrome dézoome pour faire tenir la page et le banc
   # mesure une largeur composée qui n'est pas celle qu'il annonce (#1215).
-  COMMANDES = %w[
+  COMMANDS = %w[
     setDeviceMetricsOverride
     clearDeviceMetricsOverride
     setPageScaleFactor
@@ -48,31 +48,31 @@ class ViewportPoseLintTest < ActiveSupport::TestCase
   EXCEPTIONS = {}.freeze
 
   # Un commentaire n'arrive à aucun navigateur. La leçon vient du cliquet voisin
-  # (`trait_unique_lint_test`), qui avait compté une référence d'issue pour une
+  # (`single_stroke_lint_test`), qui avait compté une référence d'issue pour une
   # couleur : trois bancs CITENT `setDeviceMetricsOverride` dans leur note de
   # tête pour expliquer pourquoi ils ne l'appellent plus, et les compter serait
   # rendre le cliquet impossible à satisfaire.
-  COMMENTAIRE_RUBY = /\A\s*#/
+  RUBY_COMMENT = /\A\s*#/
 
-  def self.bancs = Dir.glob(Rails.root.join("test/system/**/*.rb")).sort
+  def self.benches = Dir.glob(Rails.root.join("test/system/**/*.rb")).sort
 
-  def code_seul(path)
-    File.readlines(path).reject { |row| row.match?(COMMENTAIRE_RUBY) }
+  def code_single(path)
+    File.readlines(path).reject { |row| row.match?(RUBY_COMMENT) }
   end
 
-  def poses(path)
-    code_seul(path).each_with_index.filter_map do |row, i|
-      command = COMMANDES.find { |c| row.include?(c) }
+  def placements(path)
+    code_single(path).each_with_index.filter_map do |row, i|
+      command = COMMANDS.find { |c| row.include?(c) }
       "#{command} (l. ~#{i + 1})" if command
     end
   end
 
   test "aucun banc de test/system ne pose le viewport à la main" do
-    offenders = self.class.bancs.filter_map do |path|
+    offenders = self.class.benches.filter_map do |path|
       relative = path.sub("#{Rails.root}/", "")
       next if EXCEPTIONS.key?(relative)
 
-      found = poses(path)
+      found = placements(path)
       "#{relative} — #{found.join(', ')}" unless found.empty?
     end
 
@@ -120,7 +120,7 @@ class ViewportPoseLintTest < ActiveSupport::TestCase
       end
     RUBY
 
-    assert_empty poses(factory.to_s),
+    assert_empty placements(factory.to_s),
       "la commande citée en commentaire est encore comptée : la neutralisation Ruby a lâché"
 
     File.write(factory, <<~RUBY)
@@ -129,7 +129,7 @@ class ViewportPoseLintTest < ActiveSupport::TestCase
       end
     RUBY
 
-    assert_equal [ "setDeviceMetricsOverride (l. ~2)" ], poses(factory.to_s),
+    assert_equal [ "setDeviceMetricsOverride (l. ~2)" ], placements(factory.to_s),
       "un appel RÉEL n'est pas attrapé — le cliquet ne garde rien"
   ensure
     FileUtils.rm_f(factory)

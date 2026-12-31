@@ -115,7 +115,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
 
   # ── Un résultat mène à ce qu'on a trouvé (art. 1097 / ISC-181) ─────────────
 
-  def liste_avec_tache(list_name, task_title)
+  def list_with_task(list_name, task_title)
     set = @project.tools.find_by(kind: "todoset")&.root_recording ||
           @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     list = Recording.compose!(bucket: @project, creator: @user, parent: set,
@@ -125,7 +125,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un résultat mène à l'élément, pas au projet qui l'héberge" do
-    task = liste_avec_tache("Préparation", "Commander le paillage")
+    task = list_with_task("Préparation", "Commander le paillage")
 
     get search_path(ancienne: 1, q: "paillage")
 
@@ -136,8 +136,8 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "deux tâches de même nom se distinguent par leur liste" do
-    liste_avec_tache("Préparation du terrain", "Commander le paillage")
-    liste_avec_tache("Plantation d'automne", "Commander le paillage")
+    list_with_task("Préparation du terrain", "Commander le paillage")
+    list_with_task("Plantation d'automne", "Commander le paillage")
 
     get search_path(ancienne: 1, q: "paillage")
 
@@ -171,7 +171,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une tâche montre sa case (état réel) et ses assignés" do
-    task = liste_avec_tache("Préparation", "Commander le paillage")
+    task = list_with_task("Préparation", "Commander le paillage")
     task.recordable.assignees << @user
     task.recordable.update!(completed: true)
 
@@ -233,7 +233,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     # Le lien mène à LA LIGNE, pas au salon en général : une conversation de six
     # mois sans ancre, c'est un résultat qu'il faut re-chercher à la main.
     assert_select "[data-testid=search-conversation-result][href=?]",
-      Messagerie::Liens.salon(chat, message: row.id)
+      MessagingHub::Links.salon(chat, message: row.id)
     assert_select "[data-testid=search-conversation-excerpt]", /sarrasin/i
     assert_match @user.display_name, response.body
   end
@@ -300,7 +300,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 1
     assert_select "[data-testid=search-conversation-result][href=?]",
-      Messagerie::Liens.direct(conversation, message: message.id)
+      MessagingHub::Links.direct(conversation, message: message.id)
   end
 
   test "#801 — un ping ne remonte PAS pour qui n'y participe pas" do

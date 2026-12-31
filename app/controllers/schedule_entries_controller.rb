@@ -95,8 +95,8 @@ class ScheduleEntriesController < ApplicationController
   # s'ouvre prérempli à ce jour (9 h par défaut), parité Basecamp art. 1120.
   def new
     @schedule = visible_recording!("Schedule", params[:schedule_id])
-    target = cible_du_composer_react(@schedule) if composer_react_possible?
-    return if target && redirige_vers_react(hub: current_hub.id, target_project_id: target, date: date_du_composer_react,
+    target = composer_react_target(@schedule) if composer_react_possible?
+    return if target && redirects_to_react(hub: current_hub.id, target_project_id: target, date: composer_react_date,
                                                        return_to: calendar_path(project_ids: [ target ]))
 
     @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
@@ -112,7 +112,7 @@ class ScheduleEntriesController < ApplicationController
   end
 
   def edit
-    return if composer_react_possible? && evenement_lisible_en_react?(@recording) && redirige_vers_react(id: @recording.id)
+    return if composer_react_possible? && event_readable_in_react?(@recording) && redirects_to_react(id: @recording.id)
 
     @schedule = @recording.parent
     @members  = @schedule.bucket.people_candidates # #876
@@ -164,17 +164,17 @@ class ScheduleEntriesController < ApplicationController
   # Le calendrier cible du composer React : le projet de ce calendrier, quand la personne l'a parmi ses cibles
   # (sinon l'écran retomberait en silence sur l'Agenda du hub, et l'événement atterrirait ailleurs que prévu :
   # la page v1 reste servie). nil : pas de redirection.
-  def cible_du_composer_react(schedule)
+  def composer_react_target(schedule)
     Project.calendar_targets_for(Current.user, current_hub).where(id: schedule.bucket_id).pick(:id)
   end
 
-  def date_du_composer_react
+  def composer_react_date
     params[:date].to_s if params[:date].to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/)
   end
 
   # L'API que lit l'écran (`GET /my/events/:id/edit`) cherche l'événement avec la garde de lecture de
   # l'API, hors corbeille : ce qu'elle ne rendrait pas répondrait 404 dans l'écran React.
-  def evenement_lisible_en_react?(recording)
+  def event_readable_in_react?(recording)
     Recording.visible_to(Current.user, current_hub).where(status: %w[active archived]).exists?(recording.id)
   end
 

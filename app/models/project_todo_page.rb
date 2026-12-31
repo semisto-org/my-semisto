@@ -4,7 +4,7 @@
 #   · the project arrives already resolved in `Project.openable_by` of ITS hub
 #     (the controller, like the Tasks tab);
 #   · the to-do must live under the project's To-dos tool as the tab sees it
-#     (`TachesDuProjet#todoset`: tool enabled, offered by the hub, root active),
+#     (`ProjectTasks#todoset`: tool enabled, offered by the hub, root active),
 #     at any depth (a list, a group, or under another to-do as a subtask). A
 #     card subtask, a retrospective action or a to-do in the trash answer 404;
 #   · writing is offered only where `Project#writable_by?` says so, like
@@ -21,7 +21,7 @@ class ProjectTodoPage
     @user = user
     @project = project
     @hub = hub
-    todoset = TachesDuProjet.new(user, project).todoset
+    todoset = ProjectTasks.new(user, project).todoset
     raise ActiveRecord::RecordNotFound unless todoset
 
     @todo = Recording.where(bucket: project, recordable_type: "Todo").where.not(status: "trashed")
@@ -53,10 +53,10 @@ class ProjectTodoPage
         created_at: todo.created_at.iso8601,
         due_on: t.due_on&.iso8601,
         notes_html: html(t.notes, "h1" => "h2"),
-        # The notes the editor can keep (every attachment kind, see `EditeurRiche`) are edited
+        # The notes the editor can keep (every attachment kind, see `RichEditor`) are edited
         # on this page, from their source (attachments described); the others stay as they are.
         notes_editable: editable_notes?(t),
-        notes_source_html: (CorpsRicheAvecPieces.source_html(t.notes) if editable_notes?(t) && writable),
+        notes_source_html: (RichBodyWithAttachments.source_html(t.notes) if editable_notes?(t) && writable),
         assignees: t.assignees.map { person(_1) },
         completion_watchers: t.completion_watchers.map { person(_1) },
         recurrence: recurrence(t),
@@ -69,7 +69,7 @@ class ProjectTodoPage
       boosts: todo.boosts.includes(:booster).order(:created_at).map { |b| { id: b.id, content: b.content, author: person(b.booster), mine: b.removable_by?(user) } },
       subscribers: todo.subscriptions.includes(:user).order(:created_at).filter_map { |s| person(s.user) },
       subscribed: todo.subscribed?(user),
-      references: FilDuRecording.references(todo, user),
+      references: RecordingThread.references(todo, user),
       # Who can be assigned or told: the people of the project (v1 `people_candidates`,
       # never Nova), bounded to whom the API accepts (`assignable_users`).
       people: writable ? people : []
@@ -100,7 +100,7 @@ class ProjectTodoPage
     { id: list.id, title: list.title }
   end
 
-  def editable_notes?(t) = t.notes.blank? || EditeurRiche.relisible_avec_pieces?(t.notes)
+  def editable_notes?(t) = t.notes.blank? || RichEditor.readable_back_with_attachments?(t.notes)
 
   # The « Répéter » field (v1 todos/show): offered on a to-do with a due date that is not an
   # occurrence (the schedule belongs to the series), to whoever can write. `rule` is the stored
@@ -165,7 +165,7 @@ class ProjectTodoPage
         author: comment.inbound? ? { id: nil, name: comment.author_label } : person(c.creator),
         created_at: c.created_at.iso8601(3),
         body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
-        voice_note: FilDuRecording.note_vocale(comment.voice_note)
+        voice_note: RecordingThread.note_vocale(comment.voice_note)
       }.merge(menu.for(c))
     end
   end

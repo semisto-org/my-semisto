@@ -7,7 +7,7 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     @type = @hub.meeting_types.create!(name: "Design Morning")
     @admin = { "Authorization" => "Bearer #{ApiToken.create!(user: users(:one), hub: @hub, name: "cli-admin").raw_token}" }
-    @membre = { "Authorization" => "Bearer #{ApiToken.create!(user: users(:two), hub: @hub, name: "cli-membre").raw_token}" }
+    @member = { "Authorization" => "Bearer #{ApiToken.create!(user: users(:two), hub: @hub, name: "cli-membre").raw_token}" }
   end
 
   def json = JSON.parse(response.body)
@@ -16,14 +16,14 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     @type.links.create!(label: "Dossier", url: "https://drive.google.com/x")
     @type.links.create!(label: "Projet", url: "/projects/1")
 
-    get "/api/v1/meeting_types", headers: @membre
+    get "/api/v1/meeting_types", headers: @member
     assert_response :success
     links = json["meeting_types"].first["links"]
     assert_equal %w[Dossier Projet], links.map { |l| l["label"] }
     assert_equal [ false, true ], links.map { |l| l["internal"] }
     assert_equal %w[id label url position internal].sort, links.first.keys.sort
 
-    get "/api/v1/meeting_types/#{@type.id}", headers: @membre
+    get "/api/v1/meeting_types/#{@type.id}", headers: @member
     assert_equal %w[Dossier Projet], json.dig("meeting_type", "links").map { |l| l["label"] }
   end
 
@@ -61,7 +61,7 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non admin ne peut pas écrire" do
-    post "/api/v1/meeting_types/#{@type.id}/links", headers: @membre,
+    post "/api/v1/meeting_types/#{@type.id}/links", headers: @member,
          params: { link: { label: "X", url: "/x" } }, as: :json
     assert_response :forbidden
     assert_equal 0, @type.links.count
@@ -75,7 +75,7 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "l'OpenAPI servi documente la lecture et l'écriture" do
-    get "/api/v1/openapi", headers: @membre
+    get "/api/v1/openapi", headers: @member
     assert_response :success
     doc = json
     assert doc.dig("paths", "/meeting_types/{meeting_type_id}/links", "post").present?

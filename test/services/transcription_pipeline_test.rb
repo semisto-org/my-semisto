@@ -12,15 +12,15 @@ require "tmpdir"
 # faux ffmpeg « relève » toutes les dix secondes.
 class TranscriptionPipelineTest < ActiveSupport::TestCase
   setup do
-    @un = users(:one)
+    @first_one = users(:one)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @un)
-    @project.project_memberships.create!(user: @un)
-    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
-    @recording = Recording.compose!(bucket: @project, creator: @un, parent: @schedule,
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @first_one)
+    @project.project_memberships.create!(user: @first_one)
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @first_one).root_recording
+    @recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @transcript = MeetingTranscript.deposer_audio!(entry: @entry, by: @un, fichier: audio)
+    @transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @first_one, fichier: audio)
   end
 
   def audio
@@ -28,7 +28,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
   end
 
   test "un long audio se traite par tranches : plan calé sur les silences, une tranche à la fois, chacune persistée" do
-    avec_chaine_doublee do |journal|
+    with_doubled_channel do |journal|
       Transcription::Pipeline.new(@transcript).call
       @transcript.reload
 
@@ -62,7 +62,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
   end
 
   test "un job relancé reprend à la première tranche manquante, sans recalculer l'acquis (ISC-1029)" do
-    avec_chaine_doublee(fail_at: 3) do |journal|
+    with_doubled_channel(fail_at: 3) do |journal|
       error = assert_raises(Transcription::Pipeline::Failure) { Transcription::Pipeline.new(@transcript).call }
       assert_equal "whisper_failed", error.code
       @transcript.reload
@@ -93,7 +93,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
     assert_equal 1, @transcript.reload.slices_done_count
     @transcript.update!(status: "failed")
 
-    MeetingTranscript.deposer_audio!(entry: @entry, by: @un, fichier: audio)
+    MeetingTranscript.drop_audio!(entry: @entry, by: @first_one, fichier: audio)
 
     assert_equal({}, @transcript.reload.work)
     assert_nil @transcript.duration_seconds
@@ -104,7 +104,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
   # La chaîne DOUBLÉE : de vrais fichiers aux vrais chemins, et trois scripts
   # qui journalisent leurs appels. `fail_at:` fait échouer whisper sur cette
   # tranche-là — la panne qu'un redéploiement produit au milieu du travail.
-  def avec_chaine_doublee(fail_at: nil)
+  def with_doubled_channel(fail_at: nil)
     Dir.mktmpdir("chaine") do |root|
       FileUtils.mkdir_p(File.join(root, "bin"))
       FileUtils.mkdir_p(File.join(root, "venv/bin"))
@@ -112,11 +112,11 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
       journal = File.join(root, "journal")
       File.write(journal, "")
       wav = File.join(root, "source.wav")
-      File.binwrite(wav, wav_de(45))
+      File.binwrite(wav, wav_of(45))
 
-      poser(File.join(root, "bin/ffmpeg"), FAUX_FFMPEG)
-      poser(File.join(root, "bin/whisper-cli"), FAUX_WHISPER)
-      poser(File.join(root, "venv/bin/python"), FAUX_PYTHON)
+      poser(File.join(root, "bin/ffmpeg"), FAKE_FFMPEG)
+      poser(File.join(root, "bin/whisper-cli"), FAKE_WHISPER)
+      poser(File.join(root, "venv/bin/python"), FAKE_PYTHON)
 
       ENV["TRANSCRIPTION_ROOT"] = root
       ENV["FFMPEG_PATH"] = File.join(root, "bin/ffmpeg")
@@ -139,7 +139,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
 
   # Un VRAI WAV PCM 16 bits mono 16 kHz de `secondes` de silence — l'en-tête
   # que le pipeline lit pour connaître la durée.
-  def wav_de(seconds)
+  def wav_of(seconds)
     data = seconds * 16_000 * 2
     "RIFF" + [ 36 + data ].pack("V") + "WAVE" +
       "fmt " + [ 16 ].pack("V") + [ 1, 1, 16_000, 32_000, 2, 16 ].pack("vvVVvv") +
@@ -148,7 +148,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
 
   # ffmpeg : la conversion et l'extraction COPIENT le WAV source ; le relevé de
   # silences en « trouve » un toutes les dix secondes (9,7–10,3, 19,7–20,3…).
-  FAUX_FFMPEG = <<~'SH'
+  FAKE_FFMPEG = <<~'SH'
     #!/bin/sh
     echo "ffmpeg $*" >> "$TRANSCRIPTION_JOURNAL"
     case " $* " in
@@ -166,7 +166,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
 
   # whisper-cli : un segment par tranche, dont le texte nomme la tranche ;
   # échoue sur la tranche `TRANSCRIPTION_FAIL_AT`.
-  FAUX_WHISPER = <<~'SH'
+  FAKE_WHISPER = <<~'SH'
     #!/bin/sh
     echo "whisper $*" >> "$TRANSCRIPTION_JOURNAL"
     wav=""; prefix=""
@@ -184,7 +184,7 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
   SH
 
   # diarize.py : un tour par tranche, la voix A partout sauf en tranche 1 (B).
-  FAUX_PYTHON = <<~'SH'
+  FAKE_PYTHON = <<~'SH'
     #!/bin/sh
     echo "python $*" >> "$TRANSCRIPTION_JOURNAL"
     wav=""

@@ -6,38 +6,38 @@ require "test_helper"
 class MessageReadersTest < ActionDispatch::IntegrationTest
   setup do
     @admin = users(:one)
-    @auteur = users(:two)
+    @author = users(:two)
     @hub = hubs(:wallonie)
     @projet = Project.create!(hub: @hub, name: "Cercle lecteurs", kind: "circle",
                               access: "all_access", creator: @admin)
     @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @auteur, parent: @board,
+    @message = Recording.compose!(bucket: @projet, creator: @author, parent: @board,
                                   recordable: Message.new, title: "Assemblée de novembre")
-    @lectrice = User.create!(email_address: "lectrice@example.com", full_name: "Léa Lectrice", password: "secret123")
+    @reader = User.create!(email_address: "lectrice@example.com", full_name: "Léa Lectrice", password: "secret123")
     @absent = User.create!(email_address: "absent@example.com", full_name: "Abel Absent", password: "secret123")
-    [ @lectrice, @absent ].each { |u| @hub.memberships.create!(user: u, role: "member") }
-    [ @admin, @auteur, @lectrice, @absent ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    [ @reader, @absent ].each { |u| @hub.memberships.create!(user: u, role: "member") }
+    [ @admin, @author, @reader, @absent ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
   end
 
   # La page v1 d'un message d'un projet ordinaire est celle de l'app React (#293) ; « Vu par » s'y prouve dans
-  # `api_fil_gestes_commentaire_test` et `FilDuRecording.test.tsx`. Seuls les tests de la page v1 passent
+  # `api_thread_comment_actions_test` et `RecordingThread.test.tsx`. Seuls les tests de la page v1 passent
   # le projet en session Academy, la seule dont la page est encore servie ; les tests de modèle restent
   # sur un projet ordinaire.
-  def en_session_academy! = @projet.update_columns(kind: "academy")
+  def in_academy_session! = @projet.update_columns(kind: "academy")
 
-  def connecte(user)
+  def connected(user)
     sign_in_as user
     post switch_hub_path(@hub)
   end
 
   test "vus : les lecteurs dans l'ordre de première lecture, sans l'auteur ; pas_vus : les membres restants" do
-    travel_to(2.days.ago) { @message.mark_read!(@lectrice) }
+    travel_to(2.days.ago) { @message.mark_read!(@reader) }
     @message.mark_read!(@admin)
-    @message.mark_read!(@auteur)
-    @message.mark_read!(@lectrice) # une seconde visite ne change pas la première date
+    @message.mark_read!(@author)
+    @message.mark_read!(@reader) # une seconde visite ne change pas la première date
 
     readers = RecordingReaders.new(@message)
-    assert_equal [ @lectrice, @admin ], readers.vus.map(&:user)
+    assert_equal [ @reader, @admin ], readers.vus.map(&:user)
     lea = readers.vus.first
     assert_operator lea.first_seen_at, :<, 1.day.ago
     assert_operator lea.last_seen_at, :>, 1.minute.ago
@@ -87,8 +87,8 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     added.call(2...48)
     assert_equal little, block_queries.call, "le bloc fait autant de requêtes pour 52 membres que pour 4"
 
-    en_session_academy!
-    connecte @lectrice
+    in_academy_session!
+    connected @reader
     get message_path(@message)
     assert_select "[data-testid=readers] summary", text: /Vu par 25 personnes · 26 pas encore/
     assert_select "[data-testid=reader-seen]", count: 25
@@ -97,11 +97,11 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
   end
 
   test "ouvrir la page marque la lecture et affiche le bloc" do
-    en_session_academy!
-    connecte @lectrice
+    in_academy_session!
+    connected @reader
     get message_path(@message)
     assert_response :success
-    assert @message.read_by?(@lectrice)
+    assert @message.read_by?(@reader)
     assert_select "[data-testid=readers] summary", text: /Vu par 1 personne · 2 pas encore/
     assert_select "[data-testid=reader-seen]", text: /Léa/
     assert_select "[data-testid=reader-unseen]", count: 2
@@ -109,20 +109,20 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
   end
 
   test "un préchargement Turbo (survol) n'est pas une lecture" do
-    en_session_academy!
-    connecte @lectrice
+    in_academy_session!
+    connected @reader
     get message_path(@message), headers: { "Sec-Purpose" => "prefetch" }
     assert_response :success
-    refute @message.read_by?(@lectrice)
+    refute @message.read_by?(@reader)
   end
 
   test "l'API rend les lecteurs sur la lecture d'un message" do
-    @message.mark_read!(@lectrice)
+    @message.mark_read!(@reader)
     token = ApiToken.create!(user: @admin, hub: @hub, name: "probe-lecteurs", scopes: %w[projecto])
     get "/api/v1/recordings/#{@message.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :success
     readers = response.parsed_body.dig("recording", "readers")
-    assert_equal [ @lectrice.id ], readers["seen"].map { |p| p["id"] }
+    assert_equal [ @reader.id ], readers["seen"].map { |p| p["id"] }
     assert readers["seen"].first["first_seen_at"].present?
     assert_equal [ @absent.id, @admin.id ].sort, readers["not_seen"].map { |p| p["id"] }.sort
   end

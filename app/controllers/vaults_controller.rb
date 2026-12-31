@@ -17,9 +17,9 @@ class VaultsController < ApplicationController
     sort = VaultOrdering.normalize(params[:sort])
     type = params[:type] if VaultScreen::TYPES.include?(params[:type])
     extension = params[:file_type].to_s.downcase[/\A[a-z0-9]{1,12}\z/]
-    return if redirige_coffre_vers_react(vault, sort: (sort unless sort == VaultOrdering::DEFAULT), type: type, file_type: extension)
+    return if redirects_vault_to_react(vault, sort: (sort unless sort == VaultOrdering::DEFAULT), type: type, file_type: extension)
 
-    charger_ecran_du_coffre(vault)
+    load_vault_screen(vault)
   end
 
   # V4 — le contenu d'un dossier SANS quitter la liste.
@@ -57,7 +57,7 @@ class VaultsController < ApplicationController
     vault = visible_recording!("Vault", params[:id])
     # L'écriture se vérifie AVANT de toucher à l'archive : un lecteur recevrait le 403 de `update!`
     # APRÈS avoir détruit l'archive partagée de tous.
-    return refuser_lecture_seule unless vault.bucket&.writable_by?(Current.user)
+    return refuse_read_only unless vault.bucket&.writable_by?(Current.user)
 
     # ISC-158 — l'archive précédente part AVANT la reconstruction : la garder
     # afficherait un lien « prête » qui pointe la version d'hier pendant tout le
@@ -66,6 +66,6 @@ class VaultsController < ApplicationController
     vault.recordable.archive.purge if vault.recordable.archive.attached?
     vault.recordable.update!(archive_requested_at: Time.current)
     VaultZipJob.perform_later(vault_recording_id: vault.id, user_id: Current.user.id)
-    redirect_to chemin_retour_coffre(vault), notice: t("flash.vaults.archive_preparing")
+    redirect_to vault_return_path(vault), notice: t("flash.vaults.archive_preparing")
   end
 end

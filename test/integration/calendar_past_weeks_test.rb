@@ -7,10 +7,10 @@ require "test_helper"
 class CalendarPastWeeksTest < ActionDispatch::IntegrationTest
   # Vendredi 27 novembre 2026 : la grille de novembre part du lundi 26 octobre,
   # la semaine courante du lundi 23 novembre. Quatre semaines sont passées.
-  AUJOURDHUI = Time.zone.local(2026, 11, 27, 10, 0)
+  TODAY = Time.zone.local(2026, 11, 27, 10, 0)
 
   setup do
-    travel_to AUJOURDHUI
+    travel_to TODAY
     sign_in_as users(:one)
     post switch_hub_path(hubs(:wallonie))
   end

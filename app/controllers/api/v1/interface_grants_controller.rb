@@ -25,18 +25,18 @@ module Api
         user = User.where(id: Current.hub.memberships.select(:user_id))
                    .find(params.require(:interface_grant).require(:user_id))
 
-        grant = InterfaceGrant.accorder_depuis_hub(hub: Current.hub, user: user, interface: interface, par: Current.user)
+        grant = InterfaceGrant.grant_from_hub(hub: Current.hub, user: user, interface: interface, par: Current.user)
         raise ActiveRecord::RecordInvalid, grant unless grant.persisted?
 
         render json: InterfaceGrantResource.new(grant).serialize, status: :created
-      rescue InterfaceGrant::LentilleInconnue
+      rescue InterfaceGrant::UnknownLens
         # Comme l'écran : seules les lentilles gérables d'ici. Les grants gelés
         # existants restent révocables (`destroy`, `governed_scope`).
-        render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB)
+        render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::MANAGEABLE_FROM_HUB)
       end
 
       def destroy
-        governed_scope.find(params[:id]).retirer_depuis_hub!(par: Current.user)
+        governed_scope.find(params[:id]).remove_from_hub!(par: Current.user)
         head :no_content
       end
 

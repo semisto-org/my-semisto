@@ -4,7 +4,7 @@
     <ul class="mt-2 space-y-1 border-t border-loam-100 pt-2 text-sm" data-testid="vault-apercu-list">
       <% @items.each do |item| %>
         <li class="flex min-w-0 items-center gap-2" data-testid="vault-apercu-item">
-          <%= nav_icon(vault_apercu_icon(item), size: 14) %>
+          <%= nav_icon(vault_preview_icon(item), size: 14) %>
           <%= link_to item.title, everything_item_path(item), class: "min-w-0 truncate text-loam-700 hover:text-brand-700 hover:underline" %>
         </li>
       <% end %>

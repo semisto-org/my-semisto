@@ -23,7 +23,7 @@ class TodolistPermalinkTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Annulation du cursus")
   end
 
@@ -33,23 +33,23 @@ class TodolistPermalinkTest < ActionDispatch::IntegrationTest
 
     link = css_select("[data-testid=todolist-permalink]").first
     assert link, "le titre de la liste doit porter son testid de permalien"
-    assert_equal todolist_path(@liste), link["href"]
+    assert_equal todolist_path(@selected_list), link["href"]
     assert_equal "_top", link["data-turbo-frame"],
-      "sans `_top`, Turbo cherche `todolist_#{@liste.id}` dans la réponse et n'y trouve rien"
+      "sans `_top`, Turbo cherche `todolist_#{@selected_list.id}` dans la réponse et n'y trouve rien"
   end
 
   test "le titre est bien DANS le cadre de la liste — c'est ce qui rend `_top` nécessaire" do
     get todoset_path(@todoset, ancienne: 1)
 
-    assert_select "turbo-frame##{"todolist_#{@liste.id}"} [data-testid=todolist-permalink]", 1,
+    assert_select "turbo-frame##{"todolist_#{@selected_list.id}"} [data-testid=todolist-permalink]", 1,
       "si le permalien sortait du cadre, `_top` deviendrait inutile et ce test devrait être revu"
   end
 
   test "la page d'une liste n'offre AUCUN cadre du nom que Turbo chercherait" do
-    get todolist_path(@liste, ancienne: 1)
+    get todolist_path(@selected_list, ancienne: 1)
     assert_response :success
 
-    assert_select "turbo-frame##{"todolist_#{@liste.id}"}", 0,
+    assert_select "turbo-frame##{"todolist_#{@selected_list.id}"}", 0,
       "cette page n'a pas de cadre homonyme : c'est pourquoi le permalien doit viser `_top`"
   end
 end

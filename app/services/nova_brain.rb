@@ -287,7 +287,7 @@ class NovaBrain
     content = Array(blocks).any? ? [ { type: "text", text: instruction }, *blocks ] : instruction
     body = {
       model: template,
-      max_tokens: tokens_plafond(max_tokens),
+      max_tokens: tokens_cap(max_tokens),
       system: system_blocks(system.presence || SYSTEM),
       messages: [ { role: "user", content: content } ],
       tools: [ tool ],
@@ -365,7 +365,7 @@ class NovaBrain
   def self.run(key, prompt, context, tools, system, files = [], usage = nil, addressed: true,
                model: nil, max_tokens: nil, effort: nil, read_timeout: nil)
     template = model_for(model)
-    cap = tokens_plafond(max_tokens)
+    cap = tokens_cap(max_tokens)
     delay = read_timeout&.to_i || READ_TIMEOUT
     intro = if addressed
       "Conversation récente :\n#{context}\n\nRéponds au dernier message qui te mentionne : #{prompt}"
@@ -396,8 +396,8 @@ class NovaBrain
       body[:tools] = (tools ? tools.definitions : []) + WEB_TOOLS
       data = post(key, body, read_timeout: delay)
       # ISC-1166 — LE REFUS. Il arrive AVANT l'accumulation normale : le tour
-      # refusé a bien coûté, et c'est `rejouer_apres_refus` qui le compte.
-      data = rejouer_apres_refus(key, body, data, usage, delay) if data["stop_reason"] == "refusal"
+      # refusé a bien coûté, et c'est `replay_after_refusal` qui le compte.
+      data = replay_after_refusal(key, body, data, usage, delay) if data["stop_reason"] == "refusal"
       accumulate_usage(usage, data["usage"]) if usage
       content = data["content"] || []
 
@@ -466,7 +466,7 @@ class NovaBrain
   end
 
   # Le plafond demandé, borné. Nul = celui de la conversation.
-  def self.tokens_plafond(max_tokens)
+  def self.tokens_cap(max_tokens)
     return MAX_TOKENS if max_tokens.nil?
 
     [ max_tokens.to_i, MAX_TOKENS_CEILING ].min
@@ -477,7 +477,7 @@ class NovaBrain
   # UNE fois avec le modèle par défaut — la famille change, le jugement aussi —
   # et si celui-là refuse également, on lève : à ce stade, ce n'est plus un aléa,
   # c'est la demande qui pose problème, et l'appelant doit l'apprendre.
-  def self.rejouer_apres_refus(key, body, data, usage, read_timeout)
+  def self.replay_after_refusal(key, body, data, usage, read_timeout)
     accumulate_usage(usage, data["usage"]) if usage
     template = body[:model]
     Rails.logger.warn("[NovaBrain] refus du modèle #{template} — on rejoue avec #{MODELS[:default]}")

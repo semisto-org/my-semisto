@@ -46,13 +46,13 @@
                 dit la même chose, en clair, à tout le monde. %>
             <div class="mb-7" data-testid="welcome-steps">
               <ol class="flex items-center gap-1.5" aria-hidden="true">
-                <% WelcomeHelper::ETAPES.each_index do |i| %>
+                <% WelcomeHelper::STEPS.each_index do |i| %>
                   <% state = i.succ <=> position %>
                   <li class="h-1.5 rounded-full transition-all duration-300 <%= state.negative? ? "w-6 bg-lichen-400" : state.zero? ? "w-10 bg-brand-900" : "w-6 bg-loam-200" %>"></li>
                 <% end %>
               </ol>
               <p class="mt-2.5 text-sm text-loam-500">
-                <%= t("welcome.steps.progress", current: position, total: WelcomeHelper::ETAPES.size) %> · <%= t("welcome.steps.#{welcome_step_key}") %>
+                <%= t("welcome.steps.progress", current: position, total: WelcomeHelper::STEPS.size) %> · <%= t("welcome.steps.#{welcome_step_key}") %>
               </p>
             </div>
           <% end %>

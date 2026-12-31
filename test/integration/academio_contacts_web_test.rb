@@ -11,14 +11,14 @@ class AcademioContactsWebTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
 
     @academy = @hub.tags.find_or_create_by!(name: "academy")
-    @formateur = @hub.tags.find_or_create_by!(name: "formateur·rice")
-    @lieu = @hub.tags.find_or_create_by!(name: "lieu de formation")
+    @trainer = @hub.tags.find_or_create_by!(name: "formateur·rice")
+    @venue = @hub.tags.find_or_create_by!(name: "lieu de formation")
 
     @anne = @hub.contacts.create!(kind: "person", first_name: "Anne", last_name: "Taille", email: "anne@exemple.be")
-    @anne.tags = [ @academy, @formateur ]
-    @ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois", notes: "Grange chauffée, 30 places")
-    @ferme.tags = [ @academy, @lieu ]
-    @hors = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Ailleurs")
+    @anne.tags = [ @academy, @trainer ]
+    @closed = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois", notes: "Grange chauffée, 30 places")
+    @closed.tags = [ @academy, @venue ]
+    @outside = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Ailleurs")
   end
 
   test "un contact créé depuis Academy reçoit l'étiquette academy d'office" do
@@ -45,7 +45,7 @@ class AcademioContactsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to academio_contact_path(@anne)
 
     # Un contact hors annuaire et hors participants ne s'ouvre pas depuis Academy.
-    get academio_contact_path(@hors)
+    get academio_contact_path(@outside)
     assert_response :not_found
   end
 
@@ -53,11 +53,11 @@ class AcademioContactsWebTest < ActionDispatch::IntegrationTest
   # déjà dans le CRM sans l'étiquette.
   test "la recherche continue dans tous les contacts du hub, et range un contact trouvé dans l'annuaire" do
     get academio_contacts_path(q: "paul ailleurs")
-    assert_redirected_to "/app/academy/directory/network?q=paul+ailleurs" # la recherche hors annuaire : api_my_academy_annuaire_test
+    assert_redirected_to "/app/academy/directory/network?q=paul+ailleurs" # la recherche hors annuaire : api_my_academy_directory_test
 
-    post add_to_academy_academio_contact_path(@hors)
-    assert_redirected_to academio_contact_path(@hors)
-    assert_includes @hors.reload.tags.map(&:name), "academy"
+    post add_to_academy_academio_contact_path(@outside)
+    assert_redirected_to academio_contact_path(@outside)
+    assert_includes @outside.reload.tags.map(&:name), "academy"
     get "/api/v1/my/academy/directory/network", params: { q: "paul" }
     assert_match "Paul", response.body
   end

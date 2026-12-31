@@ -106,13 +106,13 @@ module Api
           id: p.id,
           title: p.title,
           description: p.description,
-          author: RecordingResource::PERSONNE.call(p.author),
+          author: RecordingResource::PERSON.call(p.author),
           postponed_from: p.postponed_from&.then { |e| edition(e) },
           postponed_at: p.postponed_at,
           refused_at: p.refused_at,
-          refused_by: p.refused_by&.then { |u| RecordingResource::PERSONNE.call(u) },
+          refused_by: p.refused_by&.then { |u| RecordingResource::PERSON.call(u) },
           refusal_note: p.refusal_note,
-          supporters: p.supporters.map { |u| RecordingResource::PERSONNE.call(u) },
+          supporters: p.supporters.map { |u| RecordingResource::PERSON.call(u) },
           created_at: p.created_at,
           updated_at: p.updated_at
         }

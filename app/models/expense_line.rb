@@ -6,7 +6,7 @@ class ExpenseLine < ApplicationRecord
   require "bigdecimal/util"
 
   belongs_to :expense, inverse_of: :lines
-  include MontantsSaisis
+  include EnteredAmounts
   scope_regime :hub, via: :expense # ISC-204
 
   before_validation :compute_vat
@@ -24,9 +24,9 @@ class ExpenseLine < ApplicationRecord
   end
 
   # Un montant illisible n'est jamais lu 0 : la ligne, et donc la pièce,
-  # refuse de s'enregistrer (`MontantsSaisis`).
+  # refuse de s'enregistrer (`EnteredAmounts`).
   def amount_euros=(value)
-    cents = lire_montant(:amount_euros, value)
+    cents = read_amount(:amount_euros, value)
     return if cents.nil?
     @entered_cents = cents
     self.amount_excl_vat_cents = cents

@@ -18,9 +18,9 @@ class TodoTitleEditTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Annulation du cursus")
-    @todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    @todo = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                recordable: Todo.new, title: "Appeler Diane")
   end
 

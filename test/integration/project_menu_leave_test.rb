@@ -12,17 +12,17 @@ require "test_helper"
 # PERSONNE.
 class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   setup do
-    @createur = users(:one)
-    @autre = users(:two)
+    @creator = users(:one)
+    @other_one = users(:two)
     @hub = hubs(:wallonie)
-    Membership.find_or_create_by!(user: @autre, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
 
     @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle",
-                               creator: @createur, access: "invite_only")
-    @project.project_memberships.find_or_create_by!(user: @createur)
-    @project.project_memberships.find_or_create_by!(user: @autre)
+                               creator: @creator, access: "invite_only")
+    @project.project_memberships.find_or_create_by!(user: @creator)
+    @project.project_memberships.find_or_create_by!(user: @other_one)
 
-    sign_in_as @createur
+    sign_in_as @creator
     post switch_hub_path(@hub)
   end
 
@@ -41,7 +41,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
     assert_response :success
     button = css_select("[data-testid=project-leave]").sole
     form = button.ancestors("form").first
-    assert_equal project_project_membership_path(@project, @createur), form["action"]
+    assert_equal project_project_membership_path(@project, @creator), form["action"]
     assert form["data-turbo-confirm"].present?
   end
 
@@ -49,17 +49,17 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   # vérifie : un admin du hub voit tous les projets, membre ou pas — c'est la
   # règle d'accès du hub (ISC-443), et quitter un projet ne la suspend pas.
   test "quitter un projet invite_only le fait disparaître pour de bon" do
-    sign_in_as @autre
+    sign_in_as @other_one
     post switch_hub_path(@hub)
 
     get project_path(@project, ancienne: 1)
     assert_response :success, "membre, il y entre"
 
     assert_difference -> { @project.project_memberships.count }, -1 do
-      delete project_project_membership_path(@project, @autre)
+      delete project_project_membership_path(@project, @other_one)
     end
     assert_redirected_to root_path
-    assert_not_includes @project.reload.members, @autre
+    assert_not_includes @project.reload.members, @other_one
 
     # #1170 — quitter un projet, c'est perdre l'ÉCRITURE, plus la lecture : depuis
     # le 2026-09-09 il n'y a pas de projet secret. Ce qui reste vrai, et ce que ce
@@ -69,7 +69,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
     get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
-    assert_not @project.writable_by?(@autre), "quitter, c'est perdre l'écriture"
+    assert_not @project.writable_by?(@other_one), "quitter, c'est perdre l'écriture"
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -81,22 +81,22 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   # refusé, pour que le projet garde un admin humain.
   test "le CRÉATEUR peut quitter son projet s'il reste quelqu'un d'autre" do
     assert_no_difference -> { @project.project_memberships.count } do
-      delete project_project_membership_path(@project, @createur)
+      delete project_project_membership_path(@project, @creator)
     end
     assert_equal I18n.t("flash.project_memberships.last_admin"), flash[:alert]
 
-    @project.project_memberships.find_by(user: @autre).update!(role: "admin")
-    delete project_project_membership_path(@project, @createur)
-    assert_not_includes @project.reload.members, @createur
-    assert_equal @createur, @project.creator, "il reste le créateur au sens de la trace, pas de l'accès"
-    assert_includes @project.members, @autre
+    @project.project_memberships.find_by(user: @other_one).update!(role: "admin")
+    delete project_project_membership_path(@project, @creator)
+    assert_not_includes @project.reload.members, @creator
+    assert_equal @creator, @project.creator, "il reste le créateur au sens de la trace, pas de l'accès"
+    assert_includes @project.members, @other_one
   end
 
   test "la dernière personne ne peut pas partir, et on lui dit pourquoi" do
-    @project.project_memberships.find_by(user: @autre).destroy!
+    @project.project_memberships.find_by(user: @other_one).destroy!
 
     assert_no_difference -> { @project.project_memberships.count } do
-      delete project_project_membership_path(@project, @createur)
+      delete project_project_membership_path(@project, @creator)
     end
     assert_redirected_to project_path(@project)
     assert_equal I18n.t("flash.project_memberships.last_member"), flash[:alert]
@@ -105,16 +105,16 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   # Nova est membre de CHAQUE projet : la compter ferait dire « il reste
   # quelqu'un » d'un projet que le dernier humain vient de quitter.
   test "Nova ne compte pas comme « quelqu'un d'autre »" do
-    @project.project_memberships.find_by(user: @autre).destroy!
+    @project.project_memberships.find_by(user: @other_one).destroy!
     assert_includes @project.reload.members, User.nova, "Nova est bien là"
 
-    assert @project.last_human_member?(@createur)
-    delete project_project_membership_path(@project, @createur)
-    assert_includes @project.reload.members, @createur
+    assert @project.last_human_member?(@creator)
+    delete project_project_membership_path(@project, @creator)
+    assert_includes @project.reload.members, @creator
   end
 
   test "le menu n'offre pas le départ à la dernière personne" do
-    @project.project_memberships.find_by(user: @autre).destroy!
+    @project.project_memberships.find_by(user: @other_one).destroy!
 
     get project_path(@project, ancienne: 1)
     assert_response :success
@@ -123,7 +123,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin du hub non-membre n'a rien à quitter" do
-    @project.project_memberships.find_by(user: @createur).destroy!
+    @project.project_memberships.find_by(user: @creator).destroy!
 
     get project_path(@project, ancienne: 1)
     assert_response :success
@@ -133,11 +133,11 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   # Un admin retirant QUELQU'UN D'AUTRE passe par la même garde : elle protège le
   # projet, pas la personne qui clique.
   test "un admin ne peut pas retirer la dernière personne d'un projet" do
-    @project.project_memberships.find_by(user: @createur).destroy!
-    Membership.find_by(user: @createur, hub: @hub).update!(role: "admin")
+    @project.project_memberships.find_by(user: @creator).destroy!
+    Membership.find_by(user: @creator, hub: @hub).update!(role: "admin")
 
     assert_no_difference -> { @project.project_memberships.count } do
-      delete project_project_membership_path(@project, @autre)
+      delete project_project_membership_path(@project, @other_one)
     end
     assert_equal I18n.t("flash.project_memberships.last_member"), flash[:alert]
   end

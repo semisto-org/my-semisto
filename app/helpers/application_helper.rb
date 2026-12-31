@@ -4,7 +4,7 @@ module ApplicationHelper
   # Durcissement : l'adresse d'un lien saisi par quelqu'un, seulement si elle
   # est http(s) ; sinon nil, et l'écran écrit le texte au lieu d'un lien
   # (`javascript:` ne devient jamais un href). Cf. UrlWeb.
-  def lien_web(url) = UrlWeb.sure(url)
+  def web_link(url) = UrlWeb.sure(url)
 
   # Pôle/fruit accent colour per project kind (Semisto Design System).
   POLE_HEX = {
@@ -67,7 +67,7 @@ module ApplicationHelper
 
   # #742 — la couleur d'accent de l'interface Projecto. Les écrans existants
   # l'écrivent en dur (`accent: "#5b5781"`, quatre fois) ; le garde
-  # `echelle_visuelle_lint_test` compte les vues qui le font, et son remède est
+  # `visual_scale_lint_test` compte les vues qui le font, et son remède est
   # un helper. Le nouvel écran passe donc par ici. Les quatre autres restent en
   # dur — les convertir ferait BAISSER le compte, mais c'est un autre chantier
   # que celui de cette PR.
@@ -414,14 +414,14 @@ module ApplicationHelper
   # d'un import ou d'une saisie s'exécute au clic, dans la session de qui clique.
   # Le filtre est une liste BLANCHE de schémas — refuser `javascript:` au cas par
   # cas laisse passer `data:`, `vbscript:` et les prochains.
-  SCHEMAS_EXTERNES = %w[http https].freeze
+  EXTERNAL_SCHEMAS = %w[http https].freeze
 
   def safe_external_url(url)
     raw = url.to_s.strip
     return nil if raw.blank?
 
     uri = URI.parse(raw)
-    SCHEMAS_EXTERNES.include?(uri.scheme) && uri.host.present? ? raw : nil
+    EXTERNAL_SCHEMAS.include?(uri.scheme) && uri.host.present? ? raw : nil
   rescue URI::InvalidURIError
     nil
   end

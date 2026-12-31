@@ -7,7 +7,7 @@ revient, et propose un nouvel essai au bout de 2 minutes.
 
 - `worker.js` — le Worker, en un seul fichier (page et logo compris).
 - `worker.test.mjs` — ses tests : `node --test cloudflare/page-indisponible/worker.test.mjs`
-  (aussi joués par `bin/rails test`, via `test/lib/page_indisponible_worker_test.rb`).
+  (aussi joués par `bin/rails test`, via `test/lib/unavailable_page_worker_test.rb`).
 
 Ce que fait le Worker, posé devant tout `my.semisto.org` :
 

@@ -20,7 +20,7 @@ class PasswordScreensTest < ApplicationSystemTestCase
 
   # Le document ET la carte : le débordement peut naître de l'un comme de
   # l'autre, et seul le premier se voit au doigt.
-  MESURE = <<~JS.freeze
+  MEASURE = <<~JS.freeze
     (() => {
       const d = document.documentElement
       const carte = document.querySelector('[data-testid=ecran-compte]')
@@ -31,10 +31,10 @@ class PasswordScreensTest < ApplicationSystemTestCase
     })()
   JS
 
-  def assert_tient_a_390(screen)
-    en_mobile do
-      assert_selector "[data-testid=ecran-compte]", wait: ATTENTE_SERVEUR
-      m = page.evaluate_script(MESURE)
+  def assert_fits_at_390(screen)
+    on_mobile do
+      assert_selector "[data-testid=ecran-compte]", wait: SERVER_WAIT
+      m = page.evaluate_script(MEASURE)
 
       assert_equal 390, m["viewport"], "l'émulation CDP n'a pas pris"
       assert_operator m["scroll"], :<=, m["client"],
@@ -48,7 +48,7 @@ class PasswordScreensTest < ApplicationSystemTestCase
 
   test "« mot de passe oublié » tient à 390 px" do
     visit new_password_path
-    assert_tient_a_390 "passwords/new"
+    assert_fits_at_390 "passwords/new"
   end
 
   # LA CONTRE-MESURE. Une sonde de débordement qui n'a jamais vu un débordement
@@ -68,13 +68,13 @@ class PasswordScreensTest < ApplicationSystemTestCase
   test "la sonde de débordement voit vraiment un débordement" do
     visit new_password_path
 
-    en_mobile do
-      assert_selector "[data-testid=ecran-compte]", wait: ATTENTE_SERVEUR
-      before = page.evaluate_script(MESURE)
+    on_mobile do
+      assert_selector "[data-testid=ecran-compte]", wait: SERVER_WAIT
+      before = page.evaluate_script(MEASURE)
       assert_operator before["scroll"], :<=, before["client"], "l'écran livré tient — c'est le point de départ"
 
       page.execute_script("document.querySelector('[data-testid=ecran-compte]').style.minWidth = '600px'")
-      after = page.evaluate_script(MESURE)
+      after = page.evaluate_script(MEASURE)
 
       assert_operator after["scroll"], :>, after["client"],
         "une carte de 600 px dans un écran de 390 DOIT faire déborder la page — sinon la mesure " \
@@ -84,7 +84,7 @@ class PasswordScreensTest < ApplicationSystemTestCase
 
   test "« modifier ton mot de passe » tient à 390 px" do
     visit edit_password_path(@user.password_reset_token)
-    assert_tient_a_390 "passwords/edit"
+    assert_fits_at_390 "passwords/edit"
   end
 
   test "« ce lien a expiré » tient à 390 px" do
@@ -94,8 +94,8 @@ class PasswordScreensTest < ApplicationSystemTestCase
     # lien restait valide une heure de plus et le test rougissait.
     travel_to Time.zone.now + User::INVITATION_TOKEN_EXPIRES_IN + 1.minute do
       visit edit_password_path(token)
-      assert_text I18n.t("ui.invitation_expired_title"), wait: ATTENTE_SERVEUR
-      assert_tient_a_390 "passwords/expired"
+      assert_text I18n.t("ui.invitation_expired_title"), wait: SERVER_WAIT
+      assert_fits_at_390 "passwords/expired"
     end
   end
 end
