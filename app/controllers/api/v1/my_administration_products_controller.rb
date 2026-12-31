@@ -18,14 +18,14 @@ module Api
 
       def index
         view = ::Administratio::ProductsView.new(hub: current_hub, user: Current.user)
-        render json: { administration_products: cadre(requested_structure, requested_fiscal_year).merge(view.as_json) }
+        render json: { administration_products: framed(requested_structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       def create
         product = current_hub.shop_products.new(stock_kind: "owned", active: true, vat_rate: current_hub.default_vat_rate)
         product.assign_attributes(product_params)
         product.save!
-        render json: { produit: ::Administratio::ProductsView.ligne(product) }, status: :created
+        render json: { product: ::Administratio::ProductsView.row(product) }, status: :created
       rescue ActiveRecord::RecordInvalid => e
         product_refusal(e.record)
       end
@@ -33,7 +33,7 @@ module Api
       def update
         product = find
         product.update!(product_params)
-        render json: { produit: ::Administratio::ProductsView.ligne(product) }
+        render json: { product: ::Administratio::ProductsView.row(product) }
       rescue ActiveRecord::RecordInvalid => e
         product_refusal(e.record)
       end
@@ -51,7 +51,7 @@ module Api
       # UNE cellule (v1 `PATCH /administratio/products/:id/champ`) : la même liste
       # blanche, les mêmes validations que le formulaire ; un stock se tape en
       # nombre entier, un prix en montant lisible (jamais lu 0).
-      def champ
+      def field
         product = find
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless FIELDS.include?(field)
@@ -63,7 +63,7 @@ module Api
         end
         value = value == "true" if field == "active"
         product.update!(field => value)
-        render json: { ligne: ::Administratio::ProductsView.ligne(product) }
+        render json: { row: ::Administratio::ProductsView.row(product) }
       rescue ActiveRecord::RecordInvalid => e
         product_refusal(e.record, field: field)
       end

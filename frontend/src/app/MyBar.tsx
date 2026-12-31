@@ -108,14 +108,14 @@ const writeExpanded = (v: boolean) => {
 // out; no trays (they read team APIs) and no « Pour toi ».
 export function MyBar({
   docked = false,
-  bouton: button = false,
+  button: button = false,
   forYou,
   portal = false,
   onSignOut,
   help: help,
 }: {
   docked?: boolean;
-  bouton?: boolean;
+  button?: boolean;
   forYou?: ForYouBar;
   portal?: boolean;
   onSignOut?: () => void;
@@ -123,7 +123,7 @@ export function MyBar({
 }) {
   const desktop = useMediaQuery(DESKTOP);
   if (!desktop) return null;
-  return <DesktopBar docked={docked} bouton={button} forYou={portal ? undefined : forYou} portal={portal} onSignOut={onSignOut} help={help} />;
+  return <DesktopBar docked={docked} button={button} forYou={portal ? undefined : forYou} portal={portal} onSignOut={onSignOut} help={help} />;
 }
 
 // The Semos wallet, drawn as one: a stitched leather pouch, its strap and
@@ -156,14 +156,14 @@ function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }
 
 function DesktopBar({
   docked,
-  bouton: button,
+  button: button,
   forYou,
   portal,
   onSignOut,
   help: help,
 }: {
   docked: boolean;
-  bouton: boolean;
+  button: boolean;
   forYou?: ForYouBar;
   portal: boolean;
   onSignOut?: () => void;
@@ -173,7 +173,7 @@ function DesktopBar({
   const summary = useMyBar(!portal);
   const trays = portal ? [] : BUTTONS;
   // Association members only, like the API; nothing to show before the wallet is open.
-  const wallet = useMySemos(me.data?.asbl_member === true).data?.portefeuille;
+  const wallet = useMySemos(me.data?.asbl_member === true).data?.wallet_card;
   const now = useNow();
   const location = useLocation();
   const [expanded, setExpandedState] = useState(readExpanded);
@@ -394,7 +394,7 @@ function DesktopBar({
             title={b.label}
             onClick={() => {
               // Closing the docked Pour toi panel when opening a tray.
-              if (forYou?.ouvert) forYou.close(false);
+              if (forYou?.opened) forYou.close(false);
               setOpen((o) => (o === b.key ? null : b.key));
             }}
             className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
@@ -426,18 +426,18 @@ function DesktopBar({
         )}
         {forYou && (
           <ForYouEntry
-            barre={{
+            bar={{
               ...forYou,
-              ouvrir: () => {
+              open_action: () => {
                 setOpen(null);
-                forYou.ouvrir();
+                forYou.open_action();
               },
             }}
             className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
-              forYou.ouvert ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
+              forYou.opened ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
-            actif="bg-white text-encre"
-            taille={17}
+            active="bg-white text-encre"
+            size={17}
             // Bell and count only (Michael 2026-12-16): the name stays in its aria-label and tooltip.
           />
         )}

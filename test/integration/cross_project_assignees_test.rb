@@ -35,8 +35,8 @@ class CrossProjectAssigneesTest < ActionDispatch::IntegrationTest
   end
 
   # Une tâche d'un projet ouvert, confiée à un membre du projet fermé ET à un non-membre.
-  def task_assigned_to_two(list, titre: "Greffer les pommiers")
-    todo = Recording.compose!(bucket: list.bucket, creator: @admin, parent: list, recordable: Todo.new, title: titre)
+  def task_assigned_to_two(list, title: "Greffer les pommiers")
+    todo = Recording.compose!(bucket: list.bucket, creator: @admin, parent: list, recordable: Todo.new, title: title)
     Current.set(user: @admin, hub: @hub) { todo.recordable.assignee_ids = [ @member.id, @outside.id ] }
     todo
   end
@@ -133,7 +133,7 @@ class CrossProjectAssigneesTest < ActionDispatch::IntegrationTest
   end
 
   test "promouvoir une sous-tâche vers une liste d'un projet sur invitation : même borne" do
-    host = task_assigned_to_two(@open_list, titre: "Porteuse")
+    host = task_assigned_to_two(@open_list, title: "Porteuse")
     under = Recording.compose!(bucket: @open, creator: @admin, parent: host, recordable: Todo.new, title: "Sous-tâche")
     Current.set(user: @admin, hub: @hub) { under.recordable.assignee_ids = [ @member.id, @outside.id ] }
 

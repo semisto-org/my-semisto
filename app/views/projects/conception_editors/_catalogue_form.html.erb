@@ -9,16 +9,16 @@
     cas de succès la palette se recharge à la même vue avec la ligne neuve mise
     en évidence ; en cas de refus le contrôleur répond un Turbo Stream qui
     remplace CETTE frame — la modale reste ouverte avec son message. %>
-<% titre = t("conceptio.editor.palette.catalogue.title_#{@kind}") %>
+<% title = t("conceptio.editor.palette.catalogue.title_#{@kind}") %>
 <% back = @back.compact %>
 <%= turbo_frame_tag "catalogue-modal" do %>
   <div data-controller="modal" data-modal-open-on-connect-value="true">
     <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
-            aria-label="<%= titre %>" data-testid="catalogue-modal">
+            aria-label="<%= title %>" data-testid="catalogue-modal">
       <div class="tn-modal-box flex flex-col gap-4">
         <div class="flex items-start gap-3">
           <div class="min-w-0 flex-1">
-            <h3 class="text-lg text-brand-700"><%= titre %></h3>
+            <h3 class="text-lg text-brand-700"><%= title %></h3>
             <p class="mt-0.5 text-sm text-loam-500"><%= t("conceptio.editor.palette.catalogue.intro_#{@kind}") %></p>
           </div>
           <button type="button" class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"

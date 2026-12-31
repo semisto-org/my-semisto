@@ -140,22 +140,22 @@ export function Marketplace() {
   // l'alerte et son bouton à l'écran (et le focus dessus) tant qu'elle court.
   const inFollowUp = followUp && query.isFetching && !data;
   const announcements = data?.announcements ?? [];
-  const outlets = data?.debouches ?? [];
+  const outlets = data?.outlets ?? [];
   const result =
     data && !query.isPlaceholderData && (filter || announce)
       ? `${namedFilters(filters) || "Tout"} : ${filters.semisto ? plural(outlets.length, "proposition") : plural(announcements.length, "annonce")}.`
       : "";
 
-  const tabs: { libelle: string; actif: boolean; go: () => void }[] = [
-    { libelle: "Tout", actif: !filters.semisto && !filters.mine && !filters.kind, go: () => change({}) },
-    { libelle: "Proposé par Semisto", actif: filters.semisto, go: () => change({ semisto: true }) },
-    ...KINDS.map(([g, label]) => ({ libelle: label, actif: filters.kind === g, go: () => change({ kind: g }) })),
-    { libelle: "Mes annonces", actif: !!filters.mine, go: () => change({ mine: true }) },
+  const tabs: { label: string; active: boolean; go: () => void }[] = [
+    { label: "Tout", active: !filters.semisto && !filters.mine && !filters.kind, go: () => change({}) },
+    { label: "Proposé par Semisto", active: filters.semisto, go: () => change({ semisto: true }) },
+    ...KINDS.map(([g, label]) => ({ label: label, active: filters.kind === g, go: () => change({ kind: g }) })),
+    { label: "Mes annonces", active: !!filters.mine, go: () => change({ mine: true }) },
   ];
 
   return (
     <div className="flex max-w-page flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Marketplace" }]} />
+      <Breadcrumb items={[{ label: "Marketplace" }]} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
           <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
@@ -221,13 +221,13 @@ export function Marketplace() {
       <div role="group" aria-label="Filtrer les annonces" className="flex flex-wrap gap-2">
         {tabs.map((o) => (
           <button
-            key={o.libelle}
+            key={o.label}
             type="button"
-            aria-pressed={o.actif}
+            aria-pressed={o.active}
             onClick={o.go}
-            className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-prune ${o.actif ? "border-prune bg-encre text-white" : "border-encre/14 bg-white text-encre-douce hover:border-prune hover:text-encre"}`}
+            className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-prune ${o.active ? "border-prune bg-encre text-white" : "border-encre/14 bg-white text-encre-douce hover:border-prune hover:text-encre"}`}
           >
-            {o.libelle}
+            {o.label}
           </button>
         ))}
       </div>
@@ -250,7 +250,7 @@ export function Marketplace() {
           Chargement de la marketplace…
         </p>
       ) : filter && !((filters.semisto || filters.mine) && !search) && announcements.length === 0 && outlets.length === 0 ? (
-        <EmptyState filtres={filters} allRemove={allRemove} />
+        <EmptyState filters={filters} allRemove={allRemove} />
       ) : (
         <>
           {(filters.semisto || outlets.length > 0) && (
@@ -315,7 +315,7 @@ export function Marketplace() {
                 filters.mine && !search ? (
                   <p className="m-0 text-encre-douce">Tu n'as encore publié aucune annonce.</p>
                 ) : filter ? (
-                  <EmptyState filtres={filters} allRemove={allRemove} />
+                  <EmptyState filters={filters} allRemove={allRemove} />
                 ) : (
                   <p className="m-0 text-encre-douce">Aucune annonce pour le moment. Tu fais de la confiture, des greffes ou tu prêtes un outil ? Lance-toi.</p>
                 )
@@ -334,7 +334,7 @@ export function Marketplace() {
   );
 }
 
-function EmptyState({ filtres: filters, allRemove }: { filtres: MarketplaceFilters; allRemove: () => void }) {
+function EmptyState({ filters: filters, allRemove }: { filters: MarketplaceFilters; allRemove: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p className="m-0 text-encre-douce [overflow-wrap:anywhere]">

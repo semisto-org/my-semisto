@@ -29,19 +29,19 @@ export function GroupedBar({
   ids,
   todoset,
   hubId,
-  projetId: projectId,
+  projectId,
   announce,
   onEmpty,
-  apres: after,
+  after,
 }: {
   ids: number[];
   todoset: TodosetProject;
   hubId: number;
-  projetId: string;
+  projectId: string;
   announce: (message: string) => void;
   onEmpty: () => void;
   // Où poser le focus quand la barre disparaît (la sélection a été vidée).
-  apres: () => void;
+  after: () => void;
 }) {
   const gesture = useGroupAction(projectId);
   const id = useId();
@@ -57,18 +57,18 @@ export function GroupedBar({
   const busy = gesture.isPending;
 
   const people = useMemo(
-    () => [{ valeur: "", libelle: "Choisir une personne" }, ...(todoset.personnes ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))],
-    [todoset.personnes],
+    () => [{ value: "", label: "Choisir une personne" }, ...(todoset.people ?? []).map((p) => ({ value: String(p.id), label: p.name }))],
+    [todoset.people],
   );
   const targets = useMemo(
     () => [
-      { valeur: "", libelle: "Choisir une liste" },
-      ...(todoset.targets ?? []).map((c) => ({ valeur: String(c.id), libelle: c.liste ? `${c.liste} : ${c.title}` : c.title })),
+      { value: "", label: "Choisir une liste" },
+      ...(todoset.targets ?? []).map((c) => ({ value: String(c.id), label: c.list ? `${c.list} : ${c.title}` : c.title })),
     ],
     [todoset.targets],
   );
 
-  const launch = (action: GroupAction, extra: { personne?: number; echeance?: string; jours?: number; cible?: number } = {}) => {
+  const launch = (action: GroupAction, extra: { person?: number; due_date?: string; days?: number; target?: number } = {}) => {
     if (busy) return;
     setError(null);
     setInMistake(null);
@@ -120,7 +120,7 @@ export function GroupedBar({
 
       {people.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <SearchableList label="Assigner à" visibleLabel="text-xs font-bold text-encre-douce" options={people} valeur={person} onChoose={setPerson}
+          <SearchableList label="Assigner à" visibleLabel="text-xs font-bold text-encre-douce" options={people} value={person} onChoose={setPerson}
             className="w-56"
             inputId={fieldId("personne")}
             invalid={inMistake === "personne" && !!error}
@@ -129,7 +129,7 @@ export function GroupedBar({
           <button
             type="button"
             aria-disabled={busy}
-            onClick={() => (person ? launch("assign", { personne: Number(person) }) : missing("personne", "Choisis d'abord une personne à assigner."))}
+            onClick={() => (person ? launch("assign", { person: Number(person) }) : missing("personne", "Choisis d'abord une personne à assigner."))}
             className={smallClass}
           >
             Assigner
@@ -145,7 +145,7 @@ export function GroupedBar({
         <button
           type="button"
           aria-disabled={busy}
-          onClick={() => (dueDate ? launch("due", { echeance: dueDate }) : missing("echeance", "Choisis d'abord une date d'échéance."))}
+          onClick={() => (dueDate ? launch("due", { due_date: dueDate }) : missing("echeance", "Choisis d'abord une date d'échéance."))}
           className={smallClass}
         >
           Poser l'échéance
@@ -163,7 +163,7 @@ export function GroupedBar({
           onClick={() => {
             const n = Number.parseInt(days, 10);
             if (!Number.isFinite(n) || n === 0) return missing("jours", "Indique un nombre de jours différent de zéro.");
-            launch("shift", { jours: n });
+            launch("shift", { days: n });
           }}
           className={smallClass}
         >
@@ -173,7 +173,7 @@ export function GroupedBar({
 
       {targets.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <SearchableList label="Déplacer vers" visibleLabel="text-xs font-bold text-encre-douce" options={targets} valeur={target} onChoose={setTarget}
+          <SearchableList label="Déplacer vers" visibleLabel="text-xs font-bold text-encre-douce" options={targets} value={target} onChoose={setTarget}
             className="w-64"
             inputId={fieldId("cible")}
             invalid={inMistake === "cible" && !!error}
@@ -182,7 +182,7 @@ export function GroupedBar({
           <button
             type="button"
             aria-disabled={busy}
-            onClick={() => (target ? launch("move", { cible: Number(target) }) : missing("cible", "Choisis d'abord la liste où ranger ces tâches."))}
+            onClick={() => (target ? launch("move", { target: Number(target) }) : missing("cible", "Choisis d'abord la liste où ranger ces tâches."))}
             className={smallClass}
           >
             Déplacer
@@ -196,10 +196,10 @@ export function GroupedBar({
         </button>
         {confirm ? (
           <ConfirmationOnline
-            texte="Mettre les tâches sélectionnées à la corbeille ?"
-            libelle="Mettre à la corbeille"
+            text="Mettre les tâches sélectionnées à la corbeille ?"
+            label="Mettre à la corbeille"
             danger
-            envoi={busy}
+            sending={busy}
             onConfirm={() => launch("trash")}
             onCancel={() => {
               setConfirm(false);

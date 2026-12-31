@@ -25,10 +25,10 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
 
   # ---- helpers -------------------------------------------------------------
 
-  def seed_message(title = "Annonce", corps: "Le verger est planté.")
+  def seed_message(title = "Annonce", body: "Le verger est planté.")
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Recording.compose!(bucket: @project, creator: @user, parent: board,
-                       recordable: Message.new(body: corps), title: title)
+                       recordable: Message.new(body: body), title: title)
   end
 
   def seed_chat_line(body = "On se voit à 14 h ?")
@@ -65,7 +65,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     # L'ANCRE compte autant que l'écran : un salon rend ses cent dernières
     # lignes, atterrir en haut laisserait chercher le message à la main.
     assert_select "[data-testid=boost-card-link][href=?]",
-                  MessagingHub::Links.salon(@campfire, message: row.id)
+                  MessagingHub::Links.room(@campfire, message: row.id)
     assert_select "[data-testid=boost-card]", 1
   end
 
@@ -115,7 +115,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "la carte porte le type, le titre ET un extrait du contenu" do
-    seed_message("Plantation d'automne", corps: "Rendez-vous samedi au verger haut avec les tuteurs.")
+    seed_message("Plantation d'automne", body: "Rendez-vous samedi au verger haut avec les tuteurs.")
         .boost!(booster: @other, content: "🙌")
 
     get boosts_path(ancienne: 1)
@@ -144,7 +144,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
   # ---- Sécurité : l'extrait et le titre sont du CONTENU, pas du balisage ----
 
   test "un titre et un corps porteurs de balisage se lisent, ils ne se rendent pas" do
-    seed_message("<b>gras</b>", corps: "<div>&lt;script&gt;alert(1)&lt;/script&gt; du texte</div>")
+    seed_message("<b>gras</b>", body: "<div>&lt;script&gt;alert(1)&lt;/script&gt; du texte</div>")
         .boost!(booster: @other, content: "🙌")
 
     get boosts_path(ancienne: 1)
@@ -177,7 +177,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     base = count.call { get boosts_path(ancienne: 1) }
     assert_response :success
 
-    8.times { |i| seed_message("Message #{i}", corps: "Corps #{i}").boost!(booster: @other, content: "🔥") }
+    8.times { |i| seed_message("Message #{i}", body: "Corps #{i}").boost!(booster: @other, content: "🔥") }
     charge = count.call { get boosts_path(ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=boost-card]", 9

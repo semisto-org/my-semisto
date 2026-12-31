@@ -32,7 +32,7 @@ export function LogoButton({ c }: { c: CrmContactRecord["contact"] }) {
         className={`relative flex-none cursor-pointer rounded-[20px] border-0 bg-transparent p-0 ${FOCUS}`}
         data-testid="logo-button"
       >
-        <OrganisationLogo name={c.nom} src={c.logo_url} size={80} />
+        <OrganisationLogo name={c.name} src={c.logo_url} size={80} />
         <span aria-hidden="true" className="absolute -bottom-1.5 -right-1.5 inline-flex size-7 items-center justify-center rounded-full border border-encre/15 bg-white text-encre-douce">
           <Icon name="pencil" size={13} />
         </span>
@@ -60,7 +60,7 @@ function LogoDrawer({ c, onClose }: { c: CrmContactRecord["contact"]; onClose: (
       <DrawerHead titleId={titleId} title="Logo" onClose={onClose} />
       <div className="flex flex-col gap-5 px-4 py-5 md:px-7">
         <div className="overflow-hidden rounded-2xl border border-encre/10">
-          <OrganisationLogo name={c.nom} src={c.logo_url} size={180} shape="banner" />
+          <OrganisationLogo name={c.name} src={c.logo_url} size={180} shape="banner" />
         </div>
         {/* Always there, so that a screen reader hears the news. */}
         <p role="status" className={`m-0 text-encre-douce ${doing || done ? "" : "sr-only"}`}>

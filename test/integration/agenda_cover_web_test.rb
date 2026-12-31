@@ -30,7 +30,7 @@ class AgendaCoverWebTest < ActionDispatch::IntegrationTest
     Current.user = nil
   end
 
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
+  def flow = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
 
   def connected(user)
     sign_in_as user
@@ -42,14 +42,14 @@ class AgendaCoverWebTest < ActionDispatch::IntegrationTest
   test "l'organisateur marque un point traité, puis le rouvre — 204 et une diffusion chacun" do
     connected @organizer
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       post cover_schedule_entry_agenda_item_path(@recording, @budget)
     end
     assert_response :no_content
     assert @budget.reload.covered?
     assert_equal @organizer, @budget.covered_by
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       delete cover_schedule_entry_agenda_item_path(@recording, @budget)
     end
     assert_response :no_content

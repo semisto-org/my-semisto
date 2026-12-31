@@ -12,7 +12,7 @@
 class ChatGallery
   LIMIT = 200
 
-  def self.pour(chat, limit: LIMIT)
+  def self.for_record(chat, limit: LIMIT)
     reach =
       case chat
       when Campfire

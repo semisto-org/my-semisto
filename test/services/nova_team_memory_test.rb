@@ -26,8 +26,8 @@ class NovaTeamMemoryTest < ActiveSupport::TestCase
     assert_not skill.enabled
     assert_equal @hub, skill.hub
     assert_equal @human, skill.proposed_by
-    assert_match "80 € TVAC", skill.corps
-    assert_match "Décidé en AG", skill.corps
+    assert_match "80 € TVAC", skill.plain_body
+    assert_match "Décidé en AG", skill.plain_body
   end
 
   test "en attente, il n'entre pas dans le prompt ; validé, il y entre" do

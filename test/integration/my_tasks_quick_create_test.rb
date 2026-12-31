@@ -12,18 +12,18 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "invite_only")
-    @projet.project_memberships.create!(user: @user)
-    @projet.project_memberships.create!(user: @other_one)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @other_one).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "invite_only")
+    @project.project_memberships.create!(user: @user)
+    @project.project_memberships.create!(user: @other_one)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @other_one).root_recording
     @type = @hub.meeting_types.create!(name: "Cercle Pépinière")
   end
 
   teardown { Current.user = nil }
 
-  def reunion!(title, at_time, organisateur:, participants: [])
-    entry = Recording.compose!(bucket: @projet, creator: @other_one, parent: @schedule,
+  def meeting!(title, at_time, organisateur:, participants: [])
+    entry = Recording.compose!(bucket: @project, creator: @other_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 2.hours, meeting_type: @type),
       title: title).recordable
     entry.designate_organizers!([ organisateur.id ])
@@ -31,7 +31,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
     entry
   end
 
-  def creer(fields = {}, popup: true, **remainder)
+  def create(fields = {}, popup: true, **remainder)
     fields = fields.merge(remainder)
     post create_my_task_path(popup: (popup ? "1" : nil)), params: { quick_task: fields }
   end
@@ -66,13 +66,13 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
 
   test "une tâche liée à un projet naît dans ses Tâches libres, assignée à soi, et apparaît dans Mes tâches" do
     assert_difference -> { Todo.count }, 1 do
-      creer(title: "Commander les tuteurs", destination: "project", project_id: @projet.id, due_on: "2026-11-05")
+      create(title: "Commander les tuteurs", destination: "project", project_id: @project.id, due_on: "2026-11-05")
     end
-    assert_redirected_to my_tasks_popup_path(quick_destination: "project", quick_project_id: @projet.id)
+    assert_redirected_to my_tasks_popup_path(quick_destination: "project", quick_project_id: @project.id)
 
     rec = Recording.where(recordable_type: "Todo").order(:id).last
     assert_equal "Commander les tuteurs", rec.title
-    assert_equal @projet, rec.bucket
+    assert_equal @project, rec.bucket
     assert rec.parent.recordable.loose?, "la tâche doit aller dans les Tâches libres du projet"
     assert_equal [ @user.id ], rec.recordable.assignee_ids
     assert_equal Date.new(2026, 11, 5), rec.recordable.due_on
@@ -88,7 +88,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
     elsewhere = Project.create!(hub: @hub, name: "Secret", kind: "circle", creator: @other_one, access: "invite_only")
     elsewhere.install_tool!(kind: "todoset", name: "À faire", creator: @other_one)
     assert_no_difference -> { Todo.count } do
-      creer(title: "Intrusion", destination: "project", project_id: elsewhere.id)
+      create(title: "Intrusion", destination: "project", project_id: elsewhere.id)
     end
     assert_response :unprocessable_content
     assert_select "[data-testid=quick-task-errors]", text: /Choisis un projet/
@@ -96,7 +96,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
 
   test "sans titre, rien ne naît et le formulaire le dit" do
     assert_no_difference -> { PersonalReminder.count } do
-      creer(title: "  ", destination: "reminder")
+      create(title: "  ", destination: "reminder")
     end
     assert_response :unprocessable_content
     assert_select "[data-testid=quick-task-errors]", text: /Écris d'abord/
@@ -105,12 +105,12 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   # ── 2. Pour une réunion ────────────────────────────────────────────────────
 
   test "qui organise ajoute un point à l'ordre du jour de la réunion" do
-    entry = reunion!("Cercle de novembre", 4.days.from_now, organisateur: @user)
+    entry = meeting!("Cercle de novembre", 4.days.from_now, organisateur: @user)
     get my_tasks_popup_path
     assert_select "[data-testid=quick-task-meeting] option", text: /Cercle de novembre.*tu organises/
 
     assert_difference -> { entry.agenda_items.count }, 1 do
-      creer(title: "Budget plants 2027", destination: "meeting", schedule_entry_id: entry.id)
+      create(title: "Budget plants 2027", destination: "meeting", schedule_entry_id: entry.id)
     end
     item = entry.agenda_items.order(:id).last
     assert_equal "Budget plants 2027", item.title
@@ -124,9 +124,9 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   end
 
   test "qui participe propose le point aux organisateurs" do
-    entry = reunion!("Cercle de décembre", 10.days.from_now, organisateur: @other_one, participants: [ @user ])
+    entry = meeting!("Cercle de décembre", 10.days.from_now, organisateur: @other_one, participants: [ @user ])
     assert_difference -> { entry.agenda_proposals.count }, 1 do
-      creer(title: "Parler de la serre", destination: "meeting", schedule_entry_id: entry.id)
+      create(title: "Parler de la serre", destination: "meeting", schedule_entry_id: entry.id)
     end
     assert_equal 0, entry.agenda_items.count
     assert_equal @user, entry.agenda_proposals.last.author
@@ -135,16 +135,16 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   end
 
   test "une réunion passée, annulée ou où je n'ai aucun rôle n'est pas proposée" do
-    reunion!("Passée", 2.days.ago, organisateur: @user)
-    cancelled = reunion!("Annulée", 3.days.from_now, organisateur: @user)
+    meeting!("Passée", 2.days.ago, organisateur: @user)
+    cancelled = meeting!("Annulée", 3.days.from_now, organisateur: @user)
     cancelled.update_columns(cancelled_at: Time.current)
-    foreign = reunion!("Pas la mienne", 3.days.from_now, organisateur: @other_one)
+    foreign = meeting!("Pas la mienne", 3.days.from_now, organisateur: @other_one)
 
     get my_tasks_popup_path
     assert_select "[data-testid=quick-task-no-meeting]"
 
     assert_no_difference -> { foreign.agenda_proposals.count + foreign.agenda_items.count } do
-      creer(title: "Forcé", destination: "meeting", schedule_entry_id: foreign.id)
+      create(title: "Forcé", destination: "meeting", schedule_entry_id: foreign.id)
     end
     assert_response :unprocessable_content
   end
@@ -153,7 +153,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
 
   test "un rappel perso apparaît dans « Mes rappels », se coche et se décoche" do
     assert_difference -> { PersonalReminder.count }, 1 do
-      creer(title: "Rappeler le notaire", destination: "reminder", due_on: Date.yesterday.iso8601)
+      create(title: "Rappeler le notaire", destination: "reminder", due_on: Date.yesterday.iso8601)
     end
     reminder = PersonalReminder.last
     assert_equal [ @user, @hub ], [ reminder.user, reminder.hub ]
@@ -185,7 +185,7 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   end
 
   test "depuis la page pleine, la création revient sur la page avec un toast" do
-    creer({ title: "Arroser", destination: "reminder" }, popup: false)
+    create({ title: "Arroser", destination: "reminder" }, popup: false)
     assert_redirected_to my_tasks_path(quick_destination: "reminder")
     # La page v1, lue en `?ancienne=1` : sans elle, le même chemin mène à l'écran React (le toast y passe aussi).
     get my_tasks_path(ancienne: 1, quick_destination: "reminder")

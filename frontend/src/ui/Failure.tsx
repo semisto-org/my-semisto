@@ -15,7 +15,7 @@ export type RemindableQuery = { refetch: () => Promise<unknown>; isFetching: boo
 
 export const initialFailure = (query: { errorUpdateCount: number; data: unknown }) => query.errorUpdateCount > 0 && query.data === undefined;
 
-export function Failure({ quoi: what, query, testId }: { quoi: string; query: RemindableQuery; testId?: string }) {
+export function Failure({ what: what, query, testId }: { what: string; query: RemindableQuery; testId?: string }) {
   const button = useRef<HTMLButtonElement>(null);
   const inProgress = query.isFetching;
   const remind = () => {

@@ -13,7 +13,7 @@ export function NotebookTeam() {
   const admin = useHubAdmin();
   const query = useNotebookTeamSettings(admin === true);
   return (
-    <SettingsFrame titre="Équipe éditoriale" screen="notebook_team" admin={admin} query={query}>
+    <SettingsFrame title="Équipe éditoriale" screen="notebook_team" admin={admin} query={query}>
       {(d) => <TeamForm settings={d} />}
     </SettingsFrame>
   );

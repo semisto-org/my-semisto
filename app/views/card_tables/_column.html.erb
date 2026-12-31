@@ -2,7 +2,7 @@
 <% horizontal = local_assigns.fetch(:horizontal, false) %>
 <%# #1204 — LA PORTE DE LA VUE pour la colonne entière : renommage en place,
     poignée de réordonnancement, repli, ••• et invitations d'ajout. %>
-<% lecture = read_only?(col) %>
+<% reading = read_only?(col) %>
 <% column = col.recordable %>
 <%# ISC-134 — les cartes viennent DÉJÀ filtrées et groupées par le contrôleur : une
     seule requête, et la mise en page lit le même résultat que la colonne. %>
@@ -31,8 +31,8 @@
      style="<%= styles.join(";").html_safe %>"
      data-testid="card-column"
      data-card-drag-target="column" data-column-id="<%= col.id %>"
-     <% if column.normal? && !lecture %>data-column-reorder-target="column"<% end %>
-     <% unless lecture %>data-action="dragover->card-drag#over dragleave->card-drag#leave drop->card-drag#drop<%= " dragover->column-reorder#dragOver drop->column-reorder#drop" if column.normal? %>"<% end %>>
+     <% if column.normal? && !reading %>data-column-reorder-target="column"<% end %>
+     <% unless reading %>data-action="dragover->card-drag#over dragleave->card-drag#leave drop->card-drag#drop<%= " dragover->column-reorder#dragOver drop->column-reorder#drop" if column.normal? %>"<% end %>>
   <div class="flex h-10 items-center justify-between gap-2 <%= "h-auto flex-col" if collapsed %>">
     <%# Leur en-tête de colonne fait 40 px et tient le titre, son compteur entre
         parenthèses, puis les gestes. Le compteur suit le TITRE — c'est une
@@ -41,7 +41,7 @@
       <%# Repliée : le nom seul, tourné — même registre que les rails Pas maintenant / Terminé. %>
       <h2 class="order-2 my-2 font-sans text-xs font-semibold uppercase tracking-[0.18em] text-loam-600"
           style="writing-mode: vertical-rl; transform: rotate(180deg);" data-testid="column-vertical-title"><%= column.display_name %></h2>
-    <% elsif column.renamable? && !lecture %>
+    <% elsif column.renamable? && !reading %>
       <%= form_with url: card_column_path(col), method: :patch, class: "min-w-0" do %>
         <%# Mesuré sur leur `h2.kanban-column__header` : **14 px, poids 600,
             casse normale**, `letter-spacing -0,1px`, et le compteur **entre
@@ -62,7 +62,7 @@
       <span class="mr-auto shrink-0 text-sm font-semibold text-loam-400" data-testid="column-count">(<%= cards.size %>)</span>
     <% end %>
     <div class="flex shrink-0 items-center gap-1 <%= "order-1 flex-col" if collapsed %>">
-      <% if column.normal? && !collapsed && !lecture %>
+      <% if column.normal? && !collapsed && !reading %>
         <%# ISC-362 — poignée de réordonnancement : seule elle est saisissable, pour
             que glisser une CARTE reste distinct de glisser la COLONNE. %>
         <span class="cursor-grab px-0.5 text-loam-300 transition hover:text-loam-600" draggable="true"
@@ -73,7 +73,7 @@
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
         </span>
       <% end %>
-      <% if column.collapsible? && !lecture %>
+      <% if column.collapsible? && !reading %>
         <%# ISC-131.4 — repli persistant par utilisateur, déclenché par des FLÈCHES
             CONVERGENTES (replier) / divergentes (déployer) — plus de « – » / « + ». %>
         <%= button_to collapse_card_column_path(col), method: :post,
@@ -90,7 +90,7 @@
       <% end %>
       <%# ••• column menu — Add card + colour palette + archive/trash/on-hold/watch %>
       <%# #1204 — ce menu est fait de gestes d'écriture, du premier au dernier. %>
-      <% unless lecture %>
+      <% unless reading %>
       <details class="relative" data-controller="popover">
         <summary class="cursor-pointer list-none px-1 text-loam-400 hover:text-loam-600" title="<%= t("ui.menu_colonne") %>">•••</summary>
         <div class="absolute right-0 z-10 mt-1 w-44 rounded-lg border border-loam-200 bg-white p-2 shadow-panel">
@@ -199,7 +199,7 @@
     <% end %>
     <%# ISC-123 entrée (a) — l'ajout PAR COLONNE, conservé tel quel (demande de
         Michael : c'est un ajout apprécié, pas un doublon à retirer). %>
-    <% unless lecture %>
+    <% unless reading %>
     <%= link_to t("ui.ajouter_une_carte"), new_card_column_card_path(col),
           class: "mt-3 block rounded-lg border border-dashed border-loam-300 px-3 py-2 text-center text-sm text-loam-500 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700",
           data: { turbo_frame: "card_modal", testid: "column-add-card" } %>

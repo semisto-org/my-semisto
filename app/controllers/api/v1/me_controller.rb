@@ -37,7 +37,7 @@ module Api
             },
             # Comme l'interrupteur « Membre / Hub » de la v1 (`Frame::Navigation#interrupteur?`) :
             # l'entrée « Espace membre » n'apparaît qu'à qui a une porte sur le portail.
-            espace_membre: user.member&.portal_reachable? == true,
+            member_space: user.member&.portal_reachable? == true,
             # Les entrées « Annuaire » et « Marketplace » du menu : réservées aux membres de l'association,
             # comme leurs API (403 `not_a_member` sinon).
             asbl_member: user.member&.asbl_member? == true,
@@ -62,9 +62,9 @@ module Api
             impersonation: impersonation_json,
             # #894, la teinte de fond PERSONNELLE : la clé choisie (nil : le fond par défaut), sa couleur, et
             # la palette fermée (clé, nom, couleur) que propose la goutte de l'écran Projets.
-            teinte: user.background_tint,
+            tint: user.background_tint,
             tint_color: user.background_tint_color,
-            tints: User::BACKGROUND_TINTS.map { |key, color| { cle: key, nom: I18n.t("ui.teintes.#{key}"), couleur: color } },
+            tints: User::BACKGROUND_TINTS.map { |key, color| { key: key, name: I18n.t("ui.teintes.#{key}"), color: color } },
             # Photo déposée (Compte) pour My Bar / la rail ; null → initiales.
             avatar_url: user_avatar_url(user),
             token: {
@@ -99,7 +99,7 @@ module Api
             current_hub: Current.hub && { id: Current.hub.id, name: Current.hub.name },
             hubs: [],
             grants: [],
-            espace_membre: true,
+            member_space: true,
             asbl_member: member.asbl_member?,
             membership_in_order: member.membership_in_order?,
             active_member: false,

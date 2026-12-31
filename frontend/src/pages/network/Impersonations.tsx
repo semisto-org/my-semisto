@@ -72,7 +72,7 @@ export function TakenIdentity() {
           Cette page est réservée aux superadmins.
         </p>
       ) : failure ? (
-        <Failure quoi="les prises d'identité" query={query} testId="prises-identite-echec" />
+        <Failure what="les prises d'identité" query={query} testId="prises-identite-echec" />
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -83,7 +83,7 @@ export function TakenIdentity() {
           <Search
             q={q}
             search={(reason) => setParams(reason ? { q: reason } : {}, { replace: false })}
-            resultats={d.query === q ? d : null}
+            results={d.query === q ? d : null}
             inProgress={query.isFetching}
             announce={announce}
           />
@@ -139,13 +139,13 @@ function account(r: Results) {
 function Search({
   q,
   search,
-  resultats: results,
+  results: results,
   inProgress,
   announce,
 }: {
   q: string;
   search: (reason: string) => void;
-  resultats: Results | null;
+  results: Results | null;
   inProgress: boolean;
   announce: (t: string) => void;
 }) {
@@ -313,7 +313,7 @@ function Search({
                   candidates={results.portal_results}
                   incoming={incoming}
                   busy={busy}
-                  ouvrir={openSpace}
+                  open_action={openSpace}
                   buttonRef={buttonRef}
                   afterTeam={results.results.length > 0}
                 />
@@ -330,14 +330,14 @@ function SingleMemberSpace({
   candidates: candidates,
   incoming,
   busy,
-  ouvrir: open,
+  open_action: open,
   buttonRef,
   afterTeam,
 }: {
   candidates: MemberSpaceCandidate[];
   incoming: string | null;
   busy: boolean;
-  ouvrir: (c: MemberSpaceCandidate) => void;
+  open_action: (c: MemberSpaceCandidate) => void;
   buttonRef: (key: string) => (el: HTMLButtonElement | null) => void;
   afterTeam: boolean;
 }) {

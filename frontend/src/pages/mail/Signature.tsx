@@ -45,7 +45,7 @@ export function SignatureSheet({ firstName, onSaved, onClose }: Props) {
         ) : isError ? (
           <p className="m-0 text-courant text-encre">La signature n'a pas pu être chargée. Réessaie plus tard.</p>
         ) : (
-          <Skeleton lignes={4} label="Chargement de la signature" />
+          <Skeleton rows={4} label="Chargement de la signature" />
         )}
         <p id={`${ids}-help`} className={`m-0 mt-1.5 text-secondaire ${tooLong ? "font-bold text-alerte" : "text-texte-discret"}`}>{tooLong ? "2 000 caractères au plus." : `Laisse vide pour signer « ${firstName} ».`}</p>
         {save.isError && <p role="alert" className="m-0 mt-3 text-secondaire font-bold text-alerte">La signature n'a pas été enregistrée. Réessaie.</p>}

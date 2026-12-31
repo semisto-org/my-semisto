@@ -17,28 +17,28 @@ class Administratio::AssembliesView
     following = GeneralAssembly.next_for(hub, on: today, structure: structure)
     reach = hub.general_assemblies.reverse_chronological.includes(:structure, :approved_fiscal_years, documents_attachments: :blob)
     reach = reach.where(structure_id: structure.id) if structure
-    structures = hub.structures.ordered.map { |s| { id: s.id, nom: s.name } }
+    structures = hub.structures.ordered.map { |s| { id: s.id, name: s.name } }
     {
-      prochaine: following && ligne(reach.find { |a| a.id == following.id } || following).merge(jours: (following.held_on - today).to_i),
-      lignes: reach.reject { |a| a.id == following&.id }.map { |a| ligne(a) },
-      aucune: !hub.general_assemblies.exists?,
+      next_one: following && row(reach.find { |a| a.id == following.id } || following).merge(days: (following.held_on - today).to_i),
+      rows: reach.reject { |a| a.id == following&.id }.map { |a| row(a) },
+      none: !hub.general_assemblies.exists?,
       # Le formulaire ne propose la structure que si le hub en tient plusieurs.
       structures: structures,
       default_structure: Structure.default_for(hub)&.id
     }
   end
 
-  def ligne(a)
+  def row(a)
     approved = a.approved_fiscal_years.map(&:label)
     {
       id: a.id,
       held_on: a.held_on.iso8601,
       title: a.title,
       notes: a.notes,
-      structure: a.structure && { id: a.structure.id, nom: a.structure.name },
-      documents: a.documents.map { |d| { id: d.id, nom: d.filename.to_s, url: PATHS.rails_blob_path(d, disposition: "attachment", only_path: true) } },
+      structure: a.structure && { id: a.structure.id, name: a.structure.name },
+      documents: a.documents.map { |d| { id: d.id, name: d.filename.to_s, url: PATHS.rails_blob_path(d, disposition: "attachment", only_path: true) } },
       # v1 `keep_if_it_approved_accounts` : l'approbation des comptes y renvoie.
-      suppression: (a.errors.generate_message(:base, :assembly_approved_accounts, labels: approved.to_sentence) if approved.any?)
+      deletion: (a.errors.generate_message(:base, :assembly_approved_accounts, labels: approved.to_sentence) if approved.any?)
     }
   end
 end

@@ -66,8 +66,8 @@ export function MarketplaceListingForm() {
       <Breadcrumb
         items={
           id
-            ? [{ libelle: "Marketplace", to: "/marketplace" }, { libelle: "Annonce", to: `/marketplace/${id}` }, { libelle: heading }]
-            : [{ libelle: "Marketplace", to: "/marketplace" }, { libelle: heading }]
+            ? [{ label: "Marketplace", to: "/marketplace" }, { label: "Annonce", to: `/marketplace/${id}` }, { label: heading }]
+            : [{ label: "Marketplace", to: "/marketplace" }, { label: heading }]
         }
       />
       <header className="flex flex-col gap-1">
@@ -194,7 +194,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
       sendFile(file, {
         hubId: null,
         usage: "marketplace_photo",
-        progres: (fraction) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress: fraction } : x))),
+        progress: (fraction) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress: fraction } : x))),
       })
         .then((signedId) => {
           setUploads((u) => u.map((x) => (x.key === key ? { ...x, state: "sent", signedId, progress: 1 } : x)));

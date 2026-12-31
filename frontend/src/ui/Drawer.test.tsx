@@ -10,7 +10,7 @@ import { SideDrawer } from "./Drawer";
 // CI (le focus restait sur le lien « Modifier » de la rangée, pas sur le titre
 // du tiroir ouvert).
 
-function RecordItem({ nom: name }: { nom: string }) {
+function RecordItem({ name: name }: { name: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   return (
@@ -40,7 +40,7 @@ function Screen() {
         Remonter
       </button>
       <SideDrawer key={key} titleId={`t-${key}`} onClose={() => {}}>
-        <RecordItem nom={`Pièce ${key}`} />
+        <RecordItem name={`Pièce ${key}`} />
       </SideDrawer>
     </main>
   );

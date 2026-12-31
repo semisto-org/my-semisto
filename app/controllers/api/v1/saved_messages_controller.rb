@@ -65,7 +65,7 @@ module Api
         raise ActiveRecord::RecordNotFound if action_name != "destroy" && readable([ @saved ]).empty?
       end
 
-      # Comme la vue v1 (`messagerie#saved`) : un message dont le canal m'est
+      # Comme la vue v1 (`messaging#saved`) : un message dont le canal m'est
       # devenu inaccessible se tait. Sa marque reste, il revient avec l'accès ;
       # l'API ne montre pas plus que l'écran (relecture de la PR 3 v2).
       def readable(marks)

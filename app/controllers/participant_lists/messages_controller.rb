@@ -23,7 +23,7 @@ module ParticipantLists
       with: -> { redirect_to participant_list_emails_path(params[:participant_list_id]), alert: t("training_messages.too_many") }
 
     def new
-      to_react_screen(@list, "messages/new", garder: %i[from])
+      to_react_screen(@list, "messages/new", keep: %i[from])
     end
 
     def create

@@ -7,11 +7,11 @@
 // substitue un faux (`replaceConsumer`), sans websocket.
 
 export type Reminders = {
-  recu: (data: unknown) => void;
+  received: (data: unknown) => void;
   // L'abonnement est confirmé par le serveur (à l'ouverture et après chaque reconnexion).
   connecte?: () => void;
   // La websocket est tombée : l'écran repasse au relevé périodique.
-  deconnecte?: () => void;
+  disconnected?: () => void;
   // Le serveur refuse l'abonnement (conversation illisible, autre hub).
   refuse?: () => void;
 };
@@ -26,7 +26,7 @@ export interface Consumer {
   subscribe(identifier: Record<string, unknown>, reminders: Reminders): Subscription;
 }
 
-type Entry = { identifier: string; reminders: Reminders; confirme: boolean };
+type Entry = { identifier: string; reminders: Reminders; confirmed: boolean };
 
 // Action Cable envoie un « ping » toutes les 3 s : sans nouvelles pendant
 // 3 pings et demi, la connexion est tenue pour morte.
@@ -35,7 +35,7 @@ const WAITINGS = [1_000, 2_000, 5_000, 10_000, 30_000];
 
 export class CableConsumer implements Consumer {
   private ws: WebSocket | null = null;
-  private entrees = new Set<Entry>();
+  private entries = new Set<Entry>();
   private attempts = 0;
   private eve: ReturnType<typeof setTimeout> | undefined;
   private followUp: ReturnType<typeof setTimeout> | undefined;
@@ -54,20 +54,20 @@ export class CableConsumer implements Consumer {
   destroy() {
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.wake);
     if (typeof window !== "undefined") window.removeEventListener("online", this.wake);
-    this.entrees.clear();
+    this.entries.clear();
     this.close();
   }
 
   private wake = () => {
-    if (hiddenTab() || this.entrees.size === 0) return;
+    if (hiddenTab() || this.entries.size === 0) return;
     const ws = this.ws;
     if (ws && ws.readyState === WebSocket.OPEN) {
       if (Date.now() - this.lastSign < MUTED_AFTER) return;
       this.ws = null;
       ws.close();
-      for (const e of this.entrees) {
-        if (e.confirme) e.reminders.deconnecte?.();
-        e.confirme = false;
+      for (const e of this.entries) {
+        if (e.confirmed) e.reminders.disconnected?.();
+        e.confirmed = false;
       }
     } else if (ws && ws.readyState === WebSocket.CONNECTING) {
       return;
@@ -75,18 +75,18 @@ export class CableConsumer implements Consumer {
     clearTimeout(this.eve);
     clearTimeout(this.followUp);
     this.attempts = 0;
-    this.ouvrir();
+    this.open_action();
   };
 
   subscribe(identifier: Record<string, unknown>, reminders: Reminders): Subscription {
-    const entry: Entry = { identifier: JSON.stringify(identifier), reminders: reminders, confirme: false };
-    this.entrees.add(entry);
+    const entry: Entry = { identifier: JSON.stringify(identifier), reminders: reminders, confirmed: false };
+    this.entries.add(entry);
     clearTimeout(this.turningOff);
     if (this.ws?.readyState === WebSocket.OPEN) this.send_out({ command: "subscribe", identifier: entry.identifier });
-    else this.ouvrir();
+    else this.open_action();
     return {
       close: () => {
-        this.entrees.delete(entry);
+        this.entries.delete(entry);
         if (this.ws?.readyState === WebSocket.OPEN) this.send_out({ command: "unsubscribe", identifier: entry.identifier });
         this.extinguishIfPerson();
       },
@@ -104,14 +104,14 @@ export class CableConsumer implements Consumer {
   // Changer de conversation ferme un abonnement puis en ouvre un autre : la
   // websocket attend un instant avant de se fermer, pour servir au suivant.
   private extinguishIfPerson() {
-    if (this.entrees.size > 0) return;
+    if (this.entries.size > 0) return;
     clearTimeout(this.turningOff);
     this.turningOff = setTimeout(() => {
-      if (this.entrees.size === 0) this.close();
+      if (this.entries.size === 0) this.close();
     }, 1_000);
   }
 
-  private ouvrir() {
+  private open_action() {
     if (this.ws && this.ws.readyState <= WebSocket.OPEN) return;
     clearTimeout(this.followUp);
     let ws: WebSocket;
@@ -141,7 +141,7 @@ export class CableConsumer implements Consumer {
     }
     if (m.type === "welcome") {
       this.attempts = 0;
-      for (const e of this.entrees) this.send_out({ command: "subscribe", identifier: e.identifier });
+      for (const e of this.entries) this.send_out({ command: "subscribe", identifier: e.identifier });
       return;
     }
     if (m.type === "ping") return;
@@ -149,26 +149,26 @@ export class CableConsumer implements Consumer {
       this.ws?.close();
       return;
     }
-    const targets = [...this.entrees].filter((e) => e.identifier === m.identifier);
+    const targets = [...this.entries].filter((e) => e.identifier === m.identifier);
     for (const e of targets) {
       if (m.type === "confirm_subscription") {
-        e.confirme = true;
+        e.confirmed = true;
         e.reminders.connecte?.();
       } else if (m.type === "reject_subscription") {
-        this.entrees.delete(e);
+        this.entries.delete(e);
         e.reminders.refuse?.();
         this.extinguishIfPerson();
-      } else if (m.message !== undefined) e.reminders.recu(m.message);
+      } else if (m.message !== undefined) e.reminders.received(m.message);
     }
   }
 
   private lost() {
     clearTimeout(this.eve);
-    for (const e of this.entrees) {
-      if (e.confirme) e.reminders.deconnecte?.();
-      e.confirme = false;
+    for (const e of this.entries) {
+      if (e.confirmed) e.reminders.disconnected?.();
+      e.confirmed = false;
     }
-    if (this.entrees.size > 0) this.scheduleFollowUp();
+    if (this.entries.size > 0) this.scheduleFollowUp();
   }
 
   private scheduleFollowUp() {
@@ -178,7 +178,7 @@ export class CableConsumer implements Consumer {
     const waiting = WAITINGS[Math.min(this.attempts, WAITINGS.length - 1)]!;
     this.attempts += 1;
     clearTimeout(this.followUp);
-    this.followUp = setTimeout(() => this.ouvrir(), waiting);
+    this.followUp = setTimeout(() => this.open_action(), waiting);
   }
 
   private monitor() {

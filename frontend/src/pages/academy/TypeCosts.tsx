@@ -32,22 +32,22 @@ export function TypeCosts() {
     <div className="flex max-w-page flex-col gap-6 pb-10">
       <Ariane
         breadcrumbs={[
-          { libelle: "Academy", to: "/academy" },
-          { libelle: "Types d'activité", to: "/academy/types" },
-          { libelle: costs.data?.type.nom ?? "Type d'activité", to: Number.isInteger(id) ? `/academy/types/${id}` : undefined },
-          { libelle: "Modèle de coûts" },
+          { label: "Academy", to: "/academy" },
+          { label: "Types d'activité", to: "/academy/types" },
+          { label: costs.data?.type.name ?? "Type d'activité", to: Number.isInteger(id) ? `/academy/types/${id}` : undefined },
+          { label: "Modèle de coûts" },
         ]}
       />
       {refuse ? (
         <BookedAccess />
       ) : absent ? (
-        <NotFound retour="/academy/types" />
+        <NotFound return_to="/academy/types" />
       ) : costs.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du modèle de coûts…
         </p>
       ) : costs.isError ? (
-        <LoadingError quoi="le modèle de coûts" retry={() => void costs.refetch()} />
+        <LoadingError what="le modèle de coûts" retry={() => void costs.refetch()} />
       ) : (
         <Content id={id} costs={costs.data} />
       )}
@@ -68,13 +68,13 @@ function Content({ id, costs }: { id: number; costs: TypeCosts }) {
   const confirm = (message: string) => {
     setDone(null);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setDone({ cle: KEY, message }), 50);
+    timer.current = setTimeout(() => setDone({ key: KEY, message }), 50);
   };
 
   // Seul geste : « calcul » (enregistrer le modèle). Le calculateur le demande
   // comme pour une session ; ici il part vers le modèle du type.
   const act: Act = (g: PriceAction, success, _key, back) => {
-    if (write.isPending || g.geste !== "calcul") return;
+    if (write.isPending || g.gesture !== "calcul") return;
     setError(null);
     write.mutate(g.fields, {
       onSuccess: (answer) => {
@@ -82,13 +82,13 @@ function Content({ id, costs }: { id: number; costs: TypeCosts }) {
       },
       onError: (e) => {
         setDone(null);
-        setError({ cle: KEY, message: failureMessage(e) });
+        setError({ key: KEY, message: failureMessage(e) });
         const active = document.activeElement;
         if (!active || active === document.body || !active.isConnected) document.getElementById(back)?.focus();
       },
     });
   };
-  const echos = (key: string) => ({ refus: error?.cle === key ? error.message : null, ok: done?.cle === key ? done.message : "" });
+  const echos = (key: string) => ({ refusal: error?.key === key ? error.message : null, ok: done?.key === key ? done.message : "" });
 
   return (
     <>
@@ -97,22 +97,22 @@ function Content({ id, costs }: { id: number; costs: TypeCosts }) {
           Modèle de coûts
         </h1>
         <p className="m-0 max-w-2xl text-encre-douce">
-          Les coûts habituels d'une session de « <span className="font-bold">{t.nom}</span> ». Chaque nouvelle session part de ce modèle dans son calcul du prix, puis s'ajuste.
+          Les coûts habituels d'une session de « <span className="font-bold">{t.name}</span> ». Chaque nouvelle session part de ce modèle dans son calcul du prix, puis s'ajuste.
         </p>
       </header>
       <ul aria-label="Autour du modèle de coûts" className="m-0 -mt-3 flex list-none flex-wrap gap-x-5 p-0 text-sm">
         <li>
-          <AppLink url={costs.liens.fiche} className={linkClass}>
+          <AppLink url={costs.links.record_sheet} className={linkClass}>
             Fiche du type d'activités
           </AppLink>
         </li>
         <li>
-          <AppLink url={costs.liens.activite} className={linkClass}>
+          <AppLink url={costs.links.activity} className={linkClass}>
             Voir les sessions de ce type d'activités
           </AppLink>
         </li>
       </ul>
-      <CalculationBlock modele page={{ calcul: costs.calcul, base: null }} busy={write.isPending} agir={act} echos={echos} />
+      <CalculationBlock template page={{ calculation: costs.calculation, base: null }} busy={write.isPending} can_act={act} echos={echos} />
     </>
   );
 }

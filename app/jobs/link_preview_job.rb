@@ -13,7 +13,7 @@ class LinkPreviewJob < ApplicationJob
     return if message.link_preview_masque? || message.first_external_link != url
 
     previews = message.external_links.map do |link|
-      LinkPreview.pour(link).tap { |preview| preview.refresh! if preview.to_refresh? }
+      LinkPreview.for_record(link).tap { |preview| preview.refresh! if preview.to_refresh? }
     end
     return if previews.none?(&:ready?)
 

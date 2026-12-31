@@ -21,12 +21,12 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
   def read(params = {})
     get "/api/v1/my/academy/sessions/new", params: params
     assert_response :success
-    JSON.parse(response.body).fetch("academy_nouvelle")
+    JSON.parse(response.body).fetch("academy_news_item")
   end
 
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
-  def creer(session)
+  def create(session)
     post "/api/v1/my/academy/sessions/new", params: { session: session }, headers: ORIGIN, as: :json
   end
 
@@ -37,31 +37,31 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
 
   test "sans type : les types du hub, sans formulaire" do
     n = read
-    assert_equal [ { "id" => @type.id, "nom" => "Stage court", "couleur" => "#EF4444", "description" => "Cinq jours au jardin", "etapes" => 0 } ], n["types"]
-    assert_nil n["formulaire"]
-    assert_empty n["lieux"]
-    assert_equal %w[open invite closed], n["registration_modes"].map { |m| m["cle"] }
-    assert_equal "Ouverte", n["registration_modes"].first["libelle"]
-    assert_equal "/app/academy/types/new", n.dig("liens", "new_type")
+    assert_equal [ { "id" => @type.id, "name" => "Stage court", "color" => "#EF4444", "description" => "Cinq jours au jardin", "steps" => 0 } ], n["types"]
+    assert_nil n["form"]
+    assert_empty n["locations"]
+    assert_equal %w[open invite closed], n["registration_modes"].map { |m| m["key"] }
+    assert_equal "Ouverte", n["registration_modes"].first["label"]
+    assert_equal "/app/academy/types/new", n.dig("links", "new_type")
   end
 
   test "avec un type : le formulaire pré-rempli comme en v1, lieux compatibles d'abord, animateur·rices" do
     n = read(type: @type.id)
-    f = n["formulaire"]
+    f = n["form"]
     v1 = Academio::NewSession.for_type(@hub, @type)
-    assert_equal [ @type.id, "Stage court", "350", "100", 14, "open" ], f.values_at("type_id", "nom", "prix", "acompte", "places", "inscription")
-    assert_equal v1.vat_rate, f["tva"]
+    assert_equal [ @type.id, "Stage court", "350", "100", 14, "open" ], f.values_at("type_id", "name", "price", "deposit", "places", "registration")
+    assert_equal v1.vat_rate, f["vat"]
     assert_equal [ @trainer.id ], f["facilitator_ids"]
-    assert_equal [ { "date" => nil, "debut" => "09:00", "fin" => "17:00" } ], f["journees"]
+    assert_equal [ { "date" => nil, "start" => "09:00", "finish" => "17:00" } ], f["days"]
     assert f["launch_workflow"]
     assert_equal 0, f["workflow_steps"]
-    assert_equal [ [ "Verger d'Erpent", true ], [ "Les 4 Sources", false ] ], n["lieux"].map { |l| l.values_at("nom", "compatible") }
-    assert_includes n["animateurs"], { "id" => @trainer.id, "nom" => @trainer.display_name }
+    assert_equal [ [ "Verger d'Erpent", true ], [ "Les 4 Sources", false ] ], n["locations"].map { |l| l.values_at("name", "compatible") }
+    assert_includes n["facilitators"], { "id" => @trainer.id, "name" => @trainer.display_name }
   end
 
   test "crée la session comme la v1 : projet, séances, prix, et l'adresse de sa page v2" do
     assert_difference -> { @hub.projects.where(kind: "academy").count }, 1 do
-      creer(training_type_id: @type.id, name: "Stage court, mars", training_location_id: @venue.id,
+      create(training_type_id: @type.id, name: "Stage court, mars", training_location_id: @venue.id,
             facilitator_ids: [ @trainer.id ], price_euros: "320", deposit_euros: "80", vat_rate: "21",
             max_participants: 12, registration_mode: "invite", requires_accommodation: true, start_workflow: false,
             days: [ { date: "2027-03-16", starts: "09:30", ends: "16:30" }, { date: "2027-03-15", starts: "09:00", ends: "17:00" } ])
@@ -86,8 +86,8 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
 
   test "lance le workflow du type quand on le demande" do
     WorkflowTemplate.apply_default!(@type)
-    assert read(type: @type.id).dig("formulaire", "workflow_steps").positive?
-    creer(training_type_id: @type.id, name: "Stage court, avril", start_workflow: true, registration_mode: "open",
+    assert read(type: @type.id).dig("form", "workflow_steps").positive?
+    create(training_type_id: @type.id, name: "Stage court, avril", start_workflow: true, registration_mode: "open",
           days: [ { date: 2.months.from_now.to_date.iso8601, starts: "09:00", ends: "17:00" } ])
     assert_response :created
     assert @hub.projects.order(:id).last.workflow_started_at
@@ -103,7 +103,7 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
 
   test "un nom vide ou une journée à l'envers : 422 avec les messages de la v1, rien de créé" do
     assert_no_difference -> { Project.count } do
-      creer(training_type_id: @type.id, name: "", registration_mode: "open", days: [ { date: "2027-03-15", starts: "17:00", ends: "09:00" } ])
+      create(training_type_id: @type.id, name: "", registration_mode: "open", days: [ { date: "2027-03-15", starts: "17:00", ends: "09:00" } ])
     end
     assert_response :unprocessable_content
     error = JSON.parse(response.body)["error"]
@@ -116,15 +116,15 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
     venue_elsewhere = hubs(:catalunya).training_locations.create!(name: "Lleida")
     contact_elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pau", last_name: "Exemple", email: "pau@exemple.org")
 
-    assert_nil read(type: elsewhere.id)["formulaire"]
+    assert_nil read(type: elsewhere.id)["form"]
     assert_not_includes response.body, "Poda"
 
     assert_no_difference -> { Project.count } do
-      creer(training_type_id: elsewhere.id, name: "Poda", registration_mode: "open")
+      create(training_type_id: elsewhere.id, name: "Poda", registration_mode: "open")
     end
     assert_response :unprocessable_content
 
-    creer(training_type_id: @type.id, name: "Ici", registration_mode: "open",
+    create(training_type_id: @type.id, name: "Ici", registration_mode: "open",
           training_location_id: venue_elsewhere.id, facilitator_ids: [ contact_elsewhere.id, @trainer.id ])
     assert_response :created
     session = @hub.projects.order(:id).last
@@ -139,7 +139,7 @@ class ApiMyAcademyNewsItemTest < ActionDispatch::IntegrationTest
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
     assert_not_includes response.body, "Stage court"
     assert_no_difference -> { Project.count } do
-      creer(training_type_id: @type.id, name: "Interdit", registration_mode: "open")
+      create(training_type_id: @type.id, name: "Interdit", registration_mode: "open")
     end
     assert_response :forbidden
   end

@@ -6,7 +6,7 @@
     d'ids, ou nil) restreint les tâches comme « Filtrer… » le fait ; une liste de
     `@whole_list_ids` (trouvée par son titre) reste entière.
     locals : lecture · empty_state (défaut true : l'état vide de l'écran) %>
-<% filtre = @todo_filter %>
+<% filter = @todo_filter %>
   <%# ── Tâches libres (ISC-598, parité basecamp.com/5) ─────────────────────
       Chez eux, on JETTE une tâche sans choisir de liste, et ces tâches vivent
       AU-DESSUS des listes. La matière est une todolist SYSTÈME par todoset
@@ -59,7 +59,7 @@
 
         Le comportement du champ ne change pas d'un iota : POST sur le todoset,
         Entrée crée, la tâche atterrit au même endroit. %>
-    <% unless lecture %>
+    <% unless reading %>
     <details class="group mt-1" data-testid="loose-todo-add" <%= "open" if params[:free_task].present? %>>
       <summary class="flex cursor-pointer list-none items-center gap-2 py-0.5 pl-5 text-sm text-link transition hover:bg-loam-50 group-open:hidden [&::-webkit-details-marker]:hidden"
                data-testid="loose-todo-trigger">
@@ -82,11 +82,11 @@
     </details>
     <% end %>
   </div>
-  <% shown_lists = filtre ? @lists.select { |l| @whole_list_ids.include?(l.id) || l.list_todos.active.any? { |t| filtre.include?(t.id) } } : @lists %>
+  <% shown_lists = filter ? @lists.select { |l| @whole_list_ids.include?(l.id) || l.list_todos.active.any? { |t| filter.include?(t.id) } } : @lists %>
   <%# #792 — les listes ENTIÈREMENT terminées se replient par défaut.
       Quand on FILTRE, la recherche l'emporte : on a demandé ces listes-là
       explicitement, les masquer répondrait à côté de la question posée. %>
-  <% listes_terminees = filtre ? [] : shown_lists.select { |l| @completed_list_ids.include?(l.id) } %>
+  <% listes_terminees = filter ? [] : shown_lists.select { |l| @completed_list_ids.include?(l.id) } %>
   <% shown_lists -= listes_terminees unless @show_completed_lists %>
   <% if listes_terminees.any? %>
     <%# La bascule porte le COMPTE : sans lui, on ne sait pas si l'on cache une
@@ -122,7 +122,7 @@
         accomplies comptent la liste ENTIÈRE, groupées comprises. %>
     <% todos = list.list_todos.active.order(:position, :created_at) %>
     <%# Une liste trouvée par son titre reste ENTIÈRE : on cherchait la liste. %>
-    <% todos = todos.select { |t| filtre.include?(t.id) } if filtre && !@whole_list_ids.include?(list.id) %>
+    <% todos = todos.select { |t| filter.include?(t.id) } if filter && !@whole_list_ids.include?(list.id) %>
     <%# Mesuré chez eux : `article.todolist` est **transparente** — pas de fond,
         pas de bordure, pas de rayon, pas d'ombre, aucun padding — et se sépare
         de la suivante par **24 px** de marge basse. La nôtre était une carte
@@ -157,7 +157,7 @@
       <%# T-l — l'en-tête s'ÉDITE en place (?edition_liste, VISUAL-SPEC §20 :
           leur « Edit » de menu de liste est remote) : le formulaire du rename
           remplace la rangée camembert + titre. %>
-      <% if !lecture && params[:edition_liste].to_s == list.id.to_s %>
+      <% if !reading && params[:edition_liste].to_s == list.id.to_s %>
       <div id="edition-liste-<%= list.id %>" class="max-w-xl scroll-mt-24" data-testid="todolist-edit">
         <%= form_with url: rename_todolist_path(list), method: :patch, data: { testid: "todolist-edit-form" } do %>
           <%= text_field_tag "todolist[title]", list.title, required: true,
@@ -201,7 +201,7 @@
           <h2 class="truncate text-xl font-extrabold tracking-tight text-loam-900"><%= link_to list.title, todolist_path(list), class: "transition hover:text-brand-700", data: { turbo_frame: "_top", testid: "todolist-permalink" } %></h2>
         </div>
         <%# ISC-136 — ••• → Track / Untrack this on the Hill Chart. %>
-        <% if lecture %>
+        <% if reading %>
         <% elsif list.recordable.tracked_on_hill? %>
           <%= button_to t("ui.hill_untrack"), untrack_on_hill_todolist_path(list), method: :delete,
                 class: "flex-none text-xs text-loam-400 hover:underline", form_class: "inline", form: { data: { turbo_frame: "_top" } } %>
@@ -220,7 +220,7 @@
           un PROJET : une liste est enfant de racine d'outil, elle emprunte donc
           `recordings#move` (spine, `move_to_project!`) et non `move_to_list!`.
           Le navigateur refuse un envoi sans choix (`required`). %>
-      <% if !lecture && params[:deplacement_liste].to_s == list.id.to_s %>
+      <% if !reading && params[:deplacement_liste].to_s == list.id.to_s %>
       <div id="deplacement-liste-<%= list.id %>" data-testid="todolist-move" class="scroll-mt-24">
         <%= form_with url: move_recording_path(list), method: :patch, class: "pb-2 pl-5 pt-1",
               data: { testid: "todolist-move-form", turbo_frame: "_top" } do %>
@@ -245,7 +245,7 @@
           dessin de T-h au rang de la liste. La destination est un TODOSET, le
           projet COURANT compris (précédent T-h : c'est Move qui l'exclut), et
           la case « Inclure les commentaires » est décochée par défaut. %>
-      <% if !lecture && params[:copie_liste].to_s == list.id.to_s %>
+      <% if !reading && params[:copie_liste].to_s == list.id.to_s %>
       <div id="copie-liste-<%= list.id %>" data-testid="todolist-copy-card" class="scroll-mt-24">
         <%= form_with url: copy_recording_path(list), method: :patch, class: "pb-2 pl-5 pt-1",
               data: { testid: "todolist-copy-form", turbo_frame: "_top" } do %>
@@ -273,7 +273,7 @@
           s'ouvre sous l'en-tête de la liste. Un groupe naît VIDE — c'est tout
           l'intérêt de l'entité : on nomme la phase avant de savoir ce qu'elle
           contiendra, ce qu'une chaîne portée par les tâches interdisait. %>
-      <% if !lecture && params[:nouveau_groupe].to_s == list.id.to_s %>
+      <% if !reading && params[:nouveau_groupe].to_s == list.id.to_s %>
       <div id="nouveau-groupe-<%= list.id %>" data-testid="todo-group-new" class="scroll-mt-24">
         <%= form_with url: todolist_todo_groups_path(list), class: "max-w-md pb-2 pl-5 pt-1",
               data: { testid: "todo-group-new-form", turbo_frame: "_top" } do %>
@@ -291,13 +291,13 @@
       <% end %>
       <%# T-l — « Insérer une tâche » depuis le menu d'en-tête : le formulaire
           s'ouvre EN TÊTE de liste (leur putPlaceholderAtStartOfList). %>
-      <% if !lecture && params[:insertion_tete].to_s == list.id.to_s %>
+      <% if !reading && params[:insertion_tete].to_s == list.id.to_s %>
       <ul class="mt-1">
         <li id="insertion-tete-<%= list.id %>" data-testid="todo-insert" class="scroll-mt-32">
           <%= render "todosets/todo_form", url: todolist_todos_path(list), http_method: :post,
                 todo: nil, prefix: "todo-insert", submit_label: t("ui.ajouter_cette_tache"),
                 cancel_url: todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence),
-                contexte: { en_tete: "1", q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
+                context: { en_tete: "1", q: @q, display: params[:display], completed: completed_unfolded_ids.presence }.compact %>
         </li>
       </ul>
       <% end %>
@@ -307,13 +307,13 @@
           n'est plus de la matière à décider ; elle sert de preuve, et on va la
           chercher. %>
       <% accomplies = todos.select { |t| t.recordable.completed? } %>
-      <% en_cours = todos - accomplies %>
+      <% in_progress = todos - accomplies %>
       <% deplie = completed_unfolded?(list) %>
       <%# #649 — les NON GROUPÉES d'abord, comme leurs `todos` hors
           `todolist__groups` : un groupe est un conteneur DANS la liste, il ne
           précède pas ce qui n'y est pas rangé. %>
-      <% hors_groupe = en_cours.select { |t| t.parent_id == list.id } %>
-      <% groupes = list.todo_groups.to_a %>
+      <% hors_groupe = in_progress.select { |t| t.parent_id == list.id } %>
+      <% groups = list.todo_groups.to_a %>
       <%# ISC-613 — le ul se rend même VIDE : c'est le réceptacle du drag
           (déposer dans une liste vide, ou hors des groupes), d'où le min-h qui
           lui garde une zone de lâcher quand il n'a aucune ligne. %>
@@ -327,16 +327,16 @@
           tâche… tout en haut, hors de vue. Une invitation se rend là où sa
           tâche apparaîtra. Sans groupe, l'ordre MESURÉ (T-k) est intact : le
           pli des accomplies, puis l'ajout, tout en bas. %>
-      <% if groupes.any? %>
+      <% if groups.any? %>
         <%= render "todosets/todo_add", list: list,
               cancel_url: todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence) %>
       <% end %>
       <%# Puis chaque GROUPE, dans son ordre, avec son en-tête, ses tâches et sa
           PROPRE invitation d'ajout — sans elle un groupe créé vide resterait
           vide à jamais, et « Ajouter un groupe » serait un bouton qui ment. %>
-      <% groupes.each do |groupe| %>
-        <%= render "todosets/todo_group", group: groupe, list: list,
-              todos: en_cours.select { |t| t.parent_id == groupe.id } %>
+      <% groups.each do |group| %>
+        <%= render "todosets/todo_group", group: group, list: list,
+              todos: in_progress.select { |t| t.parent_id == group.id } %>
       <% end %>
       <%# La ligne repliée. Elle n'est PAS un contrôle d'écran : c'est une ligne
           de liste de plus, à la densité des autres (28-29 px, `py-0.5`, même
@@ -364,7 +364,7 @@
           shared/empty posé ici au registre §14 était une supposition d'avant
           la mesure — l'invitation d'ajout SUFFIT, elle porte l'action.
           Avec des groupes, elle a déjà été rendue plus haut (voir ci-dessus). %>
-      <% unless groupes.any? %>
+      <% unless groups.any? %>
         <%= render "todosets/todo_add", list: list,
               cancel_url: todoset_screen_path(@todoset, q: @q, display: params[:display], completed: completed_unfolded_ids.presence) %>
       <% end %>
@@ -382,7 +382,7 @@
             body: t("ui.filtre_vs_recherche") %>
     <% else %>
       <%= render "shared/empty", heading: t("ui.aucune_liste_cree_la_premiere"),
-            action_label: (t("ui.nouvelle_liste") unless lecture),
-            action_data: ({ action: "disclosure#open" } unless lecture) %>
+            action_label: (t("ui.nouvelle_liste") unless reading),
+            action_data: ({ action: "disclosure#open" } unless reading) %>
     <% end %>
   <% end %>

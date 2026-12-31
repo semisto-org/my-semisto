@@ -32,21 +32,21 @@ class ApiHubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     get "/api/v1/hub_settings/school_holidays"
     assert_response :success
     c = read
-    winter = c["a_venir"].first
-    assert_equal({ "du" => "2026-12-21", "au" => "2027-01-03", "libelle" => "Vacances d'hiver", "jours" => 14, "days_label" => "14 jours" },
+    winter = c["upcoming"].first
+    assert_equal({ "from" => "2026-12-21", "until" => "2027-01-03", "label" => "Vacances d'hiver", "days" => 14, "days_label" => "14 jours" },
                  winter.except("id"))
     assert_equal @hub.training_holidays.find_by!(date: Date.new(2026, 12, 21)).id, winter["id"], "l'id du premier jour"
-    assert_equal [ "2027-02-15" ], c["a_venir"].drop(1).map { |p| p["du"] }
-    assert_nil c["a_venir"].last["libelle"]
-    assert_equal "1 jour", c["a_venir"].last["days_label"]
-    assert_equal [ "Toussaint", "Été" ], c["passees"].map { |p| p["libelle"] }
-    assert_equal "4 périodes · 29 jours", c["resume"], "rien d'un autre hub"
-    assert_equal "/app/hub/settings", c.dig("liens", "parameters")
+    assert_equal [ "2027-02-15" ], c["upcoming"].drop(1).map { |p| p["from"] }
+    assert_nil c["upcoming"].last["label"]
+    assert_equal "1 jour", c["upcoming"].last["days_label"]
+    assert_equal [ "Toussaint", "Été" ], c["past"].map { |p| p["label"] }
+    assert_equal "4 périodes · 29 jours", c["digest"], "rien d'un autre hub"
+    assert_equal "/app/hub/settings", c.dig("links", "parameters")
   end
 
   test "sans congé : listes vides, pas de résumé" do
     get "/api/v1/hub_settings/school_holidays"
-    assert_equal({ "a_venir" => [], "passees" => [], "resume" => nil }, read.except("liens"))
+    assert_equal({ "upcoming" => [], "past" => [], "digest" => nil }, read.except("links"))
   end
 
   test "poser une période, avec la session de l'écran ; fin vide = un jour ; fin avant début refusée" do

@@ -9,7 +9,7 @@ module Academio
   #   • les inscrits (registered|confirmed) et le repli de capacité sur la somme
   #     des quotas de catégories ;
   #   • le workflow d'un coup d'œil (`WorkflowGlance`) et « Cette semaine » ;
-  #   • la frise : dix mois à partir de `debut`, les séances datées des sessions
+  #   • la frise : dix mois à partir de `start`, les séances datées des sessions
   #     actives du hub que la personne peut voir (`Recording.visible_to`), hors
   #     sessions et séances annulées, les congés et les conflits.
   # Lecture seule : rien n'est recalculé ni écrit.
@@ -21,15 +21,15 @@ module Academio
     MONTH_TIMELINE = 10
     REGISTRANTS = %w[registered confirmed].freeze
 
-    TimelineView = Data.define(:debut, :fin, :mois, :lignes, :conges)
+    TimelineView = Data.define(:start, :finish, :month, :rows, :holidays)
     Row = Data.define(:owner, :class_sessions)
 
-    attr_reader :hub, :user, :debut, :type
+    attr_reader :hub, :user, :start, :type
 
-    def initialize(user:, hub:, debut: nil, type: nil)
+    def initialize(user:, hub:, start: nil, type: nil)
       @user = user
       @hub = hub
-      @debut = (debut || Date.current).beginning_of_month
+      @start = (start || Date.current).beginning_of_month
       @type = type
     end
 
@@ -62,13 +62,13 @@ module Academio
                .to_a
     end
 
-    def a_venir = zones.first
-    def passees = zones.last
+    def upcoming = zones.first
+    def past = zones.last
 
-    def inscrits = @registrants ||= registrants_by_session(sessions.map(&:id))
+    def registrants = @registrants ||= registrants_by_session(sessions.map(&:id))
     def quotas = @quotas ||= quotas_by_session(sessions.map(&:id))
     def workflow = @workflow ||= WorkflowGlance.lines(sessions)
-    def cette_semaine = @this_week ||= WorkflowGlance.this_week(sessions)
+    def this_week = @this_week ||= WorkflowGlance.this_week(sessions)
 
     # Weekly Academy 2026-12-16 : les échéanciers en retard, toutes sessions
     # visibles confondues : [[participant, résumé]], le plus ancien retard
@@ -86,7 +86,7 @@ module Academio
                                              .to_a
         plans.reject { |pl| pl.participant.status == "cancelled" }
              .filter_map { |pl| (r = InstallmentFollowUp.summary(pl, today: today)) && [ pl.participant, r ] }
-             .sort_by { |_, r| r[:depuis] }
+             .sort_by { |_, r| r[:since] }
       end
     end
 
@@ -117,31 +117,31 @@ module Academio
       quota.to_i.positive? ? quota.to_i : nil
     end
 
-    def frise
+    def timeline
       @timeline ||= begin
-        finish = (debut >> (MONTH_TIMELINE - 1)).end_of_month
-        class_sessions = class_sessions_between(debut, finish)
-        holidays = hub.training_holidays.where(date: debut..finish).to_a
+        finish = (start >> (MONTH_TIMELINE - 1)).end_of_month
+        class_sessions = class_sessions_between(start, finish)
+        holidays = hub.training_holidays.where(date: start..finish).to_a
         conflicts = SeasonConflicts.for(class_sessions, hub: hub)
         rows = class_sessions.group_by { |rec| rec.bucket.training_type || rec.bucket }
                         .sort_by { |prop, recs| [ recs.map { |r| r.recordable.starts_at }.min, prop.name ] }
                         .map { |prop, recs| Row.new(prop, recs.map { |r| [ r, conflicts[r.id] ] }) }
-        TimelineView.new(debut, finish, (0...MONTH_TIMELINE).map { |i| debut >> i }, rows, TrainingHoliday.ranges(holidays))
+        TimelineView.new(start, finish, (0...MONTH_TIMELINE).map { |i| start >> i }, rows, TrainingHoliday.ranges(holidays))
       end
     end
 
     # Les inscrit·es, les places et le workflow des sessions de la frise, qui ne
     # sont pas toutes dans la liste (une session du hub que je vois sans y avoir
     # accès en écriture) : quatre requêtes pour toute la frise, comme en v1.
-    def timeline_sessions = @timeline_sessions ||= frise.lignes.flat_map { |l| l.class_sessions.map { |rec, _| rec.bucket } }.uniq
+    def timeline_sessions = @timeline_sessions ||= timeline.rows.flat_map { |l| l.class_sessions.map { |rec, _| rec.bucket } }.uniq
     def timeline_registrants = @timeline_registrants ||= registrants_by_session(timeline_sessions.map(&:id))
     def timeline_quotas = @timeline_quotas ||= quotas_by_session(timeline_sessions.map(&:id))
     def workflow_timeline = @workflow_timeline ||= WorkflowGlance.lines(timeline_sessions)
 
-    def animateurs
+    def facilitators
       @facilitators ||= begin
         ids = (timeline_sessions.flat_map(&:facilitator_ids) +
-               frise.lignes.flat_map { |l| l.class_sessions.flat_map { |rec, _| rec.recordable.facilitator_ids } }).uniq
+               timeline.rows.flat_map { |l| l.class_sessions.flat_map { |rec, _| rec.recordable.facilitator_ids } }).uniq
         ids.empty? ? {} : hub.contacts.where(id: ids).to_a.to_h { |c| [ c.id, c.display_name ] }
       end
     end

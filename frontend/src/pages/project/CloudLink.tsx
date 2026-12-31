@@ -45,9 +45,9 @@ export function CloudLink() {
   const markRead = useMarkReadDocument();
   const mark = useRef<number | null>(null);
   useEffect(() => {
-    if (!data || mark.current === data.lien.id) return;
-    mark.current = data.lien.id;
-    markRead.mutate({ id: data.lien.id, hubId: data.projet.hub_id });
+    if (!data || mark.current === data.link.id) return;
+    mark.current = data.link.id;
+    markRead.mutate({ id: data.link.id, hubId: data.project.hub_id });
   }, [data, markRead]);
 
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
@@ -59,16 +59,16 @@ export function CloudLink() {
     focusSet.current = true;
     title.current?.focus();
   }, [ready]);
-  const back = data ? folderLink(projectId, data.dossier.id) : `/projects/${projectId}/documents`;
+  const back = data ? folderLink(projectId, data.folder.id) : `/projects/${projectId}/documents`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to={back} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          <span className="[overflow-wrap:anywhere]">{data ? data.dossier.title : "Documents"}</span>
+          <span className="[overflow-wrap:anywhere]">{data ? data.folder.title : "Documents"}</span>
         </Link>
-        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.projet.name}</span>}
+        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -88,7 +88,7 @@ export function CloudLink() {
           </p>
         </>
       ) : data ? (
-        <Page data={data} titre={title} announce={announce} texte={text} setText={setText} />
+        <Page data={data} title={title} announce={announce} text={text} setText={setText} />
       ) : query.isError ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
@@ -112,16 +112,16 @@ export function CloudLink() {
 
 type PropsPage = {
   data: ProjectCloudLink;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
 };
 
-function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
-  const { lien: link, projet: project } = data;
+function Page({ data, title, announce, text, setText }: PropsPage) {
+  const { link, project } = data;
   const author = link.author?.name ?? "Quelqu'un";
-  const target: Target = { ...data, genre: "lien", recordingId: link.id, cles: [projectCloudLinkKey(project.id, link.id), ...DOCUMENTS_LISTS] };
+  const target: Target = { ...data, kind: "lien", recordingId: link.id, keys: [projectCloudLinkKey(project.id, link.id), ...DOCUMENTS_LISTS] };
   return (
     <>
       <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
@@ -177,16 +177,16 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
 
         {link.notes_html && <div className={`${richBodyClass} mt-4`} dangerouslySetInnerHTML={{ __html: link.notes_html }} />}
 
-        <Subscribers cible={target} announce={announce} />
+        <Subscribers target={target} announce={announce} />
       </article>
 
-      {project.writable && <Actions data={data} titre={title} announce={announce} />}
+      {project.writable && <Actions data={data} title={title} announce={announce} />}
 
       {project.writable && data.edit && <Edit data={data} edit={data.edit} announce={announce} />}
 
-      <ItemActions recordingId={link.id} hubId={project.hub_id} announce={announce} nom="ce lien" />
+      <ItemActions recordingId={link.id} hubId={project.hub_id} announce={announce} name="ce lien" />
 
-      <Comments cible={target} announce={announce} texte={text} setText={setText} />
+      <Comments target={target} announce={announce} text={text} setText={setText} />
     </>
   );
 }
@@ -196,7 +196,7 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
 // focus revient au bouton après l'enregistrement.
 function Edit({ data, edit, announce }: { data: ProjectCloudLink; edit: NonNullable<ProjectCloudLink["edit"]>; announce: Announce }) {
   const ids = useId();
-  const { projet: project, lien: link } = data;
+  const { project, link } = data;
   const applyEdit = useEditCloudLink(project.id, link.id);
   const [isOpen, setOpen] = useState(false);
   const departure = (): LinkValues => ({ url: link.url, title: link.title, service: link.service ?? "" });
@@ -208,7 +208,7 @@ function Edit({ data, edit, announce }: { data: ProjectCloudLink; edit: NonNulla
   const editor = useRef<EditorHandle>(null);
   const addressField = useRef<HTMLInputElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = applyEdit.isPending;
 
   const open = () => {
@@ -217,16 +217,16 @@ function Edit({ data, edit, announce }: { data: ProjectCloudLink; edit: NonNulla
     setError(undefined);
     setAlert(null);
     setOpen(true);
-    renderFocus(() => addressField.current);
+    returnFocus(() => addressField.current);
   };
   const close = () => {
     setOpen(false);
-    renderFocus(() => toggle.current);
+    returnFocus(() => toggle.current);
   };
   const refuseAddress = (t: string) => {
     setError(t);
     setNError((n) => n + 1);
-    renderFocus(() => addressField.current);
+    returnFocus(() => addressField.current);
   };
 
   const save = (e: React.FormEvent) => {
@@ -253,8 +253,8 @@ function Edit({ data, edit, announce }: { data: ProjectCloudLink; edit: NonNulla
         },
         onError: (err) => {
           const r = linkRefusal(err, "Le lien n'a pas pu être enregistré. Ta saisie est gardée.");
-          if (r.champ) refuseAddress(r.champ);
-          else setAlert(r.alerte ?? null);
+          if (r.field) refuseAddress(r.field);
+          else setAlert(r.alert ?? null);
         },
       },
     );
@@ -275,10 +275,10 @@ function Edit({ data, edit, announce }: { data: ProjectCloudLink; edit: NonNulla
         <form noValidate onSubmit={save} className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
           <LinkFields
             ids={ids}
-            valeurs={values}
+            field_values={values}
             change={(v) => setValues((x) => ({ ...x, ...v }))}
             addressError={error}
-            cle={nError}
+            itemKey={nError}
             busy={busy}
             addressField={addressField}
             services={edit.services}
@@ -306,8 +306,8 @@ function Edit({ data, edit, announce }: { data: ProjectCloudLink; edit: NonNulla
 
 // Archiver ou restaurer, et la corbeille (après confirmation), par l'API des
 // recordings, dans le hub du projet. La corbeille ramène au dossier.
-function Actions({ data, titre: title, announce }: { data: ProjectCloudLink; titre: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
-  const { projet: project, lien: link, dossier: folder } = data;
+function Actions({ data, title, announce }: { data: ProjectCloudLink; title: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
+  const { project, link, folder } = data;
   const navigate = useNavigate();
   const keys = [projectCloudLinkKey(project.id, link.id), ...DOCUMENTS_LISTS];
   const archiveIt = useArchiveRecording(link.id, keys);
@@ -316,14 +316,14 @@ function Actions({ data, titre: title, announce }: { data: ProjectCloudLink; tit
   const [error, setError] = useState<string | null>(null);
   const [nError, setNError] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = archiveIt.isPending || trash.isPending;
   const archive = link.status === "archived";
 
   const failure = (e: unknown, defaultValue: string) => {
     if (e instanceof ApiError && e.code === "read_only_project") {
       announce("Tu lis ce projet sans pouvoir y écrire.");
-      renderFocus(() => title.current);
+      returnFocus(() => title.current);
       return;
     }
     setError(defaultValue);
@@ -369,24 +369,24 @@ function Actions({ data, titre: title, announce }: { data: ProjectCloudLink; tit
       </ul>
       {confirm && (
         <ConfirmationOnline
-          texte="Mettre ce lien à la corbeille ?"
-          libelle="Mettre à la corbeille"
+          text="Mettre ce lien à la corbeille ?"
+          label="Mettre à la corbeille"
           namedByQuestion
           danger
-          envoi={trash.isPending}
+          sending={trash.isPending}
           onConfirm={() =>
             trash.mutate(project.hub_id, {
-              onSuccess: () => navigate(folderLink(project.id, folder.id), { state: { annonce: "Lien mis à la corbeille." } }),
+              onSuccess: () => navigate(folderLink(project.id, folder.id), { state: { announcement: "Lien mis à la corbeille." } }),
               onError: (e) => {
                 setConfirm(false);
                 failure(e, "Le lien n'a pas pu être mis à la corbeille.");
-                renderFocus(() => trigger.current);
+                returnFocus(() => trigger.current);
               },
             })
           }
           onCancel={() => {
             setConfirm(false);
-            renderFocus(() => trigger.current);
+            returnFocus(() => trigger.current);
           }}
         />
       )}

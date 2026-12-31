@@ -23,7 +23,7 @@ class ApiMyHubSettingsOverviewTest < ActionDispatch::IntegrationTest
   test "the navigation leads here, and the quiet states are said as in v1" do
     get URL
     assert_response :success
-    entries = JSON.parse(response.body)["hub_settings_overview"]["navigation"].flat_map { _1["entrees"] }.to_h { [ _1["cle"], _1["url"] ] }
+    entries = JSON.parse(response.body)["hub_settings_overview"]["navigation"].flat_map { _1["entries"] }.to_h { [ _1["key"], _1["url"] ] }
     assert_equal "/app/hub/settings", entries["general"]
 
     count = @hub.memberships.count

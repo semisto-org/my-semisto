@@ -27,9 +27,9 @@ class PlantDetectionTest < ActiveSupport::TestCase
   class ProbeClient < ImmichClient
     attr_reader :appels
 
-    def initialize(apercu: { body: "octets-jpeg", content_type: "image/jpeg" })
+    def initialize(preview: { body: "octets-jpeg", content_type: "image/jpeg" })
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @preview = apercu
+      @preview = preview
       @appels = []
     end
 
@@ -81,7 +81,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
       "content" => [ { "type" => "tool_use", "id" => "tu_1", "name" => "report_plants", "input" => input } ] }
   end
 
-  # `reponses` accepte des Hash (réponse rendue) ou des exceptions (levées).
+  # `replies` accepte des Hash (réponse rendue) ou des exceptions (levées).
   def with_api(answers, client: ProbeClient.new)
     the_body = []
     file = Array(answers).dup
@@ -259,7 +259,7 @@ class PlantDetectionTest < ActiveSupport::TestCase
   end
 
   test "sans aperçu lisible, on ne demande rien au modèle" do
-    client = ProbeClient.new(apercu: nil)
+    client = ProbeClient.new(preview: nil)
     appele = false
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }) do
       stub_singleton(NovaBrain, :api_key, -> { "cle-de-test" }) do

@@ -26,7 +26,7 @@ module Api
 
       # `id` is the element's own id (its recording, or the email conversation);
       # `bookmark_id` is what DELETE /my/bookmarks/:id takes. `type_label`: the
-      # type in French; `title` may be missing (a comment); `lien`: React path
+      # type in French; `title` may be missing (a comment); `link`: React path
       # relative to `/app` when the screen exists (else null → the /ouvrir door).
       def bookmarks
         marks = my_bookmarks.order(created_at: :desc, id: :desc).to_a
@@ -52,7 +52,7 @@ module Api
         return {} if ids.blank?
 
         visible_recordings.where(id: ids).where.not(recordable_type: "Contact").preload(:bucket, :parent, :recordable).to_h do |r|
-          [ r.id, { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, detail: nil, project: r.bucket&.name, project_id: r.bucket_id, lien: LinkV2.app_path(r) } ]
+          [ r.id, { id: r.id, type: r.recordable_type, type_label: type_label(r), title: r.title, detail: nil, project: r.bucket&.name, project_id: r.bucket_id, link: LinkV2.app_path(r) } ]
         end
       end
 
@@ -68,7 +68,7 @@ module Api
           else return {}
           end
         contacts.where(id: cards.keys).to_h do |c|
-          [ cards[c.id], { id: cards[c.id], type: "Contact", type_label: Contact.model_name.human.upcase_first, title: c.display_name, detail: nil, project: nil, project_id: nil, lien: "#{base}/#{c.id}" } ]
+          [ cards[c.id], { id: cards[c.id], type: "Contact", type_label: Contact.model_name.human.upcase_first, title: c.display_name, detail: nil, project: nil, project_id: nil, link: "#{base}/#{c.id}" } ]
         end
       end
 
@@ -79,7 +79,7 @@ module Api
           letter = c.mail_newsletter_id.present?
           [ c.id, { id: c.id, type: "MailConversation", type_label: letter ? "Newsletter" : "Mail", title: c.subject.presence,
                     detail: [ c.correspondent_name.presence || c.correspondent_email, c.mailbox.name ].compact_blank.join(" · "),
-                    project: nil, project_id: nil, lien: "/mail#{'/newsletters' if letter}/conversations/#{c.id}" } ]
+                    project: nil, project_id: nil, link: "/mail#{'/newsletters' if letter}/conversations/#{c.id}" } ]
         end
       end
 

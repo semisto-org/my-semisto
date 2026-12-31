@@ -27,11 +27,11 @@ export function ChannelMembers({ hubId, id }: { hubId: number | null; id: number
   useEffect(() => setQ(""), [open, id]);
 
   const list = members.data ?? [];
-  const sorted = useMemo(() => [...list].sort((a, b) => Number(b.en_ligne) - Number(a.en_ligne)), [list]);
+  const sorted = useMemo(() => [...list].sort((a, b) => Number(b.online) - Number(a.online)), [list]);
   const visible = q.trim() ? sorted.filter((m) => withoutAccents(m.name).includes(withoutAccents(q.trim()))) : sorted;
   if (list.length === 0) return null;
 
-  const online = list.filter((m) => m.en_ligne).length;
+  const online = list.filter((m) => m.online).length;
   const label = `${list.length} ${list.length > 1 ? "membres" : "membre"}`;
   const faces = sorted.slice(0, 3);
 
@@ -95,12 +95,12 @@ export function ChannelMembers({ hubId, id }: { hubId: number | null; id: number
           <ul className="relative m-0 max-h-72 list-none overflow-y-auto p-0">
             {visible.map((m) => (
               <li key={m.id} className="flex min-h-9 items-center gap-2.5 rounded-ligne px-2 text-courant text-encre">
-                <Avatar name={m.name} size={24} present={m.en_ligne} />
+                <Avatar name={m.name} size={24} present={m.online} />
                 <span className="min-w-0 flex-1 truncate">
                   {m.name}
-                  {m.moi && <span className="text-texte-discret"> (toi)</span>}
+                  {m.me && <span className="text-texte-discret"> (toi)</span>}
                 </span>
-                {m.en_ligne && <span className="sr-only">en ligne</span>}
+                {m.online && <span className="sr-only">en ligne</span>}
               </li>
             ))}
             {visible.length === 0 && <li className="px-2 py-2 text-pastille text-texte-discret">Personne de ce nom dans le canal.</li>}

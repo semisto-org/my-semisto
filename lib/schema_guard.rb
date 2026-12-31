@@ -45,18 +45,18 @@ require "set"
 module SchemaGuard
   REFS_CANDIDATES = %w[origin/main main].freeze
 
-  # Un objet du schéma. `colonnes` n'est renseigné que pour les index — il sert
+  # Un objet du schéma. `columns` n'est renseigné que pour les index — il sert
   # à savoir qu'un index disparaît PARCE QUE sa colonne disparaît (PostgreSQL
   # supprime les index d'une colonne avec elle, sans qu'aucune migration ne les
   # nomme).
-  ObjectItem = Struct.new(:sorte, :table, :nom, :colonnes, keyword_init: true) do
-    def cle = "#{sorte}/#{table}/#{nom}"
+  ObjectItem = Struct.new(:kind, :table, :name, :columns, keyword_init: true) do
+    def key = "#{kind}/#{table}/#{name}"
 
     def to_s
-      case sorte
+      case kind
       when :table then %(table "#{table}")
-      when :colonne then %(colonne "#{table}.#{nom}")
-      when :index then %(index "#{nom}" sur "#{table}" (#{Array(colonnes).join(', ')}))
+      when :column then %(colonne "#{table}.#{name}")
+      when :index then %(index "#{name}" sur "#{table}" (#{Array(columns).join(', ')}))
       end
     end
   end
@@ -72,14 +72,14 @@ module SchemaGuard
       source.to_s.each_line.with_object({}) do |row, objects|
         if (m = row.match(/^\s*create_table "([a-z0-9_]+)"/))
           table = m[1]
-          ajouter(objects, ObjectItem.new(sorte: :table, table: table, nom: table))
+          add(objects, ObjectItem.new(kind: :table, table: table, name: table))
         elsif table.nil?
           next
-        elsif (m = row.match(/^\s*t\.index \[(?<colonnes>[^\]]*)\], name: "(?<nom>[^"]+)"/))
-          cols = m[:colonnes].scan(/"([^"]+)"/).flatten
-          ajouter(objects, ObjectItem.new(sorte: :index, table: table, nom: m[:nom], colonnes: cols))
+        elsif (m = row.match(/^\s*t\.index \[(?<columns>[^\]]*)\], name: "(?<name>[^"]+)"/))
+          cols = m[:columns].scan(/"([^"]+)"/).flatten
+          add(objects, ObjectItem.new(kind: :index, table: table, name: m[:name], columns: cols))
         elsif (m = row.match(/^\s*t\.[a-z_]+ "([a-z0-9_]+)"/))
-          ajouter(objects, ObjectItem.new(sorte: :colonne, table: table, nom: m[1]))
+          add(objects, ObjectItem.new(kind: :column, table: table, name: m[1]))
         elsif row.match?(/^  end\s*$/)
           table = nil
         end
@@ -94,34 +94,34 @@ module SchemaGuard
     # chaque forme — ce serait une course perdue contre l'imagination des
     # migrations. On demande seulement que la branche PARLE de l'objet. Une
     # suppression volontaire en parle toujours ; un dump accidentel, jamais.
-    def unexplained(avant:, apres:, migrations:)
-      former = objects(avant)
-      new = objects(apres)
+    def unexplained(before:, after:, migrations:)
+      former = objects(before)
+      new = objects(after)
       text = migrations.to_s
 
       lost = (former.keys - new.keys).map { |key| former[key] }
-      lost_tables = lost.select { |o| o.sorte == :table }.map(&:nom)
+      lost_tables = lost.select { |o| o.kind == :table }.map(&:name)
 
       unexplained = lost.reject { |object| explained?(object, text, lost_tables, lost) }
-      unexplained.sort_by { |o| [ o.table, o.sorte.to_s, o.nom ] }
+      unexplained.sort_by { |o| [ o.table, o.kind.to_s, o.name ] }
     end
 
     def explained?(object, text, lost_tables, lost)
-      case object.sorte
+      case object.kind
       when :table
         mentioned?(text, object.table)
-      when :colonne
+      when :column
         return true if lost_tables.include?(object.table) && mentioned?(text, object.table)
 
-        mentioned?(text, object.table) && mentioned?(text, object.nom)
+        mentioned?(text, object.table) && mentioned?(text, object.name)
       when :index
-        return true if mentioned?(text, object.nom)
+        return true if mentioned?(text, object.name)
         return true if lost_tables.include?(object.table) && mentioned?(text, object.table)
 
         # Un index tombe avec sa colonne : si la colonne indexée disparaît ET
         # que la branche l'assume, l'index est assumé avec elle.
-        lost_columns = lost.select { |o| o.sorte == :colonne && o.table == object.table }.map(&:nom)
-        Array(object.colonnes).any? do |column|
+        lost_columns = lost.select { |o| o.kind == :column && o.table == object.table }.map(&:name)
+        Array(object.columns).any? do |column|
           lost_columns.include?(column) && mentioned?(text, object.table) && mentioned?(text, column)
         end
       end
@@ -207,15 +207,15 @@ module SchemaGuard
     # ── Le verdict ───────────────────────────────────────────────────────────
     # Rend `nil` quand il n'y a rien à dire OU quand la référence est
     # illisible ; sinon le message qui nomme les objets perdus.
-    def verdict(racine: Rails.root.to_s)
-      base = base_point(racine)
+    def verdict(root: Rails.root.to_s)
+      base = base_point(root)
       return nil unless base
 
-      before = schema_of(racine, base)
+      before = schema_of(root, base)
       return nil if before.nil? || before.empty?
 
-      after = File.read(File.join(racine.to_s, "db", "schema.rb"))
-      lost = unexplained(avant: before, apres: after, migrations: branch_migrations(racine, base))
+      after = File.read(File.join(root.to_s, "db", "schema.rb"))
+      lost = unexplained(before: before, after: after, migrations: branch_migrations(root, base))
       return nil if lost.empty?
 
       message(lost, ref_base: base[0, 12])
@@ -223,6 +223,6 @@ module SchemaGuard
 
     private
 
-    def ajouter(objects, object) = objects[object.cle] = object
+    def add(objects, object) = objects[object.key] = object
   end
 end

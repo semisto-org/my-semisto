@@ -9,26 +9,26 @@ module MySemisto
   # brouillon n'est pas un recording : il n'apparaît qu'une fois publié. Un
   # message mis à la corbeille ou archivé disparaît de l'accueil.
   class MonthlyNews
-    def self.categorie = I18n.t("accueils.membre.nouvelles.categorie")
+    def self.category_name = I18n.t("accueils.membre.nouvelles.categorie")
 
-    def self.pour(member) = new(member).derniere
+    def self.for_record(member) = new(member).latest
 
     def initialize(member)
       @member = member
     end
 
     # Le recording du message le plus récent, ou nil.
-    def derniere = toutes.first
+    def latest = all.first
 
     # Une nouvelle précise (« Lire la suite ») si, et seulement si, la personne
     # peut la lire — nil sinon, que le contrôleur rend en 404.
-    def find(id) = toutes.find_by(id: id)
+    def find(id) = all.find_by(id: id)
 
     # #376, the hub page: the latest news of ONE hub, under the same rule as
     # `trouver` (so « Lire les nouvelles » never leads to a 404), or nil.
     def latest_for(hub)
-      toutes.where(bucket_type: "Project", bucket_id: Project.where(hub_id: hub.id, kind: "hq").select(:id))
-            .or(toutes.where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub.id).select(:id)))
+      all.where(bucket_type: "Project", bucket_id: Project.where(hub_id: hub.id, kind: "hq").select(:id))
+            .or(all.where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub.id).select(:id)))
             .first
     end
 
@@ -39,7 +39,7 @@ module MySemisto
     # QG actif. Une seule fois par message : le verrou est posé en SQL avant
     # l'envoi, si bien que deux appels concurrents n'écrivent pas deux fois.
     def self.send_out!(recording)
-      return false unless nouvelle?(recording)
+      return false unless news_item?(recording)
 
       lock = Message.where(id: recording.recordable_id, members_emailed_at: nil)
                       .update_all(members_emailed_at: Time.current)
@@ -57,11 +57,11 @@ module MySemisto
     #
     # Depuis le 2026-12-15, les nouvelles s'écrivent dans la section « Discussions »
     # du collectif (la Bibliothèque) ; celles du QG restent lues et envoyées.
-    def self.categorie?(category)
+    def self.category?(category)
       return false if category.nil?
 
       bucket = category.bucket
-      news_bucket?(bucket) && category.name.to_s.casecmp?(categorie)
+      news_bucket?(bucket) && category.name.to_s.casecmp?(category_name)
     end
 
     def self.news_bucket?(bucket)
@@ -76,20 +76,20 @@ module MySemisto
 
     # Vrai quand CETTE personne ne peut pas poser CETTE catégorie.
     def self.reserved_for?(category, user)
-      categorie?(category) && !publishable_by?(user, category.bucket.hub)
+      category?(category) && !publishable_by?(user, category.bucket.hub)
     end
 
-    # Les catégories qu'un composeur propose à CETTE personne. `garder` est la
+    # Les catégories qu'un composeur propose à CETTE personne. `keep` est la
     # catégorie que le message porte déjà : l'auteur qui le corrige la revoit
     # telle quelle plutôt que de la perdre sans le savoir.
-    def self.proposed(categories, user, garder: nil)
-      categories.reject { |c| c.id != garder&.id && reserved_for?(c, user) }
+    def self.proposed(categories, user, keep: nil)
+      categories.reject { |c| c.id != keep&.id && reserved_for?(c, user) }
     end
 
     # L'id de « Nouvelles du mois » parmi ces catégories, ou nil (pour le callout).
-    def self.category_id_in(categories) = categories.find { |c| categorie?(c) }&.id
+    def self.category_id_in(categories) = categories.find { |c| category?(c) }&.id
 
-    def self.nouvelle?(recording)
+    def self.news_item?(recording)
       message = recording&.recordable
       return false unless message.is_a?(Message) && recording.status == "active"
 
@@ -97,12 +97,12 @@ module MySemisto
       active_bucket = bucket.is_a?(Library) || (bucket.is_a?(Project) && bucket.kind == "hq" && bucket.status == "active")
       # Une nouvelle s'adresse à tous : un message restreint à des groupes n'en est pas une.
       active_bucket && !MessageGroupGrant.exists?(recording_id: recording.id) &&
-        message.message_category&.name.to_s.casecmp?(categorie)
+        message.message_category&.name.to_s.casecmp?(category_name)
     end
 
     # Les destinataires : les membres du hub, une fois chacun, avec une adresse
     # qui reçoit (un membre anonymisé garde une adresse `.invalid`).
-    def self.destinataires(hub)
+    def self.recipients(hub)
       Member.where(id: hub.member_enrollments.select(:member_id))
             .where.not(email: [ nil, "" ])
             .where.not("email LIKE ?", "%.invalid")
@@ -120,7 +120,7 @@ module MySemisto
 
     private
 
-    def toutes
+    def all
       return Recording.none if @member.nil?
 
       hubs = @member.member_enrollments.select(:hub_id)
@@ -132,7 +132,7 @@ module MySemisto
                .where(recordable_type: "Message")
                .joins("JOIN messages m ON m.id = recordings.recordable_id")
                .joins("JOIN message_categories mc ON mc.id = m.message_category_id")
-               .where("LOWER(mc.name) = LOWER(?)", self.class.categorie)
+               .where("LOWER(mc.name) = LOWER(?)", self.class.category_name)
                .order(created_at: :desc, id: :desc)
                .preload(:recordable, :creator)
     end

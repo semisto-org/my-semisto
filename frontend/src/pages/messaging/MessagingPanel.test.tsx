@@ -17,15 +17,15 @@ const ME = {
   },
 };
 
-const ORCHARD = { lieu: "canal" as const, id: 40, nom: "Verger d'Erpent", projet_id: 4, non_lus: 3, sourdine: false };
-const JULIE = { lieu: "direct" as const, id: 9, nom: "Julie", groupe: false, participants: [{ id: 2, name: "Julie Exemple" }], non_lus: 2, sourdine: false };
+const ORCHARD = { location: "canal" as const, id: 40, name: "Verger d'Erpent", project_id: 4, unread: 3, mute: false };
+const JULIE = { location: "direct" as const, id: 9, name: "Julie", group: false, participants: [{ id: 2, name: "Julie Exemple" }], unread: 2, mute: false };
 
 const TABLE_OF_CONTENTS: TableOfContents = {
   hub: { id: 1, name: "Semisto Wallonie" },
-  non_lus: [ORCHARD, JULIE],
-  favoris: [{ ...ORCHARD }],
-  qg: { titre: "Semisto HQ", canaux: [{ lieu: "canal", id: 42, nom: "général", projet_id: 6, non_lus: 0, sourdine: false }] },
-  sections: [{ cle: "sans_dossier", titre: null, couleur: null, canaux: [{ lieu: "canal", id: 43, nom: "Compta", projet_id: 7, non_lus: 5, sourdine: true }] }],
+  unread: [ORCHARD, JULIE],
+  favorites: [{ ...ORCHARD }],
+  qg: { title: "Semisto HQ", channels: [{ location: "canal", id: 42, name: "général", project_id: 6, unread: 0, mute: false }] },
+  sections: [{ key: "sans_dossier", title: null, color: null, channels: [{ location: "canal", id: 43, name: "Compta", project_id: 7, unread: 5, mute: true }] }],
   directs: [{ ...JULIE }],
   no_channel: false,
   no_direct_message: false,
@@ -34,13 +34,13 @@ const TABLE_OF_CONTENTS: TableOfContents = {
 };
 
 const msg = (id: number, body: string): Message => ({
-  id, corps: body, body_html: `<p>${body}</p>`, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false,
+  id, body: body, body_html: `<p>${body}</p>`, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  replies: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, files: [], voice_note: null,
+  boosts: [], reply_to: null, editable: false, destroyable: false, previews: [], preview_hideable: false,
 });
 
 const THREAD: Pane = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false },
+  conversation: { location: "canal", id: 40, name: "Verger d'Erpent", project: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, mute: false },
   messages: [msg(11, "On plante samedi ?")],
   older: false,
   boundary_id: null,
@@ -54,7 +54,7 @@ function stub(tableOfContents: TableOfContents = TABLE_OF_CONTENTS) {
       calls.push(url);
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(tableOfContents) });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: structuredClone(tableOfContents) });
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("/my/messaging/channels/40")) return ok(structuredClone(THREAD));
       return ok({});
@@ -160,7 +160,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
   });
 
   it("du nouveau à un seul endroit : le panneau s'y ouvre tout droit", async () => {
-    stub({ ...TABLE_OF_CONTENTS, non_lus: [ORCHARD], directs: [{ ...JULIE, non_lus: 0 }] });
+    stub({ ...TABLE_OF_CONTENTS, unread: [ORCHARD], directs: [{ ...JULIE, unread: 0 }] });
     renderPage("/nulle-part");
     fireEvent.click(await entry("Messagerie, 3 non lus"));
     const panel = await findDialog("Messagerie");
@@ -226,7 +226,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     await entry("Messagerie, 5 non lus");
     await waitFor(() => expect(reminders).not.toBeNull());
     expect(screen.queryByTestId("entree-ecrit")).toBeNull();
-    act(() => reminders!.recu({ type: "ecrit", lieu: "direct", id: 9, qui: { id: 2, name: "Julie Exemple" } }));
+    act(() => reminders!.received({ type: "ecrit", location: "direct", id: 9, who: { id: 2, name: "Julie Exemple" } }));
     expect(screen.getAllByTestId("entree-ecrit")).toHaveLength(2);
     expect((await entry("Messagerie, 5 non lus")).getAttribute("data-tip")).toBe("Messagerie, 5 non lus (Julie Exemple écrit…)");
     await waitFor(() => expect(screen.getByTestId("annonce-ecrit-entree")).toHaveTextContent("Julie Exemple écrit un message."));

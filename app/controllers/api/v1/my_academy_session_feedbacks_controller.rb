@@ -15,15 +15,15 @@ module Api
     # La séance notée est re-cherchée dans CETTE activité : une séance d'ailleurs = 404.
     class MyAcademySessionFeedbacksController < TrainingToolController
       def show
-        list = liste!
-        render json: AcademySessionFeedbackResource.call(::Academio::PageSession.new(list), scope: openable_recordings, lecture: lecture?)
+        list = list!
+        render json: AcademySessionFeedbackResource.call(::Academio::PageSession.new(list), scope: openable_recordings, reading: reading?)
       end
 
       def create
-        list = liste!
+        list = list!
         activity = list.bucket
         ensure_writable!(activity)
-        class_session = AcademySessionFeedbackResource.class_sessions(activity, openable_recordings).find(params.require(:seance_id)).recordable
+        class_session = AcademySessionFeedbackResource.class_sessions(activity, openable_recordings).find(params.require(:class_session_id)).recordable
         back = SessionFeedback.new(schedule_entry: class_session, rating: Integer(params[:rating].to_s.strip, 10, exception: false), comment: params[:comment].to_s.strip,
                                      would_recommend: recommandation(params[:would_recommend]))
         # Validé AVANT la composition, comme en v1 : une note hors barème se dit
@@ -32,12 +32,12 @@ module Api
 
         rec = Recording.compose!(bucket: activity, creator: Current.user, parent: class_session.recording, recordable: back,
                                  title: I18n.t("training.feedbacks.record_title", session: class_session.recording.title))
-        render json: { retour: { id: rec.id } }, status: :created
+        render json: { return_to: { id: rec.id } }, status: :created
       end
 
       private
 
-      def liste!
+      def list!
         @selected_list ||= begin
           list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
           raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
@@ -47,7 +47,7 @@ module Api
         end
       end
 
-      def lecture? = !liste!.bucket.writable_by?(Current.user)
+      def reading? = !list!.bucket.writable_by?(Current.user)
 
       # Non renseignée : nil (la case v1 envoie "" quand elle n'est pas cochée).
       def recommandation(raw)

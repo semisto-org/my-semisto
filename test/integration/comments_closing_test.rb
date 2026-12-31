@@ -11,7 +11,7 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
   end
 
   # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
-  def fil
+  def thread
     @thread ||= begin
       session = session_academy!(hub: @hub, user: @user)
       table = session.install_tool!(kind: "message_board", name: "Messages", creator: @user).root_recording
@@ -26,21 +26,21 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
   end
 
   test "un fil clos autrefois montre son composeur et accepte un commentaire" do
-    fil.update_columns(comments_closed_at: 1.month.ago)
+    thread.update_columns(comments_closed_at: 1.month.ago)
 
-    get message_path(fil)
+    get message_path(thread)
     assert_response :success
     assert_select "[data-testid=comment-form]", 1
     assert_select "[data-testid=comment-form] [data-testid=voice-recorder]", 1
 
-    assert_difference -> { fil.comments.count }, 1 do
-      post message_comments_path(fil), params: { comment: { body: "On reprend." } }
+    assert_difference -> { thread.comments.count }, 1 do
+      post message_comments_path(thread), params: { comment: { body: "On reprend." } }
     end
   end
 
   test "sous un document, pas de note vocale" do
-    vault = fil.bucket.install_tool!(kind: "vault", name: "Documents", creator: @user).root_recording
-    document = Recording.compose!(bucket: fil.bucket, creator: @user, parent: vault,
+    vault = thread.bucket.install_tool!(kind: "vault", name: "Documents", creator: @user).root_recording
+    document = Recording.compose!(bucket: thread.bucket, creator: @user, parent: vault,
                                   recordable: Document.new(body: "<div>Plan</div>"), title: "Plan")
     get document_path(document)
     assert_response :success

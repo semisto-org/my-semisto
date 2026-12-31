@@ -14,20 +14,20 @@ const ME = {
   },
 };
 
-const BASE: Tool = { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: true, url_kind: false, description: null, reglages: [] };
-const LINK: Tool = { id: 72, kind: "external_link", name: "Drive", enabled: true, custom_name: "Drive", default_name: "https://exemple.org/a", url: "https://exemple.org/a", removable: true, url_kind: true, description: "Les devis.", reglages: [] };
-const CARD: Tool = { id: 74, kind: "designer_map", name: "Carte", enabled: true, custom_name: "Carte", default_name: "Semisto Designer", url: "https://designer.semisto.org/maps/42", removable: true, url_kind: true, description: null, reglages: [] };
-const WITH_CHECKBOX: Tool = { ...BASE, id: 73, kind: "campfire", name: "Salon", reglages: [{ cle: "auto_subscribe", actif: true, libelle: "Abonner les membres du projet", help: "Décoché, personne n'est abonné d'office." }] };
+const BASE: Tool = { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: true, url_kind: false, description: null, settings: [] };
+const LINK: Tool = { id: 72, kind: "external_link", name: "Drive", enabled: true, custom_name: "Drive", default_name: "https://exemple.org/a", url: "https://exemple.org/a", removable: true, url_kind: true, description: "Les devis.", settings: [] };
+const CARD: Tool = { id: 74, kind: "designer_map", name: "Carte", enabled: true, custom_name: "Carte", default_name: "Semisto Designer", url: "https://designer.semisto.org/maps/42", removable: true, url_kind: true, description: null, settings: [] };
+const WITH_CHECKBOX: Tool = { ...BASE, id: 73, kind: "campfire", name: "Salon", settings: [{ key: "auto_subscribe", active: true, label: "Abonner les membres du projet", help: "Décoché, personne n'est abonné d'office." }] };
 
-const CALENDAR: Tool = { ...BASE, id: 75, kind: "schedule", name: "Agenda des visites", custom_name: "Agenda des visites", default_name: "Calendrier", reglages: [{ cle: "show_dated_todos", actif: true, libelle: "Afficher les tâches datées", help: "Décoché, l'instance ne montre que des événements." }] };
+const CALENDAR: Tool = { ...BASE, id: 75, kind: "schedule", name: "Agenda des visites", custom_name: "Agenda des visites", default_name: "Calendrier", settings: [{ key: "show_dated_todos", active: true, label: "Afficher les tâches datées", help: "Décoché, l'instance ne montre que des événements." }] };
 
 const SETTINGS = (tools: Tool[], outsideTabs: Tool[] = []): ProjectSettings => ({
-  projet: {
+  project: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
     description_editable: true, description_html: null, starts_on: null, ends_on: null, nova_watch: false, pole_id: null, folder_id: null, image_url: null,
   },
   folders: [],
-  poles: [], outils: tools, tools_outside_tabs: outsideTabs, addable: [], can_archive: true, can_trash: false, trash_days: 30,
+  poles: [], tools: tools, tools_outside_tabs: outsideTabs, addable: [], can_archive: true, can_trash: false, trash_days: 30,
 });
 
 type Call = { url: string; method: string; body?: Record<string, unknown>; hub: string | null };
@@ -47,7 +47,7 @@ function stub(tools: Tool[], refusal: Record<string, [unknown, number]> = {}, ou
       if (r) return json(...r);
       if (url.endsWith("/my/projects/7/settings")) return json({ project_settings: SETTINGS(tools, outsideTabs) });
       if (method === "PATCH" || method === "DELETE") return method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ tool: { id: 1 } });
-      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "mine", hubs: [], projets: [] } });
+      if (url.includes("/my/projects?view=")) return json({ my_projects: { view: "mine", hubs: [], projects: [] } });
       return json({}, 404);
     }),
   );

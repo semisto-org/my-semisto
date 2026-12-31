@@ -6,8 +6,8 @@ import type { NovaUsage } from "../../api/hubSettings";
 const row = (o: Partial<NovaUsage["total"]> = {}) => ({ count: 2, input: 2000, output: 1000, cache_creation: 0, cache_read: 0, total_tokens: 3000, web_search: 7, cost_eur: 0.12, ...o });
 
 const usage = (o: Partial<NovaUsage> = {}): NovaUsage => ({
-  hub: { id: 1, nom: "Semisto Wallonie" },
-  navigation: [{ cle: "connexions", libelle: "Connexions", entrees: [{ cle: "nova", libelle: "Nova", url: "/app/hub/settings/nova" }] }],
+  hub: { id: 1, name: "Semisto Wallonie" },
+  navigation: [{ key: "connexions", label: "Connexions", entries: [{ key: "nova", label: "Nova", url: "/app/hub/settings/nova" }] }],
   start_date: "2026-11-10",
   end_date: "2026-12-09",
   eur_per_usd: 0.92,

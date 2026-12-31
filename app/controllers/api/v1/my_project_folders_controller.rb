@@ -16,7 +16,7 @@ module Api
       # « Dossier » in the « + Nouveau » menu.
       def create
         writable_folders do |vaults|
-          parent = vaults.dossier!(params[:vault_id])
+          parent = vaults.folder!(params[:vault_id])
           title = params[:title].to_s.strip
           next render_error("title_required", :unprocessable_content, field: "title") if title.empty?
 
@@ -72,8 +72,8 @@ module Api
 
       def movable_folder
         writable_folders do |vaults|
-          folder = vaults.dossier!(params[:id])
-          next render_error("root_folder", :unprocessable_content) if vaults.racines.include?(folder)
+          folder = vaults.folder!(params[:id])
+          next render_error("root_folder", :unprocessable_content) if vaults.roots.include?(folder)
 
           yield folder, vaults
         end
@@ -82,7 +82,7 @@ module Api
       def destinations_of(folder, vaults)
         parent = folder.parent
         siblings = VaultOrdering.apply(parent.children.active.where(recordable_type: "Vault").where.not(id: folder.id)).to_a
-        above = parent.parent if !vaults.racines.include?(parent) && parent.parent&.recordable_type == "Vault"
+        above = parent.parent if !vaults.roots.include?(parent) && parent.parent&.recordable_type == "Vault"
         [ above, *siblings ].compact
       end
 

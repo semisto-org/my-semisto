@@ -4,8 +4,8 @@ import { renderPage, stub } from "../../test/hubSettings";
 import type { Adminland as Data } from "../../api/hubSettings";
 
 const data = (o: Partial<Data> = {}): Data => ({
-  hub: { id: 1, nom: "Semisto Wallonie" },
-  navigation: [{ cle: "hub", libelle: "Le hub", entrees: [{ cle: "language", libelle: "Langue", url: "/app/hub/settings/language" }] }],
+  hub: { id: 1, name: "Semisto Wallonie" },
+  navigation: [{ key: "hub", label: "Le hub", entries: [{ key: "language", label: "Langue", url: "/app/hub/settings/language" }] }],
   members_count: 12,
   projects_count: 1,
   admins: [{ id: 2, display_name: "Camille D." }, { id: 3, display_name: "Noé L." }],

@@ -28,7 +28,7 @@ const QUERY_MAX = 100;
 
 // Un premier chargement refusé ou en échec. Le « Réessayer » est celui de
 // `ui/Echec` : il reste monté pendant le nouvel essai, le focus avec lui.
-function Unavailable({ code, query, quoi: what }: { code: string | null; query: RemindableQuery; quoi: string }) {
+function Unavailable({ code, query, what: what }: { code: string | null; query: RemindableQuery; what: string }) {
   if (code === "asbl_members_only") return <p className={`${cardClass} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>;
   if (code === "not_open")
     return (
@@ -41,7 +41,7 @@ function Unavailable({ code, query, quoi: what }: { code: string | null; query: 
         </p>
       </section>
     );
-  return <Failure quoi={what} query={query} testId="semos-guide-echec" />;
+  return <Failure what={what} query={query} testId="semos-guide-echec" />;
 }
 
 export function SemosGuide() {
@@ -76,7 +76,7 @@ export function SemosGuide() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Mes Semos", to: "/semos" }, { libelle: "Le guide des Semos" }]} />
+      <Breadcrumb items={[{ label: "Mes Semos", to: "/semos" }, { label: "Le guide des Semos" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Le guide des Semos
@@ -108,7 +108,7 @@ export function SemosGuide() {
       </form>
 
       {!d && initialFailure(query) ? (
-        <Unavailable code={code} quoi="le guide" query={query} />
+        <Unavailable code={code} what="le guide" query={query} />
       ) : !d ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du guide…
@@ -185,9 +185,9 @@ export function SemosGuideChapter() {
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Mes Semos", to: "/semos" },
-          { libelle: "Le guide des Semos", to: "/semos/guide" },
-          { libelle: c?.title ?? (code === "not_found" ? "Chapitre introuvable" : "Chapitre") },
+          { label: "Mes Semos", to: "/semos" },
+          { label: "Le guide des Semos", to: "/semos/guide" },
+          { label: c?.title ?? (code === "not_found" ? "Chapitre introuvable" : "Chapitre") },
         ]}
       />
       {!c && !failure ? (
@@ -210,7 +210,7 @@ export function SemosGuideChapter() {
           <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Le guide des Semos
           </h1>
-          <Unavailable code={code} quoi="ce chapitre" query={query} />
+          <Unavailable code={code} what="ce chapitre" query={query} />
         </>
       ) : (
         <article className="flex flex-col gap-5" data-testid="semos-guide-chapter">

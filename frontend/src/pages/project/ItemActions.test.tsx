@@ -49,7 +49,7 @@ function renderView(announce = vi.fn()) {
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={["/projects/7/messages/55"]}>
         <Routes>
-          <Route path="/projects/7/messages/55" element={<ItemActions recordingId={55} hubId={3} announce={announce} nom="ce message" />} />
+          <Route path="/projects/7/messages/55" element={<ItemActions recordingId={55} hubId={3} announce={announce} name="ce message" />} />
           <Route path="/projects/:id" element={<p>Accueil du projet cible</p>} />
         </Routes>
       </MemoryRouter>

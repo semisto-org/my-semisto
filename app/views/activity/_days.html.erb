@@ -24,15 +24,15 @@
 <% offset = local_assigns.fetch(:offset, 0) %>
 <% continuation = local_assigns.fetch(:continuation, false) %>
   <% days.each_with_index do |day, index| %>
-    <% rang = offset + index %>
-    <% suite = continuation && index.zero? %>
+    <% rank = offset + index %>
+    <% more_available = continuation && index.zero? %>
     <%# #1030 — DEUX COLONNES sur écran large : la pastille de date calée à
         gauche, les activités du jour à sa droite. La date cesse d'être une
         ligne de texte parmi les autres et redevient un repère qu'on longe du
         regard. En étroit (`< lg`), la pastille reprend sa place AU-DESSUS du
         bloc : à 390 px, deux colonnes écraseraient la seconde. %>
     <section data-testid="activity-day"
-             class="lg:flex lg:items-start lg:gap-5 <%= rang.zero? ? "mb-12" : (suite ? "mb-6" : "mt-6 mb-6") %>">
+             class="lg:flex lg:items-start lg:gap-5 <%= rank.zero? ? "mb-12" : (more_available ? "mb-6" : "mt-6 mb-6") %>">
       <%# La PASTILLE DE DATE — celle de la fiche d'événement, partagée
           (`shared/_date_chip`). Son infobulle porte la date complète : la
           pastille abrège par construction (« SEP / 2 »), et remonter un fil de
@@ -43,7 +43,7 @@
           mentirait — il ne compte que la part arrivée dans CETTE tranche.
           #1132 — mais sa COLONNE reste tenue, par une gouttière invisible :
           l'omission valait pour la date, pas pour l'alignement. %>
-      <% if suite %>
+      <% if more_available %>
         <%# #1132 — LA GOUTTIÈRE DE LA JOURNÉE COUPÉE.
             Ne rien rendre du tout était juste pour la DATE et faux pour la
             COLONNE : sur écran large, la section est une rangée à deux colonnes,
@@ -73,7 +73,7 @@
       <% end %>
 
       <div class="min-w-0 flex-1">
-        <% unless suite %>
+        <% unless more_available %>
           <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <%# Le titre de la journée. La DATE n'y est plus écrite en toutes
                 lettres — la pastille la porte — mais elle reste dans le titre
@@ -106,8 +106,8 @@
                 <span class="flex -space-x-1.5" data-testid="activity-actor-avatars">
                   <%# Cinq visages au plus : au-delà, la pile déborde la ligne à
                       390 px et le reste est déjà dit par le compte. %>
-                  <% gens.first(5).each do |personne| %>
-                    <span class="inline-flex rounded-full ring-2 ring-white"><%= render "shared/avatar", user: personne, size: "h-6 w-6 text-glyph" %></span>
+                  <% gens.first(5).each do |person| %>
+                    <span class="inline-flex rounded-full ring-2 ring-white"><%= render "shared/avatar", user: person, size: "h-6 w-6 text-glyph" %></span>
                   <% end %>
                 </span>
               <% end %>
@@ -132,7 +132,7 @@
             L'encart est ABSENT de « Mon activité » : ce partial ne sert que
             l'écran du hub, et le concern partagé ne remplit `pointage` que
             lorsqu'on le lui demande. %>
-        <% if !suite && day[:clocking] %>
+        <% if !more_available && day[:clocking] %>
           <%= render "activity/pointage", clocking: day[:clocking] %>
         <% end %>
 
@@ -147,10 +147,10 @@
         <%# Le résumé : un bloc par projet, et dans chacun les OBJETS touchés —
             une ligne par objet, pas une par événement. %>
         <div class="space-y-4" data-testid="activity-wrapup">
-          <% day[:wrap_up].each do |bloc| %>
+          <% day[:wrap_up].each do |block| %>
             <section data-testid="wrapup-project">
-              <% projet = bloc[:project] %>
-              <% if projet %>
+              <% project = block[:project] %>
+              <% if project %>
                 <%# #1030 — la pastille prend LE FOND DE SON PÔLE (`pole_soft_bg`)
                     et son encre (`pole_ink`, assombrie jusqu'à 4,5:1 — deux des
                     quatre pôles sont illisibles à pleine teinte sur leur propre
@@ -161,16 +161,16 @@
                     (`ProjectMembership.starred`), jamais une propriété du
                     projet : deux personnes qui étoilent différemment lisent deux
                     ordres différents, et la pastille doit le dire. %>
-                <% avec_pole = projet.pole.present? %>
-                <%= link_to project_path(projet),
+                <% avec_pole = project.pole.present? %>
+                <%= link_to project_path(project),
                       class: "tn-project-pill#{" tn-project-pill--pole" if avec_pole}",
-                      style: (avec_pole ? "background-color: #{pole_soft_bg(projet)}; color: #{pole_ink(projet)}" : nil),
-                      data: { testid: "wrapup-project-pill", pole: (projet.pole&.canonical_key || "none") } do %>
-                  <% if bloc[:starred] %>
+                      style: (avec_pole ? "background-color: #{pole_soft_bg(project)}; color: #{pole_ink(project)}" : nil),
+                      data: { testid: "wrapup-project-pill", pole: (project.pole&.canonical_key || "none") } do %>
+                  <% if block[:starred] %>
                     <span class="flex-none text-humus-500" data-testid="wrapup-project-star"
                           title="<%= t("ui.wrapup_starred") %>"><%= nav_icon("star", size: 13, fill: "currentColor") %></span>
                   <% end %>
-                  <%= projet.name %>
+                  <%= project.name %>
                 <% end %>
               <% end %>
               <ul class="mt-3 space-y-1">
@@ -179,7 +179,7 @@
                     Le résumé liste des objets touchés ; ceux-là n'en ont pas, et
                     la frise était le seul endroit où ils se lisaient. Sans cette
                     liste, le fil se tairait sur eux — en silence. %>
-                <% Array(bloc[:others]).each do |e| %>
+                <% Array(block[:others]).each do |e| %>
                   <li>
                     <div class="flex items-start gap-2 rounded-lg px-2 py-1 text-sm" data-testid="wrapup-deed">
                       <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= nav_icon("activity", size: 16, css: "text-loam-400") %></span>
@@ -198,11 +198,11 @@
                     côté, agrégés comme ailleurs dans le fil. Un jour où un seul
                     objet a bougé donne exactement la même ligne : c'est une
                     règle, pas une exception au-delà d'un seuil. %>
-                <% Array(bloc[:folds]).each do |repli| %>
+                <% Array(block[:folds]).each do |repli| %>
                   <li>
-                    <% chemin = activity_item_path_for(repli[:recording]) %>
-                    <%= content_tag(chemin ? :a : :div, href: chemin,
-                          class: "flex items-start gap-2 rounded-lg px-2 py-1 text-sm#{" transition hover:bg-loam-50" if chemin}",
+                    <% path = activity_item_path_for(repli[:recording]) %>
+                    <%= content_tag(path ? :a : :div, href: path,
+                          class: "flex items-start gap-2 rounded-lg px-2 py-1 text-sm#{" transition hover:bg-loam-50" if path}",
                           data: { testid: "wrapup-fold", fold: repli[:kind] }) do %>
                       <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= recordable_icon(repli[:recording].recordable_type, size: 16, css: "text-loam-400") %></span>
                       <span class="min-w-0">
@@ -212,11 +212,11 @@
                     <% end %>
                   </li>
                 <% end %>
-                <% bloc[:targets].each do |cible| %>
+                <% block[:targets].each do |target| %>
                   <li>
-                    <% chemin = activity_item_path_for(cible) %>
-                    <%= content_tag(chemin ? :a : :div, href: chemin,
-                          class: "flex items-start gap-2 rounded-lg px-2 py-1 text-sm#{" transition hover:bg-loam-50" if chemin}",
+                    <% path = activity_item_path_for(target) %>
+                    <%= content_tag(path ? :a : :div, href: path,
+                          class: "flex items-start gap-2 rounded-lg px-2 py-1 text-sm#{" transition hover:bg-loam-50" if path}",
                           data: { testid: "wrapup-item" }) do %>
                       <%# L'ICÔNE DU TYPE — message, tâche, document, événement,
                           fichier… La correspondance vit une seule fois
@@ -225,11 +225,11 @@
                           `Recording.recordable_types`, et son repli est une
                           fiche neutre : un type non prévu ne fait pas un trou
                           dans la ligne. %>
-                      <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= recordable_icon(cible.recordable_type, size: 16, css: "text-loam-400") %></span>
+                      <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= recordable_icon(target.recordable_type, size: 16, css: "text-loam-400") %></span>
                       <span class="min-w-0">
-                        <span class="text-loam-800"><%= cible.title.presence || recordable_label(cible.recordable_type) %></span>
-                        <span class="ml-1 text-xs text-loam-400"><%= recordable_label(cible.recordable_type) %></span>
-                        <%= render "shared/activity_thumb", recording: cible %>
+                        <span class="text-loam-800"><%= target.title.presence || recordable_label(target.recordable_type) %></span>
+                        <span class="ml-1 text-xs text-loam-400"><%= recordable_label(target.recordable_type) %></span>
+                        <%= render "shared/activity_thumb", recording: target %>
                       </span>
                     <% end %>
                   </li>

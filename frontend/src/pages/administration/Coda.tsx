@@ -49,30 +49,30 @@ export function Coda() {
   const query = useCoda(params, lens === true);
   const raw = params.get("import");
   const id = raw && /^\d+$/.test(raw) ? Number(raw) : null;
-  const { texte: text, announce } = useAnnouncement();
+  const { text: text, announce } = useAnnouncement();
   const back = useFocusBack("coda-historique", query.data);
 
   return (
     <AdministrationFrame<CodaView>
-      titre="Import CODA"
+      title="Import CODA"
       screen="transactions"
-      lentille={lens}
+      lens={lens}
       query={query}
       notFilter
       subtitle={() => "Les extraits de la banque, versés dans le grand livre sans doublon."}
     >
       {(v) => (
         <div className="flex min-w-0 flex-col gap-8">
-          <Announcement texte={text} />
+          <Announcement text={text} />
           {id !== null ? (
             <CodaImportRecord id={id} params={params} announce={announce} />
           ) : (
             <>
-              <Upload vue={v} announce={announce} />
-              <History vue={v} params={params} />
+              <Upload view={v} announce={announce} />
+              <History view={v} params={params} />
             </>
           )}
-          {id === null && <BackFromRecord retour={back} />}
+          {id === null && <BackFromRecord return_to={back} />}
         </div>
       )}
     </AdministrationFrame>
@@ -80,7 +80,7 @@ export function Coda() {
 }
 
 // Revenu d'une fiche : le focus va à son lien dans l'historique.
-function BackFromRecord({ retour: back }: { retour: (id: string) => void }) {
+function BackFromRecord({ return_to: back }: { return_to: (id: string) => void }) {
   const [params] = useSearchParams();
   const previous = useRef<string | null>(null);
   const come = params.get("from");
@@ -91,14 +91,14 @@ function BackFromRecord({ retour: back }: { retour: (id: string) => void }) {
   return null;
 }
 
-function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) => void }) {
+function Upload({ view: view, announce }: { view: CodaView; announce: (t: string) => void }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [account, setAccount] = useState(view.comptes[0]?.id ?? 0);
+  const [account, setAccount] = useState(view.accounts[0]?.id ?? 0);
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
-  const [seen, setSeen] = useState<{ apercu: Preview; excerpt: Excerpt } | null>(null);
+  const [seen, setSeen] = useState<{ preview: Preview; excerpt: Excerpt } | null>(null);
   const e = useError();
   const fileField = useRef<HTMLInputElement>(null);
   const previewTitle = useRef<HTMLHeadingElement>(null);
@@ -106,9 +106,9 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
     if (seen) previewTitle.current?.focus();
   }, [seen]);
 
-  if (view.comptes.length === 0)
+  if (view.accounts.length === 0)
     return (
-      <Section titre="Importer un extrait" id="coda-depot">
+      <Section title="Importer un extrait" id="coda-depot">
         <p className={`${cardClass} m-0 p-4 text-sm text-encre-douce`} data-testid="sans-compte">
           Aucun compte bancaire dans Administratif. Crée d'abord le compte de la banque.
         </p>
@@ -128,7 +128,7 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
     try {
       const excerpt = { cash_account_id: account, content: await excerptText(file), filename: file.name };
       const preview = await codaPreview(excerpt);
-      setSeen({ apercu: preview, excerpt: excerpt });
+      setSeen({ preview: preview, excerpt: excerpt });
     } catch (err) {
       e.set(refusalMessage(refusalOf(err), "L'aperçu n'a pas abouti. Réessaie."), { file: [refusalMessage(refusalOf(err), "L'aperçu n'a pas abouti. Réessaie.")] });
     } finally {
@@ -163,7 +163,7 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
 
   return (
     <Section
-      titre="Importer un extrait"
+      title="Importer un extrait"
       id="coda-depot"
       help="Le fichier .cod que la banque exporte. Un export qui en chevauche un autre ne crée aucun doublon ; un aperçu suit, rien n'est écrit avant de confirmer."
     >
@@ -173,9 +173,9 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
             <label className={labelClass}>
               Compte bancaire
               <select value={account} onChange={(ev) => setAccount(Number(ev.target.value))} className={`${fieldClass} border-filet-champ`}>
-                {view.comptes.map((c) => (
+                {view.accounts.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.iban ? `${c.nom} (${c.iban})` : c.nom}
+                    {c.iban ? `${c.name} (${c.iban})` : c.name}
                   </option>
                 ))}
               </select>
@@ -212,13 +212,13 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
             <p className="mb-0 mt-1 text-sm text-texte-discret">Rien n'est encore écrit. Vérifie, puis importe.</p>
           </div>
           <p className="m-0 text-sm text-encre">
-            <strong>{seen.apercu.compte.nom}</strong>
-            {[seen.apercu.iban, period(seen.apercu.periode.du, seen.apercu.periode.au)].filter(Boolean).map((x) => ` · ${x}`)}
+            <strong>{seen.preview.account.name}</strong>
+            {[seen.preview.iban, period(seen.preview.period.from, seen.preview.period.until)].filter(Boolean).map((x) => ` · ${x}`)}
           </p>
           <p className="m-0 text-sm text-texte-discret">
-            Ancien solde {balanceOrDash(seen.apercu.balances.former_cents)} · nouveau solde {balanceOrDash(seen.apercu.balances.new_cents)}
+            Ancien solde {balanceOrDash(seen.preview.balances.former_cents)} · nouveau solde {balanceOrDash(seen.preview.balances.new_cents)}
           </p>
-          {seen.apercu.iban_set && <p className="m-0 text-sm text-encre-douce">Le compte n'a pas encore d'IBAN : il recevra {seen.apercu.iban}, celui du fichier.</p>}
+          {seen.preview.iban_set && <p className="m-0 text-sm text-encre-douce">Le compte n'a pas encore d'IBAN : il recevra {seen.preview.iban}, celui du fichier.</p>}
           <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="comptes-apercu">
             {(
               [
@@ -230,19 +230,19 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
             ).map(([key, label]) => (
               <div key={key} className="rounded-xl border border-encre/10 p-3">
                 <dt className="text-xs text-texte-discret">{label}</dt>
-                <dd className="m-0 text-2xl font-black tabular-nums text-encre">{seen.apercu.comptes[key]}</dd>
+                <dd className="m-0 text-2xl font-black tabular-nums text-encre">{seen.preview.accounts[key]}</dd>
               </div>
             ))}
           </dl>
           <Transactions
-            legende="Mouvements de l'extrait"
-            lignes={seen.apercu.mouvements.map((m, i) => ({
-              cle: i,
+            caption="Mouvements de l'extrait"
+            rows={seen.preview.transactions.map((m, i) => ({
+              key: i,
               date: m.date,
-              contrepartie: m.contrepartie,
+              counterpart: m.counterpart,
               memo: m.memo,
-              montant: m.amount_cents,
-              etat: m.libelle,
+              amount: m.amount_cents,
+              state: m.label,
               url: null,
             }))}
           />
@@ -251,11 +251,11 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
             <button type="button" aria-disabled={sending || undefined} onClick={importing} className={mainButtonClass}>
               {sending
                 ? "Import…"
-                : seen.apercu.comptes.create === 0
+                : seen.preview.accounts.create === 0
                   ? "Rien à créer : enregistrer l'import"
-                  : seen.apercu.comptes.create === 1
+                  : seen.preview.accounts.create === 1
                     ? "Importer 1 mouvement"
-                    : `Importer ${seen.apercu.comptes.create} mouvements`}
+                    : `Importer ${seen.preview.accounts.create} mouvements`}
             </button>
             <button type="button" onClick={cancel} className={secondaryButtonClass}>
               Annuler
@@ -270,17 +270,17 @@ function Upload({ vue: view, announce }: { vue: CodaView; announce: (t: string) 
 const balanceOrDash = (cents: number | null) => (cents === null ? <Empty /> : euros(cents));
 
 function CheckBadge({ c }: { c: Check | null }) {
-  if (!c || c.etat === "inconnu") return <Empty label="pas de contrôle" className="text-texte-discret" />;
-  return c.etat === "ok" ? (
+  if (!c || c.state === "inconnu") return <Empty label="pas de contrôle" className="text-texte-discret" />;
+  return c.state === "ok" ? (
     <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Tombe juste</span>
   ) : (
     <span className="rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Écart {euros(c.gap_cents ?? 0)}</span>
   );
 }
 
-function History({ vue: view, params }: { vue: CodaView; params: URLSearchParams }) {
+function History({ view: view, params }: { view: CodaView; params: URLSearchParams }) {
   return (
-    <Section titre="Imports précédents" id="coda-historique" compte={view.imports.length}>
+    <Section title="Imports précédents" id="coda-historique" account={view.imports.length}>
       {view.imports.length === 0 ? (
         <p className={`${cardClass} m-0 p-4 text-sm text-encre-douce`} data-testid="historique-vide">
           Aucun extrait importé pour l'instant.
@@ -321,15 +321,15 @@ function History({ vue: view, params }: { vue: CodaView; params: URLSearchParams
                       className={`${linkClass} inline-flex min-h-11 items-center`}
                     >
                       {instant(i.at_time)}
-                      <span className="sr-only">{`, ${i.compte}`}</span>
+                      <span className="sr-only">{`, ${i.account}`}</span>
                     </Link>
                     {i.defait && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Défait</span>}
                   </th>
-                  <td className="px-4 py-1 text-encre">{i.compte}</td>
-                  <td className="whitespace-nowrap px-4 py-1 text-encre-douce">{period(i.periode.du, i.periode.au)}</td>
-                  <td className="px-4 py-1 text-encre-douce">{i.resultat}</td>
-                  <td className="whitespace-nowrap px-4 py-1">{!i.defait && <CheckBadge c={i.controle} />}</td>
-                  <td className="px-4 py-1 text-encre-douce">{i.par ?? <Empty />}</td>
+                  <td className="px-4 py-1 text-encre">{i.account}</td>
+                  <td className="whitespace-nowrap px-4 py-1 text-encre-douce">{period(i.period.from, i.period.until)}</td>
+                  <td className="px-4 py-1 text-encre-douce">{i.result}</td>
+                  <td className="whitespace-nowrap px-4 py-1">{!i.defait && <CheckBadge c={i.check} />}</td>
+                  <td className="px-4 py-1 text-encre-douce">{i.by ?? <Empty />}</td>
                 </tr>
               ))}
             </tbody>
@@ -340,9 +340,9 @@ function History({ vue: view, params }: { vue: CodaView; params: URLSearchParams
   );
 }
 
-type MvtRow = { cle: number; date: string; contrepartie: string | null; memo: string | null; montant: number; etat: string; url: string | null };
+type MvtRow = { key: number; date: string; counterpart: string | null; memo: string | null; amount: number; state: string; url: string | null };
 
-function Transactions({ legende: caption, lignes: rows }: { legende: string; lignes: MvtRow[] }) {
+function Transactions({ caption: caption, rows: rows }: { caption: string; rows: MvtRow[] }) {
   return (
     <div className={`overflow-x-auto rounded-xl border border-encre/10 ${focus}`} tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full min-w-[34rem] text-sm" data-testid="mouvements">
@@ -365,22 +365,22 @@ function Transactions({ legende: caption, lignes: rows }: { legende: string; lig
         </thead>
         <tbody className="divide-y divide-encre/7">
           {rows.map((m) => (
-            <tr key={m.cle}>
+            <tr key={m.key}>
               <td className="whitespace-nowrap px-3 py-2">{period(m.date, null)}</td>
               <td className="px-3 py-2">
                 {m.url ? (
                   <AppLink url={m.url} className={`${linkClass} inline-flex min-h-11 items-center`}>
-                    {m.contrepartie ?? "Sans tiers"}
+                    {m.counterpart ?? "Sans tiers"}
                   </AppLink>
                 ) : (
-                  <span className="font-bold text-encre">{m.contrepartie ?? "Sans tiers"}</span>
+                  <span className="font-bold text-encre">{m.counterpart ?? "Sans tiers"}</span>
                 )}
                 {m.memo && <span className="block text-xs text-texte-discret">{m.memo}</span>}
               </td>
-              <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${m.montant < 0 ? "text-ton-erreur" : "text-encre"}`}>
-                {euros(m.montant)}
+              <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${m.amount < 0 ? "text-ton-erreur" : "text-encre"}`}>
+                {euros(m.amount)}
               </td>
-              <td className="px-3 py-2 text-encre-douce">{m.etat}</td>
+              <td className="px-3 py-2 text-encre-douce">{m.state}</td>
             </tr>
           ))}
         </tbody>
@@ -424,18 +424,18 @@ function CodaImportRecord({ id, params, announce }: { id: number; params: URLSea
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={`${cardClass} flex flex-col gap-1 p-4`} aria-labelledby="fiche-import-titre">
           <h2 id="fiche-import-titre" ref={title} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
-            {[f.compte, f.fichier].filter(Boolean).join(" · ")}
+            {[f.account, f.file].filter(Boolean).join(" · ")}
           </h2>
           <p className="m-0 text-sm text-encre-douce">
-            {period(f.periode.du, f.periode.au)}
+            {period(f.period.from, f.period.until)}
             {f.defait && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Défait</span>}
           </p>
           <p className="m-0 text-sm text-texte-discret">
             Ancien solde {balanceOrDash(f.balances.former_cents)} · nouveau solde {balanceOrDash(f.balances.new_cents)}
           </p>
-          <p className="m-0 mt-2 text-sm text-encre">{f.resultat}</p>
+          <p className="m-0 mt-2 text-sm text-encre">{f.result}</p>
           <p className="m-0 text-xs text-texte-discret">
-            {[instant(f.at_time), f.par].filter(Boolean).join(" · ")}
+            {[instant(f.at_time), f.by].filter(Boolean).join(" · ")}
             {f.file_url && (
               <>
                 {" · "}
@@ -448,21 +448,21 @@ function CodaImportRecord({ id, params, announce }: { id: number; params: URLSea
         </section>
         {!f.defait && <BalanceCheck f={f} />}
       </div>
-      {!f.defait && <Undo f={f} announce={announce} titre={title} />}
+      {!f.defait && <Undo f={f} announce={announce} title={title} />}
       <section className="flex flex-col gap-3" aria-labelledby="fiche-import-mouvements">
         <h2 id="fiche-import-mouvements" className="m-0 text-lg font-black text-encre">
-          Mouvements <span className="ml-1 text-sm font-bold text-texte-discret">{f.mouvements.length}</span>
+          Mouvements <span className="ml-1 text-sm font-bold text-texte-discret">{f.transactions.length}</span>
         </h2>
-        {f.mouvements.length > 0 ? (
+        {f.transactions.length > 0 ? (
           <Transactions
-            legende="Mouvements de cet import"
-            lignes={f.mouvements.map((m) => ({
-              cle: m.id,
+            caption="Mouvements de cet import"
+            rows={f.transactions.map((m) => ({
+              key: m.id,
               date: m.date,
-              contrepartie: m.contrepartie,
+              counterpart: m.counterpart,
               memo: m.memo,
-              montant: m.amount_cents,
-              etat: [m.cree ? "Créé" : "Reconnu", m.dismissed && "écarté", m.reconciled && "rapproché"].filter(Boolean).join(", "),
+              amount: m.amount_cents,
+              state: [m.created ? "Créé" : "Reconnu", m.dismissed && "écarté", m.reconciled && "rapproché"].filter(Boolean).join(", "),
               url: m.url,
             }))}
           />
@@ -475,18 +475,18 @@ function CodaImportRecord({ id, params, announce }: { id: number; params: URLSea
 }
 
 function BalanceCheck({ f }: { f: ImportRecord }) {
-  const c = f.controle;
-  const ok = c?.etat === "ok";
+  const c = f.check;
+  const ok = c?.state === "ok";
   return (
     <section
-      className={`flex flex-col gap-1 rounded-[22px] border p-4 ${c?.etat === "ecart" ? "border-alerte/40 bg-tuile-rose" : "border-ton-succes/20 bg-tuile-pousse"}`}
+      className={`flex flex-col gap-1 rounded-[22px] border p-4 ${c?.state === "ecart" ? "border-alerte/40 bg-tuile-rose" : "border-ton-succes/20 bg-tuile-pousse"}`}
       aria-labelledby="fiche-import-controle"
       data-testid="controle"
     >
       <h2 id="fiche-import-controle" className="m-0 text-base font-black text-encre">
         Contrôle du solde
       </h2>
-      {!c || c.etat === "inconnu" ? (
+      {!c || c.state === "inconnu" ? (
         <p className="m-0 text-sm text-encre-douce">L'extrait ne donne pas de nouveau solde : rien à comparer.</p>
       ) : ok ? (
         <p className="m-0 text-sm text-ton-succes">
@@ -507,7 +507,7 @@ function BalanceCheck({ f }: { f: ImportRecord }) {
   );
 }
 
-function Undo({ f, announce, titre: title }: { f: ImportRecord; announce: (t: string) => void; titre: RefObject<HTMLHeadingElement | null> }) {
+function Undo({ f, announce, title: title }: { f: ImportRecord; announce: (t: string) => void; title: RefObject<HTMLHeadingElement | null> }) {
   const client = useQueryClient();
   const [isOpen, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -518,12 +518,12 @@ function Undo({ f, announce, titre: title }: { f: ImportRecord; announce: (t: st
     if (isOpen) confirm.current?.focus();
   }, [isOpen]);
 
-  if (f.bloquants > 0)
+  if (f.blocking > 0)
     return (
       <p className="m-0 text-sm text-encre-douce" data-testid="defaire-bloque">
-        {f.bloquants === 1
+        {f.blocking === 1
           ? "1 mouvement créé par cet import est déjà rapproché : défais d'abord ce rapprochement."
-          : `${f.bloquants} mouvements créés par cet import sont déjà rapprochés : défais d'abord ces rapprochements.`}
+          : `${f.blocking} mouvements créés par cet import sont déjà rapprochés : défais d'abord ces rapprochements.`}
       </p>
     );
   if (!isOpen)
@@ -542,7 +542,7 @@ function Undo({ f, announce, titre: title }: { f: ImportRecord; announce: (t: st
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
       <p className="m-0 text-sm text-encre">
-        Défaire cet import ? {f.cree === 1 ? "Le mouvement qu'il a créé est retiré" : `Les ${f.cree} mouvements qu'il a créés sont retirés`} du grand livre
+        Défaire cet import ? {f.created === 1 ? "Le mouvement qu'il a créé est retiré" : `Les ${f.created} mouvements qu'il a créés sont retirés`} du grand livre
         (avec le motif au journal), les mouvements reconnus restent.
       </p>
       {e.block}

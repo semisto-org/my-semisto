@@ -40,17 +40,17 @@ class InterfaceGrant < ApplicationRecord
   # Nurserio sont gelés (2026-10-27). Lève `UnknownLens` pour tout le reste.
   class UnknownLens < StandardError; end
 
-  def self.grant_from_hub(hub:, user:, interface:, par:)
+  def self.grant_from_hub(hub:, user:, interface:, by:)
     raise UnknownLens, interface.to_s unless MANAGEABLE_FROM_HUB.include?(interface.to_s)
 
-    grant = new(user: user, interface: interface.to_s, granted_by: par)
+    grant = new(user: user, interface: interface.to_s, granted_by: by)
     if GLOBAL_INTERFACES.include?(grant.interface)
       grant.source_hub = hub # tracé réseau, hub null (contrainte DB)
     else
       grant.hub = hub
     end
     transaction do
-      grant.record_log!("interface_grant_granted", par) if grant.save
+      grant.record_log!("interface_grant_granted", by) if grant.save
     end
     grant
   end
@@ -71,9 +71,9 @@ class InterfaceGrant < ApplicationRecord
   end
 
   # Le geste de RETRAIT, journalisé avant la suppression (l'Event garde la cible).
-  def remove_from_hub!(par:)
+  def remove_from_hub!(by:)
     transaction do
-      record_log!("interface_grant_revoked", par)
+      record_log!("interface_grant_revoked", by)
       destroy!
     end
   end

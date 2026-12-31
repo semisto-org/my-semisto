@@ -1,6 +1,6 @@
 # v2 : le temps réel de la Messagerie (`MessagingHub::Diffusion`), en JSON.
 #
-# Paramètres : `hub_id` (obligatoire), et la conversation ouverte : `lieu`
+# Paramètres : `hub_id` (obligatoire), et la conversation ouverte : `location`
 # ("canal" ou "direct") et `id`. L'abonnement rejoue les accès de l'écran,
 # comme `Api::V1::MyMessagingController` :
 #   • le hub doit être l'un des miens ;
@@ -25,7 +25,7 @@ class MessagingChannel < ApplicationCable::Channel
   private
 
   def conversation(hub)
-    case params[:lieu].presence
+    case params[:location].presence
     when nil then nil
     when "canal"
       channel = Recording.openable_by(current_user, hub).where(recordable_type: "Campfire").where.not(status: "trashed").find_by(id: params[:id])

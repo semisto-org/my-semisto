@@ -106,8 +106,8 @@ class ApiAcademyRegistrationTest < ActionDispatch::IntegrationTest
 
   test "the session's row now opens the v2 form" do
     get "/api/v1/my/academy/sessions/#{@list.id}"
-    row = body.dig("academy_session", "inscriptions").find { |l| l["id"] == @rec.id }
-    assert_equal "/app/academy/sessions/#{@list.id}/registrations/#{@rec.id}", row["fiche"]
+    row = body.dig("academy_session", "registrations").find { |l| l["id"] == @rec.id }
+    assert_equal "/app/academy/sessions/#{@list.id}/registrations/#{@rec.id}", row["record_sheet"]
   end
 
   test "a registration of another session, or of another hub, is a 404" do

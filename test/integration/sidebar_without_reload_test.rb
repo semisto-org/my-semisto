@@ -20,17 +20,17 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
-    @message = Recording.compose!(bucket: @projet, creator: @me, parent: board.root_recording,
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
+    @message = Recording.compose!(bucket: @project, creator: @me, parent: board.root_recording,
                                   recordable: Message.new, title: "Point météo")
     sign_in_as @me
     post switch_hub_path(@hub)
   end
 
-  def notifier(kind: "comment", lue: false)
+  def notifier(kind: "comment", read: false)
     Notification.create!(recipient: @me, actor: @other_one, recording: @message,
-                         kind: kind, hub: @hub, read_at: (Time.current if lue))
+                         kind: kind, hub: @hub, read_at: (Time.current if read))
   end
 
   # ── ISC-1350 — marquer lue / non lue ───────────────────────────────────────
@@ -215,7 +215,7 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1349 — sur une ligne LUE, le ••• porte « marquer non lue » et pas de ✕" do
-    notifier(lue: true)
+    notifier(read: true)
 
     get panneau_notifications_path
     assert_select "[data-testid=notif-item] [data-testid=notif-mark-unread]", 1

@@ -22,8 +22,8 @@ export function Types() {
   const title = useRef<HTMLHeadingElement>(null);
   // Après une suppression, la fiche revient ici avec son annonce : le focus
   // va au titre, jamais au corps de la page.
-  const { state } = useLocation() as { state: { annonce?: string } | null };
-  const announcement = state?.annonce;
+  const { state } = useLocation() as { state: { announcement?: string } | null };
+  const announcement = state?.announcement;
   const [says, setSays] = useState("");
   const ready = catalogue.data !== undefined;
   useEffect(() => {
@@ -59,10 +59,10 @@ export function Types() {
           Chargement des types d'activité…
         </p>
       ) : catalogue.isError ? (
-        <LoadingError quoi="les types d'activité" retry={() => void catalogue.refetch().then(() => title.current?.focus())} />
+        <LoadingError what="les types d'activité" retry={() => void catalogue.refetch().then(() => title.current?.focus())} />
       ) : (
         <>
-          <AcademyTabs onglets={catalogue.data.onglets} under={catalogue.data.sous_onglets} />
+          <AcademyTabs tabs={catalogue.data.tabs} under={catalogue.data.subtabs} />
           <section aria-labelledby="catalogue-titre" className={`${cardClass} p-4 sm:p-6`}>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h2 id="catalogue-titre" className="m-0 text-xl font-black text-encre">
@@ -111,11 +111,11 @@ function RowType({ type }: { type: CatalogueType }) {
     >
       <div className="min-w-0">
         <Link to={`/academy/types/${type.id}`} className={`inline-flex min-h-11 items-center gap-2 break-words font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
-          <span aria-hidden="true" className="inline-block h-3 w-3 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: type.couleur }} />
-          {type.nom}
+          <span aria-hidden="true" className="inline-block h-3 w-3 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: type.color }} />
+          {type.name}
         </Link>
         {type.description && <p className="m-0 break-words text-sm text-texte-discret">{type.description}</p>}
-        <p className="m-0 text-sm text-texte-discret">{type.resume}</p>
+        <p className="m-0 text-sm text-texte-discret">{type.digest}</p>
       </div>
       <p className="m-0 text-sm tabular-nums lg:text-right">
         <span className="lg:sr-only">Prix de base : </span>
@@ -130,14 +130,14 @@ function RowType({ type }: { type: CatalogueType }) {
           to={`/academy/types/${type.id}/workflow`}
           className={`inline-flex min-h-11 items-center rounded-full px-1 text-sm font-semibold text-prune underline ${focus}`}
         >
-          {type.etapes > 0 ? `Workflow, ${plural(type.etapes, "étape", "étapes")}` : "Workflow à définir"}
-          <span className="sr-only">{`, ${type.nom}`}</span>
+          {type.steps > 0 ? `Workflow, ${plural(type.steps, "étape", "étapes")}` : "Workflow à définir"}
+          <span className="sr-only">{`, ${type.name}`}</span>
         </Link>
       </div>
       <p className="m-0 text-sm lg:text-right">
         <AppLink url={type.activity_url} className={`inline-flex min-h-11 items-center tabular-nums text-encre underline ${focus}`}>
-          {plural(type.a_venir, "session à venir", "sessions à venir")}
-          <span className="sr-only">{`, ${type.nom}`}</span>
+          {plural(type.upcoming, "session à venir", "sessions à venir")}
+          <span className="sr-only">{`, ${type.name}`}</span>
         </AppLink>
       </p>
     </li>

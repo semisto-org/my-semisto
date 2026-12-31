@@ -8,7 +8,7 @@ import { Icon } from "../../ui/Icon";
 // est déplié d'office.
 // Chaque dossier reçoit aussi des fichiers glissés depuis l'ordinateur (`data-drop-folder`) ;
 // `cible` est celui qu'on survole.
-export function LibraryTree({ currentId, cible: target = null, corbeille: trash = false }: { currentId: number | null; cible?: number | null; corbeille?: boolean }) {
+export function LibraryTree({ currentId, target: target = null, trash: trash = false }: { currentId: number | null; target?: number | null; trash?: boolean }) {
   // Le nombre d'éléments dans la corbeille, comme dans la maquette.
   const discarded = useLibraryTrash().data?.length ?? 0;
   const { data: folders } = useFoldersOrFile();

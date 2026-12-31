@@ -9,11 +9,11 @@ class TransfersV2Test < ApplicationSystemTestCase
     @me = users(:one)
     @hub = hubs(:wallonie)
     Current.set(user: @me, hub: @hub) do
-      @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
-      @projet.project_memberships.find_or_create_by!(user: @me)
-      @inbox = @projet.install_tool!(kind: "inbox", name: "Transferts d'e-mails", creator: @me).root_recording
+      @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+      @project.project_memberships.find_or_create_by!(user: @me)
+      @inbox = @project.install_tool!(kind: "inbox", name: "Transferts d'e-mails", creator: @me).root_recording
       @forward = Recording.compose!(
-        bucket: @projet, creator: @me, parent: @inbox,
+        bucket: @project, creator: @me, parent: @inbox,
         recordable: InboxForward.new(from_name: "Client Fictif", from_email: "client@exemple.org", subject: "Devis",
                                      message_id: "abc123@mail.exemple.org",
                                      body: "Bonjour, voici le devis de la haie fruitière pour la forêt comestible."),
@@ -25,7 +25,7 @@ class TransfersV2Test < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   # Le composeur est l'éditeur riche (contenteditable) : insertText émet l'input
@@ -49,13 +49,13 @@ class TransfersV2Test < ApplicationSystemTestCase
   test "de l'accueil du projet à la boîte, puis au lecteur ; la réponse part à l'expéditeur" do
     sign_in_as @me
     switched_to_hub!
-    visit "/app/projects/#{@projet.id}"
-    js_click("a[href='/app/projects/#{@projet.id}/inboxes/#{@inbox.id}']")
+    visit "/app/projects/#{@project.id}"
+    js_click("a[href='/app/projects/#{@project.id}/inboxes/#{@inbox.id}']")
     assert_selector "h1", text: "Transferts d'e-mails", wait: SERVER_WAIT
     assert_selector "[data-testid=inbox-address]"
     assert_equal @inbox.recordable.inbound_address, find("[data-testid=inbox-address]").value
 
-    js_click("a[href='/app/projects/#{@projet.id}/forwards/#{@forward.id}']")
+    js_click("a[href='/app/projects/#{@project.id}/forwards/#{@forward.id}']")
     assert_selector "h1", text: "Devis de la haie fruitière", wait: SERVER_WAIT
     assert_selector "[data-testid=forward-body]", text: "voici le devis"
     wait_for_database!("l'e-mail n'a pas été marqué lu") { @forward.reads.where(user: @me).exists? }
@@ -75,11 +75,11 @@ class TransfersV2Test < ApplicationSystemTestCase
     switched_to_hub!
     [ 1280, 390, 320 ].each do |width|
       on_mobile(largeur: width, hauteur: 900) do
-        visit "/app/projects/#{@projet.id}/inboxes/#{@inbox.id}"
+        visit "/app/projects/#{@project.id}/inboxes/#{@inbox.id}"
         assert_selector "h1", text: "Transferts d'e-mails", wait: SERVER_WAIT
         assert_not deborde?, "la boîte déborde à #{width} px"
         screenshot_fullpage "transferts-boite-#{width}"
-        visit "/app/projects/#{@projet.id}/forwards/#{@forward.id}"
+        visit "/app/projects/#{@project.id}/forwards/#{@forward.id}"
         assert_selector "h1", text: "Devis de la haie fruitière", wait: SERVER_WAIT
         assert_not deborde?, "le lecteur déborde à #{width} px"
         screenshot_fullpage "transferts-lecteur-#{width}"

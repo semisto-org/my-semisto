@@ -31,15 +31,15 @@ export function useReview() {
   });
 }
 
-export type ModerationAction = { geste: "approve" } | { geste: "withdraw"; motif: string };
+export type ModerationAction = { gesture: "approve" } | { gesture: "withdraw"; reason: string };
 
 export function useModerate(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: ModerationAction) =>
-      api<{ marketplace_review: Review; notice: string }>(`/my/marketplace/review/${id}/${g.geste}`, {
+      api<{ marketplace_review: Review; notice: string }>(`/my/marketplace/review/${id}/${g.gesture}`, {
         method: "PATCH",
-        body: g.geste === "withdraw" ? { withdrawal_reason: g.motif } : undefined,
+        body: g.gesture === "withdraw" ? { withdrawal_reason: g.reason } : undefined,
       }),
     onSuccess: (r) => {
       client.setQueryData(key, r.marketplace_review);

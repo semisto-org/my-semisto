@@ -23,17 +23,17 @@ export type KmNoteRow = {
   edit_fields: string[];
 };
 
-export type MileageList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  filtres: { status: string | null };
-  onglets: { cle: string | null; libelle: string; nombre: number }[];
-  colonnes: Columns;
-  lignes: KmNoteRow[];
+export type MileageList = Pick<AdministrationHome, "context" | "bar"> & {
+  filters: { status: string | null };
+  tabs: { key: string | null; label: string; number: number }[];
+  columns: Columns;
+  rows: KmNoteRow[];
   total: number;
-  plafond: number;
+  cap: number;
   truncated: boolean;
-  totaux: { amount: number; kilometers: number };
+  totals: { amount: number; kilometers: number };
   admin: boolean;
-  aucune: boolean;
+  none: boolean;
   review: string;
 };
 

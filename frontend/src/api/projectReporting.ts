@@ -9,15 +9,15 @@ export type ClockingKind = "facturable" | "hors_forfait" | "benevole";
 
 export type ProjectClocking = {
   id: number;
-  personne: string | null;
+  person: string | null;
   date: string | null; // AAAA-MM-JJ
   description: string | null;
-  heures: number;
+  hours: number;
   nature: ClockingKind;
 };
 
 export type ProjectReporting = {
-  projet: {
+  project: {
     id: number;
     name: string;
     hub_id: number;
@@ -27,8 +27,8 @@ export type ProjectReporting = {
     design: boolean;
     academy: boolean;
   };
-  onglets: { messages: boolean; taches: boolean; documents: boolean };
-  heures: { total: number; in_package: number; hors_forfait: number; volunteers: number };
+  tabs: { messages: boolean; tasks: boolean; documents: boolean };
+  hours: { total: number; in_package: number; beyond_package: number; volunteers: number };
   // HT, ventilations par projet ; null sur un projet de design (son rapport est `DesignReport`).
   finances: { revenues_cents: number; expenses_cents: number } | null;
   academy: {

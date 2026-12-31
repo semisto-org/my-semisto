@@ -32,10 +32,10 @@ export function ExperienceAttendancePage() {
   const back = (
     <Breadcrumb
       items={[
-        { libelle: "Accueil", to: "/" },
-        { libelle: "Semisto Experience", to: "/member/experience" },
-        { libelle: p?.back.label ?? "Session", to: sessionTo },
-        { libelle: "Présences" },
+        { label: "Accueil", to: "/" },
+        { label: "Semisto Experience", to: "/member/experience" },
+        { label: p?.back.label ?? "Session", to: sessionTo },
+        { label: "Présences" },
       ]}
     />
   );
@@ -54,7 +54,7 @@ export function ExperienceAttendancePage() {
             Semisto Experience est réservé aux membres de l'association.
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="les présences" query={query} testId="experience-presences-echec" />
+          <Failure what="les présences" query={query} testId="experience-presences-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement des présences…

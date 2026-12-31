@@ -15,17 +15,17 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        in_project { |page| render json: { project_card_table: page.tableau(params[:id]) } }
+        in_project { |page| render json: { project_card_table: page.table(params[:id]) } }
       end
 
       def column
-        in_project { |page| render json: { project_card_column: page.colonne(params[:id]) } }
+        in_project { |page| render json: { project_card_column: page.column(params[:id]) } }
       end
 
       def card
         in_project do |page|
-          result = page.carte(params[:id])
-          record_visit(result[:carte][:id])
+          result = page.card(params[:id])
+          record_visit(result[:card][:id])
           render json: { project_card: result }
         end
       end
@@ -34,9 +34,9 @@ module Api
       # déployer SA vue d'une colonne de travail (v1 `card_columns#collapse`).
       def collapse
         in_project do |page|
-          next render_error("read_only_project", :forbidden) unless page.projet.writable_by?(Current.user)
+          next render_error("read_only_project", :forbidden) unless page.project.writable_by?(Current.user)
 
-          col = Recording.where(bucket_id: page.projet.id, recordable_type: "CardColumn").active.find(params[:id])
+          col = Recording.where(bucket_id: page.project.id, recordable_type: "CardColumn").active.find(params[:id])
           next render_error("column_locked", :forbidden, setting: "collapse") unless col.recordable.collapsible?
 
           col.toggle_collapse!(Current.user)

@@ -191,7 +191,7 @@ class NotebooksTest < ActionDispatch::IntegrationTest
     online.record_read!(@one)
     sign_in_admin
     get "/api/v1/my/hub/settings/notebooks"
-    row = response.parsed_body["hub_reglages_notebooks"]["carnets"].find { |c| c["id"] == online.id }
+    row = response.parsed_body["hub_settings_notebooks"]["notebooks"].find { |c| c["id"] == online.id }
     assert_match(/\A2 lecteurs · 3 ouvertures · dernière le /, row["stats_label"])
     get hub_settings_carnet_path(online)
     assert_redirected_to "/app/hub/settings/notebooks" # la liste des lecteurs est en React (API ci-dessous)
@@ -268,8 +268,8 @@ class NotebooksTest < ActionDispatch::IntegrationTest
     Carnet.find(id).record_read!(@two)
     get "/api/v1/hub_settings/notebooks", headers: headers
     assert_response :success
-    assert_equal [ id ], json["carnets"].map { _1["id"] }
-    assert_equal 1, json["carnets"].first["readers_count"]
+    assert_equal [ id ], json["notebooks"].map { _1["id"] }
+    assert_equal 1, json["notebooks"].first["readers_count"]
     get "/api/v1/hub_settings/notebooks/#{id}", headers: headers
     assert_equal [ "Two" ], json.dig("carnet", "readers").map { _1["name"] }
 

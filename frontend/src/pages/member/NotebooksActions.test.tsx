@@ -24,7 +24,7 @@ const ME = {
   },
 };
 
-const NOTEBOOKS: NotebooksPage = { manage: false, atelier: null, open_requests: 0, hubs: [{ id: 1, nom: "Semisto Wallonie" }], carnets: [], propositions: [] };
+const NOTEBOOKS: NotebooksPage = { manage: false, workshop: null, open_requests: 0, hubs: [{ id: 1, name: "Semisto Wallonie" }], notebooks: [], proposals: [] };
 
 type Answer = { status: number; body: unknown };
 type Call = { url: string; method: string; body: unknown };
@@ -93,7 +93,7 @@ describe("Proposer un carnet", () => {
       if (url.endsWith("/my/notebooks/proposals") && method === "POST")
         return { status: 422, body: { error: { code: "invalid", message: "Titre est trop long", fields: { title: "Titre est trop long" } } } };
       if (url.endsWith("/my/notebooks"))
-        return { status: 200, body: { notebooks: { ...NOTEBOOKS, hubs: [{ id: 1, nom: "Semisto Wallonie" }, { id: 2, nom: "Semisto Bruxelles" }] } } };
+        return { status: 200, body: { notebooks: { ...NOTEBOOKS, hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }] } } };
     });
     renderPage("/member/notebooks/propose");
     const form = within(await screen.findByTestId("carnet-proposal-form"));
@@ -142,12 +142,12 @@ describe("Proposer un carnet", () => {
 });
 
 const REQUESTS: Requests = {
-  hubs: [{ id: 1, nom: "Semisto Wallonie" }],
-  ouvertes: [
-    { id: 3, titre: "Les mares", requested: "Demandé par Patrick Essai le 2 octobre 2026", description_html: "<p>Creuser.</p>", votes: 2, vote: false, retirer: false },
-    { id: 4, titre: "Tailler un fruitier", requested: "Demandé par Léa Martin le 3 octobre 2026", description_html: "", votes: 1, vote: true, retirer: true },
+  hubs: [{ id: 1, name: "Semisto Wallonie" }],
+  opened: [
+    { id: 3, title: "Les mares", requested: "Demandé par Patrick Essai le 2 octobre 2026", description_html: "<p>Creuser.</p>", votes: 2, vote: false, remove: false },
+    { id: 4, title: "Tailler un fruitier", requested: "Demandé par Léa Martin le 3 octobre 2026", description_html: "", votes: 1, vote: true, remove: true },
   ],
-  done: [{ id: 5, titre: "Greffer", carnet: { id: 7, titre: "La greffe pas à pas" } }],
+  done: [{ id: 5, title: "Greffer", carnet: { id: 7, title: "La greffe pas à pas" } }],
 };
 
 describe("Sujets demandés", () => {
@@ -155,11 +155,11 @@ describe("Sujets demandés", () => {
     let state = structuredClone(REQUESTS);
     const calls = stub((url, method) => {
       if (url.endsWith("/my/notebooks/requests/3/vote") && method === "POST") {
-        state.ouvertes[0] = { ...state.ouvertes[0]!, votes: 3, vote: true };
+        state.opened[0] = { ...state.opened[0]!, votes: 3, vote: true };
         return { status: 200, body: { requests: state } };
       }
       if (url.endsWith("/my/notebooks/requests/4") && method === "DELETE") {
-        state = { ...state, ouvertes: [state.ouvertes[0]!] };
+        state = { ...state, opened: [state.opened[0]!] };
         return { status: 200, body: { requests: state, message: "Demande retirée." } };
       }
       if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: state } };
@@ -209,7 +209,7 @@ describe("Sujets demandés", () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/notebooks/requests") && method === "POST")
         return { status: 201, body: { requests: REQUESTS, request_id: 9, message: "Ta demande est posée. Les autres membres peuvent maintenant voter pour elle." } };
-      if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: { ...REQUESTS, ouvertes: [], done: [] } } };
+      if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: { ...REQUESTS, opened: [], done: [] } } };
     });
     renderPage("/member/notebooks/requests");
     expect(await screen.findByTestId("carnet-requests-empty")).toBeInTheDocument();
@@ -225,23 +225,23 @@ describe("Sujets demandés", () => {
 });
 
 const workshopCard = (c: Partial<WorkshopCard>): WorkshopCard => ({
-  id: 20, titre: "Les haies", etape: "topic_proposed", etat: "Sujet à valider", propose: "Proposé par Inès Lambert le 2 octobre 2026",
-  author: { email: "ines@exemple.org", telephone: "+32 470 00 00 00" }, description_html: "<p>Planter.</p>", manuscrit: null,
-  last_word: null, gestes: ["approve_topic", "decline"], attente: null, ...c,
+  id: 20, title: "Les haies", step: "topic_proposed", state: "Sujet à valider", propose: "Proposé par Inès Lambert le 2 octobre 2026",
+  author: { email: "ines@exemple.org", phone: "+32 470 00 00 00" }, description_html: "<p>Planter.</p>", manuscrit: null,
+  last_word: null, gestures: ["approve_topic", "decline"], waiting: null, ...c,
 });
 
 const WORKSHOP: Workshop = {
-  groupes: {
+  groups: {
     review: [workshopCard({})],
-    design: [workshopCard({ id: 21, titre: "Les mares", etape: "in_design", etat: "En mise en forme", gestes: ["publish"] })],
-    author: [workshopCard({ id: 22, titre: "Les champignons", etape: "topic_approved", etat: "Sujet validé, en écriture", gestes: [], attente: "L'auteur écrit son carnet : son document arrivera ici." })],
+    design: [workshopCard({ id: 21, title: "Les mares", step: "in_design", state: "En mise en forme", gestures: ["publish"] })],
+    author: [workshopCard({ id: 22, title: "Les champignons", step: "topic_approved", state: "Sujet validé, en écriture", gestures: [], waiting: "L'auteur écrit son carnet : son document arrivera ici." })],
   },
-  issues: [{ id: 7, titre: "La greffe", etape: "published", etat: "En ligne", en_ligne: true }],
+  issues: [{ id: 7, title: "La greffe", step: "published", state: "En ligne", online: true }],
 };
 
 describe("Atelier des carnets", () => {
   it("les trois groupes, les coordonnées de l'auteur ; valider le sujet avec un mot", async () => {
-    const after: Workshop = { ...WORKSHOP, groupes: { ...WORKSHOP.groupes, review: [], author: [...WORKSHOP.groupes.author, workshopCard({ etape: "topic_approved", gestes: [] })] } };
+    const after: Workshop = { ...WORKSHOP, groups: { ...WORKSHOP.groups, review: [], author: [...WORKSHOP.groups.author, workshopCard({ step: "topic_approved", gestures: [] })] } };
     const calls = stub((url, method) => {
       if (url.endsWith("/my/notebooks/workshop/20/approve_topic") && method === "PATCH")
         return { status: 200, body: { workshop: after, message: "Sujet validé : l'auteur est prévenu." } };
@@ -270,7 +270,7 @@ describe("Atelier des carnets", () => {
       if (url.endsWith("/my/notebooks/workshop/21/publish") && method === "PATCH")
         return { status: 422, body: { error: { code: "pdf_required", message: "Dépose le carnet mis en forme (PDF) pour le publier.", field: "pdf" } } };
       if (url.endsWith("/my/notebooks/workshop/20/decline") && method === "PATCH")
-        return { status: 200, body: { workshop: { ...WORKSHOP, groupes: { ...WORKSHOP.groupes, review: [] } }, message: "Proposition déclinée : l'auteur est prévenu." } };
+        return { status: 200, body: { workshop: { ...WORKSHOP, groups: { ...WORKSHOP.groups, review: [] } }, message: "Proposition déclinée : l'auteur est prévenu." } };
       if (url.endsWith("/my/notebooks/workshop")) return { status: 200, body: { workshop: WORKSHOP } };
     });
     renderPage("/member/notebooks/workshop");
@@ -295,7 +295,7 @@ describe("Atelier des carnets", () => {
   });
 
   it("publier avec un PDF : l'envoi se réserve pour l'usage « notebook_pdf », ouvert à la session du portail", async () => {
-    const after: Workshop = { ...WORKSHOP, groupes: { ...WORKSHOP.groupes, design: [] } };
+    const after: Workshop = { ...WORKSHOP, groups: { ...WORKSHOP.groups, design: [] } };
     const calls = stub((url, method) => {
       if (url.endsWith("/my/notebooks/workshop/21/publish") && method === "PATCH") return { status: 200, body: { workshop: after, message: "Carnet publié." } };
       if (url.endsWith("/my/notebooks/workshop")) return { status: 200, body: { workshop: WORKSHOP } };

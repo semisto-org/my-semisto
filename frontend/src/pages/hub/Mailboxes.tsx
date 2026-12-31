@@ -32,7 +32,7 @@ export function Mailboxes() {
   const admin = useHubAdmin();
   const query = useHubMailboxes(admin === true);
   return (
-    <SettingsFrame titre="Boîtes mail" screen="mailboxes" admin={admin} query={query}>
+    <SettingsFrame title="Boîtes mail" screen="mailboxes" admin={admin} query={query}>
       {(d) => <Screen d={d} />}
     </SettingsFrame>
   );
@@ -82,7 +82,7 @@ function Screen({ d }: { d: HubMailboxes }) {
       <Announcement message={message} alertRef={alertRef} />
 
       {!d.available && (
-        <Card titre="La connexion avec Google n'est pas encore activée" data-testid="mailboxes-unavailable">
+        <Card title="La connexion avec Google n'est pas encore activée" data-testid="mailboxes-unavailable">
           <p className="m-0 text-corps text-encre-douce">
             Il reste une étape à faire une seule fois, sur le serveur. Ensuite, chaque boîte se connecte d'ici, en se connectant à Google.
           </p>
@@ -108,7 +108,7 @@ function Screen({ d }: { d: HubMailboxes }) {
         )
       )}
 
-      <Card titre="Qui y a accès" compteur={d.people.length || undefined}>
+      <Card title="Qui y a accès" counter={d.people.length || undefined}>
         <p className="m-0 text-courant text-encre-douce" data-testid="mail-people">
           {d.people.length > 0
             ? `${d.people.map((p) => p.name).join(", ")}. Chacune de ces personnes voit toutes les boîtes ci-dessus.`
@@ -237,9 +237,9 @@ function MailboxCard({ mailbox, colors, available, announce, onReconnect }: { ma
 
       {question === "disconnect" && (
         <ConfirmationModal
-          titre={`Déconnecter « ${mailbox.name} » ?`}
-          libelle={disconnect.isPending ? "Déconnexion…" : "Déconnecter"}
-          envoi={disconnect.isPending}
+          title={`Déconnecter « ${mailbox.name} » ?`}
+          label={disconnect.isPending ? "Déconnexion…" : "Déconnecter"}
+          sending={disconnect.isPending}
           onCancel={() => setQuestion(null)}
           onConfirm={() =>
             disconnect.mutate(mailbox.id, {
@@ -256,10 +256,10 @@ function MailboxCard({ mailbox, colors, available, announce, onReconnect }: { ma
       )}
       {question === "delete" && (
         <ConfirmationModal
-          titre={`Supprimer « ${mailbox.name} » de My Semisto ?`}
-          libelle={remove.isPending ? "Suppression…" : "Supprimer"}
+          title={`Supprimer « ${mailbox.name} » de My Semisto ?`}
+          label={remove.isPending ? "Suppression…" : "Supprimer"}
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onCancel={() => setQuestion(null)}
           onConfirm={() =>
             remove.mutate(mailbox.id, {
@@ -344,7 +344,7 @@ function LookForm({
             setName(e.target.value);
             setMissing(false);
           }}
-          erreur={missing ? "Donne un nom à la boîte." : undefined}
+          error={missing ? "Donne un nom à la boîte." : undefined}
           className="min-w-0 flex-1 basis-56"
         />
         <fieldset className="m-0 min-w-0 border-0 p-0">

@@ -20,20 +20,20 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     @admin = users(:one) # admin des deux hubs, adhérent des deux
     @admin.member.update!(name: "Camille Fictive")
     @me.member.update!(name: "Léa Exemple")
-    @my_jam = annonce!(member: @me.member, title: "Confiture de cornouilles", price_semos: "0,5", unit: "le pot", donation_euros: "20")
-    @figuier = annonce!(title: "Figuier greffé")
-    @hedge_size = annonce!(title: "Taille-haie", kind: "rental", price_semos: "3", donation_euros: nil, location_kind: "online")
+    @my_jam = announcement!(member: @me.member, title: "Confiture de cornouilles", price_semos: "0,5", unit: "le pot", donation_euros: "20")
+    @figuier = announcement!(title: "Figuier greffé")
+    @hedge_size = announcement!(title: "Taille-haie", kind: "rental", price_semos: "3", donation_euros: nil, location_kind: "online")
     @hedge_size.update_columns(validated_at: Time.current)
-    @archived = annonce!(title: "Vieux sécateur")
+    @archived = announcement!(title: "Vieux sécateur")
     @archived.update!(status: "archived")
-    @removed = annonce!(title: "Cours de djembé")
+    @removed = announcement!(title: "Cours de djembé")
     @removed.update!(status: "withdrawn", withdrawal_reason: "Sans lien avec le jardin-forêt.")
-    @catalane = annonce!(hub: @catalunya, title: "Oliviers en godet", location: "Girona")
+    @catalane = announcement!(hub: @catalunya, title: "Oliviers en godet", location: "Girona")
     pole = @wallonie.poles.create!(label: "Pépinière-école", canonical_key: "nursery")
     @pot = @wallonie.semos_outlets.create!(pole: pole, title: "Godet", price_cents: 100, member_yearly_cap: 30, pole_wide_cap: true)
   end
 
-  def annonce!(member: @admin.member, hub: @wallonie, **attrs)
+  def announcement!(member: @admin.member, hub: @wallonie, **attrs)
     MarketplaceListing.create!({ hub: hub, member: member, kind: "product", price_semos: "1", donation_euros: "20",
                                  stock: 5, location_kind: "pickup", location: "Yvoir", forest_garden_pledge: true }.merge(attrs))
   end
@@ -100,53 +100,53 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
   test "les filtres de la v1 : type, « Proposé par Semisto », recherche" do
     sign_in_as @me
     body = read
-    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }
-    pot = body["debouches"].first
+    assert_equal [ "Godet" ], body["outlets"].map { _1["title"] }
+    pot = body["outlets"].first
     assert_equal [ "1 Semos", "Pépinière-école", [ "Il t'en reste 30 cette année" ] ], pot.values_at("price", "pole", "details")
 
     body = read(kind: "rental")
     assert_equal [ "Taille-haie" ], titres(body)
-    assert_empty body["debouches"], "un filtre de type cache « Proposé par Semisto », comme la v1"
-    assert_equal "rental", body.dig("filtres", "kind")
+    assert_empty body["outlets"], "un filtre de type cache « Proposé par Semisto », comme la v1"
+    assert_equal "rental", body.dig("filters", "kind")
 
     body = read(filter: "semisto", kind: "rental")
     assert_empty body["announcements"]
-    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }
-    assert_equal [ true, nil ], body["filtres"].values_at("semisto", "kind")
+    assert_equal [ "Godet" ], body["outlets"].map { _1["title"] }
+    assert_equal [ true, nil ], body["filters"].values_at("semisto", "kind")
 
     body = read(q: "cornouille")
     assert_equal [ "Confiture de cornouilles" ], titres(body)
-    assert_empty body["debouches"]
-    assert_equal [ "Godet" ], read(q: "pepiniere")["debouches"].map { _1["title"] }
+    assert_empty body["outlets"]
+    assert_equal [ "Godet" ], read(q: "pepiniere")["outlets"].map { _1["title"] }
   end
 
   test "les filtres « Mode de paiement » et « Validées seulement » de la v1 : mêmes règles, et l'écho dans filtres" do
     sign_in_as @me
     body = read(pay: "semos")
     assert_equal [ "Confiture de cornouilles", "Figuier greffé", "Taille-haie" ], titres(body).sort
-    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }, "les débouchés se paient en Semos : ils restent"
-    assert_equal "semos", body.dig("filtres", "pay")
+    assert_equal [ "Godet" ], body["outlets"].map { _1["title"] }, "les débouchés se paient en Semos : ils restent"
+    assert_equal "semos", body.dig("filters", "pay")
 
     body = read(pay: "donation")
     assert_equal [ "Confiture de cornouilles", "Figuier greffé" ], titres(body).sort, "le taille-haie ne propose pas de don"
-    assert_empty body["debouches"], "le don cache « Proposé par Semisto », comme la v1"
-    assert_equal [ "donation", false ], body["filtres"].values_at("pay", "validated")
+    assert_empty body["outlets"], "le don cache « Proposé par Semisto », comme la v1"
+    assert_equal [ "donation", false ], body["filters"].values_at("pay", "validated")
 
     body = read(validated: "1")
     assert_equal [ "Taille-haie" ], titres(body), "seules les annonces relues par la modération"
-    assert_equal [ "Godet" ], body["debouches"].map { _1["title"] }, "« Validées seulement » ne touche pas aux débouchés, comme la v1"
-    assert_equal [ nil, true ], body["filtres"].values_at("pay", "validated")
+    assert_equal [ "Godet" ], body["outlets"].map { _1["title"] }, "« Validées seulement » ne touche pas aux débouchés, comme la v1"
+    assert_equal [ nil, true ], body["filters"].values_at("pay", "validated")
     assert_equal [ "Taille-haie" ], titres(read(validated: "true"))
 
     assert_equal [ "Taille-haie" ], titres(read(pay: "semos", validated: "1", q: "haie"))
     assert_empty titres(read(pay: "donation", validated: "1")), "le taille-haie est validé mais sans don"
 
     body = read(pay: "cheque", validated: "peut-être")
-    assert_equal [ nil, false ], body["filtres"].values_at("pay", "validated"), "une valeur inconnue est ignorée"
+    assert_equal [ nil, false ], body["filters"].values_at("pay", "validated"), "une valeur inconnue est ignorée"
     assert_equal 3, titres(body).size
 
-    assert_empty read(filter: "semisto", pay: "donation")["debouches"]
-    assert_equal [ "Godet" ], read(filter: "semisto", pay: "semos")["debouches"].map { _1["title"] }
+    assert_empty read(filter: "semisto", pay: "donation")["outlets"]
+    assert_equal [ "Godet" ], read(filter: "semisto", pay: "semos")["outlets"].map { _1["title"] }
     assert_empty titres(read(filter: "mine", validated: "1")), "ma confiture n'est pas encore validée"
     assert_equal [ "Confiture de cornouilles" ], titres(read(filter: "mine", pay: "donation"))
   end

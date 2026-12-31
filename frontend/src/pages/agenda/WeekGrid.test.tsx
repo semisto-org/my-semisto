@@ -21,30 +21,30 @@ const ME = {
 const ev = (id: number, title: string, extra: Partial<Event> = {}): Event => ({
   id, title, starts_at: "2026-12-02T09:00:00Z", ends_at: "2026-12-02T11:00:00Z", all_day: false, location: "Les 4 Sources",
   cancelled: false, project: "Chantier participatif", project_id: 5, archived: false, hub_id: 1, pole: "transversal",
-  organizers: ["Julie Collin"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
+  organizers: ["Julie Collin"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, in_progress: false, ...extra,
 });
 
 const WEEK: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "all", show: "events", date: "2026-12-01", person_id: null, q: null, favoris: false,
+  start: "2026-11-30", finish: "2026-12-06", scope: "all", show: "events", date: "2026-12-01", person_id: null, q: null, favorites: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   poles: [
     { key: "academy", label: "Academy", color: "#b01a19" },
     { key: "transversal", label: "Transversal", color: "#5b5781" },
   ],
-  evenements: [
+  events: [
     ev(1, "Réunion des bénévoles", { mine: true, organizers: ["Julie Collin", "Louis Berger", "Nina Petit", "Paul Renard"], participants: 6, people_count: 8 }),
     ev(2, "Taille d'hiver", { pole: "academy", organizers: ["Sarah Lambert", "Tom Exemple"], participants: 5, people_count: 7, archived: true, starts_at: "2026-12-02T10:00:00Z", ends_at: "2026-12-02T12:00:00Z" }),
     ev(3, "Café matinal", { starts_at: "2026-12-03T05:30:00Z", ends_at: "2026-12-03T06:15:00Z", location: "https://meet.exemple.org/abc" }),
     ev(4, "Stage de trois jours", { all_day: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
     ev(5, "Chantier annulé", { cancelled: true, starts_at: "2026-12-05T08:00:00Z", ends_at: "2026-12-05T09:00:00Z" }),
-    ev(6, "Atelier en cours", { en_cours: true, starts_at: "2026-12-01T13:00:00Z", ends_at: "2026-12-01T15:00:00Z" }),
+    ev(6, "Atelier en cours", { in_progress: true, starts_at: "2026-12-01T13:00:00Z", ends_at: "2026-12-01T15:00:00Z" }),
   ],
-  taches: [],
-  conges: [{ hub_id: 1, du: "2026-12-04", au: "2026-12-06", label: "Congé de Saint-Nicolas" }],
+  tasks: [],
+  holidays: [{ hub_id: 1, from: "2026-12-04", until: "2026-12-06", label: "Congé de Saint-Nicolas" }],
   birthdays: [],
   total: 6,
-  a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
-  abonnements: [],
+  upcoming: { this_week: [], next_week: [], later: [] },
+  subscriptions: [],
 };
 
 function stub(agenda: Agenda = WEEK) {
@@ -74,7 +74,7 @@ function stub(agenda: Agenda = WEEK) {
             { status: 200 },
           ),
         );
-      if (url.includes("/agenda/filters")) return Promise.resolve(new Response(JSON.stringify({ filtres: { personnes: [], projets: [] } }), { status: 200 }));
+      if (url.includes("/agenda/filters")) return Promise.resolve(new Response(JSON.stringify({ filters: { people: [], projects: [] } }), { status: 200 }));
       return Promise.resolve(new Response(JSON.stringify({ agenda }), { status: 200 }));
     }),
   );
@@ -157,8 +157,8 @@ describe("Agenda, vue Semaine en grille horaire", () => {
   });
 
   it("sans organisateur, la vignette montre quand même les visages de qui vient (people)", async () => {
-    const size = WEEK.evenements.find((e) => e.id === 2)!;
-    stub({ ...WEEK, evenements: [...WEEK.evenements.filter((e) => e.id !== 2), { ...size, organizers: [], participants: 2, people_count: 2, people: ["Anne Dupont", "Marc Léger"] }] });
+    const size = WEEK.events.find((e) => e.id === 2)!;
+    stub({ ...WEEK, events: [...WEEK.events.filter((e) => e.id !== 2), { ...size, organizers: [], participants: 2, people_count: 2, people: ["Anne Dupont", "Marc Léger"] }] });
     renderPage("/agenda?view=week&date=2026-12-02");
     const block = await screen.findByRole("link", { name: /^Taille d'hiver/ });
     expect(within(block).getByText("AD")).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
   });
 
   it("la rangée de tête se parcourt au clavier dans l'ordre des colonnes", async () => {
-    stub({ ...WEEK, evenements: [...WEEK.evenements, ev(7, "Séminaire du lundi", { all_day: true, starts_at: "2026-11-30T00:00:00Z", ends_at: "2026-11-30T00:00:00Z" })] });
+    stub({ ...WEEK, events: [...WEEK.events, ev(7, "Séminaire du lundi", { all_day: true, starts_at: "2026-11-30T00:00:00Z", ends_at: "2026-11-30T00:00:00Z" })] });
     renderPage("/agenda?view=week&date=2026-12-02");
     const header = await screen.findByRole("list", { name: "Journées, congés et tâches" });
     const columns = within(header).getAllByRole("listitem").map((li) => parseInt(li.style.gridColumn, 10));
@@ -176,7 +176,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
   });
 
   it("une semaine vide le dit, aussi en grille, y compris en « Tâches »", async () => {
-    stub({ ...WEEK, evenements: [], conges: [], show: "tasks" });
+    stub({ ...WEEK, events: [], holidays: [], show: "tasks" });
     renderPage("/agenda?view=week&date=2026-12-02");
     const grid = await screen.findByRole("region", { name: /^Semaine du/ });
     expect(within(grid).getByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
@@ -207,9 +207,9 @@ describe("Agenda, vue Semaine en grille horaire", () => {
   it("une réunion démarrée, même en journée entière, porte le cercle vert sans l'anneau", async () => {
     stub({
       ...WEEK,
-      evenements: [
-        ...WEEK.evenements,
-        ev(8, "Test", { all_day: true, en_cours: false, in_progress_meeting: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
+      events: [
+        ...WEEK.events,
+        ev(8, "Test", { all_day: true, in_progress: false, in_progress_meeting: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
       ],
     });
     renderPage("/agenda?view=week&date=2026-12-02");

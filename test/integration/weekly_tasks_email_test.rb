@@ -13,10 +13,10 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
     @user.update!(weekly_tasks_email_enabled: false)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
   end
 
@@ -63,13 +63,13 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   end
 
   test "seul un volontaire reçoit l'email" do
-    tache("Tailler les pommiers")
+    task("Tailler les pommiers")
 
     # L'autre a du travail ouvert, LUI AUSSI : sans ça, il ne recevrait rien de
     # toute façon et le test ne prouverait pas l'opt-in.
     other = users(:two)
-    @projet.project_memberships.create!(user: other)
-    tache("Sa tâche à lui").recordable.assignees << other
+    @project.project_memberships.create!(user: other)
+    task("Sa tâche à lui").recordable.assignees << other
     other.update!(weekly_tasks_email_enabled: false)
     @user.update!(weekly_tasks_email_enabled: true)
 
@@ -93,10 +93,10 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   # semaine, pas prioritaire) n'est plus qu'un nombre. Et le sujet ne compte que
   # ce qui presse : « Tes 92 tâches de la semaine » était faux.
   test "l'email liste la semaine, groupée par hub ; le reste est un nombre" do
-    tache("Tailler les pommiers", due_on: Date.current.end_of_week)
-    tache("Commander les greffons", due_on: Date.current - 2)
-    tache("Relire le guide des variétés")                          # sans échéance
-    tache("Préparer l'AG", due_on: Date.current.end_of_week + 3)   # la semaine prochaine
+    task("Tailler les pommiers", due_on: Date.current.end_of_week)
+    task("Commander les greffons", due_on: Date.current - 2)
+    task("Relire le guide des variétés")                          # sans échéance
+    task("Préparer l'AG", due_on: Date.current.end_of_week + 3)   # la semaine prochaine
     @user.update!(weekly_tasks_email_enabled: true)
 
     email = MyTasksMailer.weekly(@user)
@@ -113,7 +113,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   end
 
   test "rien d'urgent cette semaine : l'email le dit, sans prétendre le contraire" do
-    tache("Relire le guide des variétés")
+    task("Relire le guide des variétés")
     @user.update!(weekly_tasks_email_enabled: true)
 
     email = MyTasksMailer.weekly(@user)
@@ -123,7 +123,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
 
   test "un retard d'une autre année dit son année" do
     former = Date.new(Date.current.year - 1, 11, 1)
-    tache("Contracter l'assurance", due_on: former)
+    task("Contracter l'assurance", due_on: former)
     @user.update!(weekly_tasks_email_enabled: true)
 
     body = MyTasksMailer.weekly(@user).html_part.body.to_s
@@ -131,7 +131,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   end
 
   test "dix lignes par pile, puis un lien vers « Mes tâches »" do
-    12.times { |i| tache("Échéance #{i}", due_on: Date.current) }
+    12.times { |i| task("Échéance #{i}", due_on: Date.current) }
     @user.update!(weekly_tasks_email_enabled: true)
 
     body = MyTasksMailer.weekly(@user).html_part.body.to_s
@@ -141,9 +141,9 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
 
   # L'email dit la même chose que l'écran : une tâche terminée n'y est plus.
   test "une tâche terminée ne figure pas dans l'email" do
-    done = tache("Faite")
+    done = task("Faite")
     done.recordable.complete!(by: @user)
-    tache("Restante", due_on: Date.current)
+    task("Restante", due_on: Date.current)
     @user.update!(weekly_tasks_email_enabled: true)
 
     body = MyTasksMailer.weekly(@user).html_part.body.to_s
@@ -161,7 +161,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
                                  recordable: Todo.new(due_on: Date.current), title: "Secrète")
     secret.recordable.assignees << @user
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
-    tache("Visible", due_on: Date.current)
+    task("Visible", due_on: Date.current)
     @user.update!(weekly_tasks_email_enabled: true)
 
     body = MyTasksMailer.weekly(@user).html_part.body.to_s
@@ -174,7 +174,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   # échappait une seconde fois. Le résumé quotidien l'envoie comme ça depuis
   # qu'il existe.
   test "la signature n'est pas doublement échappée" do
-    tache("Une tâche")
+    task("Une tâche")
     @user.update!(weekly_tasks_email_enabled: true)
 
     body = MyTasksMailer.weekly(@user).html_part.body.to_s
@@ -186,7 +186,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   # l'activité de la VEILLE : sans activité datée d'hier, il n'y a pas de mail à
   # lire — la notification, elle, ne le déclenche plus.
   test "le résumé quotidien non plus" do
-    view = tache("Vue")
+    view = task("Vue")
     Notification.create!(recipient: @user, actor: users(:two), recording: view, kind: "comment")
     view.record_event!(actor: users(:two), action: "created")
     eve = Time.zone.yesterday
@@ -199,8 +199,8 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   # L'écran et l'email lisent la MÊME requête : réécrite d'un côté, elle aurait
   # dérivé de l'autre au premier changement.
   test "l'écran et l'email disent la même chose" do
-    tache("Tailler les pommiers")
-    tache("Commander les greffons", due_on: Date.current + 3)
+    task("Tailler les pommiers")
+    task("Commander les greffons", due_on: Date.current + 3)
 
     get my_tasks_path(ancienne: 1)
     has_l_screen = css_select("[data-testid=my-task]").size
@@ -212,8 +212,8 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
 
   private
 
-  def tache(title, due_on: nil)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+  def task(title, due_on: nil)
+    recording = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                    recordable: Todo.new(due_on: due_on), title: title)
     recording.recordable.assignees << @user
     recording

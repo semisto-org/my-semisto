@@ -41,7 +41,7 @@ export function Merge() {
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
       <Header
-        titre="Fusionner des contacts"
+        title="Fusionner des contacts"
         titleRef={title}
         subtitle={
           contactId
@@ -96,9 +96,9 @@ export function Merge() {
             </Link>
           )}
           {d.losing ? (
-            <Compare d={d} onDone={setDone} set={set} chargement={query.isPlaceholderData} />
+            <Compare d={d} onDone={setDone} set={set} loading={query.isPlaceholderData} />
           ) : (
-            <Choose d={d} set={set} params={params} chargement={query.isPlaceholderData} />
+            <Choose d={d} set={set} params={params} loading={query.isPlaceholderData} />
           )}
         </>
       ) : null}
@@ -114,7 +114,7 @@ function Done({ r, onOther }: { r: MergeResult; onOther: () => void }) {
       <p ref={message} tabIndex={-1} role="status" className="m-0 font-semibold text-ton-succes [overflow-wrap:anywhere] focus:outline-none" data-testid="fusion-faite">
         {r.message}
       </p>
-      <SummaryRecord fiche={r.kept} />
+      <SummaryRecord record_sheet={r.kept} />
       <div className="flex flex-wrap gap-2">
         <AppLink url={r.kept.url} className={`${buttonClass} bg-encre text-white`}>
           Ouvrir la fiche gardée
@@ -128,7 +128,7 @@ function Done({ r, onOther }: { r: MergeResult; onOther: () => void }) {
 }
 
 // Premier temps : la fiche en double. Un lien par fiche, la recherche affine.
-function Choose({ d, set, params, chargement: loading }: { d: Comparison; set: (c: string, v: string) => void; params: URLSearchParams; chargement: boolean }) {
+function Choose({ d, set, params, loading }: { d: Comparison; set: (c: string, v: string) => void; params: URLSearchParams; loading: boolean }) {
   const to = (id: number) => {
     const p = new URLSearchParams(params);
     p.delete("q");
@@ -146,7 +146,7 @@ function Choose({ d, set, params, chargement: loading }: { d: Comparison; set: (
         </p>
       </div>
       {d.candidates.length === 0 ? (
-        <EmptyState titre="Aucun contact" texte={d.q ? `Aucune fiche ne correspond à « ${d.q} ».` : "Aucune fiche à fusionner dans ce hub."} />
+        <EmptyState title="Aucun contact" text={d.q ? `Aucune fiche ne correspond à « ${d.q} ».` : "Aucune fiche à fusionner dans ce hub."} />
       ) : (
         <ul className="m-0 grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]" aria-label="Fiche en double">
           {d.candidates.map((f) => (
@@ -156,7 +156,7 @@ function Choose({ d, set, params, chargement: loading }: { d: Comparison; set: (
                 className={`${cardClass} flex min-h-11 items-center gap-3 px-4 py-3 text-encre no-underline hover:shadow-md ${focus}`}
                 data-testid="fusion-candidat"
               >
-                <SummaryRecord fiche={f} lien={false} />
+                <SummaryRecord record_sheet={f} link={false} />
                 <span className="sr-only">: la fusionner dans une autre fiche</span>
               </Link>
             </li>
@@ -168,11 +168,11 @@ function Choose({ d, set, params, chargement: loading }: { d: Comparison; set: (
 }
 
 // Second temps : la fiche à garder, puis la confirmation.
-function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDone: (r: MergeResult) => void; set: (c: string, v: string) => void; chargement: boolean }) {
+function Compare({ d, onDone, set, loading }: { d: Comparison; onDone: (r: MergeResult) => void; set: (c: string, v: string) => void; loading: boolean }) {
   const loser = d.losing!;
   const [winner, setWinner] = useState<number | null>(d.suggestions[0]?.id ?? null);
   const [confirm, setConfirm] = useState(false);
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
   const merge = useMerge();
   const trigger = useRef<HTMLButtonElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -188,13 +188,13 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
     if (error) alert.current?.focus();
   }, [error]);
   const chosen = winner ? known[winner] : undefined;
-  const refuse = (text: string) => setError((before) => ({ texte: text, n: (before?.n ?? 0) + 1 }));
+  const refuse = (text: string) => setError((before) => ({ text: text, n: (before?.n ?? 0) + 1 }));
   const t = loser.transfer;
 
   const validate = () => {
     if (!winner) return;
     merge.mutate(
-      { garder_id: winner, absorber_ids: [loser.id] },
+      { keep_id: winner, absorbed_ids: [loser.id] },
       {
         onSuccess: onDone,
         onError: (e) => {
@@ -221,7 +221,7 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
           className={`mt-3 h-5 w-5 flex-none accent-prune ${focus}`}
           data-testid="fusion-gagnant"
         />
-        <SummaryRecord fiche={f} lien={false} />
+        <SummaryRecord record_sheet={f} link={false} />
       </label>
     </li>
   );
@@ -230,15 +230,15 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
     <>
       <section aria-labelledby="perdant-titre" className="rounded-[22px] border-2 border-alerte/30 bg-tuile-rose p-4 sm:p-5" data-testid="fusion-perdant">
         <h2 id="perdant-titre" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-wider text-alerte focus:outline-none">
-          Fiche fusionnée puis supprimée : <span className="normal-case [overflow-wrap:anywhere]">{loser.nom}</span>
+          Fiche fusionnée puis supprimée : <span className="normal-case [overflow-wrap:anywhere]">{loser.name}</span>
         </h2>
         <div className="mt-2 flex">
-          <SummaryRecord fiche={loser} />
+          <SummaryRecord record_sheet={loser} />
         </div>
         <ul className="m-0 mt-2 list-none p-0 text-sm text-encre">
-          <li>{plural(t.inscriptions, "inscription passe", "inscriptions passent", "Aucune inscription à reprendre")}{t.inscriptions ? " sur la fiche gardée" : ""}</li>
+          <li>{plural(t.registrations, "inscription passe", "inscriptions passent", "Aucune inscription à reprendre")}{t.registrations ? " sur la fiche gardée" : ""}</li>
           <li>{plural(t.labels, "étiquette passe", "étiquettes passent", "Aucune étiquette à reprendre")}{t.labels ? " sur la fiche gardée" : ""}</li>
-          <li>{plural(t.liens, "lien passe", "liens passent", "Aucun lien à reprendre")}{t.liens ? " sur la fiche gardée" : ""}</li>
+          <li>{plural(t.links, "lien passe", "liens passent", "Aucun lien à reprendre")}{t.links ? " sur la fiche gardée" : ""}</li>
         </ul>
         <p className="mb-0 mt-2 text-sm text-encre-douce">
           Ses recettes, dépenses, ventes, factures, subsides, designs, rôles Academy et commentaires suivent aussi. Une adresse, un téléphone ou un membre différents passent aux notes de la fiche gardée.
@@ -274,14 +274,14 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
 
       {error && (
         <p key={error.n} ref={alert} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte focus:outline-none" data-testid="fusion-erreur">
-          {error.texte}
+          {error.text}
         </p>
       )}
 
       <div className="flex flex-col items-stretch gap-3 sm:items-end">
         {confirm && chosen ? (
           <Confirmation
-            titre={`Fusionner « ${loser.nom} » dans « ${chosen.nom} » ?`}
+            title={`Fusionner « ${loser.name} » dans « ${chosen.name} » ?`}
             inProgress={merge.isPending}
             onConfirm={validate}
             onCancel={() => {
@@ -290,7 +290,7 @@ function Compare({ d, onDone, set, chargement: loading }: { d: Comparison; onDon
             }}
             testId="confirmer-fusion"
           >
-            <p className="m-0">« {loser.nom} » passera sur « {chosen.nom} », puis sera supprimée. C'est définitif.</p>
+            <p className="m-0">« {loser.name} » passera sur « {chosen.name} », puis sera supprimée. C'est définitif.</p>
           </Confirmation>
         ) : (
           <button

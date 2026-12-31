@@ -17,7 +17,7 @@ export type Bookmark = {
   project: string | null;
   project_id: number | null;
   // React path relative to `/app` when LienV2 knows one; otherwise open via /ouvrir.
-  lien?: string | null;
+  link?: string | null;
 };
 
 const KEY = ["my", "bookmarks"] as const;

@@ -27,16 +27,16 @@ require "set"
 class ContactNamesUniformisation
   Row = Struct.new(
     :id, :hub, :first_name_before, :name_before, :first_name_after, :name_after,
-    :rule, :etat, :ambiguous, :erreur, keyword_init: true
+    :rule, :state, :ambiguous, :error, keyword_init: true
   ) do
-    def change? = %w[redressée recasée].include?(etat)
+    def change? = %w[redressée recasée].include?(state)
     def ambiguous? = !!ambiguous
-    def avant = [ first_name_before, name_before ].map { |v| v.presence || "∅" }.join(" / ")
-    def apres = [ first_name_after, name_after ].map { |v| v.presence || "∅" }.join(" / ")
+    def before = [ first_name_before, name_before ].map { |v| v.presence || "∅" }.join(" / ")
+    def after = [ first_name_after, name_after ].map { |v| v.presence || "∅" }.join(" / ")
   end
 
   # Le rapport, SANS rien écrire (ISC-1102).
-  def self.report(hubs: Hub.all) = new(hubs: hubs).lignes
+  def self.report(hubs: Hub.all) = new(hubs: hubs).rows
 
   # Le rapport, ET l'écriture. N'est appelé que derrière `CONFIRM=oui-corriger`.
   def self.perform!(hubs: Hub.all) = new(hubs: hubs).perform!
@@ -45,25 +45,25 @@ class ContactNamesUniformisation
   # reste ambiguë, puis les totaux. Les fiches déjà justes ne sont pas imprimées —
   # un rapport de 300 lignes « inchangée » ne se relit pas.
   def self.to_text(rows)
-    interesting = rows.select { |l| l.change? || l.ambiguous? || l.etat == "refusée" }
+    interesting = rows.select { |l| l.change? || l.ambiguous? || l.state == "refusée" }
     body =
       if interesting.empty?
         "(rien à corriger)"
       else
         interesting.map { |l|
-          detail = l.erreur.presence || l.rule.to_s
-          "##{l.id.to_s.ljust(6)} #{l.avant.ljust(40)} → #{l.apres.ljust(40)} [#{l.etat} · #{detail}]"
+          detail = l.error.presence || l.rule.to_s
+          "##{l.id.to_s.ljust(6)} #{l.before.ljust(40)} → #{l.after.ljust(40)} [#{l.state} · #{detail}]"
         }.join("\n")
       end
 
-    "#{body}\n\n#{totaux(rows)}"
+    "#{body}\n\n#{totals(rows)}"
   end
 
   # Les totaux par catégorie. « ambiguës » recoupe volontairement les autres :
   # une fiche peut être recasée ET rester ambiguë sur l'ordre — les deux faits
   # comptent, et les masquer l'un derrière l'autre ferait mentir le rapport.
-  def self.totaux(rows)
-    by_state = rows.group_by(&:etat).transform_values(&:size)
+  def self.totals(rows)
+    by_state = rows.group_by(&:state).transform_values(&:size)
     "#{by_state['redressée'].to_i} redressée(s), #{by_state['recasée'].to_i} recasée(s), " \
       "#{by_state['inchangée'].to_i} inchangée(s), #{by_state['refusée'].to_i} refusée(s) " \
       "— dont #{rows.count(&:ambiguous?)} ambiguë(s) — sur #{rows.size} fiche(s) examinée(s)."
@@ -75,17 +75,17 @@ class ContactNamesUniformisation
     ambiguous = rows.select(&:ambiguous?)
     return "(aucune fiche ambiguë)" if ambiguous.empty?
 
-    ambiguous.map { |l| "##{l.id.to_s.ljust(6)} #{l.avant}  (hub #{l.hub})" }.join("\n")
+    ambiguous.map { |l| "##{l.id.to_s.ljust(6)} #{l.before}  (hub #{l.hub})" }.join("\n")
   end
 
   def initialize(hubs: Hub.all)
     @hubs = hubs
   end
 
-  def lignes = @rows ||= @hubs.map { |hub| rows_for(hub) }.flatten
+  def rows = @rows ||= @hubs.map { |hub| rows_for(hub) }.flatten
 
   def perform!
-    lignes.each do |row|
+    rows.each do |row|
       next unless row.change?
 
       contact = Contact.find_by(id: row.id)
@@ -96,11 +96,11 @@ class ContactNamesUniformisation
       rescue ActiveRecord::RecordInvalid => e
         # Une fiche refusée par une validation (doublon d'e-mail historique, par
         # exemple) ne doit PAS arrêter la passe : on la nomme et on continue.
-        row.etat = "refusée"
-        row.erreur = e.record.errors.full_messages.to_sentence
+        row.state = "refusée"
+        row.error = e.record.errors.full_messages.to_sentence
       end
     end
-    lignes
+    rows
   end
 
   private
@@ -114,16 +114,16 @@ class ContactNamesUniformisation
       Row.new(
         id: id, hub: hub.slug,
         first_name_before: first_name, name_before: name,
-        first_name_after: verdict.prenom, name_after: verdict.nom,
+        first_name_after: verdict.first_name, name_after: verdict.name,
         rule: verdict.rule, ambiguous: verdict.ambiguous?,
-        etat: state_for(verdict, first_name, name)
+        state: state_for(verdict, first_name, name)
       )
     end
   end
 
   def state_for(verdict, first_name, name)
     return "redressée" if verdict.inversion?
-    return "inchangée" if verdict.prenom == first_name && verdict.nom == name
+    return "inchangée" if verdict.first_name == first_name && verdict.name == name
 
     "recasée"
   end
@@ -154,8 +154,8 @@ class ContactNamesUniformisation
     learned      = Set.new
 
     records.each do |_id, first_name, name|
-      first_name_key = ContactNameNormalizer.cle(first_name)
-      name_key    = ContactNameNormalizer.cle(name)
+      first_name_key = ContactNameNormalizer.key(first_name)
+      name_key    = ContactNameNormalizer.key(name)
       first_name_side << first_name_key if first_name_key
       name_side << name_key if name_key
       next if first_name_key.nil?

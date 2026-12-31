@@ -18,7 +18,7 @@ module Academio
       @activity = list.bucket
     end
 
-    def formation? = activity.academy?
+    def training? = activity.academy?
 
     def participants
       @participants ||= list.children.where(recordable_type: "Participant").active

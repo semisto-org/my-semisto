@@ -14,17 +14,17 @@ class MessageEditGuardTest < ActionDispatch::IntegrationTest
     @author = users(:two)  # membre simple de Wallonie
     @admin = users(:one)   # admin du hub
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle",
                               access: "all_access", creator: @admin)
-    [ @admin, @author ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @author, parent: @board,
+    [ @admin, @author ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
+    @message = Recording.compose!(bucket: @project, creator: @author, parent: @board,
                                   recordable: Message.new, title: "Salaires 2026")
     @message.recordable.update!(body: "<div>La version d'origine</div>")
     # Un troisième larron : membre du projet, ni auteur ni admin.
     @third_party = User.create!(email_address: "tiers@example.com", full_name: "Tiers Larron", password: "secret123")
     @hub.memberships.create!(user: @third_party, role: "member")
-    @projet.project_memberships.create!(user: @third_party)
+    @project.project_memberships.create!(user: @third_party)
   end
 
   def auth_for(user)
@@ -89,7 +89,7 @@ class MessageEditGuardTest < ActionDispatch::IntegrationTest
   test "« Modifier » n'est offert qu'à qui peut modifier : `edit` de la page de l'API" do
     { @third_party => false, @author => true, @admin => true }.each do |user, offered|
       connected user
-      get "/api/v1/my/projects/#{@projet.id}/messages/#{@message.id}"
+      get "/api/v1/my/projects/#{@project.id}/messages/#{@message.id}"
       assert_response :success
       assert_equal offered, JSON.parse(response.body).dig("project_message", "edit").present?, user.email_address
     end
@@ -128,8 +128,8 @@ class MessageEditGuardTest < ActionDispatch::IntegrationTest
   # La garde ne doit pas déborder sur les autres recordables : elle ne porte que
   # les messages (les documents et les cartes sont un autre chantier, cf. PR).
   test "la garde ne touche pas les autres types : un document reste éditable par un membre" do
-    vault = @projet.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
-    doc = Recording.compose!(bucket: @projet, creator: @admin, parent: vault,
+    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
+    doc = Recording.compose!(bucket: @project, creator: @admin, parent: vault,
                              recordable: Document.new, title: "Charte")
     patch "/api/v1/recordings/#{doc.id}", params: { title: "Charte (v2)" }, headers: auth_for(@third_party)
     assert_response :success

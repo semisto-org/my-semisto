@@ -18,7 +18,7 @@ class Administratio::TableColumnsController < Administratio::BaseController
     Administratio::TableColumns.save!(Current.user, @table, order: order, hidden: hidden)
     respond_to do |format|
       format.json { head :no_content }
-      format.any { redirect_to retour }
+      format.any { redirect_to return_to }
     end
   end
 
@@ -26,7 +26,7 @@ class Administratio::TableColumnsController < Administratio::BaseController
     Administratio::TableColumns.reset!(Current.user, @table)
     respond_to do |format|
       format.json { head :no_content }
-      format.any { redirect_to retour }
+      format.any { redirect_to return_to }
     end
   end
 
@@ -37,11 +37,11 @@ class Administratio::TableColumnsController < Administratio::BaseController
     head :not_found unless Administratio::TableColumns::TABLES.key?(@table)
   end
 
-  def retour
+  def return_to
     case @table
     when "expenses" then administratio_expenses_path
     when "transactions" then administratio_transactions_path
-    when "suppliers" then administratio_fournisseurs_path
+    when "suppliers" then administratio_suppliers_path
     when "sales_invoices" then administratio_sales_invoices_path
     when "mileage_claims" then administratio_mileage_claims_path
     when "sales" then administratio_sales_path

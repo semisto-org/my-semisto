@@ -23,32 +23,32 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name = "Chantier", hub: @hub)
+  def project(name = "Chantier", hub: @hub)
     p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one)
     p.project_memberships.create!(user: @other_one)
     p.project_memberships.create!(user: @me).update_column(:created_at, 3.days.ago)
     p
   end
 
-  def salon(p, nom: "Chat")
-    tool = p.install_tool!(kind: "campfire", name: nom, creator: @other_one)
+  def room(p, name: "Chat")
+    tool = p.install_tool!(kind: "campfire", name: name, creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => false })
     tool.root_recording.subscriptions.destroy_all
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou")
-    recording.recordable.lines.create!(creator: @other_one, body: corps)
+  def row(recording, body: "Coucou")
+    recording.recordable.lines.create!(creator: @other_one, body: body)
   end
 
-  def groupe(name, hub: @hub)
+  def group(name, hub: @hub)
     conv = PingConversation.create!(hub: hub, name: name)
     [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
     conv
   end
 
-  def poster(conv, corps: "Tu as vu ?")
-    conv.ping_messages.create!(creator: @other_one, body: corps)
+  def poster(conv, body: "Tu as vu ?")
+    conv.ping_messages.create!(creator: @other_one, body: body)
   end
 
   def query_count
@@ -75,47 +75,47 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     f = read
     assert_equal 0, f["total"]
     assert_equal [], f["conversations"]
-    assert_equal [], f["salons"]
+    assert_equal [], f["rooms"]
     assert_equal @hub.id, f.dig("hub", "id")
   end
 
   test "une conversation et un salon avec du nouveau remontent avec leur compte, leur auteur et leur extrait" do
-    p = projet("Verger des Sources")
-    s = salon(p)
-    2.times { ligne(s, corps: "On plante samedi ?") }
-    conv = groupe("Les jardiniers")
-    poster(conv, corps: "Tu as vu le devis ?")
+    p = project("Verger des Sources")
+    s = room(p)
+    2.times { row(s, body: "On plante samedi ?") }
+    conv = group("Les jardiniers")
+    poster(conv, body: "Tu as vu le devis ?")
 
     f = read
     assert_equal 2, f["total"]
     c = f["conversations"].sole
     assert_equal conv.id, c["id"]
-    assert_equal "Les jardiniers", c["nom"]
-    assert_equal 1, c["non_lus"]
+    assert_equal "Les jardiniers", c["name"]
+    assert_equal 1, c["unread"]
     assert_equal "Tu as vu le devis ?", c["excerpt"]
     assert_equal @other_one.display_name, c["author"]
     assert_equal [ @other_one.id ], c["participants"].map { _1["id"] }
-    assert c["groupe"]
-    sl = f["salons"].sole
+    assert c["group"]
+    sl = f["rooms"].sole
     assert_equal s.id, sl["id"], "l'id d'un salon est celui de son recording"
-    assert_equal({ "id" => p.id, "name" => "Verger des Sources" }, sl["projet"])
-    assert_equal 2, sl["non_lus"]
+    assert_equal({ "id" => p.id, "name" => "Verger des Sources" }, sl["project"])
+    assert_equal 2, sl["unread"]
     assert_equal "On plante samedi ?", sl["excerpt"]
   end
 
   test "un salon en sourdine ne s'invite pas dans « À lire »" do
-    s = salon(projet)
-    ligne(s)
-    assert_equal 1, read["salons"].size
+    s = room(project)
+    row(s)
+    assert_equal 1, read["rooms"].size
 
     ChannelMute.create!(user: @me, channel: s.recordable)
     f = read
-    assert_equal [], f["salons"]
+    assert_equal [], f["rooms"]
     assert_equal 0, f["total"]
   end
 
   test "huit lignes au plus par liste, le reste est compté" do
-    10.times { |i| poster(groupe("Groupe #{i}")) }
+    10.times { |i| poster(group("Groupe #{i}")) }
     f = read
     assert_equal ReadingQueue::LIMIT, f["conversations"].size
     assert_equal 2, f["other_conversations"]
@@ -123,14 +123,14 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
   end
 
   test "l'ordre suit le dernier message : le plus récent en tête" do
-    10.times { |i| poster(groupe("Groupe #{i}"), corps: "Message #{i}").update_column(:created_at, i.minutes.ago) }
+    10.times { |i| poster(group("Groupe #{i}"), body: "Message #{i}").update_column(:created_at, i.minutes.ago) }
     f = read
-    assert_equal "Groupe 0", f["conversations"].first["nom"], "le plus récent en tête"
-    assert_equal %w[Groupe\ 0 Groupe\ 1 Groupe\ 2], f["conversations"].first(3).map { _1["nom"] }
+    assert_equal "Groupe 0", f["conversations"].first["name"], "le plus récent en tête"
+    assert_equal %w[Groupe\ 0 Groupe\ 1 Groupe\ 2], f["conversations"].first(3).map { _1["name"] }
   end
 
   test "sans texte, l'extrait est nul et le contenu du fichier ne fuit jamais" do
-    conv = groupe("Devis serre")
+    conv = group("Devis serre")
     m = conv.ping_messages.new(creator: @other_one)
     m.files.attach(io: StringIO.new("secret du fichier"), filename: "notes.txt", content_type: "text/plain")
     m.save!
@@ -141,13 +141,13 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
   end
 
   test "aucun N+1 : passer de 3 à 16 lignes ne coûte pas treize requêtes de plus" do
-    2.times { |i| poster(groupe("Petit #{i}")) }
-    ligne(salon(projet("Petit chat")))
+    2.times { |i| poster(group("Petit #{i}")) }
+    row(room(project("Petit chat")))
     read # préchauffage : schéma chargé
     small = query_count { read }
 
-    6.times { |i| poster(groupe("Encore #{i}")) }
-    7.times { |i| ligne(salon(projet("Chat #{i}")), corps: "L#{i}") }
+    6.times { |i| poster(group("Encore #{i}")) }
+    7.times { |i| row(room(project("Chat #{i}")), body: "L#{i}") }
     large = query_count { read }
 
     assert_operator large - small, :<=, 12, "le coût ne doit pas suivre le nombre de lignes"
@@ -157,17 +157,17 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     Membership.find_or_create_by!(user: @me, hub: elsewhere) { |m| m.role = "member" }
     Membership.find_or_create_by!(user: @other_one, hub: elsewhere) { |m| m.role = "member" }
-    poster(groupe("Wallonie seulement"))
+    poster(group("Wallonie seulement"))
     secret = PingConversation.create!(hub: elsewhere, name: "Huerta secrète")
     [ @me, @other_one ].each { |u| secret.ping_participants.create!(user: u) }
-    poster(secret, corps: "Con mucho gusto")
+    poster(secret, body: "Con mucho gusto")
 
     at_us = read("X-Hub-Id" => @hub.id.to_s)
-    assert_equal [ "Wallonie seulement" ], at_us["conversations"].map { _1["nom"] }
+    assert_equal [ "Wallonie seulement" ], at_us["conversations"].map { _1["name"] }
     assert_not_includes response.body, "Huerta"
 
     at_them = read("X-Hub-Id" => elsewhere.id.to_s)
-    assert_equal [ "Huerta secrète" ], at_them["conversations"].map { _1["nom"] }
+    assert_equal [ "Huerta secrète" ], at_them["conversations"].map { _1["name"] }
     assert_not_includes response.body, "Wallonie seulement"
   end
 

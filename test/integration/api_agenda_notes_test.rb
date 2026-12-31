@@ -31,12 +31,12 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
 
   teardown { Current.user = nil }
 
-  def chemin(item = @budget) = "/api/v1/recordings/#{@recording.id}/agenda_items/#{item.id}/note"
+  def path(item = @budget) = "/api/v1/recordings/#{@recording.id}/agenda_items/#{item.id}/note"
 
   # ── Nominal ─────────────────────────────────────────────────────────────────
 
   test "GET sur un point sans note rend une note VIDE, jamais un 404" do
-    get chemin, headers: @auth
+    get path, headers: @auth
     assert_response :success
     note = JSON.parse(response.body)["agenda_note"]
     assert_equal @budget.id, note["agenda_item_id"]
@@ -46,14 +46,14 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "PUT écrit, GET relit — et la dernière plume voyage avec" do
-    put chemin, headers: @auth_participant, params: { body_html: "<div>Trois cents plants commandés</div>" }
+    put path, headers: @auth_participant, params: { body_html: "<div>Trois cents plants commandés</div>" }
     assert_response :success
     written = JSON.parse(response.body)["agenda_note"]
     assert_equal true, written["has_note"]
     assert_equal "Trois cents plants commandés", written["body_text"]
     assert_equal @participant.id, written.dig("last_author", "id")
 
-    get chemin, headers: @auth
+    get path, headers: @auth
     reread = JSON.parse(response.body)["agenda_note"]
     assert_equal "Trois cents plants commandés", reread["body_text"]
     assert_includes reread["body_html"], "Trois cents plants commandés"
@@ -61,8 +61,8 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "PUT est un UPSERT : jamais deux notes sur un point" do
-    put chemin, headers: @auth, params: { body_html: "<div>un</div>" }
-    put chemin, headers: @auth, params: { body_html: "<div>un puis deux</div>" }
+    put path, headers: @auth, params: { body_html: "<div>un</div>" }
+    put path, headers: @auth, params: { body_html: "<div>un puis deux</div>" }
     assert_equal 1, AgendaNote.where(agenda_item_id: @budget.id).count
     assert_equal "un puis deux", @budget.reload.note.plain_text
   end
@@ -84,14 +84,14 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   # ── Les refus, un par un ────────────────────────────────────────────────────
 
   test "422 pause_has_no_note — une pause ne se documente pas" do
-    put chemin(@pause), headers: @auth, params: { body_html: "<div>café</div>" }
+    put path(@pause), headers: @auth, params: { body_html: "<div>café</div>" }
     assert_response :unprocessable_content
     assert_equal "pause_has_no_note", JSON.parse(response.body).dig("error", "code")
     assert_nil @pause.reload.note
   end
 
   test "400 param_missing sans body_html" do
-    put chemin, headers: @auth, params: {}
+    put path, headers: @auth, params: {}
     assert_response :bad_request
     assert_equal "param_missing", JSON.parse(response.body).dig("error", "code")
   end
@@ -101,7 +101,7 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
     @other_hub.memberships.create!(user: outside)
     auth = { "Authorization" => "Bearer #{ApiToken.create!(user: outside, hub: @other_hub, name: 'cli-cat').raw_token}" }
 
-    get chemin, headers: auth
+    get path, headers: auth
     assert_response :not_found
 
     get "/api/v1/recordings/#{@recording.id}/agenda_items/0/note", headers: @auth
@@ -109,13 +109,13 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "401 sans jeton" do
-    get chemin
+    get path
     assert_response :unauthorized
   end
 
   test "403 sans le scope projecto" do
     token = ApiToken.create!(user: @organizer, hub: @hub, name: "cli-etroit", scopes: [ "academio" ])
-    get chemin, headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    get path, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
@@ -125,7 +125,7 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   test "UNE SAUVEGARDE DE FOND NE VIDE JAMAIS LA NOTE, même par l'API" do
     AgendaNote.write!(agenda_item: @budget, user: @organizer, html: "<div>Écrit la veille</div>")
 
-    put chemin, headers: @auth, params: { body_html: "", background: "1" }
+    put path, headers: @auth, params: { body_html: "", background: "1" }
 
     assert_response :success
     assert_equal "Écrit la veille", @budget.reload.note.plain_text

@@ -6,7 +6,7 @@
     locals : titre (défaut vrai — le h1 du coffre ; faux dans la lentille). %>
 <%# #1204 — LA PORTE DE LA VUE pour tout l'écran du coffre : dépôt, menu
     « + Nouveau », gestes groupés et cases de sélection. %>
-<% lecture = read_only?(@vault) %>
+<% reading = read_only?(@vault) %>
 
 <%# #815 — LA ZONE DE DÉPÔT enveloppe tout l'écran du coffre : on lâche ses
     fichiers n'importe où sur la page, comme chez Basecamp, et non sur une cible
@@ -19,12 +19,12 @@
 <%# #1204 — en lecture, l'écran n'est plus une zone de dépôt : lâcher un fichier
     y déclencherait un téléversement que le modèle refuse. Le conteneur reste (il
     porte la mise en page), il perd son contrôleur et ses cibles. %>
-<div <% unless lecture %>data-controller="vault-drop"
+<div <% unless reading %>data-controller="vault-drop"
      data-vault-drop-direct-upload-url-value="<%= rails_direct_uploads_url %>"
      data-action="dragenter->vault-drop#enter dragover->vault-drop#over dragleave->vault-drop#leave drop->vault-drop#drop"<% end %>
      data-testid="vault-dropzone">
 
-  <% unless lecture %>
+  <% unless reading %>
   <%# Le voile de dépôt : `hidden` au repos, révélé quand des FICHIERS survolent
       (et non un simple texte sélectionné, qui déclencherait aussi `dragover`).
       `pointer-events-none` : il ne doit jamais intercepter le lâcher lui-même. %>
@@ -58,9 +58,9 @@
 
 <%# Dans la lentille Academy, le titre est celui de la lentille (`academio/header`) :
     la rangée ne garde que ses gestes, alignés à droite. %>
-<% titre = local_assigns.fetch(:titre, true) %>
-<div class="mt-4 flex flex-wrap items-center <%= titre ? "justify-between" : "justify-end" %> gap-3">
-  <% if titre %>
+<% title = local_assigns.fetch(:title, true) %>
+<div class="mt-4 flex flex-wrap items-center <%= title ? "justify-between" : "justify-end" %> gap-3">
+  <% if title %>
   <%# 24 px / 800 : l'échelle de titre d'écran mesurée chez eux. %>
   <h1 class="<%= screen_title_class %>"><%= @vault.title %></h1>
   <% end %>
@@ -77,7 +77,7 @@
 
     <%# 1079 — menu « + Nouveau » (parité Basecamp art. 1079) : regroupe document / import
         fichier / dossier / lien cloud sous une seule entrée, au lieu de formulaires épars. %>
-    <% unless lecture %>
+    <% unless reading %>
     <%# v2 : `?nouveau=1` (porte /ouvrir, geste « nouveau ») arrive menu ouvert. %>
     <details class="group relative" data-controller="popover" data-testid="vault-new-menu" data-shortcut="new"<%= " open" if params[:nouveau] == "1" %>>
       <summary class="btn btn-primary inline-flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
@@ -201,7 +201,7 @@
       que Basecamp propose sur une sélection. Un seul formulaire (`#vault-bulk`)
       porte les cases — reliées nativement par `form=` — et chaque bouton nomme
       son geste via `name`/`value`, donc rien n'est recopié par action. %>
-  <% unless lecture %>
+  <% unless reading %>
   <div data-bulk-select-target="bar" hidden
        class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-2 text-sm shadow-xs" data-testid="vault-bulk-bar">
     <span class="font-medium text-brand-800"><span data-bulk-select-target="count">0</span> <%= t("ui.docs_selected") %></span>
@@ -285,7 +285,7 @@
       manuel. Le contrôleur le sait par `manual-value` ; l'URL de l'ordre, elle,
       n'est posée que là où il y a un ordre à écrire. %>
   <div class="mt-4" data-testid="vault-list"
-       <% unless lecture %>data-controller="vault-drag"
+       <% unless reading %>data-controller="vault-drag"
        data-vault-drag-manual-value="<%= @sort == "manual" %>"
        <% if @sort == "manual" %>data-vault-drag-url-value="<%= reorder_vault_path(@vault) %>"<% end %><% end %>>
 
@@ -295,7 +295,7 @@
         l'id glissé et la destination, puis le soumet. Un formulaire par carte
         aurait mis quatre contrôles morts dans « La totale », qui rend les mêmes
         partials sans coffre courant (la leçon de #891). %>
-    <% unless lecture %>
+    <% unless reading %>
     <%= form_with url: bulk_vault_items_path, method: :post, class: "hidden",
           data: { vault_drag_target: "form", turbo_frame: "_top", testid: "vault-drag-form" } do %>
       <%= hidden_field_tag :vault_id, @vault.id, id: nil %>
@@ -318,7 +318,7 @@
            data-action="dragover->vault-drag#overUp dragleave->vault-drag#leaveUp drop->vault-drag#dropUp"
            data-testid="vault-move-up-dropzone">
         <%= nav_icon("folder", size: 16) %>
-        <span><%= t("ui.docs_move_up_to", dossier: @vault.parent.title) %></span>
+        <span><%= t("ui.docs_move_up_to", folder: @vault.parent.title) %></span>
       </div>
     <% end %>
 

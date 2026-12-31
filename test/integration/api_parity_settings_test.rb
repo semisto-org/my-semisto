@@ -406,7 +406,7 @@ class ApiParitySettingsTest < ActionDispatch::IntegrationTest
          params: { title: "Tarifs pépinière", body: "Un arbre : 25 €." }
     assert_response :created
     know = @hub.nova_skills.find(json.dig("nova_skill", "id"))
-    assert_equal "Un arbre : 25 €.", know.corps
+    assert_equal "Un arbre : 25 €.", know.plain_body
 
     patch "/api/v1/hub_settings/nova_skills/#{know.id}", headers: @auth, params: { title: "Tarifs 2026" }, as: :json
     assert_equal "Tarifs 2026", know.reload.title

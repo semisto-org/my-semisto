@@ -17,18 +17,18 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
     @semisto = structures(:semisto_asbl)
   end
 
-  def depense(**attrs)
+  def expense(**attrs)
     @hub.expenses.create!({ name: "Achat", amount_excl_vat_euros: "10", vat_rate: "0", status: "processing",
                             payment_type: "bank_transfer", invoice_date: Date.current, structure: @semisto }.merge(attrs))
   end
 
-  def recette(**attrs)
+  def revenue(**attrs)
     @hub.revenues.create!({ name: "Formation", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed",
                             payment_method: "bank_transfer", date: Date.current, structure: @semisto }.merge(attrs))
   end
 
   test "dépense : catégorie, statut, date de paiement et pôles s'enregistrent, la rangée seule revient" do
-    ex = depense
+    ex = expense
     patch champ_administratio_expense_path(ex), params: { field: "category", value: " Matériel " }, headers: STREAM
     assert_response :success
     assert_equal "Matériel", ex.reload.category
@@ -50,7 +50,7 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "recette : pôle (et Sans pôle), date d'encaissement, et la rangée courante le reste" do
-    rev = recette
+    rev = revenue
     patch champ_administratio_revenue_path(rev), params: { field: "pole_id", value: @academy.id, courante: "1" }, headers: STREAM
     assert_equal @academy, rev.reload.pole
     assert_select "tr#rangee_revenue_#{rev.id}[aria-current=true]"
@@ -62,7 +62,7 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "un champ hors liste blanche est refusé, un statut inconnu revient en erreur dans la cellule" do
-    rev = recette
+    rev = revenue
     patch champ_administratio_revenue_path(rev), params: { field: "amount_excl_vat_cents", value: "1" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal 1000, rev.reload.amount_excl_vat_cents
@@ -74,7 +74,7 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "exercice clôturé : la catégorie est verrouillée d'emblée, le statut reste libre" do
-    ex = depense(invoice_date: Date.new(2025, 6, 1))
+    ex = expense(invoice_date: Date.new(2025, 6, 1))
     year = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
     patch champ_administratio_expense_path(ex), params: { field: "category", value: "Autre" }, headers: STREAM
@@ -90,7 +90,7 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
 
   # 2026-11-01 (Michael) : le client d'une recette, le fournisseur d'une dépense.
   test "recette : le client se choisit parmi les contacts du hub, et se détache" do
-    rev = recette
+    rev = revenue
     client = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Yvoir")
     patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: client.id }, headers: STREAM
     assert_response :success
@@ -101,7 +101,7 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "dépense : le fournisseur choisi devient aussi son nom affiché" do
-    ex = depense(supplier: "Ancien nom")
+    ex = expense(supplier: "Ancien nom")
     supplier = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Delbard")
     patch champ_administratio_expense_path(ex), params: { field: "supplier_contact_id", value: supplier.id }, headers: STREAM
     assert_response :success
@@ -111,7 +111,7 @@ class AdministratioInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "le contact d'un autre hub est introuvable ; exercice clôturé : le client est verrouillé" do
-    rev = recette(date: Date.new(2025, 6, 1))
+    rev = revenue(date: Date.new(2025, 6, 1))
     foreign = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
     patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: foreign.id }, headers: STREAM
     assert_response :not_found

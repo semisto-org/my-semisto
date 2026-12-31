@@ -9,11 +9,11 @@ import { api } from "./client";
 // des mêmes routes. Les montants sont en centimes d'euro, les taux en fractions
 // (0.5 = 50 %) ou null quand ils n'existent pas.
 
-export type ActivityType = { id: number; nom: string; couleur: string | null };
+export type ActivityType = { id: number; name: string; color: string | null };
 
 export type RemainderRow = {
   id: number;
-  nom: string;
+  name: string;
   url: string;
   expected_cents: number;
   collected_cents: number;
@@ -24,7 +24,7 @@ export type RemainderRow = {
 
 export type SummaryType = {
   type: ActivityType | null;
-  activites: number;
+  activities: number;
   revenues_cents: number;
   expenses_cents: number;
   balance_cents: number;
@@ -32,7 +32,7 @@ export type SummaryType = {
 
 export type ActivitySummary = {
   id: number;
-  nom: string;
+  name: string;
   url: string;
   type: string | null;
   registrations_cents: number;
@@ -40,7 +40,7 @@ export type ActivitySummary = {
   other_revenues_cents: number;
   expenses_cents: number;
   balance_cents: number;
-  shared_pot: { cents: number; cloture: boolean } | null;
+  shared_pot: { cents: number; closing: boolean } | null;
   season: number | null;
   finished: boolean;
   shared_cents: number;
@@ -62,10 +62,10 @@ export type Season = {
 // `statut`, `attendu`, `remises`, `reste` et `en_attente` sont TVA comprise (ce que
 // les personnes doivent et paient) ; recettes, dépenses et soldes sont hors TVA.
 export type FinancesAcademy = {
-  onglets: Tab[];
-  sous_onglets: Tab[];
-  statut: { collected_cents: number; expected_cents: number; overdue_cents: number; overdue_people: number };
-  totaux: {
+  tabs: Tab[];
+  subtabs: Tab[];
+  status: { collected_cents: number; expected_cents: number; overdue_cents: number; overdue_people: number };
+  totals: {
     revenues_cents: number;
     registrations_cents: number;
     expenses_cents: number;
@@ -77,52 +77,52 @@ export type FinancesAcademy = {
   shared_pot: { paid_cents: number; closed_balances: number; estime_cents: number; open_balances: number };
   remainder_to_collect: RemainderRow[];
   money_moved: boolean;
-  vide: boolean;
+  empty: boolean;
   by_type: SummaryType[];
   by_activity: ActivitySummary[];
   seasons: Season[];
-  liens: { administratif_depenses: string };
+  links: { administration_expenses: string };
 };
 
 export type FillRow = {
   id: number;
-  nom: string;
+  name: string;
   url: string;
-  du: string | null;
-  au: string | null;
+  from: string | null;
+  until: string | null;
   dates: string | null;
-  lieu: string | null;
-  annulee: boolean;
-  inscrits: number;
+  location: string | null;
+  canceled: boolean;
+  registrants: number;
   awaiting_deposit: number;
   places: number;
-  remplissage: number | null;
+  filling: number | null;
   class_sessions: number;
   presence: number | null;
 };
 
 export type FillGroup = {
   type: ActivityType | null;
-  activites: number;
-  inscrits: number;
+  activities: number;
+  registrants: number;
   places: number;
-  remplissage: number | null;
-  lignes: FillRow[];
+  filling: number | null;
+  rows: FillRow[];
 };
 
 export type AcademyFill = {
-  onglets: Tab[];
-  sous_onglets: Tab[];
-  totaux: { activites: number; inscrits: number; remplissage: number | null; presence: number | null };
-  groupes: FillGroup[];
-  liens: { finances: string };
+  tabs: Tab[];
+  subtabs: Tab[];
+  totals: { activities: number; registrants: number; filling: number | null; presence: number | null };
+  groups: FillGroup[];
+  links: { finances: string };
 };
 
 // Reporting › Canaux (GET /my/academy/reporting/channels): shares are fractions
 // of the people who answered, null while nobody has.
 export type ReferralChannelsPostponement = {
-  onglets: Tab[];
-  sous_onglets: Tab[];
+  tabs: Tab[];
+  subtabs: Tab[];
   question: string;
   asked: number;
   answered: number;
@@ -174,7 +174,7 @@ export function useAcademyFill(enabled = true) {
   return useQuery({
     queryKey: ["academy", "reporting", "remplissage"],
     queryFn: ({ signal }) =>
-      api<{ academy_remplissage: AcademyFill }>("/my/academy/reporting/occupancy", { signal }).then((r) => r.academy_remplissage),
+      api<{ academy_filling: AcademyFill }>("/my/academy/reporting/occupancy", { signal }).then((r) => r.academy_filling),
     enabled,
   });
 }

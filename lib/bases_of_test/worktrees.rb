@@ -124,9 +124,9 @@ module BasesOfTest
     LOCK_PID_PATTERN = /\bpid\s+(\d+)\b/
 
     # L'état d'un worktree, tel que `git worktree list --porcelain` le décrit.
-    StateView = Struct.new(:chemin, :branch, :main, :verrou, :locked, keyword_init: true) do
+    StateView = Struct.new(:path, :branch, :main, :lock, :locked, keyword_init: true) do
       def agent?(path_reason)
-        chemin.to_s.match?(path_reason) || branch.to_s.match?(BRANCH_PATTERN)
+        path.to_s.match?(path_reason) || branch.to_s.match?(BRANCH_PATTERN)
       end
     end
 
@@ -134,19 +134,19 @@ module BasesOfTest
     # dans le journal même quand on ne supprime pas : un ramassage qui ne dit
     # pas pourquoi il a épargné quelque chose est un ramassage qu'on ne peut
     # pas déboguer à 3 h du matin.
-    Verdict = Struct.new(:chemin, :branch, :ramassable, :motif, :a_deverrouiller, keyword_init: true)
+    Verdict = Struct.new(:path, :branch, :ramassable, :reason, :a_deverrouiller, keyword_init: true)
 
-    ReportView = Struct.new(:examines, :candidates, :supprimes, :echecs, :abandon, keyword_init: true) do
-      def something_to_say? = supprimes.any? || echecs.any?
+    ReportView = Struct.new(:examines, :candidates, :deleted, :failures, :stopped, keyword_init: true) do
+      def something_to_say? = deleted.any? || failures.any?
 
-      def resume
-        chunks = [ "[worktrees] #{supprimes.size} worktree(s) d'agent terminé(s) retiré(s)" ]
-        chunks << "#{echecs.size} refus (notés dans #{BasesOfTest.journal_file})" if echecs.any?
+      def digest
+        chunks = [ "[worktrees] #{deleted.size} worktree(s) d'agent terminé(s) retiré(s)" ]
+        chunks << "#{failures.size} refus (notés dans #{BasesOfTest.journal_file})" if failures.any?
         chunks.join(" · ")
       end
     end
 
-    def self.actif? = ENV["TN_PURGE_WORKTREES"] != "0"
+    def self.active? = ENV["TN_PURGE_WORKTREES"] != "0"
 
     def self.grace_hours
       Integer(ENV.fetch("TN_PURGE_WORKTREES_HEURES", DEFAULT_HOURS))
@@ -163,15 +163,15 @@ module BasesOfTest
 
     # ── Les sondes ────────────────────────────────────────────────────────────
 
-    # `erreurs: true` ramène stderr dans la sortie : c'est là que git écrit la
+    # `errors: true` ramène stderr dans la sortie : c'est là que git écrit la
     # RAISON d'un refus de `worktree remove`, et cette raison est la seule chose
     # qui rend le refus exploitable dans le journal.
-    def self.git(*args, chdir: nil, erreurs: false)
+    def self.git(*args, chdir: nil, errors: false)
       command = [ "git" ]
       command.concat([ "-C", chdir.to_s ]) if chdir
       command.concat(args.map(&:to_s))
-      output = IO.popen(command, err: erreurs ? [ :child, :out ] : File::NULL, &:read)
-      [ $?&.success? || false, texte(output) ]
+      output = IO.popen(command, err: errors ? [ :child, :out ] : File::NULL, &:read)
+      [ $?&.success? || false, text(output) ]
     rescue StandardError => e
       [ false, e.message.to_s ]
     end
@@ -182,8 +182,8 @@ module BasesOfTest
     # lève alors `Encoding::CompatibilityError`… depuis le ramasse-miettes, donc
     # au démarrage de TOUTE suite. Vu à la première exécution réelle : le décor
     # exact du bogue qu'on n'a pas le droit d'avoir ici.
-    def self.texte(output) = output.to_s.dup.force_encoding(Encoding::UTF_8).scrub
-    private_class_method :texte
+    def self.text(output) = output.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+    private_class_method :text
 
     # `git worktree list --porcelain` : des blocs séparés par une ligne vide.
     # Le PREMIER bloc est toujours le répertoire de travail principal.
@@ -198,10 +198,10 @@ module BasesOfTest
 
         locked = block.match?(/^locked(\s|$)/)
         StateView.new(
-          chemin: path,
+          path: path,
           branch: block[%r{^branch refs/heads/(.+)$}, 1],
           main: index.zero?,
-          verrou: block[/^locked (.+)$/, 1],
+          lock: block[/^locked (.+)$/, 1],
           locked: locked
         )
       end
@@ -211,7 +211,7 @@ module BasesOfTest
     # `nil` (et non `[]`) quand la sonde n'a rien pu dire : l'appelant DOIT
     # distinguer « personne » de « je ne sais pas ».
     def self.occupied_cwds
-      output = texte(IO.popen([ "lsof", "-d", "cwd", "-F", "n", "-w" ], err: File::NULL, &:read))
+      output = text(IO.popen([ "lsof", "-d", "cwd", "-F", "n", "-w" ], err: File::NULL, &:read))
       paths = output.lines.filter_map { |row| row.chomp[1..] if row.start_with?("n") }
       # Il y a toujours au moins un processus avec un cwd — le nôtre. Une liste
       # vide veut dire que `lsof` n'a rien pu lire, pas que la machine est vide.
@@ -330,16 +330,16 @@ module BasesOfTest
     # seul qui compte vraiment, et il ne doit PAS se confondre avec le premier :
     # un défaut qui retomberait sur la vraie sonde ferait passer pour « personne
     # ne travaille ici » un banc qui voulait justement éprouver l'aveuglement.
-    def self.juger(depot:, now: Time.now, cwds: :auto, heures: nil, states: nil)
+    def self.juger(upload:, now: Time.now, cwds: :auto, hours: nil, states: nil)
       cwds = occupied_cwds if cwds == :auto
       raise ArgumentError, "sonde des processus indisponible" if cwds.nil?
 
-      heures ||= grace_hours
+      hours ||= grace_hours
       reason = path_pattern
-      pane = heures * 3600
+      pane = hours * 3600
 
-      (states || read(depot)).map do |state|
-        Verdict.new(chemin: state.chemin, branch: state.branch, ramassable: false, a_deverrouiller: false)
+      (states || read(upload)).map do |state|
+        Verdict.new(path: state.path, branch: state.branch, ramassable: false, a_deverrouiller: false)
           .tap { |v| statuer(v, state, reason, cwds, now, pane) }
       end
     end
@@ -347,41 +347,41 @@ module BasesOfTest
     # L'ordre des refus est celui du coût : on écarte d'abord ce qui ne coûte
     # rien à décider (chemin, verrou), avant de payer des `git` par worktree.
     def self.statuer(verdict, state, reason, cwds, now, pane)
-      pid = lock_pid(state.verrou)
+      pid = lock_pid(state.lock)
 
-      return verdict.motif = "répertoire de travail principal" if state.main
-      return verdict.motif = "pas un worktree d'agent" unless state.agent?(reason)
-      return verdict.motif = "le chemin a déjà disparu" unless Dir.exist?(state.chemin)
+      return verdict.reason = "répertoire de travail principal" if state.main
+      return verdict.reason = "pas un worktree d'agent" unless state.agent?(reason)
+      return verdict.reason = "le chemin a déjà disparu" unless Dir.exist?(state.path)
 
       if state.locked
-        return verdict.motif = "verrou sans pid lisible : #{state.verrou.to_s.strip.presence || '(sans raison)'}" if pid.nil?
-        return verdict.motif = "session en vol (verrou, pid #{pid} vivant)" if live_pid?(pid)
+        return verdict.reason = "verrou sans pid lisible : #{state.lock.to_s.strip.presence || '(sans raison)'}" if pid.nil?
+        return verdict.reason = "session en vol (verrou, pid #{pid} vivant)" if live_pid?(pid)
       end
 
-      return verdict.motif = "session en vol (un processus y a son cwd)" if occupied?(state.chemin, cwds)
-      return verdict.motif = "arbre sale (modifications ou fichiers non suivis)" unless own?(state.chemin)
-      return verdict.motif = "travail non poussé sur une remote" unless all_pushed?(state.chemin)
+      return verdict.reason = "session en vol (un processus y a son cwd)" if occupied?(state.path, cwds)
+      return verdict.reason = "arbre sale (modifications ou fichiers non suivis)" unless own?(state.path)
+      return verdict.reason = "travail non poussé sur une remote" unless all_pushed?(state.path)
 
-      sign = last_life_sign(state.chemin)
-      return verdict.motif = "dernier signe de vie illisible" if sign.nil?
-      return verdict.motif = "actif il y a moins de #{(pane / 3600).round} h" if (now - sign) < pane
+      sign = last_life_sign(state.path)
+      return verdict.reason = "dernier signe de vie illisible" if sign.nil?
+      return verdict.reason = "actif il y a moins de #{(pane / 3600).round} h" if (now - sign) < pane
 
       verdict.ramassable = true
       verdict.a_deverrouiller = state.locked
-      verdict.motif = "terminé : propre, entièrement poussé, sans session, inactif depuis " \
+      verdict.reason = "terminé : propre, entièrement poussé, sans session, inactif depuis " \
                       "#{((now - sign) / 3600).floor} h#{" (verrou d'un pid mort : #{pid})" if state.locked}"
     end
     private_class_method :statuer
 
     # ── La passe ──────────────────────────────────────────────────────────────
-    def self.ramasser(depot:, now: Time.now, heures: nil, cwds: :auto, states: nil, sec: false)
-      return ReportView.new(examines: 0, candidates: [], supprimes: [], echecs: [], abandon: "désactivé (TN_PURGE_WORKTREES=0)") unless actif?
+    def self.ramasser(upload:, now: Time.now, hours: nil, cwds: :auto, states: nil, sec: false)
+      return ReportView.new(examines: 0, candidates: [], deleted: [], failures: [], stopped: "désactivé (TN_PURGE_WORKTREES=0)") unless active?
 
       begin
-        verdicts = juger(depot: depot, now: now, cwds: cwds, heures: heures, states: states)
+        verdicts = juger(upload: upload, now: now, cwds: cwds, hours: hours, states: states)
       rescue ArgumentError => e
         BasesOfTest.record_log("worktrees : passe abandonnée — #{e.message}", now: now)
-        return ReportView.new(examines: 0, candidates: [], supprimes: [], echecs: [], abandon: e.message)
+        return ReportView.new(examines: 0, candidates: [], deleted: [], failures: [], stopped: e.message)
       end
 
       candidates = verdicts.select(&:ramassable)
@@ -389,45 +389,45 @@ module BasesOfTest
       # on n'écrit RIEN — ni dans le journal, ni sur le disque. Un rapport qu'on
       # relance dix fois ne doit pas remplir le journal de trente-cinq lignes
       # à chaque fois.
-      return ReportView.new(examines: verdicts.size, candidates: candidates, supprimes: [], echecs: [], abandon: nil) if sec
+      return ReportView.new(examines: verdicts.size, candidates: candidates, deleted: [], failures: [], stopped: nil) if sec
 
-      tracer(verdicts, now, heures || grace_hours)
+      tracer(verdicts, now, hours || grace_hours)
 
       deleted, failures = [], []
       candidates.each do |verdict|
-        reason = retirer(depot, verdict)
+        reason = remove(upload, verdict)
         if reason.nil?
-          deleted << verdict.chemin
-          BasesOfTest.record_log("  worktree retiré : #{verdict.chemin} — #{verdict.motif}", now: now)
+          deleted << verdict.path
+          BasesOfTest.record_log("  worktree retiré : #{verdict.path} — #{verdict.reason}", now: now)
         else
-          failures << [ verdict.chemin, reason ]
-          BasesOfTest.record_log("  worktree gardé (git a refusé) : #{verdict.chemin} — #{reason}", now: now)
+          failures << [ verdict.path, reason ]
+          BasesOfTest.record_log("  worktree gardé (git a refusé) : #{verdict.path} — #{reason}", now: now)
         end
       end
 
-      # `prune` à chaque passe, et pas seulement après une suppression : il ne
+      # `plum` à chaque passe, et pas seulement après une suppression : il ne
       # retire QUE les fiches administratives de worktrees dont le répertoire
       # n'existe plus (et jamais celles d'un worktree verrouillé). Sans lui,
       # `git worktree list` continue d'annoncer des répertoires disparus — le
       # bruit exact qui a fait croire, le 2026-09-15, que 135 répertoires de
       # travail étaient vivants.
-      git("worktree", "prune", chdir: depot)
+      git("worktree", "prune", chdir: upload)
 
-      ReportView.new(examines: verdicts.size, candidates: candidates, supprimes: deleted, echecs: failures, abandon: nil)
+      ReportView.new(examines: verdicts.size, candidates: candidates, deleted: deleted, failures: failures, stopped: nil)
     end
 
     # `remove` NU. Le refus de git est le dernier verrou, et il relit le disque
     # à l'instant du geste — pas l'état qu'on a mesuré dix secondes plus tôt.
-    def self.retirer(upload, verdict)
-      git("worktree", "unlock", verdict.chemin, chdir: upload) if verdict.a_deverrouiller
+    def self.remove(upload, verdict)
+      git("worktree", "unlock", verdict.path, chdir: upload) if verdict.a_deverrouiller
 
-      ok, detail = git("worktree", "remove", verdict.chemin, chdir: upload, erreurs: true)
-      return nil if ok && !Dir.exist?(verdict.chemin)
+      ok, detail = git("worktree", "remove", verdict.path, chdir: upload, errors: true)
+      return nil if ok && !Dir.exist?(verdict.path)
 
       detail.to_s.lines.first.to_s.strip.presence ||
         (ok ? "git a rendu la main mais le répertoire est toujours là" : "git worktree remove a échoué")
     end
-    private_class_method :retirer
+    private_class_method :remove
 
     def self.tracer(verdicts, now, hours)
       retained = verdicts.count(&:ramassable)
@@ -436,7 +436,7 @@ module BasesOfTest
         now: now
       )
       verdicts.reject(&:ramassable).each do |v|
-        BasesOfTest.record_log("  worktree épargné : #{v.chemin} — #{v.motif}", now: now)
+        BasesOfTest.record_log("  worktree épargné : #{v.path} — #{v.reason}", now: now)
       end
     end
     private_class_method :tracer

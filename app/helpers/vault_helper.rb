@@ -25,7 +25,7 @@ module VaultHelper
     academio_documents_path(**opts.reverse_merge(ancienne: params[:ancienne].presence), **vault_folder_param(vault))
   end
 
-  # `dossier=` dans la lentille quand on est descendu sous la racine ; rien sinon.
+  # `folder=` dans la lentille quand on est descendu sous la racine ; rien sinon.
   # Sert aussi de champ caché au filtre (un GET jette la query de son `action`).
   def vault_folder_param(vault = @vault)
     return {} if @lens_vault.nil? || vault.id == @lens_vault.id
@@ -60,7 +60,7 @@ module VaultHelper
   # écrire l'ordre — ce n'est plus le cas : le lâcher a désormais une
   # destination.
   #
-  # `actif` ne dit donc plus « tri manuel » mais « cette ligne est rendue DANS la
+  # `active` ne dit donc plus « tri manuel » mais « cette ligne est rendue DANS la
   # liste du coffre » : « La totale » réutilise les mêmes cartes sans contrôleur
   # autour, et une ligne traînable y serait un contrôle mort — même raison que
   # la case de lot retirée par #891.

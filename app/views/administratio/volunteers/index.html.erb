@@ -15,9 +15,9 @@
 <%= render "administratio/header", current: :volunteers, title: t("administratio.volunteers.title"),
       subtitle: t("administratio.volunteers.subtitle", year: @year), actions: actions %>
 
-<% plafond = VolunteeringScale.car_km %>
-<% periode = VolunteeringScale.car_km_period %>
-<% forfait = @list.forfait %>
+<% cap = VolunteeringScale.car_km %>
+<% period = VolunteeringScale.car_km_period %>
+<% flat_rate = @list.flat_rate %>
 <div class="mt-6 grid gap-4 lg:grid-cols-2">
   <div class="rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="volunteers-bareme">
     <h2 class="text-sm font-semibold text-loam-900"><%= t("administratio.volunteers.bareme.title") %></h2>
@@ -25,9 +25,9 @@
       <div class="flex justify-between gap-4">
         <dt class="text-loam-500"><%= t("administratio.volunteers.bareme.km_voiture") %></dt>
         <dd class="text-right tabular-nums text-loam-900">
-          <% if plafond %>
-            <%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(plafond, precision: 4, separator: ",")) %>
-            <div class="text-xs text-loam-400"><%= t("administratio.volunteers.bareme.period", from: l(periode.first, format: "%d/%m/%Y"), to: l(periode.last, format: "%d/%m/%Y")) %></div>
+          <% if cap %>
+            <%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(cap, precision: 4, separator: ",")) %>
+            <div class="text-xs text-loam-400"><%= t("administratio.volunteers.bareme.period", from: l(period.first, format: "%d/%m/%Y"), to: l(period.last, format: "%d/%m/%Y")) %></div>
           <% else %>
             <span class="text-loam-400"><%= t("administratio.volunteers.bareme.unknown") %></span>
           <% end %>
@@ -41,18 +41,18 @@
           <div class="text-xs <%= above ? "text-danger-700" : "text-feuille-700" %>"><%= t(above ? "administratio.volunteers.bareme.hub_rate_over" : "administratio.volunteers.bareme.hub_rate_ok") unless above.nil? %></div>
         </dd>
       </div>
-      <% if forfait %>
+      <% if flat_rate %>
         <div class="flex justify-between gap-4">
           <dt class="text-loam-500"><%= t("administratio.volunteers.bareme.forfait") %></dt>
           <dd class="text-right tabular-nums text-loam-900">
-            <%= t("administratio.volunteers.bareme.forfait_value", day: eur_cents((forfait[:jour] * 100).to_i), year: eur_cents((forfait[:an] * 100).to_i)) %>
-            <div class="text-xs text-loam-400"><%= t("administratio.volunteers.bareme.forfait_special", year: eur_cents((forfait[:an_majore] * 100).to_i)) %></div>
+            <%= t("administratio.volunteers.bareme.forfait_value", day: eur_cents((flat_rate[:day] * 100).to_i), year: eur_cents((flat_rate[:an] * 100).to_i)) %>
+            <div class="text-xs text-loam-400"><%= t("administratio.volunteers.bareme.forfait_special", year: eur_cents((flat_rate[:an_majore] * 100).to_i)) %></div>
           </dd>
         </div>
-        <% if forfait[:bike] %>
+        <% if flat_rate[:bike] %>
           <div class="flex justify-between gap-4">
             <dt class="text-loam-500"><%= t("administratio.volunteers.bareme.velo") %></dt>
-            <dd class="text-right tabular-nums text-loam-900"><%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(forfait[:bike], precision: 2, separator: ",")) %></dd>
+            <dd class="text-right tabular-nums text-loam-900"><%= t("administratio.volunteers.bareme.per_km", amount: number_with_precision(flat_rate[:bike], precision: 2, separator: ",")) %></dd>
           </div>
         <% end %>
       <% else %>
@@ -109,7 +109,7 @@
       <label class="flex flex-col gap-1 text-sm">
         <span class="font-medium text-loam-700"><%= t("administratio.volunteers.allowance.amount") %></span>
         <%= f.text_field :amount_euros, value: nil, required: true, inputmode: "decimal", class: "input tabular-nums",
-              placeholder: (forfait ? number_with_precision(forfait[:jour], precision: 2, separator: ",") : nil), data: { testid: "allowance-amount" } %>
+              placeholder: (flat_rate ? number_with_precision(flat_rate[:day], precision: 2, separator: ",") : nil), data: { testid: "allowance-amount" } %>
       </label>
       <label class="flex flex-col gap-1 text-sm sm:col-span-2">
         <span class="font-medium text-loam-700"><%= t("administratio.volunteers.allowance.purpose") %></span>
@@ -165,7 +165,7 @@
       <%= render "administratio/table_columns_footer", table: "volunteers", count: @list.rows.size, label_col: "person",
             count_label: t("administratio.volunteers.tableau.personnes", count: @list.rows.size),
             td: "px-3 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8",
-            totaux: { "amount" => @list.total_cents, "forfait" => @list.rows.sum(&:forfait_cents) },
+            totals: { "amount" => @list.total_cents, "forfait" => @list.rows.sum(&:flat_rate_cents) },
             extras: { "km" => "#{number_with_delimiter(@list.total_kilometers.to_s.sub(/\.0\z/, "").tr(".", ","), delimiter: " ")} km",
                       "payments" => t("administratio.volunteers.payments", count: @list.rows.sum { _1.payments.size }) } %>
     </table>
@@ -175,4 +175,4 @@
 
 <div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>
 <%# La personne ouverte dans le panneau latéral ; `?piece=<clé>` la rouvre au chargement. %>
-<%= turbo_frame_tag "document_modal", src: (administratio_volunteer_person_path(key: @piece, structure_id: @filter_structure&.id) if @piece) %>
+<%= turbo_frame_tag "document_modal", src: (administratio_volunteer_person_path(key: @record, structure_id: @filter_structure&.id) if @record) %>

@@ -147,8 +147,8 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
   };
 
   // Raccourcis : T traité, N une tâche, D une décision. Jamais en écrivant.
-  const shortcuts = useRef({ finishPoint, organized, courant: current, written: m.can_write, slides });
-  shortcuts.current = { finishPoint, organized, courant: current, written: m.can_write, slides };
+  const shortcuts = useRef({ finishPoint, organized, current: current, written: m.can_write, slides });
+  shortcuts.current = { finishPoint, organized, current: current, written: m.can_write, slides };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
@@ -156,7 +156,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       if (document.querySelector("dialog[open]")) return;
       const k = e.key.toLowerCase();
-      if (k === "t" && shortcuts.current.organized && shortcuts.current.courant) {
+      if (k === "t" && shortcuts.current.organized && shortcuts.current.current) {
         e.preventDefault();
         shortcuts.current.finishPoint();
       } else if (k === "n") {
@@ -183,7 +183,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
     <Center
       m={m}
       point={poster}
-      numero={poster ? (nums.get(poster.id) ?? null) : null}
+      number={poster ? (nums.get(poster.id) ?? null) : null}
       totalPoints={totalPoints}
       feedback={feedback}
       onProcessed={finishPoint}
@@ -198,7 +198,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
       m={m}
       agenda={agenda}
       nums={nums}
-      vu={poster?.id ?? null}
+      seen={poster?.id ?? null}
       onSee={(p) => {
         setSeen(p.id === current?.id ? null : p.id);
         setTab("notes");
@@ -315,7 +315,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
           onClose={() => setSlides(false)}
           onProcessed={finishPoint}
           onMore5={more5}
-          taches={<Decide ref={decide} m={m} me={me} feedback={feedback} onAddition={() => setBounce((n) => n + 1)} />}
+          tasks={<Decide ref={decide} m={m} me={me} feedback={feedback} onAddition={() => setBounce((n) => n + 1)} />}
           decisions={
             <div className="flex flex-col gap-8 px-4 pt-2 pb-10">
               {m.can_write && <NewDecision ref={decision} m={m} feedback={feedback} onAddition={() => setDecisionBounce((n) => n + 1)} />}
@@ -337,7 +337,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
       </div>
       )}
 
-      <SideDrawer m={m} feedback={feedback} ouvert={drawer} onOpen={setDrawer} bounce={bounce + decisionBounce} mobileBar={tab !== "notes"} nbDecisions={m.decisions?.length ?? 0} decisions={<DecisionList m={m} feedback={feedback} onNew={newDecision} />} onNew={() => {
+      <SideDrawer m={m} feedback={feedback} opened={drawer} onOpen={setDrawer} bounce={bounce + decisionBounce} mobileBar={tab !== "notes"} nbDecisions={m.decisions?.length ?? 0} decisions={<DecisionList m={m} feedback={feedback} onNew={newDecision} />} onNew={() => {
         setTab("decider");
         setDrawer(false);
         requestAnimationFrame(() => decide.current?.focusTask());
@@ -346,7 +346,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
       {viewer && poster && deck && (
         <MobileViewer
           deck={deck}
-          titre={poster.title}
+          title={poster.title}
           onClose={() => setViewer(false)}
           onGo={(n) => {
             const target = Math.max(0, Math.min(deck.count - 1, n));
@@ -355,7 +355,7 @@ export function MeetingView({ m, feedback, onLeave }: { m: MeetingPage; feedback
         />
       )}
 
-      {closing && <Closing m={m} feedback={feedback} onClose={() => setClosing(false)} decisions={{ n: m.decisions?.length ?? 0, liste: <ClosingDecisions m={m} /> }} />}
+      {closing && <Closing m={m} feedback={feedback} onClose={() => setClosing(false)} decisions={{ n: m.decisions?.length ?? 0, list: <ClosingDecisions m={m} /> }} />}
     </div>,
     document.body,
   );

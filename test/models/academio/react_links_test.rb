@@ -25,31 +25,31 @@ class Academio::ReactLinksTest < ActiveSupport::TestCase
     assert_equal "/app/academy/sessions/9/tasks", L.session(9, "tasks")
     assert_equal "/app/academy/sessions/9/workflow", L.session_workflow(9)
     assert_equal "/app/academy/sessions/9/classes/new", L.new_class_session(9)
-    assert_equal "/app/academy/sessions/9/classes/12", L.seance(9, 12)
+    assert_equal "/app/academy/sessions/9/classes/12", L.class_session(9, 12)
   end
 
   test "les codes promo, les idées et les contacts" do
     assert_equal "/app/academy/settings/promo-codes", L.promo_codes
     assert_equal "/app/academy/settings/promo-codes/new", L.new_promo_code
     assert_equal "/app/academy/settings/promo-codes/3", L.promo_code(3)
-    assert_equal "/app/academy/ideas", L.idees
+    assert_equal "/app/academy/ideas", L.ideas
     assert_equal "/app/academy/ideas/new", L.new_idea
-    assert_equal "/app/academy/ideas/3", L.idee(3)
+    assert_equal "/app/academy/ideas/3", L.idea(3)
     assert_equal "/app/academy/contacts/5/edit", L.contact_to_edit(5)
   end
 
   test "une séance est un événement de l'agenda : sa page, son composer, et un composer neuf pour le projet de la session" do
-    assert_equal "/app/events/70", L.evenement(70)
+    assert_equal "/app/events/70", L.event(70)
     assert_equal "/app/events/70/edit", L.event_to_edit(70)
-    assert_equal "/app/events/new?target_project_id=11", L.new_event(projet_id: 11)
-    assert_equal "/app/events/new?date=2027-03-15&target_project_id=11", L.new_event(projet_id: 11, date: "2027-03-15")
+    assert_equal "/app/events/new?target_project_id=11", L.new_event(project_id: 11)
+    assert_equal "/app/events/new?date=2027-03-15&target_project_id=11", L.new_event(project_id: 11, date: "2027-03-15")
   end
 
   test "un projet, et une dépense à enregistrer" do
-    assert_equal "/app/projects/11", L.projet(11)
-    assert_equal "/app/projects/11/tasks", L.projet(11, "tasks")
+    assert_equal "/app/projects/11", L.project(11)
+    assert_equal "/app/projects/11/tasks", L.project(11, "tasks")
     assert_equal "/app/administration/expenses?record=new", L.new_expense
-    assert_equal "/app/administration/expenses", L.depenses
+    assert_equal "/app/administration/expenses", L.expenses
   end
 
   test "l'activité d'une session mène à sa session React, sinon à son projet React" do

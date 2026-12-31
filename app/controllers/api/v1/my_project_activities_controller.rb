@@ -12,7 +12,7 @@ module Api
     # mes hubs, fermé pour moi (sur invitation sans en être membre), à la
     # corbeille, un gabarit ou le projet du Builder : 404.
     #
-    # La tranche suivante se demande avec le curseur rendu dans `suite`
+    # La tranche suivante se demande avec le curseur rendu dans `more_available`
     # (`cursor_at`, `cursor_id`, `after_day`), comme l'URL du cadre v1.
     class MyProjectActivitiesController < BaseController
       include ActivityDays
@@ -33,7 +33,7 @@ module Api
         rest = next_event_cursor(events, PAGE_LIMIT)
         days = build_days(events, fold_ancestors: true,
                            clockings: activity_clockings(events, rest, hub: project.hub, project: project.id))
-        view = ProjectActivity.new(Current.user, project, jours: days, suite: rest, continuation: continuation_of?(days))
+        view = ProjectActivity.new(Current.user, project, days: days, more_available: rest, continuation: continuation_of?(days))
         render json: { project_activity: view.as_json }
       end
     end

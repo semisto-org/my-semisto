@@ -29,22 +29,22 @@ export function ProjectTrashPage() {
   const d = query.data;
   return (
     <Frame
-      projetId={projectId}
-      nom={d?.projet.name}
-      titre="Corbeille"
-      erreur={query.error}
+      projectId={projectId}
+      name={d?.project.name}
+      title="Corbeille"
+      error={query.error}
       inProgress={query.isPending}
       reload={() => query.refetch()}
     >
       {d && (
         <List
-          projet={d.projet}
+          project={d.project}
           elements={d.elements}
           intro={`Ce qui est jeté reste ici ${d.retention_days} jours, puis il est supprimé pour de bon${d.elements.some((e) => e.kept) ? ", sauf ce qui est marqué «\u00a0conservé\u00a0»" : ""}. D'ici là, tout se restaure.`}
-          vide="La corbeille est vide."
+          empty="La corbeille est vide."
           emptyHelp="Ce que tu mets à la corbeille depuis ce projet apparaît ici."
           truncated={d.truncated}
-          ligne={(e) => {
+          row={(e) => {
             const j = e as DiscardedItem;
             return { under: j.kind, date: j.trashed_at ? { prefix: "jeté le", iso: j.trashed_at } : null, shifted: false, garde: j.kept };
           }}
@@ -61,22 +61,22 @@ export function ProjectArchivedItemsPage() {
   const d = query.data;
   return (
     <Frame
-      projetId={projectId}
-      nom={d?.projet.name}
-      titre="Éléments archivés"
-      erreur={query.error}
+      projectId={projectId}
+      name={d?.project.name}
+      title="Éléments archivés"
+      error={query.error}
       inProgress={query.isPending}
       reload={() => query.refetch()}
     >
       {d && (
         <List
-          projet={d.projet}
+          project={d.project}
           elements={d.elements}
           intro="Ce qui est rangé hors de la vue quotidienne du projet. Rien n'est perdu : tout se restaure."
-          vide="Aucun élément archivé."
+          empty="Aucun élément archivé."
           emptyHelp="Ce que tu archives depuis ce projet apparaît ici."
           truncated={d.truncated}
-          ligne={(e) => {
+          row={(e) => {
             const a = e as ArchiveItem;
             return {
               under: a.with_parent ? `${a.kind}, archivé avec « ${a.with_parent} »` : a.kind,
@@ -93,18 +93,18 @@ export function ProjectArchivedItemsPage() {
 }
 
 function Frame({
-  projetId: projectId,
-  nom: name,
-  titre: title,
-  erreur: error,
+  projectId,
+  name,
+  title,
+  error,
   inProgress,
   reload,
   children,
 }: {
-  projetId: number;
-  nom?: string;
-  titre: string;
-  erreur: unknown;
+  projectId: number;
+  name?: string;
+  title: string;
+  error: unknown;
   inProgress: boolean;
   reload: () => unknown;
   children: React.ReactNode;
@@ -156,22 +156,22 @@ function Frame({
 type Row = { under: string; date: { prefix: string; iso: string } | null; shifted: boolean; garde: string | null };
 
 function List({
-  projet: project,
+  project,
   elements,
   intro,
-  vide: empty,
+  empty,
   emptyHelp,
-  truncated: truncated,
-  ligne: row,
+  truncated,
+  row,
   testId,
 }: {
-  projet: { id: number; hub_id: number };
+  project: { id: number; hub_id: number };
   elements: (DiscardedItem | ArchiveItem)[];
   intro: string;
-  vide: string;
+  empty: string;
   emptyHelp: string;
   truncated: boolean;
-  ligne: (e: DiscardedItem | ArchiveItem) => Row;
+  row: (e: DiscardedItem | ArchiveItem) => Row;
   testId: string;
 }) {
   const restore = useRestore(project.id, project.hub_id);

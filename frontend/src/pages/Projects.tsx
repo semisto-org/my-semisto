@@ -45,7 +45,7 @@ export function Projects() {
   // La carte dont le panneau « Ranger dans… » est ouvert, et celle qu'on glisse.
   const [openFiling, setOpenFiling] = useState<number | null>(null);
   const [dragged, setDragged] = useState<Project | null>(null);
-  const [filingError, setFilingError] = useState<{ id: number; texte: string; n: number } | null>(null);
+  const [filingError, setFilingError] = useState<{ id: number; text: string; n: number } | null>(null);
 
   const data = query.data;
   // « Nouveau dossier » : montré aux admins, et seulement pour les hubs qu'ils administrent.
@@ -55,7 +55,7 @@ export function Projects() {
   const hubName = (id: number) => (severalHubs ? (data?.hubs.find((h) => h.id === id)?.name ?? null) : null);
 
   const visible = useMemo(
-    () => (data?.projets ?? []).filter((p) => !hubsOff.has(p.hub_id)),
+    () => (data?.projects ?? []).filter((p) => !hubsOff.has(p.hub_id)),
     [data, hubsOff],
   );
 
@@ -78,14 +78,14 @@ export function Projects() {
   // ils se taisent dans « Tous les projets » (l'annuaire les range dans ses groupes). Un projet
   // montré en haut ne revient pas dans les listes. Les personnes actives des dernières 24 h
   // vivent sur `/` (Accueil), plus ici.
-  const home = data?.accueil;
+  const home = data?.home;
   const hubOn = <T extends { hub_id: number }>(l: T[] | undefined) => (l ?? []).filter((x) => !hubsOff.has(x.hub_id));
   const banners = view === "mine";
   const qgs = banners ? hubOn(home?.qg) : [];
   const featured = banners ? hubOn(home?.featured) : [];
   const onTop = new Set([...qgs, ...featured].map((p) => p.id));
-  const templates = view === "mine" ? hubOn(home?.modeles) : [];
-  const recent = banners ? hubOn(home?.recents) : [];
+  const templates = view === "mine" ? hubOn(home?.templates) : [];
+  const recent = banners ? hubOn(home?.recent) : [];
   const pinned = visible.filter((p) => p.starred && !p.archived && !onTop.has(p.id));
   const active = visible.filter((p) => !p.starred && !p.archived && !onTop.has(p.id));
   const archives = visible.filter((p) => p.archived);
@@ -106,7 +106,7 @@ export function Projects() {
   // une fois la liste rechargée (le projet porte alors l'épingle attendue).
   useEffect(() => {
     if (focusStar === null || pin.isPending) return;
-    const project = data?.projets.find((p) => p.id === focusStar.id);
+    const project = data?.projects.find((p) => p.id === focusStar.id);
     if (project && project.starred !== focusStar.starred && !pin.isError) return;
     document.querySelector<HTMLButtonElement>(`[data-starred="${focusStar.id}"]`)?.focus();
     setFocusStar(null);
@@ -136,7 +136,7 @@ export function Projects() {
       return;
     }
     file.mutate(
-      { projetId: p.id, hubId: p.hub_id, dossierId: folder?.id ?? null },
+      { projectId: p.id, hubId: p.hub_id, folderId: folder?.id ?? null },
       {
         onSuccess: () => {
           setFilingError(null);
@@ -150,7 +150,7 @@ export function Projects() {
             e instanceof ApiError && e.status === 404
               ? "Ce dossier ou ce projet n'existe plus : la liste vient d'être relue."
               : "Le rangement n'a pas pu être enregistré. Réessaie.";
-          if (fromPanel) setFilingError({ id: p.id, texte: text, n: (filingError?.n ?? 0) + 1 });
+          if (fromPanel) setFilingError({ id: p.id, text: text, n: (filingError?.n ?? 0) + 1 });
           else setAnnouncement(text);
         },
       },
@@ -166,12 +166,12 @@ export function Projects() {
 
   const shared: Shared = {
     hubName,
-    vue: view,
+    view: view,
     togglePinned,
     busy: pin.isPending,
     filing: {
-      ouvert: openFiling,
-      ouvrir: (id) => {
+      opened: openFiling,
+      open_action: (id) => {
         setFilingError(null);
         setOpenFiling(id);
       },
@@ -182,14 +182,14 @@ export function Projects() {
       hubFolders,
       file: (p, folder) => fileIn(p, folder, true),
       busy: file.isPending,
-      erreur: filingError,
+      error: filingError,
       drag: setDragged,
     },
   };
 
   return (
     <div className="flex max-w-page flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: "Projets" }]} />
+      <Breadcrumb items={[{ label: "Projets" }]} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Projets
@@ -234,11 +234,11 @@ export function Projects() {
 
       <SegmentedControl<ProjectView>
         label="Projets affichés"
-        valeur={view}
+        value={view}
         onChange={chooseView}
-        choix={[
-          { valeur: "mine", libelle: "Mes projets" },
-          { valeur: "all", libelle: "Tous les projets" },
+        choice={[
+          { value: "mine", label: "Mes projets" },
+          { value: "all", label: "Tous les projets" },
         ]}
       />
 
@@ -281,10 +281,10 @@ export function Projects() {
       </div>
 
       {qgs.map((p) => (
-        <QGBanner key={p.id} projet={p} hubName={hubName} />
+        <QGBanner key={p.id} project={p} hubName={hubName} />
       ))}
-      <FeaturedPut projets={featured} hubName={hubName} />
-      <VisitRecently projets={recent} hubName={hubName} />
+      <FeaturedPut projects={featured} hubName={hubName} />
+      <VisitRecently projects={recent} hubName={hubName} />
 
       {folders.length > 0 && (
         <section aria-labelledby="t-dossiers" className="flex flex-col gap-3">
@@ -295,9 +295,9 @@ export function Projects() {
             {folders.map((f) => (
               <li key={`${f.hub_id}-${f.id}`}>
                 <FolderCard
-                  dossier={f}
+                  folder={f}
                   hub={hubName(f.hub_id)}
-                  cible={dragged !== null && dragged.hub_id === f.hub_id && dragged.folder_id !== f.id}
+                  target={dragged !== null && dragged.hub_id === f.hub_id && dragged.folder_id !== f.id}
                   onDropped={() => {
                     if (dragged) fileIn(dragged, f, false);
                     setDragged(null);
@@ -338,12 +338,12 @@ export function Projects() {
           </button>
         </div>
       ) : visible.length === 0 && qgs.length === 0 && featured.length === 0 ? (
-        <EmptyState vue={view} seeAll={() => chooseView("all")} />
+        <EmptyState view={view} seeAll={() => chooseView("all")} />
       ) : (
         <>
           {view === "all" ? (
             <DirectoryGroups
-              projets={visible.filter((p) => !p.archived)}
+              projects={visible.filter((p) => !p.archived)}
               folders={(data?.folders ?? []).filter((f) => !hubsOff.has(f.hub_id))}
               types={data?.types ?? []}
               hubName={hubName}
@@ -351,8 +351,8 @@ export function Projects() {
             />
           ) : (
             <>
-              {pinned.length > 0 && <Group id="t-epingles" titre="Épinglés" projets={pinned} {...shared} />}
-              {active.length > 0 && <Group id="t-projets" titre={pinned.length > 0 ? "Les autres" : "Mes projets"} projets={active} {...shared} />}
+              {pinned.length > 0 && <Group id="t-epingles" title="Épinglés" projects={pinned} {...shared} />}
+              {active.length > 0 && <Group id="t-projets" title={pinned.length > 0 ? "Les autres" : "Mes projets"} projects={active} {...shared} />}
             </>
           )}
           {archives.length > 0 && (
@@ -371,14 +371,14 @@ export function Projects() {
                     </li>
                   ))}
                 </ul>
-                <Grid projets={archives} {...shared} />
+                <Grid projects={archives} {...shared} />
               </div>
             </details>
           )}
         </>
       )}
 
-      <FromATemplate modeles={templates} hubName={hubName} />
+      <FromATemplate templates={templates} hubName={hubName} />
     </div>
   );
 }
@@ -386,37 +386,37 @@ export function Projects() {
 // L'annuaire des projets (v1 `projects#directory`, « Tous les projets ») : les projets actifs que je
 // lis, rangés par dossier (alphabétique fr) puis, pour ceux qui n'ont pas de dossier, par type
 // (dans l'ordre des types). Un groupe vide n'existe pas ; le compte est dans son titre.
-function DirectoryGroups({ projets: projects, folders: folders, types, hubName, shared }: { projets: Project[]; folders: { id: number; hub_id: number; name: string; icon: string | null }[]; types: { key: string; label: string }[]; hubName: (id: number) => string | null; shared: Shared }) {
-  const groups: { cle: string; titre: string; icon: string | null; projets: Project[] }[] = [];
+function DirectoryGroups({ projects, folders, types, hubName, shared }: { projects: Project[]; folders: { id: number; hub_id: number; name: string; icon: string | null }[]; types: { key: string; label: string }[]; hubName: (id: number) => string | null; shared: Shared }) {
+  const groups: { key: string; title: string; icon: string | null; projects: Project[] }[] = [];
   for (const f of folders.slice().sort(byName)) {
     const batch = projects.filter((p) => p.hub_id === f.hub_id && p.folder_id === f.id);
     if (batch.length === 0) continue;
     const hub = hubName(f.hub_id);
-    groups.push({ cle: `folder-${f.id}`, titre: hub ? `${f.name} · ${hub}` : f.name, icon: f.icon, projets: batch });
+    groups.push({ key: `folder-${f.id}`, title: hub ? `${f.name} · ${hub}` : f.name, icon: f.icon, projects: batch });
   }
-  const rangesHere = new Set(groups.flatMap((g) => g.projets.map((p) => p.id)));
+  const rangesHere = new Set(groups.flatMap((g) => g.projects.map((p) => p.id)));
   const withoutFolder = projects.filter((p) => !rangesHere.has(p.id));
   for (const t of types) {
     const batch = withoutFolder.filter((p) => p.kind_key === t.key);
-    if (batch.length > 0) groups.push({ cle: `kind-${t.key}`, titre: t.label, icon: null, projets: batch });
+    if (batch.length > 0) groups.push({ key: `kind-${t.key}`, title: t.label, icon: null, projects: batch });
   }
   return (
     <>
       {groups.map((g) => (
-        <section key={g.cle} aria-labelledby={`t-${g.cle}`} data-testid="annuaire-groupe" data-group={g.cle} className="flex flex-col gap-3">
-          <h2 id={`t-${g.cle}`} className="m-0 flex items-center gap-2 text-xl font-black text-encre">
+        <section key={g.key} aria-labelledby={`t-${g.key}`} data-testid="annuaire-groupe" data-group={g.key} className="flex flex-col gap-3">
+          <h2 id={`t-${g.key}`} className="m-0 flex items-center gap-2 text-xl font-black text-encre">
             {g.icon && <span aria-hidden="true">{g.icon}</span>}
-            {g.titre}
-            <span className="text-sm font-normal text-texte-discret">({g.projets.length})</span>
+            {g.title}
+            <span className="text-sm font-normal text-texte-discret">({g.projects.length})</span>
           </h2>
-          <Grid projets={g.projets} {...shared} />
+          <Grid projects={g.projects} {...shared} />
         </section>
       ))}
     </>
   );
 }
 
-function EmptyState({ vue: view, seeAll }: { vue: ProjectView; seeAll: () => void }) {
+function EmptyState({ view, seeAll }: { view: ProjectView; seeAll: () => void }) {
   if (view === "all") return <p className="m-0 text-encre-douce">Aucun projet à afficher.</p>;
   // L'état vide de l'accueil v1 : la phrase chaleureuse du design et son geste (« Nouveau projet »), plus la porte
   // vers « Tous les projets », où l'on voit ce que le hub ouvre à chacun.
@@ -441,7 +441,7 @@ function EmptyState({ vue: view, seeAll }: { vue: ProjectView; seeAll: () => voi
 // Une carte de la rangée « Dossiers » : la pastille de couleur (l'icône du dossier ou un repère),
 // le nom et le nombre de projets que je peux y ouvrir. Elle mène à la page du dossier.
 // `cible` : un projet est en train d'être glissé et peut y être rangé.
-function FolderCard({ dossier: f, hub, cible: target, onDropped }: { dossier: RowFolder; hub: string | null; cible: boolean; onDropped: () => void }) {
+function FolderCard({ folder: f, hub, target, onDropped }: { folder: RowFolder; hub: string | null; target: boolean; onDropped: () => void }) {
   return (
     <Link
       to={`/projects/folders/${f.id}?hub=${f.hub_id}`}
@@ -520,8 +520,8 @@ function NewFolder({ hubs, onFinished, onCancel }: { hubs: { id: number; name: s
         <SearchableList
           label="Hub du dossier"
           visibleLabel="text-sm font-bold text-encre"
-          options={hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
-          valeur={hub}
+          options={hubs.map((h) => ({ value: String(h.id), label: h.name }))}
+          value={hub}
           onChoose={setHub}
         />
       )}
@@ -578,36 +578,36 @@ function NewFolder({ hubs, onFinished, onCancel }: { hubs: { id: number; name: s
 
 // Le rangement d'un projet dans un dossier : absent sur la page d'un dossier.
 export type Filing = {
-  ouvert: number | null;
-  ouvrir: (id: number) => void;
+  opened: number | null;
+  open_action: (id: number) => void;
   close: (id: number) => void;
   hubFolders: (hubId: number) => RowFolder[];
   file: (p: Project, folder: RowFolder | null) => void;
   busy: boolean;
-  erreur: { id: number; texte: string; n: number } | null;
+  error: { id: number; text: string; n: number } | null;
   drag: (p: Project | null) => void;
 };
 
 export type Shared = {
   hubName: (id: number) => string | null;
-  vue: ProjectView;
+  view: ProjectView;
   togglePinned: (p: Project) => void;
   busy: boolean;
   filing?: Filing;
 };
 
-function Group({ id, titre: title, projets: projects, ...shared }: { id: string; titre: string; projets: Project[] } & Shared) {
+function Group({ id, title, projects, ...shared }: { id: string; title: string; projects: Project[] } & Shared) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <h2 id={id} className="m-0 text-xl font-black text-encre">
         {title}
       </h2>
-      <Grid projets={projects} {...shared} />
+      <Grid projects={projects} {...shared} />
     </section>
   );
 }
 
-export function Grid({ projets: projects, ...shared }: { projets: Project[] } & Shared) {
+export function Grid({ projects, ...shared }: { projects: Project[] } & Shared) {
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {projects.map((p) => (
@@ -617,7 +617,7 @@ export function Grid({ projets: projects, ...shared }: { projets: Project[] } & 
   );
 }
 
-function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Project } & Shared) {
+function Card({ p, hubName, view, togglePinned, busy, filing }: { p: Project } & Shared) {
   const hub = hubName(p.hub_id);
   const color = p.pole?.color ?? "#5b5781";
   // Ranger est le geste de la v1 (porte ouverte à qui voit le projet) : pas sur un
@@ -641,7 +641,7 @@ function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Projec
               <Link to={`/projects/${p.id}`} className="text-encre no-underline after:absolute after:inset-0 after:rounded-carte after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune">
                 {p.name}
               </Link>
-              {p.nouveau && (
+              {p.new_item && (
                 <>
                   <span aria-hidden="true" title="Du nouveau depuis ta dernière visite" className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-point-miel ring-[1.5px] ring-encre align-middle" />
                   <span className="sr-only"> (du nouveau depuis ta dernière visite)</span>
@@ -672,29 +672,29 @@ function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Projec
           )}
         </div>
 
-        {p.resume && <p className="m-0 line-clamp-2 text-sm text-encre-douce">{p.resume}</p>}
+        {p.digest && <p className="m-0 line-clamp-2 text-sm text-encre-douce">{p.digest}</p>}
 
         {filing && filable && (
           <div className="relative z-10 flex flex-col items-start gap-2">
             <button
               type="button"
               data-filing={p.id}
-              aria-expanded={filing.ouvert === p.id}
+              aria-expanded={filing.opened === p.id}
               aria-label={`Ranger ${p.name} dans un dossier`}
-              onClick={() => (filing.ouvert === p.id ? filing.close(p.id) : filing.ouvrir(p.id))}
+              onClick={() => (filing.opened === p.id ? filing.close(p.id) : filing.open_action(p.id))}
               className="inline-flex min-h-11 items-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre focus-visible:outline-2 focus-visible:outline-prune"
             >
               Ranger dans…
             </button>
-            {filing.ouvert === p.id && <FilingPanel p={p} folders={folders} filing={filing} />}
+            {filing.opened === p.id && <FilingPanel p={p} folders={folders} filing={filing} />}
           </div>
         )}
 
-        {(hub || p.read_only || p.archived || (view === "all" && (p.member || p.ouvert))) && (
+        {(hub || p.read_only || p.archived || (view === "all" && (p.member || p.opened))) && (
           <p className="m-0 flex flex-wrap gap-2">
             {view === "all" && p.member && <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Membre</span>}
             {hub && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{hub}</span>}
-            {view === "all" && !p.member && !p.archived && p.ouvert && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Ouvert à tous</span>}
+            {view === "all" && !p.member && !p.archived && p.opened && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Ouvert à tous</span>}
             {p.read_only && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Lecture seule</span>}
             {p.archived && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>}
           </p>
@@ -711,11 +711,11 @@ function Card({ p, hubName, vue: view, togglePinned, busy, filing }: { p: Projec
 
 // « Ranger dans… » : une liste cherchable des dossiers du hub du projet, et
 // « Sans dossier » pour l'en sortir. Échap referme et rend le focus au bouton.
-function FilingPanel({ p, folders: folders, filing }: { p: Project; folders: RowFolder[]; filing: Filing }) {
-  const options = [{ valeur: "", libelle: "Sans dossier" }, ...folders.map((f) => ({ valeur: String(f.id), libelle: f.name }))];
+function FilingPanel({ p, folders, filing }: { p: Project; folders: RowFolder[]; filing: Filing }) {
+  const options = [{ value: "", label: "Sans dossier" }, ...folders.map((f) => ({ value: String(f.id), label: f.name }))];
   const errorId = `rangement-erreur-${p.id}`;
   const field = `rangement-champ-${p.id}`;
-  const error = filing.erreur?.id === p.id ? filing.erreur : null;
+  const error = filing.error?.id === p.id ? filing.error : null;
   useEffect(() => document.getElementById(field)?.focus(), [field]);
   return (
     <div
@@ -733,7 +733,7 @@ function FilingPanel({ p, folders: folders, filing }: { p: Project; folders: Row
         label="Dossier"
         visibleLabel="text-sm font-bold text-encre"
         options={options}
-        valeur={p.folder_id === null ? "" : String(p.folder_id)}
+        value={p.folder_id === null ? "" : String(p.folder_id)}
         inputId={field}
         invalid={error ? true : undefined}
         describedBy={error ? errorId : undefined}
@@ -744,7 +744,7 @@ function FilingPanel({ p, folders: folders, filing }: { p: Project; folders: Row
       />
       {error && (
         <p key={error.n} id={errorId} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {error.texte}
+          {error.text}
         </p>
       )}
       <button
@@ -760,12 +760,12 @@ function FilingPanel({ p, folders: folders, filing }: { p: Project; folders: Row
 
 function Faces({ p }: { p: Project }) {
   if (p.members_total === 0) return <span className="text-xs text-texte-discret">Personne pour l'instant</span>;
-  const remainder = p.members_total - p.membres.length;
-  const names = p.membres.map((m) => m.name).join(", ");
+  const remainder = p.members_total - p.members.length;
+  const names = p.members.map((m) => m.name).join(", ");
   const label = remainder > 0 ? `${names} et ${remainder} autre${remainder > 1 ? "s" : ""}` : names;
   return (
     <span className="flex flex-none -space-x-1.5" role="img" aria-label={`Membres : ${label}`}>
-      {p.membres.map((m) => (
+      {p.members.map((m) => (
         <Avatar key={m.id} name={m.name} size={26} />
       ))}
       {remainder > 0 && (

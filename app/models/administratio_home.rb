@@ -6,41 +6,41 @@
 # structure sur l'accueil d'Yggdrasil serait un mensonge. Les écrans d'arrivée
 # reçoivent le même filtre par leurs paramètres (`status`, `fee_status`…).
 class AdministratioHome
-  Row    = Data.define(:key, :ton, :count, :amount_cents, :path_params, :hint)
-  DueDate = Data.define(:key, :date, :titre, :detail, :chemin)
+  Row    = Data.define(:key, :tone, :count, :amount_cents, :path_params, :hint)
+  DueDate = Data.define(:key, :date, :title, :detail, :path)
 
-  attr_reader :hub, :user, :structure, :periode
+  attr_reader :hub, :user, :structure, :period
 
-  # `periode` (2026-10-22) : l'exercice choisi dans la barre. Les pièces, les
+  # `period` (2026-10-22) : l'exercice choisi dans la barre. Les pièces, les
   # mouvements et les frais km « À traiter » s'y bornent ; l'association
   # (cotisations, effectifs) et les exercices à clôturer n'ont pas d'exercice.
-  def initialize(hub:, user:, structure: nil, periode: nil)
-    @hub, @user, @structure, @periode = hub, user, structure, periode
+  def initialize(hub:, user:, structure: nil, period: nil)
+    @hub, @user, @structure, @period = hub, user, structure, period
   end
 
   # Les lignes, dans l'ordre du geste : la compta d'abord, l'association ensuite.
   # Une ligne vide ne s'affiche pas. Les dépenses à payer et les recettes à
   # encaisser ont quitté cette liste le 2026-11-01 : elles ont leurs deux blocs
   # en tête de l'accueil (`OutstandingPayments`).
-  def a_traiter
+  def to_process
     @to_process ||= [
-      mouvements,
-      sans_justificatif(:depenses, expenses),
-      sans_justificatif(:recettes, revenues),
+      transactions,
+      without_receipt(:depenses, expenses),
+      without_receipt(:recettes, revenues),
       mileage("submitted", :a_faire),
       (mileage("approved", :a_faire) if admin?),
-      exercices_a_cloturer,
-      cotisations(:overdue, :urgent),
-      cotisations(:pending, :association),
+      fiscal_years_to_close,
+      membership_fees(:overdue, :urgent),
+      membership_fees(:pending, :association),
       devenir_effectif
     ].compact.select { |l| l.count.positive? }
   end
 
-  def to_process_total = a_traiter.sum(&:count)
+  def to_process_total = to_process.sum(&:count)
 
   # Échéances déduites des données : la prochaine déclaration TVA de chaque
   # structure assujettie, la prochaine assemblée générale.
-  def echeances(today: Date.current)
+  def due_dates(today: Date.current)
     @due_dates ||= begin
       vat = structures_assujetties.map do |st|
         q, due = next_vat(today, structure: st)
@@ -104,12 +104,12 @@ class AdministratioHome
 
   def by_structure(scope) = structure ? scope.where(structure_id: structure.id) : scope
 
-  def expenses = by_structure(hub.expenses).for_period(periode)
-  def revenues = by_structure(hub.revenues).for_period(periode)
+  def expenses = by_structure(hub.expenses).for_period(period)
+  def revenues = by_structure(hub.revenues).for_period(period)
 
-  def mouvements
+  def transactions
     scope = hub.transactions.to_reconcile
-    scope = scope.where(date: periode) if periode
+    scope = scope.where(date: period) if period
     scope = scope.joins(:cash_account).where(cash_accounts: { structure_id: structure.id }) if structure
     Row.new(:mouvements, :a_faire, scope.count, scope.sum("ABS(transactions.amount_cents)"),
               [ :reconciliation, {} ], nil)
@@ -117,32 +117,32 @@ class AdministratioHome
 
   # 2026-10-21 — les pièces entrées dans les comptes qui attendent encore leur
   # justificatif : le point de départ de la compta du trimestre.
-  def sans_justificatif(key, scope)
-    scope = scope.sans_justificatif
+  def without_receipt(key, scope)
+    scope = scope.without_receipt
     Row.new(:"#{key}_sans_justificatif", :a_faire, scope.count, scope.sum(:total_incl_vat_cents),
-              [ (key == :depenses ? :expenses : :revenues), { justificatif: "manquant" } ], nil)
+              [ (key == :depenses ? :expenses : :revenues), { receipt: "missing" } ], nil)
   end
 
   def mileage(status, tone)
     scope = by_structure(MileageClaim.visible_to(user, hub)).where(status: status)
-    scope = scope.where(created_at: periode.first.beginning_of_day..periode.last.end_of_day) if periode
+    scope = scope.where(created_at: period.first.beginning_of_day..period.last.end_of_day) if period
     Row.new(:"frais_km_#{status}", tone, scope.count, scope.sum(:amount_cents),
               [ :mileage_claims, { status: status } ], nil)
   end
 
   # Audit comptable (#1583) — les exercices terminés mais encore ouverts. La
   # ligne mène au plus ancien : c'est par lui que la clôture commence.
-  def exercices_a_cloturer
+  def fiscal_years_to_close
     list = by_structure(FiscalYear.to_close(hub)).includes(:structure).to_a
     return Row.new(:exercices_a_cloturer, :a_faire, 0, nil, nil, nil) if list.empty?
     older = list.first
-    hint = [ :exercice_a_cloturer, { count: list.size, exercice: older.label, structure: older.structure.name } ]
+    hint = [ :exercice_a_cloturer, { count: list.size, fiscal_year: older.label, structure: older.structure.name } ]
     Row.new(:exercices_a_cloturer, :a_faire, list.size, nil, [ :fiscal_year, { id: older.id } ], hint)
   end
 
   # Même compte que les pastilles de la liste des membres
   # (`MemberEnrollment.fee_status_counts`).
-  def cotisations(status, tone)
+  def membership_fees(status, tone)
     @registrations ||= by_structure(hub.member_enrollments).includes(:membership_fees).to_a
     @membership_fee_accounts ||= MemberEnrollment.fee_status_counts(@registrations)
     chosen = @registrations.select { |e| e.fee_status == status }

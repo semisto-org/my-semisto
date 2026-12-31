@@ -42,7 +42,7 @@ class ApiMyHubSettingsReassignTest < ActionDispatch::IntegrationTest
     assert_equal %w[reassign unassign add], page["actions"].map { _1["key"] }
     assert_equal "Transférer à quelqu'un d'autre", page["actions"].first["label"]
     assert_nil page["counts"]
-    entries = page["navigation"].flat_map { _1["entrees"] }.to_h { [ _1["cle"], _1["url"] ] }
+    entries = page["navigation"].flat_map { _1["entries"] }.to_h { [ _1["key"], _1["url"] ] }
     assert_equal "/app/hub/settings/reassign", entries["reaffecter"]
 
     get URL, params: { person_id: @leaving.id }

@@ -10,17 +10,17 @@ import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 // L'envoi direct (PUT des octets) n'a pas de serveur dans jsdom : le signed_id suffit.
 vi.mock("../../api/directUpload", async (original) => ({
   ...(await original<typeof import("../../api/directUpload")>()),
-  sendFile: vi.fn((file: File, { progres: progress }: { progres?: (f: number) => void }) => {
+  sendFile: vi.fn((file: File, { progress }: { progress?: (f: number) => void }) => {
     progress?.(0.5);
     return Promise.resolve(`signed-${file.name}`);
   }),
 }));
 
 // PDF.js n'a rien à dessiner dans jsdom : la liseuse est éprouvée par la sonde Playwright.
-const pdf = vi.hoisted(() => ({ ouvrir: () => new Promise<never>(() => {}) as Promise<unknown> }));
+const pdf = vi.hoisted(() => ({ open_action: () => new Promise<never>(() => {}) as Promise<unknown> }));
 vi.mock("../../../../vendor/javascript/pdfjs.js", () => ({
   GlobalWorkerOptions: { workerSrc: "" },
-  getDocument: () => ({ promise: pdf.ouvrir() }),
+  getDocument: () => ({ promise: pdf.open_action() }),
 }));
 vi.mock("../../../../vendor/javascript/pdfjs.worker.js?url", () => ({ default: "/worker.js" }));
 
@@ -40,36 +40,36 @@ const ME = {
 
 const NOTEBOOKS: NotebooksPage = {
   manage: false,
-  atelier: null,
+  workshop: null,
   open_requests: 2,
-  hubs: [{ id: 1, nom: "Semisto Wallonie" }],
-  carnets: [
+  hubs: [{ id: 1, name: "Semisto Wallonie" }],
+  notebooks: [
     {
       id: 7,
-      titre: "La greffe pas à pas",
+      title: "La greffe pas à pas",
       authors: "Par Patrick Essai",
-      en_ligne: "En ligne depuis le 23 octobre 2026",
+      online: "En ligne depuis le 23 octobre 2026",
       description_html: "<p>Au printemps.</p>",
-      couverture: "/my/notebooks/7/cover",
+      cover: "/my/notebooks/7/cover",
     },
-    { id: 8, titre: "Creuser une mare", authors: null, en_ligne: "En ligne depuis le 24 octobre 2026", description_html: "", couverture: null },
+    { id: 8, title: "Creuser une mare", authors: null, online: "En ligne depuis le 24 octobre 2026", description_html: "", cover: null },
   ],
-  propositions: [
+  proposals: [
     {
       id: 9,
-      titre: "Les champignons",
-      etape: "changes_requested",
-      etat: "À retravailler (le 24 octobre 2026) : lis le mot du comité, puis envoie une nouvelle version.",
-      etapes: ["Sujet", "Document", "Mise en forme", "En ligne"],
+      title: "Les champignons",
+      step: "changes_requested",
+      state: "À retravailler (le 24 octobre 2026) : lis le mot du comité, puis envoie une nouvelle version.",
+      steps: ["Sujet", "Document", "Mise en forme", "En ligne"],
       reached: 1,
-      mot: "Ajoute des photos.",
-      retirer: true,
-      envoi: { bouton: "Envoyer une nouvelle version", help: "PDF, Word (.doc, .docx), 100 Mo maximum.", accept: ".pdf,.docx" },
+      word: "Ajoute des photos.",
+      remove: true,
+      sending: { button: "Envoyer une nouvelle version", help: "PDF, Word (.doc, .docx), 100 Mo maximum.", accept: ".pdf,.docx" },
     },
   ],
 };
 
-const reader = (thanks: Reader["merci"]): Reader => ({ ...NOTEBOOKS.carnets[0]!, document_url: "/my/notebooks/7/read", merci: thanks });
+const reader = (thanks: Reader["thanks"]): Reader => ({ ...NOTEBOOKS.notebooks[0]!, document_url: "/my/notebooks/7/read", thanks: thanks });
 
 type Answer = { status: number; body: unknown };
 
@@ -142,7 +142,7 @@ describe("Carnets de l'Espace Membre", () => {
 
   it("envoyer mon document : sans fichier, le champ le dit ; envoyé, la phrase de la v1 et l'étape suivante", async () => {
     const after = structuredClone(NOTEBOOKS);
-    after.propositions[0] = { ...after.propositions[0]!, etape: "manuscript_submitted", etat: "Version 2 envoyée le 25 octobre 2026 · en relecture." };
+    after.proposals[0] = { ...after.proposals[0]!, step: "manuscript_submitted", state: "Version 2 envoyée le 25 octobre 2026 · en relecture." };
     const calls = stub({
       "/my/notebooks/proposals/9/manuscript": { status: 200, body: { notebooks: after, message: "Document envoyé : le comité de relecture est prévenu." } },
       "/my/notebooks": { status: 200, body: { notebooks: structuredClone(NOTEBOOKS) } },
@@ -165,7 +165,7 @@ describe("Carnets de l'Espace Membre", () => {
 
   it("retirer ma proposition : confirmée dans la page, elle part et le focus revient au titre", async () => {
     const calls = stub({
-      "/my/notebooks/proposals/9": { status: 200, body: { notebooks: { ...structuredClone(NOTEBOOKS), propositions: [] }, message: "Proposition retirée." } },
+      "/my/notebooks/proposals/9": { status: 200, body: { notebooks: { ...structuredClone(NOTEBOOKS), proposals: [] }, message: "Proposition retirée." } },
       "/my/notebooks": { status: 200, body: { notebooks: structuredClone(NOTEBOOKS) } },
     });
     renderPage("/member/notebooks");
@@ -187,7 +187,7 @@ describe("Carnets de l'Espace Membre", () => {
 
   it("un titre d'un seul long mot passe à la ligne au lieu de déborder", async () => {
     const long = "Agroforesterietransfrontalièreetsylvopastoralismedesforêtscomestibles";
-    stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...NOTEBOOKS, carnets: [{ ...NOTEBOOKS.carnets[1]!, titre: long }], propositions: [] } } } });
+    stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...NOTEBOOKS, notebooks: [{ ...NOTEBOOKS.notebooks[1]!, title: long }], proposals: [] } } } });
     renderPage("/member/notebooks");
     const link = await screen.findByRole("link", { name: long });
     expect(link.className).toContain("min-w-0");
@@ -197,7 +197,7 @@ describe("Carnets de l'Espace Membre", () => {
   });
 
   it("aucun carnet en ligne : la liste le dit ; un admin voit « Gérer les carnets »", async () => {
-    stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...NOTEBOOKS, manage: true, atelier: 3, carnets: [], propositions: [] } } } });
+    stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...NOTEBOOKS, manage: true, workshop: 3, notebooks: [], proposals: [] } } } });
     renderPage("/member/notebooks");
     expect((await screen.findByTestId("carnets-empty")).textContent).toContain("Aucun carnet n'est encore en ligne");
     expect(screen.getByRole("link", { name: "Gérer les carnets" }).getAttribute("href")).toBe("/hub/settings/notebooks");
@@ -242,17 +242,17 @@ describe("Carnets de l'Espace Membre", () => {
   });
 
   it("la liseuse : titre, retour, pied « Remercier » ; le merci part après confirmation", async () => {
-    let thanks: Reader["merci"] = {
-      etat: "ouvert",
-      compte: null,
-      invite: "Ce carnet t'a été utile ?",
-      bouton: "Remercier Patrick",
+    let thanks: Reader["thanks"] = {
+      state: "ouvert",
+      account: null,
+      invitee: "Ce carnet t'a été utile ?",
+      button: "Remercier Patrick",
       confirm: "Envoyer 0,1 Semos à Patrick pour ce carnet ?",
       help: "0,1 Semos de ton portefeuille, partagés entre les auteurs. Une fois par carnet.",
     };
     const calls = stub({
       "/my/notebooks/7/thank": () => {
-        thanks = { etat: "fait", compte: "1 merci reçu", texte: "Tu as remercié Patrick (0,1 Semos). Merci !" };
+        thanks = { state: "fait", account: "1 merci reçu", text: "Tu as remercié Patrick (0,1 Semos). Merci !" };
         return { status: 200, body: { notebook: reader(thanks), message: "Merci envoyé : les auteurs reçoivent tes Semos." } };
       },
       "/my/notebooks/7": () => ({ status: 200, body: { notebook: reader(thanks) } }),
@@ -281,10 +281,10 @@ describe("Carnets de l'Espace Membre", () => {
         status: 200,
         body: {
           notebook: reader({
-            etat: "sans_portefeuille",
-            compte: null,
-            texte: "Pour remercier Patrick en Semos, active d'abord ton portefeuille.",
-            portefeuille: "Mon portefeuille Semos",
+            state: "sans_portefeuille",
+            account: null,
+            text: "Pour remercier Patrick en Semos, active d'abord ton portefeuille.",
+            wallet_card: "Mon portefeuille Semos",
           }),
         },
       },
@@ -300,10 +300,10 @@ describe("Carnets de l'Espace Membre", () => {
         status: 200,
         body: {
           notebook: reader({
-            etat: "ouvert",
-            compte: null,
-            invite: "Ce carnet t'a été utile ?",
-            bouton: "Remercier Patrick",
+            state: "ouvert",
+            account: null,
+            invitee: "Ce carnet t'a été utile ?",
+            button: "Remercier Patrick",
             confirm: "Envoyer ?",
             help: "…",
           }),
@@ -317,7 +317,7 @@ describe("Carnets de l'Espace Membre", () => {
   });
 
   it("la liseuse de son propre carnet n'a pas de pied « Remercier »", async () => {
-    stub({ "/my/notebooks/7": { status: 200, body: { notebook: reader({ etat: "sans_auteur", compte: null }) } } });
+    stub({ "/my/notebooks/7": { status: 200, body: { notebook: reader({ state: "sans_auteur", account: null }) } } });
     renderPage("/member/notebooks/7");
     await waitFocus("heading", { level: 1, name: "La greffe pas à pas" });
     expect(screen.queryByTestId("carnet-thanks")).toBeNull();
@@ -326,7 +326,7 @@ describe("Carnets de l'Espace Membre", () => {
   it("un PDF qui ne s'ouvre pas : « Réessayer » reste monté et garde le focus, puis le focus va aux pages", async () => {
     let issue: { failed: boolean; relacher: () => void } = { failed: true, relacher: () => {} };
     let attempts = 0;
-    pdf.ouvrir = () => {
+    pdf.open_action = () => {
       attempts += 1;
       if (attempts === 1) return Promise.reject(new Error("réseau"));
       return new Promise((ok, ko) => {
@@ -342,7 +342,7 @@ describe("Carnets de l'Espace Membre", () => {
         disconnect() {}
       },
     );
-    stub({ "/my/notebooks/7": { status: 200, body: { notebook: reader({ etat: "sans_auteur", compte: null }) } } });
+    stub({ "/my/notebooks/7": { status: 200, body: { notebook: reader({ state: "sans_auteur", account: null }) } } });
     renderPage("/member/notebooks/7");
     const button = await screen.findByTestId("carnet-reader-retry");
     const first = screen.getByRole("alert");
@@ -371,7 +371,7 @@ describe("Carnets de l'Espace Membre", () => {
     expect(group.getAttribute("tabindex")).toBe("0");
     expect(screen.getByRole("button", { name: "Agrandir les pages" })).toBeTruthy();
     expect(attempts).toBe(3);
-    pdf.ouvrir = () => new Promise<never>(() => {});
+    pdf.open_action = () => new Promise<never>(() => {});
   });
 
   it("un carnet hors de portée répond « introuvable »", async () => {

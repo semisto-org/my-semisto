@@ -24,16 +24,16 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(name, membre: true, favori: false, dossier: nil)
+  def project(name, member: true, favorite: false, folder: nil)
     Current.set(user: @other_one, hub: @hub) do
-      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one, folder: dossier, access: "invite_only")
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one, folder: folder, access: "invite_only")
       p.project_memberships.create!(user: @other_one)
-      p.project_memberships.create!(user: @me, starred: favori) if membre
+      p.project_memberships.create!(user: @me, starred: favorite) if member
       p
     end
   end
 
-  def salon(p)
+  def room(p)
     Current.set(user: @other_one, hub: @hub) do
       p.tools.find_by(kind: "campfire")&.root_recording || p.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     end
@@ -51,42 +51,42 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
   test "la colonne : non lus en tête, favoris, dossiers, messages directs ; pas les projets des autres" do
     folder = Folder.create!(hub: @hub, name: "Projets clients")
-    orchard = salon(projet("Verger", dossier: folder))
-    ChannelFavorite.add!(@me, salon(projet("Jardin")).recordable)
+    orchard = room(project("Verger", folder: folder))
+    ChannelFavorite.add!(@me, room(project("Jardin")).recordable)
     # L'étoile d'un projet ne range plus rien dans la Messagerie (2026-12-23).
-    salon(projet("Étoilé", favori: true))
-    salon(projet("Projet des autres", membre: false))
-    calm = salon(projet("Compta"))
+    room(project("Étoilé", favorite: true))
+    room(project("Projet des autres", member: false))
+    calm = room(project("Compta"))
     CampfireRead.touch_read(user: @me, campfire: calm.recordable)
     say(orchard, "Qui vient samedi ?")
     PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
 
     get "/api/v1/my/messaging"
     assert_response :success
-    m = json["messagerie"]
+    m = json["messaging"]
     assert_equal @hub.id, m.dig("hub", "id")
-    assert_equal [ orchard.id ], m["non_lus"].map { _1["id"] }
-    assert_equal 1, m["non_lus"].first["non_lus"]
-    assert_equal [ "Jardin" ], m["favoris"].map { _1["nom"] }
-    names = m["sections"].flat_map { |s| s["canaux"].map { _1["nom"] } }
+    assert_equal [ orchard.id ], m["unread"].map { _1["id"] }
+    assert_equal 1, m["unread"].first["unread"]
+    assert_equal [ "Jardin" ], m["favorites"].map { _1["name"] }
+    names = m["sections"].flat_map { |s| s["channels"].map { _1["name"] } }
     assert_includes names, "Compta"
     assert_includes names, "Étoilé"
     assert_not_includes names, "Verger", "une ligne non lue n'est pas répétée à sa place"
-    assert_not_includes (names + m["favoris"].map { _1["nom"] }), "Projet des autres"
-    assert_equal [ @other_one.display_name ], m["directs"].map { _1["nom"] }
+    assert_not_includes (names + m["favorites"].map { _1["name"] }), "Projet des autres"
+    assert_equal [ @other_one.display_name ], m["directs"].map { _1["name"] }
   end
 
   test "ouvrir un salon ne marque rien ; read le marque, et le trait se lit avant" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     say(orchard, "Ancien", il_y_a: 10)
     CampfireRead.touch_read(user: @me, campfire: orchard.recordable, at: 5.minutes.ago)
     new = say(orchard, "Nouveau")
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :success
-    assert_equal %w[Ancien Nouveau], json["messages"].map { _1["corps"] }
+    assert_equal %w[Ancien Nouveau], json["messages"].map { _1["body"] }
     assert_equal new.id, json["boundary_id"]
-    assert_equal "Verger", json.dig("conversation", "nom")
+    assert_equal "Verger", json.dig("conversation", "name")
     assert_not json.dig("conversation", "read_only")
     assert_equal 1, Campfire.unread_line_counts_for(@me, [ orchard.recordable_id ])[orchard.recordable_id].to_i
 
@@ -96,41 +96,41 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "les 30 derniers, puis l'historique avec before" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     CampfireRead.touch_read(user: @me, campfire: orchard.recordable, at: 1.day.from_now)
     rows = 35.times.map { |i| say(orchard, "Ligne #{i}", il_y_a: 100 - i) }
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_equal 30, json["messages"].size
-    assert_equal "Ligne 34", json["messages"].last["corps"]
+    assert_equal "Ligne 34", json["messages"].last["body"]
     assert json["older"]
     first = json["messages"].first["id"]
     assert_equal rows[5].id, first
 
     get "/api/v1/my/messaging/channels/#{orchard.id}?before=#{first}"
-    assert_equal (0..4).map { "Ligne #{_1}" }, json["messages"].map { _1["corps"] }
+    assert_equal (0..4).map { "Ligne #{_1}" }, json["messages"].map { _1["body"] }
     assert_not json["older"]
   end
 
   test "une réponse restée dans son fil n'est pas dans le flux" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     root = say(orchard, "Racine")
     Current.set(user: @other_one, hub: @hub) do
       orchard.recordable.lines.create!(creator: @other_one, body: "Dans le fil", thread_parent: root, also_in_channel: false)
     end
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
-    assert_equal [ "Racine" ], json["messages"].map { _1["corps"] }
-    assert_equal 1, json["messages"].first["reponses"]
+    assert_equal [ "Racine" ], json["messages"].map { _1["body"] }
+    assert_equal 1, json["messages"].first["replies"]
   end
 
   test "écrire dans un salon : le message part et le canal est lu" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     say(orchard, "Bonjour")
 
     post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "  On y sera.  " }, headers: ORIGIN, as: :json
     assert_response :created
-    assert_equal "On y sera.", json.dig("message", "corps")
+    assert_equal "On y sera.", json.dig("message", "body")
     assert json.dig("message", "mine")
     assert_equal "On y sera.", orchard.recordable.lines.order(:id).last.body
     assert_equal 0, Campfire.unread_line_counts_for(@me, [ orchard.recordable_id ])[orchard.recordable_id].to_i
@@ -141,8 +141,8 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "un salon de projet archivé se lit en lecture seule et refuse l'écriture" do
-    p = projet("Verger")
-    orchard = salon(p)
+    p = project("Verger")
+    orchard = room(p)
     p.update_columns(status: "archived")
 
     get "/api/v1/my/messaging/channels/#{orchard.id}"
@@ -158,7 +158,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "un salon d'un projet sur invitation dont je ne suis pas se lit en lecture seule, comme en v1" do
-    foreign = salon(projet("Projet des autres", membre: false))
+    foreign = room(project("Projet des autres", member: false))
     get "/api/v1/my/messaging/channels/#{foreign.id}"
     assert_response :success
     assert json.dig("conversation", "read_only")
@@ -170,7 +170,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "un salon d'un autre hub, ou d'un outil éteint par le hub, est un 404" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     @hub.update!(disabled_tools: [ "campfire" ])
     get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :not_found
@@ -191,7 +191,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/messaging/pings/#{conv.id}"
     assert_response :success
-    assert_equal [ "Tu as la clé ?" ], json["messages"].map { _1["corps"] }
+    assert_equal [ "Tu as la clé ?" ], json["messages"].map { _1["body"] }
     assert_equal [ @other_one.full_name ], json.dig("conversation", "participants").map { _1["name"] }
     assert conv.unread_for?(@me)
 
@@ -209,7 +209,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "écrire sans la même origine est refusé ; sans session, 401" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "Coucou" }, as: :json
     assert_response :forbidden
     assert_equal "cross_origin", json.dig("error", "code")
@@ -221,7 +221,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
   test "écrire « @Prénom » crée la mention et la notification" do
     @other_one.update!(full_name: "Julie Exemple")
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     assert_difference -> { Notification.where(recipient: @other_one, kind: "mention").count }, 1 do
       post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGIN, as: :json
     end
@@ -230,8 +230,8 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "sondes : hub étranger 422, salon à la corbeille 404, before d'un autre canal 404, read du ping d'autrui 404" do
-    orchard = salon(projet("Verger"))
-    other_channel = salon(projet("Compta"))
+    orchard = room(project("Verger"))
+    other_channel = room(project("Compta"))
     row_elsewhere = say(other_channel, "Ailleurs")
 
     memberships(:one_catalunya).delete
@@ -256,7 +256,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   end
 
   test "une réponse de fil envoyée aussi dans le canal y garde sa racine ; plus de lien vers la v1" do
-    orchard = salon(projet("Verger"))
+    orchard = room(project("Verger"))
     root = say(orchard, "Racine")
     Current.set(user: @other_one, hub: @hub) do
       orchard.recordable.lines.create!(creator: @other_one, body: "Aussi dans le canal", thread_parent: root, also_in_channel: true)

@@ -19,13 +19,13 @@ export type ProjectMember = {
   email: string;
   role: ProjectRole;
   creator: boolean;
-  moi: boolean;
+  me: boolean;
   // Admin du HUB, dit à part du rôle dans le projet.
   admin_hub: boolean;
   // Ma sourdine (« Shhh ») sur cette personne ; toujours faux sur moi.
-  sourdine: boolean;
+  mute: boolean;
   // Les groupes liés qui portent l'accès de cette personne.
-  groupes: { id: number; name: string }[];
+  groups: { id: number; name: string }[];
   removal: RemovalReason | null;
 };
 
@@ -34,15 +34,15 @@ export type HubGroup = {
   name: string;
   handle: string;
   linked: boolean;
-  membres: number;
+  members: number;
   // Combien de ses personnes sont dans le projet PAR ce groupe.
   drifted_here: number;
-  apercu: string[];
+  preview: string[];
 };
 
 export type ProjectPeople = {
-  projet: { id: number; name: string; hub_id: number; access: "invite_only" | "all_access"; hq: boolean };
-  membres: ProjectMember[];
+  project: { id: number; name: string; hub_id: number; access: "invite_only" | "all_access"; hq: boolean };
+  members: ProjectMember[];
   // Mes notifications pour ce projet ; null quand je n'en suis pas membre.
   my_notifications: boolean | null;
   can_add: boolean;
@@ -78,7 +78,7 @@ function useReread(id: number) {
 }
 
 export type Addition = { userIds: number[]; emails: string[]; role: "member" | "admin" };
-export type AdditionResult = { added: number; refusees: string[] };
+export type AdditionResult = { added: number; refused: string[] };
 
 // L'admin du hub invite (un lot, e-mails compris) ; un membre ajoute une à une
 // les personnes du hub qu'il a choisies, comme le bouton de la page projet v1.
@@ -92,10 +92,10 @@ export function useAddPeople(id: number, hubId: number, hubAdmin: boolean) {
           body: { user_ids: userIds, emails, role },
           hubId,
         });
-        return { added: r.added.length, refusees: r.failed };
+        return { added: r.added.length, refused: r.failed };
       }
       for (const userId of userIds) await api(`/projects/${id}/people`, { method: "POST", body: { user_id: userId }, hubId });
-      return { added: userIds.length, refusees: [] };
+      return { added: userIds.length, refused: [] };
     },
     onSettled: reread,
   });
@@ -151,7 +151,7 @@ export function useCreateGroup(id: number, hubId: number) {
 export function useLinkGroup(id: number, hubId: number) {
   const reread = useReread(id);
   return useMutation({
-    mutationFn: ({ groupId, lier: link }: { groupId: number; lier: boolean }) =>
+    mutationFn: ({ groupId, link }: { groupId: number; link: boolean }) =>
       link
         ? api(`/projects/${id}/groups`, { method: "POST", body: { group_id: groupId }, hubId })
         : api(`/projects/${id}/groups/${groupId}`, { method: "DELETE", hubId }),
@@ -163,7 +163,7 @@ export function useLinkGroup(id: number, hubId: number) {
 export function useMute(id: number, hubId: number) {
   const reread = useReread(id);
   return useMutation({
-    mutationFn: ({ userId, muet: muted }: { userId: number; muet: boolean }) =>
+    mutationFn: ({ userId, muted }: { userId: number; muted: boolean }) =>
       muted ? api("/mutes", { method: "POST", body: { muted_id: userId }, hubId }) : api(`/mutes/${userId}`, { method: "DELETE", hubId }),
     onSettled: reread,
   });

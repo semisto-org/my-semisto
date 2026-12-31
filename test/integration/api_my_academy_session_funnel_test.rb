@@ -50,11 +50,11 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
     Academio::SemistoOrgPage.transport = nil
   end
 
-  def site!(liens: true)
+  def site!(links: true)
     page = <<~HTML
       <link rel="alternate" hreflang="fr-BE" href="https://www.semisto.org/fr/formations/focus-jardin-foret">
       <link rel="alternate" hreflang="en" href="https://www.semisto.org/en/courses/focus-week">
-      #{liens ? %(<a href="https://app.semisto.org/inscription/#{@token}">S'inscrire</a>) : ""}
+      #{links ? %(<a href="https://app.semisto.org/inscription/#{@token}">S'inscrire</a>) : ""}
     HTML
     Academio::SemistoOrgPage.transport = FakeSite.new(
       "https://www.semisto.org/sitemap-index.xml" => "<sitemapindex><sitemap><loc>https://www.semisto.org/sitemap-0.xml</loc></sitemap></sitemapindex>",
@@ -64,11 +64,11 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
     )
   end
 
-  def inscrit!(name, source:, statut: "registered")
+  def registrant!(name, source:, status: "registered")
     first_name, family = name.split(" ", 2)
     contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: family, email: "#{name.parameterize}@exemple.org")
     Recording.compose!(bucket: @session, creator: @me, parent: @selected_list,
-                       recordable: Participant.new(contact: contact, status: statut, source: source), title: name)
+                       recordable: Participant.new(contact: contact, status: status, source: source), title: name)
   end
 
   def read
@@ -80,9 +80,9 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
   test "sans clé Plausible : les inscriptions seules, sans appel" do
     ENV["PLAUSIBLE_API_KEY"] = nil
     Plausible.transport = FakePlausible.new { flunk "no Plausible call without a key" }
-    inscrit!("Ana Exemple", source: "form")
-    inscrit!("Ben Exemple", source: "manual")
-    inscrit!("Cloé Exemple", source: "form", statut: "cancelled")
+    registrant!("Ana Exemple", source: "form")
+    registrant!("Ben Exemple", source: "manual")
+    registrant!("Cloé Exemple", source: "form", status: "cancelled")
     f = read
     assert_equal false, f["configured"]
     assert_equal({ "total" => 2, "online" => 1 }, f["registrations"])
@@ -93,7 +93,7 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
   test "la page qui renvoie vers le formulaire, ses traductions, les visiteurs et les sources" do
     ENV["PLAUSIBLE_API_KEY"] = "cle-test"
     site!
-    inscrit!("Ana Exemple", source: "form")
+    registrant!("Ana Exemple", source: "form")
     no = FakePlausible.new do |body|
       filters = body["filters"]
       if filters.any? { |f| f[1] == "event:goal" }
@@ -130,7 +130,7 @@ class ApiMyAcademySessionFunnelTest < ActionDispatch::IntegrationTest
 
   test "sans lien sur le site, la page du type d'activité fait foi" do
     ENV["PLAUSIBLE_API_KEY"] = "cle-test"
-    site!(liens: false)
+    site!(links: false)
     @type.update!(website_url: "https://www.semisto.org/fr/formations/focus-jardin-foret")
     Plausible.transport = FakePlausible.new { [] }
     f = read

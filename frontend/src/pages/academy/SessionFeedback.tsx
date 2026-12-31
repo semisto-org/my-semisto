@@ -19,7 +19,7 @@ export function SessionFeedback() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Retours" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Retours" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des retours…
@@ -37,7 +37,7 @@ export function SessionFeedback() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="feedbacks" />
+          <SessionHeader header={page.data.header} active="feedbacks" />
           <Feedback d={page.data} />
         </>
       )}
@@ -84,9 +84,9 @@ function Feedback({ d }: { d: SessionFeedback }) {
                   </h3>
                   <span className="text-sm text-texte-discret">{s.count_label}</span>
                 </div>
-                {s.retours.length > 0 ? (
+                {s.feedbacks.length > 0 ? (
                   <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
-                    {s.retours.map((r) => (
+                    {s.feedbacks.map((r) => (
                       <Back key={r.id} r={r} />
                     ))}
                   </ul>
@@ -131,7 +131,7 @@ function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string
   const [note, setNote] = useState("");
   const [recommended, setRecommended] = useState(false);
   const [comment, setComment] = useState("");
-  const [error, setError] = useState<{ texte: string; champ: Field; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; field: Field; n: number } | null>(null);
   const classSessionField = useRef<HTMLSelectElement>(null);
   const noteField = useRef<HTMLSelectElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -144,14 +144,14 @@ function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string
   // Le focus suit l'erreur après le rendu : sur le champ fautif, sinon sur l'alerte.
   useEffect(() => {
     if (!error) return;
-    if (error.champ === "rating") noteField.current?.focus();
-    else if (error.champ === "seance") classSessionField.current?.focus();
+    if (error.field === "rating") noteField.current?.focus();
+    else if (error.field === "seance") classSessionField.current?.focus();
     else alert.current?.focus();
   }, [error]);
 
-  const report = (text: string, field: Field) => setError((x) => ({ texte: text, champ: field, n: (x?.n ?? 0) + 1 }));
+  const report = (text: string, field: Field) => setError((x) => ({ text: text, field: field, n: (x?.n ?? 0) + 1 }));
   const errorId = `${ids}-erreur`;
-  const faulty = (c: Field) => (error && error.champ === c ? { "aria-invalid": true as const, "aria-describedby": errorId } : {});
+  const faulty = (c: Field) => (error && error.field === c ? { "aria-invalid": true as const, "aria-describedby": errorId } : {});
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -163,7 +163,7 @@ function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string
     const label = d.class_sessions.find((s) => String(s.id) === classSession)?.label ?? "la séance";
     setError(null);
     saveNote.mutate(
-      { seance_id: Number(classSession), rating: Number(note), comment: comment.trim(), would_recommend: recommended ? true : null },
+      { class_session_id: Number(classSession), rating: Number(note), comment: comment.trim(), would_recommend: recommended ? true : null },
       {
         onSuccess: () => {
           setNote("");
@@ -226,7 +226,7 @@ function Note({ d, onNote }: { d: SessionFeedback; onNote: (classSession: string
         </label>
         {error && (
           <p key={error.n} ref={alert} id={errorId} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none md:col-span-4">
-            {error.texte}
+            {error.text}
           </p>
         )}
         <div className="md:col-span-4">

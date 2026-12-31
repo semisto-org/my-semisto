@@ -7,7 +7,7 @@ module Api
     #   `from_contacts`). Leurs adresses ne se lisent que pour qui peut les
     #   promouvoir : un admin du hub. Pour un autre porteur de la lentille, la
     #   coquille seule et `contacts: null` (l'écran le dit), jamais la liste.
-    # - `bareme` : le barème des cotisations (v1 `membership_fee_rates#index`),
+    # - `fee_scale` : le barème des cotisations (v1 `membership_fee_rates#index`),
     #   lisible par la lentille comme en v1 ; ajouter ou retirer une période
     #   reste un geste d'admin (`admin`).
     #
@@ -21,37 +21,37 @@ module Api
         admin = hub_admin?
         list = if admin
           Contact.promotable_to_membership(current_hub).order(:organisation_name, :last_name, :first_name)
-                 .map { |c| { id: c.id, nom: c.display_name, email: c.email } }
+                 .map { |c| { id: c.id, name: c.display_name, email: c.email } }
         end
-        render json: { administration_promotion: cadre(nil, requested_fiscal_year).merge(admin: admin, contacts: list,
+        render json: { administration_promotion: framed(nil, requested_fiscal_year).merge(admin: admin, contacts: list,
                                                                                      offered_until: Contact.offered_membership_end.iso8601) }
       end
 
-      def bareme
+      def fee_scale
         admin = hub_admin?
         structures = current_hub.structures.ordered.to_a
         default = Structure.default_for(current_hub)
         rows = current_hub.membership_fee_rates.includes(:structure).order(valid_from: :desc, membership_type: :asc).map do |r|
           {
             id: r.id,
-            type: { cle: r.membership_type, libelle: ::Administratio::MembersView.type_label(r.membership_type) },
+            type: { key: r.membership_type, label: ::Administratio::MembersView.type_label(r.membership_type) },
             structure: r.structure&.name,
             amount_cents: r.amount_cents,
-            du: r.valid_from.iso8601,
-            au: r.valid_until&.iso8601,
+            from: r.valid_from.iso8601,
+            until: r.valid_until&.iso8601,
             started: r.started?
           }
         end
-        render json: { administration_rate_scale: cadre(nil, requested_fiscal_year).merge(
+        render json: { administration_rate_scale: framed(nil, requested_fiscal_year).merge(
           admin: admin,
-          lignes: rows,
+          rows: rows,
           options: {
             types: ::Administratio::MembersView.options[:types],
-            structures: structures.map { |s| { cle: s.id.to_s, libelle: s.name } },
+            structures: structures.map { |s| { key: s.id.to_s, label: s.name } },
             default_structure: default&.id&.to_s
           },
           # La v1 propose une période qui commence au 1er janvier prochain.
-          nouvelle: { type: "adherent", du: Date.current.beginning_of_year.next_year.iso8601 }
+          news_item: { type: "adherent", from: Date.current.beginning_of_year.next_year.iso8601 }
         ) }
       end
 

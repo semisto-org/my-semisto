@@ -18,11 +18,11 @@ class AdministratioSupplier
   EXPENSES_TO_PAY   = %w[planned processing ready_for_payment].freeze
   REVENUES_TO_COLLECT = %w[draft confirmed].freeze
 
-  YearView = Struct.new(:annee, :depenses_ht, :depenses_tva, :expenses_incl_vat, :expenses_count,
-                     :recettes_ht, :revenues_vat, :revenues_incl_vat, :revenues_count, keyword_init: true)
-  Part = Struct.new(:libelle, :cents, :nb, :couleur, keyword_init: true)
+  YearView = Struct.new(:year, :expenses_excl_vat, :expenses_vat, :expenses_incl_vat, :expenses_count,
+                     :revenues_excl_vat, :revenues_vat, :revenues_incl_vat, :revenues_count, keyword_init: true)
+  Part = Struct.new(:label, :cents, :nb, :color, keyword_init: true)
 
-  attr_reader :hub, :contact, :structure, :annee
+  attr_reader :hub, :contact, :structure, :year
 
   # Le contact qu'un nom tapé désigne sans ambiguïté, sinon nil.
   def self.contact_named(hub, name)
@@ -43,17 +43,17 @@ class AdministratioSupplier
   # d'une colonne de montant ou de date est décroissant (le plus lourd, le plus
   # récent d'abord) : c'est ce qu'on cherche en cliquant.
   SORTS = {
-    "expenses" => ->(l) { l.depenses_ht },
-    "revenues" => ->(l) { l.recettes_ht },
-    "to_pay"   => ->(l) { l.a_payer },
-    "latest"   => ->(l) { l.derniere }
+    "expenses" => ->(l) { l.expenses_excl_vat },
+    "revenues" => ->(l) { l.revenues_excl_vat },
+    "to_pay"   => ->(l) { l.to_pay },
+    "latest"   => ->(l) { l.latest }
   }.freeze
   # The column each sort reads (its label, and the header of the v1 table).
   SORTED_COLUMNS = { "expenses" => "depenses", "revenues" => "recettes", "to_pay" => "a_payer", "latest" => "derniere" }.freeze
 
-  Row = Struct.new(:contact, :nom, :expenses_incl_vat, :depenses_ht, :expenses_count, :revenues_incl_vat, :recettes_ht, :revenues_count,
-                     :a_payer, :derniere, :membre, :membership_fee_until, :semos_cents, keyword_init: true) do
-    def total = depenses_ht + recettes_ht
+  Row = Struct.new(:contact, :name, :expenses_incl_vat, :expenses_excl_vat, :expenses_count, :revenues_incl_vat, :revenues_excl_vat, :revenues_count,
+                     :to_pay, :latest, :member, :membership_fee_until, :semos_cents, keyword_init: true) do
+    def total = expenses_excl_vat + revenues_excl_vat
     def nb = expenses_count + revenues_count
 
     def role
@@ -66,8 +66,8 @@ class AdministratioSupplier
     # Membre cotisant : une adhésion à l'ASBL dont la cotisation (payée ou
     # offerte, comme partout ailleurs : `MemberEnrollment#in_good_standing?`)
     # court encore aujourd'hui. « echue » = membre connu, cotisation passée.
-    def cotisation
-      return nil unless membership_fee_until || membre
+    def membership_fee
+      return nil unless membership_fee_until || member
       membership_fee_until && membership_fee_until >= Date.current ? "en_ordre" : "echue"
     end
   end
@@ -75,9 +75,9 @@ class AdministratioSupplier
   # Regroupe en mémoire (quelques milliers de pièces au plus par hub) : un nom
   # tapé qui désigne un seul contact rejoint la ligne de ce contact, comme sur
   # la page. Les pièces sans contrepartie n'entrent pas au répertoire.
-  def self.directory(hub, structure: nil, periode: nil, q: nil, roles: nil, tri: nil, direction: nil)
-    dep = hub.expenses.for_period(periode)
-    rec = hub.revenues.where.not(contact_id: nil).for_period(periode)
+  def self.directory(hub, structure: nil, period: nil, q: nil, roles: nil, sort_order: nil, direction: nil)
+    dep = hub.expenses.for_period(period)
+    rec = hub.revenues.where.not(contact_id: nil).for_period(period)
     if structure
       dep = dep.where(structure_id: structure.id)
       rec = rec.where(structure_id: structure.id)
@@ -91,8 +91,8 @@ class AdministratioSupplier
     by_name = contacts_by_name(hub, names)
     rows = {}
     row = lambda do |key, name|
-      rows[key] ||= Row.new(nom: name, expenses_incl_vat: 0, depenses_ht: 0, expenses_count: 0,
-                                revenues_incl_vat: 0, recettes_ht: 0, revenues_count: 0, a_payer: 0)
+      rows[key] ||= Row.new(name: name, expenses_incl_vat: 0, expenses_excl_vat: 0, expenses_count: 0,
+                                revenues_incl_vat: 0, revenues_excl_vat: 0, revenues_count: 0, to_pay: 0)
     end
 
     d_rows.each do |cid, s, ttc, ht, status, date|
@@ -101,29 +101,29 @@ class AdministratioSupplier
       next if cid.nil? && n.nil?
       l = row.call(cid ? [ :c, cid ] : [ :n, n ], s.to_s.squish)
       l.expenses_incl_vat += ttc.to_i
-      l.depenses_ht += ht.to_i
+      l.expenses_excl_vat += ht.to_i
       l.expenses_count += 1
-      l.a_payer += ttc.to_i if EXPENSES_TO_PAY.include?(status)
-      l.derniere = [ l.derniere, date ].compact.max
+      l.to_pay += ttc.to_i if EXPENSES_TO_PAY.include?(status)
+      l.latest = [ l.latest, date ].compact.max
     end
     r_rows.each do |cid, ttc, ht, date|
       l = row.call([ :c, cid ], nil)
       l.revenues_incl_vat += ttc.to_i
-      l.recettes_ht += ht.to_i
+      l.revenues_excl_vat += ht.to_i
       l.revenues_count += 1
-      l.derniere = [ l.derniere, date ].compact.max
+      l.latest = [ l.latest, date ].compact.max
     end
 
     contacts = hub.contacts.where(id: rows.keys.filter_map { |t, id| id if t == :c }).index_by(&:id)
-    rows.each { |(t, id), l| next unless t == :c; l.contact = contacts[id]; l.nom = l.contact&.civil_name.presence || l.nom }
-    result = rows.values.select { |l| l.nom.present? }
+    rows.each { |(t, id), l| next unless t == :c; l.contact = contacts[id]; l.name = l.contact&.civil_name.presence || l.name }
+    result = rows.values.select { |l| l.name.present? }
     if (searched = normalize(q))
-      result = result.select { |l| l.nom.downcase.include?(searched) }
+      result = result.select { |l| l.name.downcase.include?(searched) }
     end
     roles = Array(roles).map(&:to_s) & ROLES
     result = result.select { |l| roles.include?(l.role) } if roles.any?
     enrich_members(hub, result, structure: structure)
-    sort_rows(result, tri, direction)
+    sort_rows(result, sort_order, direction)
   end
 
   # Le tri d'une colonne ; sans tri demandé, le plus lourd (HTVA) en tête. Une
@@ -131,11 +131,11 @@ class AdministratioSupplier
   # départage, pour un ordre stable d'une page à l'autre.
   def self.sort_rows(rows, sort, direction)
     key = SORTS[sort.to_s]
-    return rows.sort_by { |l| [ -l.total, l.nom.downcase ] } unless key
+    return rows.sort_by { |l| [ -l.total, l.name.downcase ] } unless key
     with, without = rows.partition { |l| key.call(l) }
-    sorted = with.sort_by { |l| [ key.call(l), l.nom.downcase ] }
+    sorted = with.sort_by { |l| [ key.call(l), l.name.downcase ] }
     sorted = sorted.reverse unless direction.to_s == "asc"
-    sorted + without.sort_by { |l| l.nom.downcase }
+    sorted + without.sort_by { |l| l.name.downcase }
   end
 
   # Le membre derrière chaque contact du répertoire (lien CRM `member_id`, à
@@ -173,7 +173,7 @@ class AdministratioSupplier
 
     member_of.each do |l, mid|
       next unless mid
-      l.membre = members.include?(mid)
+      l.member = members.include?(mid)
       l.membership_fee_until = up_to[mid]
       l.semos_cents = balances[wallets[mid]] if wallets[mid]
     end
@@ -190,19 +190,19 @@ class AdministratioSupplier
     candidates.select { |_, ids| ids.uniq.one? }.transform_values(&:first)
   end
 
-  # `periode` : la plage exacte de l'exercice choisi quand elle n'est pas
-  # l'année civile `annee` (l'exercice propre d'une structure, écran v2).
-  def initialize(hub, contact: nil, nom: nil, structure: nil, annee: nil, periode: nil)
-    raise ArgumentError, "contact ou nom" if contact.nil? && nom.blank?
-    @hub, @contact, @structure, @annee = hub, contact, structure, annee
-    @periode = periode
-    @name = nom.to_s.squish.presence
+  # `period` : la plage exacte de l'exercice choisi quand elle n'est pas
+  # l'année civile `year` (l'exercice propre d'une structure, écran v2).
+  def initialize(hub, contact: nil, name: nil, structure: nil, year: nil, period: nil)
+    raise ArgumentError, "contact ou nom" if contact.nil? && name.blank?
+    @hub, @contact, @structure, @year = hub, contact, structure, year
+    @period = period
+    @name = name.to_s.squish.presence
   end
 
-  def nom = contact&.civil_name.presence || @name
+  def name = contact&.civil_name.presence || @name
 
   # Les noms tapés qui désignent ce fournisseur.
-  def noms
+  def names
     [ @name, contact&.civil_name, contact&.organisation_name ].filter_map { |n| self.class.normalize(n) }.uniq
   end
 
@@ -211,7 +211,7 @@ class AdministratioSupplier
     @all_expenses ||= begin
       rel = hub.expenses
       rel = rel.where(structure_id: structure.id) if structure
-      by_name = noms.any? ? Expense.sanitize_sql([ "LOWER(BTRIM(expenses.supplier)) IN (?)", noms ]) : "FALSE"
+      by_name = names.any? ? Expense.sanitize_sql([ "LOWER(BTRIM(expenses.supplier)) IN (?)", names ]) : "FALSE"
       if contact
         rel.where("expenses.supplier_contact_id = :id OR #{by_name}", id: contact.id)
       else
@@ -228,39 +228,39 @@ class AdministratioSupplier
   end
 
   # ── …et sur la période choisie (une année civile, ou tout) ──────────────
-  def periode = @periode || (annee && (Date.new(annee, 1, 1)..Date.new(annee, 12, 31)))
-  def depenses = all_expenses.for_period(periode)
-  def recettes = all_revenues.for_period(periode)
+  def period = @period || (year && (Date.new(year, 1, 1)..Date.new(year, 12, 31)))
+  def expenses = all_expenses.for_period(period)
+  def revenues = all_revenues.for_period(period)
 
   # Les années où le fournisseur a au moins une pièce, la plus récente d'abord.
-  def annees
+  def years
     @years ||= (
       all_expenses.pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int")) +
       all_revenues.pluck(Arel.sql("DISTINCT EXTRACT(YEAR FROM COALESCE(revenues.date, revenues.created_at::date))::int"))
     ).compact.uniq.sort.reverse
   end
 
-  def fournisseur? = all_expenses.exists?
+  def supplier? = all_expenses.exists?
   def client? = all_revenues.exists?
-  def vide? = !fournisseur? && !client?
+  def empty? = !supplier? && !client?
 
   # ── Indicateurs de la période ─────────────────────────────────────────────
-  def expenses_incl_vat = @expenses_incl_vat ||= depenses.sum(:total_incl_vat_cents)
-  def depenses_ht  = @expenses_excl_vat ||= depenses.sum(:amount_excl_vat_cents)
-  def expenses_count  = @expenses_count ||= depenses.count
-  def revenues_incl_vat = @revenues_incl_vat ||= recettes.sum(:total_incl_vat_cents)
-  def recettes_ht  = @revenues_excl_vat ||= recettes.sum(:amount_excl_vat_cents)
-  def revenues_count  = @revenues_count ||= recettes.count
+  def expenses_incl_vat = @expenses_incl_vat ||= expenses.sum(:total_incl_vat_cents)
+  def expenses_excl_vat  = @expenses_excl_vat ||= expenses.sum(:amount_excl_vat_cents)
+  def expenses_count  = @expenses_count ||= expenses.count
+  def revenues_incl_vat = @revenues_incl_vat ||= revenues.sum(:total_incl_vat_cents)
+  def revenues_excl_vat  = @revenues_excl_vat ||= revenues.sum(:amount_excl_vat_cents)
+  def revenues_count  = @revenues_count ||= revenues.count
 
   # Ce qui reste dû, toutes périodes confondues : une facture de l'an passé
   # encore à payer compte AUJOURD'HUI.
-  def a_payer = all_expenses.where(status: EXPENSES_TO_PAY)
-  def to_pay_cents = @to_pay_cents ||= a_payer.sum(:total_incl_vat_cents)
+  def to_pay = all_expenses.where(status: EXPENSES_TO_PAY)
+  def to_pay_cents = @to_pay_cents ||= to_pay.sum(:total_incl_vat_cents)
   def to_collect = all_revenues.where(status: REVENUES_TO_COLLECT)
   def to_collect_cents = @to_collect_cents ||= to_collect.sum(:total_incl_vat_cents)
 
   def without_receipt_count
-    @without_receipt_count ||= all_expenses.sans_justificatif.count + all_revenues.sans_justificatif.count
+    @without_receipt_count ||= all_expenses.without_receipt.count + all_revenues.without_receipt.count
   end
 
   def first_record
@@ -282,19 +282,19 @@ class AdministratioSupplier
   # ou le trimestre (« T1 »…).
   def by_period
     @by_period ||= begin
-      d_key = annee ? "EXTRACT(QUARTER FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int" :
+      d_key = year ? "EXTRACT(QUARTER FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int" :
                       "EXTRACT(YEAR FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int"
-      r_key = annee ? "EXTRACT(QUARTER FROM COALESCE(revenues.date, revenues.created_at::date))::int" :
+      r_key = year ? "EXTRACT(QUARTER FROM COALESCE(revenues.date, revenues.created_at::date))::int" :
                       "EXTRACT(YEAR FROM COALESCE(revenues.date, revenues.created_at::date))::int"
-      d = depenses.group(Arel.sql(d_key)).pluck(Arel.sql("#{d_key}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
+      d = expenses.group(Arel.sql(d_key)).pluck(Arel.sql("#{d_key}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
                   .to_h { |k, *v| [ k, v ] }
-      r = recettes.group(Arel.sql(r_key)).pluck(Arel.sql("#{r_key}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
+      r = revenues.group(Arel.sql(r_key)).pluck(Arel.sql("#{r_key}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
                   .to_h { |k, *v| [ k, v ] }
       (d.keys | r.keys).compact.sort.reverse.map do |k|
         dh, dt, dc, dn = d[k] || [ 0, 0, 0, 0 ]
         rh, rt, rc, rn = r[k] || [ 0, 0, 0, 0 ]
-        YearView.new(annee: (annee ? "T#{k}" : k), depenses_ht: dh.to_i, depenses_tva: dt.to_i, expenses_incl_vat: dc.to_i, expenses_count: dn.to_i,
-                  recettes_ht: rh.to_i, revenues_vat: rt.to_i, revenues_incl_vat: rc.to_i, revenues_count: rn.to_i)
+        YearView.new(year: (year ? "T#{k}" : k), expenses_excl_vat: dh.to_i, expenses_vat: dt.to_i, expenses_incl_vat: dc.to_i, expenses_count: dn.to_i,
+                  revenues_excl_vat: rh.to_i, revenues_vat: rt.to_i, revenues_incl_vat: rc.to_i, revenues_count: rn.to_i)
       end
     end
   end
@@ -303,23 +303,23 @@ class AdministratioSupplier
   # Par pôle, en HTVA. Une dépense posée sur plusieurs pôles s'y partage à parts
   # égales (la liste la montre segmentée de la même façon) ; une pièce sans pôle
   # forme sa propre part, pour qu'elle se voie.
-  def par_pole
+  def by_pole
     @by_pole ||= begin
       parts = Hash.new { |h, k| h[k] = [ 0, 0 ] }
-      depenses.includes(:poles).each do |ex|
+      expenses.includes(:poles).each do |ex|
         poles = ex.poles.to_a.presence || [ nil ]
         poles.each { |p| parts[p][0] += ex.amount_excl_vat_cents / poles.size; parts[p][1] += 1 }
       end
-      recettes.includes(:pole).each { |rev| parts[rev.pole][0] += rev.amount_excl_vat_cents; parts[rev.pole][1] += 1 }
+      revenues.includes(:pole).each { |rev| parts[rev.pole][0] += rev.amount_excl_vat_cents; parts[rev.pole][1] += 1 }
       parts.map { |pole, (cents, nb)| [ pole, cents, nb ] }.sort_by { |_, cents, _| -cents }
     end
   end
 
   # Par catégorie, en HTVA, les plus lourdes d'abord.
-  def par_categorie
+  def by_category
     @by_category ||= begin
-      d = depenses.group(:category).pluck(:category, Arel.sql("SUM(amount_excl_vat_cents)"), Arel.sql("COUNT(*)"))
-      r = recettes.group(:category).pluck(:category, Arel.sql("SUM(amount_excl_vat_cents)"), Arel.sql("COUNT(*)"))
+      d = expenses.group(:category).pluck(:category, Arel.sql("SUM(amount_excl_vat_cents)"), Arel.sql("COUNT(*)"))
+      r = revenues.group(:category).pluck(:category, Arel.sql("SUM(amount_excl_vat_cents)"), Arel.sql("COUNT(*)"))
       (d + r).group_by { |c, _, _| c.to_s }.map { |c, rows| [ c, rows.sum { _2.to_i }, rows.sum { _3.to_i } ] }
              .sort_by { |_, cents, _| -cents }
     end
@@ -329,8 +329,8 @@ class AdministratioSupplier
   # Ceux qui soldent ses pièces de la période…
   def reconciled_transactions
     @reconciled_transactions ||= Transaction
-      .where(reconciled_document_type: "Expense", reconciled_document_id: depenses.select(:id))
-      .or(Transaction.where(reconciled_document_type: "Revenue", reconciled_document_id: recettes.select(:id)))
+      .where(reconciled_document_type: "Expense", reconciled_document_id: expenses.select(:id))
+      .or(Transaction.where(reconciled_document_type: "Revenue", reconciled_document_id: revenues.select(:id)))
       .includes(:cash_account).order(date: :desc, id: :desc).to_a
   end
 
@@ -340,9 +340,9 @@ class AdministratioSupplier
   # DANS le libellé ; plus court, il doit l'égaler (« SNCB » ne doit pas
   # attraper tout ce qui contient ces lettres).
   def transactions_to_reconcile
-    return [] if noms.empty?
+    return [] if names.empty?
     @transactions_to_reconcile ||= begin
-      conditions = noms.map do |n|
+      conditions = names.map do |n|
         if n.length >= 5
           Transaction.sanitize_sql([ "transactions.counterpart ILIKE ?", "%#{Transaction.sanitize_sql_like(n)}%" ])
         else

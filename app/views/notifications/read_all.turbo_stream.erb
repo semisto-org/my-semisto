@@ -19,7 +19,7 @@
 <%= turbo_stream.replace("notifications_launcher", partial: "shared/notifications_launcher",
       locals: @tally.to_locals) %>
 <%= turbo_stream.replace("notifications_launcher_cadre", partial: "shared/notifications_launcher",
-      locals: @tally.to_locals.merge(cadre: true)) %>
+      locals: @tally.to_locals.merge(framed: true)) %>
 <%= turbo_stream.replace("sidebar_pill", partial: "shared/notif_sidebar_pill",
       locals: @tally.to_locals) %>
 <%# Le bouton global s'en va avec la liste qu'il vient de vider ; après un seul

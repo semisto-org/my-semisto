@@ -22,13 +22,13 @@ const JULIE = { id: 2, name: "Julie Exemple" };
 const MENU = { boosts: [], can_boost: true, bookmarked: false, notified: ["Julie Exemple"] };
 
 const DATA: ProjectMessage = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  tableau: { id: 72, title: "Tableau de messages", premier: true },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  table: { id: 72, title: "Tableau de messages", leading: true },
   message: {
     id: 101, title: "Plantation samedi", status: "active", category: null, author: JULIE,
     created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", pinned: false, voice_note: null,
   },
-  commentaires: [
+  comments: [
     {
       id: 201, author: LEA, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les bêches.</p>", nature: "internal", voice_note: null,
       ...MENU, can_edit: true, can_trash: true, source_html: "<p>J'apporte les bêches.</p>",
@@ -40,8 +40,8 @@ const DATA: ProjectMessage = {
   ],
   boosts: [],
   subscribers: [],
-  abonne: false,
-  lecteurs: {
+  subscriber: false,
+  readers: {
     seen: [{ id: 1, name: "Léa Martin", first_seen_at: "2026-11-20T11:00:00Z" }],
     not_seen: [{ id: 3, name: "Tom Exemple" }],
   },
@@ -64,16 +64,16 @@ function stub(state: ProjectMessage, refusal: Record<string, { status: number; c
       if (r) return json({ error: { code: r.code } }, r.status);
       const m = new URL(url, "http://x").pathname.match(/\/recordings\/(\d+)$/);
       if (m && method === "DELETE") {
-        state.commentaires = state.commentaires.filter((c) => c.id !== Number(m[1]));
+        state.comments = state.comments.filter((c) => c.id !== Number(m[1]));
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (m && method === "PATCH") {
-        const c = state.commentaires.find((x) => x.id === Number(m[1]))!;
+        const c = state.comments.find((x) => x.id === Number(m[1]))!;
         c.body_html = JSON.parse(init.body as string).body;
         return json({ id: c.id });
       }
       if (/\/recordings\/\d+\/boost$/.test(url) && method === "POST") {
-        state.commentaires[0]!.boosts = [{ id: 9, content: "👍", author: "Léa Martin", mine: true }];
+        state.comments[0]!.boosts = [{ id: 9, content: "👍", author: "Léa Martin", mine: true }];
         return json({ id: 201 }, 201);
       }
       return json({ project_message: structuredClone(state) });
@@ -190,7 +190,7 @@ describe("Fil d'un message : menu d'un commentaire et « Vu par »", () => {
     expect(screen.getByRole("region", { name: "Pas encore vu" })).toHaveTextContent("Tom Exemple");
     cleanup();
     vi.unstubAllGlobals();
-    stub({ ...structuredClone(DATA), lecteurs: { seen: [], not_seen: [] } });
+    stub({ ...structuredClone(DATA), readers: { seen: [], not_seen: [] } });
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByTestId("lecteurs")).toBeNull();

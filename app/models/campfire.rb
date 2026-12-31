@@ -38,8 +38,8 @@ class Campfire < ApplicationRecord
 
     CampfireLine
       .where(campfire_id: ids)
-      .dans_le_flux # #1444 — une réponse restée dans son fil n'est pas un non-lu du salon
-      .where("campfire_lines.creator_id IS NULL OR campfire_lines.creator_id <> :moi", moi: user.id)
+      .in_flow # #1444 — une réponse restée dans son fil n'est pas un non-lu du salon
+      .where("campfire_lines.creator_id IS NULL OR campfire_lines.creator_id <> :me", me: user.id)
       .joins(<<~SQL.squish)
         LEFT JOIN campfire_reads
           ON campfire_reads.campfire_id = campfire_lines.campfire_id
@@ -78,16 +78,16 @@ class Campfire < ApplicationRecord
   #
   # Une requête, et elle rend des ids de `Campfire` (`recordings.recordable_id`).
   #
-  # `statut: "archived"` — les salons des projets ARCHIVÉS, que l'« Aller à » de
+  # `status: "archived"` — les salons des projets ARCHIVÉS, que l'« Aller à » de
   # la Messagerie retrouve quand on les cherche (Michael, 2026-10-07). Même
   # règle d'appartenance et d'outil ; seul le statut du projet change.
-  def self.ids_for_member(user, hub, statut: "active")
+  def self.ids_for_member(user, hub, status: "active")
     return [] if user.nil? || hub.nil?
     # Un hub qui a éteint le Chat n'a plus de salon à compter — la pastille ne
     # peut pas mener à un écran que le hub ne propose plus.
     return [] unless Tool.hub_offers?("campfire", hub)
 
-    projects = Project.where(status: statut, hub_id: hub.id, is_template: false)
+    projects = Project.where(status: status, hub_id: hub.id, is_template: false)
                      .where(id: ProjectMembership.where(user_id: user.id).select(:project_id))
     Tool.where(kind: "campfire", enabled: true, project_id: projects)
         .joins("INNER JOIN recordings ON recordings.id = tools.root_recording_id " \

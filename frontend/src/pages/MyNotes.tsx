@@ -300,11 +300,11 @@ export function MyNotes() {
         )}
         {confirming && (
           <ConfirmationOnline
-            texte={`Supprimer l'onglet « ${active.title} » et tout son contenu ? Cette action est définitive.`}
-            libelle="Supprimer"
+            text={`Supprimer l'onglet « ${active.title} » et tout son contenu ? Cette action est définitive.`}
+            label="Supprimer"
             danger
             namedByQuestion
-            envoi={del.isPending}
+            sending={del.isPending}
             onConfirm={deleteTab}
             onCancel={() => {
               setConfirming(false);
@@ -503,7 +503,7 @@ export function Pad({ tab, discarded, height = "min-h-[50vh]", inPanel = false }
         label={tab.title}
         labelledBy={inPanel ? undefined : tabId(tab.id)}
         placeholder="Note quelque chose…"
-        hauteur={inPanel ? undefined : height}
+        height={inPanel ? undefined : height}
         full={inPanel}
         upload={(f) => sendFile(f, { hubId: null })}
         initial={initial.current}

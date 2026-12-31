@@ -75,9 +75,9 @@ function Content({ p }: { p: RegistrationJourney }) {
 
       <ol className="m-0 grid list-none gap-3 p-0 md:grid-cols-3" data-testid="parcours-etapes">
         <Step
-          numero={1}
-          titre="Page sur semisto.org"
-          valeur={page}
+          number={1}
+          title="Page sur semisto.org"
+          value={page}
           unit="visiteurs"
           scale={moreLarge}
           detail={
@@ -91,17 +91,17 @@ function Content({ p }: { p: RegistrationJourney }) {
           }
         />
         <Step
-          numero={2}
-          titre="Formulaire d'inscription"
-          valeur={form}
+          number={2}
+          title="Formulaire d'inscription"
+          value={form}
           unit="visiteurs"
           scale={moreLarge}
           detail={form == null ? null : part(form, page) ? `${part(form, page)} des visiteurs de la page` : null}
         />
         <Step
-          numero={3}
-          titre="Inscriptions"
-          valeur={p.registrations.total}
+          number={3}
+          title="Inscriptions"
+          value={p.registrations.total}
           unit={p.registrations.total > 1 ? "personnes" : "personne"}
           scale={moreLarge}
           strong
@@ -124,17 +124,17 @@ function Content({ p }: { p: RegistrationJourney }) {
 }
 
 function Step({
-  numero: number,
-  titre: title,
-  valeur: value,
+  number: number,
+  title: title,
+  value: value,
   unit: unit,
   scale,
   detail,
   strong = false,
 }: {
-  numero: number;
-  titre: string;
-  valeur: number | null;
+  number: number;
+  title: string;
+  value: number | null;
   unit: string;
   scale: number;
   detail: ReactNode;

@@ -14,8 +14,8 @@ export type { Person, RecordingComment as MessageComment } from "./recordingThre
 export { textInHtml } from "./recordingThread";
 
 export type ProjectMessage = {
-  projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
-  tableau: { id: number; title: string; premier: boolean };
+  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
+  table: { id: number; title: string; leading: boolean };
   message: {
     id: number;
     title: string;
@@ -27,12 +27,12 @@ export type ProjectMessage = {
     pinned: boolean;
     voice_note: VoiceNote | null;
   };
-  commentaires: MessageComment[];
+  comments: MessageComment[];
   boosts: { id: number; content: string; author: Person | null }[];
   subscribers: Person[];
-  abonne: boolean;
+  subscriber: boolean;
   // « Vu par » et « Pas encore vu » (v1 `shared/_readers`).
-  lecteurs?: RecordingReaders;
+  readers?: RecordingReaders;
   // « Références » : les endroits qui lient ce message, que je peux voir.
   references?: RecordingReference[];
   // « Modifier » : null quand je ne peux pas (ni auteur ni admin du hub, ou
@@ -227,11 +227,11 @@ export function useMarkRead(projectId: number) {
 // The home with one message preview marked read; untouched when it is not shown.
 export function markReadInHome(home: ProjectHome, messageId: number): ProjectHome {
   const view = (l: PreviewRow) => l.id === messageId && l.read === false;
-  if (!home.outils.some((o) => o.kind === "message_board" && o.apercu.some(view))) return home;
+  if (!home.tools.some((o) => o.kind === "message_board" && o.preview.some(view))) return home;
   return {
     ...home,
-    outils: home.outils.map((o) =>
-      o.kind === "message_board" ? { ...o, apercu: o.apercu.map((l) => (view(l) ? { ...l, read: true } : l)) } : o,
+    tools: home.tools.map((o) =>
+      o.kind === "message_board" ? { ...o, preview: o.preview.map((l) => (view(l) ? { ...l, read: true } : l)) } : o,
     ),
   };
 }

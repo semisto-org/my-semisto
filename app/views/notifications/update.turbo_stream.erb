@@ -7,27 +7,27 @@
     ligne est re-rendu, ou retiré quand il n'a plus rien de non lu. %>
 <% key = @notification.group_key %>
 <% groupe_css = ".#{Notification.group_dom_id(key).tr('_', '-')}" %>
-<% groupe = Notification.new_for_you_group(Current.user, current_hub, key) %>
+<% group = Notification.new_for_you_group(Current.user, current_hub, key) %>
 <%= turbo_stream.remove_all("##{dom_id(@notification)}") %>
 <% if @read_one %>
-  <% if groupe.any? %>
+  <% if group.any? %>
     <%= turbo_stream.replace_all(groupe_css, partial: "shared/notif_group",
-          locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: current_hub }) %>
+          locals: { key: key, project: group.first.recording&.bucket, notifications: group, hub: current_hub }) %>
   <% else %>
     <%= turbo_stream.remove_all(groupe_css) %>
   <% end %>
   <%= turbo_stream.prepend_all(".notif-previous-list", partial: "shared/notification_item",
         locals: { n: @notification, unread: false, hub: current_hub }) %>
-<% elsif groupe.any? %>
+<% elsif group.any? %>
   <%= turbo_stream.prepend_all(".notif-new-for-you-list", partial: "shared/notif_group",
-        locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: current_hub }) %>
+        locals: { key: key, project: group.first.recording&.bucket, notifications: group, hub: current_hub }) %>
 <% end %>
 <%# #1261 — les DEUX composantes : le lanceur s'allume aussi pour un ping. %>
 <%= turbo_stream.replace("notifications_launcher", partial: "shared/notifications_launcher",
       locals: @tally.to_locals) %>
 <%# Refonte, étape 5 — et son exemplaire de la barre latérale (écrans entrés dans le cadre). %>
 <%= turbo_stream.replace("notifications_launcher_cadre", partial: "shared/notifications_launcher",
-      locals: @tally.to_locals.merge(cadre: true)) %>
+      locals: @tally.to_locals.merge(framed: true)) %>
 <%# La pastille de l'en-tête de la sidebar lit le MÊME total : son point rouge
     s'éteint à zéro, sur place. %>
 <%= turbo_stream.replace("sidebar_pill", partial: "shared/notif_sidebar_pill",

@@ -17,8 +17,8 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
     @cash_register = CashAccount.cash_register_for(@hub, structure: @structure)
   end
 
-  def mouvement(euros, direction, date: Date.new(2026, 3, 10), caisse: @cash_register, **attrs)
-    caisse.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: "Exemple", **attrs)
+  def transaction(euros, direction, date: Date.new(2026, 3, 10), cash_register: @cash_register, **attrs)
+    cash_register.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: "Exemple", **attrs)
   end
 
   def cash = response.parsed_body["cash"]
@@ -33,10 +33,10 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "le solde au cent : toutes les périodes ; les mouvements et leurs totaux, ceux de l'exercice" do
-    mouvement("100,10", "in")
-    mouvement("0,20", "out")
-    mouvement("33,33", "out", date: Date.new(2025, 12, 31))
-    mouvement("0,01", "in", date: Date.new(2025, 1, 1))
+    transaction("100,10", "in")
+    transaction("0,20", "out")
+    transaction("33,33", "out", date: Date.new(2025, 12, 31))
+    transaction("0,01", "in", date: Date.new(2025, 1, 1))
 
     get "/api/v1/administratio/cash", params: { year: 2026 }, headers: @auth
     assert_response :success
@@ -55,9 +55,9 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
 
   test "l'exercice d'une structure qui n'est pas civil" do
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 7, 1), ends_on: Date.new(2026, 6, 30))
-    mouvement("1", "in", date: Date.new(2025, 6, 30))
-    mouvement("2", "in", date: Date.new(2025, 7, 1))
-    mouvement("4", "in", date: Date.new(2026, 6, 30))
+    transaction("1", "in", date: Date.new(2025, 6, 30))
+    transaction("2", "in", date: Date.new(2025, 7, 1))
+    transaction("4", "in", date: Date.new(2026, 6, 30))
     get "/api/v1/administratio/cash", params: { year: 2025 }, headers: @auth
     assert_equal({ "from" => "2025-07-01", "to" => "2026-06-30" }, cash["period"])
     assert_equal 600, cash.dig("period_totals", "in_cents")
@@ -65,7 +65,7 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
 
   test "une caisse par structure, créée à la demande ; une structure d'un autre hub n'existe pas" do
     other = @hub.structures.create!(name: "Autre structure")
-    mouvement("5", "in")
+    transaction("5", "in")
     get "/api/v1/administratio/cash", params: { structure_id: other.id }, headers: @auth
     assert_response :success
     assert_equal other.id, cash["structure_id"]
@@ -78,7 +78,7 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "rien d'un autre hub : sa caisse ne compte pas dans la nôtre" do
-    mouvement("5", "in")
+    transaction("5", "in")
     elsewhere = CashAccount.cash_register_for(@other_hub)
     elsewhere.transactions.create!(date: Date.new(2026, 3, 10), amount_euros: "999", direction: "in", counterpart: "Ailleurs")
     get "/api/v1/administratio/cash", headers: @auth
@@ -87,19 +87,19 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "sans pagination : plafonné, et les totaux comptent tout" do
-    3.times { mouvement("1", "in") }
-    Api::V1::Administratio::CaisseController.plafond = 2
+    3.times { transaction("1", "in") }
+    Api::V1::Administratio::CaisseController.cap = 2
     get "/api/v1/administratio/cash", params: { year: 2026 }, headers: @auth
     assert_equal [ 2, true, 3, 300 ], [ cash["movements"].size, cash["capped"], cash.dig("period_totals", "count"), cash["balance_cents"] ]
   ensure
-    Api::V1::Administratio::CaisseController.plafond = Api::V1::Administratio::CaisseController::CAP
+    Api::V1::Administratio::CaisseController.cap = Api::V1::Administratio::CaisseController::CAP
   end
 
   test "chaque mouvement dit ce que l'écran refuse d'y changer" do
-    free = mouvement("5", "in")
-    bank = mouvement("6", "out", bank_ref: "EXTRAIT-1")
-    record = mouvement("7", "out", source: "cash_expense")
-    former = mouvement("1", "in", date: Date.new(2025, 6, 1)) # posé avant la clôture
+    free = transaction("5", "in")
+    bank = transaction("6", "out", bank_ref: "EXTRAIT-1")
+    record = transaction("7", "out", source: "cash_expense")
+    former = transaction("1", "in", date: Date.new(2025, 6, 1)) # posé avant la clôture
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
         .update_column(:status, "closed")
     get "/api/v1/administratio/cash", headers: @auth
@@ -134,7 +134,7 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque mouvement porte sa catégorie, la colonne Catégorie de la v1" do
-    tx = mouvement("5", "out", category: "Fournitures")
+    tx = transaction("5", "out", category: "Fournitures")
     get "/api/v1/administratio/cash", headers: @auth
     assert_equal "Fournitures", cash["movements"].find { _1["id"] == tx.id }["category"]
   end
@@ -143,9 +143,9 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
     name = "Achat de plants pour la forêt comestible du verger nord"
     expense = @hub.expenses.create!(name: name, supplier: "Pépinière Exemple", amount_excl_vat_euros: "5", vat_rate: "exempt",
                                     status: "planned", payment_type: "cash", invoice_date: Date.new(2026, 3, 10), structure: @structure)
-    tx = mouvement("5", "out")
+    tx = transaction("5", "out")
     tx.reconcile_with!(expense)
-    free = mouvement("1", "in")
+    free = transaction("1", "in")
 
     get "/api/v1/administratio/cash", headers: @auth
     by_id = cash["movements"].index_by { _1["id"] }
@@ -156,7 +156,7 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "un mouvement d'un exercice clôturé n'est pas supprimable, et sa suppression refusée le nomme" do
-    former = mouvement("3", "in", date: Date.new(2025, 6, 1))
+    former = transaction("3", "in", date: Date.new(2025, 6, 1))
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
         .update_column(:status, "closed")
     get "/api/v1/administratio/cash", headers: @auth
@@ -169,7 +169,7 @@ class ApiAdministratioCashRegisterTest < ActionDispatch::IntegrationTest
     assert Transaction.exists?(former.id)
 
     # Un refus pour une autre raison garde son code.
-    record = mouvement("2", "out", source: "cash_expense")
+    record = transaction("2", "out", source: "cash_expense")
     delete "/api/v1/administratio/transactions/#{record.id}", params: { reason: "Doublon" }, headers: @auth, as: :json
     assert_response :unprocessable_content
     assert_equal "undeletable", code

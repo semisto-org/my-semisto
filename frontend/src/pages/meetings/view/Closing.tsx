@@ -13,7 +13,7 @@ import { refusal, type Feedback } from "../Common";
 // demande du compte rendu à Nova, qui l'envoie aux participants quand il est
 // écrit. « Continuer la réunion » referme sans rien toucher.
 
-export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; feedback: Feedback; onClose: () => void; decisions?: { n: number; liste: ReactNode } }) {
+export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; feedback: Feedback; onClose: () => void; decisions?: { n: number; list: ReactNode } }) {
   const finish = useEndMeeting(m.id);
   const postpone = usePostponePoint(m.id);
   const nova = useAskNova(m.id);
@@ -75,7 +75,7 @@ export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; f
           <p className="m-0 mt-1.5 text-sm text-texte-discret">{summary}</p>
         </div>
         <div className={`grid gap-3.5 rounded-2xl bg-canevas p-3.5 ${decisions ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
-          <Column n={remaining.length} titre="Points non traités" ton="bg-tuile-ble">
+          <Column n={remaining.length} title="Points non traités" tone="bg-tuile-ble">
             {remaining.length === 0 ? (
               <p className="m-0 text-sm text-texte-discret">Tout l'ordre du jour est traité.</p>
             ) : (
@@ -111,7 +111,7 @@ export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; f
               </>
             )}
           </Column>
-          <Column n={toFile.length} titre="Tâches à ranger" ton="bg-tuile-pousse">
+          <Column n={toFile.length} title="Tâches à ranger" tone="bg-tuile-pousse">
             {toFile.length === 0 ? (
               <p className="m-0 text-sm text-texte-discret">Toutes les tâches sont rangées ou faites.</p>
             ) : (
@@ -142,8 +142,8 @@ export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; f
             )}
           </Column>
           {decisions && (
-            <Column n={decisions.n} titre="Décisions" ton="bg-tuile-lavande">
-              {decisions.liste}
+            <Column n={decisions.n} title="Décisions" tone="bg-tuile-lavande">
+              {decisions.list}
             </Column>
           )}
         </div>
@@ -180,7 +180,7 @@ export function Closing({ m, feedback, onClose, decisions }: { m: MeetingPage; f
   );
 }
 
-function Column({ n, titre: title, ton: your, children }: { n: number; titre: string; ton: string; children: ReactNode }) {
+function Column({ n, title: title, tone: your, children }: { n: number; title: string; tone: string; children: ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col rounded-[14px] bg-white p-4">
       <h3 className="m-0 mb-2.5 flex items-center gap-2 text-base font-black text-encre">

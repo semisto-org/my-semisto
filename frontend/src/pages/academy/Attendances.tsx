@@ -44,7 +44,7 @@ export function refusalMessage(e: unknown): string {
 
 // Above a tab of the session, one way back: Academy (the header below names the session and the tab).
 // A page under a tab (`parent`: Réglages › Prix) or without that header (`full`: a registration) says where it stands.
-export function SessionThread({ id, nom: name, page, parent, full = false }: { id: string | undefined; nom: string | undefined; page: string; parent?: { libelle: string; to: string }; full?: boolean }) {
+export function SessionThread({ id, name: name, page, parent, full = false }: { id: string | undefined; name: string | undefined; page: string; parent?: { label: string; to: string }; full?: boolean }) {
   if (!parent && !full) {
     return (
       <nav aria-label="Fil d'Ariane" className="text-sm">
@@ -57,12 +57,12 @@ export function SessionThread({ id, nom: name, page, parent, full = false }: { i
   return (
     <Breadcrumb
       items={[
-        { libelle: "Academy", to: "/academy" },
+        { label: "Academy", to: "/academy" },
         ...(name
           ? [
-              { libelle: name, to: `/academy/sessions/${id}${full ? "" : "/overview"}` },
-              ...(parent ? [{ libelle: parent.libelle, to: parent.to }] : []),
-              { libelle: page },
+              { label: name, to: `/academy/sessions/${id}${full ? "" : "/overview"}` },
+              ...(parent ? [{ label: parent.label, to: parent.to }] : []),
+              { label: page },
             ]
           : []),
       ]}
@@ -77,7 +77,7 @@ export function Attendances() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.session.nom} page="Présences" />
+      <SessionThread id={id} name={page.data?.session.name} page="Présences" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des présences…
@@ -95,7 +95,7 @@ export function Attendances() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="attendance" />
+          <SessionHeader header={page.data.header} active="attendance" />
           <Grid page={page.data} id={id} />
         </>
       )}
@@ -108,7 +108,7 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
   const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState<string | null>(null);
   const inProgress = useRef(new Set<string>());
-  const reading = page.session.lecture;
+  const reading = page.session.reading;
   const empty = page.participants.length === 0 || page.class_sessions.length === 0;
 
   const click = (s: PresenceClassSession, p: AttendancePage["participants"][number], state: PresenceState) => {
@@ -119,9 +119,9 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
     setAnnouncement("");
     const next: PresenceState = state === "present" ? "absent" : "present";
     toggle.mutate(
-      { seance: s.id, participant: p.id },
+      { class_session: s.id, participant: p.id },
       {
-        onSuccess: () => setAnnouncement(`${p.nom}, ${classSessionDay(s.jour)}${s.heure ? ` ${s.heure}` : ""} : ${STATE_LABEL[next]}.`),
+        onSuccess: () => setAnnouncement(`${p.name}, ${classSessionDay(s.day)}${s.hour ? ` ${s.hour}` : ""} : ${STATE_LABEL[next]}.`),
         onError: (e) => setError(refusalMessage(e)),
         onSettled: () => inProgress.current.delete(key),
       },
@@ -185,8 +185,8 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
                   </th>
                   {page.class_sessions.map((s) => (
                     <th key={s.id} scope="col" className="whitespace-nowrap px-1 py-2.5 text-center font-semibold" data-testid="colonne-seance">
-                      <span className="block text-encre-douce">{classSessionDay(s.jour)}</span>
-                      {s.heure && <span className="block text-xs font-normal text-texte-discret">{s.heure}</span>}
+                      <span className="block text-encre-douce">{classSessionDay(s.day)}</span>
+                      {s.hour && <span className="block text-xs font-normal text-texte-discret">{s.hour}</span>}
                     </th>
                   ))}
                 </tr>
@@ -195,11 +195,11 @@ function Grid({ page, id }: { page: AttendancePage; id: string | undefined }) {
                 {page.participants.map((p) => (
                   <tr key={p.id} className="border-b border-encre/7 last:border-0">
                     <th scope="row" className="sticky left-0 z-10 max-w-[45vw] bg-white px-3 py-1 text-left font-semibold text-encre sm:max-w-none">
-                      <span className="block break-words">{p.nom}</span>
+                      <span className="block break-words">{p.name}</span>
                     </th>
                     {page.class_sessions.map((s, i) => {
                       const state = p.checkboxes[i] ?? "unmarked";
-                      const name = `${p.nom}, ${classSessionDay(s.jour)}${s.heure ? ` ${s.heure}` : ""} : ${STATE_LABEL[state]}`;
+                      const name = `${p.name}, ${classSessionDay(s.day)}${s.hour ? ` ${s.hour}` : ""} : ${STATE_LABEL[state]}`;
                       return (
                         <td key={s.id} className="px-1 py-1 text-center align-middle" data-testid="case" data-condition={state}>
                           {reading ? (

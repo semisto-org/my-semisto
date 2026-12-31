@@ -24,7 +24,7 @@
             créé s'il n'existe pas (`one_on_one` retrouve l'existant). Un POST :
             on peut créer la conversation. Moi-même ou une personne que je ne
             peux pas pinguer reste une ligne inerte. %>
-        <% ligne = capture do %>
+        <% row = capture do %>
           <%= render "shared/avatar", user: u, size: "h-6 w-6 text-glyph" %>
           <span class="truncate text-loam-700"><%= u.display_name %></span>
         <% end %>
@@ -32,19 +32,19 @@
           <%= button_to pings_path, params: { user_id: u.id },
                 class: "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition hover:bg-brand-50",
                 data: { testid: "jump-person-ping" } do %>
-            <%= ligne %>
+            <%= row %>
           <% end %>
         <% else %>
-          <div class="flex items-center gap-2.5 rounded-md px-2 py-1.5"><%= ligne %></div>
+          <div class="flex items-center gap-2.5 rounded-md px-2 py-1.5"><%= row %></div>
         <% end %>
       <% end %>
     </section>
   <% end %>
 
-  <% if @jump[:recents].any? %>
+  <% if @jump[:recent].any? %>
     <section>
       <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-widest text-loam-400"><%= t("search.jump.recents") %></p>
-      <% @jump[:recents].each do |r| %>
+      <% @jump[:recent].each do |r| %>
         <%# #822 — vers L'ÉLÉMENT, pas vers son projet : proposer « mes éléments
             récemment consultés » et atterrir sur le projet ferait la moitié du
             chemin. `everything_item_path` retombe sur le projet pour les types

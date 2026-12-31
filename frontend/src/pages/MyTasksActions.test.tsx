@@ -19,7 +19,7 @@ const ME = {
 
 const TWO_HUBS = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }];
 
-const task = (id: number, title: string, extra: Partial<Open["taches"][number]> = {}) => ({
+const task = (id: number, title: string, extra: Partial<Open["tasks"][number]> = {}) => ({
   id, title, type: "Todo", due_on: "2026-12-01", project: "Chantier participatif", project_id: 5, hub_id: 1, list: "Préparatifs",
   priority: false, completable: true, movable: true, place: "list:40", ...extra,
 });
@@ -27,7 +27,7 @@ const task = (id: number, title: string, extra: Partial<Open["taches"][number]> 
 const OPEN: Open = {
   date: "2026-12-01",
   hubs: TWO_HUBS,
-  taches: [
+  tasks: [
     task(11, "Confirmer les outils"),
     task(12, "Sous-tâche de carte", { movable: false, place: null, list: null }),
   ],

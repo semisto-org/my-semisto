@@ -27,16 +27,16 @@ export function AppLink({ url, className, children, ...remainder }: { url: strin
   );
 }
 
-export type Crumb = { libelle: string; to?: string };
+export type Crumb = { label: string; to?: string };
 
 export function Ariane({ breadcrumbs }: { breadcrumbs: Crumb[] }) {
-  return <Breadcrumb items={breadcrumbs.map((m) => ({ libelle: m.libelle, to: m.to }))} />;
+  return <Breadcrumb items={breadcrumbs.map((m) => ({ label: m.label, to: m.to }))} />;
 }
 
 // Les onglets de la lentille, « Activités › Types d'activité » actifs.
-export function AcademyTabs({ onglets: tabs, under }: { onglets: Tab[]; under: Tab[] }) {
+export function AcademyTabs({ tabs: tabs, under }: { tabs: Tab[]; under: Tab[] }) {
   const to = (list: Tab[], key: string) =>
-    list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
+    list.map((o) => ({ key: o.key, label: o.label, url: o.url, current: o.key === key }));
   return (
     <StackedSectionTabs
       primary={{ label: "Sections de l'Academy", items: to(tabs, "activities") }}
@@ -54,7 +54,7 @@ export function BookedAccess() {
   );
 }
 
-export function NotFound({ retour: back }: { retour: string }) {
+export function NotFound({ return_to: back }: { return_to: string }) {
   return (
     <div role="alert" className={`${card} p-6`}>
       <h2 className="m-0 text-xl font-black text-encre">Type d'activité introuvable</h2>
@@ -68,7 +68,7 @@ export function NotFound({ retour: back }: { retour: string }) {
   );
 }
 
-export function LoadingError({ quoi: what, retry }: { quoi: string; retry: () => void }) {
+export function LoadingError({ what: what, retry }: { what: string; retry: () => void }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3">
       <p className="m-0">Impossible de charger {what}.</p>

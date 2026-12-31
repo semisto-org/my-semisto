@@ -62,5 +62,5 @@ module GoogleDrive
   # Les métadonnées d'un fichier (`Client::FileItem`). Lève `NotConfigured` sans
   # jeton, `ApiError` quand Google refuse (fichier introuvable ou non partagé
   # avec `google@semisto.org`, droit manquant…).
-  def fichier(id) = Client.new(transport: transport || Transport.new).fichier(id)
+  def file(id) = Client.new(transport: transport || Transport.new).file(id)
 end

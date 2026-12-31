@@ -36,7 +36,7 @@ export function FileMenu({ m, a, feedback, onEnd }: { m: MeetingPage; a: Meeting
   // scroll and would cut it): under its row, or above it when the window has
   // no room below, right-aligned on the row, its list as tall as the room.
   const anchor = useRef<HTMLSpanElement>(null);
-  const [place, setPlace] = useState<{ style: CSSProperties; liste: number } | null>(null);
+  const [place, setPlace] = useState<{ style: CSSProperties; list: number } | null>(null);
   // Inside a modal <dialog> (the closing screen), the popover stays in its top layer.
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -52,7 +52,7 @@ export function FileMenu({ m, a, feedback, onEnd }: { m: MeetingPage; a: Meeting
       const atBottom = below >= 360 || below >= above;
       const right = Math.max(margin, window.innerWidth - rectRow.right + 8);
       const style: CSSProperties = atBottom ? { top: rectRow.bottom + 4, right } : { bottom: window.innerHeight - rectRow.top + 4, right };
-      setPlace({ style, liste: Math.max(120, Math.min(256, (atBottom ? below : above) - 140)) });
+      setPlace({ style, list: Math.max(120, Math.min(256, (atBottom ? below : above) - 140)) });
     };
     set();
     window.addEventListener("resize", set);
@@ -109,7 +109,7 @@ export function FileMenu({ m, a, feedback, onEnd }: { m: MeetingPage; a: Meeting
         aria-label="Chercher une liste"
         className={`mb-1.5 h-[38px] w-full rounded-[10px] border-[1.5px] border-encre/16 px-3 text-sm ${focus}`}
       />
-      <div className="overflow-y-auto" style={{ maxHeight: place?.liste ?? 256 }}>
+      <div className="overflow-y-auto" style={{ maxHeight: place?.list ?? 256 }}>
         {collective.length > 0 && (
           <ul className="m-0 list-none p-0" aria-label={COLLECTIVE} data-testid="file-collective">
             {collective.map((l) => (

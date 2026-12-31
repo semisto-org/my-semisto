@@ -20,7 +20,7 @@ export function Kilometers() {
   const [params] = useSearchParams();
   const query = useFinancesMileage(params, lens === true);
   return (
-    <FinanceFrame titre="Nos kilomètres" lentille={lens} query={query} sameEmpty>
+    <FinanceFrame title="Nos kilomètres" lens={lens} query={query} sameEmpty>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );
@@ -42,7 +42,7 @@ function Content({ page }: { page: FinancesMileage }) {
               <div key={k.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-encre/10 bg-white p-5" data-testid={`finances-km-${k.key}`}>
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">{k.label}</span>
                 <span className={`text-3xl font-semibold tracking-tight tabular-nums ${k.tone ? TONES[k.tone] : "text-encre"}`}>
-                  <PopoverCalculation calcul={k.calcul} value={k.value} align="left" />
+                  <PopoverCalculation calculation={k.calculation} value={k.value} align="left" />
                 </span>
                 <span className="text-sm leading-snug text-texte-discret">{k.sub}</span>
               </div>

@@ -78,7 +78,7 @@ class HqBandMobileTest < ApplicationSystemTestCase
       assert_selector BANNER
 
       g = banner_geometry
-      icon, text, faces = g["blocs"]
+      icon, text, faces = g["blocks"]
 
       assert_equal width, g["viewport"],
         "le banc mesure une autre largeur que celle qu'il a demandée"
@@ -92,8 +92,8 @@ class HqBandMobileTest < ApplicationSystemTestCase
 
       # 122 px sur 358 avant correctif, soit 34 %. La moitié du bandeau est le
       # seuil sous lequel la phrase retombe à un mot par ligne.
-      assert_operator g["texte"], :>, g["bandeau"] / 2,
-        "la colonne de texte ne fait que #{g['texte']} px sur #{g['bandeau']} : " \
+      assert_operator g["text"], :>, g["banner"] / 2,
+        "la colonne de texte ne fait que #{g['text']} px sur #{g['banner']} : " \
         "c'est la largeur qui rendait la phrase illisible"
 
       refute g["nomTronque"],
@@ -109,7 +109,7 @@ class HqBandMobileTest < ApplicationSystemTestCase
     assert_selector BANNER
 
     g = banner_geometry
-    icon, text, faces = g["blocs"]
+    icon, text, faces = g["blocks"]
 
     assert overlap?(icon, text), "l'icône a quitté la bande du texte en desktop"
     assert overlap?(text, faces), "les visages ont quitté la bande du texte en desktop"

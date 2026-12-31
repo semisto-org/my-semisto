@@ -1,6 +1,6 @@
 <%# Administratio — nouvelle dépense. %>
-<% titre = @source ? t("administratio.duplication.titre_depense") : t("administratio.expenses.new") %>
-<% content_for :title, titre %>
+<% title = @source ? t("administratio.duplication.titre_depense") : t("administratio.expenses.new") %>
+<% content_for :title, title %>
 
 <%= link_to t("administratio.expenses.title"), administratio_expenses_path, class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
 <div class="mt-3">
@@ -8,7 +8,7 @@
     <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background: #234766"></span>
     <span class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("interface.administratio") %></span>
   </div>
-  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= titre %></h1>
+  <h1 class="font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= title %></h1>
 </div>
 
 <%= render "administratio/bandeau_duplication", source: @source if @source %>

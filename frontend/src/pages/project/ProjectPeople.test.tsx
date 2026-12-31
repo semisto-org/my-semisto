@@ -16,11 +16,11 @@ const ME = {
 };
 
 const DATA = (extra: Partial<ProjectPeople> = {}): ProjectPeople => ({
-  projet: { id: 7, name: "Verger des Sources", hub_id: 3, access: "invite_only", hq: false },
-  membres: [
-    { id: 1, name: "Léa Martin", email: "lea@exemple.org", role: "member", creator: false, moi: true, admin_hub: false, sourdine: false, groupes: [], removal: null },
-    { id: 2, name: "Julie Durand", email: "julie@exemple.org", role: "admin", creator: true, moi: false, admin_hub: false, sourdine: false, groupes: [], removal: "not_allowed" },
-    { id: 3, name: "Marc Lenoir", email: "marc@exemple.org", role: "member", creator: false, moi: false, admin_hub: true, sourdine: false, groupes: [], removal: "not_allowed" },
+  project: { id: 7, name: "Verger des Sources", hub_id: 3, access: "invite_only", hq: false },
+  members: [
+    { id: 1, name: "Léa Martin", email: "lea@exemple.org", role: "member", creator: false, me: true, admin_hub: false, mute: false, groups: [], removal: null },
+    { id: 2, name: "Julie Durand", email: "julie@exemple.org", role: "admin", creator: true, me: false, admin_hub: false, mute: false, groups: [], removal: "not_allowed" },
+    { id: 3, name: "Marc Lenoir", email: "marc@exemple.org", role: "member", creator: false, me: false, admin_hub: true, mute: false, groups: [], removal: "not_allowed" },
   ],
   my_notifications: true,
   can_add: true,
@@ -31,8 +31,8 @@ const DATA = (extra: Partial<ProjectPeople> = {}): ProjectPeople => ({
   ],
   hub_admins: [{ id: 9, name: "Alix Admin" }],
   hub_groups: [
-    { id: 11, name: "Cercle design", handle: "cercle-design", linked: false, membres: 2, drifted_here: 0, apercu: ["Camille Candidate", "Zoé Zèbre"] },
-    { id: 12, name: "Équipe verger", handle: "equipe-verger", linked: true, membres: 1, drifted_here: 1, apercu: ["Marc Lenoir"] },
+    { id: 11, name: "Cercle design", handle: "cercle-design", linked: false, members: 2, drifted_here: 0, preview: ["Camille Candidate", "Zoé Zèbre"] },
+    { id: 12, name: "Équipe verger", handle: "equipe-verger", linked: true, members: 1, drifted_here: 1, preview: ["Marc Lenoir"] },
   ],
   can_manage_groups: false,
   can_change_access: false,
@@ -58,14 +58,14 @@ function stub(d: ProjectPeople = DATA(), answers: Record<string, [unknown, numbe
       if (url.endsWith("/my/projects/7/people")) return json({ project_people: state });
       if (method === "POST" && url.endsWith("/projects/7/people")) {
         const c = state.candidates.find((x) => x.id === body.user_id)!;
-        state = { ...state, candidates: state.candidates.filter((x) => x.id !== c.id), membres: [...state.membres, { id: c.id, name: c.name, email: `${c.id}@exemple.org`, role: "member", creator: false, moi: false, admin_hub: false, sourdine: false, groupes: [], removal: "not_allowed" }] };
+        state = { ...state, candidates: state.candidates.filter((x) => x.id !== c.id), members: [...state.members, { id: c.id, name: c.name, email: `${c.id}@exemple.org`, role: "member", creator: false, me: false, admin_hub: false, mute: false, groups: [], removal: "not_allowed" }] };
         return json({ added: c.id }, 201);
       }
       if (method === "POST" && url.endsWith("/projects/7/invitations")) return json({ added: [...body.user_ids, 99], failed: ["pas-une-adresse"] }, 201);
       if (method === "PATCH" && /members\/(\d+)\/role$/.test(url)) {
         const uid = Number(url.match(/members\/(\d+)\/role$/)?.[1]);
-        state = { ...state, membres: state.membres.map((m) => (m.id === uid ? { ...m, role: body.role } : m)) };
-        return json({ projet: {} });
+        state = { ...state, members: state.members.map((m) => (m.id === uid ? { ...m, role: body.role } : m)) };
+        return json({ project: {} });
       }
       if (method === "PATCH" && url.endsWith("/projects/7/notifications")) {
         state = { ...state, my_notifications: body.notify };
@@ -75,21 +75,21 @@ function stub(d: ProjectPeople = DATA(), answers: Record<string, [unknown, numbe
         const [, gid, uid] = url.match(/groups\/(\d+)\/members\/(\d+)$/)!.map(Number);
         state = {
           ...state,
-          membres: state.membres.map((m) => (m.id === uid ? { ...m, groupes: m.groupes.filter((g) => g.id !== gid) } : m)),
+          members: state.members.map((m) => (m.id === uid ? { ...m, groups: m.groups.filter((g) => g.id !== gid) } : m)),
         };
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (method === "DELETE" && /people\/\d+$/.test(url)) {
         const uid = Number(url.match(/people\/(\d+)$/)?.[1]);
-        state = { ...state, membres: state.membres.filter((m) => m.id !== uid) };
+        state = { ...state, members: state.members.filter((m) => m.id !== uid) };
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (method === "PATCH" && url.endsWith("/my/projects/7/people/access")) {
-        state = { ...state, projet: { ...state.projet, access: body.access } };
+        state = { ...state, project: { ...state.project, access: body.access } };
         return json({ project_people: state });
       }
       if (method === "POST" && url.endsWith("/hub_settings/groups")) {
-        state = { ...state, hub_groups: [...state.hub_groups, { id: 13, name: body.name, handle: "nouveau", linked: false, membres: 0, drifted_here: 0, apercu: [] }] };
+        state = { ...state, hub_groups: [...state.hub_groups, { id: 13, name: body.name, handle: "nouveau", linked: false, members: 0, drifted_here: 0, preview: [] }] };
         return json({ group: { id: 13 } }, 201);
       }
       if (method === "POST" && url.endsWith("/projects/7/groups")) {
@@ -102,16 +102,16 @@ function stub(d: ProjectPeople = DATA(), answers: Record<string, [unknown, numbe
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (method === "POST" && url.endsWith("/mutes")) {
-        state = { ...state, membres: state.membres.map((m) => (m.id === body.muted_id ? { ...m, sourdine: true } : m)) };
+        state = { ...state, members: state.members.map((m) => (m.id === body.muted_id ? { ...m, mute: true } : m)) };
         return json({ muted: true }, 201);
       }
       if (method === "DELETE" && /\/mutes\/(\d+)$/.test(url)) {
         const uid = Number(url.match(/mutes\/(\d+)$/)?.[1]);
-        state = { ...state, membres: state.membres.map((m) => (m.id === uid ? { ...m, sourdine: false } : m)) };
+        state = { ...state, members: state.members.map((m) => (m.id === uid ? { ...m, mute: false } : m)) };
         return json({ muted: false });
       }
-      if (method === "POST" && url.endsWith("/my/messaging/pings")) return json({ conversation: { lieu: "direct", id: 55 } }, 201);
-      if (url.includes("/my/projects?view=")) return json({ my_projects: { vue: "mine", hubs: [], projets: [] } });
+      if (method === "POST" && url.endsWith("/my/messaging/pings")) return json({ conversation: { location: "direct", id: 55 } }, 201);
+      if (url.includes("/my/projects?view=")) return json({ my_projects: { view: "mine", hubs: [], projects: [] } });
       return json({}, 404);
     }),
   );
@@ -211,7 +211,7 @@ describe("Personnes du projet", () => {
 
   it("retirer quelqu'un : confirmation, puis le focus va au titre de la liste ; Annuler rend le focus au bouton", async () => {
     const d = DATA({ hub_admin: true, hub_admins: [] });
-    d.membres[2]!.removal = null;
+    d.members[2]!.removal = null;
     const calls = stub(d);
     renderPage();
     const list = await screen.findByRole("region", { name: "Membres du projet" });
@@ -239,9 +239,9 @@ describe("Personnes du projet", () => {
 
   it("ce que le serveur refuserait est dit d'avance, à la place du bouton", async () => {
     const d = DATA({ hub_admin: true, hub_admins: [] });
-    d.membres[0]!.removal = "last_project_admin";
-    d.membres[1]!.removal = "carried_by_groups";
-    d.membres[1]!.groupes = [{ id: 12, name: "Équipe verger" }];
+    d.members[0]!.removal = "last_project_admin";
+    d.members[1]!.removal = "carried_by_groups";
+    d.members[1]!.groups = [{ id: 12, name: "Équipe verger" }];
     stub(d);
     renderPage();
     const list = await screen.findByRole("region", { name: "Membres du projet" });
@@ -269,7 +269,7 @@ describe("Personnes du projet", () => {
 
   it("le propriétaire et soi-même : ni sélecteur de rôle ni « Retirer » ; l'admin du hub est dit à part, avec le lien vers les réglages du hub", async () => {
     const d = DATA({ hub_admin: true, hub_admins: [] });
-    d.membres[1]!.removal = "owner";
+    d.members[1]!.removal = "owner";
     stub(d);
     renderPage();
     const list = await screen.findByRole("region", { name: "Membres du projet" });
@@ -388,7 +388,7 @@ describe("Personnes du projet", () => {
   });
 
   it("projet ouvert à tout le hub : les groupes se lisent sans bouton", async () => {
-    stub(DATA({ can_manage_groups: true, projet: { id: 7, name: "Verger des Sources", hub_id: 3, access: "all_access", hq: false } }));
+    stub(DATA({ can_manage_groups: true, project: { id: 7, name: "Verger des Sources", hub_id: 3, access: "all_access", hq: false } }));
     renderPage();
     const region = await screen.findByRole("region", { name: "Groupes" });
     expect(within(region).getByText(/ouvert à tout le hub/)).toBeInTheDocument();
@@ -451,7 +451,7 @@ describe("Personnes du projet", () => {
   const WITH_GROUP = () =>
     DATA({
       hub_admin: true,
-      membres: DATA().membres.map((m) => (m.id === 3 ? { ...m, groupes: [{ id: 12, name: "Équipe verger" }], removal: "carried_by_groups" as const } : m)),
+      members: DATA().members.map((m) => (m.id === 3 ? { ...m, groups: [{ id: 12, name: "Équipe verger" }], removal: "carried_by_groups" as const } : m)),
     });
 
   it("un admin du hub sort la personne du groupe, après confirmation, et la liste se relit", async () => {
@@ -480,7 +480,7 @@ describe("Personnes du projet", () => {
     await waitFocus("button", { name: /Retirer Marc Lenoir du groupe/ });
     cleanup();
 
-    stub(DATA({ membres: WITH_GROUP().membres }));
+    stub(DATA({ members: WITH_GROUP().members }));
     renderPage();
     const list2 = await screen.findByRole("region", { name: "Membres du projet" });
     expect(within(list2).queryByRole("button", { name: /du groupe « Équipe verger »/ })).not.toBeInTheDocument();

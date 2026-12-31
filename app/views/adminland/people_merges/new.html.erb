@@ -38,14 +38,14 @@
       <%= t("ui.merge_people_counts_intro", absorbed: @absorbed.display_name, survivor: @survivor.display_name) %>
     </p>
     <ul class="mt-3 grid gap-1 text-sm text-loam-700 sm:grid-cols-2" data-testid="merge-counts">
-      <li><%= t("ui.merge_people_count_recordings", nombre: @preview[:recordings]) %></li>
-      <li><%= t("ui.merge_people_count_events", nombre: @preview[:events]) %></li>
-      <li><%= t("ui.merge_people_count_comments", nombre: @preview[:comments]) %></li>
-      <li><%= t("ui.merge_people_count_boosts", nombre: @preview[:boosts]) %></li>
-      <li><%= t("ui.merge_people_count_subscriptions", nombre: @preview[:subscriptions]) %></li>
-      <li><%= t("ui.merge_people_count_assignments", nombre: @preview[:assignments]) %></li>
-      <li><%= t("ui.merge_people_count_hours", nombre: @preview[:timesheet_hours]) %></li>
-      <li><%= t("ui.merge_people_count_enrollments", nombre: @preview[:enrollments]) %></li>
+      <li><%= t("ui.merge_people_count_recordings", number: @preview[:recordings]) %></li>
+      <li><%= t("ui.merge_people_count_events", number: @preview[:events]) %></li>
+      <li><%= t("ui.merge_people_count_comments", number: @preview[:comments]) %></li>
+      <li><%= t("ui.merge_people_count_boosts", number: @preview[:boosts]) %></li>
+      <li><%= t("ui.merge_people_count_subscriptions", number: @preview[:subscriptions]) %></li>
+      <li><%= t("ui.merge_people_count_assignments", number: @preview[:assignments]) %></li>
+      <li><%= t("ui.merge_people_count_hours", number: @preview[:timesheet_hours]) %></li>
+      <li><%= t("ui.merge_people_count_enrollments", number: @preview[:enrollments]) %></li>
     </ul>
 
     <% if @preview[:double_paid_hubs].any? %>

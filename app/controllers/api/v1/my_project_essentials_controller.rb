@@ -15,8 +15,8 @@ module Api
 
         period = params[:period]
         digest = Reports::ActivityDigest.new(user: Current.user, hub: project.hub, period: (period.to_s if period.is_a?(String)), project: project.id)
-        view = ProjectActivity.new(Current.user, project, jours: [], suite: nil, continuation: false).as_json
-        render json: { project_essentials: PeriodEssentials.new(digest).as_json.merge(view.slice(:projet, :onglets)) }
+        view = ProjectActivity.new(Current.user, project, days: [], more_available: nil, continuation: false).as_json
+        render json: { project_essentials: PeriodEssentials.new(digest).as_json.merge(view.slice(:project, :tabs)) }
       end
     end
   end

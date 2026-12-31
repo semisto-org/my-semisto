@@ -10,12 +10,12 @@ import { api } from "./client";
 // PATCH et DELETE /recordings/:id/schedule_entry, POST et DELETE /recordings/:id/cancel.
 
 export type ClassSessionFields = {
-  titre: string;
+  title: string;
   start_date: string | null;
   start_time: string | null;
   end_date: string | null;
   end_time: string | null;
-  journee: boolean;
+  all_day: boolean;
   meeting_point: string;
   // Le déroulé de la journée, heure par heure (texte riche).
   unrolled: string;
@@ -23,25 +23,25 @@ export type ClassSessionFields = {
   accommodation: string;
   // Le serveur dit si l'éditeur sait relire le texte (vidéo, cadre intégré, pièces jointes gardés) ; absent, l'écran en juge.
   accommodation_editable?: boolean;
-  repas: string;
+  meal: string;
   meal_editable?: boolean;
   to_take: string;
-  animateurs: number[];
+  facilitators: number[];
 };
 
 export type ClassSessionPage = {
   id: number | null;
   session_id: number;
-  projet_id: number;
-  lecture: boolean;
+  project_id: number;
+  reading: boolean;
   calendar_id: number;
-  entete: ApiSessionHeader;
-  retour: string;
-  liens: { more_options: string; fiche: string | null };
+  header: ApiSessionHeader;
+  return_to: string;
+  links: { more_options: string; record_sheet: string | null };
   fields: ClassSessionFields;
   series: boolean;
   rule: boolean;
-  cancellation: { annulee: boolean; motif: string | null; possible: boolean; retablir: boolean } | null;
+  cancellation: { canceled: boolean; reason: string | null; possible: boolean; restore: boolean } | null;
   offerable_facilitators: Person[];
 };
 
@@ -54,37 +54,37 @@ export function useClassSession(sessionId: string | undefined, classSessionId: s
   return useQuery({
     queryKey: ["academy", "seance", sessionId, classSessionId ?? "new"],
     queryFn: ({ signal }) =>
-      api<{ academy_seance: ClassSessionPage }>(
+      api<{ academy_class_session: ClassSessionPage }>(
         `/my/academy/sessions/${encodeURIComponent(sessionId ?? "")}/classes/${fresh ? "new" : encodeURIComponent(classSessionId)}`,
         { signal },
-      ).then((r) => r.academy_seance),
+      ).then((r) => r.academy_class_session),
     enabled: valid(sessionId) && (fresh || valid(classSessionId)),
     retry: false,
   });
 }
 
 export type ClassSessionAction =
-  | { geste: "ajouter"; calendrier: number; fields: Record<string, unknown> }
-  | { geste: "modifier"; id: number; fields: Record<string, unknown>; portee?: Reach }
-  | { geste: "annuler"; id: number; motif: string }
-  | { geste: "retablir"; id: number }
-  | { geste: "supprimer"; id: number; portee?: Reach };
+  | { gesture: "ajouter"; calendar: number; fields: Record<string, unknown> }
+  | { gesture: "modifier"; id: number; fields: Record<string, unknown>; scope?: Reach }
+  | { gesture: "annuler"; id: number; reason: string }
+  | { gesture: "retablir"; id: number }
+  | { gesture: "supprimer"; id: number; scope?: Reach };
 
 function call(g: ClassSessionAction) {
-  switch (g.geste) {
+  switch (g.gesture) {
     case "ajouter":
-      return api(`/recordings/${g.calendrier}/schedule_entries`, { method: "POST", body: { schedule_entry: g.fields } });
+      return api(`/recordings/${g.calendar}/schedule_entries`, { method: "POST", body: { schedule_entry: g.fields } });
     case "modifier":
       return api(`/recordings/${g.id}/schedule_entry`, {
         method: "PATCH",
-        body: { schedule_entry: g.fields, ...(g.portee ? { recurring_scope: g.portee } : {}) },
+        body: { schedule_entry: g.fields, ...(g.scope ? { recurring_scope: g.scope } : {}) },
       });
     case "annuler":
-      return api(`/recordings/${g.id}/cancel`, { method: "POST", body: { reason: g.motif } });
+      return api(`/recordings/${g.id}/cancel`, { method: "POST", body: { reason: g.reason } });
     case "retablir":
       return api(`/recordings/${g.id}/cancel`, { method: "DELETE" });
     case "supprimer":
-      return api(`/recordings/${g.id}/schedule_entry${g.portee ? `?recurring_scope=${g.portee}` : ""}`, { method: "DELETE" });
+      return api(`/recordings/${g.id}/schedule_entry${g.scope ? `?recurring_scope=${g.scope}` : ""}`, { method: "DELETE" });
   }
 }
 
@@ -95,6 +95,6 @@ export function useClassSessionAction() {
   return useMutation({
     mutationFn: (g: ClassSessionAction) => call(g) as Promise<unknown>,
     onSettled: (_d, _e, g) =>
-      client.invalidateQueries({ queryKey: ["academy"], refetchType: g.geste === "supprimer" ? "none" : "active" }),
+      client.invalidateQueries({ queryKey: ["academy"], refetchType: g.gesture === "supprimer" ? "none" : "active" }),
   });
 }

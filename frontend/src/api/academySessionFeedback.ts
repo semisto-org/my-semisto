@@ -17,17 +17,17 @@ export type ClassSessionBack = {
   date_label: string;
 };
 
-export type FeedbackClassSession = { id: number; label: string; count_label: string; retours: ClassSessionBack[] };
+export type FeedbackClassSession = { id: number; label: string; count_label: string; feedbacks: ClassSessionBack[] };
 
 export type SessionFeedback = {
   id: number;
-  entete: SessionHeaderBar;
+  header: SessionHeaderBar;
   can_write: boolean;
   notes: { value: number; label: string }[];
   class_sessions: FeedbackClassSession[];
 };
 
-export type NewBack = { seance_id: number; rating: number; comment: string; would_recommend: boolean | null };
+export type NewBack = { class_session_id: number; rating: number; comment: string; would_recommend: boolean | null };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
 const key = (id: string | number | undefined) => ["academy", "retours", String(id ?? "")];
@@ -47,7 +47,7 @@ export function useSessionFeedback(id: string | undefined) {
 export function useNoteClassSession(sessionId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (r: NewBack) => api<{ retour: { id: number } }>(`/my/academy/sessions/${sessionId}/feedbacks`, { method: "POST", body: r }),
+    mutationFn: (r: NewBack) => api<{ return_to: { id: number } }>(`/my/academy/sessions/${sessionId}/feedbacks`, { method: "POST", body: r }),
     // Rendre la promesse garde le geste « en cours » jusqu'à la relecture.
     onSettled: () => client.invalidateQueries({ queryKey: key(sessionId) }),
   });

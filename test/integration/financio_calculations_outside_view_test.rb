@@ -80,14 +80,14 @@ class FinancioCalculationsOutsideViewTest < ActionDispatch::IntegrationTest
       overview = Financio::Overview.new(scope)
       # « Ce qu'on doit » se lit sous Trésorerie, plus sous En bref.
       assert_api_carries("overview", { structure_id: structure_param }, structure_param,
-                         [ [ :calcul_disponible, treasury ], [ :calcul_autonomie, treasury ], [ :calcul_resultat, overview ],
-                           [ :calcul_encours, treasury, :receivables ] ])
-      calls = [ [ :calcul_disponible, treasury ], [ :calcul_encours, treasury, :receivables ], [ :calcul_encours, treasury, :payables ] ]
+                         [ [ :available_calculation, treasury ], [ :autonomy_calculation, treasury ], [ :result_calculation, overview ],
+                           [ :outstanding_calculation, treasury, :receivables ] ])
+      calls = [ [ :available_calculation, treasury ], [ :outstanding_calculation, treasury, :receivables ], [ :outstanding_calculation, treasury, :payables ] ]
       treasury.projection.each_with_index do |row, i|
         # Une case vide (« – ») n'a pas de détail, sauf les deux moyennes.
         %i[start receivables habitual payables planned running end].each do |key|
           next if row.public_send(:"#{key}_cents").zero? && !%i[start end habitual running].include?(key)
-          calls << [ :calcul_projection, treasury, key, row, i + 1 ]
+          calls << [ :projection_calculation, treasury, key, row, i + 1 ]
         end
       end
       assert_api_carries("treasury", { structure_id: structure_param }, structure_param, calls)
@@ -96,11 +96,11 @@ class FinancioCalculationsOutsideViewTest < ActionDispatch::IntegrationTest
 
   test "Recettes et dépenses : totaux, résultat, chaque catégorie et chaque personne" do
     ledger = Financio::Ledger.new(@scope, period: "ytd")
-    calls = [ [ :calcul_total_ledger, ledger, :revenues ], [ :calcul_total_ledger, ledger, :expenses ], [ :calcul_resultat_ledger, ledger ] ]
+    calls = [ [ :ledger_total_calculation, ledger, :revenues ], [ :ledger_total_calculation, ledger, :expenses ], [ :ledger_result_calculation, ledger ] ]
     { revenues: ledger.revenue_lines, expenses: ledger.expense_lines }.each do |kind, lines|
-      lines.select { _1.cents.positive? }.each { |line| calls << [ :calcul_categorie, ledger, kind, line ] }
+      lines.select { _1.cents.positive? }.each { |line| calls << [ :category_calculation, ledger, kind, line ] }
     end
-    ledger.team.select { _1.paid_cents.positive? }.each { |person| calls << [ :calcul_personne, person ] }
+    ledger.team.select { _1.paid_cents.positive? }.each { |person| calls << [ :person_calculation, person ] }
     assert_api_carries("ledger", { period: "ytd" }, @structure.id, calls)
   end
 
@@ -112,23 +112,23 @@ class FinancioCalculationsOutsideViewTest < ActionDispatch::IntegrationTest
     # heure, pas de détail non plus.
     calls = poles.cards.flat_map do |card|
       linked = card.revenues_cents.positive?
-      [ ([ :calcul_pole_recettes, poles, card, ledger.period ] if linked),
-        ([ :calcul_pole_depenses, poles, card, ledger.period ] if card.direct_expenses_cents.positive?),
-        ([ :calcul_pole_contribution, card ] if linked), ([ :calcul_pole_par_heure, card ] if linked && card.hours.positive?) ].compact
+      [ ([ :pole_revenues_calculation, poles, card, ledger.period ] if linked),
+        ([ :pole_expenses_calculation, poles, card, ledger.period ] if card.direct_expenses_cents.positive?),
+        ([ :pole_contribution_calculation, card ] if linked), ([ :pole_per_hour_calculation, card ] if linked && card.hours.positive?) ].compact
     end
-    poles.steps.each { |step| calls << [ :calcul_marche, poles, step, ledger.period ] }
-    calls << [ :calcul_resultat_poles, poles ]
+    poles.steps.each { |step| calls << [ :market_calculation, poles, step, ledger.period ] }
+    calls << [ :poles_result_calculation, poles ]
     assert_api_carries("poles", { period: "ytd" }, @structure.id, calls)
   end
 
   test "Coûts et budget, kilomètres : formations, m², coût des déplacements" do
     unit_costs = Financio::UnitCosts.new(@scope)
     rate = Financio::Settings.reference_hourly_rate_cents(@hub)
-    calls = unit_costs.trainings.flat_map { |training| %i[revenues expenses margin].map { [ :calcul_formation, training, _1 ] } }
-    unit_costs.designs_with_area.each { |design| calls << [ :calcul_m2, design, rate ] }
+    calls = unit_costs.trainings.flat_map { |training| %i[revenues expenses margin].map { [ :training_calculation, training, _1 ] } }
+    unit_costs.designs_with_area.each { |design| calls << [ :m2_calculation, design, rate ] }
     assert_api_carries("unit_costs", {}, @structure.id, calls)
     assert_api_carries("mileage", {}, @structure.id,
-                       [ [ :calcul_km_cout, Financio::Mileage.new(@scope, range: Financio::Ledger.new(@scope, period: nil).range) ] ])
+                       [ [ :km_cost_calculation, Financio::Mileage.new(@scope, range: Financio::Ledger.new(@scope, period: nil).range) ] ])
   end
 
   test "Design Lab, hors de la lentille : sans structure, les mêmes détails" do
@@ -137,13 +137,13 @@ class FinancioCalculationsOutsideViewTest < ActionDispatch::IntegrationTest
     portfolio = Financio::DesignPortfolio.new(@scope)
     rows = portfolio.with_revenue_rows
     totals = portfolio.totals(rows)
-    calls = [ [ :calcul_dl_encaisse, rows, totals ], [ :calcul_dl_heures, totals ] ]
-    rows.each { |row| calls << [ :calcul_dl_solde, row ] << [ :calcul_dl_par_heure, row ] }
+    calls = [ [ :dl_collected_calculation, rows, totals ], [ :dl_hours_calculation, totals ] ]
+    rows.each { |row| calls << [ :dl_balance_calculation, row ] << [ :dl_per_hour_calculation, row ] }
     assert_same_calculations(view, poro, calls)
   end
 
   test "aucun détail ne dépend de la requête : construit sans requête ouverte, il nomme ses liens" do
-    calculation = Financio::Calculations.new(structure_param: "all").calcul_disponible(Financio::Treasury.new(@scope, freshness: Financio::Freshness.new(@scope)))
+    calculation = Financio::Calculations.new(structure_param: "all").available_calculation(Financio::Treasury.new(@scope, freshness: Financio::Freshness.new(@scope)))
     assert_equal [ "/financio/treasury?structure_id=all" ], calculation.links.map(&:href)
     assert calculation.lines.any?
   end

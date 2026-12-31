@@ -22,7 +22,7 @@ export type MyDraft = {
   v2: boolean;
   url: string;
 };
-export type MyDrafts = { hubs: HubRef[]; brouillons: MyDraft[] };
+export type MyDrafts = { hubs: HubRef[]; drafts: MyDraft[] };
 
 const key = ["mes-brouillons"] as const;
 

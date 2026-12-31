@@ -7,16 +7,16 @@ class VaultItemMenuTest < ApplicationSystemTestCase
     @user = users(:one)
     @user.update!(full_name: "Michael Brasseur")
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
+    @project.project_memberships.find_or_create_by!(user: @user)
     Project.create!(hub: @hub, name: "Cursus 2027", kind: "circle", creator: @user, access: "all_access")
        .project_memberships.find_or_create_by!(user: @user)
 
-    @vault = @projet.install_tool!(kind: "vault", creator: @user).root_recording
+    @vault = @project.install_tool!(kind: "vault", creator: @user).root_recording
     # Un fichier TEXTE et non un faux PDF : déclarer « application/pdf » avec des
     # octets qui n'en sont pas fait échouer le générateur d'aperçu d'ActiveStorage
     # (poppler), et c'est la fixture qui est fausse, pas la page.
-    @upload = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    @upload = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                  recordable: Upload.new(caption: "Scan brut"), title: "scan0007.txt")
     @upload.recordable.file.attach(io: StringIO.new("des octets"), filename: "scan0007.txt",
                                    content_type: "text/plain")

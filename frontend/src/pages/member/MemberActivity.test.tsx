@@ -558,7 +558,7 @@ describe("La fiche d'une activité", () => {
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
     const { relacher } = stubRetainedFailure(ME);
     renderPage();
-    await probeRetry({ alerte: "Impossible de charger cette activité.", chargement: "Chargement de l'activité…", relacher });
+    await probeRetry({ alert: "Impossible de charger cette activité.", loading: "Chargement de l'activité…", relacher });
   });
 
   it("le déroulement, jour par jour, une fois partagé par l'équipe", async () => {

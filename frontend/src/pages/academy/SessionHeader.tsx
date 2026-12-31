@@ -25,9 +25,9 @@ export function euros(cents: number): string {
 
 const longDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
-export function dates(du: string | null, to: string | null): string | null {
-  if (!du) return null;
-  return !to || to === du ? longDay(du) : range(du, to);
+export function dates(from: string | null, to: string | null): string | null {
+  if (!from) return null;
+  return !to || to === from ? longDay(from) : range(from, to);
 }
 
 // Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
@@ -63,33 +63,33 @@ const PAGE_LABEL: Record<string, string> = { inscrits: "Inscriptions" };
 
 const and = new Intl.ListFormat("fr", { type: "conjunction" });
 
-export type SessionHeaderBar = { session: PageSession["session"]; onglets: SessionTab[]; reglages: string | null };
+export type SessionHeaderBar = { session: PageSession["session"]; tabs: SessionTab[]; settings: string | null };
 
 export function SessionHeader({
-  entete: header,
-  actif: active,
-  titre: title,
-  jourJ: dayOf = true,
+  header,
+  active,
+  title,
+  dayOf = true,
   register,
 }: {
-  entete: SessionHeaderBar;
-  actif: string;
-  titre?: RefObject<HTMLHeadingElement | null>;
+  header: SessionHeaderBar;
+  active: string;
+  title?: RefObject<HTMLHeadingElement | null>;
   // Le bouton du Jour J n'a pas lieu d'être sur la page du Jour J elle-même.
-  jourJ?: boolean;
+  dayOf?: boolean;
   // The registrations page puts its own button here: it opens the form below. Elsewhere it is a link to it.
   register?: ReactNode;
 }) {
   const s = header.session;
-  const channels = s.salons ?? [];
-  const meta = [dates(s.du, s.au), s.lieu, s.animateurs.length ? `avec ${and.format(s.animateurs)}` : null].filter(Boolean).join(", ");
-  const registrations = header.onglets.find((o) => o.cle === "inscrits")?.url;
+  const channels = s.rooms ?? [];
+  const meta = [dates(s.from, s.until), s.location, s.facilitators.length ? `avec ${and.format(s.facilitators)}` : null].filter(Boolean).join(", ");
+  const registrations = header.tabs.find((o) => o.key === "inscrits")?.url;
   return (
     <div className="flex flex-col gap-5 md:gap-6">
       <header className="-mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4" data-testid="session-entete">
         <div className="min-w-0">
           <h1 ref={title} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.75rem)] font-black leading-[1.1] tracking-tight text-encre outline-none">
-            {s.nom}
+            {s.name}
           </h1>
           {meta && <p className="m-0 mt-1.5 text-texte-discret">{meta}</p>}
         </div>
@@ -102,11 +102,11 @@ export function SessionHeader({
           {/* Le salon de la session, dans la Messagerie (demande de la coordination Academy). */}
           {channels.map((channel) => (
             <AppLink key={channel.url} url={channel.url} data-testid="session-salon" className={`${buttonClass} border border-encre/14 bg-white text-encre hover:bg-canevas max-md:hidden`}>
-              {channels.length === 1 ? "Salon de la session" : `Salon « ${channel.nom} »`}
+              {channels.length === 1 ? "Salon de la session" : `Salon « ${channel.name} »`}
             </AppLink>
           ))}
           {register ??
-            (header.reglages && registrations && !s.annulee && (
+            (header.settings && registrations && !s.canceled && (
               <AppLink url={`${registrations}?register=1`} className={`${registerLook} hidden md:inline-flex`}>
                 <Icon name="add" size={15} />
                 Inscrire quelqu'un
@@ -115,8 +115,8 @@ export function SessionHeader({
         </div>
       </header>
 
-      <Steps stage={s.parcours} />
-      <SessionTabs entete={header} actif={active} />
+      <Steps stage={s.track} />
+      <SessionTabs header={header} active={active} />
     </div>
   );
 }
@@ -124,12 +124,12 @@ export function SessionHeader({
 export const registerLook = `min-h-11 items-center justify-center gap-2 rounded-full bg-vert-action px-4 text-[15px] font-bold text-white no-underline hover:bg-vert-action-fort md:min-h-[38px] md:text-bouton ${focus}`;
 
 // Where the session is on its path. On a phone, one chip says it.
-function Steps({ stage }: { stage: PageSession["session"]["parcours"] }) {
-  const current = STEP_OF[stage.cle];
+function Steps({ stage }: { stage: PageSession["session"]["track"] }) {
+  const current = STEP_OF[stage.key];
   if (current === undefined) {
     return (
       <p className="m-0" data-testid="parcours">
-        <Chip tone={stage.cle === "cancelled" ? "danger" : "neutral"}>{stage.libelle}</Chip>
+        <Chip tone={stage.key === "cancelled" ? "danger" : "neutral"}>{stage.label}</Chip>
       </p>
     );
   }
@@ -137,13 +137,13 @@ function Steps({ stage }: { stage: PageSession["session"]["parcours"] }) {
     <div data-testid="parcours">
       <p className="m-0 md:sr-only">
         <span className="inline-flex rounded-full bg-tuile-lavande px-3 py-1 text-xs font-bold text-prune">
-          Étape {current + 1} sur 5 : {stage.cle === "closed" ? "clôturée" : STEPS[current]!.toLowerCase()}
+          Étape {current + 1} sur 5 : {stage.key === "closed" ? "clôturée" : STEPS[current]!.toLowerCase()}
         </span>
       </p>
       <ol aria-hidden="true" className="m-0 hidden list-none grid-cols-5 gap-1.5 p-0 md:grid">
         {STEPS.map((label, i) => (
           <li key={label} className={`border-t-[5px] pt-2 text-secondaire ${i <= current ? "border-prune" : "border-prune/18"} ${i === current ? "font-black text-encre" : "text-texte-discret"}`}>
-            {i === 4 && stage.cle === "closed" ? "Clôturée" : label}
+            {i === 4 && stage.key === "closed" ? "Clôturée" : label}
           </li>
         ))}
       </ol>
@@ -151,7 +151,7 @@ function Steps({ stage }: { stage: PageSession["session"]["parcours"] }) {
   );
 }
 
-function SessionTabs({ entete: header, actif: active }: { entete: SessionHeaderBar; actif: string }) {
+function SessionTabs({ header, active }: { header: SessionHeaderBar; active: string }) {
   const tabs = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
   // On a phone the rows scroll: the page we are on must be visible in them. Horizontal only, never the page.
@@ -161,7 +161,7 @@ function SessionTabs({ entete: header, actif: active }: { entete: SessionHeaderB
       if (row && current) row.scrollLeft = Math.max(0, current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2);
     }
   }, [active]);
-  const groups = GROUPS.map((g) => ({ ...g, tabs: g.pages.flatMap((key) => header.onglets.find((o) => o.cle === key) ?? []) })).filter((g) => g.tabs.length > 0);
+  const groups = GROUPS.map((g) => ({ ...g, tabs: g.pages.flatMap((key) => header.tabs.find((o) => o.key === key) ?? []) })).filter((g) => g.tabs.length > 0);
   const open = groups.find((g) => g.pages.includes(active));
   const settings = active === "reglages" || active.startsWith("reglages/");
   const look = (current: boolean) =>
@@ -177,8 +177,8 @@ function SessionTabs({ entete: header, actif: active }: { entete: SessionHeaderB
               {g.label}
             </AppLink>
           ))}
-          {header.reglages && (
-            <AppLink url={header.reglages} aria-current={active === "reglages" ? "page" : settings ? "true" : undefined} className={`${look(settings)} md:ml-auto`}>
+          {header.settings && (
+            <AppLink url={header.settings} aria-current={active === "reglages" ? "page" : settings ? "true" : undefined} className={`${look(settings)} md:ml-auto`}>
               Réglages
             </AppLink>
           )}
@@ -189,12 +189,12 @@ function SessionTabs({ entete: header, actif: active }: { entete: SessionHeaderB
           <div ref={pages} className="relative flex gap-0.5 overflow-x-auto rounded-full bg-tuile-lavande p-1 [scrollbar-width:none]">
             {open.tabs.map((o) => (
               <AppLink
-                key={o.cle}
+                key={o.key}
                 url={o.url}
-                aria-current={o.cle === active ? "page" : undefined}
-                className={`inline-flex min-h-11 flex-none items-center rounded-full px-[17px] text-courant font-bold no-underline md:min-h-[34px] ${focus} ${o.cle === active ? "bg-white text-encre" : "text-encre-douce hover:text-encre"}`}
+                aria-current={o.key === active ? "page" : undefined}
+                className={`inline-flex min-h-11 flex-none items-center rounded-full px-[17px] text-courant font-bold no-underline md:min-h-[34px] ${focus} ${o.key === active ? "bg-white text-encre" : "text-encre-douce hover:text-encre"}`}
               >
-                {PAGE_LABEL[o.cle] ?? o.libelle}
+                {PAGE_LABEL[o.key] ?? o.label}
               </AppLink>
             ))}
           </div>

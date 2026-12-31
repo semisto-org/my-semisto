@@ -27,7 +27,7 @@ export function ListTemplates() {
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <SettingsFrame titre="Modèles de liste" screen="modeles_listes" admin={admin} query={query}>
+    <SettingsFrame title="Modèles de liste" screen="modeles_listes" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -39,14 +39,14 @@ export function ListTemplates() {
           </p>
           <section aria-labelledby="listes-liste" className="flex flex-col gap-3">
             <h2 id="listes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
-              Modèles du hub <span className="font-normal text-texte-discret">({d.modeles.length})</span>
+              Modèles du hub <span className="font-normal text-texte-discret">({d.templates.length})</span>
             </h2>
-            {d.modeles.length === 0 ? (
+            {d.templates.length === 0 ? (
               <p className={`${cardClass} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun modèle pour l'instant.</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
-                {d.modeles.map((m, i) => (
-                  <ListCard key={m.id} modele={m} neighbour={d.modeles[i + 1] ?? d.modeles[i - 1]} announce={setAnnouncement} />
+                {d.templates.map((m, i) => (
+                  <ListCard key={m.id} template={m} neighbour={d.templates[i + 1] ?? d.templates[i - 1]} announce={setAnnouncement} />
                 ))}
               </ul>
             )}
@@ -60,20 +60,20 @@ export function ListTemplates() {
 
 function ListForm({
   prefix,
-  departure: departure,
-  libelle: label,
+  departure,
+  label,
   inProgress,
   send_out: send,
   cancel,
-  refus: refusal,
+  refusal,
 }: {
   prefix: string;
   departure: ListTemplateFields;
-  libelle: string;
+  label: string;
   inProgress: boolean;
   send_out: (v: ListTemplateFields) => void;
   cancel?: () => void;
-  refus: ReturnType<typeof useRefusal>;
+  refusal: ReturnType<typeof useRefusal>;
 }) {
   const [v, setV] = useState(departure);
   const nameId = `${prefix}-nom`;
@@ -171,12 +171,12 @@ function NewList({ announce }: { announce: (t: string) => void }) {
       <h2 id="liste-nouvelle" className="m-0 text-lg font-bold text-encre">
         Nouveau modèle de liste
       </h2>
-      <ListForm key={tour} prefix="liste-nouvelle" departure={EMPTY} libelle="Créer le modèle" inProgress={create.isPending} send_out={send} refus={refusal} />
+      <ListForm key={tour} prefix="liste-nouvelle" departure={EMPTY} label="Créer le modèle" inProgress={create.isPending} send_out={send} refusal={refusal} />
     </section>
   );
 }
 
-function ListCard({ modele: template, neighbour, announce }: { modele: ListTemplate; neighbour?: ListTemplate; announce: (t: string) => void }) {
+function ListCard({ template, neighbour, announce }: { template: ListTemplate; neighbour?: ListTemplate; announce: (t: string) => void }) {
   const edit = useEditListTemplate();
   const remove = useDeleteListTemplate();
   const [mode, setMode] = useState<"lecture" | "modifier" | "supprimer">("lecture");
@@ -187,8 +187,8 @@ function ListCard({ modele: template, neighbour, announce }: { modele: ListTempl
     if (mode === "modifier") document.getElementById(`liste-${template.id}-nom`)?.focus();
     if (mode === "supprimer") question.current?.focus();
   }, [mode, template.id]);
-  const renderFocus = useFocusAfter();
-  const back = (what: string) => renderFocus(`liste-${template.id}-${what}`);
+  const returnFocus = useFocusAfter();
+  const back = (what: string) => returnFocus(`liste-${template.id}-${what}`);
 
   const save = (v: ListTemplateFields) => {
     announce("");
@@ -211,7 +211,7 @@ function ListCard({ modele: template, neighbour, announce }: { modele: ListTempl
     announce("");
     remove.mutateAsync(template.id).then(
       () => {
-        announce(`Modèle « ${template.nom} » supprimé. Les listes déjà créées ne changent pas.`);
+        announce(`Modèle « ${template.name} » supprimé. Les listes déjà créées ne changent pas.`);
         requestAnimationFrame(() => ((neighbour && document.getElementById(`liste-${neighbour.id}-titre`)) ?? document.getElementById("listes-liste"))?.focus());
       },
       (x) => {
@@ -226,19 +226,19 @@ function ListCard({ modele: template, neighbour, announce }: { modele: ListTempl
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
           <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
-            {template.nom}
+            {template.name}
           </h3>
-          <span className="text-sm text-texte-discret">{tasks(template.taches)}</span>
+          <span className="text-sm text-texte-discret">{tasks(template.tasks)}</span>
           {template.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{template.description}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {mode !== "modifier" && (
-            <button id={`liste-${template.id}-modifier`} type="button" onClick={() => setMode("modifier")} aria-label={`Modifier ${template.nom}`} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}>
+            <button id={`liste-${template.id}-modifier`} type="button" onClick={() => setMode("modifier")} aria-label={`Modifier ${template.name}`} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}>
               Modifier
             </button>
           )}
           {mode !== "supprimer" && (
-            <button id={`liste-${template.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${template.nom}`} className={`${buttonClass} px-3 text-alerte hover:bg-tuile-rose`}>
+            <button id={`liste-${template.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${template.name}`} className={`${buttonClass} px-3 text-alerte hover:bg-tuile-rose`}>
               Supprimer
             </button>
           )}
@@ -268,8 +268,8 @@ function ListCard({ modele: template, neighbour, announce }: { modele: ListTempl
         <div className="rounded-xl bg-fond-vide p-3">
           <ListForm
             prefix={`liste-${template.id}`}
-            departure={{ name: template.nom, description: template.description, items: template.lignes }}
-            libelle="Enregistrer"
+            departure={{ name: template.name, description: template.description, items: template.rows }}
+            label="Enregistrer"
             inProgress={edit.isPending}
             send_out={save}
             cancel={() => {
@@ -277,14 +277,14 @@ function ListCard({ modele: template, neighbour, announce }: { modele: ListTempl
               setMode("lecture");
               back("modifier");
             }}
-            refus={refusal}
+            refusal={refusal}
           />
         </div>
       ) : (
         <>
-          {template.lignes && (
-            <ol aria-label={`Tâches de ${template.nom}`} className="m-0 flex list-decimal flex-col gap-1 pl-6 text-sm text-encre">
-              {template.lignes.split("\n").map((l, i) => (
+          {template.rows && (
+            <ol aria-label={`Tâches de ${template.name}`} className="m-0 flex list-decimal flex-col gap-1 pl-6 text-sm text-encre">
+              {template.rows.split("\n").map((l, i) => (
                 <li key={i} className="break-words">
                   {l}
                 </li>

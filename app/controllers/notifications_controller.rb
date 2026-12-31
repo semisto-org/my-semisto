@@ -5,7 +5,7 @@ class NotificationsController < ApplicationController
   # le frame paresseux de `shared/_notifications_sidebar` à l'ouverture. Les
   # données viennent des mêmes helpers (`NotificationsSidebar`) qu'avant : seul
   # le moment du rendu change.
-  def panneau
+  def panel
     render layout: false
   end
 

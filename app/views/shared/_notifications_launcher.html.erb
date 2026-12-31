@@ -26,7 +26,7 @@
     suffisante. » Pings et salons ne rallument plus la cloche : la boule de la
     My Bar les dit déjà. La cloche ne s'allume que pour les notifications, qui
     excluent elles-mêmes les messages (`Notification.outside_messaging`). %>
-<% nouveau = notifications.positive? %>
+<% new_item = notifications.positive? %>
 <%# Le détail, seulement quand il y a quelque chose à détailler : à zéro, le
     `title` reprend le nom du lanceur — on ne dit pas « 0 notification ». Chaque
     composante nulle est omise plutôt qu'écrite à zéro. %>
@@ -41,15 +41,15 @@
     son propre `id`, que les réponses `turbo_stream` remplacent À CÔTÉ de celui
     de l'en-tête (`cadre_notifications_launcher`). Une rangée de la barre, pas
     une pilule : il s'aligne sur les entrées qu'il précède. %>
-<% if local_assigns[:cadre] %>
+<% if local_assigns[:framed] %>
   <button type="button" id="notifications_launcher_cadre" data-controller="sidebar-launcher" data-action="sidebar-launcher#toggle"
           data-testid="cadre-notifications" aria-haspopup="dialog"
           title="<%= detail.presence || t("my_bar.notifications") %>"
-          style="--accent: <%= Frame::Navigation::COLORS[:travail] %>"
+          style="--accent: <%= Frame::Navigation::COLORS[:work] %>"
           class="my-nav-item w-full text-left">
     <span class="my-nav-icon"><%= dash_icon("bell", size: 16) %></span>
     <span class="flex-1"><%= t("ui.notif_launcher") %></span>
-    <% if nouveau %>
+    <% if new_item %>
       <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" data-testid="cadre-notifications-dot"></span>
     <% end %>
   </button>
@@ -59,8 +59,8 @@
         data-testid="notif-launcher" aria-haspopup="dialog"
         title="<%= detail.presence || t("my_bar.notifications") %>"
         aria-label="<%= t("my_bar.notifications") %>"
-        class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset transition <%= nouveau ? "bg-humus-50 text-loam-800 ring-humus-200 hover:ring-humus-300" : "text-loam-400 ring-loam-200 hover:text-brand-700 hover:ring-brand-200" %>">
-  <% if nouveau %>
+        class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset transition <%= new_item ? "bg-humus-50 text-loam-800 ring-humus-200 hover:ring-humus-300" : "text-loam-400 ring-loam-200 hover:text-brand-700 hover:ring-brand-200" %>">
+  <% if new_item %>
     <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" data-testid="notif-launcher-dot"></span>
     <%# #retour-mobile — LE TEXTE LONG N'A PAS DE PLACE À 390 px. L'état éteint
         a toujours eu sa variante compacte (`hidden sm:inline` / `sm:hidden`) ;

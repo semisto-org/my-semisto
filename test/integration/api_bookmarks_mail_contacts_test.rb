@@ -51,7 +51,7 @@ class ApiBookmarksMailContactsTest < ActionDispatch::IntegrationTest
 
     mark = listed.sole
     assert_equal [ "MailConversation", c.id, "Mail", "Visite du verger", "Odile Garnier · Wallonie", "/mail/conversations/#{c.id}" ],
-                 mark.values_at("type", "id", "type_label", "title", "detail", "lien")
+                 mark.values_at("type", "id", "type_label", "title", "detail", "link")
     get "/api/v1/mail/conversations/#{c.id}"
     assert json["conversation"]["bookmarked"]
 
@@ -110,7 +110,7 @@ class ApiBookmarksMailContactsTest < ActionDispatch::IntegrationTest
     2.times { write(:post, "/my/contacts/#{@lea.id}/bookmark"); assert_response :created }
     get "/api/v1/my/contacts/#{@lea.id}"
     assert json["contacts_record"]["bookmarked"]
-    assert_equal [ "Contact", "Contact", @lea.reload.display_name, "/contacts/#{@lea.id}" ], listed.sole.values_at("type", "type_label", "title", "lien")
+    assert_equal [ "Contact", "Contact", @lea.reload.display_name, "/contacts/#{@lea.id}" ], listed.sole.values_at("type", "type_label", "title", "link")
 
     revoke @me, "contacto"
     assert_empty listed
@@ -138,7 +138,7 @@ class ApiBookmarksMailContactsTest < ActionDispatch::IntegrationTest
     assert_response :created
     get "/api/v1/my/academy/contacts/#{@lea.id}"
     assert json["academy_contact"]["bookmarked"]
-    assert_equal "/academy/contacts/#{@lea.id}", listed.sole["lien"]
+    assert_equal "/academy/contacts/#{@lea.id}", listed.sole["link"]
     write(:delete, "/my/academy/contacts/#{@lea.id}/bookmark")
     assert_empty listed
   end

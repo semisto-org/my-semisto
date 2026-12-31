@@ -7,7 +7,7 @@ import { projectTodosetKey } from "./projectTodoset";
 
 export type ListTemplate = { id: number; name: string; tasks: number; items: { title: string; offset: string | null }[] };
 export type ListTemplatesView = {
-  projet: { id: number; name: string; hub_id: number };
+  project: { id: number; name: string; hub_id: number };
   todoset: { id: number; title: string };
   todolist_templates: ListTemplate[];
   can_manage: boolean;
@@ -28,7 +28,7 @@ export function useTemplate(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (m: { hubId: number; templateId: number; anchor: string }) =>
-      api<{ liste: { id: number; title: string; tasks: number } }>(`/my/projects/${encodeURIComponent(id)}/template_copies`, {
+      api<{ list: { id: number; title: string; tasks: number } }>(`/my/projects/${encodeURIComponent(id)}/template_copies`, {
         method: "POST",
         hubId: m.hubId,
         body: { template_id: m.templateId, anchor: m.anchor },

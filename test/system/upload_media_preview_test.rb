@@ -86,7 +86,7 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
   # ISC-1308 — UNE SEULE CLÉ POUR TOUTE L'APP : la vitesse choisie sur un
   # fichier vaut pour le suivant, et survit au rechargement.
   test "la vitesse est mémorisée pour toute l'app, pas par fichier" do
-    other = attach_upload("note.mp3", "audio/mp4", titre: "note-2.m4a")
+    other = attach_upload("note.mp3", "audio/mp4", title: "note-2.m4a")
 
     sign_in_as @user
     open_reader @note
@@ -151,9 +151,9 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
       # « Pleine largeur » se mesure contre la BOÎTE DE CONTENU de l'aperçu, pas
       # contre 390 : la page a ses marges, et un nombre en dur périmerait au
       # premier changement d'espacement.
-      assert_operator measures["droite"] - measures["gauche"], :>=, measures["contenu"] - 2,
+      assert_operator measures["droite"] - measures["gauche"], :>=, measures["content"] - 2,
                       "le lecteur doit prendre la largeur de l'aperçu " \
-                      "(#{measures['droite'] - measures['gauche']} px pour #{measures['contenu']} disponibles)"
+                      "(#{measures['droite'] - measures['gauche']} px pour #{measures['content']} disponibles)"
 
       assert_equal 3, measures["hauts"].size
       assert_equal 1, measures["hauts"].uniq.size,
@@ -203,9 +203,9 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
       all("[data-testid=upload-playback-rate] button[aria-pressed=true]", visible: :all).size
     end
 
-    def attach_upload(filename, content_type, titre: nil)
+    def attach_upload(filename, content_type, title: nil)
       recording = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
-                                     recordable: Upload.new, title: titre || filename)
+                                     recordable: Upload.new, title: title || filename)
       recording.recordable.file.attach(
         io: File.open(Rails.root.join("test/fixtures/files", filename)),
         filename: filename, content_type: content_type, identify: false)

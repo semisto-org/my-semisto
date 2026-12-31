@@ -33,29 +33,29 @@ export function AppLink({ url, className, children, ...remainder }: { url: strin
 }
 
 type State<T> = { data: T | undefined; isError: boolean; error: unknown; refetch: () => Promise<unknown> };
-type Thread = { libelle: string; to?: string };
+type Thread = { label: string; to?: string };
 
-export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
-  tab: tab,
+export function ChromeLens<T extends { tabs: Tab[]; subtabs?: Tab[] }>({
+  tab,
   subtab,
-  fil: thread,
+  thread,
   query,
   load,
-  echec: failure,
+  failure,
   actions,
-  titre: externalTitle,
+  title: externalTitle,
   notFound,
   children,
 }: {
   tab: string;
   subtab?: string;
   /** Crumbs after « Academy ». A single current crumb is the section root and is omitted. */
-  fil: Thread[];
+  thread: Thread[];
   query: (active: boolean) => State<T>;
   load: string;
-  echec: string;
+  failure: string;
   actions?: (data: T) => ReactNode;
-  titre?: RefObject<HTMLHeadingElement | null>;
+  title?: RefObject<HTMLHeadingElement | null>;
   // Une page d'un seul objet : ce qu'elle dit quand l'API répond 404.
   notFound?: string;
   children: (data: T) => ReactNode;
@@ -72,7 +72,7 @@ export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6 pb-10">
-      {sectionRoot ? null : <Breadcrumb items={[{ libelle: "Academy", to: "/academy" }, ...thread]} />}
+      {sectionRoot ? null : <Breadcrumb items={[{ label: "Academy", to: "/academy" }, ...thread]} />}
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
@@ -93,7 +93,7 @@ export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
         </div>
       ) : state.data ? (
         <>
-          <Tabs onglets={state.data.onglets} tab={tab} under={state.data.sous_onglets} subtab={subtab} />
+          <Tabs tabs={state.data.tabs} tab={tab} under={state.data.subtabs} subtab={subtab} />
           {children(state.data)}
         </>
       ) : state.isError ? (
@@ -118,10 +118,10 @@ export function ChromeLens<T extends { onglets: Tab[]; sous_onglets?: Tab[] }>({
   );
 }
 
-function Tabs({ onglets: tabs, tab: tab, under, subtab }: { onglets: Tab[]; tab: string; under?: Tab[]; subtab?: string }) {
+function Tabs({ tabs, tab, under, subtab }: { tabs: Tab[]; tab: string; under?: Tab[]; subtab?: string }) {
   const to = (list: Tab[], key: string | undefined) =>
-    list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
-  const sectionName = tabs.find((o) => o.cle === tab)?.libelle ?? "";
+    list.map((o) => ({ key: o.key, label: o.label, url: o.url, current: o.key === key }));
+  const sectionName = tabs.find((o) => o.key === tab)?.label ?? "";
   return (
     <StackedSectionTabs
       primary={{ label: "Sections de l'Academy", items: to(tabs, tab) }}

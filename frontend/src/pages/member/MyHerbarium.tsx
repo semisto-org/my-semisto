@@ -40,7 +40,7 @@ export function MyHerbarium() {
             </a>
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="ton herbier" query={query} testId="herbier-echec" />
+          <Failure what="ton herbier" query={query} testId="herbier-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement de ton herbier…
@@ -49,7 +49,7 @@ export function MyHerbarium() {
       </div>
     );
 
-  const c = h.compteurs;
+  const c = h.counts;
   return (
     <div className="hb-page mx-auto max-w-5xl pb-10" data-testid="mon-herbier">
       
@@ -60,14 +60,14 @@ export function MyHerbarium() {
             Mon herbier
           </h1>
           <p className="mp-hero__lead">Chaque activité vécue laisse un tampon. Les cercles vides t'attendent.</p>
-          {!h.vide && (
+          {!h.empty && (
             <ul className="mp-stats" data-testid="herbier-compteurs">
               <li>
                 <b>{c.cueillis}</b> {plural(c.cueillis, "tampon cueilli", "tampons cueillis")}
               </li>
-              {c.depuis && (
+              {c.since && (
                 <li>
-                  depuis <b>{c.depuis}</b>
+                  depuis <b>{c.since}</b>
                 </li>
               )}
               {c.to_pick > 0 && (
@@ -81,9 +81,9 @@ export function MyHerbarium() {
         <img src={oxalis} alt="" className="mp-hero__pic" width={210} height={262} />
       </section>
 
-      {h.vide ? (
+      {h.empty ? (
         <div className="mh-section">
-          <EmptyHerbarium activites={h.activites} />
+          <EmptyHerbarium activities={h.activities} />
         </div>
       ) : (
         <ul className="hb-legend" aria-label="Les couleurs des tampons">
@@ -107,13 +107,13 @@ export function MyHerbarium() {
           <p className="hb-note">Tes prochains rendez-vous. Le tampon se pose le jour venu.</p>
           <div className="hb-grid">
             {h.to_pick.map((t, i) => (
-              <HerbariumStamp key={t.cle} t={t} i={i} />
+              <HerbariumStamp key={t.key} t={t} i={i} />
             ))}
           </div>
         </section>
       )}
 
-      {h.annees.map(({ annee: year, stamps: stamps }) => (
+      {h.years.map(({ year: year, stamps: stamps }) => (
         <section key={year} className="mh-section" aria-labelledby={`herbier-${year}`} data-testid={`herbier-annee-${year}`}>
           <div className="hb-year">
             <h2 id={`herbier-${year}`}>{year}</h2>
@@ -121,7 +121,7 @@ export function MyHerbarium() {
           </div>
           <div className="hb-grid">
             {stamps.map((t, i) => (
-              <HerbariumStamp key={t.cle} t={t} i={i} />
+              <HerbariumStamp key={t.key} t={t} i={i} />
             ))}
           </div>
         </section>

@@ -21,31 +21,31 @@ const ME = {
   },
 };
 const TABLE_OF_CONTENTS = {
-  hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: null, sections: [], directs: [],
+  hub: { id: 1, name: "Semisto Wallonie" }, unread: [], favorites: [], qg: null, sections: [], directs: [],
   no_channel: false, no_direct_message: false, guards_to_process: 0, unread_threads: null,
 };
 const JULIE = { id: 2, name: "Julie Exemple" };
 
-const file = (id: number, name: string, kind: FileItem["genre"], extra: Partial<FileItem> = {}): FileItem => ({
-  id, nom: name, type: kind === "image" ? "image/jpeg" : "application/pdf", taille: 34_000, genre: kind,
+const file = (id: number, name: string, kind: FileItem["kind"], extra: Partial<FileItem> = {}): FileItem => ({
+  id, name: name, type: kind === "image" ? "image/jpeg" : "application/pdf", size: 34_000, kind: kind,
   url: `/rails/active_storage/blobs/${id}/${name}?disposition=inline`, download: `/rails/active_storage/blobs/${id}/${name}?disposition=attachment`, ...extra,
 });
 const msg = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
-  id, corps: body, body_html: body ? `<p>${body}</p>` : null, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false, ...extra,
+  id, body: body, body_html: body ? `<p>${body}</p>` : null, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  replies: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, files: [], voice_note: null,
+  boosts: [], reply_to: null, editable: false, destroyable: false, previews: [], preview_hideable: false, ...extra,
 });
-const CONVERSATION = { lieu: "canal" as const, id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false};
+const CONVERSATION = { location: "canal" as const, id: 40, name: "Verger d'Erpent", project: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, mute: false};
 const CHANNEL: Pane = {
   conversation: CONVERSATION,
   messages: [
-    msg(11, "Les photos du verger", { fichiers: [file(1, "pommier.jpg", "image"), file(2, "poirier.jpg", "image")] }),
-    msg(12, "", { fichiers: [file(3, "plan.pdf", "pdf")], voice_note: { url: "/rails/active_storage/blobs/9/voice-note.webm", type: "audio/webm", taille: 9000 } }),
+    msg(11, "Les photos du verger", { files: [file(1, "pommier.jpg", "image"), file(2, "poirier.jpg", "image")] }),
+    msg(12, "", { files: [file(3, "plan.pdf", "pdf")], voice_note: { url: "/rails/active_storage/blobs/9/voice-note.webm", type: "audio/webm", size: 9000 } }),
   ],
   older: false,
   boundary_id: null,
 };
-const DISCUSSION: DiscussionThread = { conversation: CONVERSATION, racine: CHANNEL.messages[0]!, reponses: [], suivi: true, concerned: false };
+const DISCUSSION: DiscussionThread = { conversation: CONVERSATION, root: CHANNEL.messages[0]!, replies: [], tracked: true, concerned: false };
 
 // Le PUT des octets : un XMLHttpRequest que le test fait aboutir.
 class FalseXHR {
@@ -57,8 +57,8 @@ class FalseXHR {
   status = 0;
   url = "";
   headers: Record<string, string> = {};
-  corps: unknown = null;
-  annule = false;
+  body: unknown = null;
+  canceled = false;
   open(_m: string, url: string) {
     this.url = url;
   }
@@ -66,11 +66,11 @@ class FalseXHR {
     this.headers[n] = v;
   }
   send(body: unknown) {
-    this.corps = body;
+    this.body = body;
     FalseXHR.all.push(this);
   }
   abort() {
-    this.annule = true;
+    this.canceled = true;
     this.onabort?.();
   }
   progress(fraction: number) {
@@ -96,7 +96,7 @@ function stub() {
       calls.push({ url, method, body });
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: TABLE_OF_CONTENTS });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: TABLE_OF_CONTENTS });
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/direct_uploads")) {
         n += 1;
@@ -169,7 +169,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
     attach([new File(["abc"], "film.mp4", { type: "video/mp4" })]);
     await waitFor(() => expect(FalseXHR.all).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "Annuler l'envoi de film.mp4" }));
-    expect(FalseXHR.all[0]!.annule).toBe(true);
+    expect(FalseXHR.all[0]!.canceled).toBe(true);
     expect(screen.queryByText("film.mp4")).toBeNull();
 
     const heavy = new File(["x"], "enorme.zip");
@@ -278,7 +278,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
     await waitFor(() => expect(FalseXHR.all).toHaveLength(2));
-    expect(FalseXHR.all[1]!.corps).toBe(FalseXHR.all[0]!.corps);
+    expect(FalseXHR.all[1]!.body).toBe(FalseXHR.all[0]!.body);
     expect(screen.queryByText(/L'envoi de la note a échoué/)).toBeNull();
     act(() => FalseXHR.all[1]!.finish());
     expect(await screen.findByText("Note vocale prête à partir.")).toBeInTheDocument();

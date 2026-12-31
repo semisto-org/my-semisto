@@ -86,7 +86,7 @@ export function Chatbots() {
           Ce chat n'est pas accessible.
         </p>
       ) : failure ? (
-        <Failure quoi="les chatbots" query={query} testId="chatbots-echec" />
+        <Failure what="les chatbots" query={query} testId="chatbots-echec" />
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -97,7 +97,7 @@ export function Chatbots() {
           {d.chatbots.length > 0 ? (
             <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Chatbots de ce chat">
               {d.chatbots.map((bot) => (
-                <Row key={bot.id} bot={bot} announce={announce} titre={title} />
+                <Row key={bot.id} bot={bot} announce={announce} title={title} />
               ))}
             </ul>
           ) : (
@@ -210,7 +210,7 @@ function Add({ announce }: { announce: (t: string) => void }) {
   );
 }
 
-function Row({ bot, announce, titre: title }: { bot: Chatbot; announce: (t: string) => void; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Row({ bot, announce, title: title }: { bot: Chatbot; announce: (t: string) => void; title: React.RefObject<HTMLHeadingElement | null> }) {
   const { id } = useParams();
   const uid = useId();
   const [name, setName] = useState(bot.name);
@@ -219,7 +219,7 @@ function Row({ bot, announce, titre: title }: { bot: Chatbot; announce: (t: stri
   // Une copie répétée se redit : la région reste montée et l'annonceur la vide puis la remplit.
   const [copied, announceCopy] = useAnnouncer();
   const [invalidName, setInvalidName] = useState(false);
-  const buttons = { regenerate: useRef<HTMLButtonElement>(null), supprimer: useRef<HTMLButtonElement>(null), activer: useRef<HTMLButtonElement>(null) };
+  const buttons = { regenerate: useRef<HTMLButtonElement>(null), delete_item: useRef<HTMLButtonElement>(null), enable: useRef<HTMLButtonElement>(null) };
   const nameField = useRef<HTMLInputElement>(null);
   const edit = useEditChatbot(id);
   const regenerate = useRegenerateChatbot(id);
@@ -339,12 +339,12 @@ function Row({ bot, announce, titre: title }: { bot: Chatbot; announce: (t: stri
 
       <div className="flex flex-wrap items-center gap-2 border-t border-encre/7 pt-3">
         <button
-          ref={buttons.activer}
+          ref={buttons.enable}
           type="button"
           aria-disabled={edit.isPending || undefined}
           onClick={() => {
             if (edit.isPending) return;
-            void action(() => edit.mutateAsync({ bot: bot.id, active: !bot.active }), "Chatbot mis à jour.", buttons.activer);
+            void action(() => edit.mutateAsync({ bot: bot.id, active: !bot.active }), "Chatbot mis à jour.", buttons.enable);
           }}
           className={secondaryClass}
         >
@@ -360,7 +360,7 @@ function Row({ bot, announce, titre: title }: { bot: Chatbot; announce: (t: stri
           Régénérer le token
         </button>
         <button
-          ref={buttons.supprimer}
+          ref={buttons.delete_item}
           type="button"
           aria-expanded={open === "supprimer"}
           onClick={() => setOpen(open === "supprimer" ? null : "supprimer")}
@@ -371,9 +371,9 @@ function Row({ bot, announce, titre: title }: { bot: Chatbot; announce: (t: stri
       </div>
       {open === "regenerer" && (
         <ConfirmationOnline
-          texte="Régénérer le token ? L'ancienne URL de webhook cessera immédiatement de fonctionner."
-          libelle="Régénérer le token"
-          envoi={regenerate.isPending}
+          text="Régénérer le token ? L'ancienne URL de webhook cessera immédiatement de fonctionner."
+          label="Régénérer le token"
+          sending={regenerate.isPending}
           namedByQuestion
           onConfirm={() =>
             void action(() => regenerate.mutateAsync(bot.id), "Nouveau token généré : l'ancienne URL de webhook ne fonctionne plus.", buttons.regenerate).then(
@@ -392,22 +392,22 @@ function Row({ bot, announce, titre: title }: { bot: Chatbot; announce: (t: stri
       )}
       {open === "supprimer" && (
         <ConfirmationOnline
-          texte="Supprimer ce chatbot ? Son URL de webhook cessera de fonctionner."
-          libelle="Supprimer"
+          text="Supprimer ce chatbot ? Son URL de webhook cessera de fonctionner."
+          label="Supprimer"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           namedByQuestion
           onConfirm={() =>
-            void action(() => remove.mutateAsync(bot.id), "Chatbot supprimé.", buttons.supprimer).then((ok) => {
+            void action(() => remove.mutateAsync(bot.id), "Chatbot supprimé.", buttons.delete_item).then((ok) => {
               setOpen(null);
               // La ligne s'en va avec le chatbot : le focus va au titre de la page.
               if (ok) title.current?.focus();
-              else buttons.supprimer.current?.focus();
+              else buttons.delete_item.current?.focus();
             })
           }
           onCancel={() => {
             setOpen(null);
-            buttons.supprimer.current?.focus();
+            buttons.delete_item.current?.focus();
           }}
           testId="chatbot-confirmer-supprimer"
         />

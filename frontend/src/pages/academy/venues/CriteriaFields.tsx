@@ -14,13 +14,13 @@ const label = "mb-[7px] block text-[12.5px] font-black leading-tight text-encre"
 export function CriteriaFields({ criteria: c, sessions }: { criteria: Criteria; sessions: OpenSession[] }) {
   const id = useId();
   const options = [
-    { valeur: "", libelle: NEW_ACTIVITY },
+    { value: "", label: NEW_ACTIVITY },
     ...sessions.map((s) => ({
-      valeur: String(s.id),
-      libelle: [s.name, shortRange(s.starts_on, s.ends_on)].filter(Boolean).join(" · "),
-      groupe: s.venue_id === null ? "Sans lieu" : "Avec un lieu",
+      value: String(s.id),
+      label: [s.name, shortRange(s.starts_on, s.ends_on)].filter(Boolean).join(" · "),
+      group: s.venue_id === null ? "Sans lieu" : "Avec un lieu",
     })),
-  ].sort((a, b) => Number(a.valeur !== "") - Number(b.valeur !== "") || Number(("groupe" in a && a.groupe) === "Avec un lieu") - Number(("groupe" in b && b.groupe) === "Avec un lieu"));
+  ].sort((a, b) => Number(a.value !== "") - Number(b.value !== "") || Number(("group" in a && a.group) === "Avec un lieu") - Number(("group" in b && b.group) === "Avec un lieu"));
 
   return (
     <div className="flex flex-wrap items-end gap-x-[26px] gap-y-4">
@@ -29,7 +29,7 @@ export function CriteriaFields({ criteria: c, sessions }: { criteria: Criteria; 
           label="Je cherche un lieu pour"
           visibleLabel={`${label} !mb-[3px]`}
           options={options}
-          valeur={c.session ? String(c.session) : ""}
+          value={c.session ? String(c.session) : ""}
           onChoose={(v) => c.setSession(sessions.find((s) => String(s.id) === v) ?? null)}
           testId="venue-session"
         />

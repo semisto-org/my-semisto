@@ -20,45 +20,45 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     @target = users(:two) # simple membre de Wallonie
   end
 
-  def corps = response.parsed_body
+  def body = response.parsed_body
   def screen = { "Origin" => "http://www.example.com" }
 
   def start(user: @target, hub: @hub)
     post "/api/v1/network/impersonations", params: { user_id: user.id, hub_id: hub.id }, as: :json, headers: screen
   end
 
-  def jeton(user = @superadmin)
+  def token(user = @superadmin)
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "test", scopes: %w[network projecto]).raw_token}" }
   end
 
   test "démarrer depuis l'écran bascule la session : /me devient la cible, avec le bandeau" do
     sign_in_as @superadmin
     get "/api/v1/me"
-    assert_equal true, corps.dig("me", "superadmin")
-    assert_nil corps.dig("me", "impersonation")
+    assert_equal true, body.dig("me", "superadmin")
+    assert_nil body.dig("me", "impersonation")
 
     assert_difference -> { ImpersonationSession.count }, 1 do
       start
     end
     assert_response :created
-    assert_equal "/app", corps["redirect"]
-    assert_equal I18n.t("network.impersonation.started", name: @target.display_name), corps["message"]
-    assert_equal corps["message"], flash[:notice]
+    assert_equal "/app", body["redirect"]
+    assert_equal I18n.t("network.impersonation.started", name: @target.display_name), body["message"]
+    assert_equal body["message"], flash[:notice]
     imp = ImpersonationSession.order(:id).last
     assert_equal [ @superadmin, @target, @hub ], [ imp.superadmin, imp.target_user, imp.hub ]
 
     get "/api/v1/me"
-    assert_equal @target.id, corps.dig("me", "id")
-    assert_equal false, corps.dig("me", "superadmin")
-    assert_equal({ "target_name" => @target.display_name, "hub_name" => @hub.name, "collapsed" => false }, corps.dig("me", "impersonation"))
+    assert_equal @target.id, body.dig("me", "id")
+    assert_equal false, body.dig("me", "superadmin")
+    assert_equal({ "target_name" => @target.display_name, "hub_name" => @hub.name, "collapsed" => false }, body.dig("me", "impersonation"))
   end
 
   test "un jeton Bearer ne démarre jamais une prise d'identité" do
     assert_no_difference -> { ImpersonationSession.count } do
-      post "/api/v1/network/impersonations", params: { user_id: @target.id, hub_id: @hub.id }, as: :json, headers: jeton
+      post "/api/v1/network/impersonations", params: { user_id: @target.id, hub_id: @hub.id }, as: :json, headers: token
     end
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
+    assert_equal "screen_only", body.dig("error", "code")
   end
 
   test "les refus de la v1 : soi-même, compte non humain, sans adhésion dans ce hub" do
@@ -73,8 +73,8 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
         start(user: user)
       end
       assert_response :unprocessable_content
-      assert_equal code, corps.dig("error", "code")
-      assert_equal I18n.t("network.impersonation.#{code}"), corps.dig("error", "message")
+      assert_equal code, body.dig("error", "code")
+      assert_equal I18n.t("network.impersonation.#{code}"), body.dig("error", "message")
     end
   end
 
@@ -90,7 +90,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
       start(user: third_party)
     end
     assert_response :conflict
-    assert_equal "already_impersonating", corps.dig("error", "code")
+    assert_equal "already_impersonating", body.dig("error", "code")
   end
 
   test "un non-superadmin n'atteint ni le journal ni le démarrage" do
@@ -110,7 +110,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
            headers: { "Origin" => "https://pirate.example" }
     end
     assert_response :forbidden
-    assert_equal "cross_origin", corps.dig("error", "code")
+    assert_equal "cross_origin", body.dig("error", "code")
   end
 
   test "la personne impersonée quitte elle-même, et le superadmin revient" do
@@ -120,14 +120,14 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
 
     delete "/api/v1/impersonation", as: :json, headers: screen
     assert_response :success
-    assert_equal "/app/network/impersonations", corps["redirect"]
-    assert_equal I18n.t("network.impersonation.ended", name: @target.display_name), corps["message"]
+    assert_equal "/app/network/impersonations", body["redirect"]
+    assert_equal I18n.t("network.impersonation.ended", name: @target.display_name), body["message"]
     assert_not imp.reload.open?
-    assert_equal corps["message"], flash[:notice]
+    assert_equal body["message"], flash[:notice]
 
     get "/api/v1/me"
-    assert_equal @superadmin.id, corps.dig("me", "id")
-    assert_nil corps.dig("me", "impersonation")
+    assert_equal @superadmin.id, body.dig("me", "id")
+    assert_nil body.dig("me", "impersonation")
   end
 
   test "quitter purge aussi la session du portail posée par le pont de la prise d'identité" do
@@ -147,11 +147,11 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     delete "/api/v1/impersonation", as: :json, headers: screen
     assert_response :conflict
-    assert_equal "not_impersonating", corps.dig("error", "code")
+    assert_equal "not_impersonating", body.dig("error", "code")
 
-    delete "/api/v1/impersonation", as: :json, headers: jeton(@target)
+    delete "/api/v1/impersonation", as: :json, headers: token(@target)
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
+    assert_equal "screen_only", body.dig("error", "code")
   end
 
   test "replier puis déplier le bandeau : le même état de session que la v1" do
@@ -160,34 +160,34 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/impersonation/banner", as: :json, headers: screen
     assert_response :success
-    assert_equal true, corps["collapsed"]
+    assert_equal true, body["collapsed"]
     get "/api/v1/me"
-    assert_equal true, corps.dig("me", "impersonation", "collapsed")
+    assert_equal true, body.dig("me", "impersonation", "collapsed")
     # La v1 lit le même état : la languette, pas le bandeau complet.
     get root_path(ancienne: 1)
     follow_redirect! while response.redirect?
     assert_select "[data-testid=impersonation-tab]"
 
     patch "/api/v1/impersonation/banner", as: :json, headers: screen
-    assert_equal false, corps["collapsed"]
+    assert_equal false, body["collapsed"]
     get "/api/v1/me"
-    assert_equal false, corps.dig("me", "impersonation", "collapsed")
+    assert_equal false, body.dig("me", "impersonation", "collapsed")
 
-    patch "/api/v1/impersonation/banner", as: :json, headers: jeton(@target)
+    patch "/api/v1/impersonation/banner", as: :json, headers: token(@target)
     assert_response :forbidden
   end
 
   test "le journal et la recherche sont de l'écran : un jeton network reçoit 403, l'écran une recherche bornée" do
-    get "/api/v1/network/impersonations", params: { q: @target.email_address }, headers: jeton
+    get "/api/v1/network/impersonations", params: { q: @target.email_address }, headers: token
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
-    assert_nil corps["impersonations"]
+    assert_equal "screen_only", body.dig("error", "code")
+    assert_nil body["impersonations"]
 
     sign_in_as @superadmin
     get "/api/v1/network/impersonations", params: { q: @target.email_address }
     assert_response :success
-    assert_equal [ @target.id ], corps.dig("impersonations", "results").map { |r| r["user_id"] }.uniq
-    assert_equal 50, corps.dig("impersonations", "results_max")
+    assert_equal [ @target.id ], body.dig("impersonations", "results").map { |r| r["user_id"] }.uniq
+    assert_equal 50, body.dig("impersonations", "results_max")
   end
 
   # Le message de la v1 suit l'écran que le geste recharge : la page de l'app
@@ -201,7 +201,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     start
     delete "/api/v1/impersonation", as: :json, headers: screen
-    message, target = corps.values_at("message", "redirect")
+    message, target = body.values_at("message", "redirect")
     assert_includes message, "Noe \\` x"
 
     get target
@@ -219,7 +219,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     start
     delete "/api/v1/impersonation", as: :json, headers: screen
-    message, target = corps.values_at("message", "redirect")
+    message, target = body.values_at("message", "redirect")
 
     get target
     assert_response :success
@@ -238,8 +238,8 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
   # aucune adhésion d'équipe) doit aussi pouvoir être « pris ». Il n'apparaît
   # jamais dans la recherche par adhésion : il a sa propre liste, et son geste
   # ouvre l'Espace Membre par le jeton d'impersonation du portail.
-  def inactive_member(nom: "Noah Lambert", email: "noah.lambert@exemple.org")
-    member = Member.create!(email: email, name: nom, locale: "fr")
+  def inactive_member(name: "Noah Lambert", email: "noah.lambert@exemple.org")
+    member = Member.create!(email: email, name: name, locale: "fr")
     MemberEnrollment.ensure_for!(member, @hub.id)
     member
   end
@@ -249,18 +249,18 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     get "/api/v1/network/impersonations", params: { q: "lambert" }
     assert_response :success
-    portal = corps.dig("impersonations", "portal_results")
+    portal = body.dig("impersonations", "portal_results")
     assert_equal [ noah.id ], portal.map { |r| r["member_id"] }
     assert_equal "Noah Lambert", portal.first["name"]
     assert_equal "noah.lambert@exemple.org", portal.first["email"]
     assert_equal [ @hub.name ], portal.first["hubs"].map { |h| h["name"] }
     assert_equal I18n.t("network.impersonation.role_portal"), portal.first["role_label"]
-    assert_equal [], corps.dig("impersonations", "results")
+    assert_equal [], body.dig("impersonations", "results")
 
     # La cible d'équipe (adhésion dans un hub) reste dans la liste par hub, pas ici.
     get "/api/v1/network/impersonations", params: { q: @target.email_address }
-    assert_equal [], corps.dig("impersonations", "portal_results")
-    assert_not_empty corps.dig("impersonations", "results")
+    assert_equal [], body.dig("impersonations", "portal_results")
+    assert_not_empty body.dig("impersonations", "results")
   end
 
   test "un compte sans aucune adhésion d'équipe compte comme membre non actif" do
@@ -268,7 +268,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     User.create!(email_address: noah.email, first_name: "Noah", last_name: "Lambert", password: "password", member: noah)
     sign_in_as @superadmin
     get "/api/v1/network/impersonations", params: { q: "lambert" }
-    assert_equal [ noah.id ], corps.dig("impersonations", "portal_results").map { |r| r["member_id"] }
+    assert_equal [ noah.id ], body.dig("impersonations", "portal_results").map { |r| r["member_id"] }
   end
 
   test "ouvrir l'Espace Membre d'un membre non actif : jeton du portail, trace sur sa fiche contact, session du portail en prise d'identité" do
@@ -280,7 +280,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
       post "/api/v1/network/impersonations/member_portal", params: { member_id: noah.id }, as: :json, headers: screen
     end
     assert_response :created
-    url = corps["redirect"]
+    url = body["redirect"]
     assert_match %r{\A/my/auth/verify\?token=}, url
     event = Event.where(action: "my_semisto.impersonated").order(:id).last
     assert_equal @superadmin, event.actor
@@ -296,9 +296,9 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
 
   test "ouvrir l'Espace Membre : refusé à un jeton Bearer, à un non-superadmin, à un membre d'équipe et à soi-même" do
     noah = inactive_member
-    post "/api/v1/network/impersonations/member_portal", params: { member_id: noah.id }, as: :json, headers: jeton
+    post "/api/v1/network/impersonations/member_portal", params: { member_id: noah.id }, as: :json, headers: token
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
+    assert_equal "screen_only", body.dig("error", "code")
 
     sign_in_as @target
     post "/api/v1/network/impersonations/member_portal", params: { member_id: noah.id }, as: :json, headers: screen
@@ -307,9 +307,9 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     post "/api/v1/network/impersonations/member_portal", params: { member_id: @target.member_id }, as: :json, headers: screen
     assert_response :unprocessable_content
-    assert_equal "has_team_access", corps.dig("error", "code")
+    assert_equal "has_team_access", body.dig("error", "code")
     post "/api/v1/network/impersonations/member_portal", params: { member_id: @superadmin.member_id }, as: :json, headers: screen
     assert_response :unprocessable_content
-    assert_equal "not_self", corps.dig("error", "code")
+    assert_equal "not_self", body.dig("error", "code")
   end
 end

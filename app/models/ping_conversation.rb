@@ -86,7 +86,7 @@ class PingConversation < ApplicationRecord
   def unread_for?(user)
     part = ping_participants.find_by(user: user)
     return false unless part
-    ping_messages.dans_le_flux.where.not(creator_id: user.id)
+    ping_messages.in_flow.where.not(creator_id: user.id)
                  .where("created_at > ?", part.last_read_at || Time.at(0)).exists?
   end
 
@@ -114,7 +114,7 @@ class PingConversation < ApplicationRecord
     PingMessage
       .joins("INNER JOIN ping_participants ON ping_participants.ping_conversation_id = ping_messages.ping_conversation_id")
       .where(ping_conversation_id: ids)
-      .dans_le_flux # #1444 — une réponse restée dans son fil n'est pas un non-lu de la conversation
+      .in_flow # #1444 — une réponse restée dans son fil n'est pas un non-lu de la conversation
       .where(ping_participants: { user_id: user.id })
       .where.not(ping_messages: { creator_id: user.id })
       .where("ping_participants.last_read_at IS NULL OR ping_messages.created_at > ping_participants.last_read_at")

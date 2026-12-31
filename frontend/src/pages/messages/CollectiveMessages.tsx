@@ -35,13 +35,13 @@ const messageDate = (iso: string, today: string) => {
 function byPeriod(messages: OnlineCollectiveMessage[], today: string) {
   const monday = mondayOf(today);
   const month = today.slice(0, 7);
-  const groups: { titre: string; messages: OnlineCollectiveMessage[] }[] = [];
+  const groups: { title: string; messages: OnlineCollectiveMessage[] }[] = [];
   for (const m of messages) {
     const day = dayOf(m.created_at);
     const title = day >= monday ? "Cette semaine" : day.slice(0, 7) === month ? "Plus tôt ce mois-ci" : yearMonth(day);
     const last = groups[groups.length - 1];
-    if (last?.titre === title) last.messages.push(m);
-    else groups.push({ titre: title, messages: [m] });
+    if (last?.title === title) last.messages.push(m);
+    else groups.push({ title: title, messages: [m] });
   }
   return groups;
 }
@@ -88,7 +88,7 @@ export function CollectiveMessages() {
   const [group, setGroup] = useState<string>(ALL);
   const category = data?.categories.find((c) => String(c.id) === chosenCategory) ?? null;
   const inGroup = (m: OnlineCollectiveMessage) =>
-    group === ALL || (group === OPEN ? m.groupes.length === 0 : m.groupes.some((g) => String(g.id) === group));
+    group === ALL || (group === OPEN ? m.groups.length === 0 : m.groups.some((g) => String(g.id) === group));
   const all = (data?.messages ?? []).filter(inGroup);
   const visible = all.filter((m) => !category || m.category?.id === category.id);
   const account = (id: number | null) => (id === null ? all.length : all.filter((m) => m.category?.id === id).length);
@@ -110,10 +110,10 @@ export function CollectiveMessages() {
           </h1>
           <p className="m-0 max-w-3xl text-corps text-texte-discret">Les annonces, les nouvelles et la veille du collectif, hors projet.</p>
         </div>
-        {data?.projet.writable && (
+        {data?.project.writable && (
           <PageHeaderActions>
             <Link to="/messages/new" className={classesButton("create", true)}>
-              <ButtonContent variant="create" enTete>
+              <ButtonContent variant="create" header>
                 Nouveau message
               </ButtonContent>
             </Link>
@@ -156,23 +156,23 @@ export function CollectiveMessages() {
               />
               <SegmentedControl
                 label="Messages en cours ou archivés"
-                valeur={archives ? "archives" : "en-cours"}
+                value={archives ? "archives" : "en-cours"}
                 onChange={(v) => set("archived", v === "archives" ? "1" : "")}
-                choix={[
-                  { valeur: "en-cours", libelle: "En cours" },
-                  { valeur: "archives", libelle: "Archivés" },
+                choice={[
+                  { value: "en-cours", label: "En cours" },
+                  { value: "archives", label: "Archivés" },
                 ]}
               />
-              {data.groupes.length > 0 && (
+              {data.groups.length > 0 && (
                 <SearchSelect
                   label="Visible par"
                   className="w-full sm:w-60"
-                  valeur={group}
+                  value={group}
                   onChoose={setGroup}
                   options={[
-                    { valeur: ALL, libelle: "Toutes les audiences" },
-                    { valeur: OPEN, libelle: "Ouverts à tous les membres" },
-                    ...data.groupes.map((g) => ({ valeur: String(g.id), libelle: `Réservés à ${g.name}`, groupe: "Groupes" })),
+                    { value: ALL, label: "Toutes les audiences" },
+                    { value: OPEN, label: "Ouverts à tous les membres" },
+                    ...data.groups.map((g) => ({ value: String(g.id), label: `Réservés à ${g.name}`, group: "Groupes" })),
                   ]}
                 />
               )}
@@ -180,12 +180,12 @@ export function CollectiveMessages() {
 
             <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
               <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
-                <Filter actif={category === null} onClick={() => setChosenCategory(null)} nombre={account(null)}>
+                <Filter active={category === null} onClick={() => setChosenCategory(null)} number={account(null)}>
                   Toutes
                 </Filter>
                 {/* Une catégorie sans message ne s'affiche pas, sauf si elle est choisie. */}
                 {data.categories.filter((c) => c.id === category?.id || account(c.id) > 0).map((c) => (
-                  <Filter key={c.id} actif={category?.id === c.id} onClick={() => setChosenCategory(String(c.id))} nombre={account(c.id)}>
+                  <Filter key={c.id} active={category?.id === c.id} onClick={() => setChosenCategory(String(c.id))} number={account(c.id)}>
                     {c.label}
                   </Filter>
                 ))}
@@ -229,9 +229,9 @@ export function CollectiveMessages() {
                 </section>
               )}
               {periods.map((p, i) => (
-                <section key={p.titre} aria-labelledby={`t-periode-${i}`} className="flex flex-col gap-3">
+                <section key={p.title} aria-labelledby={`t-periode-${i}`} className="flex flex-col gap-3">
                   <h2 id={`t-periode-${i}`} className={onTitleClass}>
-                    {p.titre}
+                    {p.title}
                   </h2>
                   <ul className={`m-0 list-none p-1.5 ${cardClass}`}>
                     {p.messages.map((m) => (
@@ -254,7 +254,7 @@ const PINNED = (
   </svg>
 );
 
-function Filter({ actif: active, onClick, nombre: number, children }: { actif: boolean; onClick: () => void; nombre: number; children: React.ReactNode }) {
+function Filter({ active, onClick, number, children }: { active: boolean; onClick: () => void; number: number; children: React.ReactNode }) {
   return (
     <button
       type="button"
@@ -274,7 +274,7 @@ function Filter({ actif: active, onClick, nombre: number, children }: { actif: b
 
 // La pastille d'un message réservé à des groupes : un cadenas et leurs noms, en
 // gris discret (le jaune reste pour ce qui demande une action).
-export function RestrictedBadge({ groupes: groups }: { groupes: { id: number; name: string }[] }) {
+export function RestrictedBadge({ groups }: { groups: { id: number; name: string }[] }) {
   const text = visibleByInLight(groups);
   if (!text) return null;
   return (
@@ -289,7 +289,7 @@ function CategoryBadge({ label }: { label: string }) {
   return <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-[12px] font-bold text-prune">{label}</span>;
 }
 
-function PinnedCard({ m, today: today }: { m: OnlineCollectiveMessage; today: string }) {
+function PinnedCard({ m, today }: { m: OnlineCollectiveMessage; today: string }) {
   const author = m.author?.name ?? "Quelqu'un";
   return (
     <li className={`relative flex flex-col gap-2 px-[22px] py-5 transition-shadow hover:shadow-card-hover ${cardClass}`}>
@@ -301,7 +301,7 @@ function PinnedCard({ m, today: today }: { m: OnlineCollectiveMessage; today: st
           {author} · <time dateTime={m.created_at}>{messageDate(m.created_at, today)}</time>
         </span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
-          <RestrictedBadge groupes={m.groupes} />
+          <RestrictedBadge groups={m.groups} />
           {m.category && <CategoryBadge label={m.category.label} />}
         </span>
       </p>
@@ -321,21 +321,21 @@ function AppLink({ m }: { m: OnlineCollectiveMessage }) {
       className="text-inherit no-underline after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
     >
       {m.title}
-      {!m.lu && <span className="sr-only"> (non lu)</span>}
+      {!m.read && <span className="sr-only"> (non lu)</span>}
     </Link>
   );
 }
 
-function Row({ m, today: today }: { m: OnlineCollectiveMessage; today: string }) {
+function Row({ m, today }: { m: OnlineCollectiveMessage; today: string }) {
   const author = m.author?.name ?? "Quelqu'un";
   return (
     <li className="relative grid grid-cols-[8px_36px_minmax(0,1fr)] items-center gap-x-3 rounded-2xl py-3.5 pl-2.5 pr-4 hover:bg-survol-liste md:grid-cols-[8px_40px_minmax(0,1fr)_auto]">
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${m.lu ? "" : "bg-prune"}`} />
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${m.read ? "" : "bg-prune"}`} />
       <span aria-hidden="true" className="flex">
         <Avatar name={author} size={40} />
       </span>
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className={`m-0 truncate text-base leading-snug ${m.lu ? "font-bold text-encre-douce" : "font-black text-encre"}`}>
+        <h3 className={`m-0 truncate text-base leading-snug ${m.read ? "font-bold text-encre-douce" : "font-black text-encre"}`}>
           <AppLink m={m} />
         </h3>
         <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-texte-discret md:flex-nowrap">
@@ -343,15 +343,15 @@ function Row({ m, today: today }: { m: OnlineCollectiveMessage; today: string })
             {author} · <time dateTime={m.created_at}>{messageDate(m.created_at, today)}</time>
           </span>
           {m.category && <CategoryBadge label={m.category.label} />}
-          <RestrictedBadge groupes={m.groupes} />
+          <RestrictedBadge groups={m.groups} />
           {m.excerpt && <span className="hidden min-w-0 truncate text-filet-champ md:inline">{m.excerpt}</span>}
         </p>
       </div>
-      {m.commentaires > 0 && (
+      {m.comments > 0 && (
         <span className="col-start-3 flex items-center gap-1 text-[13px] text-texte-discret md:col-start-auto">
           <Icon name="messaging" size={15} />
-          <span aria-hidden="true">{m.commentaires}</span>
-          <span className="sr-only">{commentsInLight(m.commentaires)}</span>
+          <span aria-hidden="true">{m.comments}</span>
+          <span className="sr-only">{commentsInLight(m.comments)}</span>
         </span>
       )}
     </li>

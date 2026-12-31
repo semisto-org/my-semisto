@@ -17,9 +17,9 @@ class RecordingParentCycleTest < ActiveSupport::TestCase
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    @a = dossier!("A", sous: @vault)
-    @b = dossier!("A/B", sous: @a)
-    @c = dossier!("A/B/C", sous: @b)
+    @a = folder!("A", sous: @vault)
+    @b = folder!("A/B", sous: @a)
+    @c = folder!("A/B/C", sous: @b)
   end
 
   test "un dossier ne devient pas son propre parent" do
@@ -63,7 +63,7 @@ class RecordingParentCycleTest < ActiveSupport::TestCase
   end
 
   test "déplacer un dossier sous un frère reste possible" do
-    d = dossier!("D", sous: @vault)
+    d = folder!("D", sous: @vault)
 
     assert d.update(parent: @b)
     assert_equal @b, d.reload.parent
@@ -75,7 +75,7 @@ class RecordingParentCycleTest < ActiveSupport::TestCase
   test "un cycle déjà en base ne fait pas tourner la garde à l'infini" do
     # Posé SANS validation, exprès : c'est l'état qu'on veut survivre.
     Recording.where(id: @a.id).update_all(parent_id: @c.id)
-    other = dossier!("E", sous: @vault)
+    other = folder!("E", sous: @vault)
 
     assert_nothing_raised do
       Timeout.timeout(5) { other.update(parent: @b) }
@@ -83,7 +83,7 @@ class RecordingParentCycleTest < ActiveSupport::TestCase
   end
 
   private
-    def dossier!(title, sous:)
+    def folder!(title, sous:)
       Recording.compose!(bucket: @project, creator: @user, parent: sous, recordable: Vault.new, title: title)
     end
 end

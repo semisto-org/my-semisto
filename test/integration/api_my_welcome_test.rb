@@ -7,12 +7,12 @@ class ApiMyWelcomeTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
     @admin = users(:one)
-    @she = membre("elle@exemple.org", "Léa Exemple")
+    @she = member("elle@exemple.org", "Léa Exemple")
   end
 
   def body = JSON.parse(response.body)
 
-  def membre(email, name)
+  def member(email, name)
     User.create!(email_address: email, full_name: name, password: SecureRandom.hex(16)).tap do |u|
       Membership.create!(user: u, hub: @hub, role: "member")
     end
@@ -59,7 +59,7 @@ class ApiMyWelcomeTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/welcome"
     assert_equal "Léa", body.dig("my_welcome", "person", "first_name")
 
-    double = membre("jean.pierre@exemple.org", "Jean Pierre Exemple")
+    double = member("jean.pierre@exemple.org", "Jean Pierre Exemple")
     double.update!(first_name: "Jean Pierre")
     sign_in_as double
     get "/api/v1/my/welcome"

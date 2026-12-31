@@ -15,12 +15,12 @@
     de suivre exactement ce qu'on a sous les yeux. %>
 <div class="mt-4 flex flex-wrap items-end gap-2" data-testid="timesheet-range">
   <div class="inline-flex overflow-hidden rounded-full border border-loam-200">
-    <% MyTimesheetsController::PRESETS.each_key do |cle| %>
-      <%= link_to t("ui.ratio_periode_#{{ "month" => "mois", "quarter" => "trimestre", "year" => "annee", "all" => "tout" }[cle]}"),
-            my_timesheets_path(preset: cle, ancienne: params[:ancienne].presence),
-            class: "px-3 py-1.5 text-sm font-medium transition #{@preset == cle ? "bg-brand-600 text-white" : "text-loam-500 hover:bg-white hover:text-brand-700"}",
-            "aria-current": (@preset == cle ? "page" : nil),
-            data: { testid: "range-preset-#{cle}" } %>
+    <% MyTimesheetsController::PRESETS.each_key do |key| %>
+      <%= link_to t("ui.ratio_periode_#{{ "month" => "mois", "quarter" => "trimestre", "year" => "annee", "all" => "tout" }[key]}"),
+            my_timesheets_path(preset: key, ancienne: params[:ancienne].presence),
+            class: "px-3 py-1.5 text-sm font-medium transition #{@preset == key ? "bg-brand-600 text-white" : "text-loam-500 hover:bg-white hover:text-brand-700"}",
+            "aria-current": (@preset == key ? "page" : nil),
+            data: { testid: "range-preset-#{key}" } %>
     <% end %>
   </div>
   <%= form_with url: my_timesheets_path, method: :get, class: "flex flex-wrap items-end gap-2" do %>

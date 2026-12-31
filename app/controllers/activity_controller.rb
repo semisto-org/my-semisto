@@ -115,7 +115,7 @@ class ActivityController < ApplicationController
 
     @projects = Project.accessible_to(Current.user, current_hub).active.where(is_template: false)
                        .includes(:pole).to_a.sort_by(&:name)
-    @people = current_hub.users.par_nom
+    @people = current_hub.users.by_name
   end
 
   # ISC-908 (#1038) — l'ordre, les préchargements et le plafond vivent avec le

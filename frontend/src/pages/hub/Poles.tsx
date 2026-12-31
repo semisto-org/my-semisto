@@ -20,7 +20,7 @@ export function Poles() {
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <SettingsFrame titre="Pôles" screen="poles" admin={admin} query={query}>
+    <SettingsFrame title="Pôles" screen="poles" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -49,11 +49,11 @@ export function Poles() {
 
 function PoleCard({ pole, announce }: { pole: Pole; announce: (t: string) => void }) {
   const edit = useEditPole();
-  const [name, setName] = useState(pole.libelle);
+  const [name, setName] = useState(pole.label);
   const idT = `pole-${pole.id}-titre`;
   const nameId = `pole-${pole.id}-nom`;
   const { set: setError, mark, message } = useRefusal(`${nameId}-erreur`);
-  useEffect(() => setName(pole.libelle), [pole.libelle]);
+  useEffect(() => setName(pole.label), [pole.label]);
 
   const rename = (e: FormEvent) => {
     e.preventDefault();
@@ -63,7 +63,7 @@ function PoleCard({ pole, announce }: { pole: Pole; announce: (t: string) => voi
       setError("Nom du pôle : à remplir.", nameId);
       return;
     }
-    if (n === pole.libelle) return;
+    if (n === pole.label) return;
     setError(null);
     announce("");
     edit.mutate(
@@ -77,9 +77,9 @@ function PoleCard({ pole, announce }: { pole: Pole; announce: (t: string) => voi
     setError(null);
     announce("");
     edit.mutate(
-      { id: pole.id, enabled: !pole.actif },
+      { id: pole.id, enabled: !pole.active },
       {
-        onSuccess: () => announce(pole.actif ? `Pôle « ${pole.libelle} » désactivé.` : `Pôle « ${pole.libelle} » activé.`),
+        onSuccess: () => announce(pole.active ? `Pôle « ${pole.label} » désactivé.` : `Pôle « ${pole.label} » activé.`),
         onError: () => setError("L'état du pôle n'a pas changé : réessaie."),
       },
     );
@@ -90,19 +90,19 @@ function PoleCard({ pole, announce }: { pole: Pole; announce: (t: string) => voi
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <h3 id={idT} className="m-0 break-words text-lg font-bold text-encre">
-            {pole.libelle}
+            {pole.label}
           </h3>
-          {pole.cle && <span className="text-sm text-texte-discret">Clé : {pole.cle}</span>}
-          <span className={`text-sm font-bold ${pole.actif ? "text-ton-succes" : "text-texte-discret"}`}>{pole.actif ? "Activé" : "Désactivé"}</span>
+          {pole.key && <span className="text-sm text-texte-discret">Clé : {pole.key}</span>}
+          <span className={`text-sm font-bold ${pole.active ? "text-ton-succes" : "text-texte-discret"}`}>{pole.active ? "Activé" : "Désactivé"}</span>
         </div>
         <button
           type="button"
           onClick={toggle}
           aria-disabled={edit.isPending || undefined}
-          aria-label={`${pole.actif ? "Désactiver" : "Activer"} le pôle ${pole.libelle}`}
+          aria-label={`${pole.active ? "Désactiver" : "Activer"} le pôle ${pole.label}`}
           className={`${buttonClass} border border-encre/10 text-encre hover:bg-survol-liste`}
         >
-          {pole.actif ? "Désactiver" : "Activer"}
+          {pole.active ? "Désactiver" : "Activer"}
         </button>
       </div>
       <form onSubmit={rename} noValidate className="flex flex-wrap items-end gap-3">
@@ -112,7 +112,7 @@ function PoleCard({ pole, announce }: { pole: Pole; announce: (t: string) => voi
           </label>
           <input id={nameId} value={name} onChange={(e) => setName(e.target.value)} aria-required="true" {...mark(nameId)} className={fieldClass} />
         </div>
-        <button type="submit" aria-disabled={edit.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}>
+        <button type="submit" aria-disabled={edit.isPending || undefined} aria-label={`Renommer le pôle ${pole.label}`} className={`${buttonClass} border border-encre/10 text-prune hover:bg-survol-liste`}>
           Renommer
         </button>
         {message}
@@ -149,7 +149,7 @@ function Rules({ pole, announce }: { pole: Pole; announce: (t: string) => void }
         onSuccess: () => {
           setRate("");
           setDate("");
-          announce(`Règle posée pour ${pole.libelle} : ${t} % au pot commun à partir du ${longDay(date)}.`);
+          announce(`Règle posée pour ${pole.label} : ${t} % au pot commun à partir du ${longDay(date)}.`);
         },
         onError: (x) => setError(`Règle pas posée : ${reason(x, "réessaie.")}`),
       },
@@ -170,7 +170,7 @@ function Rules({ pole, announce }: { pole: Pole; announce: (t: string) => void }
           ))}
         </ul>
       )}
-      <form onSubmit={send} noValidate aria-label={`Nouvelle règle pour ${pole.libelle}`} className="flex flex-wrap items-end gap-3">
+      <form onSubmit={send} noValidate aria-label={`Nouvelle règle pour ${pole.label}`} className="flex flex-wrap items-end gap-3">
         <div className="flex w-40 flex-col gap-1">
           <label htmlFor={`${id}-taux`} className={labelClass}>
             Part au pot commun (%)
@@ -218,7 +218,7 @@ function RuleRow({ pole, rule: rule, announce }: { pole: Pole; rule: Rule; annou
   const { set: setError, message } = useRefusal(`regle-${rule.id}-erreur`);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const text = `${rule.rate} % au pot commun, ${rule.pole_rate} % au pot ${pole.libelle}, à partir du ${longDay(rule.starting_on)}`;
+  const text = `${rule.rate} % au pot commun, ${rule.pole_rate} % au pot ${pole.label}, à partir du ${longDay(rule.starting_on)}`;
   useEffect(() => {
     if (confirm) question.current?.focus();
   }, [confirm]);
@@ -230,7 +230,7 @@ function RuleRow({ pole, rule: rule, announce }: { pole: Pole; rule: Rule; annou
     // Une promesse : la ligne disparaît avec la liste relue.
     remove.mutateAsync({ poleId: pole.id, id: rule.id }).then(
       () => {
-        announce(`Règle retirée pour ${pole.libelle}.`);
+        announce(`Règle retirée pour ${pole.label}.`);
         document.getElementById(`pole-${pole.id}-regle-titre`)?.focus();
       },
       (x) => {

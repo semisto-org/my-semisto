@@ -9,9 +9,9 @@
     panneau `absolute` plus large qu'elle. L'en-tête, replié sur grand écran,
     garde son exemplaire pour le téléphone : `jump_menu_controller` n'ouvre au
     ⌘J que l'exemplaire visible. %>
-<% cadre = local_assigns.fetch(:cadre, false) %>
+<% framed = local_assigns.fetch(:framed, false) %>
 <div class="relative" data-controller="jump-menu">
-  <% if cadre %>
+  <% if framed %>
     <button type="button" data-action="jump-menu#toggle" data-jump-menu-target="trigger"
             aria-haspopup="true" aria-expanded="false" data-testid="cadre-recherche"
             class="flex min-h-10 w-full items-center gap-2 rounded-lg border border-control bg-white px-3 py-2 text-left text-sm text-loam-500 transition hover:border-loam-700 hover:text-loam-900">
@@ -64,7 +64,7 @@
               autocomplete: "off",
               data: { "jump-menu-target": "search", "jump-to-target": "input",
                       action: "input->jump-to#type keydown->jump-to#keydown" },
-              class: cadre ? "input h-12 text-base" : "input-sm" %>
+              class: framed ? "input h-12 text-base" : "input-sm" %>
         <%# ISC-175 — « Inclure les projets archivés », la case du panneau de
             recherche chez eux. DANS le form : Entrée nu l'emporte avec lui ;
             jump_to_controller la lit pour Cmd/Ctrl+Entrée et Shift+Entrée. %>

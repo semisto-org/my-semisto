@@ -28,8 +28,8 @@ export function MonthlyNews() {
     <div className="flex max-w-page flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Accueil", to: "/" },
-          { libelle: n?.title ?? (notFound ? "Nouvelle introuvable" : "Les nouvelles du mois") },
+          { label: "Accueil", to: "/" },
+          { label: n?.title ?? (notFound ? "Nouvelle introuvable" : "Les nouvelles du mois") },
         ]}
       />
       {!n && !failure ? (
@@ -45,7 +45,7 @@ export function MonthlyNews() {
           <h1 ref={title} tabIndex={-1} className={classeTitleClass}>
             Les nouvelles du mois
           </h1>
-          <Failure quoi="la nouvelle" query={query} testId="nouvelle-echec" />
+          <Failure what="la nouvelle" query={query} testId="nouvelle-echec" />
         </>
       ) : (
         <article className="flex flex-col gap-1 rounded-2xl border border-encre/10 bg-white p-6 shadow-sm sm:p-8" data-testid="nouvelle">

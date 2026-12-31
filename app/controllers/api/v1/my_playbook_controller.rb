@@ -19,21 +19,21 @@ module Api
       before_action :refuse_impersonation!, only: :read
 
       def index
-        render json: { playbook: vue.accueil }
+        render json: { playbook: view.accueil }
       end
 
       def chapter
         note_visit(@recording)
-        render json: { playbook_chapter: vue.chapitre(@recording) }
+        render json: { playbook_chapter: view.chapter(@recording) }
       end
 
       def page
         note_visit(@recording)
-        render json: { playbook_page: vue.page(@recording) }
+        render json: { playbook_page: view.page(@recording) }
       end
 
       def history
-        render json: { playbook_history: vue.historique(@recording) }
+        render json: { playbook_history: view.history(@recording) }
       end
 
       # « J'ai lu » : seulement sur une page clé publiée, comme le bouton de la v1.
@@ -47,22 +47,22 @@ module Api
 
       private
 
-      def vue = @vue ||= PlaybookView.new(Current.user, current_hub)
+      def view = @view ||= PlaybookView.new(Current.user, current_hub)
 
       def require_reader!
         return if performed?
-        render_not_found unless current_hub && vue.reader?
+        render_not_found unless current_hub && view.reader?
       end
 
       def load_chapter
         return if performed?
-        @recording = vue.recording_chapter(params[:id])
+        @recording = view.recording_chapter(params[:id])
         render_not_found unless @recording
       end
 
       def load_page
         return if performed?
-        @recording = vue.page_recording(params[:id])
+        @recording = view.page_recording(params[:id])
         render_not_found unless @recording
       end
 

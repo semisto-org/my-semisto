@@ -52,7 +52,7 @@ fr:
         non_filtre_long: "Cet écran ne filtre pas par structure"
         gerer: "Gérer les structures"
       exercice:
-        annee: "Exercice %{annee}"
+        annee: "Exercice %{year}"
         tous: "Tous les exercices"
         tous_detail: "Aucun filtre de date"
         tous_court: "Tous"

@@ -17,10 +17,10 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
     @type = @hub.meeting_types.create!(name: "Chantier participatif", organizer_reminder_enabled: true)
   end
 
-  def evenement(starts_at:, titre: "Chantier participatif", role: "standalone", type: @type)
+  def event(starts_at:, title: "Chantier participatif", role: "standalone", type: @type)
     Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: starts_at, recurrence_role: role, meeting_type: type),
-                       title: titre)
+                       title: title)
   end
 
   def reminders_for(user, recording)
@@ -55,7 +55,7 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
         # L'événement tombe au CINQUIÈME jour, en pleine journée : ce que le test
         # éprouve est la fenêtre du job, pas l'arithmétique d'un décalage de deux
         # heures qui bascule le jour selon l'heure du run.
-        recording = evenement(starts_at: (instant + 5.days).change(hour: 10), titre: "Chantier #{label}")
+        recording = event(starts_at: (instant + 5.days).change(hour: 10), title: "Chantier #{label}")
         recording.recordable.organizers = [ @other_one ]
 
         # J-6 — hors fenêtre.
@@ -79,7 +79,7 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
   test "aucun rappel d'organisation pour un événement annulé, et il repart au rétablissement" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      recording = evenement(starts_at: (instant + 5.days).change(hour: 10))
+      recording = event(starts_at: (instant + 5.days).change(hour: 10))
       recording.recordable.organizers = [ @other_one ]
       recording.recordable.cancel!(@user)
 
@@ -93,7 +93,7 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
   end
 
   test "désigné à J-3, pas de rappel : sa désignation vient de le prévenir" do
-    recording = evenement(starts_at: 3.days.from_now)
+    recording = event(starts_at: 3.days.from_now)
     recording.recordable.designate_organizers!([ @other_one.id ])
     OrganizerReminderJob.perform_now
     assert_equal 0, reminders_for(@other_one, recording)
@@ -104,8 +104,8 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
     travel_to instant do
       off = @hub.meeting_types.create!(name: "Coordination Academy")
       assert_not off.organizer_reminder_enabled, "éteint par défaut"
-      without_type = evenement(starts_at: (instant + 5.days).change(hour: 10), titre: "Visite", type: nil)
-      off_type = evenement(starts_at: (instant + 5.days).change(hour: 11), titre: "Coordination", type: off)
+      without_type = event(starts_at: (instant + 5.days).change(hour: 10), title: "Visite", type: nil)
+      off_type = event(starts_at: (instant + 5.days).change(hour: 11), title: "Coordination", type: off)
       [ without_type, off_type ].each { |r| r.recordable.organizers = [ @other_one ] }
 
       OrganizerReminderJob.perform_now(now: instant)
@@ -122,14 +122,14 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
   end
 
   test "un événement DÉJÀ commencé ne rappelle plus" do
-    recording = evenement(starts_at: 2.days.ago)
+    recording = event(starts_at: 2.days.ago)
     recording.recordable.organizers = [ @other_one ]
     OrganizerReminderJob.perform_now
     assert_equal 0, reminders_for(@other_one, recording)
   end
 
   test "un événement à la corbeille ne rappelle pas" do
-    recording = evenement(starts_at: 4.days.from_now)
+    recording = event(starts_at: 4.days.from_now)
     recording.recordable.organizers = [ @other_one ]
     recording.trash!
     OrganizerReminderJob.perform_now
@@ -157,21 +157,21 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
   end
 
   test "sans organisateur, rien ne part" do
-    recording = evenement(starts_at: 4.days.from_now)
+    recording = event(starts_at: 4.days.from_now)
     assert_no_difference -> { Notification.where(kind: "reminder").count } do
       OrganizerReminderJob.perform_now
     end
   end
 
   test "une SÉRIE ne rappelle pas — ses occurrences si, une seule fois chacune" do
-    series = evenement(starts_at: 3.days.from_now, titre: "Réunion hebdo", role: "series")
+    series = event(starts_at: 3.days.from_now, title: "Réunion hebdo", role: "series")
     series.recordable.organizers = [ @other_one ]
 
     # Deux occurrences dans la fenêtre, chacune avec sa jointure — donc son
     # propre marqueur. C'est ce qui donne « jamais de double rappel pour la même
     # occurrence » sans une ligne de code de plus.
-    occ1 = evenement(starts_at: 2.days.from_now, titre: "Réunion hebdo", role: "instance")
-    occ2 = evenement(starts_at: 4.days.from_now, titre: "Réunion hebdo", role: "instance")
+    occ1 = event(starts_at: 2.days.from_now, title: "Réunion hebdo", role: "instance")
+    occ2 = event(starts_at: 4.days.from_now, title: "Réunion hebdo", role: "instance")
     [ occ1, occ2 ].each { |r| r.recordable.organizers = [ @other_one ] }
 
     OrganizerReminderJob.perform_now
@@ -185,7 +185,7 @@ class OrganizerReminderJobTest < ActiveSupport::TestCase
   end
 
   test "deux organisateurs du même événement reçoivent chacun le leur, une fois" do
-    recording = evenement(starts_at: 4.days.from_now)
+    recording = event(starts_at: 4.days.from_now)
     recording.recordable.organizers = [ @user, @other_one ]
     OrganizerReminderJob.perform_now
     assert_equal 1, reminders_for(@user, recording)

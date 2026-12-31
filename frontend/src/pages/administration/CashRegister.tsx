@@ -53,8 +53,8 @@ const today = () => {
 const transactions = (n: number) => (n === 1 ? "1 mouvement" : `${n.toLocaleString("fr-BE")} mouvements`);
 
 // L'exercice clôturé qui couvre une date, s'il y en a un.
-const closingOf = (closings: Closing[], date: string) => closings.find((c) => c.du <= date && date <= c.au) ?? null;
-const closingMessage = (c: Closing) => `L'exercice ${c.libelle} est clôturé : aucun mouvement ne s'y écrit plus. Passe la correction dans l'exercice ouvert.`;
+const closingOf = (closings: Closing[], date: string) => closings.find((c) => c.from <= date && date <= c.until) ?? null;
+const closingMessage = (c: Closing) => `L'exercice ${c.label} est clôturé : aucun mouvement ne s'y écrit plus. Passe la correction dans l'exercice ouvert.`;
 
 const ORIGINS: Record<TransactionRow["source_kind"], string> = {
   manual: "Saisie",
@@ -91,7 +91,7 @@ export function CashRegister() {
   const query = useCashRegister(params, lens === true);
   const current = Number(params.get("transaction")) || null;
   const [announcement, setAnnouncement] = useState("");
-  const [editing, setEditing] = useState<{ id: number; champ: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: number; field: string } | null>(null);
   // Après une suppression, le focus va à la rangée voisine (sinon au titre).
   const backAfter = useRef<number | null | undefined>(undefined);
 
@@ -100,9 +100,9 @@ export function CashRegister() {
 
   const cell: Cells = {
     edition: editing,
-    ouvrir: (id, c) => setEditing({ id, champ: c }),
+    open_action: (id, c) => setEditing({ id, field: c }),
     close: () => setEditing(null),
-    enregistrer: async (m, c, column, value) => {
+    save: async (m, c, column, value) => {
       setAnnouncement("");
       await transactionField(m.id, c, String(value));
       await reread();
@@ -111,16 +111,16 @@ export function CashRegister() {
   };
 
   const setColumns = (c: Columns) =>
-    client.setQueriesData<CashRegisterData>({ queryKey: ["administratif", "caisse"] }, (d) => (d ? { ...d, colonnes: c } : d));
+    client.setQueriesData<CashRegisterData>({ queryKey: ["administratif", "caisse"] }, (d) => (d ? { ...d, columns: c } : d));
 
   return (
     <AdministrationFrame
-      titre="Caisse"
+      title="Caisse"
       screen="caisse"
       structureRequired
-      lentille={lens}
+      lens={lens}
       query={query}
-      subtitle={(c) => [c.caisse.nom, c.contexte.exercice ? `Exercice ${c.contexte.exercice}` : "Tous les exercices"].join(" · ")}
+      subtitle={(c) => [c.cash_register.name, c.context.fiscal_year ? `Exercice ${c.context.fiscal_year}` : "Tous les exercices"].join(" · ")}
       actions={(c) => (
         <AppLink url={c.ledger_url} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
           Voir dans le grand livre
@@ -137,24 +137,24 @@ export function CashRegister() {
           </p>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <Input
-              caisse={c}
+              cash_register={c}
               onSaved={async (text) => {
                 await reread();
                 setAnnouncement(text);
               }}
             />
-            <Balance caisse={c} />
+            <Balance cash_register={c} />
           </div>
 
           <section aria-labelledby="titre-mouvements" className="flex min-w-0 flex-col gap-3">
             <h2 id="titre-mouvements" className="m-0 text-xl font-black text-encre">
-              Mouvements <span className="text-base font-bold text-texte-discret">{c.totaux.nombre.toLocaleString("fr-BE")}</span>
+              Mouvements <span className="text-base font-bold text-texte-discret">{c.totals.number.toLocaleString("fr-BE")}</span>
             </h2>
-            {c.lignes.length === 0 ? (
+            {c.rows.length === 0 ? (
               <div className={`${cardClass} p-6`} data-testid="liste-vide">
                 <h3 className="m-0 text-lg font-black text-encre">Aucun mouvement de caisse</h3>
                 <p className="mb-0 mt-2 text-encre-douce">
-                  {c.periode ? "Aucun mouvement sur l'exercice. " : ""}
+                  {c.period ? "Aucun mouvement sur l'exercice. " : ""}
                   Enregistre ici les entrées et sorties d'espèces du hub.
                 </p>
               </div>
@@ -162,18 +162,18 @@ export function CashRegister() {
               <>
                 {c.truncated && (
                   <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
-                    Les {c.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {c.totaux.nombre.toLocaleString("fr-BE")}. Les totaux
+                    Les {c.cap.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {c.totals.number.toLocaleString("fr-BE")}. Les totaux
                     portent sur tout l'exercice.
                   </p>
                 )}
                 <Table<TransactionRow>
-                  legende={`Mouvements de ${c.caisse.nom}`}
-                  colonnes={c.colonnes}
+                  caption={`Mouvements de ${c.cash_register.name}`}
+                  columns={c.columns}
                   definitions={definitions(c, params, cell)}
-                  lignes={c.lignes}
-                  cle={(m) => m.id}
+                  rows={c.rows}
+                  itemKey={(m) => m.id}
                   current={current}
-                  labelFooter={`Total · ${transactions(c.totaux.nombre)}`}
+                  labelFooter={`Total · ${transactions(c.totals.number)}`}
                   onColumns={setColumns}
                   onOpen={(m) => navigate(withIt(params, { transaction: String(m.id) }))}
                 />
@@ -183,23 +183,23 @@ export function CashRegister() {
 
           {current !== null && (
             <TransactionDrawer
-              caisse={c}
-              mouvement={c.lignes.find((m) => m.id === current) ?? null}
+              cash_register={c}
+              transaction={c.rows.find((m) => m.id === current) ?? null}
               onClose={() => navigate(withIt(params, { transaction: null }), { replace: true })}
               onEdited={async (text) => {
                 await reread();
                 setAnnouncement(text);
               }}
               onDeleted={(m) => {
-                backAfter.current = neighbourRecord(c.lignes, m.id);
+                backAfter.current = neighbourRecord(c.rows, m.id);
                 client.setQueriesData<CashRegisterData>({ queryKey: ["administratif", "caisse"] }, (x) =>
-                  x ? { ...x, lignes: x.lignes.filter((r) => r.id !== m.id) } : x,
+                  x ? { ...x, rows: x.rows.filter((r) => r.id !== m.id) } : x,
                 );
                 void reread();
                 setAnnouncement(`Mouvement du ${day(m.date)} supprimé.`);
                 navigate(withIt(params, { transaction: null }), { replace: true });
               }}
-              retour={() => {
+              return_to={() => {
                 const target = backAfter.current;
                 if (target === undefined) return null;
                 backAfter.current = undefined;
@@ -222,7 +222,7 @@ function neighbourRecord(rows: TransactionRow[], id: number): number | null {
 
 // Le lien d'ouverture d'une rangée, sinon le titre de l'écran.
 function rowLink(id: number | null): HTMLElement | null {
-  const l = id === null ? null : document.querySelector<HTMLElement>(`tr[data-cle="${id}"] [data-opens-drawer]`);
+  const l = id === null ? null : document.querySelector<HTMLElement>(`tr[data-key="${id}"] [data-opens-drawer]`);
   return l ?? document.querySelector<HTMLElement>("main h1");
 }
 
@@ -254,17 +254,17 @@ function useRefusal() {
       {state.message ? `${state.message}${state.n % 2 ? "\u00a0" : ""}` : ""}
     </p>
   );
-  return { annonce: announcement, target, clear };
+  return { announcement: announcement, target, clear };
 }
 
 // ── La carte de solde ───────────────────────────────────────────────────────
 
-function Balance({ caisse: cashRegister }: { caisse: CashRegisterData }) {
-  const s = cashRegister.solde;
+function Balance({ cash_register: cashRegister }: { cash_register: CashRegisterData }) {
+  const s = cashRegister.balance;
   return (
     <section aria-labelledby="titre-solde" className={`${cardClass} flex flex-col gap-1 p-5`} data-testid="solde">
       <h2 id="titre-solde" className="m-0 text-sm font-bold text-texte-discret">
-        {cashRegister.caisse.nom}
+        {cashRegister.cash_register.name}
       </h2>
       <p className={`m-0 text-4xl font-black tabular-nums ${s.negatif ? "text-ton-erreur" : "text-encre"}`}>{euros(s.cents)}</p>
       <p className="m-0 text-sm text-texte-discret">Solde en caisse, toutes dates</p>
@@ -276,11 +276,11 @@ function Balance({ caisse: cashRegister }: { caisse: CashRegisterData }) {
       <dl className="m-0 mt-3 flex flex-col gap-1.5 border-t border-encre/7 pt-3 text-sm">
         <div className="flex items-center justify-between gap-3">
           <dt className="text-texte-discret">Total des entrées</dt>
-          <dd className="m-0 font-bold tabular-nums text-encre">{euros(s.entrees)}</dd>
+          <dd className="m-0 font-bold tabular-nums text-encre">{euros(s.entries)}</dd>
         </div>
         <div className="flex items-center justify-between gap-3">
           <dt className="text-texte-discret">Total des sorties</dt>
-          <dd className="m-0 font-bold tabular-nums text-ton-erreur">{euros(s.sorties)}</dd>
+          <dd className="m-0 font-bold tabular-nums text-ton-erreur">{euros(s.exits)}</dd>
         </div>
       </dl>
     </section>
@@ -291,7 +291,7 @@ function Balance({ caisse: cashRegister }: { caisse: CashRegisterData }) {
 
 type Errors = Partial<Record<"amount_euros" | "date" | "general", string>>;
 
-function Input({ caisse: cashRegister, onSaved }: { caisse: CashRegisterData; onSaved: (announcement: string) => Promise<void> }) {
+function Input({ cash_register: cashRegister, onSaved }: { cash_register: CashRegisterData; onSaved: (announcement: string) => Promise<void> }) {
   const id = useId();
   const empty = {
     direction: "out" as "in" | "out",
@@ -305,7 +305,7 @@ function Input({ caisse: cashRegister, onSaved }: { caisse: CashRegisterData; on
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
   const [alert, report] = useAlert();
-  const { annonce: announcement, target, clear } = useRefusal();
+  const { announcement, target, clear } = useRefusal();
   const amount = useRef<HTMLInputElement>(null);
   const date = useRef<HTMLInputElement>(null);
 
@@ -326,7 +326,7 @@ function Input({ caisse: cashRegister, onSaved }: { caisse: CashRegisterData; on
     clear();
     setSending(true);
     try {
-      await createTransaction(cashRegister.caisse.id, v);
+      await createTransaction(cashRegister.cash_register.id, v);
       setV({ ...empty, direction: v.direction, date: v.date });
       await onSaved(`Mouvement enregistré : ${v.direction === "in" ? "entrée" : "sortie"} de ${euros(cents!)} le ${day(v.date)}.`);
       target(amount, "");
@@ -435,10 +435,10 @@ function Input({ caisse: cashRegister, onSaved }: { caisse: CashRegisterData; on
 // ── Le tableau ──────────────────────────────────────────────────────────────
 
 type Cells = {
-  edition: { id: number; champ: string } | null;
-  ouvrir: (id: number, field: string) => void;
+  edition: { id: number; field: string } | null;
+  open_action: (id: number, field: string) => void;
   close: () => void;
-  enregistrer: (m: TransactionRow, field: string, column: string, value: Value) => Promise<unknown>;
+  save: (m: TransactionRow, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
 function Reconciliation({ m }: { m: TransactionRow }) {
@@ -485,18 +485,18 @@ function definitions(c: CashRegisterData, params: URLSearchParams, cell: Cells):
     (key: string, display: (m: TransactionRow) => ReactNode, value: (m: TransactionRow) => string, editor: Editor, trigger?: "cellule" | "crayon") =>
     (m: TransactionRow) => {
       if (!m.edit_fields.includes(key)) return display(m);
-      const column = c.colonnes.labels[key] ?? key;
+      const column = c.columns.labels[key] ?? key;
       return (
         <EditableCell
-          colonne={column}
+          column={column}
           display={display(m)}
-          valeur={value(m)}
+          value={value(m)}
           editor={editor}
           trigger={trigger}
-          ouvert={cell.edition?.id === m.id && cell.edition.champ === key}
-          onOpen={() => cell.ouvrir(m.id, key)}
+          opened={cell.edition?.id === m.id && cell.edition.field === key}
+          onOpen={() => cell.open_action(m.id, key)}
           onClose={cell.close}
-          onSave={(v) => cell.enregistrer(m, key, column, v)}
+          onSave={(v) => cell.save(m, key, column, v)}
         />
       );
     };
@@ -551,12 +551,12 @@ function definitions(c: CashRegisterData, params: URLSearchParams, cell: Cells):
     credit: {
       right: true,
       render: editable("credit", amount("in"), (m) => (m.direction === "in" ? toInput(m.amount_cents) : ""), { type: "montant" }),
-      total: euros(c.totaux.entrees),
+      total: euros(c.totals.entries),
     },
     debit: {
       right: true,
       render: editable("debit", amount("out"), (m) => (m.direction === "out" ? toInput(m.amount_cents) : ""), { type: "montant" }),
-      total: euros(c.totaux.sorties),
+      total: euros(c.totals.exits),
     },
   };
 }
@@ -581,19 +581,19 @@ function Close({ onClose }: { onClose: () => void }) {
 type Action = null | "modifier" | "supprimer";
 
 function TransactionDrawer({
-  caisse: cashRegister,
-  mouvement: m,
+  cash_register: cashRegister,
+  transaction: m,
   onClose,
   onEdited,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
-  caisse: CashRegisterData;
-  mouvement: TransactionRow | null;
+  cash_register: CashRegisterData;
+  transaction: TransactionRow | null;
   onClose: () => void;
   onEdited: (announcement: string) => Promise<void>;
   onDeleted: (m: TransactionRow) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const titleId = useId();
   const [action, setAction] = useState<Action>(null);
@@ -617,7 +617,7 @@ function TransactionDrawer({
 
   if (!m)
     return (
-      <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+      <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
         <div className="flex flex-col gap-3 p-6">
           <div className="flex justify-end">
             <Close onClose={onClose} />
@@ -632,7 +632,7 @@ function TransactionDrawer({
 
   const canEdit = m.edit_fields.length > 0;
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       <article className="flex flex-col" data-testid="fiche-mouvement">
         <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
@@ -684,7 +684,7 @@ function TransactionDrawer({
         <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
           {action === "modifier" && (
             <ChangeForm
-              caisse={cashRegister}
+              cash_register={cashRegister}
               m={m}
               onCancel={() => close("modifier")}
               onSaved={async () => {
@@ -730,7 +730,7 @@ function TransactionDrawer({
   );
 }
 
-function Form({ titre: title, onSubmit, children }: { titre: string; onSubmit: (e: FormEvent) => void; children: ReactNode }) {
+function Form({ title, onSubmit, children }: { title: string; onSubmit: (e: FormEvent) => void; children: ReactNode }) {
   const ref = useRef<HTMLFormElement>(null);
   // Le formulaire ouvert reçoit le focus sur son premier champ modifiable.
   useEffect(() => ref.current?.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea")?.focus(), []);
@@ -742,7 +742,7 @@ function Form({ titre: title, onSubmit, children }: { titre: string; onSubmit: (
   );
 }
 
-function Buttons({ envoi: sending, libelle: label, onCancel }: { envoi: boolean; libelle: string; onCancel: () => void }) {
+function Buttons({ sending, label, onCancel }: { sending: boolean; label: string; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       <button type="submit" aria-disabled={sending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
@@ -759,12 +759,12 @@ function Buttons({ envoi: sending, libelle: label, onCancel }: { envoi: boolean;
 // champs que le serveur laisse bouger sont ouverts (`edit_fields`), et seuls
 // ceux qui ont changé partent.
 function ChangeForm({
-  caisse: cashRegister,
+  cash_register: cashRegister,
   m,
   onCancel,
   onSaved,
 }: {
-  caisse: CashRegisterData;
+  cash_register: CashRegisterData;
   m: TransactionRow;
   onCancel: () => void;
   onSaved: () => Promise<void>;
@@ -784,7 +784,7 @@ function ChangeForm({
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
   const [alert, report] = useAlert();
-  const { annonce: announcement, target, clear } = useRefusal();
+  const { announcement, target, clear } = useRefusal();
   const amount = useRef<HTMLInputElement>(null);
   const date = useRef<HTMLInputElement>(null);
 
@@ -837,7 +837,7 @@ function ChangeForm({
   };
 
   return (
-    <Form titre="Modifier le mouvement" onSubmit={send}>
+    <Form title="Modifier le mouvement" onSubmit={send}>
       {announcement}
       <div className="grid gap-3 sm:grid-cols-3">
         <label className={labelClass}>
@@ -913,7 +913,7 @@ function ChangeForm({
           {errors.general}
         </p>
       )}
-      <Buttons envoi={sending} libelle="Enregistrer" onCancel={onCancel} />
+      <Buttons sending={sending} label="Enregistrer" onCancel={onCancel} />
     </Form>
   );
 }
@@ -930,11 +930,11 @@ function DeletionForm({ m, onCancel, onDeleted }: { m: TransactionRow; onCancel:
   const [missing, setMissing] = useState(false);
   const [sending, setSending] = useState(false);
   const [alert, report] = useAlert();
-  const { annonce: announcement, target, clear } = useRefusal();
+  const { announcement, target, clear } = useRefusal();
   const reasonField = useRef<HTMLTextAreaElement>(null);
   return (
     <Form
-      titre="Supprimer le mouvement"
+      title="Supprimer le mouvement"
       onSubmit={(e) => {
         e.preventDefault();
         if (sending) return;
@@ -978,7 +978,7 @@ function DeletionForm({ m, onCancel, onDeleted }: { m: TransactionRow; onCancel:
           {error}
         </p>
       )}
-      <Buttons envoi={sending} libelle="Supprimer définitivement" onCancel={onCancel} />
+      <Buttons sending={sending} label="Supprimer définitivement" onCancel={onCancel} />
     </Form>
   );
 }

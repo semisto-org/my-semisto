@@ -10,7 +10,7 @@
       title: t("ui.reglages_du_projet") %>
 
 <% poles = current_hub.poles.where(enabled: true).order(:position) %>
-<% onglets = @project.settings_tools(current_hub).includes(:root_recording, :project).to_a %>
+<% tabs = @project.settings_tools(current_hub).includes(:root_recording, :project).to_a %>
 <%= form_with model: @project, url: project_path(@project), method: :patch,
       html: { multipart: true },
       class: "mt-6 max-w-2xl space-y-4", data: { testid: "project-rename-form" } do |f| %>
@@ -88,21 +88,21 @@
       <span class="font-medium text-loam-700"><%= t("ui.projet_onglet_activite") %></span>
       <span class="text-xs text-loam-400"><%= t("ui.reglages_onglet_activite_fixe") %></span>
     </div>
-    <% if onglets.empty? %>
+    <% if tabs.empty? %>
       <p class="px-3 py-3 text-sm text-loam-400"><%= t("ui.reglages_onglets_vide") %></p>
     <% end %>
     <ol class="divide-y divide-loam-100" data-controller="tabs-order" data-tabs-order-target="list">
-      <% onglets.each_with_index do |tool, i| %>
+      <% tabs.each_with_index do |tool, i| %>
         <li class="flex items-center gap-2 bg-white px-3 py-2" draggable="true"
             data-tabs-order-target="row" data-testid="tab-row-<%= tool.id %>"
             data-action="dragstart->tabs-order#dragStart dragover->tabs-order#dragOver drop->tabs-order#drop dragend->tabs-order#dragEnd">
-          <span class="flex w-6 flex-none cursor-grab justify-center text-loam-300" title="<%= t("ui.reglages_onglet_deplacer", nom: tool.display_name) %>" aria-hidden="true">
+          <span class="flex w-6 flex-none cursor-grab justify-center text-loam-300" title="<%= t("ui.reglages_onglet_deplacer", name: tool.display_name) %>" aria-hidden="true">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
           </span>
           <span class="flex-none text-loam-400"><%= nav_icon(tool.kind, size: 15) %></span>
           <%= hidden_field_tag "tabs[#{tool.id}][position]", i, data: { tabs_order_target: "position" } %>
           <%= text_field_tag "tabs[#{tool.id}][name]", tool.name, placeholder: tool.default_name,
-                class: "input-sm min-w-0 flex-1", aria: { label: t("ui.reglages_onglet_nom", nom: tool.display_name) },
+                class: "input-sm min-w-0 flex-1", aria: { label: t("ui.reglages_onglet_nom", name: tool.display_name) },
                 data: { testid: "tab-name-#{tool.id}" } %>
           <label class="flex flex-none items-center gap-1.5 text-sm text-loam-600">
             <%= hidden_field_tag "tabs[#{tool.id}][enabled]", "0", id: nil %>
@@ -111,11 +111,11 @@
           </label>
           <span class="flex flex-none items-center">
             <button type="button" class="rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
-                    data-action="tabs-order#up" aria-label="<%= t("ui.reglages_onglet_monter", nom: tool.display_name) %>" data-testid="tab-up-<%= tool.id %>">
+                    data-action="tabs-order#up" aria-label="<%= t("ui.reglages_onglet_monter", name: tool.display_name) %>" data-testid="tab-up-<%= tool.id %>">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
             </button>
             <button type="button" class="rounded p-1 text-loam-400 transition hover:bg-loam-100 hover:text-loam-700"
-                    data-action="tabs-order#down" aria-label="<%= t("ui.reglages_onglet_descendre", nom: tool.display_name) %>" data-testid="tab-down-<%= tool.id %>">
+                    data-action="tabs-order#down" aria-label="<%= t("ui.reglages_onglet_descendre", name: tool.display_name) %>" data-testid="tab-down-<%= tool.id %>">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <%= link_to edit_project_tool_path(@project, tool),

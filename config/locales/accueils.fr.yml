@@ -3,7 +3,7 @@ fr:
   accueils:
     # Redesign 2026-10-24 (PR 10) — la saison, à côté de la date de l'accueil.
     saisons:
-      ligne: "%{nom} · %{geste}"
+      ligne: "%{name} · %{gesture}"
       printemps:
         nom: Printemps
         geste: on suit la reprise et on greffe

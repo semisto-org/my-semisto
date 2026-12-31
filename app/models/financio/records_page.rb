@@ -35,7 +35,7 @@ module Financio
         kinds: KINDS.map { { key: _1, label: t("#{P}.kinds.#{_1}"), current: _1 == @kind } },
         filters: filters_json, summary: t("#{P}.summary", count: count, total: eur(relationship.sum(:amount_excl_vat_cents))),
         columns: columns_json, empty: t("financio.common.no_data"),
-        pieces: relationship.limit(PER_PAGE).offset((page - 1) * PER_PAGE).map { record_json(_1) },
+        records: relationship.limit(PER_PAGE).offset((page - 1) * PER_PAGE).map { record_json(_1) },
         pagination: { label: t("#{P}.pagination"), page: page, pages: pages, text: t("#{P}.page", page: page, pages: pages) } }
     end
 

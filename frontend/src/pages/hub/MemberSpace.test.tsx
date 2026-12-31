@@ -21,14 +21,14 @@ const me = (role: string) => ({
 });
 
 const FRAME = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "semos",
-      libelle: "Semos et Marketplace",
-      entrees: [
-        { cle: "debouches", libelle: "Débouchés Semos", url: "/app/hub/settings/semos-outlets" },
-        { cle: "marketplace", libelle: "Marketplace", url: "/app/hub/settings/marketplace" },
+      key: "semos",
+      label: "Semos et Marketplace",
+      entries: [
+        { key: "debouches", label: "Débouchés Semos", url: "/app/hub/settings/semos-outlets" },
+        { key: "marketplace", label: "Marketplace", url: "/app/hub/settings/marketplace" },
       ],
     },
   ],
@@ -119,13 +119,13 @@ afterEach(() => {
 
 describe("Hub settings: Semos outlets", () => {
   it("a member who is not admin sees the reserved access", async () => {
-    stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), { role: "member" });
+    stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS), { role: "member" });
     renderPage("/hub/settings/semos-outlets");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
   it("the vouchers to hand over, the catalogue with the server's labels, the closed vouchers", async () => {
-    stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS));
+    stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS));
     renderPage("/hub/settings/semos-outlets");
     await screen.findByRole("heading", { level: 2, name: "Bons à remettre (2)" });
     const voucher = item(/K7M2PQ/);
@@ -140,7 +140,7 @@ describe("Hub settings: Semos outlets", () => {
   });
 
   it("honor a voucher: it leaves the list, the next voucher takes the focus", async () => {
-    const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
+    const calls = stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS), {
       replies: { "PATCH /api/v1/hub_settings/semos_redemptions/50/honor": [{}, 200, (s) => s.pending.splice(0, 1)] },
     });
     renderPage("/hub/settings/semos-outlets");
@@ -153,7 +153,7 @@ describe("Hub settings: Semos outlets", () => {
 
   it("cancel a voucher is confirmed with its amount and member; keeping it brings the focus back", async () => {
     immediateFrames();
-    const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
+    const calls = stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS), {
       replies: { "PATCH /api/v1/hub_settings/semos_redemptions/50/cancel": [{}, 200, (s) => s.pending.splice(0, 1)] },
     });
     renderPage("/hub/settings/semos-outlets");
@@ -172,7 +172,7 @@ describe("Hub settings: Semos outlets", () => {
   });
 
   it("a refused cancel says the model's reason in an alert that takes the focus", async () => {
-    stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
+    stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS), {
       replies: {
         "PATCH /api/v1/hub_settings/semos_redemptions/50/cancel": [
           { error: { code: "not_pending", messages: ["Un code promo de ce bon a déjà servi."] } },
@@ -191,7 +191,7 @@ describe("Hub settings: Semos outlets", () => {
 
   it("edit an outlet: the price is checked on its field, sent as typed, and the model's refusal comes back on it", async () => {
     immediateFrames();
-    const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
+    const calls = stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS), {
       replies: {
         "PATCH /api/v1/hub_settings/semos_outlets/10": [
           { error: { code: "invalid", messages: ["Prix en Semos doit être inférieur ou égal à 2147483647"], fields: ["price_cents"] } },
@@ -235,7 +235,7 @@ describe("Hub settings: Semos outlets", () => {
 
   it("edit an outlet: saved, the focus comes back on « Modifier » after the render", async () => {
     immediateFrames();
-    const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
+    const calls = stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS), {
       replies: {
         "PATCH /api/v1/hub_settings/semos_outlets/10": [
           {}, 200,
@@ -261,7 +261,7 @@ describe("Hub settings: Semos outlets", () => {
   });
 
   it("add an outlet to a pole: the new one takes the focus", async () => {
-    const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
+    const calls = stub("semos-outlets", "hub_settings_semos_outlets", structuredClone(SEMOS), {
       replies: {
         "POST /api/v1/hub_settings/semos_outlets": [
           { semos_outlet: { id: 11 } }, 201,
@@ -288,7 +288,7 @@ describe("Hub settings: Semos outlets", () => {
   });
 
   it("an empty catalogue offers the ratified one; the hub not open yet says so", async () => {
-    const calls = stub("semos-outlets", "hub_reglages_semos_outlets", { ...structuredClone(SEMOS), open: false, catalogue: [], pending: [], closed: [] }, {
+    const calls = stub("semos-outlets", "hub_settings_semos_outlets", { ...structuredClone(SEMOS), open: false, catalogue: [], pending: [], closed: [] }, {
       replies: { "POST /api/v1/hub_settings/semos_outlets/seed_ratified": [{ semos_outlets: [{}, {}] }, 201] },
     });
     renderPage("/hub/settings/semos-outlets");
@@ -303,7 +303,7 @@ describe("Hub settings: Semos outlets", () => {
 
 describe("Hub settings: Marketplace", () => {
   it("choose the moderators by searching, set the cap, save: one request, the focus stays", async () => {
-    const calls = stub("marketplace", "hub_reglages_marketplace", structuredClone(MARKET), {
+    const calls = stub("marketplace", "hub_settings_marketplace", structuredClone(MARKET), {
       replies: { "PATCH /api/v1/hub_settings/marketplace": [{}, 200, (s) => Object.assign(s, { moderator_ids: [3, 4], monthly_reward_cap: 3 })] },
     });
     renderPage("/hub/settings/marketplace");
@@ -338,7 +338,7 @@ describe("Hub settings: Marketplace", () => {
   });
 
   it("a cap refused by the server comes back on its field", async () => {
-    stub("marketplace", "hub_reglages_marketplace", structuredClone(MARKET), {
+    stub("marketplace", "hub_settings_marketplace", structuredClone(MARKET), {
       replies: {
         "PATCH /api/v1/hub_settings/marketplace": [
           { error: { code: "invalid", field: "monthly_reward_cap", messages: ["Le plafond doit être un nombre entier, 0 ou plus."] } },

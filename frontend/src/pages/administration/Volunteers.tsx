@@ -42,7 +42,7 @@ const byKm = (value: number, decimals: number) =>
 const today = () => new Date().toISOString().slice(0, 10);
 // « 44,02 », tel qu'on le retape dans le champ montant.
 
-const TONES: Record<Check["ton"], string> = {
+const TONES: Record<Check["tone"], string> = {
   alerte: "bg-tuile-rose text-ton-erreur",
   attention: "bg-tuile-ble text-ton-attention",
   ok: "bg-tuile-pousse text-ton-succes",
@@ -62,13 +62,13 @@ export function Volunteers() {
   const backAfter = useRef<number | null | undefined>(undefined);
 
   const setColumns = (c: Columns) =>
-    client.setQueriesData<VolunteerList>({ queryKey: ["administratif", "volontaires"] }, (d) => (d ? { ...d, colonnes: c } : d));
+    client.setQueriesData<VolunteerList>({ queryKey: ["administratif", "volontaires"] }, (d) => (d ? { ...d, columns: c } : d));
 
   return (
     <AdministrationFrame
-      titre="Volontaires"
+      title="Volontaires"
       screen="volunteers"
-      lentille={lens}
+      lens={lens}
       query={query}
       subtitle={(l) => l.subtitle}
       actions={(l) => (
@@ -76,7 +76,7 @@ export function Volunteers() {
           <a href={l.csv} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
             Liste nominative (CSV)
           </a>
-          {l.gestes.ajouter && (
+          {l.gestures.add && (
             <Link
               to={withIt(params, { allowance: "1", person: null })}
               data-testid="ouvrir-forfait"
@@ -90,7 +90,7 @@ export function Volunteers() {
     >
       {(l) => {
         // Le tableau numérote ses rangées : une personne y a son rang (1, 2…).
-        const ranks = new Map(l.lignes.map((r, i) => [r.cle, i + 1]));
+        const ranks = new Map(l.rows.map((r, i) => [r.key, i + 1]));
         return (
           <div className="flex min-w-0 flex-col gap-4" aria-busy={query.isPlaceholderData || undefined}>
             <p role="status" className="sr-only">
@@ -100,7 +100,7 @@ export function Volunteers() {
               {announcement}
             </p>
             <div className="grid gap-4 lg:grid-cols-2">
-              <RateScale liste={l} />
+              <RateScale list={l} />
               <section className={`${cardClass} p-5`} aria-labelledby="loi-titre" data-testid="obligations">
                 <h2 id="loi-titre" className="m-0 text-base font-black text-encre">
                   Ce que la loi demande
@@ -114,9 +114,9 @@ export function Volunteers() {
             </div>
             <dl className="m-0 grid gap-4 sm:grid-cols-3" data-testid="indicateurs">
               {[
-                ["Personnes défrayées", String(l.totaux.personnes)],
-                ["Kilomètres remboursés", number(Math.round(l.totaux.km), 0)],
-                ["Montant remboursé", euros(l.totaux.amount_cents)],
+                ["Personnes défrayées", String(l.totals.people)],
+                ["Kilomètres remboursés", number(Math.round(l.totals.km), 0)],
+                ["Montant remboursé", euros(l.totals.amount_cents)],
               ].map(([label, value]) => (
                 <div key={label} className={`${cardClass} p-4`}>
                   <dt className="text-xs font-bold text-texte-discret">{label}</dt>
@@ -125,45 +125,45 @@ export function Volunteers() {
               ))}
             </dl>
             <h2 className="m-0 text-lg font-black text-encre">
-              Défraiements {l.annee} <span className="text-sm font-bold text-texte-discret">({l.totaux.personnes})</span>
+              Défraiements {l.year} <span className="text-sm font-bold text-texte-discret">({l.totals.people})</span>
             </h2>
-            {l.lignes.length === 0 ? (
+            {l.rows.length === 0 ? (
               <p className={`${cardClass} m-0 p-6 text-encre-douce`} data-testid="liste-vide">
-                {l.vide}
+                {l.empty}
               </p>
             ) : (
               <Table<VolunteerRow>
-                legende={`Défraiements ${l.annee}`}
-                colonnes={l.colonnes}
+                caption={`Défraiements ${l.year}`}
+                columns={l.columns}
                 definitions={definitions(l, params)}
-                lignes={l.lignes}
-                cle={(r) => ranks.get(r.cle) ?? 0}
+                rows={l.rows}
+                itemKey={(r) => ranks.get(r.key) ?? 0}
                 current={person ? (ranks.get(person) ?? null) : null}
-                labelFooter={`Total · ${l.totaux.personnes === 1 ? "1 personne" : `${l.totaux.personnes} personnes`}`}
+                labelFooter={`Total · ${l.totals.people === 1 ? "1 personne" : `${l.totals.people} personnes`}`}
                 onColumns={setColumns}
-                onOpen={(r) => navigate(withIt(params, { person: r.cle, allowance: null }))}
-                ouvrir={(r) => <OpenDetail to={withIt(params, { person: r.cle, allowance: null })} nom={r.nom} />}
+                onOpen={(r) => navigate(withIt(params, { person: r.key, allowance: null }))}
+                open_action={(r) => <OpenDetail to={withIt(params, { person: r.key, allowance: null })} name={r.name} />}
               />
             )}
             {person !== null && (
               <PersonDrawer
-                cle={person}
-                titre={l.lignes.find((r) => r.cle === person)?.nom ?? null}
+                itemKey={person}
+                title={l.rows.find((r) => r.key === person)?.name ?? null}
                 onClose={() => navigate(withIt(params, { person: null }), { replace: true })}
                 announce={setAnnouncement}
                 onPart={(message) => {
-                  const i = l.lignes.findIndex((r) => r.cle === person);
-                  const neighbour = i < 0 ? null : (l.lignes[i + 1] ?? l.lignes[i - 1]);
+                  const i = l.rows.findIndex((r) => r.key === person);
+                  const neighbour = i < 0 ? null : (l.rows[i + 1] ?? l.rows[i - 1]);
                   // Le rang que la voisine aura une fois la personne partie.
-                  backAfter.current = neighbour ? l.lignes.filter((r) => r.cle !== person).indexOf(neighbour) + 1 : null;
+                  backAfter.current = neighbour ? l.rows.filter((r) => r.key !== person).indexOf(neighbour) + 1 : null;
                   client.setQueriesData<VolunteerList>({ queryKey: ["administratif", "volontaires"] }, (x) =>
-                    x ? { ...x, lignes: x.lignes.filter((r) => r.cle !== person) } : x,
+                    x ? { ...x, rows: x.rows.filter((r) => r.key !== person) } : x,
                   );
                   void client.invalidateQueries({ queryKey: ["administratif", "volontaires"] });
                   setAnnouncement(message);
                   navigate(withIt(params, { person: null }), { replace: true });
                 }}
-                retour={() => {
+                return_to={() => {
                   const target = backAfter.current;
                   if (target === undefined) return null;
                   backAfter.current = undefined;
@@ -171,9 +171,9 @@ export function Volunteers() {
                 }}
               />
             )}
-            {flatRate && l.formulaire && (
+            {flatRate && l.form && (
               <FlatRateDrawer
-                formulaire={l.formulaire}
+                form={l.form}
                 onClose={() => navigate(withIt(params, { allowance: null }), { replace: true })}
                 onSaved={(key, year, structure, message) => {
                   void client.invalidateQueries({ queryKey: ["administratif", "volontaires"] });
@@ -204,8 +204,8 @@ export function Volunteers() {
 
 // ── Le barème et les colonnes ────────────────────────────────────────────────
 
-function RateScale({ liste: list }: { liste: VolunteerList }) {
-  const b = list.bareme;
+function RateScale({ list: list }: { list: VolunteerList }) {
+  const b = list.fee_scale;
   const row = (label: string, value: ReactNode, testid?: string) => (
     <div className="flex justify-between gap-4" data-testid={testid}>
       <dt className="text-texte-discret">{label}</dt>
@@ -245,35 +245,35 @@ function RateScale({ liste: list }: { liste: VolunteerList }) {
           </>,
           "taux-hub",
         )}
-        {b.forfait ? (
+        {b.flat_rate ? (
           <>
             {row(
               "Défraiement forfaitaire",
               <>
-                {euros(b.forfait.day_cents)} par jour, {euros(b.forfait.an_cents)} par an
+                {euros(b.flat_rate.day_cents)} par jour, {euros(b.flat_rate.an_cents)} par an
                 <span className="block text-xs text-texte-discret">
-                  {euros(b.forfait.an_majore_cents)} par an pour les catégories spéciales (sport, garde de nuit, transport de malades)
+                  {euros(b.flat_rate.an_majore_cents)} par an pour les catégories spéciales (sport, garde de nuit, transport de malades)
                 </span>
               </>,
               "forfait",
             )}
-            {b.forfait.bike && row("Plafond vélo", byKm(Number(b.forfait.bike), 2))}
+            {b.flat_rate.bike && row("Plafond vélo", byKm(Number(b.flat_rate.bike), 2))}
           </>
         ) : (
           <p className="m-0 text-xs text-texte-discret">{b.unknown_flat_rate}</p>
         )}
       </dl>
-      <p className="mb-0 mt-3 text-xs text-texte-discret">{b.cumul}</p>
+      <p className="mb-0 mt-3 text-xs text-texte-discret">{b.running_total}</p>
     </section>
   );
 }
 
-function Checks({ controles: checks }: { controles: Check[] }) {
+function Checks({ checks: checks }: { checks: Check[] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {checks.map((c) => (
-        <span key={c.cle} className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONES[c.ton]}`} data-check={c.cle}>
-          {c.libelle}
+        <span key={c.key} className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONES[c.tone]}`} data-check={c.key}>
+          {c.label}
         </span>
       ))}
     </span>
@@ -283,49 +283,49 @@ function Checks({ controles: checks }: { controles: Check[] }) {
 function definitions(list: VolunteerList, params: URLSearchParams): Record<string, DefinitionColumn<VolunteerRow>> {
   const expenseClaims = (n: number) => (n === 1 ? "1 défraiement" : `${n} défraiements`);
   return {
-    person: { render: (r) => <OpeningLabel to={withIt(params, { person: r.cle, allowance: null })} nom={r.nom} /> },
+    person: { render: (r) => <OpeningLabel to={withIt(params, { person: r.key, allowance: null })} name={r.name} /> },
     email: { render: (r) => r.email && <span className="block max-w-60 truncate text-encre-douce">{r.email}</span> },
     payments: {
-      render: (r) => <span className="whitespace-nowrap text-encre-douce">{expenseClaims(r.paiements)}</span>,
-      total: expenseClaims(list.totaux.paiements),
+      render: (r) => <span className="whitespace-nowrap text-encre-douce">{expenseClaims(r.payments)}</span>,
+      total: expenseClaims(list.totals.payments),
     },
-    forfait: { right: true, render: (r) => (r.forfait_cents === null ? null : euros(r.forfait_cents)), total: euros(list.totaux.forfait_cents) },
-    km: { right: true, render: (r) => number(r.km), total: `${number(list.totaux.km)} km` },
-    amount: { right: true, render: (r) => <span className="font-bold text-encre">{euros(r.amount_cents)}</span>, total: euros(list.totaux.amount_cents) },
-    control: { render: (r) => <Checks controles={r.controles} /> },
+    forfait: { right: true, render: (r) => (r.flat_rate_cents === null ? null : euros(r.flat_rate_cents)), total: euros(list.totals.flat_rate_cents) },
+    km: { right: true, render: (r) => number(r.km), total: `${number(list.totals.km)} km` },
+    amount: { right: true, render: (r) => <span className="font-bold text-encre">{euros(r.amount_cents)}</span>, total: euros(list.totals.amount_cents) },
+    control: { render: (r) => <Checks checks={r.checks} /> },
   };
 }
 
 // ── Le tiroir d'une personne ─────────────────────────────────────────────────
 
 function PersonDrawer({
-  cle: key,
-  titre: title,
+  itemKey: key,
+  title: title,
   onClose,
   announce,
   onPart,
-  retour: back,
+  return_to: back,
 }: {
-  cle: string;
-  titre: string | null;
+  itemKey: string;
+  title: string | null;
   onClose: () => void;
   announce: (message: string) => void;
   onPart: (message: string) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const [params] = useSearchParams();
   const query = useVolunteer(key, params);
   const titleId = useId();
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {query.data ? (
-        <RecordView fiche={query.data} titleId={titleId} onClose={onClose} announce={announce} onPart={onPart} />
+        <RecordView record_sheet={query.data} titleId={titleId} onClose={onClose} announce={announce} onPart={onPart} />
       ) : (
         <RecordLoading
           titleId={titleId}
-          titre={title ?? "Volontaire"}
-          erreur={notFound ? "Cette personne n'a pas de défraiement dans cette liste." : query.isError ? "Impossible de charger cette fiche." : null}
+          title={title ?? "Volontaire"}
+          error={notFound ? "Cette personne n'a pas de défraiement dans cette liste." : query.isError ? "Impossible de charger cette fiche." : null}
           onClose={onClose}
         />
       )}
@@ -334,13 +334,13 @@ function PersonDrawer({
 }
 
 function RecordView({
-  fiche: record,
+  record_sheet: record,
   titleId,
   onClose,
   announce,
   onPart,
 }: {
-  fiche: VolunteerRecord;
+  record_sheet: VolunteerRecord;
   titleId: string;
   onClose: () => void;
   announce: (message: string) => void;
@@ -380,7 +380,7 @@ function RecordView({
     try {
       const r = await removeFlatRate(p.flat_rate_id);
       // Son seul défraiement de l'année : la personne quitte la liste.
-      if (record.paiements.length === 1) {
+      if (record.payments.length === 1) {
         onPart(r.message);
         return;
       }
@@ -408,23 +408,23 @@ function RecordView({
     <div className="flex flex-col">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2 text-xs text-texte-discret">
-          <span className="font-bold">Défraiements {record.annee}</span>
+          <span className="font-bold">Défraiements {record.year}</span>
           <span className="ml-auto">
             <Close onClose={onClose} />
           </span>
         </div>
         <h2 id={titleId} ref={title} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
-          {record.nom}
+          {record.name}
         </h2>
         {record.email && <p className="m-0 text-sm text-texte-discret">{record.email}</p>}
       </header>
       <div className="flex flex-col gap-6 px-6 py-5">
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm" data-testid="faits">
           {[
-            ["Kilomètres", number(record.faits.km)],
-            ["Montant", euros(record.faits.amount_cents)],
-            ["Forfaits", record.faits.forfait_cents === null ? "Aucun" : euros(record.faits.forfait_cents)],
-            ["Défraiements", String(record.faits.paiements)],
+            ["Kilomètres", number(record.done.km)],
+            ["Montant", euros(record.done.amount_cents)],
+            ["Forfaits", record.done.flat_rate_cents === null ? "Aucun" : euros(record.done.flat_rate_cents)],
+            ["Défraiements", String(record.done.payments)],
           ].map(([label, value]) => (
             <div key={label}>
               <dt className={dt}>{label}</dt>
@@ -434,7 +434,7 @@ function RecordView({
           <div className="col-span-2">
             <dt className={dt}>Contrôle</dt>
             <dd className="m-0 mt-1">
-              <Checks controles={record.controles} />
+              <Checks checks={record.checks} />
             </dd>
           </div>
         </dl>
@@ -454,7 +454,7 @@ function RecordView({
             Défraiements de l'année
           </h3>
           <ul className="m-0 mt-2 list-none divide-y divide-encre/7 p-0 text-sm" data-testid="paiements">
-            {record.paiements.map((p) => (
+            {record.payments.map((p) => (
               <li key={`${p.regime}-${p.reference}`} className="flex flex-col gap-2 py-2" data-testid="paiement">
                 <div className="flex items-start justify-between gap-3">
                   <span className="min-w-0 text-encre-douce">
@@ -519,8 +519,8 @@ function RecordView({
 
 function detail(p: VolunteerPayment) {
   if (p.regime === "forfait") {
-    const days = p.jours === 1 ? "forfait, 1 jour" : `forfait, ${p.jours ?? 0} jours`;
-    return `${days}${p.objet ? ` (${p.objet})` : ""}${p.special_category ? " · catégorie spéciale" : ""}`;
+    const days = p.days === 1 ? "forfait, 1 jour" : `forfait, ${p.days ?? 0} jours`;
+    return `${days}${p.subject ? ` (${p.subject})` : ""}${p.special_category ? " · catégorie spéciale" : ""}`;
   }
   return `${number(p.km ?? 0)} km à ${((p.rate_cents ?? 0) / 100).toFixed(2).replace(".", ",")} €`;
 }
@@ -541,11 +541,11 @@ const FIELDS: Record<string, Field> = {
 const MISSING_PERSON = "Choisis un membre ou écris le nom du volontaire.";
 
 function FlatRateDrawer({
-  formulaire: form,
+  form: form,
   onClose,
   onSaved,
 }: {
-  formulaire: FlatRateForm;
+  form: FlatRateForm;
   onClose: () => void;
   onSaved: (key: string, year: number, structure: string | null, message: string) => void;
 }) {
@@ -596,7 +596,7 @@ function FlatRateDrawer({
     try {
       const body = v.user_id ? { ...v, volunteer_name: "", volunteer_email: "" } : v;
       const r = await createFlatRate(body);
-      onSaved(r.forfait.cle, r.forfait.annee, v.structure_id || null, r.message);
+      onSaved(r.flat_rate.key, r.flat_rate.year, v.structure_id || null, r.message);
     } catch (err) {
       const r = refusalOf(err);
       if (r.code !== "invalid") {
@@ -639,7 +639,7 @@ function FlatRateDrawer({
       </span>
     ) : null;
 
-  const searchMembers = useMemo(() => localSearcher(form.membres.map((m) => ({ cle: String(m.id), libelle: m.nom }))), [form.membres]);
+  const searchMembers = useMemo(() => localSearcher(form.members.map((m) => ({ key: String(m.id), label: m.name }))), [form.members]);
   return (
     <SideDrawer titleId={titleId} onClose={onClose}>
       <form noValidate onSubmit={(e) => void send(e)} className="flex flex-col gap-4 p-6" data-testid="formulaire-forfait">
@@ -669,10 +669,10 @@ function FlatRateDrawer({
         <label className={labelClass}>
           Membre
           <SearchedChoice
-            valeur={v.user_id}
-            libelle={form.membres.find((m) => String(m.id) === v.user_id)?.nom ?? null}
+            value={v.user_id}
+            chosenLabel={form.members.find((m) => String(m.id) === v.user_id)?.name ?? null}
             search={searchMembers}
-            vide="Autre personne (nom ci-dessous)"
+            empty="Autre personne (nom ci-dessous)"
             label="Membre"
             onChoose={(key) => setV({ ...v, user_id: key })}
           />
@@ -709,7 +709,7 @@ function FlatRateDrawer({
             <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${fieldClass} border-filet-champ`}>
               {form.structures.map((s) => (
                 <option key={s.id} value={String(s.id)}>
-                  {s.nom}
+                  {s.name}
                 </option>
               ))}
             </select>

@@ -35,7 +35,7 @@ module ChatFormattingHelper
     return truncate(text.to_s.strip, length: length) if text.present?
 
     return t("ui.chat_excerpt_voice_note") if line.voice_note.attached?
-    return t("ui.chat_excerpt_attachment", nom: line.attachment.filename.to_s) if line.attachment.attached?
+    return t("ui.chat_excerpt_attachment", name: line.attachment.filename.to_s) if line.attachment.attached?
 
     t("ui.chat_excerpt_empty")
   end

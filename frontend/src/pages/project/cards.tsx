@@ -78,7 +78,7 @@ export const overdue = (iso: string, today: string) => iso < today;
 export const namesOf = (people: Person[]) => people.map((p) => p.name).join(", ");
 
 // Les assignés d'une carte : trois avatars, puis « +2 ». Le nom de chacun est dit.
-export function Assigned({ personnes: people, max = 3 }: { personnes: Person[]; max?: number }) {
+export function Assigned({ people: people, max = 3 }: { people: Person[]; max?: number }) {
   if (people.length === 0) return null;
   return (
     <span className="inline-flex items-center">

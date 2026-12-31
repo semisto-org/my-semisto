@@ -17,7 +17,7 @@ const footLink = `inline-flex min-h-11 items-center text-courant font-bold text-
 export function ClassSessionsCard({ class_sessions: classSessions, addUrl, programTo, heading }: { class_sessions: PreviewClassSession[]; addUrl: string | null; programTo: string; heading: RefObject<HTMLSpanElement | null> }) {
   const [all, setAll] = useState(false);
   const today = dayOf(new Date());
-  const next = classSessions.filter((s) => dayOf(s.fin ?? s.debut) >= today);
+  const next = classSessions.filter((s) => dayOf(s.finish ?? s.start) >= today);
   const shown = all || next.length === 0 ? classSessions : next.slice(0, SHOWN);
   if (classSessions.length === 0 && !addUrl) return null;
   if (classSessions.length === 0) {
@@ -70,8 +70,8 @@ export function ClassSessionsCard({ class_sessions: classSessions, addUrl, progr
 }
 
 function ClassSession({ s }: { s: PreviewClassSession }) {
-  const day = dayOf(s.debut);
-  const detail = [classSessionTime(s), s.lieu].filter(Boolean).join(", ");
+  const day = dayOf(s.start);
+  const detail = [classSessionTime(s), s.location].filter(Boolean).join(", ");
   return (
     <AppLink url={s.url} data-testid="seance" className={`group flex min-h-11 items-center gap-3.5 py-3 text-encre no-underline ${FOCUS}`}>
       <span className="flex size-[46px] flex-none flex-col items-center justify-center rounded-menu bg-pole-academy-teinte text-h3-carte font-black leading-none text-pole-academy-texte">
@@ -79,11 +79,11 @@ function ClassSession({ s }: { s: PreviewClassSession }) {
         <span className="mt-0.5 text-[11px] font-bold">{shortMonth(day)}</span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-base font-bold leading-snug [overflow-wrap:anywhere] group-hover:underline ${s.annulee ? "text-texte-discret line-through" : ""}`}>{s.titre}</span>
+        <span className={`block text-base font-bold leading-snug [overflow-wrap:anywhere] group-hover:underline ${s.canceled ? "text-texte-discret line-through" : ""}`}>{s.title}</span>
         {detail && <span className={`block ${muted}`}>{detail}</span>}
         {s.meeting_point && <span className={`block ${muted}`}>{s.meeting_point}</span>}
       </span>
-      {s.annulee && <Chip tone="danger">Annulée</Chip>}
+      {s.canceled && <Chip tone="danger">Annulée</Chip>}
     </AppLink>
   );
 }

@@ -6,7 +6,7 @@
 <% if row.over_flat_rate_year? %>
   <div class="mt-1 inline-block rounded-full bg-danger-50 px-2 py-0.5 font-medium text-danger-700" data-testid="volunteer-over-year"><%= t("administratio.volunteers.over_year") %></div>
 <% end %>
-<% if row.cumul_violation? %>
+<% if row.overlap_violation? %>
   <div class="mt-1 inline-block rounded-full bg-danger-50 px-2 py-0.5 font-medium text-danger-700" data-testid="volunteer-cumul"><%= t("administratio.volunteers.cumul_violation", km: number_with_delimiter(VolunteeringScale::MAX_RUNNING_KM, delimiter: " ")) %></div>
 <% elsif row.over_km? %>
   <div class="mt-1 inline-block rounded-full bg-humus-50 px-2 py-0.5 font-medium text-humus-700" data-testid="volunteer-over-km"><%= t("administratio.volunteers.over_km", km: number_with_delimiter(VolunteeringScale::MAX_RUNNING_KM, delimiter: " ")) %></div>

@@ -35,7 +35,7 @@ const TREE = [
   { id: 50, title: "Academy", path: ["Bibliothèque"], root: false, restricted: false, parent_id: 10, files_count: 0 },
 ];
 
-type Call = { chemin: string; methode: string; corps: unknown };
+type Call = { path: string; methode: string; body: unknown };
 
 function stub() {
   const calls: Call[] = [];
@@ -44,13 +44,13 @@ function stub() {
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const path = url.replace(/^.*\/api\/v1/, "");
       const method = init.method ?? "GET";
-      if (method !== "GET") calls.push({ chemin: path, methode: method, corps: JSON.parse(String(init.body ?? "{}")) });
+      if (method !== "GET") calls.push({ path: path, methode: method, body: JSON.parse(String(init.body ?? "{}")) });
       const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return json(ME);
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (path === "/my/library/folders") return json({ folders: TREE });
-      if (path === "/my/library/folders/20") return json({ bibliotheque: FOLDER });
+      if (path === "/my/library/folders/20") return json({ library: FOLDER });
       if (path === "/my/library/items/40") return json({ item: { ...FOLDER.items[1], title: "Budget 2027.pdf" } });
       if (path === "/my/library/move") return json({ moved: [FOLDER.items[1]], failures: [], folder: { id: 50, title: "Academy" } });
       if (path === "/my/library/trash") return json({ trashed: (init.body && JSON.parse(String(init.body)).ids) || [] });
@@ -87,7 +87,7 @@ describe("Bibliothèque : les gestes sur les éléments", () => {
     fireEvent.change(field, { target: { value: "Budget 2027.pdf" } });
     fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
     expect(await screen.findByText("Renommé en « Budget 2027.pdf ».")).toBeInTheDocument();
-    expect(calls).toContainEqual({ chemin: "/my/library/items/40", methode: "PATCH", corps: { title: "Budget 2027.pdf" } });
+    expect(calls).toContainEqual({ path: "/my/library/items/40", methode: "PATCH", body: { title: "Budget 2027.pdf" } });
   });
 
   it("le crayon du titre renomme le dossier ouvert", async () => {
@@ -116,7 +116,7 @@ describe("Bibliothèque : les gestes sur les éléments", () => {
     fireEvent.click(screen.getByRole("option", { name: "Bibliothèque › Academy" }));
     fireEvent.click(within(field.closest("form")!).getByRole("button", { name: "Déplacer" }));
     expect(await screen.findByText(/1 élément déplacé dans « Academy »/)).toBeInTheDocument();
-    expect(calls).toContainEqual({ chemin: "/my/library/move", methode: "POST", corps: { ids: [30, 40], folder_id: 50 } });
+    expect(calls).toContainEqual({ path: "/my/library/move", methode: "POST", body: { ids: [30, 40], folder_id: 50 } });
   });
 
   it("« Tout choisir », puis la corbeille, puis « Annuler » qui les ramène", async () => {
@@ -127,7 +127,7 @@ describe("Bibliothèque : les gestes sur les éléments", () => {
     fireEvent.click(within(screen.getByRole("region", { name: "Sélection" })).getByRole("button", { name: "Corbeille" }));
     expect(await screen.findByText("3 éléments mis à la corbeille.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(calls).toContainEqual({ chemin: "/my/library/restore", methode: "POST", corps: { ids: [30, 40, 41] } }));
+    await waitFor(() => expect(calls).toContainEqual({ path: "/my/library/restore", methode: "POST", body: { ids: [30, 40, 41] } }));
     expect(await screen.findByText("Les éléments sont revenus.")).toBeInTheDocument();
   });
 
@@ -137,7 +137,7 @@ describe("Bibliothèque : les gestes sur les éléments", () => {
     fireEvent.click(await screen.findByRole("checkbox", { name: "Choisir Budget.pdf" }));
     fireEvent.click(within(screen.getByRole("region", { name: "Sélection" })).getByRole("button", { name: "Télécharger (zip)" }));
     expect(await screen.findByText(/Archive de 2 éléments en préparation/)).toBeInTheDocument();
-    expect(calls).toContainEqual({ chemin: "/my/library/folders/20/archive", methode: "POST", corps: { ids: [40] } });
+    expect(calls).toContainEqual({ path: "/my/library/folders/20/archive", methode: "POST", body: { ids: [40] } });
   });
 
   it("glisser un fichier sur un dossier de l'arbre l'y déplace", async () => {
@@ -160,6 +160,6 @@ describe("Bibliothèque : les gestes sur les éléments", () => {
     const academy = within(tree).getByRole("link", { name: /Academy/ });
     expect(fireEvent.dragOver(academy, { dataTransfer })).toBe(false);
     fireEvent.drop(academy, { dataTransfer });
-    await waitFor(() => expect(calls).toContainEqual({ chemin: "/my/library/move", methode: "POST", corps: { ids: [40], folder_id: 50 } }));
+    await waitFor(() => expect(calls).toContainEqual({ path: "/my/library/move", methode: "POST", body: { ids: [40], folder_id: 50 } }));
   });
 });

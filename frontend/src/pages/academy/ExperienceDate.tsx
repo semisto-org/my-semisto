@@ -50,9 +50,9 @@ export function ExperienceDate() {
     <div className="flex max-w-page flex-col gap-6">
       <Ariane
         breadcrumbs={[
-          { libelle: "Academy", to: "/academy" },
-          { libelle: "Experience", to: p ? p.liens.calendrier.slice(4) : "/academy/experience" },
-          { libelle: p ? uppercase(fullDay(p.date.date)) : "Date" },
+          { label: "Academy", to: "/academy" },
+          { label: "Experience", to: p ? p.links.calendar.slice(4) : "/academy/experience" },
+          { label: p ? uppercase(fullDay(p.date.date)) : "Date" },
         ]}
       />
       {refuse ? (
@@ -67,7 +67,7 @@ export function ExperienceDate() {
           Chargement de la date…
         </p>
       ) : page.isError || !p ? (
-        <LoadingError quoi="la date" retry={() => void page.refetch()} />
+        <LoadingError what="la date" retry={() => void page.refetch()} />
       ) : (
         <>
           <header className="flex flex-col gap-1">
@@ -81,7 +81,7 @@ export function ExperienceDate() {
             {announcement}
           </p>
           <Proposals page={p} announce={setAnnouncement} />
-          <Settings key={`${p.date.id}-${p.date.statut}`} page={p} />
+          <Settings key={`${p.date.id}-${p.date.status}`} page={p} />
           {p.deletable && <Deletion page={p} />}
         </>
       )}
@@ -109,20 +109,20 @@ function Proposals({ page: p, announce }: { page: PageDate; announce: (s: string
     }
   });
 
-  const act = (x: { id: number; titre: string }, g: ProposalAction, after: () => void) => {
+  const act = (x: { id: number; title: string }, g: ProposalAction, after: () => void) => {
     if (action.isPending) return;
     setError("");
     action.mutate(
-      { id: x.id, geste: g },
+      { id: x.id, gesture: g },
       {
         onSuccess: () => {
           after();
           announce(
             g === "select"
-              ? `« ${x.titre} » est retenue : la session est créée.`
+              ? `« ${x.title} » est retenue : la session est créée.`
               : g === "decline"
-                ? `« ${x.titre} » est déclinée.`
-                : `La session « ${x.titre} » est annulée : les inscrits sont prévenus.`,
+                ? `« ${x.title} » est déclinée.`
+                : `La session « ${x.title} » est annulée : les inscrits sont prévenus.`,
           );
           setToFocus(g === "select" ? "session" : g === "decline" ? `proposition-${x.id}` : "propositions");
         },
@@ -134,7 +134,7 @@ function Proposals({ page: p, announce }: { page: PageDate; announce: (s: string
     );
   };
 
-  const r = p.session_retenue;
+  const r = p.retained_session;
   return (
     <section aria-labelledby="propositions-titre" className="flex max-w-3xl flex-col gap-3">
       <h2 id="propositions-titre" ref={target("propositions")} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
@@ -144,27 +144,27 @@ function Proposals({ page: p, announce }: { page: PageDate; announce: (s: string
         <p className="m-0 text-encre-douce">
           Session créée :{" "}
           <AppLink url={p.session.url} ref={target("session")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-            {p.session.nom}
+            {p.session.name}
           </AppLink>
         </p>
       )}
       {r?.cancelled_on ? (
         <p className="m-0 font-bold text-encre">Session annulée le {longDay(r.cancelled_on)}.</p>
       ) : r?.cancellable ? (
-        <Fill retained={r} busy={action.isPending} cancel={(after) => act({ id: r.proposal_id, titre: r.titre }, "cancel", after)} />
+        <Fill retained={r} busy={action.isPending} cancel={(after) => act({ id: r.proposal_id, title: r.title }, "cancel", after)} />
       ) : null}
       {error && (
         <p role="alert" className="m-0 font-bold text-encre">
           {error}
         </p>
       )}
-      {p.propositions.length === 0 ? (
+      {p.proposals.length === 0 ? (
         <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucune proposition sur cette date pour l'instant.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {p.propositions.map((x) => (
+          {p.proposals.map((x) => (
             <li key={x.id}>
-              <ProposalCard x={x} titleRef={target(`proposition-${x.id}`)} busy={action.isPending} agir={act} announce={announce} />
+              <ProposalCard x={x} titleRef={target(`proposition-${x.id}`)} busy={action.isPending} can_act={act} announce={announce} />
             </li>
           ))}
         </ul>
@@ -178,14 +178,14 @@ function Fill({
   busy,
   cancel,
 }: {
-  retained: NonNullable<PageDate["session_retenue"]>;
+  retained: NonNullable<PageDate["retained_session"]>;
   busy: boolean;
   cancel: (after: () => void) => void;
 }) {
   const [confirm, setConfirm] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const registrants = r.inscrits ?? 0;
+  const registrants = r.registrants ?? 0;
   return (
     <div className={`${cardClass} flex flex-col gap-3 px-4 py-3`}>
       <div className="flex flex-wrap items-center gap-3">
@@ -236,38 +236,38 @@ type CardProps = {
   x: Proposal;
   titleRef: (el: HTMLElement | null) => void;
   busy: boolean;
-  agir: (x: { id: number; titre: string }, g: ProposalAction, after: () => void) => void;
+  can_act: (x: { id: number; title: string }, g: ProposalAction, after: () => void) => void;
   announce: (s: string) => void;
 };
 
-function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
+function ProposalCard({ x, titleRef, busy, can_act: act, announce }: CardProps) {
   const [retain, setRetain] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const dimmed = x.statut === "declined" || x.statut === "withdrawn";
-  const member = x.adhesion.cle === "member";
+  const dimmed = x.status === "declined" || x.status === "withdrawn";
+  const member = x.membership.key === "member";
   return (
     <article aria-labelledby={`proposition-${x.id}-titre`} data-testid="proposition" className={`${cardClass} p-4 sm:p-5 ${dimmed ? "bg-fond-vide" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 id={`proposition-${x.id}-titre`} ref={titleRef} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
-            {x.titre}
+            {x.title}
           </h3>
           <p className="m-0 mt-0.5 flex flex-wrap items-center gap-2 text-sm text-encre-douce">
-            <span>{x.formateur}</span>
+            <span>{x.trainer}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${
                 member ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-tuile-ble text-ton-attention ring-ton-attention/20"
               }`}
             >
-              {x.adhesion.libelle}
+              {x.membership.label}
             </span>
           </p>
         </div>
         <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs font-bold text-encre-douce">{x.status_label}</span>
       </div>
 
-      <p className="mb-0 mt-3 whitespace-pre-line break-words text-sm text-encre">{x.resume}</p>
+      <p className="mb-0 mt-3 whitespace-pre-line break-words text-sm text-encre">{x.digest}</p>
 
       <dl className="m-0 mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
         <div>
@@ -289,20 +289,20 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
 
       <details className="mt-3 text-sm">
         <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold text-prune ${focus}`}>
-          Voir le détail<span className="sr-only">{`, ${x.titre}`}</span>
+          Voir le détail<span className="sr-only">{`, ${x.title}`}</span>
         </summary>
         <div className="mt-2 flex flex-col gap-3 text-encre">
           {x.details.map((d) => (
-            <Detail key={d.libelle} term={d.libelle}>
-              <p className="m-0 whitespace-pre-line break-words">{d.texte}</p>
+            <Detail key={d.label} term={d.label}>
+              <p className="m-0 whitespace-pre-line break-words">{d.text}</p>
             </Detail>
           ))}
-          {x.frais.length > 0 && (
+          {x.costs.length > 0 && (
             <Detail term="Frais prévus">
               <ul className="m-0 pl-5">
-                {x.frais.map((f, i) => (
+                {x.costs.map((f, i) => (
                   <li key={i}>
-                    {f.libelle} · <span className="tabular-nums">{euros(f.amount_cents)}</span>
+                    {f.label} · <span className="tabular-nums">{euros(f.amount_cents)}</span>
                   </li>
                 ))}
               </ul>
@@ -314,9 +314,9 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
           </p>
           <p className="m-0 break-words">
             <span className="text-texte-discret">Contact public :</span> {x.contact}
-            {x.telephone ? ` · ${x.telephone}` : ""}
+            {x.phone ? ` · ${x.phone}` : ""}
           </p>
-          <p className="m-0 text-texte-discret">{x.convention}</p>
+          <p className="m-0 text-texte-discret">{x.agreement}</p>
         </div>
       </details>
 
@@ -332,7 +332,7 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
                   type="button"
                   onClick={() => act(x, "select", () => setRetain(false))}
                   aria-disabled={busy || undefined}
-                  aria-label={`Retenir « ${x.titre} »`}
+                  aria-label={`Retenir « ${x.title} »`}
                   className={`${buttonClass} bg-encre text-white`}
                 >
                   {busy ? "Création de la session…" : "Retenir"}
@@ -359,7 +359,7 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
                     setRetain(true);
                     window.requestAnimationFrame(() => question.current?.focus());
                   }}
-                  aria-label={`Retenir « ${x.titre} »`}
+                  aria-label={`Retenir « ${x.title} »`}
                   className={`${buttonClass} bg-encre text-white`}
                 >
                   Retenir
@@ -370,7 +370,7 @@ function ProposalCard({ x, titleRef, busy, agir: act, announce }: CardProps) {
                   type="button"
                   onClick={() => act(x, "decline", () => undefined)}
                   aria-disabled={busy || undefined}
-                  aria-label={`Décliner « ${x.titre} »`}
+                  aria-label={`Décliner « ${x.title} »`}
                   className={smallButtonClass}
                 >
                   Décliner
@@ -415,7 +415,7 @@ function Minimum({ x, announce }: { x: Proposal; announce: (s: string) => void }
         settle.mutate(
           { id: x.id, minimum: n },
           {
-            onSuccess: () => announce(`« ${x.titre} » est mise à jour.`),
+            onSuccess: () => announce(`« ${x.title} » est mise à jour.`),
             onError: (err) => setError(errorMessages(err, "Le minimum n'est pas enregistré. Réessaie.").join(" ")),
           },
         );
@@ -437,7 +437,7 @@ function Minimum({ x, announce }: { x: Proposal; announce: (s: string) => void }
           className={`min-h-11 w-20 rounded-xl border border-encre/20 bg-white px-2 text-[15px] ${focus}`}
         />
       </div>
-      <button type="submit" aria-disabled={settle.isPending || undefined} aria-label={`Enregistrer le minimum de « ${x.titre} »`} className={smallButtonClass}>
+      <button type="submit" aria-disabled={settle.isPending || undefined} aria-label={`Enregistrer le minimum de « ${x.title} »`} className={smallButtonClass}>
         Enregistrer
       </button>
       {error && (
@@ -464,29 +464,29 @@ function Settings({ page: p }: { page: PageDate }) {
       <DateForm
         departure={{
           date: d.date,
-          debut: d.debut,
-          fin: d.fin,
+          start: d.start,
+          finish: d.finish,
           type_id: d.type_id,
           venue_id: d.venue_id,
           theme: d.theme,
           limit_date: d.limit_date ?? "",
           notes: d.notes,
-          fermee: d.statut === "closed",
+          fermee: d.status === "closed",
         }}
         types={p.types}
-        lieux={p.lieux}
+        locations={p.locations}
         closable={d.closable}
-        libelle="La date"
-        enregistrer="Enregistrer"
+        label="La date"
+        save="Enregistrer"
         inProgress={edit.isPending}
-        erreurs={errors}
+        errors={errors}
         send_out={(written) => {
           setErrors([]);
           edit.mutate(written, {
             // Comme la v1 : retour au calendrier de son année, sur sa ligne.
             onSuccess: (r) => {
               const date = String(r.experience_slot.date);
-              const state: BackState = { annonce: `Date du ${longDay(date)} enregistrée.`, date: d.id };
+              const state: BackState = { announcement: `Date du ${longDay(date)} enregistrée.`, date: d.id };
               navigate(`/academy/experience?year=${date.slice(0, 4)}`, { state: state });
             },
             onError: (e) => setErrors(errorMessages(e, "La date n'est pas enregistrée. Réessaie.")),
@@ -526,7 +526,7 @@ function Deletion({ page: p }: { page: PageDate }) {
                 setError("");
                 remove.mutate(undefined, {
                   onSuccess: () => {
-                    const state: BackState = { annonce: `Date du ${longDay(p.date.date)} supprimée.` };
+                    const state: BackState = { announcement: `Date du ${longDay(p.date.date)} supprimée.` };
                     navigate(`/academy/experience?year=${p.date.date.slice(0, 4)}`, { state: state });
                   },
                   onError: (e) =>

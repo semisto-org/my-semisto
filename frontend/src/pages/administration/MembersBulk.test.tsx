@@ -21,32 +21,32 @@ const me = {
 };
 
 const FRAME = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "association", libelle: "Association", entrees: [{ cle: "members", libelle: "Membres", url: "/app/administration/members", badge: null }] }],
-    reglages: [],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [{ key: "association", label: "Association", entries: [{ key: "members", label: "Membres", url: "/app/administration/members", badge: null }] }],
+    settings: [],
   },
 };
 
 const list = (extra: Partial<MemberList> = {}): MemberList => ({
   ...FRAME,
-  colonnes: { table: "members", order: ["member"], hidden: [], required: ["member"], defaut: true, labels: { member: "Membre" } },
-  filtres: { membership_type: null, fee_status: null },
-  compteurs: { types: {}, cotisations: {} },
-  lignes: [],
+  columns: { table: "members", order: ["member"], hidden: [], required: ["member"], default: true, labels: { member: "Membre" } },
+  filters: { membership_type: null, fee_status: null },
+  counts: { types: {}, membership_fees: {} },
+  rows: [],
   total: 0,
-  totaux: { fee_due: 0 },
-  aucun: true,
-  options: { types: [{ cle: "adherent", libelle: "Adhérent" }, { cle: "effectif", libelle: "Effectif" }], cotisations: [], sorties: [] },
+  totals: { fee_due: 0 },
+  none: true,
+  options: { types: [{ key: "adherent", label: "Adhérent" }, { key: "effectif", label: "Effectif" }], membership_fees: [], exits: [] },
   admin: true,
-  demandes: [
-    { id: 11, nom: "Anna Exemple", requested_on: "2026-10-02", motivation: "Je veux porter le projet de forêt comestible." },
-    { id: 12, nom: "Bruno Exemple", requested_on: "2026-10-05", motivation: null },
+  requests: [
+    { id: 11, name: "Anna Exemple", requested_on: "2026-10-02", motivation: "Je veux porter le projet de forêt comestible." },
+    { id: 12, name: "Bruno Exemple", requested_on: "2026-10-05", motivation: null },
   ],
   next_ag: "2027-03-20",
-  sendings: { campagne: { until_date: "2026-12-31", nombre: 4 }, valeur: 3, invitation: 2, invitation_pending: 1 },
-  liens: { nouveau: "/app/administration/members?record=new", promouvoir: "/app/administration/members/promote", bareme: "/app/administration/members/fee-scale" },
+  sendings: { campagne: { until_date: "2026-12-31", number: 4 }, value: 3, invitation: 2, invitation_pending: 1 },
+  links: { new_item: "/app/administration/members?record=new", promote: "/app/administration/members/promote", fee_scale: "/app/administration/members/fee-scale" },
   ...extra,
 });
 
@@ -55,9 +55,9 @@ const promotion = (extra: Partial<Promotion> = {}): Promotion => ({
   admin: true,
   offered_until: "2026-12-31",
   contacts: [
-    { id: 21, nom: "Léa EXEMPLE", email: "lea.contact@exemple.org" },
-    { id: 22, nom: "Marc EXEMPLE", email: "marc@exemple.org" },
-    { id: 23, nom: "Zoé ÉTÉ", email: "zoe@exemple.org" },
+    { id: 21, name: "Léa EXEMPLE", email: "lea.contact@exemple.org" },
+    { id: 22, name: "Marc EXEMPLE", email: "marc@exemple.org" },
+    { id: 23, name: "Zoé ÉTÉ", email: "zoe@exemple.org" },
   ],
   ...extra,
 });
@@ -65,25 +65,25 @@ const promotion = (extra: Partial<Promotion> = {}): Promotion => ({
 const rateScale = (extra: Partial<RateScale> = {}): RateScale => ({
   ...FRAME,
   admin: true,
-  lignes: [
-    { id: 31, type: { cle: "adherent", libelle: "Adhérent" }, structure: "Semisto ASBL", amount_cents: 25_00, du: "2027-01-01", au: null, started: false },
-    { id: 32, type: { cle: "adherent", libelle: "Adhérent" }, structure: "Semisto ASBL", amount_cents: 20_00, du: "2026-01-01", au: "2026-12-31", started: true },
+  rows: [
+    { id: 31, type: { key: "adherent", label: "Adhérent" }, structure: "Semisto ASBL", amount_cents: 25_00, from: "2027-01-01", until: null, started: false },
+    { id: 32, type: { key: "adherent", label: "Adhérent" }, structure: "Semisto ASBL", amount_cents: 20_00, from: "2026-01-01", until: "2026-12-31", started: true },
   ],
-  options: { types: [{ cle: "adherent", libelle: "Adhérent" }, { cle: "effectif", libelle: "Effectif" }], structures: [{ cle: "1", libelle: "Semisto ASBL" }], default_structure: "1" },
-  nouvelle: { type: "adherent", du: "2027-01-01" },
+  options: { types: [{ key: "adherent", label: "Adhérent" }, { key: "effectif", label: "Effectif" }], structures: [{ key: "1", label: "Semisto ASBL" }], default_structure: "1" },
+  news_item: { type: "adherent", from: "2027-01-01" },
   ...extra,
 });
 
 type Call = { url: string; method: string; body?: string };
-type Answer = { status?: number; corps: unknown };
+type Answer = { status?: number; body: unknown };
 
 function stub({
-  membres: members = () => list(),
+  members = () => list(),
   promo = () => promotion(),
   bar = () => rateScale(),
-  write: write = () => ({ corps: {} }),
+  write = () => ({ body: {} }),
 }: {
-  membres?: () => MemberList;
+  members?: () => MemberList;
   promo?: () => Promotion;
   bar?: () => RateScale;
   write?: (url: string, method: string) => Answer;
@@ -100,7 +100,7 @@ function stub({
       if (tableOfContents) return tableOfContents;
       if (method !== "GET") {
         const r = write(url, method);
-        return ok(r.corps, r.status ?? 200);
+        return ok(r.body, r.status ?? 200);
       }
       if (url.includes("/my/administration/members/contacts")) return ok({ administration_promotion: promo() });
       if (url.includes("/my/administration/members/fee-scale")) return ok({ administration_rate_scale: bar() });
@@ -132,8 +132,8 @@ describe("Administratif, Membres : gestes de masse", () => {
   it("une demande s'accepte à la date de la prochaine AG ; le focus passe à la demande suivante", async () => {
     let decided = 0;
     const calls = stub({
-      membres: () => list({ demandes: list().demandes.slice(decided) }),
-      write: () => (decided++, { corps: { effectif_request: {} } }),
+      members: () => list({ requests: list().requests.slice(decided) }),
+      write: () => (decided++, { body: { effectif_request: {} } }),
     });
     renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");
@@ -169,8 +169,8 @@ describe("Administratif, Membres : gestes de masse", () => {
   it("décliner demande une confirmation ; Annuler rend le focus à « Décliner »", async () => {
     let decided = 0;
     const calls = stub({
-      membres: () => list({ demandes: list().demandes.slice(0, 1).slice(decided) }),
-      write: () => (decided++, { corps: {} }),
+      members: () => list({ requests: list().requests.slice(0, 1).slice(decided) }),
+      write: () => (decided++, { body: {} }),
     });
     renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");
@@ -191,7 +191,7 @@ describe("Administratif, Membres : gestes de masse", () => {
   });
 
   it("un membre non admin voit les demandes sans pouvoir les décider, ni les envois", async () => {
-    stub({ membres: () => list({ admin: false, sendings: null }) });
+    stub({ members: () => list({ admin: false, sendings: null }) });
     renderPage("/administration/members");
     const section = await screen.findByTestId("demandes-effectif");
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
@@ -201,7 +201,7 @@ describe("Administratif, Membres : gestes de masse", () => {
   });
 
   it("un envoi groupé se confirme, dit combien sont partis et rend le focus à son bouton", async () => {
-    const calls = stub({ write: () => ({ corps: { sent: 3 } }) });
+    const calls = stub({ write: () => ({ body: { sent: 3 } }) });
     renderPage("/administration/members");
     const section = await screen.findByTestId("envois-groupes");
     const open = within(section).getByRole("button", { name: "Envois groupés" });
@@ -224,7 +224,7 @@ describe("Administratif, Membres : gestes de masse", () => {
   });
 
   it("un envoi refusé le dit dans une alerte qui prend le focus", async () => {
-    stub({ write: () => ({ status: 403, corps: { error: { code: "forbidden" } } }) });
+    stub({ write: () => ({ status: 403, body: { error: { code: "forbidden" } } }) });
     renderPage("/administration/members");
     const section = await screen.findByTestId("envois-groupes");
     fireEvent.click(within(section).getByRole("button", { name: "Envois groupés" }));
@@ -240,7 +240,7 @@ describe("Administratif, Membres : gestes de masse", () => {
     let promoted: number[] = [];
     const calls = stub({
       promo: () => promotion({ contacts: promotion().contacts!.filter((c) => !promoted.includes(c.id)) }),
-      write: (_u) => ({ corps: { promoted: 2 } }),
+      write: (_u) => ({ body: { promoted: 2 } }),
     });
     renderPage("/administration/members/promote");
     expect(await screen.findByRole("heading", { level: 1, name: "Promouvoir des contacts" })).toBeInTheDocument();
@@ -280,11 +280,11 @@ describe("Administratif, Membres : gestes de masse", () => {
   it("le barème : périodes lisibles, une période commencée ne se supprime pas, un montant illisible marque le champ", async () => {
     let added = false;
     const calls = stub({
-      bar: () => rateScale(added ? { lignes: [{ id: 33, type: { cle: "effectif", libelle: "Effectif" }, structure: null, amount_cents: 60_50, du: "2027-01-01", au: null, started: false }, ...rateScale().lignes] } : {}),
+      bar: () => rateScale(added ? { rows: [{ id: 33, type: { key: "effectif", label: "Effectif" }, structure: null, amount_cents: 60_50, from: "2027-01-01", until: null, started: false }, ...rateScale().rows] } : {}),
       write: (_u, m) =>
         m === "POST" && !added
-          ? { status: 422, corps: { error: { code: "invalid_amount", field: "amount", messages: ["Montant illisible : écris-le en euros, par exemple 20 ou 20,50."] } } }
-          : { status: 201, corps: { rate: { id: 33 } } },
+          ? { status: 422, body: { error: { code: "invalid_amount", field: "amount", messages: ["Montant illisible : écris-le en euros, par exemple 20 ou 20,50."] } } }
+          : { status: 201, body: { rate: { id: 33 } } },
     });
     renderPage("/administration/members/fee-scale");
     const periods = await screen.findAllByTestId("periode");
@@ -321,7 +321,7 @@ describe("Administratif, Membres : gestes de masse", () => {
 
   it("le barème : supprimer une période à venir se confirme, puis le focus va à la ligne voisine", async () => {
     let deleted = false;
-    const calls = stub({ bar: () => rateScale(deleted ? { lignes: rateScale().lignes.slice(1) } : {}), write: () => ((deleted = true), { corps: {} }) });
+    const calls = stub({ bar: () => rateScale(deleted ? { rows: rateScale().rows.slice(1) } : {}), write: () => ((deleted = true), { body: {} }) });
     renderPage("/administration/members/fee-scale");
     await screen.findAllByTestId("periode");
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la période Adhérent du 01/01/2027" }));

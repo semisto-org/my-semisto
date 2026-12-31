@@ -34,15 +34,15 @@ export function HubProjects() {
   const [search, setSearch] = useState("");
 
   return (
-    <SettingsFrame titre="Projets du hub" screen="projets" admin={admin} query={query}>
+    <SettingsFrame title="Projets du hub" screen="projets" admin={admin} query={query}>
       {(d) => {
         const q = withoutAccents(search.trim());
-        const guard = <T extends { nom: string; pole: string | null }>(ps: T[]) =>
-          q ? ps.filter((p) => withoutAccents(`${p.nom} ${p.pole ?? ""}`).includes(q)) : ps;
-        const open = guard(d.ouverts);
+        const guard = <T extends { name: string; pole: string | null }>(ps: T[]) =>
+          q ? ps.filter((p) => withoutAccents(`${p.name} ${p.pole ?? ""}`).includes(q)) : ps;
+        const open = guard(d.opened);
         const invitation = guard(d.invitation);
         const archives = guard(d.archives);
-        const total = d.ouverts.length + d.invitation.length;
+        const total = d.opened.length + d.invitation.length;
         return (
           <>
             <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -68,25 +68,25 @@ export function HubProjects() {
                 {q ? `${open.length + invitation.length + archives.length} projet(s) trouvé(s)` : ""}
               </span>
             </div>
-            <Section id="projets-ouverts" titre="Ouverts à tout le hub" help="Tous les membres du hub y ont accès, sans invitation." compte={open.length}>
+            <Section id="projets-ouverts" title="Ouverts à tout le hub" help="Tous les membres du hub y ont accès, sans invitation." account={open.length}>
               {open.map((p, i) => (
-                <ProjectCard key={p.id} projet={p} neighbour={open[i + 1] ?? open[i - 1]} section="projets-ouverts" announce={setAnnouncement} />
+                <ProjectCard key={p.id} project={p} neighbour={open[i + 1] ?? open[i - 1]} section="projets-ouverts" announce={setAnnouncement} />
               ))}
             </Section>
-            <Section id="projets-invitation" titre="Sur invitation" help="Seuls les membres invités y ont accès." compte={invitation.length}>
+            <Section id="projets-invitation" title="Sur invitation" help="Seuls les membres invités y ont accès." account={invitation.length}>
               {invitation.map((p, i) => (
-                <ProjectCard key={p.id} projet={p} neighbour={invitation[i + 1] ?? invitation[i - 1]} section="projets-invitation" announce={setAnnouncement} />
+                <ProjectCard key={p.id} project={p} neighbour={invitation[i + 1] ?? invitation[i - 1]} section="projets-invitation" announce={setAnnouncement} />
               ))}
             </Section>
             <Section
               id="projets-archives"
-              titre="Archivés"
+              title="Archivés"
               help="Sortis de l'accueil, leur contenu reste consultable. Désarchiver les remet en circulation."
-              compte={archives.length}
-              vide="Aucun projet archivé."
+              account={archives.length}
+              empty="Aucun projet archivé."
             >
               {archives.map((p, i) => (
-                <ArchiveRow key={p.id} projet={p} neighbour={archives[i + 1] ?? archives[i - 1]} announce={setAnnouncement} />
+                <ArchiveRow key={p.id} project={p} neighbour={archives[i + 1] ?? archives[i - 1]} announce={setAnnouncement} />
               ))}
             </Section>
           </>
@@ -96,7 +96,7 @@ export function HubProjects() {
   );
 }
 
-function Section({ id, titre: title, help: help, compte: account, vide: empty = "Aucun projet ici.", children }: { id: string; titre: string; help: string; compte: number; vide?: string; children: ReactNode }) {
+function Section({ id, title, help, account, empty = "Aucun projet ici.", children }: { id: string; title: string; help: string; account: number; empty?: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -110,7 +110,7 @@ function Section({ id, titre: title, help: help, compte: account, vide: empty = 
   );
 }
 
-function ProjectCard({ projet: project, neighbour, section, announce }: { projet: HubProject; neighbour?: HubProject; section: string; announce: (t: string) => void }) {
+function ProjectCard({ project, neighbour, section, announce }: { project: HubProject; neighbour?: HubProject; section: string; announce: (t: string) => void }) {
   const settle = useSettleProject();
   const archive = useArchiveProject();
   const setProjectRole = useSetProjectRole();
@@ -118,7 +118,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
   const question = useRef<HTMLParagraphElement>(null);
   const idT = `projet-${project.id}-titre`;
   const refusal = useRefusal(`projet-${project.id}-erreur`);
-  const open = project.acces === "all_access";
+  const open = project.access === "all_access";
   useEffect(() => {
     if (confirm) question.current?.focus();
   }, [confirm]);
@@ -127,8 +127,8 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
   // projet a pu changer de section, donc de composant, et seul un appel au document le retrouve.
   const afterReview = (what: string) => requestAnimationFrame(() => document.getElementById(`projet-${project.id}-${what}`)?.focus());
   // Un geste local (annuler) : le bouton réapparaît au rendu suivant, effet post-commit.
-  const renderFocus = useFocusAfter();
-  const back = (what: string) => renderFocus(`projet-${project.id}-${what}`);
+  const returnFocus = useFocusAfter();
+  const back = (what: string) => returnFocus(`projet-${project.id}-${what}`);
 
   const toggle = (what: string, setting: ProjectSetting, says: string) => {
     if (settle.isPending) return;
@@ -151,7 +151,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
     announce("");
     setProjectRole.mutateAsync({ projectId: project.id, userId, role }).then(
       () => {
-        announce(`${name} : ${PROJECT_ROLE_LABELS[role]} de « ${project.nom} ».`);
+        announce(`${name} : ${PROJECT_ROLE_LABELS[role]} de « ${project.name} ».`);
         afterReview(`role-${userId}`);
       },
       (x) => refusal.set(`Rôle inchangé : ${x instanceof ApiError && x.code === "last_project_admin" ? LAST_PROJECT_ADMIN : reason(x, "réessaie.")}`),
@@ -164,7 +164,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
     announce("");
     archive.mutateAsync(project.id).then(
       () => {
-        announce(`« ${project.nom} » est archivé. Il se désarchive en bas de cette page.`);
+        announce(`« ${project.name} » est archivé. Il se désarchive en bas de cette page.`);
         requestAnimationFrame(() => ((neighbour && document.getElementById(`projet-${neighbour.id}-titre`)) ?? document.getElementById(section))?.focus());
       },
       (x) => {
@@ -174,12 +174,12 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
     );
   };
 
-  const settings: { cle: string; libelle: string; actif: boolean; setting: ProjectSetting }[] = [
-    { cle: "nova", libelle: "Veille de Nova", actif: project.nova_watch, setting: { nova_watch: !project.nova_watch } },
-    { cle: "temps", libelle: "Suivi du temps", actif: project.time_tracking, setting: { time_tracking_enabled: !project.time_tracking } },
+  const settings: { key: string; label: string; active: boolean; setting: ProjectSetting }[] = [
+    { key: "nova", label: "Veille de Nova", active: project.nova_watch, setting: { nova_watch: !project.nova_watch } },
+    { key: "temps", label: "Suivi du temps", active: project.time_tracking, setting: { time_tracking_enabled: !project.time_tracking } },
   ];
   if (project.featured !== null) {
-    settings.push({ cle: "avant", libelle: "Mis en avant sur l'accueil", actif: project.featured, setting: { featured: !project.featured } });
+    settings.push({ key: "avant", label: "Mis en avant sur l'accueil", active: project.featured, setting: { featured: !project.featured } });
   }
 
   return (
@@ -188,7 +188,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
         <div className="flex min-w-0 flex-1 basis-56 flex-col">
           <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold focus:outline-none">
             <AppLink url={project.page} className={`inline-flex min-h-11 min-w-11 items-center text-encre underline ${focus}`}>
-              {project.nom}
+              {project.name}
             </AppLink>
           </h3>
           {project.pole && <span className="text-sm text-texte-discret">Pôle : {project.pole}</span>}
@@ -197,22 +197,22 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
           <span className={`rounded-full px-2 font-bold ${open ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-ble text-ton-attention"}`}>
             {open ? "Ouvert à tout le hub" : "Sur invitation"}
           </span>
-          <span className="text-texte-discret">{members(project.membres.length)}</span>
+          <span className="text-texte-discret">{members(project.members.length)}</span>
         </span>
       </div>
-      {project.membres.length > 0 && (
-        <ul aria-label={`Membres de ${project.nom}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {project.membres.map((m) => (
+      {project.members.length > 0 && (
+        <ul aria-label={`Membres de ${project.name}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+          {project.members.map((m) => (
             <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-fond-vide py-0.5 pl-2.5 pr-1 text-sm text-encre">
-              <span>{m.nom}</span>
+              <span>{m.name}</span>
               <label htmlFor={`projet-${project.id}-role-${m.id}`} className="sr-only">
-                Rôle de {m.nom} dans {project.nom}
+                Rôle de {m.name} dans {project.name}
               </label>
               <select
                 id={`projet-${project.id}-role-${m.id}`}
                 value={m.role}
                 aria-disabled={setProjectRole.isPending || undefined}
-                onChange={(e) => changeRole(m.id, m.nom, e.target.value as ProjectRole)}
+                onChange={(e) => changeRole(m.id, m.name, e.target.value as ProjectRole)}
                 className={`${fieldClass} min-h-11 w-auto py-0 text-sm`}
                 data-testid="project-role"
               >
@@ -223,19 +223,19 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
           ))}
         </ul>
       )}
-      <div role="group" aria-label={`Réglages de ${project.nom}`} className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label={`Réglages de ${project.name}`} className="flex flex-wrap items-center gap-2">
         {settings.map((r) => (
           <button
-            key={r.cle}
-            id={`projet-${project.id}-${r.cle}`}
+            key={r.key}
+            id={`projet-${project.id}-${r.key}`}
             type="button"
-            aria-pressed={r.actif}
+            aria-pressed={r.active}
             aria-disabled={settle.isPending || undefined}
-            onClick={() => toggle(r.cle, r.setting, `${r.libelle} ${r.actif ? "coupé" : "activé"} pour « ${project.nom} ».`)}
-            className={`${buttonClass} border px-3 text-sm ${r.actif ? "border-prune bg-encre text-white" : "border-encre/10 text-encre-douce hover:bg-survol-liste"} aria-disabled:opacity-60`}
+            onClick={() => toggle(r.key, r.setting, `${r.label} ${r.active ? "coupé" : "activé"} pour « ${project.name} ».`)}
+            className={`${buttonClass} border px-3 text-sm ${r.active ? "border-prune bg-encre text-white" : "border-encre/10 text-encre-douce hover:bg-survol-liste"} aria-disabled:opacity-60`}
           >
-            {r.actif && <span aria-hidden="true">✓ </span>}
-            {r.libelle}
+            {r.active && <span aria-hidden="true">✓ </span>}
+            {r.label}
           </button>
         ))}
         <button
@@ -246,7 +246,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
             toggle(
               "acces",
               { access: open ? "invite_only" : "all_access" },
-              open ? `« ${project.nom} » passe sur invitation.` : `« ${project.nom} » est ouvert à tout le hub.`,
+              open ? `« ${project.name} » passe sur invitation.` : `« ${project.name} » est ouvert à tout le hub.`,
             )
           }
           className={`${buttonClass} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
@@ -261,7 +261,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
             id={`projet-${project.id}-archiver`}
             type="button"
             onClick={() => setConfirm(true)}
-            aria-label={`Archiver ${project.nom}`}
+            aria-label={`Archiver ${project.name}`}
             className={`${buttonClass} px-3 text-sm text-alerte hover:bg-tuile-rose sm:ml-auto`}
           >
             Archiver
@@ -271,7 +271,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
       {confirm && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
-            Archiver « {project.nom} » ? Il quitte l'accueil de tout le hub, et se désarchive d'ici.
+            Archiver « {project.name} » ? Il quitte l'accueil de tout le hub, et se désarchive d'ici.
           </p>
           <button type="button" onClick={launchArchive} aria-disabled={archive.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {archive.isPending ? "Archivage…" : "Archiver le projet"}
@@ -293,7 +293,7 @@ function ProjectCard({ projet: project, neighbour, section, announce }: { projet
   );
 }
 
-function ArchiveRow({ projet: project, neighbour, announce }: { projet: ArchiveProject; neighbour?: ArchiveProject; announce: (t: string) => void }) {
+function ArchiveRow({ project, neighbour, announce }: { project: ArchiveProject; neighbour?: ArchiveProject; announce: (t: string) => void }) {
   const unarchive = useUnarchiveProject();
   const refusal = useRefusal(`archive-${project.id}-erreur`);
 
@@ -303,7 +303,7 @@ function ArchiveRow({ projet: project, neighbour, announce }: { projet: ArchiveP
     announce("");
     unarchive.mutateAsync(project.id).then(
       () => {
-        announce(`« ${project.nom} » est de nouveau actif.`);
+        announce(`« ${project.name} » est de nouveau actif.`);
         // Le projet revient dans sa section : le focus le suit.
         requestAnimationFrame(() =>
           (document.getElementById(`projet-${project.id}-titre`) ?? (neighbour && document.getElementById(`archive-${neighbour.id}-desarchiver`)) ?? document.getElementById("projets-archives"))?.focus(),
@@ -318,7 +318,7 @@ function ArchiveRow({ projet: project, neighbour, announce }: { projet: ArchiveP
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex min-w-0 flex-col">
           <AppLink url={project.page} className={`inline-flex min-h-11 items-center break-words text-encre underline ${focus}`}>
-            {project.nom}
+            {project.name}
           </AppLink>
           {project.pole && <span className="text-sm text-texte-discret">Pôle : {project.pole}</span>}
         </span>
@@ -327,7 +327,7 @@ function ArchiveRow({ projet: project, neighbour, announce }: { projet: ArchiveP
           type="button"
           onClick={launch}
           aria-disabled={unarchive.isPending || undefined}
-          aria-label={`Désarchiver ${project.nom}`}
+          aria-label={`Désarchiver ${project.name}`}
           className={`${buttonClass} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {unarchive.isPending ? "Envoi…" : "Désarchiver"}

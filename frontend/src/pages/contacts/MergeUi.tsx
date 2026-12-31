@@ -8,24 +8,24 @@ const day = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", 
 
 // Ce qui permet de choisir entre deux fiches (v1 `contacto/merges/_fiche`) :
 // les coordonnées, la date de création et ce que la fiche porte.
-export function SummaryRecord({ fiche: record, lien: link = true }: { fiche: MergeRecord; lien?: boolean }) {
-  const coordinates = [record.email ?? "sans adresse", record.telephone, record.tva].filter(Boolean).join(" · ");
+export function SummaryRecord({ record_sheet: record, link: link = true }: { record_sheet: MergeRecord; link?: boolean }) {
+  const coordinates = [record.email ?? "sans adresse", record.phone, record.vat].filter(Boolean).join(" · ");
   return (
     <span className="flex min-w-0 flex-1 items-start gap-3">
       <span
         aria-hidden="true"
         className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${record.organisation ? "bg-prune" : "bg-encre"}`}
       >
-        {record.initiales}
+        {record.initials}
       </span>
       <span className="min-w-0 flex-1">
         {link ? (
           <AppLink url={record.url} className={`inline-flex min-h-11 max-w-full items-center font-bold [overflow-wrap:anywhere] text-encre no-underline hover:underline ${focus}`} data-testid="fiche-nom">
-            {record.nom}
+            {record.name}
           </AppLink>
         ) : (
           <span className="block font-bold text-encre [overflow-wrap:anywhere]" data-testid="fiche-nom">
-            {record.nom}
+            {record.name}
           </span>
         )}
         <span className="block break-all text-sm text-texte-discret">{coordinates}</span>
@@ -41,14 +41,14 @@ export function SummaryRecord({ fiche: record, lien: link = true }: { fiche: Mer
 // définitive. Le focus arrive sur la question à l'ouverture ; « Annuler » le
 // rend au bouton qui l'a ouverte (`onCancel` s'en charge).
 export function Confirmation({
-  titre: title,
+  title: title,
   children,
   inProgress,
   onConfirm,
   onCancel,
   testId,
 }: {
-  titre: string;
+  title: string;
   children: ReactNode;
   inProgress: boolean;
   onConfirm: () => void;
@@ -94,7 +94,7 @@ export function Confirmation({
 }
 
 // L'en-tête des deux écrans, et le refus sans la lentille.
-export function Header({ titre: title, subtitle, titleRef, actions }: { titre: string; subtitle?: string; titleRef: React.RefObject<HTMLHeadingElement | null>; actions?: ReactNode }) {
+export function Header({ title: title, subtitle, titleRef, actions }: { title: string; subtitle?: string; titleRef: React.RefObject<HTMLHeadingElement | null>; actions?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">

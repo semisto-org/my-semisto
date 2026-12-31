@@ -22,70 +22,70 @@ const ME = {
 const TABLE_OF_CONTENTS: TableOfContents = {
   chapters: [
     {
-      id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10",
+      id: 10, title: "Notre gouvernance", link: "/app/playbook/chapters/10",
       pages: [
-        { id: 11, titre: "Prise de décision", lien: "/app/playbook/pages/11", statut: null },
-        { id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12", statut: null },
+        { id: 11, title: "Prise de décision", link: "/app/playbook/pages/11", status: null },
+        { id: 12, title: "Nos valeurs", link: "/app/playbook/pages/12", status: null },
       ],
     },
   ],
-  gestion: false,
+  management: false,
 };
 
 const HOME: PlaybookHome = {
-  sommaire: TABLE_OF_CONTENTS,
-  to_read: [{ id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12" }],
+  toc: TABLE_OF_CONTENTS,
+  to_read: [{ id: 12, title: "Nos valeurs", link: "/app/playbook/pages/12" }],
   to_read_title: "Une page clé à lire",
-  gestion: false,
+  management: false,
 };
 
 const CHAPTER: PlaybookChapter = {
-  sommaire: { ...TABLE_OF_CONTENTS, gestion: true },
+  toc: { ...TABLE_OF_CONTENTS, management: true },
   id: 10,
-  titre: "Notre gouvernance",
+  title: "Notre gouvernance",
   description_html: "<p>Comment nous décidons.</p>",
-  coauthors: [{ id: 3, nom: "Noé Lambert", avatar_url: null }],
+  coauthors: [{ id: 3, name: "Noé Lambert", avatar_url: null }],
   pages: [
-    { id: 11, titre: "Prise de décision", lien: "/app/playbook/pages/11", statut: null, cle: false, authors: "Léa Martin" },
-    { id: 13, titre: "Rôles en chantier", lien: "/app/playbook/pages/13", statut: { cle: "draft", libelle: "Brouillon" }, cle: false, authors: "" },
+    { id: 11, title: "Prise de décision", link: "/app/playbook/pages/11", status: null, key: false, authors: "Léa Martin" },
+    { id: 13, title: "Rôles en chantier", link: "/app/playbook/pages/13", status: { key: "draft", label: "Brouillon" }, key: false, authors: "" },
   ],
-  gestes: { write: true, modifier: true },
+  gestures: { write: true, edit: true },
 };
 
 const PAGE: PagePlaybook = {
-  sommaire: TABLE_OF_CONTENTS,
+  toc: TABLE_OF_CONTENTS,
   id: 12,
-  titre: "Nos valeurs",
-  chapitre: { id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapters/10" },
-  authors: [{ id: 1, nom: "Noé Lambert", avatar_url: null }],
-  mis_a_jour: "Mis à jour le 3 décembre 2026",
-  historique: { libelle: "une version précédente", lien: "/app/playbook/pages/12/history" },
-  statut: null,
+  title: "Nos valeurs",
+  chapter: { id: 10, title: "Notre gouvernance", link: "/app/playbook/chapters/10" },
+  authors: [{ id: 1, name: "Noé Lambert", avatar_url: null }],
+  updated: "Mis à jour le 3 décembre 2026",
+  history: { label: "une version précédente", link: "/app/playbook/pages/12/history" },
+  status: null,
   revision: null,
   body_html: "<p>Le vivant d'abord.</p>",
-  page_key: { lue: null, invite: "C'est une page clé : confirme que tu l'as lue.", lecteurs: null },
-  previous: { titre: "Prise de décision", lien: "/app/playbook/pages/11" },
+  page_key: { read: null, invitee: "C'est une page clé : confirme que tu l'as lue.", readers: null },
+  previous: { title: "Prise de décision", link: "/app/playbook/pages/11" },
   following: null,
   comment_prompt: "Tu vois quelque chose à améliorer ? Propose ta modification en commentaire.",
   hub_id: 1,
-  fil: { commentaires: [], boosts: [], subscribers: [], abonne: false },
+  thread: { comments: [], boosts: [], subscribers: [], subscriber: false },
   open_thread: true,
-  gestes: { modifier: false },
+  gestures: { edit: false },
 };
 
 const HISTORY: PlaybookHistory = {
-  sommaire: TABLE_OF_CONTENTS,
+  toc: TABLE_OF_CONTENTS,
   id: 12,
-  titre: "Nos valeurs",
-  lien: "/app/playbook/pages/12",
+  title: "Nos valeurs",
+  link: "/app/playbook/pages/12",
   intro: "Chaque modification, qui l'a faite et ce qui a changé.",
-  vide: "Cette page n'a pas encore été modifiée.",
+  empty: "Cette page n'a pas encore été modifiée.",
   versions: [
     {
-      author: { id: 1, nom: "Noé Lambert", avatar_url: null },
-      libelle: "Noé Lambert a modifié la page le 3 décembre 2026",
-      titre: { avant: "Valeurs", apres: "Nos valeurs" },
-      chunks: [{ genre: "egal", texte: "Le vivant " }, { genre: "retire", texte: "avant tout" }, { genre: "ajoute", texte: "d'abord" }],
+      author: { id: 1, name: "Noé Lambert", avatar_url: null },
+      label: "Noé Lambert a modifié la page le 3 décembre 2026",
+      title: { before: "Valeurs", after: "Nos valeurs" },
+      chunks: [{ kind: "egal", text: "Le vivant " }, { kind: "retire", text: "avant tout" }, { kind: "ajoute", text: "d'abord" }],
     },
   ],
 };
@@ -160,9 +160,9 @@ describe("Playbook", () => {
     const calls = stub((url, method) => {
       if (url.endsWith("/my/playbook/pages/12/read") && method === "POST") {
         read = true;
-        return { status: 200, body: { playbook_page: { ...PAGE, page_key: { ...PAGE.page_key!, lue: "Tu as lu cette page le 4 décembre 2026." } }, notice: "Merci, c'est noté." } };
+        return { status: 200, body: { playbook_page: { ...PAGE, page_key: { ...PAGE.page_key!, read: "Tu as lu cette page le 4 décembre 2026." } }, notice: "Merci, c'est noté." } };
       }
-      if (url.endsWith("/my/playbook/pages/12")) return { status: 200, body: { playbook_page: read ? { ...PAGE, page_key: { ...PAGE.page_key!, lue: "Tu as lu cette page le 4 décembre 2026." } } : PAGE } };
+      if (url.endsWith("/my/playbook/pages/12")) return { status: 200, body: { playbook_page: read ? { ...PAGE, page_key: { ...PAGE.page_key!, read: "Tu as lu cette page le 4 décembre 2026." } } : PAGE } };
       if (url.endsWith("/my/playbook")) return { status: 200, body: { playbook: HOME } };
     });
     renderPage("/playbook/pages/12");

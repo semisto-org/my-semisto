@@ -30,13 +30,13 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     @entry.designate_organizers!([ @organizer.id ])
   end
 
-  def creer!(attrs = {})
+  def create!(attrs = {})
     @entry.meeting_actions.create!({ body: "Demander un second devis", created_by: @reader }.merge(attrs))
   end
 
-  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+  def target_project(name: "Pépinière-école", access: "all_access", members: [])
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
-    membres.each { |u| project.project_memberships.create!(user: u) }
+    members.each { |u| project.project_memberships.create!(user: u) }
     todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
     list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
@@ -108,7 +108,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   test "créer une action compose un VRAI to-do dans la liste de la réunion" do
     action = nil
     assert_difference -> { Todo.count } => 1, -> { Todolist.count } => 1 do
-      action = creer!(owner: @organizer)
+      action = create!(owner: @organizer)
     end
 
     assert action.promoted?, "promoted? est vrai dès la naissance"
@@ -125,11 +125,11 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "la deuxième action de la même réunion RÉUTILISE la liste" do
-    one = creer!
-    two = creer!(body: "Recompter la caisse")
+    one = create!
+    two = create!(body: "Recompter la caisse")
 
     assert_difference -> { Todolist.count } => 0 do
-      creer!(body: "Troisième")
+      create!(body: "Troisième")
     end
     assert_equal one.todo_recording.parent_id, two.todo_recording.parent_id
   end
@@ -158,7 +158,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     following = next_rec.recordable
     following.assign_meeting_type!(id: type.id)
 
-    source = creer!(owner: @organizer)
+    source = create!(owner: @organizer)
     resumption = nil
     assert_no_difference -> { Todo.count } do
       resumption = source.carry_forward!(to: following, by: @organizer)
@@ -178,7 +178,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
 
   test "reparent_todo! déplace la tâche ET ses sous-tâches, et journalise" do
     target, list = target_project
-    action = creer!
+    action = create!
     todo_rec = action.todo_recording
     under = Recording.compose!(bucket: todo_rec.bucket, creator: @organizer, parent: todo_rec,
                               recordable: Todo.new, title: "Appeler le fournisseur")
@@ -197,8 +197,8 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "reparent_todo! refuse un projet hors des accès du déplaceur" do
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
-    action = creer!
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
+    action = create!
     before = action.todo_recording.parent_id
 
     assert_raises(MeetingAction::ProjectOffLimits) do
@@ -209,7 +209,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
 
   test "reparent_todo! vers un projet sans liste est un refus nommé" do
     without = Project.create!(hub: @hub, name: "Sans to-dos", kind: "circle", creator: @organizer, access: "all_access")
-    action = creer!
+    action = create!
 
     assert_raises(MeetingAction::NoTodolist) { action.reparent_todo!(by: @reader, project_id: without.id) }
   end
@@ -228,7 +228,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   # ── ISC-1057 — la tâche suit sa ligne à la corbeille ───────────────────────
 
   test "supprimer l'action met sa tâche à la corbeille — pas à la poubelle" do
-    action = creer!
+    action = create!
     todo_rec = action.todo_recording
 
     action.destroy!
@@ -240,7 +240,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   # ── ISC-1056 — la description, et le paragraphe qu'on ne perd pas ──────────
 
   test "la description s'écrit sous le paragraphe d'origine, qui reste en tête" do
-    action = creer!
+    action = create!
     todo = action.todo_recording.recordable
 
     todo.update!(notes: action.notes_with_origin("<p>Deux devis minimum.</p>"))
@@ -268,11 +268,11 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "l'avertissement d'accès est un SIGNAL, pas une garde" do
-    closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer, @reader ])
+    closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer, @reader ])
     outside = User.create!(email_address: "dehors2@example.com", password: "password", full_name: "Zoé Dehors")
     Membership.create!(user: outside, hub: @hub, role: "member")
 
-    action = creer!(owner: outside)
+    action = create!(owner: outside)
     assert_equal [ outside.id ], action.todo_recording.recordable.assignee_ids,
       "on assigne quand même : l'assignation est un fait"
     # Dans le projet de la réunion (all_access par défaut ? non : invite_only),
@@ -289,7 +289,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "todo_location dit « Projet · Liste », et rien quand il n'y a pas de tâche" do
-    action = creer!
+    action = create!
     assert_equal "Coordination · Weekly Academy du 9 septembre 2026", action.todo_location
     assert_nil MeetingAction.new.todo_location
   end
@@ -297,9 +297,9 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   # ── 2026-11-11 — la tâche naît dans un projet choisi, sans liste ────────────
 
   test "avec un projet choisi, la tâche naît dans ses « Tâches libres », pas dans la liste de la réunion" do
-    project, _list = target_project(membres: [ @reader ])
+    project, _list = target_project(members: [ @reader ])
 
-    action = creer!(target_project_id: project.id, owner: @organizer)
+    action = create!(target_project_id: project.id, owner: @organizer)
 
     todo = action.todo_recording
     assert_equal project, todo.bucket
@@ -318,7 +318,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
   end
 
   test "l'offre du formulaire reprend celle de « Mes tâches »" do
-    project, _list = target_project(membres: [ @reader ])
+    project, _list = target_project(members: [ @reader ])
     assert_includes MeetingAction.target_projects(@reader, @hub), project
     assert_equal QuickTask.new(user: @reader, hub: @hub).projects.map(&:id),
                  MeetingAction.target_projects(@reader, @hub).map(&:id)

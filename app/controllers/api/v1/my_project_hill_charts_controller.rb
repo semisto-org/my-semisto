@@ -27,13 +27,13 @@ module Api
       end
 
       def track
-        list = hill.liste!(params[:id])
+        list = hill.list!(params[:id])
         list.recordable.track_on_hill!(hill.todoset)
         render json: { hill_chart: new_hill.as_json }
       end
 
       def untrack
-        list = hill.liste!(params[:id])
+        list = hill.list!(params[:id])
         list.recordable.untrack_on_hill!
         render json: { hill_chart: new_hill.as_json }
       end
@@ -41,8 +41,8 @@ module Api
       private
 
       def resolve_project
-        @projet = ProjectTasks.find(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = @projet.hub
+        @project = ProjectTasks.find(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = @project.hub
         require_scope!(:projecto)
         return if performed?
 
@@ -52,7 +52,7 @@ module Api
       end
 
       def refuse_when_read_only
-        render_read_only_project if !performed? && @projet.read_only_for?(Current.user)
+        render_read_only_project if !performed? && @project.read_only_for?(Current.user)
       end
 
       def refuse_impersonating
@@ -61,8 +61,8 @@ module Api
         render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused"))
       end
 
-      def hill = (@hill ||= ProjectHill.new(Current.user, @projet))
-      def new_hill = (@hill = ProjectHill.new(Current.user, @projet))
+      def hill = (@hill ||= ProjectHill.new(Current.user, @project))
+      def new_hill = (@hill = ProjectHill.new(Current.user, @project))
 
       # { "<list_id>" => 0..100 }, que les listes de CE projet (le reste est écarté).
       def positions_params
@@ -74,7 +74,7 @@ module Api
 
       # Seules des personnes que le projet peut désigner reçoivent la notification.
       def notify_user_ids
-        Array(params[:notify_user_ids]).map(&:to_i) & @projet.assignable_users.pluck(:id)
+        Array(params[:notify_user_ids]).map(&:to_i) & @project.assignable_users.pluck(:id)
       end
     end
   end

@@ -30,13 +30,13 @@ module Mailboxes
         client_id: Config.client_id, redirect_uri: redirect_uri, response_type: "code", scope: Config::SCOPE,
         # A lasting token, and Google always shows which account is being connected.
         access_type: "offline", prompt: "consent select_account", login_hint: mailbox&.email_address,
-        state: verifier.generate({ "user" => user.id, "hub" => hub.id, "mailbox" => mailbox&.id, "personal" => personal, "nonce" => nonce }, expires_in: LIFETIME)
+        state: check.generate({ "user" => user.id, "hub" => hub.id, "mailbox" => mailbox&.id, "personal" => personal, "nonce" => nonce }, expires_in: LIFETIME)
       }
       "#{Config::AUTHORIZE_URL}?#{query.compact.to_query}"
     end
 
     def read_state(state, nonce:)
-      data = verifier.verified(state.to_s)
+      data = check.verified(state.to_s)
       return nil if data.nil? || nonce.blank?
 
       data if ActiveSupport::SecurityUtils.secure_compare(data["nonce"].to_s, nonce.to_s)
@@ -56,6 +56,6 @@ module Mailboxes
                 history_id: profile["historyId"].to_s, threads_total: profile["threadsTotal"])
     end
 
-    def verifier = Rails.application.message_verifier("mailboxes/authorization")
+    def check = Rails.application.message_verifier("mailboxes/authorization")
   end
 end

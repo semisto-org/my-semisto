@@ -37,9 +37,9 @@ function useFocusTitle(ready: boolean) {
 // A refusal said again, even word for word, mounts a new role=alert (its key
 // is the turn), so a screen reader announces it again.
 function useError() {
-  const [error, setState] = useState<{ texte: string; tour: number } | null>(null);
+  const [error, setState] = useState<{ text: string; tour: number } | null>(null);
   const tours = useRef(0);
-  const setError = (text: string | null) => setState(text === null ? null : { texte: text, tour: ++tours.current });
+  const setError = (text: string | null) => setState(text === null ? null : { text: text, tour: ++tours.current });
   return [error, setError] as const;
 }
 
@@ -73,13 +73,13 @@ export function NewContentEvent({
   onHubChange,
   onSuccess,
   onCancel,
-  retour: back = "/agenda",
+  return_to: back = "/agenda",
 }: {
   c: EventComposerNew;
   onHubChange: (id: string) => void;
   onSuccess: (day: string) => void;
   onCancel: () => void;
-  retour?: string;
+  return_to?: string;
 }) {
   const cancelByLink = back.startsWith("/calendar");
   const create = useCreateEvent();
@@ -89,8 +89,8 @@ export function NewContentEvent({
       <SearchableList
         label="Hub"
         visibleLabel="font-bold text-encre"
-        options={c.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
-        valeur={String(c.hub.id)}
+        options={c.hubs.map((h) => ({ value: String(h.id), label: h.name }))}
+        value={String(c.hub.id)}
         onChoose={onHubChange}
         testId="event-hub"
       />
@@ -197,8 +197,8 @@ function Editing({ e }: { e: EventComposerEdit }) {
   const send = ({ fields: entered, target, scope }: Submit) => {
     setError(null);
     const forSeries = fieldsForSeries(entered, scope, e, e.series_starts && { starts: e.series_starts });
-    if ("erreur" in forSeries) {
-      setError(forSeries.erreur);
+    if ("error" in forSeries) {
+      setError(forSeries.error);
       return;
     }
     const { fields } = forSeries;
@@ -362,7 +362,7 @@ function Deletion({ e }: { e: EventComposerEdit }) {
       )}
       {error && (
         <p key={error.tour} role="alert" className="m-0 font-bold text-alerte">
-          {error.texte}
+          {error.text}
         </p>
       )}
     </section>

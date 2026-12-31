@@ -16,14 +16,14 @@ const me = (grants: string[]) => ({
 });
 
 const RECORD: TypeRecord = {
-  id: 4, nom: "Taille des fruitiers", description: "Deux jours de taille", notes: "<p>Prévoir des sécateurs</p>", notes_editable: true,
-  notes_source_html: "<p>Prévoir des sécateurs</p>", site_web: "https://www.semisto.org/taille", question: { texte: "Ton verger ?", required: true },
-  experience: false, couleur: "#EF4444", couleurs: [{ hex: "#EF4444", nom: "Rouge" }, { hex: "#22C55E", nom: "Vert" }],
-  tarifs: [{ libelle: "Participation", price_cents: 9500, deposit_cents: 3000, places: null }], packs: [], formateurs: [], offerable_trainers: [],
-  emails: [{ cle: "confirmation", libelle: "Confirmation d'inscription", actif: true }],
-  modele_couts: { filled: false, participants: null, total_cost_cents: null, cost_per_seat_cents: null, advised_price_cents: null, charged_price_cents: null, participant_threshold: null, margin_percent: 20 },
-  sessions_rattachees: 0, etapes: 0,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/costs" },
+  id: 4, name: "Taille des fruitiers", description: "Deux jours de taille", notes: "<p>Prévoir des sécateurs</p>", notes_editable: true,
+  notes_source_html: "<p>Prévoir des sécateurs</p>", site_web: "https://www.semisto.org/taille", question: { text: "Ton verger ?", required: true },
+  experience: false, color: "#EF4444", colors: [{ hex: "#EF4444", name: "Rouge" }, { hex: "#22C55E", name: "Vert" }],
+  rates: [{ label: "Participation", price_cents: 9500, deposit_cents: 3000, places: null }], packs: [], trainers: [], offerable_trainers: [],
+  emails: [{ key: "confirmation", label: "Confirmation d'inscription", active: true }],
+  cost_model: { filled: false, participants: null, total_cost_cents: null, cost_per_seat_cents: null, advised_price_cents: null, charged_price_cents: null, participant_threshold: null, margin_percent: 20 },
+  attached_sessions: 0, steps: 0,
+  links: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activity: "/app/academy/types/4/sessions", cost_model: "/app/academy/types/4/costs" },
 };
 
 function stub(record: TypeRecord = RECORD) {

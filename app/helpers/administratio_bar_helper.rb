@@ -4,8 +4,8 @@
 # Dashboard, avec un lien « Retour à My Semisto ». Les 13 pastilles de
 # `administratio/_nav` y deviennent cinq groupes.
 module AdministratioBarHelper
-  Entry = Data.define(:key, :chemin, :icone, :controllers, :badge)
-  GroupItem = Data.define(:key, :entrees)
+  Entry = Data.define(:key, :path, :icon, :controllers, :badge)
+  GroupItem = Data.define(:key, :entries)
 
   # La section est-elle rendue dans sa propre coquille ?
   def administratio_shell?
@@ -30,16 +30,16 @@ module AdministratioBarHelper
     [
       GroupItem.new(:argent, [
         entree(:transactions,   administratio_transactions_path(p),   "layers",  %w[transactions]),
-        entree(:reconciliation, administratio_reconciliation_path(p), "link",    %w[reconciliation], administratio_badge(:rapprocher)),
-        entree(:caisse,         administratio_caisse_path(p),         "package", %w[caisse])
+        entree(:reconciliation, administratio_reconciliation_path(p), "link",    %w[reconciliation], administratio_badge(:reconcile)),
+        entree(:caisse,         administratio_cash_register_path(p),         "package", %w[caisse])
       ]),
       GroupItem.new(:pieces, [
-        entree(:expenses,       administratio_expenses_path(p),       "file-text", %w[expenses], administratio_badge(:a_payer)),
+        entree(:expenses,       administratio_expenses_path(p),       "file-text", %w[expenses], administratio_badge(:to_pay)),
         entree(:revenues,       administratio_revenues_path(p),       "arrow-right", %w[revenues]),
         entree(:sales_invoices, administratio_sales_invoices_path,    "send", %w[sales_invoices]),
-        entree(:suppliers,      administratio_fournisseurs_path(p),   "user", %w[suppliers]),
+        entree(:suppliers,      administratio_suppliers_path(p),   "user", %w[suppliers]),
         entree(:peppol_invoices, administratio_peppol_invoices_path,  "inbox", %w[peppol_invoices], administratio_badge(:peppol_a_traiter)),
-        entree(:mileage_claims, administratio_mileage_claims_path(p), "map-pin", %w[mileage_claims], administratio_badge(:km_a_valider))
+        entree(:mileage_claims, administratio_mileage_claims_path(p), "map-pin", %w[mileage_claims], administratio_badge(:km_to_validate))
       ]),
       GroupItem.new(:comptoir, [
         entree(:products, administratio_products_path(p), "tag",           %w[products]),
@@ -131,9 +131,9 @@ module AdministratioBarHelper
         km = MileageClaim.visible_to(Current.user, hub).where(status: "submitted")
         km = km.where(created_at: period.first.beginning_of_day..period.last.end_of_day) if period
         queries = {
-          rapprocher: period ? hub.transactions.to_reconcile.where(date: period) : hub.transactions.to_reconcile,
-          a_payer: hub.expenses.where(status: "ready_for_payment").for_period(period),
-          km_a_valider: km,
+          reconcile: period ? hub.transactions.to_reconcile.where(date: period) : hub.transactions.to_reconcile,
+          to_pay: hub.expenses.where(status: "ready_for_payment").for_period(period),
+          km_to_validate: km,
           peppol_a_traiter: hub.billit_invoices.cost.pending
         }
         sql = "SELECT " + queries.map { |key, rel| "(#{rel.unscope(:order).select("COUNT(*)").to_sql}) AS #{key}" }.join(", ")

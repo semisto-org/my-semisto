@@ -11,11 +11,11 @@ class AcademyFinancesResource
 
   root_key :academy_finances
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:reporting) }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs(:reporting) }
 
   # Les trois chiffres de tête, à la Stripe : encaissé, attendu, en retard.
-  attribute :statut do |r|
+  attribute :status do |r|
     s = r.money_status
     { collected_cents: s[:paid_cents], expected_cents: s[:upcoming_cents],
       overdue_cents: s[:late_cents], overdue_people: s[:late_count] }
@@ -23,7 +23,7 @@ class AcademyFinancesResource
 
   # Recettes, dépenses et solde : hors TVA. Attendu, remises, reste à encaisser :
   # TVA comprise, ce que les participant·es paient.
-  attribute :totaux do |r|
+  attribute :totals do |r|
     t = r.totals
     { revenues_cents: t[:revenue_excl_vat_cents],
       registrations_cents: t[:registrations_excl_vat_cents],
@@ -59,7 +59,7 @@ class AcademyFinancesResource
   # Reste à encaisser par activité, celles en retard en tête (ordre de la v1).
   attribute :remainder_to_collect do |r|
     r.outstanding_rows.map do |row|
-      AcademyFinancesResource.activite(row[:activity]).merge(
+      AcademyFinancesResource.activity(row[:activity]).merge(
         expected_cents: row[:expected_cents], collected_cents: row[:paid_cents],
         remainder_cents: row[:outstanding_cents], overdue_cents: row[:late_cents],
         overdue_people: row[:late_count]
@@ -70,15 +70,15 @@ class AcademyFinancesResource
   # De l'argent a-t-il circulé ? (gouverne les deux tableaux, comme en v1) et y
   # a-t-il quoi que ce soit à montrer ? (gouverne l'état vide).
   attribute(:money_moved) { |r| r.any? }
-  attribute(:vide) { |r| !r.anything? }
+  attribute(:empty) { |r| !r.anything? }
 
   attribute :by_type do |r|
     next [] unless r.any?
 
     r.by_type.map do |g|
       type = g[:type]
-      { type: type && { id: type.id, nom: type.name, couleur: type.color.presence },
-        activites: g[:count],
+      { type: type && { id: type.id, name: type.name, color: type.color.presence },
+        activities: g[:count],
         revenues_cents: g[:revenue_excl_vat_cents],
         expenses_cents: g[:expenses_cents],
         balance_cents: g[:net_cents] }
@@ -91,21 +91,21 @@ class AcademyFinancesResource
     r.rows.map do |row|
       c = row[:contribution]
       e = r.coordination_envelope.row_for(row[:activity])
-      AcademyFinancesResource.activite(row[:activity]).merge(
+      AcademyFinancesResource.activity(row[:activity]).merge(
         type: row[:activity].training_type&.name,
         registrations_cents: row[:registrations_excl_vat_cents],
         pending_cents: row[:pending_cents],
         other_revenues_cents: row[:other_revenue_excl_vat_cents],
         expenses_cents: row[:expenses_cents],
         balance_cents: row[:net_cents],
-        shared_pot: (c&.applicable? ? { cents: c.common_pot_cents, cloture: c.closed? } : nil),
+        shared_pot: (c&.applicable? ? { cents: c.common_pot_cents, closing: c.closed? } : nil),
         season: e.season, finished: e.finished,
         shared_cents: e.shared_cents, available_cents: e.available_cents
       )
     end
   end
 
-  attribute(:liens) { |_| { administratif_depenses: Academio::ReactLinks.depenses } }
+  attribute(:links) { |_| { administration_expenses: Academio::ReactLinks.expenses } }
 
   def self.envelope(rows)
     { activities: rows.size, revenue_cents: rows.sum(&:revenue_cents), expenses_cents: rows.sum(&:expenses_cents),
@@ -114,11 +114,11 @@ class AcademyFinancesResource
 
   def self.envelope_by_type(rows)
     rows.group_by { |row| row.report.activity.training_type }.sort_by { |type, _| [ type ? 0 : 1, type&.name.to_s ] }.map do |type, rs|
-      { type: type && { id: type.id, nom: type.name, couleur: type.color.presence } }.merge(envelope(rs))
+      { type: type && { id: type.id, name: type.name, color: type.color.presence } }.merge(envelope(rs))
     end
   end
 
-  def self.activite(project)
-    { id: project.id, nom: project.name, url: AcademyActivitiesResource.session_link(project) }
+  def self.activity(project)
+    { id: project.id, name: project.name, url: AcademyActivitiesResource.session_link(project) }
   end
 end

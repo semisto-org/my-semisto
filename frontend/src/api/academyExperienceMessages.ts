@@ -8,9 +8,9 @@ import { TIMEZONE } from "../lib/dates";
 // à l'inscrit à la place du formateur (POST …/messages/:id/reponses),
 // réservés à la lentille `academio`. Les types suivent les entrées OpenAPI.
 
-type Panes = { onglets: Tab[]; sous_onglets: Tab[]; volets: Tab[] };
+type Panes = { tabs: Tab[]; subtabs: Tab[]; panes: Tab[] };
 
-type ThreadHeader = { id: number; inscrit: string; session: string; formateur: string | null };
+type ThreadHeader = { id: number; registrant: string; session: string; trainer: string | null };
 
 export type ThreadRow = ThreadHeader & {
   excerpt: string;
@@ -21,24 +21,24 @@ export type ThreadRow = ThreadHeader & {
   url: string;
 };
 
-export type ThreadListPage = Panes & { fils: ThreadRow[] };
+export type ThreadListPage = Panes & { threads: ThreadRow[] };
 
 export type RelayMessage = {
   id: number;
   direction: "to_trainer" | "to_participant";
   de: string;
   coordination: boolean;
-  objet: string | null;
-  corps: string;
+  subject: string | null;
+  body: string;
   attachments: string | null;
   le: string;
 };
 
 export type ThreadPage = Panes & {
-  fil: ThreadHeader;
+  thread: ThreadHeader;
   messages: RelayMessage[];
-  reponse: { possible: boolean; refus: string | null };
-  liens: { fils: string };
+  reply: { possible: boolean; refusal: string | null };
+  links: { threads: string };
 };
 
 const KEY = ["academy", "experience", "messages"] as const;
@@ -54,7 +54,7 @@ export function useThreadListPage(enabled = true) {
 export function useThreadPage(id: number, enabled = true) {
   return useQuery({
     queryKey: [...KEY, id],
-    queryFn: () => api<{ academy_experience_fil: ThreadPage }>(`/my/academy/experience/messages/${id}`).then((r) => r.academy_experience_fil),
+    queryFn: () => api<{ academy_experience_thread: ThreadPage }>(`/my/academy/experience/messages/${id}`).then((r) => r.academy_experience_thread),
     enabled,
   });
 }
@@ -63,7 +63,7 @@ export function useAnswer(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (v: { subject: string; body: string }) =>
-      api<{ experience_message: { id: number }; annonce: string }>(`/my/academy/experience/messages/${id}/replies`, { method: "POST", body: v }),
+      api<{ experience_message: { id: number }; announcement: string }>(`/my/academy/experience/messages/${id}/replies`, { method: "POST", body: v }),
     onSuccess: () => client.invalidateQueries({ queryKey: [...KEY] }),
   });
 }

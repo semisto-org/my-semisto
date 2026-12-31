@@ -29,7 +29,7 @@ module RichEditor
   REFUSED = %w[video audio source iframe object embed details summary dl dt dd].freeze
   RECORD = ActionText::Attachment.tag_name
 
-  # `contenu` : un ActionText::RichText, son ActionText::Content, ou nil.
+  # `content` : un ActionText::RichText, son ActionText::Content, ou nil.
   def self.readable_back_with_attachments?(content)
     content = content.body if content.is_a?(ActionText::RichText)
     return true if content.nil?

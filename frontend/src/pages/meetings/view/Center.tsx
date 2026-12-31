@@ -26,7 +26,7 @@ const body = (html: string) => (html.trim() ? html : "<p></p>");
 export function Center({
   m,
   point,
-  numero: number,
+  number,
   totalPoints,
   feedback,
   onProcessed,
@@ -37,7 +37,7 @@ export function Center({
 }: {
   m: MeetingPage;
   point: AgendaPoint | null;
-  numero: number | null;
+  number: number | null;
   totalPoints: number;
   feedback: Feedback;
   onProcessed: () => void;
@@ -106,7 +106,7 @@ export function Center({
         </h2>
         {current && point.current_since && (
           <div className="mt-3 lg:hidden">
-            <Timer since={point.current_since} planned={point.duration_minutes} organized={organized} onMore5={more5} onNext={onProcessed} compact debut />
+            <Timer since={point.current_since} planned={point.duration_minutes} organized={organized} onMore5={more5} onNext={onProcessed} compact start />
           </div>
         )}
         {(point.owner || planned) && (
@@ -261,10 +261,10 @@ function useAutosave(send: (html: string) => Promise<unknown>, initial: string) 
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flushRef.current(), DELAY);
   };
-  return { etat: state, erreur: error, cle: key, onChange };
+  return { state: state, error: error, key: key, onChange };
 }
 
-function Status({ etat: state, autres: other }: { etat: string; autres?: string }) {
+function Status({ state, other }: { state: string; other?: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-texte-discret" data-testid="focus-note-status">
       <span className={`h-1.5 w-1.5 rounded-full ${state === "modifie" || state === "envoi" ? "bg-point-miel" : "bg-vert-action"}`} aria-hidden="true" />
@@ -304,7 +304,7 @@ export function PointNotes({ m, point, feedback, full = false }: { m: MeetingPag
         placeholder=""
         label={`Notes du point « ${point.title || "Pause"} »`}
         full={full}
-        enregistrer={(html, background) => save.mutateAsync({ pointId: point.id, html, background })}
+        save={(html, background) => save.mutateAsync({ pointId: point.id, html, background })}
       />
     </div>
   );
@@ -313,7 +313,7 @@ export function PointNotes({ m, point, feedback, full = false }: { m: MeetingPag
 export function MyNotes({ m, feedback, full = false }: { m: MeetingPage; feedback: Feedback; full?: boolean }) {
   const save = useSaveMyNote(m.id);
   const initial = useRef(m.my_note?.html ?? "");
-  const { etat: state, erreur: error, cle: key, onChange } = useAutosave((html) => save.mutateAsync(html), initial.current);
+  const { state, error, key, onChange } = useAutosave((html) => save.mutateAsync(html), initial.current);
   const id = useId();
   void feedback;
   return (
@@ -326,11 +326,11 @@ export function MyNotes({ m, feedback, full = false }: { m: MeetingPage; feedbac
           invalid={!!error}
           describedBy={error ? `${id}-erreur` : undefined}
           onChange={(html) => onChange(html)}
-          hauteur="min-h-[260px] lg:min-h-[320px]"
+          height="min-h-[260px] lg:min-h-[320px]"
         />
       </div>
       <div className="flex flex-none justify-end px-1">
-        <Status etat={state} />
+        <Status state={state} />
       </div>
       {error && (
         <p id={`${id}-erreur`} key={key} role="alert" className="m-0 text-sm font-bold text-alerte">

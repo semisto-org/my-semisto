@@ -37,15 +37,15 @@ class MessagingHub
   # par canal quand plusieurs canaux visent le même projet (#general, #life…
   # tous vers le QG). Le nom du projet seul ferait alors trois lignes « QG » :
   # on lui accole le titre du salon, et seulement dans ce cas.
-  # `sourdine` (#1447) : la personne a mis ce canal en sourdine — grisé, sans
+  # `mute` (#1447) : la personne a mis ce canal en sourdine — grisé, sans
   # pastille, en bas de son groupe, jamais remonté dans « Non lus ».
-  # `favori` (2026-12-23) : la personne l'a mis dans ses favoris.
-  Channel = Data.define(:recording, :project, :unread, :several, :activite, :sourdine, :favori) do
-    def nom = several ? "#{project.name} · #{recording.title}" : project.name
+  # `favorite` (2026-12-23) : la personne l'a mis dans ses favoris.
+  Channel = Data.define(:recording, :project, :unread, :several, :activity, :mute, :favorite) do
+    def name = several ? "#{project.name} · #{recording.title}" : project.name
   end
-  Section = Data.define(:cle, :titre, :icone, :canaux, :dossier)
-  Direct = Data.define(:conversation, :unread, :sourdine, :favori) do
-    def activite = conversation.updated_at
+  Section = Data.define(:key, :title, :icon, :channels, :folder)
+  Direct = Data.define(:conversation, :unread, :mute, :favorite) do
+    def activity = conversation.updated_at
   end
 
   attr_reader :user, :hub
@@ -56,20 +56,20 @@ class MessagingHub
   end
 
   # Canaux et messages directs qui ont du nouveau, le plus récent d'abord.
-  def non_lus
-    @unread ||= (canaux + directs).select { |l| l.unread.positive? && !l.sourdine }
-                                   .sort_by { |l| -(l.activite || Time.at(0)).to_f }
+  def unread
+    @unread ||= (channels + directs).select { |l| l.unread.positive? && !l.mute }
+                                   .sort_by { |l| -(l.activity || Time.at(0)).to_f }
   end
 
   # Le seul endroit où il y a du nouveau, s'il n'y en a qu'un : le bouton de la
   # My Bar y mène tout droit.
-  def only_unread = non_lus.one? ? non_lus.first : nil
+  def only_unread = unread.one? ? unread.first : nil
 
   # Les favoris lus : canaux d'abord (par nom), puis messages directs (le plus
   # récemment actif d'abord), ceux en sourdine en bas.
-  def favoris
-    @favorites ||= (read_channels.select(&:favori) + directs.select { |d| d.favori && !(d.unread.positive? && !d.sourdine) })
-                 .sort_by.with_index { |l, i| [ l.sourdine ? 1 : 0, i ] }
+  def favorites
+    @favorites ||= (read_channels.select(&:favorite) + directs.select { |d| d.favorite && !(d.unread.positive? && !d.mute) })
+                 .sort_by.with_index { |l, i| [ l.mute ? 1 : 0, i ] }
   end
 
   # Les salons du QG (`kind: "hq"`, un seul par hub) : la section « Semisto HQ »,
@@ -77,8 +77,8 @@ class MessagingHub
   # a aucun à montrer.
   def qg
     @qg ||= begin
-      rows = read_channels.select { |c| c.project.hq? && !c.favori }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
-      Section.new(cle: "qg", titre: rows.first.project.name, icone: nil, canaux: rows, dossier: nil) if rows.any?
+      rows = read_channels.select { |c| c.project.hq? && !c.favorite }.sort_by.with_index { |c, i| [ c.mute ? 1 : 0, i ] }
+      Section.new(key: "qg", title: rows.first.project.name, icon: nil, channels: rows, folder: nil) if rows.any?
     end
   end
 
@@ -86,12 +86,12 @@ class MessagingHub
   # les vides : un titre de section sans rien dessous est du bruit.
   def sections
     @sections ||= begin
-      remaining = read_channels.reject { |c| c.favori || c.project.hq? }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
+      remaining = read_channels.reject { |c| c.favorite || c.project.hq? }.sort_by.with_index { |c, i| [ c.mute ? 1 : 0, i ] }
       by_folder = remaining.group_by { |c| c.project.folder_id }
       folders = hub.folders.ordered.select { |f| by_folder.key?(f.id) }
-      list = folders.map { |f| Section.new(cle: "folder_#{f.id}", titre: f.name, icone: f.icon, canaux: by_folder[f.id], dossier: f) }
+      list = folders.map { |f| Section.new(key: "folder_#{f.id}", title: f.name, icon: f.icon, channels: by_folder[f.id], folder: f) }
       if by_folder.key?(nil)
-        list << Section.new(cle: "sans_dossier", titre: nil, icone: nil, canaux: by_folder[nil], dossier: nil)
+        list << Section.new(key: "sans_dossier", title: nil, icon: nil, channels: by_folder[nil], folder: nil)
       end
       list
     end
@@ -99,7 +99,7 @@ class MessagingHub
 
   # Tous mes canaux, triés par nom (projet, puis salon s'il y en a plusieurs) (insensible à la casse et aux
   # accents, comme on cherche un nom dans une liste).
-  def canaux
+  def channels
     @channels ||= begin
       ids = Campfire.ids_for_member(user, hub)
       if ids.empty?
@@ -108,13 +108,13 @@ class MessagingHub
         unread = Campfire.unread_line_counts_for(user, ids)
         # La dernière ligne, pour ranger les non lus — seulement pour eux.
         with_news = unread.select { |_, n| n.to_i.positive? }.keys
-        activity = with_news.any? ? CampfireLine.where(campfire_id: with_news).dans_le_flux.group(:campfire_id).maximum(:created_at) : {}
+        activity = with_news.any? ? CampfireLine.where(campfire_id: with_news).in_flow.group(:campfire_id).maximum(:created_at) : {}
         channels = Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
         by_project = channels.group_by(&:bucket_id).transform_values(&:size)
         muted = ChannelMute.ids_for(user, "Campfire")
         favorites = ChannelFavorite.ids_for(user, "Campfire")
-        channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: unread[r.recordable_id].to_i, several: by_project[r.bucket_id] > 1, activite: activity[r.recordable_id], sourdine: muted.include?(r.recordable_id), favori: favorites.include?(r.recordable_id)) }
-                 .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
+        channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: unread[r.recordable_id].to_i, several: by_project[r.bucket_id] > 1, activity: activity[r.recordable_id], mute: muted.include?(r.recordable_id), favorite: favorites.include?(r.recordable_id)) }
+                 .sort_by { |c| I18n.transliterate(c.name.to_s).downcase }
       end
     end
   end
@@ -125,11 +125,11 @@ class MessagingHub
   # réactive le canal. Jamais de non-lu ni de sourdine : on n'y écrit plus.
   def archives
     @archives ||= begin
-      ids = Campfire.ids_for_member(user, hub, statut: "archived")
+      ids = Campfire.ids_for_member(user, hub, status: "archived")
       channels = ids.empty? ? [] : Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
       by_project = channels.group_by(&:bucket_id).transform_values(&:size)
-      channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: 0, several: by_project[r.bucket_id] > 1, activite: nil, sourdine: false, favori: false) }
-            .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
+      channels.map { |r| Channel.new(recording: r, project: r.bucket, unread: 0, several: by_project[r.bucket_id] > 1, activity: nil, mute: false, favorite: false) }
+            .sort_by { |c| I18n.transliterate(c.name.to_s).downcase }
     end
   end
 
@@ -144,21 +144,21 @@ class MessagingHub
       unread = PingConversation.unread_message_counts_for(user, conversations)
       muted = ChannelMute.ids_for(user, "PingConversation")
       favorites = ChannelFavorite.ids_for(user, "PingConversation")
-      conversations.map { |c| Direct.new(conversation: c, unread: unread[c.id].to_i, sourdine: muted.include?(c.id), favori: favorites.include?(c.id)) }
+      conversations.map { |c| Direct.new(conversation: c, unread: unread[c.id].to_i, mute: muted.include?(c.id), favorite: favorites.include?(c.id)) }
     end
   end
 
   # Les messages directs à leur place habituelle : ceux qui ont du nouveau
   # sont montés en tête, les favoris sont en haut.
-  def read_directs = directs.reject { |d| (d.unread.positive? && !d.sourdine) || d.favori }.sort_by.with_index { |d, i| [ d.sourdine ? 1 : 0, i ] }
+  def read_directs = directs.reject { |d| (d.unread.positive? && !d.mute) || d.favorite }.sort_by.with_index { |d, i| [ d.mute ? 1 : 0, i ] }
 
-  def vide? = canaux.empty? && directs.empty?
+  def empty? = channels.empty? && directs.empty?
 
   # #1444 — les fils de discussion que je suis, et leur total de non-lus (la
   # pastille de l'entrée « Fils » de la colonne).
-  def fils
+  def threads
     @threads ||= MessagingHub::ThreadsView.new(user: user, hub: hub,
-                                   campfire_ids: canaux.map { |c| c.recording.recordable_id },
+                                   campfire_ids: channels.map { |c| c.recording.recordable_id },
                                    conversation_ids: directs.map { |d| d.conversation.id })
   end
 
@@ -169,13 +169,13 @@ class MessagingHub
   end
 
   # Le nom d'un canal ou d'une conversation, pour la vue « Fils ».
-  def channel_name(campfire_id) = canaux.find { |c| c.recording.recordable_id == campfire_id }&.nom
+  def channel_name(campfire_id) = channels.find { |c| c.recording.recordable_id == campfire_id }&.name
 
   def conversation(id) = directs.find { |d| d.conversation.id == id }&.conversation
 
-  def channel_recording(campfire_id) = canaux.find { |c| c.recording.recordable_id == campfire_id }&.recording
+  def channel_recording(campfire_id) = channels.find { |c| c.recording.recordable_id == campfire_id }&.recording
 
   private
 
-  def read_channels = canaux.reject { |c| c.unread.positive? && !c.sourdine }
+  def read_channels = channels.reject { |c| c.unread.positive? && !c.mute }
 end

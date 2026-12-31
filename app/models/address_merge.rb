@@ -1,5 +1,5 @@
 # 2026-10-21 — FUSIONNER DEUX FICHES D'UNE MÊME PERSONNE en disant QUELLE ADRESSE
-# reste la principale (`garder`), quelle que soit la fiche qui porte le compte.
+# reste la principale (`keep`), quelle que soit la fiche qui porte le compte.
 #
 # Retour de Michael sur les doublons : pour les anciens du collectif, c'est
 # l'adresse PERSO qui reste — leur @semisto.org n'existe plus. Or le compte vit
@@ -13,12 +13,12 @@
 class AddressMerge
   class Error < StandardError; end
 
-  attr_reader :garder, :absorb
+  attr_reader :keep, :absorb
 
   def initialize(garder_email:, absorber_email:, oublier: false, actor: nil)
-    @garder = Member.find_by_any_email(garder_email) or raise Error, "GARDER : aucune fiche avec #{garder_email}"
+    @keep = Member.find_by_any_email(garder_email) or raise Error, "GARDER : aucune fiche avec #{garder_email}"
     @absorb = Member.find_by(email: absorber_email.to_s.strip.downcase) or raise Error, "ABSORBER : aucune fiche avec l'adresse principale #{absorber_email}"
-    raise Error, "les deux adresses désignent la même fiche" if @garder == @absorb
+    raise Error, "les deux adresses désignent la même fiche" if @keep == @absorb
     @kept_address = garder_email.to_s.strip.downcase
     @absorbed_address = @absorb.email
     @forget = oublier
@@ -26,7 +26,7 @@ class AddressMerge
   end
 
   def mode
-    if garder.user && absorb.user then :comptes
+    if keep.user && absorb.user then :comptes
     elsif absorb.user then :fiche_vers_compte
     else :fiches
     end
@@ -48,12 +48,12 @@ class AddressMerge
         case mode
         when :comptes
           raise Error, "les deux fiches ont un compte : il faut ACTEUR=<ton adresse>" unless @actor
-          UserMerge.new(survivor: garder.user, absorbed: absorb.user, actor: @actor, keep_email_for_login: true).perform!
-          garder
+          UserMerge.new(survivor: keep.user, absorbed: absorb.user, actor: @actor, keep_email_for_login: true).perform!
+          keep
         when :fiche_vers_compte
-          MemberMerge.new(survivor: absorb, absorbed: garder, actor: @actor).perform!
+          MemberMerge.new(survivor: absorb, absorbed: keep, actor: @actor).perform!
         else
-          MemberMerge.new(survivor: garder, absorbed: absorb, actor: @actor).perform!
+          MemberMerge.new(survivor: keep, absorbed: absorb, actor: @actor).perform!
         end
       survivor = survivor.reload
       if survivor.email != @kept_address

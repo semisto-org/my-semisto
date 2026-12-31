@@ -26,7 +26,7 @@ module Financio
 
     # ── En bref et Trésorerie ────────────────────────────────────────────────
 
-    def calcul_disponible(treasury)
+    def available_calculation(treasury)
       lines = treasury.accounts.map do |row|
         hint = row.last_movement_on ? t("financio.calcul.available.last", date: l(row.last_movement_on, format: :long)) : t("financio.calcul.available.none")
         calculation_line(row.account.name, row.balance_cents, op: "+", hint: hint)
@@ -37,7 +37,7 @@ module Financio
                            links: [ Financio::Calculation.link(t("financio.calcul.links.treasury"), financio_treasury_path(financio_link_params)) ])
     end
 
-    def calcul_autonomie(treasury)
+    def autonomy_calculation(treasury)
       outflow = treasury.monthly_outflow_cents
       lines = [ calculation_line(t("financio.calcul.autonomy.available"), treasury.available_cents),
                 calculation_line(t("financio.calcul.autonomy.outflow"), outflow, op: "÷") ]
@@ -52,7 +52,7 @@ module Financio
                            links: [ Financio::Calculation.link(t("financio.calcul.links.treasury"), financio_treasury_path(financio_link_params)) ])
     end
 
-    def calcul_resultat(overview)
+    def result_calculation(overview)
       range = overview.scope.year_to_date
       Financio::Calculation.new(
         title: t("financio.calcul.result.title", year: overview.scope.today.year),
@@ -65,7 +65,7 @@ module Financio
     end
 
     # Ce qu'on nous doit (:receivables) ou ce qu'on doit (:payables), pièce par pièce.
-    def calcul_encours(treasury, kind)
+    def outstanding_calculation(treasury, kind)
       items = treasury.public_send(kind)
       Financio::Calculation.new(
         title: t("financio.calcul.outstanding.#{kind}"),
@@ -78,7 +78,7 @@ module Financio
 
     # Une case de la projection : `key` est la ligne du tableau, `index` le mois
     # projeté (1 = le mois prochain), `row` la ligne `Treasury::Month`.
-    def calcul_projection(treasury, key, row, index)
+    def projection_calculation(treasury, key, row, index)
       month = financio_month(row.month, format: :long)
       title = t("financio.calcul.projection.#{key}", month: month)
       case key
@@ -115,7 +115,7 @@ module Financio
 
     # ── Recettes et dépenses ─────────────────────────────────────────────────
 
-    def calcul_total_ledger(ledger, kind)
+    def ledger_total_calculation(ledger, kind)
       lines = (kind == :revenues ? ledger.revenue_lines : ledger.expense_lines).select { _1.cents.positive? }
       Financio::Calculation.new(
         title: t("financio.calcul.ledger.#{kind}", from: l(ledger.range.first, format: :long), to: l(ledger.range.last, format: :long)),
@@ -126,7 +126,7 @@ module Financio
       )
     end
 
-    def calcul_resultat_ledger(ledger)
+    def ledger_result_calculation(ledger)
       Financio::Calculation.new(
         title: t("financio.calcul.ledger.result"),
         lines: [ calculation_line(t("financio.calcul.result.revenues"), ledger.revenues_cents, op: "+"),
@@ -136,29 +136,29 @@ module Financio
       )
     end
 
-    def calcul_categorie(ledger, kind, line)
-      records = ledger.pieces(kind, line.category)
+    def category_calculation(ledger, kind, line)
+      records = ledger.records(kind, line.category)
       calculation_records(
         title: t("financio.calcul.ledger.category", category: financio_category_label(line.category)),
-        pieces: records, total_cents: line.cents,
+        records: records, total_cents: line.cents,
         link: financio_pieces_path(financio_link_params(kind: kind, period: ledger.period, category: line.unclassified? ? "none" : line.category))
       )
     end
 
-    def calcul_personne(person)
-      calculation_records(title: t("financio.calcul.ledger.person", name: person.name), pieces: person.expenses, total_cents: person.paid_cents,
+    def person_calculation(person)
+      calculation_records(title: t("financio.calcul.ledger.person", name: person.name), records: person.expenses, total_cents: person.paid_cents,
                     note: t("financio.calcul.ledger.person_note"))
     end
 
     # ── Pôles ────────────────────────────────────────────────────────────────
 
-    def calcul_pole_recettes(poles, card, period)
-      calculation_records(title: t("financio.calcul.poles.revenues", pole: card.pole.label), pieces: poles.revenues_of(card.pole),
+    def pole_revenues_calculation(poles, card, period)
+      calculation_records(title: t("financio.calcul.poles.revenues", pole: card.pole.label), records: poles.revenues_of(card.pole),
                     total_cents: card.revenues_cents,
                     link: financio_pieces_path(financio_link_params(kind: "revenues", period: period, pole: card.pole.id)))
     end
 
-    def calcul_pole_depenses(poles, card, period)
+    def pole_expenses_calculation(poles, card, period)
       rows = poles.direct_expenses_of(card.pole)
       lines = rows.map do |expense, share, shared|
         hint = [ calculation_record_date(expense), (t("financio.calcul.poles.shared", count: shared, total: eur(expense.amount_excl_vat_cents)) if shared > 1) ].compact.join(" · ")
@@ -170,7 +170,7 @@ module Financio
                            links: [ Financio::Calculation.link(t("financio.calcul.links.pieces"), financio_pieces_path(financio_link_params(kind: "expenses", period: period, pole: card.pole.id))) ])
     end
 
-    def calcul_pole_contribution(card)
+    def pole_contribution_calculation(card)
       Financio::Calculation.new(
         title: t("financio.calcul.poles.contribution", pole: card.pole.label),
         lines: [ calculation_line(t("financio.poles.show.card.revenues"), card.revenues_cents, op: "+"),
@@ -180,7 +180,7 @@ module Financio
       )
     end
 
-    def calcul_pole_par_heure(card)
+    def pole_per_hour_calculation(card)
       Financio::Calculation.new(
         title: t("financio.calcul.poles.per_hour", pole: card.pole.label),
         lines: [ calculation_line(t("financio.poles.show.card.contribution"), nil, value: eur(card.contribution_cents, signed: true)),
@@ -194,12 +194,12 @@ module Financio
 
     # Une marche de la cascade : un pôle (sa contribution), le « hors pôle »
     # (les recettes sans pôle) ou les dépenses communes (par catégorie).
-    def calcul_marche(poles, step, period)
+    def market_calculation(poles, step, period)
       case step.kind
       when :pole
-        calcul_pole_contribution(poles.cards.find { _1.pole == step.pole })
+        pole_contribution_calculation(poles.cards.find { _1.pole == step.pole })
       when :outside
-        calculation_records(title: t("financio.calcul.poles.outside"), pieces: poles.revenues_without_pole, total_cents: step.cents,
+        calculation_records(title: t("financio.calcul.poles.outside"), records: poles.revenues_without_pole, total_cents: step.cents,
                       note: t("financio.calcul.poles.outside_note"),
                       link: financio_pieces_path(financio_link_params(kind: "revenues", period: period, pole: "none")))
       when :common
@@ -211,7 +211,7 @@ module Financio
       end
     end
 
-    def calcul_resultat_poles(poles)
+    def poles_result_calculation(poles)
       Financio::Calculation.new(
         title: t("financio.calcul.poles.result"),
         lines: poles.steps.map { |step| calculation_line(step.kind == :pole ? step.label : t("financio.poles.show.waterfall.#{step.kind}"), nil, value: eur(step.cents, signed: true)) },
@@ -222,7 +222,7 @@ module Financio
 
     # ── Design Lab ───────────────────────────────────────────────────────────
 
-    def calcul_dl_encaisse(rows, totals)
+    def dl_collected_calculation(rows, totals)
       lines = rows.select { _1.received_cents.positive? }.sort_by { -_1.received_cents }
                   .map { |row| calculation_line(row.project.name, row.received_cents, href: project_reporting_path(row.project)) }
       Financio::Calculation.new(
@@ -232,7 +232,7 @@ module Financio
       )
     end
 
-    def calcul_dl_heures(totals)
+    def dl_hours_calculation(totals)
       hours = totals[:billable_hours] + totals[:semos_hours]
       Financio::Calculation.new(
         title: t("financio.calcul.design_lab.hours"),
@@ -243,7 +243,7 @@ module Financio
       )
     end
 
-    def calcul_dl_solde(row)
+    def dl_balance_calculation(row)
       lines = [ calculation_line(t("financio.calcul.design_lab.invoiced"), row.invoiced_cents, op: "+",
                             hint: t("financio.calcul.design_lab.received_hint", amount: eur(row.received_cents))),
                 calculation_line(t("financio.calcul.design_lab.expenses"), row.expenses_cents, op: "−") ]
@@ -255,7 +255,7 @@ module Financio
       )
     end
 
-    def calcul_dl_par_heure(row)
+    def dl_per_hour_calculation(row)
       base_label = row.quote_cents ? t("financio.calcul.design_lab.quote") : t("financio.calcul.design_lab.invoiced")
       lines = [ calculation_line(base_label, row.quote_cents || row.invoiced_cents),
                 calculation_line(t("financio.calcul.design_lab.expenses"), row.expenses_cents, op: "−"),
@@ -274,7 +274,7 @@ module Financio
     # ── Coûts et budget ──────────────────────────────────────────────────────
 
     # `what` : :revenues, :expenses ou :margin, la colonne du tableau.
-    def calcul_formation(training, what)
+    def training_calculation(training, what)
       lines = case what
       when :margin
         [ calculation_line(t("financio.calcul.training.revenues"), training.revenues_cents, op: "+"),
@@ -293,7 +293,7 @@ module Financio
       )
     end
 
-    def calcul_m2(design, rate_cents)
+    def m2_calculation(design, rate_cents)
       lines = [ calculation_line(t("financio.calcul.m2.expenses"), design.expenses_cents) ]
       lines << if rate_cents
         calculation_line(t("financio.calcul.m2.hours", hours: financio_hours(design.hours), rate: eur(rate_cents)), design.hours_value_cents.to_i, op: "+")
@@ -317,7 +317,7 @@ module Financio
 
     # ── Déplacements ─────────────────────────────────────────────────────────
 
-    def calcul_km_cout(mileage)
+    def km_cost_calculation(mileage)
       Financio::Calculation.new(
         title: t("financio.calcul.mileage.cost"),
         lines: [ calculation_line(t("financio.calcul.mileage.km"), nil, value: t("financio.mileage.show.km", km: number_with_delimiter(mileage.total_km, delimiter: " "))),
@@ -343,9 +343,9 @@ module Financio
     end
 
     # Une liste de pièces (relation ou tableau) qui fait un total.
-    def calculation_records(title:, pieces:, total_cents:, link: nil, note: nil)
-      shown = pieces.respond_to?(:limit) ? pieces.limit(Financio::Calculation::PANEL_LINES).to_a : pieces.first(Financio::Calculation::PANEL_LINES)
-      count = pieces.respond_to?(:limit) ? pieces.count : pieces.size
+    def calculation_records(title:, records:, total_cents:, link: nil, note: nil)
+      shown = records.respond_to?(:limit) ? records.limit(Financio::Calculation::PANEL_LINES).to_a : records.first(Financio::Calculation::PANEL_LINES)
+      count = records.respond_to?(:limit) ? records.count : records.size
       Financio::Calculation.new(
         title: title,
         lines: shown.map { |record| calculation_line(record.name.presence || "–", record.amount_excl_vat_cents, hint: calculation_record_date(record)) },

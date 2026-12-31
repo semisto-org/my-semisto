@@ -2,21 +2,21 @@
     type, le titre, les assignés en pastille, l'échéance, la flèche ↑.
 
     locals : recording · popup (bool) · termine (bool, défaut false) %>
-<% termine = local_assigns.fetch(:termine, false) %>
+<% finished = local_assigns.fetch(:finished, false) %>
 <% item = recording.recordable %>
-<% carte = recording.recordable_type == "Card" %>
+<% card = recording.recordable_type == "Card" %>
 <% dans_a_suivre = local_assigns.fetch(:dans_a_suivre, false) %>
 <%# Le testid dit à quelle SECTION la ligne appartient — « Tâches prioritaires » est une
     liste choisie, pas un tri, et les bancs la distinguent depuis #1178. %>
 <div class="flex flex-wrap items-center gap-2 py-1 text-sm"
-     data-testid="<%= dans_a_suivre ? "up-next-item" : (termine ? "my-task-completed" : "my-task") %>"
+     data-testid="<%= dans_a_suivre ? "up-next-item" : (finished ? "my-task-completed" : "my-task") %>"
      data-kind="<%= recording.recordable_type.underscore %>">
-  <% if carte %>
+  <% if card %>
     <%# ISC-122/132 — une carte n'a PAS de case à cocher : sa complétion est
         l'appartenance à la colonne « Terminé ». Son glyphe la désigne comme
         carte ; sa colonne est écrite dans le titre du sous-groupe. %>
     <span class="shrink-0 text-loam-400" aria-hidden="true"><%= nav_icon("card_table", size: 15) %></span>
-  <% elsif termine %>
+  <% elsif finished %>
     <span class="shrink-0 text-feuille-600" aria-hidden="true">✓</span>
   <% else %>
     <%# Depuis la popup, le geste reconduit l'état de la vue : le contrôleur
@@ -32,19 +32,19 @@
       Ce lien-ci en sort : sans `_top`, Turbo cherche le cadre dans la page cible,
       ne l'y trouve pas, et remplace la liste par « Content missing » (#866).
       Même remède que `todosets/_todo_line.html.erb`. %>
-  <%= link_to recording.title, my_task_open_path(recording, termine: termine),
-        class: "min-w-0 truncate text-loam-800 hover:underline #{"line-through text-loam-400" if termine}",
+  <%= link_to recording.title, my_task_open_path(recording, finished: finished),
+        class: "min-w-0 truncate text-loam-800 hover:underline #{"line-through text-loam-400" if finished}",
         data: { turbo_frame: "_top", testid: "my-task-open" } %>
 
-  <% Array(item.try(:assignees)).each do |personne| %>
+  <% Array(item.try(:assignees)).each do |person| %>
     <span class="inline-flex items-center gap-1 rounded-full bg-loam-50 py-0.5 pl-0.5 pr-2 text-xs text-loam-600"
           data-testid="my-task-assignee">
-      <%= render "shared/avatar", user: personne, size: "h-5 w-5 text-glyph" %>
-      <%= personne.display_name.to_s.split(/\s+/).first %>
+      <%= render "shared/avatar", user: person, size: "h-5 w-5 text-glyph" %>
+      <%= person.display_name.to_s.split(/\s+/).first %>
     </span>
   <% end %>
 
-  <% if termine && item.completed_at %>
+  <% if finished && item.completed_at %>
     <span class="text-xs text-loam-400" data-testid="my-task-completed-at"><%= l(item.completed_at.to_date, format: "%-d %b") %></span>
   <% elsif item.due_on %>
     <%# L'échéance reste SUR LA LIGNE (le groupement par date a disparu au profit
@@ -53,7 +53,7 @@
           data-testid="my-task-due"><%= l(item.due_on, format: "%-d %b") %></span>
   <% end %>
 
-  <% unless termine %>
+  <% unless finished %>
     <%# #884 — les DEUX gestes de la ligne, côte à côte : monter en priorité, et
         archiver. Ils partagent le même patron de retour (voir `_archive_toggle`). %>
     <span class="ml-auto flex items-center gap-0.5">

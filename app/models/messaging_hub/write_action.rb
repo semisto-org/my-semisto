@@ -23,17 +23,17 @@ module MessagingHub::WriteAction
 
   module_function
 
-  # `lieu` : "canal" (id du recording) ou "direct" (id de la conversation).
-  def report!(author:, hub:, lieu:, id:, destinataires:)
-    key = [ "messagerie-ecrit", author.id, lieu == "canal" ? "salon" : "ping", id ].join(":")
+  # `location` : "canal" (id du recording) ou "direct" (id de la conversation).
+  def report!(author:, hub:, location:, id:, recipients:)
+    key = [ "messagerie-ecrit", author.id, location == "canal" ? "salon" : "ping", id ].join(":")
     return unless Rails.cache.write(key, true, expires_in: 3.seconds, unless_exist: true)
 
-    destinataires.where.not(id: author.id).where(kind: "human").find_each do |recipient|
+    recipients.where.not(id: author.id).where(kind: "human").find_each do |recipient|
       Turbo::StreamsChannel.broadcast_replace_to recipient, hub, :notifications,
                                                  target: "my_bar_pings_activite",
                                                  partial: "shared/my_bar_pings_activite",
-                                                 locals: { qui: author.display_name }
-      MessagingHub::Diffusion.ecrit!(recipient, hub, lieu: lieu, id: id, author: author)
+                                                 locals: { who: author.display_name }
+      MessagingHub::Diffusion.written!(recipient, hub, location: location, id: id, author: author)
     end
   end
 end

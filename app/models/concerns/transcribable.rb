@@ -52,7 +52,7 @@ module Transcribable
   included do
     validates :status, inclusion: { in: STATUSES }
 
-    scope :en_cours, -> { where(status: "processing") }
+    scope :in_progress, -> { where(status: "processing") }
   end
 
   class_methods do

@@ -28,7 +28,7 @@ class NotificationFamilyContrastTest < ActiveSupport::TestCase
   test "le glyphe de chaque famille tient sur sa tuile" do
     statement = NotificationsHelper::FAMILIES.map do |family, tints|
       tile = token(tints[:tile])
-      ink = token(tints[:encre])
+      ink = token(tints[:ink])
       [ family, tile, ink, contraste(tile, ink), contraste(tile, WHITESPACE) ]
     end
 

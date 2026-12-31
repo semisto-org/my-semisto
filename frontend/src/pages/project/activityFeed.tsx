@@ -11,7 +11,7 @@ import { Avatar } from "../../ui/Avatar";
 // plus » ramène la tranche suivante par curseur.
 
 export type ThreadDay = ActivityDay | HubDay;
-type SharedDay = { date: string; suite: boolean };
+type SharedDay = { date: string; more_available: boolean };
 
 export const button =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
@@ -22,25 +22,25 @@ const rowLinkClass =
 // des deux côtés de la frontière gardant sa première occurrence ; pour le hub,
 // les projets se recollent par id.
 function merge<J extends SharedDay>(previous: J, day: J): J {
-  if ("projets" in previous && "projets" in day) {
+  if ("projects" in previous && "projects" in day) {
     const p = previous as unknown as HubDay;
     const j = day as unknown as HubDay;
-    const projects = p.projets.map((x) => ({ ...x }));
-    for (const project of j.projets) {
+    const projects = p.projects.map((x) => ({ ...x }));
+    for (const project of j.projects) {
       const existing = projects.find((x) => x.id === project.id);
       if (!existing) {
         projects.push(project);
         continue;
       }
-      const seen = new Set(existing.lignes.map((l) => l.id));
-      existing.lignes = [...existing.lignes, ...project.lignes.filter((l) => !seen.has(l.id))];
+      const seen = new Set(existing.rows.map((l) => l.id));
+      existing.rows = [...existing.rows, ...project.rows.filter((l) => !seen.has(l.id))];
     }
-    return { ...previous, projets: projects } as J;
+    return { ...previous, projects: projects } as J;
   }
   const p = previous as unknown as ActivityDay;
   const j = day as unknown as ActivityDay;
-  const seen = new Set(p.lignes.map((l) => l.id));
-  return { ...previous, lignes: [...p.lignes, ...j.lignes.filter((l) => !seen.has(l.id))] } as J;
+  const seen = new Set(p.rows.map((l) => l.id));
+  return { ...previous, rows: [...p.rows, ...j.rows.filter((l) => !seen.has(l.id))] } as J;
 }
 
 // Une journée coupée par la frontière de tranche revient en « suite » : ses
@@ -51,7 +51,7 @@ export function reattach<J extends SharedDay>(days: J[]): J[] {
   const result: J[] = [];
   for (const day of days) {
     const previous = result[result.length - 1];
-    if (day.suite && previous && previous.date === day.date) {
+    if (day.more_available && previous && previous.date === day.date) {
       result[result.length - 1] = merge(previous, day);
     } else {
       result.push(day);
@@ -61,39 +61,39 @@ export function reattach<J extends SharedDay>(days: J[]): J[] {
 }
 
 export function DayThread({
-  jours: days,
-  label: label,
-  vide: empty,
-  suite: continuation,
+  days,
+  label,
+  empty,
+  more_available: continuation,
   inProgress,
-  echec: failure,
+  failure,
   seeMore,
 }: {
-  jours: ThreadDay[];
+  days: ThreadDay[];
   label: string;
-  vide: { titre: string; texte: string };
-  suite: boolean;
+  empty: { title: string; text: string };
+  more_available: boolean;
   inProgress: boolean;
-  echec: boolean;
+  failure: boolean;
   seeMore: () => Promise<number | null>; // le nombre de journées une fois la tranche arrivée, null en cas d'échec
 }) {
   const list = useRef<HTMLDivElement>(null);
   // Après « Voir plus », le focus va à la première journée arrivée (ou reste
   // sur la dernière si la tranche n'a fait que la prolonger), une fois la
   // liste rendue avec la tranche.
-  const [toFocus, setToFocus] = useState<{ rang: number; expected: number } | null>(null);
+  const [toFocus, setToFocus] = useState<{ rank: number; expected: number } | null>(null);
   useEffect(() => {
     if (toFocus === null || days.length !== toFocus.expected) return;
     const titles = list.current?.querySelectorAll<HTMLElement>("h2[data-day]");
-    titles?.[Math.min(toFocus.rang, titles.length - 1)]?.focus();
+    titles?.[Math.min(toFocus.rank, titles.length - 1)]?.focus();
     setToFocus(null);
   }, [toFocus, days.length]);
 
   if (days.length === 0) {
     return (
       <section aria-label={label} className="rounded-2xl border border-encre/10 bg-white px-5 py-6">
-        <h2 className="m-0 text-base font-bold text-encre">{empty.titre}</h2>
-        <p className="m-0 mt-1 text-sm text-texte-discret">{empty.texte}</p>
+        <h2 className="m-0 text-base font-bold text-encre">{empty.title}</h2>
+        <p className="m-0 mt-1 text-sm text-texte-discret">{empty.text}</p>
       </section>
     );
   }
@@ -102,7 +102,7 @@ export function DayThread({
     <section aria-label={label} className="flex flex-col gap-8">
       <div ref={list} className="flex flex-col gap-8">
         {days.map((j) => (
-          <Day key={j.date} jour={j} />
+          <Day key={j.date} day={j} />
         ))}
       </div>
       {failure && (
@@ -119,7 +119,7 @@ export function DayThread({
               if (inProgress) return;
               const before = days.length;
               // En cas d'échec, le focus reste sur « Voir plus ».
-              void seeMore().then((expected) => expected !== null && setToFocus({ rang: before, expected }));
+              void seeMore().then((expected) => expected !== null && setToFocus({ rank: before, expected }));
             }}
             className={`${button} border border-encre/14 bg-white text-prune aria-disabled:cursor-wait`}
           >
@@ -137,7 +137,7 @@ export function DayThread({
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-function Day({ jour: day }: { jour: ThreadDay }) {
+function Day({ day }: { day: ThreadDay }) {
   return (
     <div className="flex flex-col gap-3" data-testid="jour">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -149,13 +149,13 @@ function Day({ jour: day }: { jour: ThreadDay }) {
             Aucune activité pendant {day.silence} jour{day.silence > 1 ? "s" : ""}
           </span>
         )}
-        {day.actifs > 0 && (
+        {day.active > 0 && (
           <span className="ml-auto flex items-center gap-2">
             <span className="text-sm text-texte-discret">
-              {day.actifs} personne{day.actifs > 1 ? "s" : ""} active{day.actifs > 1 ? "s" : ""}
+              {day.active} personne{day.active > 1 ? "s" : ""} active{day.active > 1 ? "s" : ""}
             </span>
             <span aria-hidden="true" className="flex -space-x-1.5">
-              {day.personnes.map((p) => (
+              {day.people.map((p) => (
                 <Avatar key={p.id} name={p.name} size={24} />
               ))}
             </span>
@@ -165,11 +165,11 @@ function Day({ jour: day }: { jour: ThreadDay }) {
 
       {day.clocking && <Clocking clocking={day.clocking} />}
 
-      {"projets" in day ? (
-        day.projets.length === 0 ? (
+      {"projects" in day ? (
+        day.projects.length === 0 ? (
           <p className="m-0 text-sm text-texte-discret">Rien d'autre n'a bougé dans My Semisto ce jour-là.</p>
         ) : (
-          day.projets.map((p) => (
+          day.projects.map((p) => (
             <section key={p.id} aria-label={p.name} className="flex flex-col gap-1">
               <h3 className="m-0 text-sm font-bold text-encre [overflow-wrap:anywhere]">
                 <Link to={`/projects/${p.id}`} className="inline-flex min-h-11 items-center gap-2 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
@@ -183,43 +183,43 @@ function Day({ jour: day }: { jour: ThreadDay }) {
                   {p.name}
                 </Link>
               </h3>
-              <Rows lignes={p.lignes} />
+              <Rows rows={p.rows} />
             </section>
           ))
         )
-      ) : day.lignes.length === 0 ? (
+      ) : day.rows.length === 0 ? (
         <p className="m-0 text-sm text-texte-discret">Rien d'autre n'a bougé dans My Semisto ce jour-là.</p>
       ) : (
-        <Rows lignes={day.lignes} />
+        <Rows rows={day.rows} />
       )}
     </div>
   );
 }
 
-function Rows({ lignes: rows }: { lignes: ActivityRow[] }) {
+function Rows({ rows }: { rows: ActivityRow[] }) {
   return (
     <ul className="m-0 flex list-none flex-col gap-1 rounded-xl border border-encre/10 bg-white p-2">
       {rows.map((l) => (
         <li key={l.id}>
-          <Row ligne={l} />
+          <Row row={l} />
         </li>
       ))}
     </ul>
   );
 }
 
-function Clocking({ clocking: clocking }: { clocking: DayClocking }) {
+function Clocking({ clocking }: { clocking: DayClocking }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-ton-attention/20 bg-tuile-ble/60 px-4 py-3">
       <span className="text-xs font-bold uppercase tracking-[0.12em] text-ton-attention">Pointage</span>
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-        {clocking.lignes.map((l) => (
+        {clocking.rows.map((l) => (
           <li key={l.id} title={l.name} className="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-1 pr-2.5 text-sm ring-1 ring-inset ring-ton-attention/20">
             <span aria-hidden="true">
               <Avatar name={l.name} size={24} />
             </span>
             <span className="font-medium text-encre-douce [overflow-wrap:anywhere]">{l.first_name}</span>
-            <span className="font-bold text-ton-attention">{l.heures_label}</span>
+            <span className="font-bold text-ton-attention">{l.hours_label}</span>
           </li>
         ))}
       </ul>
@@ -231,7 +231,7 @@ function Clocking({ clocking: clocking }: { clocking: DayClocking }) {
   );
 }
 
-function AppLink({ lien: link, children }: { lien: ActivityLink; children: ReactNode }) {
+function AppLink({ link, children }: { link: ActivityLink; children: ReactNode }) {
   return "app" in link ? (
     <Link to={link.app} className={rowLinkClass}>
       {children}
@@ -243,31 +243,31 @@ function AppLink({ lien: link, children }: { lien: ActivityLink; children: React
   );
 }
 
-function Row({ ligne: row }: { ligne: ActivityRow }) {
-  if (row.genre === "geste") {
+function Row({ row }: { row: ActivityRow }) {
+  if (row.kind === "geste") {
     return (
       <p className="m-0 flex min-h-11 items-center px-2 py-1.5 text-sm text-encre [overflow-wrap:anywhere]">
         <span>
           {row.actor && <strong className="font-semibold">{row.actor} </strong>}
-          {row.texte}
+          {row.text}
         </span>
       </p>
     );
   }
-  if (row.genre === "repli") {
+  if (row.kind === "repli") {
     return (
-      <AppLink lien={row.lien}>
-        <span className="text-sm font-bold text-encre [overflow-wrap:anywhere]">{row.texte}</span>
+      <AppLink link={row.link}>
+        <span className="text-sm font-bold text-encre [overflow-wrap:anywhere]">{row.text}</span>
         <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">{row.actors}</span>
       </AppLink>
     );
   }
-  const detail = [row.resume, row.actors && `par ${row.actors}`].filter(Boolean).join(", ");
+  const detail = [row.digest, row.actors && `par ${row.actors}`].filter(Boolean).join(", ");
   return (
-    <AppLink lien={row.lien}>
+    <AppLink link={row.link}>
       <span className="text-sm [overflow-wrap:anywhere]">
-        <span className="font-bold text-encre">{row.titre ?? row.type}</span>
-        {row.titre && (
+        <span className="font-bold text-encre">{row.title ?? row.type}</span>
+        {row.title && (
           <>
             {" "}
             <span className="text-xs text-texte-discret">· {row.type}</span>

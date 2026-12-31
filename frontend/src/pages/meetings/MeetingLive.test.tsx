@@ -145,7 +145,7 @@ describe("Réunion › en direct", () => {
 
     // Ailleurs, l'organisateur démarre : le serveur envoie le signal.
     server = STARTED;
-    act(() => direct!.reminders.recu({ type: "changed" }));
+    act(() => direct!.reminders.received({ type: "changed" }));
     // L'interface de la réunion en cours : la pastille de date du bandeau, plus d'« À venir ».
     expect(await screen.findByTestId("meeting-date-chip")).toBeInTheDocument();
     expect(screen.queryByText("À venir")).toBeNull();
@@ -168,7 +168,7 @@ describe("Réunion › en direct", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(readings()).toBe(before);
 
-    act(() => direct.reminders.deconnecte?.());
+    act(() => direct.reminders.disconnected?.());
     act(() => direct.reminders.connecte?.());
     await vi.waitFor(() => expect(readings()).toBe(before + 1));
   });
@@ -192,7 +192,7 @@ describe("Réunion › en direct", () => {
       act(() => vi.advanceTimersByTime(BEAT_MS * 2));
       expect(presence!.dits).toEqual(["beat", "beat"]);
       // Websocket tombée : on ne bat pas dans le vide.
-      act(() => presence!.reminders.deconnecte?.());
+      act(() => presence!.reminders.disconnected?.());
       act(() => vi.advanceTimersByTime(BEAT_MS * 2));
       expect(presence!.dits).toHaveLength(2);
     } finally {
@@ -231,7 +231,7 @@ describe("Réunion › en direct", () => {
     const before = readings();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      act(() => direct.reminders.deconnecte?.());
+      act(() => direct.reminders.disconnected?.());
       await act(async () => {
         await vi.advanceTimersByTimeAsync(STATEMENT_WITHOUT_DIRECT_MS);
       });

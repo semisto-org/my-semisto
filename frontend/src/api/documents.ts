@@ -86,8 +86,8 @@ export function useFolder(id: number | null, hubId: number | null, query = false
 export function useExpansionFolder(hubId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: number; ouvert: boolean }) =>
-      api<void>(`/vaults/${v.id}/expansion`, { method: "PATCH", hubId, body: { open: v.ouvert } }),
+    mutationFn: (v: { id: number; opened: boolean }) =>
+      api<void>(`/vaults/${v.id}/expansion`, { method: "PATCH", hubId, body: { open: v.opened } }),
     onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
   });
 }
@@ -106,7 +106,7 @@ export function useKeepOpen(hubId: number) {
 // POST /vaults/:id/bulk { bulk_action, ids, target_folder_id, title, color }.
 // « Télécharger » (le zip) a son propre geste : `useArchiveSelection`.
 export type GroupAction = "move" | "copy" | "rename" | "color" | "archive" | "trash";
-export type VaultBatch = { vaultId: number; hubId: number; action: GroupAction; ids: number[]; cible?: number | null; titre?: string; couleur?: string | null };
+export type VaultBatch = { vaultId: number; hubId: number; action: GroupAction; ids: number[]; target?: number | null; title?: string; color?: string | null };
 
 export function useGroupAction() {
   const client = useQueryClient();
@@ -118,9 +118,9 @@ export function useGroupAction() {
         body: {
           bulk_action: l.action,
           ids: l.ids,
-          ...(l.cible ? { target_folder_id: l.cible } : {}),
-          ...(l.titre !== undefined ? { title: l.titre } : {}),
-          ...(l.action === "color" ? { color: l.couleur ?? null } : {}),
+          ...(l.target ? { target_folder_id: l.target } : {}),
+          ...(l.title !== undefined ? { title: l.title } : {}),
+          ...(l.action === "color" ? { color: l.color ?? null } : {}),
         },
       }),
     onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
@@ -162,10 +162,10 @@ export function useFileVault() {
         const set = <T extends { id: number; position: number | null }>(x: T): T => (rank(x.id) >= 0 ? { ...x, position: rank(x.id) } : x);
         client.setQueryData<FolderReading>(key, { ...before, vault: { ...before.vault, folders: before.vault.folders.map(set), items: before.vault.items.map(set) } });
       }
-      return { avant: before, cle: key };
+      return { before: before, key: key };
     },
     onError: (_e, _r, context) => {
-      if (context?.avant) client.setQueryData(context.cle, context.avant);
+      if (context?.before) client.setQueryData(context.key, context.before);
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
   });
@@ -179,12 +179,12 @@ export async function surface(
   roots: number[],
   projectId: number,
   read: (id: number) => Promise<Crumb>,
-): Promise<{ racine: number; ancetres: Crumb[] } | null> {
+): Promise<{ root: number; ancestors: Crumb[] } | null> {
   const ancestors: Crumb[] = [];
   let link = departure;
   for (let i = 0; i < 50; i++) {
     if (link.recordable_type !== "Vault" || link.bucket_id !== projectId) return null;
-    if (roots.includes(link.id)) return { racine: link.id, ancetres: ancestors.reverse() };
+    if (roots.includes(link.id)) return { root: link.id, ancestors: ancestors.reverse() };
     if (link.parent_id === null) return null;
     link = await read(link.parent_id);
     ancestors.push(link);

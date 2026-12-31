@@ -60,7 +60,7 @@ type Props = {
   // Les requêtes de la page à recharger après un geste (mise en avant…).
   announce: Announce;
   // « ce message », « ce document » : le texte des confirmations.
-  nom: string;
+  name: string;
   // La page où l'on tombe après un déplacement hors du projet.
   afterMove?: (targetProjectId: number) => string;
   // Le signet vit ailleurs sur la page (l'icône à côté du titre d'une liste).
@@ -68,22 +68,22 @@ type Props = {
   // « Copier le lien » vit ailleurs sur la page (l'icône à côté du titre d'une liste).
   withoutLinkCopy?: boolean;
   // L'historique s'ouvre depuis un menu de la page : chaque nouvelle `demande` l'ouvre, et le focus revient à `retour`.
-  historique?: { request: number; retour: RefObject<HTMLElement | null> };
+  history?: { request: number; return_to: RefObject<HTMLElement | null> };
   // Les gestes en une colonne de lignes de menu, au lieu d'une rangée de boutons.
-  colonne?: boolean;
+  column?: boolean;
 };
 
-export function ItemActions({ recordingId, hubId, announce, nom: name, afterMove, withoutBookmark, withoutLinkCopy, historique: history, colonne: column }: Props) {
+export function ItemActions({ recordingId, hubId, announce, name: name, afterMove, withoutBookmark, withoutLinkCopy, history: history, column: column }: Props) {
   const query = useRecordingActions(recordingId, hubId);
   const actions = query.data;
   // Les écrans voisins (ou une réponse inattendue) ne doivent rien casser.
   if (!actions || typeof actions.writable !== "boolean") return null;
-  return <Body gestes={actions} recordingId={recordingId} hubId={hubId} announce={announce} nom={name} afterMove={afterMove} withoutBookmark={withoutBookmark} withoutLinkCopy={withoutLinkCopy} historique={history} colonne={column} />;
+  return <Body gestures={actions} recordingId={recordingId} hubId={hubId} announce={announce} name={name} afterMove={afterMove} withoutBookmark={withoutBookmark} withoutLinkCopy={withoutLinkCopy} history={history} column={column} />;
 }
 
 type Panel = "deplacer" | "copier" | "bibliotheque" | "lien" | "historique" | null;
 
-function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterMove, withoutBookmark, withoutLinkCopy, historique: history, colonne: column }: Props & { gestes: RecordingActions }) {
+function Body({ gestures: actions, recordingId, hubId, announce, name: name, afterMove, withoutBookmark, withoutLinkCopy, history: history, column: column }: Props & { gestures: RecordingActions }) {
   const b = column ? menuRowClass : buttonClass;
   // En colonne, chaque ligne porte son icône, comme un menu.
   const ic = (name: IconName) => (column ? <span className="inline-flex text-encre-douce"><Icon name={name} size={16} /></span> : null);
@@ -117,7 +117,7 @@ function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterM
   const close = () => {
     const p = panel;
     setPanel(null);
-    if (p === "historique" && history) window.setTimeout(() => history.retour.current?.focus());
+    if (p === "historique" && history) window.setTimeout(() => history.return_to.current?.focus());
     else if (p) window.setTimeout(() => triggers.current[p]?.focus());
   };
   const request = history?.request ?? 0;
@@ -133,7 +133,7 @@ function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterM
     setError(null);
     const wanted = !actions.spotlighted;
     action.mutate(
-      { hubId, chemin: "spotlight", method: wanted ? "POST" : "DELETE" },
+      { hubId, path: "spotlight", method: wanted ? "POST" : "DELETE" },
       {
         onSuccess: () => announce(wanted ? `Mis en avant sur la page du projet.` : "Retiré de la page du projet."),
         onError: (e) => refusal(e, "La mise en avant n'a pas pu être enregistrée."),
@@ -148,7 +148,7 @@ function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterM
     setError(null);
     const wanted = !actions.bookmarked;
     action.mutate(
-      { hubId, chemin: "bookmark", method: wanted ? "POST" : "DELETE" },
+      { hubId, path: "bookmark", method: wanted ? "POST" : "DELETE" },
       {
         onSuccess: () => announce(wanted ? "Signet posé." : "Signet retiré."),
         onError: (e) => refusal(e, "Le signet n'a pas pu être enregistré."),
@@ -228,16 +228,16 @@ function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterM
       {(panel === "deplacer" || panel === "copier") && (
         <Destination
           copy={panel === "copier"}
-          nom={name}
-          gestes={actions}
-          titre={panelTitle}
+          name={name}
+          gestures={actions}
+          title={panelTitle}
           inProgress={action.isPending}
           onCancel={close}
           onValidate={(projectId, nameProject) => {
             setError(null);
             const copy = panel === "copier";
             action.mutate(
-              { hubId, chemin: copy ? "copy" : "move", method: copy ? "POST" : "PATCH", body: { target_project_id: projectId } },
+              { hubId, path: copy ? "copy" : "move", method: copy ? "POST" : "PATCH", body: { target_project_id: projectId } },
               {
                 onSuccess: () => {
                   if (copy) {
@@ -245,7 +245,7 @@ function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterM
                     announce(`Copie faite dans le projet ${nameProject}.`);
                     window.setTimeout(() => triggers.current.copier?.focus());
                   } else {
-                    navigate(afterMove ? afterMove(projectId) : `/projects/${projectId}`, { state: { annonce: `Déplacé dans le projet ${nameProject}.` } });
+                    navigate(afterMove ? afterMove(projectId) : `/projects/${projectId}`, { state: { announcement: `Déplacé dans le projet ${nameProject}.` } });
                   }
                 },
                 onError: (e) => refusal(e, copy ? "La copie n'a pas pu être faite." : "Le déplacement n'a pas pu être fait."),
@@ -258,18 +258,18 @@ function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterM
       {panel === "bibliotheque" && actions.library_movable && (
         <FileInLibrary
           ids={[recordingId]}
-          nom={name}
-          titre={panelTitle}
+          name={name}
+          title={panelTitle}
           onCancel={close}
           onFinished={(ranges, folder) => {
             const item = ranges[0];
-            if (item) navigate(linkInLibrary(item), { state: { annonce: `Rangé dans la Bibliothèque : ${folder.chemin}.` } });
+            if (item) navigate(linkInLibrary(item), { state: { announcement: `Rangé dans la Bibliothèque : ${folder.path}.` } });
           }}
         />
       )}
 
       {panel === "lien" && actions.shareable && (
-        <PublicLink gestes={actions} hubId={hubId} recordingId={recordingId} announce={announce} titre={panelTitle} onClose={close} onRefusal={refusal} />
+        <PublicLink gestures={actions} hubId={hubId} recordingId={recordingId} announce={announce} title={panelTitle} onClose={close} onRefusal={refusal} />
       )}
 
       {panel === "historique" && (
@@ -316,12 +316,12 @@ function Body({ gestes: actions, recordingId, hubId, announce, nom: name, afterM
 }
 
 function Destination({
-  copy, nom: name, gestes: actions, titre: title, inProgress, onCancel, onValidate,
+  copy, name: name, gestures: actions, title: title, inProgress, onCancel, onValidate,
 }: {
   copy: boolean;
-  nom: string;
-  gestes: RecordingActions;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  name: string;
+  gestures: RecordingActions;
+  title: React.RefObject<HTMLHeadingElement | null>;
   inProgress: boolean;
   onCancel: () => void;
   onValidate: (projectId: number, nameProject: string) => void;
@@ -331,8 +331,8 @@ function Destination({
   const id = useId();
   const field = `${id}-projet`;
   const options = [
-    { valeur: "", libelle: "Choisir un projet" },
-    ...actions.destinations.map((d) => ({ valeur: String(d.id), libelle: d.hq ? `${d.name} (agenda du hub)` : d.name })),
+    { value: "", label: "Choisir un projet" },
+    ...actions.destinations.map((d) => ({ value: String(d.id), label: d.hq ? `${d.name} (agenda du hub)` : d.name })),
   ];
   const verb = copy ? "Copier" : "Déplacer";
   return (
@@ -362,7 +362,7 @@ function Destination({
             label="Projet de destination"
             visibleLabel="text-sm font-bold text-encre"
             options={options}
-            valeur={choice}
+            value={choice}
             onChoose={(v) => {
               setChoice(v);
               setMissing(false);
@@ -393,13 +393,13 @@ function Destination({
 }
 
 function PublicLink({
-  gestes: actions, hubId, recordingId, announce, titre: title, onClose, onRefusal,
+  gestures: actions, hubId, recordingId, announce, title: title, onClose, onRefusal,
 }: {
-  gestes: RecordingActions;
+  gestures: RecordingActions;
   hubId: number;
   recordingId: number;
   announce: Announce;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
   onRefusal: (e: unknown, defaultValue: string) => void;
 }) {
@@ -423,7 +423,7 @@ function PublicLink({
   const create = () => {
     focusAfter.current = "adresse";
     action.mutate(
-      { hubId, chemin: "public_link", method: "POST", body: { include_comments: actions.minutes_only ? false : comments } },
+      { hubId, path: "public_link", method: "POST", body: { include_comments: actions.minutes_only ? false : comments } },
       {
         onSuccess: () => announce("Lien public créé."),
         onError: (e) => {
@@ -436,7 +436,7 @@ function PublicLink({
   const toggle = (active: boolean) => {
     focusAfter.current = "bascule";
     action.mutate(
-      { hubId, chemin: "public_link", method: "PATCH", body: { active: active } },
+      { hubId, path: "public_link", method: "PATCH", body: { active: active } },
       {
         onSuccess: () => {
           setConfirm(false);
@@ -508,10 +508,10 @@ function PublicLink({
           </div>
           {confirm && (
             <ConfirmationOnline
-              texte="Désactiver le lien public ? L'adresse ne répondra plus."
-              libelle="Désactiver le lien"
+              text="Désactiver le lien public ? L'adresse ne répondra plus."
+              label="Désactiver le lien"
               danger
-              envoi={action.isPending}
+              sending={action.isPending}
               onConfirm={() => toggle(false)}
               onCancel={() => {
                 setConfirm(false);

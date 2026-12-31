@@ -209,7 +209,7 @@ function NameAndDescription({ m, announce }: { m: TemplatePage; announce: (t: st
             ids={ids}
             editor={editor}
             initial={m.description_source_html ?? m.description_html ?? ""}
-            libelle="Description"
+            label="Description"
             upload={(f) => sendFile(f, { hubId: me.data?.current_hub?.id ?? null })}
             onChange={() => {
               touched.current = true;
@@ -258,7 +258,7 @@ function Lists({ m, announce }: { m: TemplatePage; announce: (t: string) => void
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {m.lists.map((l) => (
-            <List key={l.id} liste={l} announce={announce} />
+            <List key={l.id} list={l} announce={announce} />
           ))}
         </ul>
       )}
@@ -325,7 +325,7 @@ function NewList({ todosetId, announce }: { todosetId: number; announce: (t: str
   );
 }
 
-function List({ liste: list, announce }: { liste: TemplateList; announce: (t: string) => void }) {
+function List({ list, announce }: { list: TemplateList; announce: (t: string) => void }) {
   const id = useId();
   const add = useAddTaskToTemplate();
   const [title, setTitle] = useState("");
@@ -344,7 +344,7 @@ function List({ liste: list, announce }: { liste: TemplateList; announce: (t: st
     }
     setError(null);
     add.mutate(
-      { listeId: list.id, title: title.trim() },
+      { listId: list.id, title: title.trim() },
       {
         onSuccess: () => {
           announce(`Tâche « ${title.trim()} » ajoutée à ${list.title}.`);

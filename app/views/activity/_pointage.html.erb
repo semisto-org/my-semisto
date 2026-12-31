@@ -30,12 +30,12 @@
   </span>
 
   <span class="flex flex-wrap items-center gap-2" data-testid="activity-pointage-people">
-    <% clocking.lignes.each do |ligne| %>
+    <% clocking.rows.each do |row| %>
       <span class="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-1 pr-2.5 text-sm ring-1 ring-inset ring-humus-200/80"
-            title="<%= ligne.user.display_name %>" data-testid="activity-pointage-person">
-        <%= render "shared/avatar", user: ligne.user, size: "h-6 w-6 text-glyph" %>
-        <span class="font-medium text-loam-700"><%= dash_first_name(ligne.user) %></span>
-        <span class="font-bold text-humus-700" data-testid="activity-pointage-hours"><%= hours_label(ligne.hours) %></span>
+            title="<%= row.user.display_name %>" data-testid="activity-pointage-person">
+        <%= render "shared/avatar", user: row.user, size: "h-6 w-6 text-glyph" %>
+        <span class="font-medium text-loam-700"><%= dash_first_name(row.user) %></span>
+        <span class="font-bold text-humus-700" data-testid="activity-pointage-hours"><%= hours_label(row.hours) %></span>
       </span>
     <% end %>
   </span>

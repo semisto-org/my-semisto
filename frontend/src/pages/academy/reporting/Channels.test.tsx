@@ -18,8 +18,8 @@ const ME = {
 const channel = (key: string, label: string, count: number, share: number | null) => ({ key, label, count, share });
 
 const POSTPONEMENT: ReferralChannelsPostponement = {
-  onglets: [{ cle: "reporting", libelle: "Reporting", url: "/app/academy/reporting/finances" }],
-  sous_onglets: [{ cle: "channels", libelle: "Canaux", url: "/app/academy/reporting/channels" }],
+  tabs: [{ key: "reporting", label: "Reporting", url: "/app/academy/reporting/finances" }],
+  subtabs: [{ key: "channels", label: "Canaux", url: "/app/academy/reporting/channels" }],
   question: "Comment as-tu connu cette formation ?",
   asked: 5,
   answered: 4,

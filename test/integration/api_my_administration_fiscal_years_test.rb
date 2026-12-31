@@ -34,13 +34,13 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
 
   def y2025 = FiscalYear.find_by!(structure: @structure, starts_on: Date.new(2025, 1, 1))
 
-  def fiche(fy = y2025)
+  def record_sheet(fy = y2025)
     get "/api/v1/my/administration/fiscal-years/#{fy.id}"
     assert_response :success
-    JSON.parse(response.body)["exercice"]
+    JSON.parse(response.body)["fiscal_year"]
   end
 
-  def geste(verb, name, params = {}, fy = y2025)
+  def gesture(verb, name, params = {}, fy = y2025)
     send(verb, "/api/v1/my/administration/fiscal-years/#{fy.id}/#{name}", params: params, as: :json, headers: ORIGIN)
     JSON.parse(response.body)
   end
@@ -48,39 +48,39 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
   test "la liste : les exercices de la structure, créés à la demande, chiffrés, avec la coquille" do
     sign_in
     l = read(structure_id: @structure.id)
-    assert l["barre"] && l["contexte"]
+    assert l["bar"] && l["context"]
     assert_equal @structure.id, l.dig("structure", "id")
     assert l["admin"]
     # Le sous-titre et la note de la liste v1 : les comptes de la structure, et la règle des exercices civils.
     assert_equal "Les comptes de #{@structure.name}, exercice par exercice : on contrôle, puis on clôture.", l["subtitle"]
     assert_equal I18n.t("administratio.fiscal_years.index_hint"), l["help"]
-    row = l["exercices"].find { |e| e["annee"] == 2025 }
-    assert_equal [ "Exercice 2025", "to_close", 10_000 ], [ row["libelle"], row.dig("etat", "cle"), row["expenses_cents"] ]
-    assert_equal "current", l["exercices"].first.dig("etat", "cle")
+    row = l["fiscal_years"].find { |e| e["year"] == 2025 }
+    assert_equal [ "Exercice 2025", "to_close", 10_000 ], [ row["label"], row.dig("state", "key"), row["expenses_cents"] ]
+    assert_equal "current", l["fiscal_years"].first.dig("state", "key")
   end
 
   test "la fiche : bilan, contrôles, comptes annuels, annexe, approbation, gestes de l'admin" do
     sign_in
     read
-    f = fiche
-    assert_equal 10_000, f.dig("chiffres", "expenses_cents")
-    assert_equal [ "missing_documents_expenses" ], f["controles"].map { |c| c["cle"] }
-    check = f["controles"].first
+    f = record_sheet
+    assert_equal 10_000, f.dig("figures", "expenses_cents")
+    assert_equal [ "missing_documents_expenses" ], f["checks"].map { |c| c["key"] }
+    check = f["checks"].first
     assert_not check["blocking"]
-    assert_equal "Terreau", check.dig("elements", 0, "libelle")
+    assert_equal "Terreau", check.dig("elements", 0, "label")
     assert_equal "/app/administration/expenses?fiscal_year=2025&record=#{@compost.id}&structure_id=#{@structure.id}", check.dig("elements", 0, "url")
     assert f["cloturable"]
-    assert_equal 12_100, f.dig("dettes", "total_cents")
+    assert_equal 12_100, f.dig("debts", "total_cents")
     assert_equal "/administratio/fiscal-years/#{y2025.id}/accounts", f.dig("annual_accounts", "pdf", "url")
-    assert_equal "Dépenses", f.dig("annual_accounts", "states", 0, "libelle")
+    assert_equal "Dépenses", f.dig("annual_accounts", "states", 0, "label")
     # Les dettes fournisseurs (121,00) et les liquidités sont calculées, jamais saisies ; l'état au modèle légal
     # range la dépense dans sa rubrique.
-    line_items = f.dig("annexe", "patrimoine").flat_map { |c| c["line_items"] }.index_by { |p| p["cle"] }
+    line_items = f.dig("annex", "patrimoine").flat_map { |c| c["line_items"] }.index_by { |p| p["key"] }
     assert_equal [ true, 12_100 ], [ line_items["dettes_fournisseurs"]["computed"], line_items["dettes_fournisseurs"]["cents"] ]
     assert line_items["liquidites"]["computed"]
-    assert_equal "to_close", f.dig("approbation", "etape")
-    assert_equal({ "cloturer" => true, "rouvrir" => false, "annexe" => true, "approbation" => false }, f["gestes"])
-    assert_includes f.dig("confirmations", "cloturer"), "Clôturer l'exercice 2025"
+    assert_equal "to_close", f.dig("approval", "step")
+    assert_equal({ "close" => true, "reopen" => false, "annex" => true, "approval" => false }, f["gestures"])
+    assert_includes f.dig("confirmations", "close"), "Clôturer l'exercice 2025"
     assert_not_includes response.body, "—"
   end
 
@@ -93,40 +93,40 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
     Current.reset
     sign_in
     read
-    states = fiche.dig("annual_accounts", "states").index_by { |e| e["cle"] }
-    row = ->(kind, section) { states[kind]["lignes"].find { |l| l["libelle"] == I18n.t("administratio.fiscal_years.pdf.rubrics.#{section}") } }
+    states = record_sheet.dig("annual_accounts", "states").index_by { |e| e["key"] }
+    row = ->(kind, section) { states[kind]["rows"].find { |l| l["label"] == I18n.t("administratio.fiscal_years.pdf.rubrics.#{section}") } }
     assert_equal 10_000, row.call("expenses", "marchandises")["cents"]
     assert_equal 30_000, row.call("revenues", "cotisations")["cents"]
-    assert_equal I18n.t("administratio.fiscal_years.download_draft"), fiche.dig("annual_accounts", "pdf", "libelle")
-    assert fiche["gestes"]["annexe"]
+    assert_equal I18n.t("administratio.fiscal_years.download_draft"), record_sheet.dig("annual_accounts", "pdf", "label")
+    assert record_sheet["gestures"]["annex"]
   end
 
   test "clôturer, puis rouvrir avec un motif ; la pièce de l'exercice clôturé est figée" do
     sign_in
     read
-    r = geste(:post, "close")
+    r = gesture(:post, "close")
     assert_response :success
-    assert_equal "closed", r.dig("exercice", "etat", "cle")
+    assert_equal "closed", r.dig("fiscal_year", "state", "key")
     assert_match "clôturé", r["message"]
-    assert r.dig("exercice", "cloture", "seal")
-    assert_equal 10_000, r.dig("exercice", "chiffres", "expenses_cents")
-    assert_nil r.dig("exercice", "controles")
-    assert_equal({ "cloturer" => false, "rouvrir" => true, "annexe" => false, "approbation" => true }, r.dig("exercice", "gestes"))
+    assert r.dig("fiscal_year", "closing", "seal")
+    assert_equal 10_000, r.dig("fiscal_year", "figures", "expenses_cents")
+    assert_nil r.dig("fiscal_year", "checks")
+    assert_equal({ "close" => false, "reopen" => true, "annex" => false, "approval" => true }, r.dig("fiscal_year", "gestures"))
     assert_raises(ActiveRecord::RecordInvalid) { @compost.reload.update!(name: "Autre") }
 
-    r = geste(:post, "close")
+    r = gesture(:post, "close")
     assert_equal "already_closed", r.dig("error", "code")
 
-    r = geste(:post, "reopen", { motif: " " })
+    r = gesture(:post, "reopen", { reason: " " })
     assert_response :unprocessable_content
     assert_equal "reopen_reason_required", r.dig("error", "code")
     assert y2025.reload.closed?
 
-    r = geste(:post, "reopen", { motif: "Facture oubliée" })
+    r = gesture(:post, "reopen", { reason: "Facture oubliée" })
     assert_response :success
     assert y2025.reload.open?
-    assert_equal %w[closed reopened], r.dig("exercice", "journal").map { |e| e["action"] }
-    assert_equal "Facture oubliée", r.dig("exercice", "journal", 1, "motif")
+    assert_equal %w[closed reopened], r.dig("fiscal_year", "journal").map { |e| e["action"] }
+    assert_equal "Facture oubliée", r.dig("fiscal_year", "journal", 1, "reason")
   end
 
   test "un contrôle bloquant empêche la clôture" do
@@ -135,10 +135,10 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
     Current.reset
     sign_in
     read
-    f = fiche
+    f = record_sheet
     assert_not f["cloturable"]
-    assert f["controles"].find { |c| c["cle"] == "planned_expenses" }["blocking"]
-    r = geste(:post, "close")
+    assert f["checks"].find { |c| c["key"] == "planned_expenses" }["blocking"]
+    r = gesture(:post, "close")
     assert_response :unprocessable_content
     assert_equal "fiscal_year_not_closable", r.dig("error", "code")
     assert y2025.reload.open?
@@ -147,27 +147,27 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
   test "l'annexe : saisie en euros tant qu'il est ouvert, figée une fois clôturé" do
     sign_in
     read
-    r = geste(:patch, "annex", { annexe: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } })
+    r = gesture(:patch, "annex", { annex: { informations: "Un bail de dix ans.", patrimoine: { machines: "1.234,50" } } })
     assert_response :success
     assert_equal "Annexe enregistrée.", r["message"]
-    line_item = r.dig("exercice", "annexe", "patrimoine", 0, "line_items").find { |p| p["cle"] == "machines" }
+    line_item = r.dig("fiscal_year", "annex", "patrimoine", 0, "line_items").find { |p| p["key"] == "machines" }
     assert_equal 123_450, line_item["cents"]
     assert_equal 123_450, y2025.reload.annex_assets["machines"]
-    avoirs = fiche.dig("annual_accounts", "patrimoine").find { |c| c["cle"] == "avoirs" }
-    machines = avoirs["lignes"].find { |l| l["libelle"] == I18n.t("administratio.fiscal_years.pdf.patrimoine_items.machines") }
+    avoirs = record_sheet.dig("annual_accounts", "patrimoine").find { |c| c["key"] == "avoirs" }
+    machines = avoirs["rows"].find { |l| l["label"] == I18n.t("administratio.fiscal_years.pdf.patrimoine_items.machines") }
     assert_equal 123_450, machines["cents"]
 
     %w[1.234 12,345 abc].each do |unreadable|
-      r = geste(:patch, "annex", { annexe: { patrimoine: { machines: unreadable } } })
+      r = gesture(:patch, "annex", { annex: { patrimoine: { machines: unreadable } } })
       assert_response :unprocessable_content
       assert_equal [ "invalid_amount", [ "machines" ] ], [ r.dig("error", "code"), r.dig("error", "fields") ]
     end
     assert_equal 123_450, y2025.reload.annex_assets["machines"]
-    geste(:patch, "annex", { annexe: { patrimoine: { machines: "1.234.567" } } })
+    gesture(:patch, "annex", { annex: { patrimoine: { machines: "1.234.567" } } })
     assert_equal 123_456_700, y2025.reload.annex_assets["machines"]
 
-    geste(:post, "close")
-    r = geste(:patch, "annex", { annexe: { informations: "Autre" } })
+    gesture(:post, "close")
+    r = gesture(:patch, "annex", { annex: { informations: "Autre" } })
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed_annex", r.dig("error", "code")
   end
@@ -176,29 +176,29 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
     sign_in
     read
     ag = @hub.general_assemblies.create!(structure: @structure, held_on: Date.new(2026, 6, 13), title: "AG ordinaire 2026")
-    r = geste(:patch, "approval", { approbation: { assembly_id: ag.id } })
+    r = gesture(:patch, "approval", { approval: { assembly_id: ag.id } })
     assert_equal "fiscal_year_approve_open", r.dig("error", "code")
 
-    geste(:post, "close")
-    f = fiche
-    assert_equal "to_approve", f.dig("approbation", "etape")
-    assert_equal [ { "cle" => ag.id.to_s, "libelle" => "AG ordinaire 2026" } ], f.dig("approbation", "assemblees")
+    gesture(:post, "close")
+    f = record_sheet
+    assert_equal "to_approve", f.dig("approval", "step")
+    assert_equal [ { "key" => ag.id.to_s, "label" => "AG ordinaire 2026" } ], f.dig("approval", "assemblies")
 
-    r = geste(:patch, "approval", { approbation: { assembly_id: ag.id, waiver_granted: "1", submitted_on: "2026-06-01" } })
+    r = gesture(:patch, "approval", { approval: { assembly_id: ag.id, waiver_granted: "1", submitted_on: "2026-06-01" } })
     assert_response :unprocessable_content
     assert_equal "invalid", r.dig("error", "code")
 
-    r = geste(:patch, "approval", { approbation: { assembly_id: ag.id, waiver_granted: "1", submitted_on: "2026-07-01" } })
+    r = gesture(:patch, "approval", { approval: { assembly_id: ag.id, waiver_granted: "1", submitted_on: "2026-07-01" } })
     assert_response :success
-    assert_equal "filed", r.dig("exercice", "approbation", "etape")
+    assert_equal "filed", r.dig("fiscal_year", "approval", "step")
     assert y2025.reload.discharge_granted?
 
-    r = geste(:patch, "approval", { approbation: { submitted_on: "2026-07-02" } })
+    r = gesture(:patch, "approval", { approval: { submitted_on: "2026-07-02" } })
     assert_response :success
     fy = y2025.reload
     assert_equal [ ag.id, true, Date.new(2026, 7, 2) ], [ fy.approved_by_assembly_id, fy.discharge_granted?, fy.filed_on ]
 
-    r = geste(:post, "reopen", { motif: "Erreur" })
+    r = gesture(:post, "reopen", { reason: "Erreur" })
     assert_equal "reopen_approved", r.dig("error", "code")
   end
 
@@ -206,16 +206,16 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
     sign_in(@member)
     l = read
     assert_not l["admin"]
-    f = fiche
-    assert_equal({ "cloturer" => false, "rouvrir" => false, "annexe" => false, "approbation" => false }, f["gestes"])
+    f = record_sheet
+    assert_equal({ "close" => false, "reopen" => false, "annex" => false, "approval" => false }, f["gestures"])
     %w[close reopen].each do |name|
-      r = geste(:post, name, { motif: "x" })
+      r = gesture(:post, name, { reason: "x" })
       assert_response :forbidden
       assert_equal "forbidden", r.dig("error", "code")
     end
-    geste(:patch, "annex", { annexe: { informations: "x" } })
+    gesture(:patch, "annex", { annex: { informations: "x" } })
     assert_response :forbidden
-    geste(:patch, "approval", { approbation: { assembly_id: "" } })
+    gesture(:patch, "approval", { approval: { assembly_id: "" } })
     assert_response :forbidden
     assert y2025.reload.open?
   end
@@ -227,7 +227,7 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
     sign_in
     get "/api/v1/my/administration/fiscal-years/#{foreign.id}"
     assert_response :not_found
-    geste(:post, "close", {}, foreign)
+    gesture(:post, "close", {}, foreign)
     assert_response :not_found
     assert foreign.reload.open?
 
@@ -235,9 +235,9 @@ class ApiMyAdministrationFiscalYearsTest < ActionDispatch::IntegrationTest
     assert_equal @structure.id, l.dig("structure", "id")
 
     read
-    geste(:post, "close")
+    gesture(:post, "close")
     ag = other.general_assemblies.create!(structure: structure, held_on: Date.new(2026, 6, 13))
-    r = geste(:patch, "approval", { approbation: { assembly_id: ag.id } })
+    r = gesture(:patch, "approval", { approval: { assembly_id: ag.id } })
     assert_response :unprocessable_content
     assert_nil y2025.reload.approved_by_assembly_id
     assert_match "n'existe pas", r.dig("error", "messages", 0)

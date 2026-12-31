@@ -55,7 +55,7 @@ module ProjectsHelper
     when "card_table"       then [ rr && card_table_path(rr), false ]
     when "vault"            then [ rr && vault_path(rr), false ]
     when "schedule"         then [ rr && schedule_path(rr), false ]
-    when "campfire"         then [ rr && MessagingHub::Links.salon(rr), false ]
+    when "campfire"         then [ rr && MessagingHub::Links.room(rr), false ]
     when "questionnaire"    then [ rr && questionnaire_path(rr), false ]
     when "plan"             then [ rr && concept_path(rr), false ]
     when "reporting"        then [ project_reporting_path(tool.project), false ]

@@ -29,20 +29,20 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     @intern.memberships.where.not(hub_id: @hub.id).delete_all
     @intern.update!(full_name: "Lou Stagiaire")
 
-    @collective = projet("Cursus 2026-2027")
+    @collective = project("Cursus 2026-2027")
     @day = Date.current.beginning_of_month + 14
-    evenement(MEDIUM_TITLE, @day.to_time.change(hour: 9, min: 30), participants: [ @intern ])
-    evenement(LONG_TITLE,  @day.to_time.change(hour: 11))
-    evenement("Comite de pilotage", @day.to_time.change(hour: 14))
+    event(MEDIUM_TITLE, @day.to_time.change(hour: 9, min: 30), participants: [ @intern ])
+    event(LONG_TITLE,  @day.to_time.change(hour: 11))
+    event("Comite de pilotage", @day.to_time.change(hour: 14))
   end
 
-  def projet(name)
+  def project(name)
     p = Project.create!(hub: @hub, name: name, kind: "circle", access: "all_access", creator: @patron)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(title, start, participants: [])
+  def event(title, start, participants: [])
     rec = Recording.compose!(bucket: @collective, creator: @patron,
                              parent: @collective.tools.find_by(kind: "schedule").root_recording,
                              recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
@@ -51,7 +51,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     rec
   end
 
-  # Lit, pour la puce dont l'infobulle contient `titre` : le nombre de lignes
+  # Lit, pour la puce dont l'infobulle contient `title` : le nombre de lignes
   # PEINTES du titre, s'il a été coupé, et ce que le même texte mesurerait sur
   # UNE seule ligne. La dernière mesure est ce qui distingue « ça tient sur une
   # ligne, tant mieux » de « ça ne tenait pas, et la deuxième ligne l'a sauvé ».
@@ -93,7 +93,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     m = title_rows(MEDIUM_TITLE)
     assert_operator m["surUneLigne"], :>, m["largeurTitre"],
       "ce banc ne prouve rien si le titre tenait déjà sur une ligne (#{m.inspect})"
-    assert_equal 2, m["lignes"], "le titre se replie sur DEUX lignes (#{m.inspect})"
+    assert_equal 2, m["rows"], "le titre se replie sur DEUX lignes (#{m.inspect})"
     assert_not m["coupe"], "et à deux lignes il est lu EN ENTIER (#{m.inspect})"
   end
 
@@ -103,7 +103,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: SERVER_WAIT
 
     m = title_rows(LONG_TITLE)
-    assert_equal 2, m["lignes"], "deux lignes AU PLUS — pas trois, pas quatre (#{m.inspect})"
+    assert_equal 2, m["rows"], "deux lignes AU PLUS — pas trois, pas quatre (#{m.inspect})"
     assert m["coupe"], "au-delà, le titre est coupé : `line-clamp` pose l'ellipse (#{m.inspect})"
     assert_operator m["basDuTitre"], :<=, m["basDeLaPuce"] + 1,
       "le titre reste DANS sa puce (#{m.inspect})"
@@ -203,7 +203,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     # événement qui me concerne — c'est ce qui fait le tri d'un coup d'œil.
     assert_operator measures["autrui"]["luminance"], :>, measures["mienne"]["luminance"],
       "l'encre d'autrui reste plus claire que la mienne (#{measures.inspect})"
-    assert_not_equal measures["autrui"]["encre"], measures["mienne"]["encre"]
+    assert_not_equal measures["autrui"]["ink"], measures["mienne"]["ink"]
     assert_operator measures["contrasteMienne"], :>=, 4.5,
       "et la mienne aussi, évidemment (#{measures.inspect})"
   end
@@ -241,7 +241,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     JS
     assert_operator geometry["next"]["left"], :>=, geometry["prev"]["right"] - 1,
       "« suivant » est à droite de « précédent »"
-    assert_operator geometry["next"]["right"], :<=, geometry["titre"]["left"] + 1,
+    assert_operator geometry["next"]["right"], :<=, geometry["title"]["left"] + 1,
       "les deux flèches sont AVANT le titre du mois — le curseur ne traverse plus la barre"
     assert_operator geometry["next"]["left"] - geometry["prev"]["right"], :<, 16,
       "elles se touchent presque : c'est tout l'objet du critère"

@@ -20,7 +20,7 @@ class CashAccount < ApplicationRecord
   # #405 — une seule caisse PAR STRUCTURE (et non plus par hub) : chaque ASBL tient
   # ses propres espèces. Garde-fou en base : index unique partiel (hub, structure)
   # sur kind = 'cash'.
-  validates :kind, uniqueness: { scope: %i[hub_id structure_id] }, if: :caisse?
+  validates :kind, uniqueness: { scope: %i[hub_id structure_id] }, if: :cash_register?
 
   scope :ordered, -> { order(:position, :name) }
   scope :cash_registers, -> { where(kind: "cash") }
@@ -42,7 +42,7 @@ class CashAccount < ApplicationRecord
     "#{base} · #{structure.name}"
   end
 
-  def caisse? = kind == "cash"
+  def cash_register? = kind == "cash"
 
   # Solde courant = somme signée des mouvements (aucun solde stocké).
   def balance_cents = transactions.sum(:amount_cents)

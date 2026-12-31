@@ -26,10 +26,10 @@
      data-collab-note-readonly-label-value="<%= t("collab_editor.lecture_seule") %>"
      data-testid="<%= prefixe %>-collab">
   <div class="tn-collab-toolbar" role="toolbar" aria-label="<%= t("collab_editor.barre") %>">
-    <% boutons.each do |nom, libelle, trace| %>
-      <button type="button" class="tn-collab-btn" title="<%= libelle %>" aria-label="<%= libelle %>" aria-pressed="false"
-              data-action="mousedown->collab-note#command" data-collab-note-command-param="<%= nom %>"
-              data-collab-note-target="button" data-testid="<%= prefixe %>-<%= nom %>">
+    <% boutons.each do |name, label, trace| %>
+      <button type="button" class="tn-collab-btn" title="<%= label %>" aria-label="<%= label %>" aria-pressed="false"
+              data-action="mousedown->collab-note#command" data-collab-note-command-param="<%= name %>"
+              data-collab-note-target="button" data-testid="<%= prefixe %>-<%= name %>">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= trace %>"/></svg>
       </button>
     <% end %>

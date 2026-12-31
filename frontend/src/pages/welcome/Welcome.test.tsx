@@ -94,7 +94,7 @@ describe("La visite d'accueil", () => {
     await waitFocus("heading", { level: 1, name: "Tes projets, Léa" });
     fireEvent.click(screen.getByTestId("bienvenue-passer"));
     expect(router.state.location.pathname).toBe("/");
-    expect(router.state.location.state).toEqual({ fete: true });
+    expect(router.state.location.state).toEqual({ celebration: true });
   });
 
   it("un écran de la visite qui n'existe pas revient au premier", async () => {

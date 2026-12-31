@@ -36,8 +36,8 @@ export function SemosCharter() {
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Mes Semos", to: "/semos" },
-          { libelle: enable ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos") },
+          { label: "Mes Semos", to: "/semos" },
+          { label: enable ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos") },
         ]}
       />
       <header className="flex flex-col gap-1">
@@ -60,7 +60,7 @@ export function SemosCharter() {
           Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.
         </p>
       ) : (
-        <Failure quoi="la charte" query={query} testId="semos-charter-echec" />
+        <Failure what="la charte" query={query} testId="semos-charter-echec" />
       )}
     </div>
   );
@@ -131,16 +131,16 @@ function Agreement({ c, gesture }: { c: Charter; gesture: "activate" | "accept" 
   const action = useCharterGesture();
   const navigate = useNavigate();
   const [read, setRead] = useState(false);
-  const [error, setError] = useState<{ texte: string; champ: boolean; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; field: boolean; n: number } | null>(null);
   const checkboxRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const n = error?.n ?? 0;
   useEffect(() => {
     if (!error) return;
-    (error.champ ? checkboxRef : alertRef).current?.focus();
+    (error.field ? checkboxRef : alertRef).current?.focus();
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const refuse = (text: string, field = false) => setError((e) => ({ texte: text, champ: field, n: (e?.n ?? 0) + 1 }));
+  const refuse = (text: string, field = false) => setError((e) => ({ text: text, field: field, n: (e?.n ?? 0) + 1 }));
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -174,24 +174,24 @@ function Agreement({ c, gesture }: { c: Charter; gesture: "activate" | "accept" 
             checked={read}
             onChange={(e) => {
               setRead(e.target.checked);
-              if (error?.champ) setError(null);
+              if (error?.field) setError(null);
             }}
-            aria-invalid={error?.champ || undefined}
-            aria-describedby={error?.champ ? "semos-accept-error" : undefined}
+            aria-invalid={error?.field || undefined}
+            aria-describedby={error?.field ? "semos-accept-error" : undefined}
             className="mt-0.5 h-5 w-5 flex-none accent-prune"
             data-testid="semos-accept-checkbox"
           />
           <span>J'ai lu la charte des Semos (version {c.version}) et je l'accepte.</span>
         </label>
-        {error?.champ && (
+        {error?.field && (
           <p key={error.n} id="semos-accept-error" role="alert" className="m-0 mt-1 text-sm font-semibold text-alerte">
-            {error.texte}
+            {error.text}
           </p>
         )}
       </div>
-      {error && !error.champ && (
+      {error && !error.field && (
         <p key={error.n} ref={alertRef} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
       <p role="status" className="sr-only">

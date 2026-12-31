@@ -11,20 +11,20 @@ import type { ProjectTasks } from "./projectTodoset";
 
 export type TaskBlock = ProjectTasks & {
   id: number;
-  nom: string;
-  couleur: string | null;
-  du: string | null;
-  au: string | null;
-  ouvrir: { libelle: string; url: string } | null;
+  name: string;
+  color: string | null;
+  from: string | null;
+  until: string | null;
+  open_action: { label: string; url: string } | null;
 };
 
 export type AcademyTasks = {
-  onglets: Tab[];
-  filtre: { miennes: boolean; session_id: number | null };
-  sessions: { id: number; nom: string; du: string | null; au: string | null; groupe: "a_venir" | "passees" }[];
-  destinations: { id: number; nom: string }[];
-  personnes: { id: number; nom: string }[];
-  projets: TaskBlock[];
+  tabs: Tab[];
+  filter: { mine: boolean; session_id: number | null };
+  sessions: { id: number; name: string; from: string | null; until: string | null; group: "a_venir" | "passees" }[];
+  destinations: { id: number; name: string }[];
+  people: { id: number; name: string }[];
+  projects: TaskBlock[];
 };
 
 export const academyTasksKey = ["academy", "taches"] as const;
@@ -49,7 +49,7 @@ export function useAddAcademyTask() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: NewAcademyTask) =>
-      api<{ tache: { id: number; title: string; project_id: number } }>("/my/academy/tasks", { method: "POST", body: body }).then((r) => r.tache),
+      api<{ task: { id: number; title: string; project_id: number } }>("/my/academy/tasks", { method: "POST", body: body }).then((r) => r.task),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["my-tasks"] });
       return client.invalidateQueries({ queryKey: academyTasksKey });
@@ -65,8 +65,8 @@ export function useNewAcademyList() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: NewAcademyList) =>
-      api<{ liste: { id: number; title: string; project_id: number; todoset_id: number } }>("/my/academy/tasks/lists", { method: "POST", body: body }).then(
-        (r) => r.liste,
+      api<{ list: { id: number; title: string; project_id: number; todoset_id: number } }>("/my/academy/tasks/lists", { method: "POST", body: body }).then(
+        (r) => r.list,
       ),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["my-tasks"] });
@@ -78,13 +78,13 @@ export function useNewAcademyList() {
 // ── Documents : GET /my/academy/documents ───────────────────────────────────
 
 export type DocumentsAcademy = {
-  onglets: Tab[];
-  projet: { id: number; nom: string } | null;
+  tabs: Tab[];
+  project: { id: number; name: string } | null;
   root_id: number | null;
   trainers_folder_id: number | null;
   can_write: boolean;
   trainers_review: string;
-  absence: { cle: "no_project" | "no_vault" | "no_access"; titre: string; texte: string } | null;
+  absence: { key: "no_project" | "no_vault" | "no_access"; title: string; text: string } | null;
 };
 
 export function useDocumentsAcademy(enabled = true) {

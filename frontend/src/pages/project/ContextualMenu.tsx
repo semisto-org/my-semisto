@@ -10,19 +10,19 @@ export const contextualMenuItem =
 
 export function ContextualMenu({
   id,
-  ouvert: open,
-  libelle: label,
+  opened: open,
+  label,
   triggerRef,
   onClose,
   hasLeft = false,
   children,
 }: {
   id: string;
-  ouvert: boolean;
-  libelle: string;
+  opened: boolean;
+  label: string;
   triggerRef: RefObject<HTMLElement | null>;
   // `renderFocus` : faux quand un article ouvre autre chose qui prend le focus.
-  onClose: (renderFocus: boolean) => void;
+  onClose: (returnFocus: boolean) => void;
   // Ancré à gauche du déclencheur (la poignée d'une tâche) plutôt qu'à droite (···).
   hasLeft?: boolean;
   children: ReactNode;

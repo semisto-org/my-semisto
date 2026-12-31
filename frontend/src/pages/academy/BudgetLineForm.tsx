@@ -92,7 +92,7 @@ export function BudgetLineForm({
           <h2 id="budget-line-title" className="m-0 text-2xl font-black leading-tight text-encre">
             {line ? "Modifier la dépense prévue" : "Ajouter une dépense prévue"}
           </h2>
-          <p className="m-0 mt-1 text-courant text-texte-discret">{budget.entete.session.nom}</p>
+          <p className="m-0 mt-1 text-courant text-texte-discret">{budget.header.session.name}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-fond-vide text-xl text-prune ${focus}`}>
           <span aria-hidden="true">×</span>
@@ -105,7 +105,7 @@ export function BudgetLineForm({
         </p>
       )}
 
-      <TextField id={`${ids}-label`} label="Quoi ?" value={label} onChange={(e) => setLabel(e.target.value)} erreur={errors.label} maxLength={120} autoComplete="off" />
+      <TextField id={`${ids}-label`} label="Quoi ?" value={label} onChange={(e) => setLabel(e.target.value)} error={errors.label} maxLength={120} autoComplete="off" />
 
       <fieldset className="m-0 border-0 p-0">
         <legend className={`${labelClass} mb-1.5 p-0`}>Ça se paie</legend>
@@ -125,16 +125,16 @@ export function BudgetLineForm({
       </fieldset>
 
       <div className="grid grid-cols-2 items-start gap-3.5">
-        <TextField id={`${ids}-quantity`} label="Quantité" value={quantity} onChange={(e) => setQuantity(e.target.value)} erreur={errors.quantity} inputMode="decimal" autoComplete="off" />
-        <TextField id={`${ids}-unit_euros`} label="Montant hors TVA (€)" value={amount} onChange={(e) => setAmount(e.target.value)} erreur={errors.unit_euros} inputMode="decimal" autoComplete="off" />
+        <TextField id={`${ids}-quantity`} label="Quantité" value={quantity} onChange={(e) => setQuantity(e.target.value)} error={errors.quantity} inputMode="decimal" autoComplete="off" />
+        <TextField id={`${ids}-unit_euros`} label="Montant hors TVA (€)" value={amount} onChange={(e) => setAmount(e.target.value)} error={errors.unit_euros} inputMode="decimal" autoComplete="off" />
       </div>
 
       <SearchableList
         label="Catégorie (facultatif)"
         visibleLabel={labelClass}
         compact
-        options={[{ valeur: "", libelle: "Sans catégorie" }, ...categories.map((c) => ({ valeur: c, libelle: c }))]}
-        valeur={category}
+        options={[{ value: "", label: "Sans catégorie" }, ...categories.map((c) => ({ value: c, label: c }))]}
+        value={category}
         onChoose={setCategory}
       />
 
@@ -145,11 +145,11 @@ export function BudgetLineForm({
           </span>
           <SearchedChoice
             // A supplier typed by name, without a contact, still shows.
-            valeur={supplier.id || (supplier.name ? "typed" : "")}
-            libelle={supplier.name || null}
+            value={supplier.id || (supplier.name ? "typed" : "")}
+            chosenLabel={supplier.name || null}
             search={searchContacts}
-            creer={createContact}
-            vide="Aucun fournisseur"
+            create={createContact}
+            empty="Aucun fournisseur"
             label="Fournisseur (facultatif)"
             onChoose={(id, name) => setSupplier({ id, name: name ?? "" })}
           />
@@ -158,7 +158,7 @@ export function BudgetLineForm({
         <TextField label="Fournisseur (facultatif)" value={supplier.name} onChange={(e) => setSupplier({ id: "", name: e.target.value })} maxLength={200} autoComplete="off" />
       )}
 
-      <TextField id={`${ids}-due_on`} label="Quand ? (facultatif)" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} erreur={errors.due_on} help="La trésorerie prévue en tiendra compte à cette date." />
+      <TextField id={`${ids}-due_on`} label="Quand ? (facultatif)" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} error={errors.due_on} help="La trésorerie prévue en tiendra compte à cette date." />
 
       <div className="mt-auto flex flex-col gap-5">
         <p className="m-0 rounded-vide bg-tuile-lavande px-4 py-3.5 text-courant text-encre" data-testid="budget-line-effect">
@@ -174,9 +174,9 @@ export function BudgetLineForm({
         {removing ? (
           <ConfirmationOnline
             danger
-            envoi={change.isPending}
-            libelle="Supprimer"
-            texte={row && row.real_cents > 0 ? "Les dépenses déjà saisies restent, comme imprévues. Supprimer ce qui était prévu ?" : "Supprimer cette dépense prévue ? Elle sort aussi du calcul du prix."}
+            sending={change.isPending}
+            label="Supprimer"
+            text={row && row.real_cents > 0 ? "Les dépenses déjà saisies restent, comme imprévues. Supprimer ce qui était prévu ?" : "Supprimer cette dépense prévue ? Elle sort aussi du calcul du prix."}
             onConfirm={remove}
             onCancel={() => {
               setRemoving(false);

@@ -27,7 +27,7 @@ module Api
       end
 
       # GET /my/finances/records?structure_id=&period=&kind=&category=&pole=&common=&page= (F3)
-      def pieces
+      def records
         page = ::Financio::RecordsPage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period], kind: params[:kind],
                                           category: params[:category], pole: params[:pole], common: params[:common], page: params[:page])
         render json: { finances_records: page.as_json }

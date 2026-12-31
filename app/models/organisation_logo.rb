@@ -54,8 +54,8 @@ module OrganisationLogo
     def choose!(contact, bytes) = store!(contact, Picture.new(bytes).to_png, source: "manual")
 
     def choose_from_url!(contact, url)
-      reply = fetcher.get(url, accepte: ->(type) { Finder.picture?(type) }, max_bytes: Finder::MAX_PICTURE_BYTES)
-      choose!(contact, reply.corps)
+      reply = fetcher.get(url, accepted: ->(type) { Finder.picture?(type) }, max_bytes: Finder::MAX_PICTURE_BYTES)
+      choose!(contact, reply.body)
     rescue LinkPreview::Fetcher::Refusal => e
       raise Unreadable, e.message
     end

@@ -55,14 +55,14 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def evenement(project, titre:, starts_at: Date.current.noon, ends_at: nil, all_day: false,
+  def event(project, title:, starts_at: Date.current.noon, ends_at: nil, all_day: false,
                 participants: [], organisateurs: [])
     as_boss do
       rec = Recording.compose!(
         bucket: project, creator: @patron,
         parent: project.tools.find_by(kind: "schedule").root_recording,
         recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at, all_day: all_day),
-        title: titre
+        title: title
       )
       participants.each  { |u| rec.recordable.participants << u }
       organisateurs.each { |u| rec.recordable.organizers << u }
@@ -70,21 +70,21 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def tache(project, titre:, due_on: Date.current)
+  def task(project, title:, due_on: Date.current)
     as_boss do
       set  = project.install_tool!(kind: "todoset", name: "To-dos", creator: @patron).root_recording
       list = Recording.compose!(bucket: project, creator: @patron, parent: set,
-                                recordable: Todolist.new, title: "Liste #{titre}")
+                                recordable: Todolist.new, title: "Liste #{title}")
       Recording.compose!(bucket: project, creator: @patron, parent: list,
-                         recordable: Todo.new(due_on: due_on), title: titre)
+                         recordable: Todo.new(due_on: due_on), title: title)
     end
   end
 
   # ── ISC-1077 — le calendrier du hub montre tout le hub ──────────────────────
 
   test "ISC-1077 le stagiaire voit l'événement d'un projet invite_only dont il n'est pas membre" do
-    evenement(@own_one,      titre: "Taille des fruitiers")
-    evenement(@collective, titre: "Weekly Academy")
+    event(@own_one,      title: "Taille des fruitiers")
+    event(@collective, title: "Weekly Academy")
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
@@ -112,13 +112,13 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   test "ISC-1077 un calendrier éteint, un gabarit et la corbeille restent absents" do
     off = project_with_agenda("Projet agenda eteint")
     as_boss { off.tools.find_by(kind: "schedule").update!(enabled: false) }
-    evenement(off, titre: "Evenement eteint")
+    event(off, title: "Evenement eteint")
 
     template = project_with_agenda("Projet gabarit", is_template: true)
-    evenement(template, titre: "Evenement gabarit")
+    event(template, title: "Evenement gabarit")
 
     trash = project_with_agenda("Projet corbeille")
-    evenement(trash, titre: "Evenement corbeille")
+    event(trash, title: "Evenement corbeille")
     as_boss { trash.update!(status: "trashed") }
 
     get calendar_path(view: "calendar", ancienne: 1)
@@ -134,7 +134,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # ce fichier ne la remette pas en place par réflexe.
   test "ISC-1335 un projet archivé, lui, garde ses événements au calendrier" do
     archive = project_with_agenda("Projet archive", access: "all_access")
-    evenement(archive, titre: "Evenement archive")
+    event(archive, title: "Evenement archive")
     as_boss { archive.update!(status: "archived") }
 
     get calendar_path(view: "calendar", ancienne: 1)
@@ -177,8 +177,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     foreign.update!(label: "Academia catalana")
     academy = @hub.poles.find_by!(canonical_key: "academy")
     as_boss { @collective.update!(pole: academy) }
-    evenement(@own_one,      titre: "Taille des fruitiers")
-    evenement(@collective, titre: "Weekly Academy")
+    event(@own_one,      title: "Taille des fruitiers")
+    event(@collective, title: "Weekly Academy")
 
     get calendar_path(view: "calendar", poles: [ foreign.id ], ancienne: 1)
     assert_response :success
@@ -197,8 +197,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # ── ISC-1078 — ce qui me concerne se voit d'un coup d'œil ───────────────────
 
   test "ISC-1078 la puce d'un événement où je participe porte le marqueur, les autres non" do
-    evenement(@collective, titre: "Weekly Academy", participants: [ @intern ])
-    evenement(@collective, titre: "Comite de pilotage")
+    event(@collective, title: "Weekly Academy", participants: [ @intern ])
+    event(@collective, title: "Comite de pilotage")
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
@@ -223,7 +223,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # filtre se séparent volontairement. Organiser sans participer : pas de
   # teinte, MAIS l'événement reste dans « Ce qui me concerne ».
   test "ISC-1464 organiser sans participer ne teinte pas, mais reste dans « Ce qui me concerne »" do
-    evenement(@collective, titre: "Reunion que j'anime", organisateurs: [ @intern ])
+    event(@collective, title: "Reunion que j'anime", organisateurs: [ @intern ])
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_select "[data-testid=cal-event][data-mine=false]", 1, "organiser ne teinte pas (ISC-1464)"
@@ -236,9 +236,9 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
 
   test "ISC-1078 le bandeau multi-jours porte le marqueur" do
     start = Date.current.beginning_of_month + 8
-    evenement(@collective, titre: "Stage immersion", starts_at: start.to_time,
+    event(@collective, title: "Stage immersion", starts_at: start.to_time,
               ends_at: (start + 2).to_time, all_day: true, participants: [ @intern ])
-    evenement(@collective, titre: "Chantier collectif", starts_at: start.to_time,
+    event(@collective, title: "Chantier collectif", starts_at: start.to_time,
               ends_at: (start + 2).to_time, all_day: true)
 
     get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
@@ -248,8 +248,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1078 la vue agenda porte le marqueur" do
-    evenement(@collective, titre: "Weekly Academy", participants: [ @intern ])
-    evenement(@collective, titre: "Comite de pilotage")
+    event(@collective, title: "Weekly Academy", participants: [ @intern ])
+    event(@collective, title: "Comite de pilotage")
 
     get calendar_path(view: "agenda", ancienne: 1)
     assert_response :success
@@ -264,8 +264,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # constructeur d'items, pas recalculé dans chaque partial. On le lit donc là
   # où il est posé — sur l'item — plutôt que dans le HTML.
   test "ISC-1078 le drapeau mine est porté par l'item, pas par la vue" do
-    mine  = evenement(@collective, titre: "Weekly Academy", participants: [ @intern ])
-    other = evenement(@collective, titre: "Comite de pilotage")
+    mine  = event(@collective, title: "Weekly Academy", participants: [ @intern ])
+    other = event(@collective, title: "Comite de pilotage")
 
     get calendar_path(view: "calendar", ancienne: 1)
     items = @controller.view_assigns["items_by_day"].values.flatten
@@ -276,9 +276,9 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # ── ISC-1079 — filtrer sur ce qui me concerne ───────────────────────────────
 
   test "ISC-1079 scope=mine ne garde que mes événements, y compris hors de mes projets" do
-    evenement(@collective, titre: "Weekly Academy", participants: [ @intern ])
-    evenement(@collective, titre: "Comite de pilotage")
-    evenement(@own_one,      titre: "Taille des fruitiers")
+    event(@collective, title: "Weekly Academy", participants: [ @intern ])
+    event(@collective, title: "Comite de pilotage")
+    event(@own_one,      title: "Taille des fruitiers")
 
     get calendar_path(view: "calendar", scope: "everyone", ancienne: 1)
     assert_match "Weekly Academy",       response.body
@@ -296,7 +296,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # doit être sur Tout le collectif ». Il tient le temps d'une navigation (l'URL),
   # pas d'une visite à l'autre.
   test "le calendrier s'ouvre toujours sur « Tout le collectif », même après « Ce qui me concerne »" do
-    evenement(@collective, titre: "Comite de pilotage")
+    event(@collective, title: "Comite de pilotage")
 
     get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
     assert_no_match(/Comite de pilotage/, response.body)
@@ -308,7 +308,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
 
   test "une préférence « mine » enregistrée avant ne filtre plus la vue" do
     @intern.remember_view_preference!("general_scope", "mine")
-    evenement(@collective, titre: "Comite de pilotage")
+    event(@collective, title: "Comite de pilotage")
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_equal "everyone", @controller.view_assigns["scope"]
@@ -317,9 +317,9 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   end
 
   test "une vue filtrée l'annonce, compte ce qu'elle cache et rend tout d'un clic" do
-    evenement(@collective, titre: "Weekly Academy", participants: [ @intern ])
-    evenement(@collective, titre: "Comite de pilotage")
-    evenement(@collective, titre: "Taille des fruitiers")
+    event(@collective, title: "Weekly Academy", participants: [ @intern ])
+    event(@collective, title: "Comite de pilotage")
+    event(@collective, title: "Taille des fruitiers")
 
     get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
     assert_select "[data-testid=calendar-filtered-notice]" do
@@ -347,8 +347,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # #821 — « la semaine de Louis », désormais cross-projet : voir l'agenda de
   # quelqu'un ne dépend plus des projets qu'on partage avec lui.
   test "ISC-1079 le filtre par personne s'applique à tout le hub" do
-    evenement(@collective, titre: "Weekly Academy", participants: [ @patron ])
-    evenement(@collective, titre: "Comite de pilotage")
+    event(@collective, title: "Weekly Academy", participants: [ @patron ])
+    event(@collective, title: "Comite de pilotage")
 
     get calendar_path(view: "calendar", person_id: @patron.id, ancienne: 1)
     assert_response :success
@@ -360,7 +360,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # Deux `EXISTS` et non deux `JOIN` : une personne à la fois participante ET
   # organisatrice dupliquerait la ligne, et l'écran rendrait l'événement deux fois.
   test "ISC-1079 participant ET organisateur ne rend pas l'événement en double" do
-    evenement(@collective, titre: "Weekly Academy",
+    event(@collective, title: "Weekly Academy",
               participants: [ @intern ], organisateurs: [ @intern ])
 
     get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
@@ -370,8 +370,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # ── ISC-1080 — les tâches et le flux iCal ne s'élargissent pas ──────────────
 
   test "ISC-1080 aucune tâche d'un projet non accessible ne remonte au calendrier" do
-    tache(@own_one,      titre: "Arroser la pepiniere")
-    tache(@collective, titre: "Boucler le budget")
+    task(@own_one,      title: "Arroser la pepiniere")
+    task(@collective, title: "Boucler le budget")
 
     get calendar_path(view: "calendar", show: "events_tasks", ancienne: 1)
     assert_response :success
@@ -384,8 +384,8 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1080 le flux iCal n'exporte aucun événement d'un projet non accessible" do
-    evenement(@own_one,      titre: "Taille des fruitiers")
-    evenement(@collective, titre: "Weekly Academy")
+    event(@own_one,      title: "Taille des fruitiers")
+    event(@collective, title: "Weekly Academy")
     token = @intern.signed_id(purpose: :calendar_feed)
 
     get calendar_feed_path(token: token, hub_id: @hub.id)
@@ -420,7 +420,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # ── ISC-1081 — cliquer mène quelque part, et rien ne s'y écrit ──────────────
 
   test "ISC-1081 « Ajouter à mon agenda » reste disponible — c'est une lecture" do
-    rec = evenement(@collective, titre: "Weekly Academy")
+    rec = event(@collective, title: "Weekly Academy")
 
     get ical_schedule_entry_path(rec)
     assert_response :success
@@ -428,7 +428,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1081 commenter un événement d'un projet non membre répond 403" do
-    rec = evenement(@collective, titre: "Weekly Academy")
+    rec = event(@collective, title: "Weekly Academy")
 
     assert_no_difference -> { Comment.count } do
       post schedule_entry_comments_path(rec), params: { comment: { body: "Je passe" } }

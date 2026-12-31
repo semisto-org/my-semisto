@@ -7,21 +7,21 @@ class AgendaGridV2SystemTest < ApplicationSystemTestCase
   setup do
     @me = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    @agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    @agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
     @monday = Date.current.beginning_of_week(:monday)
     @wednesday = @monday + 2
   end
 
-  def evenement(title, debut:, fin:, **attrs)
-    entry = ScheduleEntry.new(starts_at: @wednesday.in_time_zone.change(hour: debut), ends_at: @wednesday.in_time_zone.change(hour: fin), **attrs)
-    Recording.compose!(bucket: @projet, creator: @me, parent: @agenda, title: title, recordable: entry)
+  def event(title, start:, finish:, **attrs)
+    entry = ScheduleEntry.new(starts_at: @wednesday.in_time_zone.change(hour: start), ends_at: @wednesday.in_time_zone.change(hour: finish), **attrs)
+    Recording.compose!(bucket: @project, creator: @me, parent: @agenda, title: title, recordable: entry)
   end
 
   test "sur grand écran, chaque événement est à son heure et deux événements simultanés se partagent la colonne" do
-    evenement("Taille des fruitiers", debut: 10, fin: 12, location: "Les 4 Sources")
-    evenement("Atelier greffe", debut: 11, fin: 13)
+    event("Taille des fruitiers", start: 10, finish: 12, location: "Les 4 Sources")
+    event("Atelier greffe", start: 11, finish: 13)
     sign_in_as @me
     visit "/app/agenda?view=week&date=#{@wednesday.iso8601}"
 
@@ -38,7 +38,7 @@ class AgendaGridV2SystemTest < ApplicationSystemTestCase
   end
 
   test "sous md, la semaine reste une liste par jour" do
-    evenement("Taille des fruitiers", debut: 10, fin: 12)
+    event("Taille des fruitiers", start: 10, finish: 12)
     sign_in_as @me
     on_mobile do
       visit "/app/agenda?view=week&date=#{@wednesday.iso8601}"
@@ -48,7 +48,7 @@ class AgendaGridV2SystemTest < ApplicationSystemTestCase
   end
 
   test "un clic ouvre le panneau de l'événement sans quitter la semaine, Échap le referme" do
-    evenement("Taille des fruitiers", debut: 10, fin: 12, location: "Les 4 Sources")
+    event("Taille des fruitiers", start: 10, finish: 12, location: "Les 4 Sources")
     sign_in_as @me
     visit "/app/agenda?view=week&date=#{@wednesday.iso8601}"
 

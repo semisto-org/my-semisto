@@ -31,15 +31,15 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     @design = create_design("Jardin-forêt du Coteau", phase: "offer")
     @design.project_memberships.find_or_create_by!(user: @member)
 
-    @auth = jeton(@admin)
-    @auth_member = jeton(@member)
+    @auth = token(@admin)
+    @auth_member = token(@member)
 
     # La coordinatrice : porteuse du grant `conceptio`, membre d'AUCUN projet.
     @coordinator = User.create!(email_address: "coord-1159@exemple.be", password: "password",
                                  first_name: "Colette", last_name: "Coordination")
     Membership.create!(user: @coordinator, hub: @hub, role: "member")
     InterfaceGrant.create!(user: @coordinator, hub: @hub, interface: "conceptio")
-    @auth_coord = jeton(@coordinator)
+    @auth_coord = token(@coordinator)
 
     @elsewhere = Project.create!(hub: @other_hub, name: "Chantier catalan", kind: "design",
                                 creator: @admin, design_phase: "offer")
@@ -98,7 +98,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ── Lecture : la fiche design complète ─────────────────────────────────────
 
   test "le bloc design rend TOUT ce que lit le triage" do
-    bearer_contact = contact(nom: "Dupont")
+    bearer_contact = contact(name: "Dupont")
     ProjectHolder.create!(project: @design, contact: bearer_contact, primary: true, position: 0)
     @design.update!(design_next_step: "Relancer le client", design_area_m2: 2500.5,
                     design_received_on: Date.new(2026, 3, 1), design_planted_on: Date.new(2026, 11, 15))
@@ -291,7 +291,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ── Transition de phase ────────────────────────────────────────────────────
 
   test "la transition compose l'historique, l'événement et le gabarit" do
-    phase_template("pre_design", taches: [ "Visiter le terrain" ])
+    phase_template("pre_design", tasks: [ "Visiter le terrain" ])
 
     assert_difference -> { @design.recordings.where(recordable_type: "PhaseTransition").count }, 1 do
       post "/api/v1/projects/#{@design.id}/phase_transitions",
@@ -428,8 +428,8 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # ── Porteurs ───────────────────────────────────────────────────────────────
 
   test "poser un porteur, puis le retirer" do
-    first = contact(nom: "Premier")
-    second = contact(nom: "Second")
+    first = contact(name: "Premier")
+    second = contact(name: "Second")
 
     post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: first.id }, headers: @auth
     assert_response :created
@@ -450,7 +450,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "un porteur déjà là est nommé, pas rendu en invalid" do
-    already = contact(nom: "Deja")
+    already = contact(name: "Deja")
     ProjectHolder.create!(project: @design, contact: already, primary: true, position: 0)
 
     post "/api/v1/projects/#{@design.id}/holders", params: { contact_id: already.id }, headers: @auth
@@ -469,7 +469,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
 
   test "retirer un porteur qui n'est pas de ce projet rend 404" do
     other_design = create_design("Autre", phase: "offer")
-    bearer = ProjectHolder.create!(project: other_design, contact: contact(nom: "Ailleurs"), primary: true, position: 0)
+    bearer = ProjectHolder.create!(project: other_design, contact: contact(name: "Ailleurs"), primary: true, position: 0)
 
     delete "/api/v1/projects/#{@design.id}/holders/#{bearer.id}", headers: @auth
     assert_response :not_found
@@ -517,7 +517,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
 
   private
 
-  def jeton(user)
+  def token(user)
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "t-#{user.id}", scopes: %w[projecto]).raw_token}" }
   end
 
@@ -526,8 +526,8 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
                     access: "invite_only", design_phase: phase)
   end
 
-  def contact(nom: "Porteur")
-    Contact.create!(hub: @hub, kind: "person", first_name: nil, last_name: nom)
+  def contact(name: "Porteur")
+    Contact.create!(hub: @hub, kind: "person", first_name: nil, last_name: name)
   end
 
   def devis(version:, status:, sent_on: nil)
@@ -539,12 +539,12 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
   # Le gabarit d'une phase : la todolist du PROJET TEMPLATE design du hub qui
   # porte le nom de la phase. C'est tout — le gabarit s'édite comme n'importe
   # quel projet template, zéro modèle neuf.
-  def phase_template(phase, taches:)
+  def phase_template(phase, tasks:)
     template = Project.create!(hub: @hub, name: "Gabarit design", kind: "design",
                                creator: @admin, is_template: true)
     list = Recording.compose!(bucket: template, creator: @admin, recordable: Todolist.new,
                                title: Project.design_phase_label(phase))
-    taches.each_with_index do |title, i|
+    tasks.each_with_index do |title, i|
       Recording.compose!(bucket: template, creator: @admin, parent: list,
                          recordable: Todo.new, title: title, position: i)
     end

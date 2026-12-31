@@ -60,11 +60,11 @@
         (ISC-405), le même que la barre permanente : un commentaire EST un
         recording, il se marque comme n'importe quel autre. %>
     <div class="border-t border-loam-100 pt-1">
-      <% marque = comment.bookmarked?(Current.user) %>
-      <%= button_to (marque ? t("ui.bookmark_remove") : t("ui.pt_bookmark")),
+      <% brand = comment.bookmarked?(Current.user) %>
+      <%= button_to (brand ? t("ui.bookmark_remove") : t("ui.pt_bookmark")),
             bookmarks_path(recording_id: comment.id), role: "menuitem",
             class: overflow_menu_item_class, form: { class: "block" },
-            data: { testid: "comment-bookmark", state: marque ? "on" : "off" } %>
+            data: { testid: "comment-bookmark", state: brand ? "on" : "off" } %>
     </div>
     <%# « Copier le lien » — l'ancre stable du commentaire sur la page de son
         porteur, la mécanique du chat (#576). Le permalien peut manquer pour un

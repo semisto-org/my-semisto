@@ -33,7 +33,7 @@ function renderPage() {
       const file = {
         id: 80, title: "plan.zip", caption: null, parent_id: 71, writable: true,
         file: { url: "/plan.zip", content_type: "application/zip" },
-        commentaires: comments, boosts: [], subscribers: [], abonne: false, references: [],
+        comments: comments, boosts: [], subscribers: [], subscriber: false, references: [],
       };
       const body = url.endsWith("/me") ? ME : /library\/uploads\/80$/.test(url) ? { upload: file } : null;
       return Promise.resolve(new Response(JSON.stringify(body ?? {}), { status: body ? 200 : 404 }));

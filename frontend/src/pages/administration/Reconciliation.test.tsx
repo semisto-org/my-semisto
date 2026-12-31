@@ -16,8 +16,8 @@ const me = (grants: string[]) => ({
 });
 
 const SHELL = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
 };
 
 const BANK = { id: 6, name: "Compte courant", kind: "bank" };
@@ -31,7 +31,7 @@ const proposal = (id: number, extra: Partial<ReconciliationProposal> = {}): Reco
 
 const transaction = (id: number, extra: Partial<TransactionToReconcile> = {}): TransactionToReconcile => ({
   id, date: "2026-11-20", amount_cents: -12500, counterpart: `Tiers ${id}`, memo: null, status: "to_reconcile", direction: "out",
-  cash_account: BANK, fiscal_locked: false, hint: { level: "aucune", leads: 0 }, propositions: [], ...extra,
+  cash_account: BANK, fiscal_locked: false, hint: { level: "aucune", leads: 0 }, proposals: [], ...extra,
 });
 
 const TO_PROCESS = {
@@ -41,18 +41,18 @@ const TO_PROCESS = {
   movements: [
     transaction(1, {
       counterpart: "Pépinière Exemple", hint: { level: "sur", leads: 1 },
-      propositions: [
+      proposals: [
         proposal(31, { obvious: true, level: "sur", reasons: ["même montant", "même tiers"] }),
         proposal(32, { title: "Facture ancienne", level: "faible", date: "2025-10-01" }),
       ],
     }),
     transaction(2, {
       counterpart: "Léa Martin", amount_cents: -4200, hint: { level: "piste", leads: 1 },
-      propositions: [proposal(41, { kind: "km", title: "Note km de Léa Martin", amount_cents: 4200, action: { method: "POST", path: "/administratio/transactions/2/reconcile_km", params: { claim_id: 41 } } })],
+      proposals: [proposal(41, { kind: "km", title: "Note km de Léa Martin", amount_cents: 4200, action: { method: "POST", path: "/administratio/transactions/2/reconcile_km", params: { claim_id: 41 } } })],
     }),
     transaction(3, {
       counterpart: "Camille Exemple", amount_cents: 18000, direction: "in", hint: { level: "piste", leads: 1 },
-      propositions: [proposal(51, { kind: "payment", title: "Inscription de Camille Exemple", amount_cents: 18000, action: { method: "POST", path: "/administratio/transactions/3/reconcile_inscription", params: { payment_id: 51 } } })],
+      proposals: [proposal(51, { kind: "payment", title: "Inscription de Camille Exemple", amount_cents: 18000, action: { method: "POST", path: "/administratio/transactions/3/reconcile_inscription", params: { payment_id: 51 } } })],
     }),
   ],
 };
@@ -73,7 +73,7 @@ type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
 type List = Record<string, unknown> & { movements: TransactionToReconcile[] };
 
-function stub({ grants = ["administratio"], views = {}, apres: after, write: write, recherche: search, sessions = [] }: { sessions?: OpenSession[]; grants?: string[]; views?: Record<string, List>; apres?: Record<string, List>; write?: Writing; recherche?: ReconciliationProposal[] } = {}) {
+function stub({ grants = ["administratio"], views = {}, after, write, search_query: search, sessions = [] }: { sessions?: OpenSession[]; grants?: string[]; views?: Record<string, List>; after?: Record<string, List>; write?: Writing; search_query?: ReconciliationProposal[] } = {}) {
   const calls: Call[] = [];
   let written = false;
   const all: Record<string, List> = { to_process: TO_PROCESS as List, ignored: DISMISSED as List, reconciled: RECONCILED as List, ...views };
@@ -158,7 +158,7 @@ describe("Administratif, Rapprochement", () => {
 
   it("revenu d'une pièce créée depuis un mouvement : l'annonce de l'état de navigation est dite une fois la liste chargée, le focus va au mouvement suivant", async () => {
     stub();
-    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/administration/reconciliation", state: { annonce: "Dépense « Godets » créée et rapprochée du mouvement." } }] });
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/administration/reconciliation", state: { announcement: "Dépense « Godets » créée et rapprochée du mouvement." } }] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <RouterProvider router={router} />
@@ -181,7 +181,7 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("Rapprocher : le geste de l'API part tel quel, puis le mouvement suivant, annoncé, avec le focus", async () => {
-    const calls = stub({ apres: { to_process: without(1) } });
+    const calls = stub({ after: { to_process: without(1) } });
     const router = renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: displayName("Rapprocher", "Facture 31") }));
@@ -226,7 +226,7 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("Écarter : le mouvement quitte la file, le suivant s'affiche", async () => {
-    const calls = stub({ apres: { to_process: without(1) } });
+    const calls = stub({ after: { to_process: without(1) } });
     const router = renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     fireEvent.click(within(detail).getByRole("button", { name: "Écarter (frais bancaires, transfert interne)" }));
@@ -251,7 +251,7 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("Chercher une autre pièce : le résultat se compte et se rapproche", async () => {
-    const calls = stub({ recherche: [proposal(61, { title: "Facture partielle", amount_cents: 10000, amount_gap_cents: -2500, level: undefined, reasons: [] })] });
+    const calls = stub({ search_query: [proposal(61, { title: "Facture partielle", amount_cents: 10000, amount_gap_cents: -2500, level: undefined, reasons: [] })] });
     renderPage("/administration/reconciliation");
     const detail = await screen.findByTestId("detail");
     const search = within(detail).getByTestId("chercher");
@@ -266,7 +266,7 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("Écartés : remettre dans la file ; un exercice clôturé ne bouge plus", async () => {
-    const calls = stub({ apres: { ignored: { ...DISMISSED, movements: [DISMISSED.movements[1]!] } as List } });
+    const calls = stub({ after: { ignored: { ...DISMISSED, movements: [DISMISSED.movements[1]!] } as List } });
     renderPage("/administration/reconciliation?status=ignored");
     const list = await screen.findByTestId("ignored");
     expect(calls.some((a) => a.url.includes("view=ignored"))).toBe(true);
@@ -286,7 +286,7 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("Rapprochés : défaire remet le mouvement dans la file, le focus passe à la rangée suivante", async () => {
-    const calls = stub({ apres: { reconciled: { ...RECONCILED, movements: [RECONCILED.movements[1]!] } as List } });
+    const calls = stub({ after: { reconciled: { ...RECONCILED, movements: [RECONCILED.movements[1]!] } as List } });
     renderPage("/administration/reconciliation?status=reconciled");
     const list = await screen.findByTestId("reconciled");
     expect(within(list).getByRole("link", { name: "Plants de haie" }).getAttribute("href")).toBe("/administration/expenses?record=71");
@@ -344,14 +344,14 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("clavier : Entrée rapproche la meilleure proposition, E écarte", async () => {
-    const calls = stub({ apres: { to_process: without(1) } });
+    const calls = stub({ after: { to_process: without(1) } });
     renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "Enter" });
     await waitFor(() => expect(calls.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/reconcile"))).toBe(true));
     cleanup();
     vi.unstubAllGlobals();
-    const calls2 = stub({ apres: { to_process: without(1) } });
+    const calls2 = stub({ after: { to_process: without(1) } });
     renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "e" });
@@ -359,7 +359,7 @@ describe("Administratif, Rapprochement", () => {
   });
 
   it("clavier : une touche tenue (e.repeat) ne rapproche ni n'écarte : Entrée et E sont des gestes d'argent", async () => {
-    const calls = stub({ apres: { to_process: without(1) } });
+    const calls = stub({ after: { to_process: without(1) } });
     renderPage("/administration/reconciliation");
     await screen.findByTestId("detail");
     fireEvent.keyDown(document.body, { key: "Enter", repeat: true });

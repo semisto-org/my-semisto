@@ -71,7 +71,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: activity, creator: @user, recordable: doc, title: name)
   end
 
-  def nouvelle(title, body, hub: @hub)
+  def news_item(title, body, hub: @hub)
     qg = hub.ensure_hq!(@user)
     board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @user)).root_recording
     cat = MessageCategory.find_by(bucket: qg, name: "Nouvelles du mois") || MessageCategory.append(qg, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
@@ -93,7 +93,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_equal "One", d["first_name"]
     assert_equal "2026-11-04", d["today"]
     assert_equal "2019-03-12", d["member_since"]
-    assert_equal %w[first_name today member_since invitation_annuaire vers_designs news activity semos notebooks herbarium mercis].sort, d.keys.sort,
+    assert_equal %w[first_name today member_since directory_invitation to_designs news activity semos notebooks herbarium mercis].sort, d.keys.sort,
                  "the home says nothing the screen does not show (no scene, poll, quest, jar or newcomers)"
   end
 
@@ -108,12 +108,12 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "the hub card: the latest news of my hubs, its hub, author, lead and page; never another hub's" do
-    nouvelle("Septembre au verger", "<p>La récolte des noix.</p>")
+    news_item("Septembre au verger", "<p>La récolte des noix.</p>")
     travel 1.hour
-    last = nouvelle("Octobre en forêt comestible", "<p>#{"Les plantations commencent au verger. " * 20}</p>")
+    last = news_item("Octobre en forêt comestible", "<p>#{"Les plantations commencent au verger. " * 20}</p>")
     elsewhere = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-member-home", currency: "EUR")
     travel 1.hour
-    nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
+    news_item("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
 
     news = read["news"]
     assert_equal last.id, news["id"]
@@ -210,10 +210,10 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     herbarium = read["herbarium"]
     assert_equal 1, herbarium["lived"]
     buffer = herbarium["stamps"].sole
-    assert_equal "Greffe de printemps", buffer["titre"]
-    assert_equal 2026, buffer["annee"]
+    assert_equal "Greffe de printemps", buffer["title"]
+    assert_equal 2026, buffer["year"]
     assert_not buffer["to_pick"]
-    assert_equal "/app/member/activities/#{past.id}", buffer["lien"]
+    assert_equal "/app/member/activities/#{past.id}", buffer["link"]
   end
 
   test "the thank-yous of the week, never a face absent from the directory" do
@@ -222,11 +222,11 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
                               location_kind: "on_site", places: 4, first_step: "Venir")
     MissionThank.create!(mission: mission, from_member: lea, to_member: @member, note: "Ta soupe nous a sauvé la matinée.")
     thanks = read["mercis"].sole
-    assert_equal "Léa", thanks["de"]["prenom"]
+    assert_equal "Léa", thanks["de"]["first_name"]
     assert_nil thanks["a"], "a thank-you to me says « toi »"
     assert_equal "Ta soupe nous a sauvé la matinée.", thanks["note"]
-    assert_equal "/app/member/missions/#{mission.id}", thanks["mission"]["lien"]
-    assert_equal "/app/member/directory/#{lea.id}", thanks["de"]["lien"]
+    assert_equal "/app/member/missions/#{mission.id}", thanks["mission"]["link"]
+    assert_equal "/app/member/directory/#{lea.id}", thanks["de"]["link"]
   end
 
   test "a thank-you between two other members: only the recipient's first name, even outside the directory" do
@@ -237,21 +237,21 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
                               location_kind: "on_site", places: 4, first_step: "Venir")
     MissionThank.create!(mission: mission, from_member: lea, to_member: subtle, note: "Merci pour les greffons.")
     thanks = read["mercis"].sole
-    assert_equal({ "prenom" => "Sacha" }, thanks["a"], "no full name, no photo, no link to a profile absent from the directory")
+    assert_equal({ "first_name" => "Sacha" }, thanks["a"], "no full name, no photo, no link to a profile absent from the directory")
 
     lea.update!(visible_in_directory: false)
     MissionThank.create!(mission: mission, from_member: subtle, to_member: @member, note: "Et pour la soupe.")
     de = read["mercis"].map { _1["de"] }.find { _1["id"] == subtle.id }
-    assert_nil de["lien"], "no link to the profile of a member absent from the directory"
+    assert_nil de["link"], "no link to the profile of a member absent from the directory"
   end
 
   test "a garden holder who is not an association member goes to their designs, as in v1" do
-    assert_not read["vers_designs"]
+    assert_not read["to_designs"]
     @member.member_enrollments.destroy_all
     design = Project.create!(hub: @hub, name: "Jardin des Tilleuls", kind: "design", creator: @user)
     contact = Contact.create!(hub: @hub, member: @member, kind: "person", first_name: "Porteur", last_name: "Fictif", email: @member.email)
     ProjectHolder.create!(project: design, contact: contact, primary: true)
-    assert read["vers_designs"]
+    assert read["to_designs"]
   end
 
   test "while impersonating: no directory invitation, and its two gestures are refused" do
@@ -263,7 +263,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     assert_equal target, ImpersonationSession.order(:id).last.target_user
 
-    assert_not read["invitation_annuaire"]
+    assert_not read["directory_invitation"]
     %w[directory_join directory_snooze].each do |action|
       post "/api/v1/my/member_home/#{action}", headers: ORIGIN
       assert_response :forbidden
@@ -276,7 +276,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
 
   test "the directory invitation: join, or snooze it; same origin required" do
     @member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
-    assert read["invitation_annuaire"]
+    assert read["directory_invitation"]
 
     post "/api/v1/my/member_home/directory_join"
     assert_response :forbidden
@@ -285,13 +285,13 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/member_home/directory_join", headers: ORIGIN
     assert_response :success
     assert @member.reload.visible_in_directory
-    assert_not JSON.parse(response.body).dig("member_home", "invitation_annuaire")
+    assert_not JSON.parse(response.body).dig("member_home", "directory_invitation")
 
     @member.update!(visible_in_directory: false)
     post "/api/v1/my/member_home/directory_snooze", headers: ORIGIN
     assert_response :success
     assert @member.reload.directory_invite_snoozed_at.present?
-    assert_not JSON.parse(response.body).dig("member_home", "invitation_annuaire")
+    assert_not JSON.parse(response.body).dig("member_home", "directory_invitation")
   end
 
   test "without a member record: 404 no_member; without a session: 401; a token without projecto: 403" do

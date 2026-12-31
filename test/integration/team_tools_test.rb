@@ -21,7 +21,7 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/tools"
     assert_response :success
-    o = JSON.parse(response.body)["outils"]
+    o = JSON.parse(response.body)["tools"]
     assert_equal "Outils d'équipe", o["title"]
     tile = o["tools"].sole
     assert_equal [ "polls", "Sondages", "/app/tools/polls", nil ], tile.values_at("key", "title", "href", "badge")
@@ -44,7 +44,7 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
   test "les sondages ouverts se comptent sur la tuile" do
     @hub.polls.create!(kind: "questions", title: "Ton avis", created_by: @user, status: "open")
     get "/api/v1/my/tools"
-    assert_equal "1 ouvert", JSON.parse(response.body).dig("outils", "tools", 0, "badge")
+    assert_equal "1 ouvert", JSON.parse(response.body).dig("tools", "tools", 0, "badge")
   end
 
   test "un jeton sans le scope projecto ne lit pas les outils" do

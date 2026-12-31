@@ -11,13 +11,13 @@ class RecordingVisitsPurgeJobTest < ActiveJob::TestCase
     @hub = hubs(:wallonie)
     @alice = users(:one)
     @bob = users(:two)
-    @projet = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
                               access: "all_access", creator: @alice)
-    @docs = @projet.install_tool!(kind: "vault", name: "Docs", creator: @alice).root_recording
+    @docs = @project.install_tool!(kind: "vault", name: "Docs", creator: @alice).root_recording
   end
 
   def recording(title)
-    Recording.compose!(bucket: @projet, creator: @alice, parent: @docs,
+    Recording.compose!(bucket: @project, creator: @alice, parent: @docs,
                        recordable: Document.new, title: title)
   end
 

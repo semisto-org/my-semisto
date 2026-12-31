@@ -361,7 +361,7 @@ app/views/notes/_pad.html.erb: 3
 app/views/notes/_pad_toolbar.html.erb: 7
 app/views/notes/show.html.erb: 1
 app/views/notes/tray.html.erb: 1
-app/views/notifications/panneau.html.erb: 5
+app/views/notifications/panel.html.erb: 5
 app/views/notifications/read_all.turbo_stream.erb: 3
 app/views/notifications/update.turbo_stream.erb: 6
 app/views/notifications_silences/bascule.turbo_stream.erb: 3
@@ -700,7 +700,7 @@ app/views/vaults/_screen.html.erb: 31
 app/views/vaults/_select_box.html.erb: 1
 app/views/vaults/_upload_card.html.erb: 5
 app/views/vaults/_vault_card.html.erb: 6
-app/views/vaults/apercu.html.erb: 2
+app/views/vaults/preview.html.erb: 2
 app/controllers/concept_geo_layers_controller.rb: 1
 app/helpers/plant_sheet_helper.rb: 1
 app/javascript/controllers/chat_editor_controller.js: 1

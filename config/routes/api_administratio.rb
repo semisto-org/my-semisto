@@ -16,7 +16,7 @@ namespace :administratio do
   end
   # Administratif › Caisse (A7) : la caisse d'une structure, son solde et les
   # mouvements de l'exercice. La saisie passe par `transactions`.
-  resource :caisse, only: %i[show], controller: "caisse", path: "cash"
+  resource :cash_register, only: %i[show], controller: "caisse", path: "cash"
   # Administratif › Fournisseurs (A8) : le répertoire sans pagination, la fiche
   # du panneau (un contact, ou un nom tapé) et l'édition en ligne d'un champ.
   resources :suppliers, only: %i[index show] do
@@ -38,19 +38,19 @@ namespace :administratio do
     member do
       post :close
       post :reopen
-      get  :comptes, path: "accounts"
+      get  :comptes, action: :accounts, path: "accounts"
     end
   end
   # Grand livre : saisie manuelle + payer/encaisser et rapprocher en un geste.
   resources :transactions, only: %i[create update destroy] do
     member do
       post :reconcile_km
-      post :reconcile_inscription
+      post :reconcile_inscription, action: :reconcile_registration
       post :reconcile_registrations
       # A5 — une cellule du tableau des Mouvements (édition en ligne v1).
       patch :field
       # Rapprochement « parfait » (2026-10-20) : les propositions notées de l'écran.
-      get :propositions, path: "proposals"
+      get :propositions, action: :proposals, path: "proposals"
     end
   end
   resources :structures, only: %i[create update destroy]
@@ -85,7 +85,7 @@ namespace :administratio do
   end
   # Gouvernance (priorité 4) — mandats au CA, registre des membres en PDF.
   resources :board_mandates, only: %i[index create update destroy], path: "mandates"
-  get "governance/registry", to: "governance#registre", as: :governance_registre
+  get "governance/registry", to: "governance#register", as: :governance_registre
   # TVA (priorité 5) — la déclaration du trimestre, son fichier Intervat, les
   # dépôts inscrits.
   get "vat", to: "tva#show", as: :tva

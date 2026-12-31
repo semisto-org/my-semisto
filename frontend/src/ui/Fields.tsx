@@ -7,9 +7,9 @@ import { useCallback, useEffect, useId, useRef, useState, type InputHTMLAttribut
 export const CLASSES_FIELD =
   "h-11 w-full rounded-champ border border-filet-champ bg-white px-3 text-courant text-encre placeholder:text-texte-discret focus:border-prune focus:outline-1 focus:outline-offset-0 focus:outline-prune aria-[invalid=true]:border-alerte md:h-10";
 
-type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & { label: string; erreur?: string; help?: ReactNode; id?: string };
+type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & { label: string; error?: string; help?: ReactNode; id?: string };
 
-export function TextField({ label, erreur: error, help: help, id, className = "", ...remainder }: FieldProps) {
+export function TextField({ label, error: error, help: help, id, className = "", ...remainder }: FieldProps) {
   const auto = useId();
   const fieldId = id ?? auto;
   const helpId = `${fieldId}-aide`;
@@ -66,7 +66,7 @@ export function Switch({ label, checked, onChange, disabled }: { label: string; 
 }
 
 // `ariaLabel`: the accessible name when the visible label carries a count (« Toutes 8 » read as « Toutes, 8 tâches »).
-export type Choice<T extends string> = { valeur: T; libelle: ReactNode; ariaLabel?: string };
+export type Choice<T extends string> = { value: T; label: ReactNode; ariaLabel?: string };
 
 // Un choix exclusif de vue. Le segment actif est en prune plein. On a phone each segment is 44 px high and the
 // control scrolls sideways instead of wrapping a lone segment onto a second line. When it overflows, the cut
@@ -75,16 +75,16 @@ const FADE_MARGIN = 32;
 
 export function SegmentedControl<T extends string>({
   label,
-  choix: choice,
-  valeur: value,
+  choice: choice,
+  value: value,
   onChange,
   id,
   invalid,
   describedBy,
 }: {
   label: string;
-  choix: Choice<T>[];
-  valeur: T;
+  choice: Choice<T>[];
+  value: T;
   onChange: (v: T) => void;
   // Quand un refus doit retrouver le groupe et lui rendre le focus.
   id?: string;
@@ -143,17 +143,17 @@ export function SegmentedControl<T extends string>({
     >
       {choice.map((c) => (
         <button
-          key={c.valeur}
+          key={c.value}
           type="button"
-          aria-pressed={c.valeur === value}
+          aria-pressed={c.value === value}
           aria-label={c.ariaLabel}
-          onClick={() => onChange(c.valeur)}
+          onClick={() => onChange(c.value)}
           onFocus={(e) => reveal(e.currentTarget)}
           className={`inline-flex h-11 flex-none items-center whitespace-nowrap rounded-full px-[13px] text-secondaire font-bold md:h-[30px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
-            c.valeur === value ? "bg-prune text-white" : "text-texte-discret hover:text-encre"
+            c.value === value ? "bg-prune text-white" : "text-texte-discret hover:text-encre"
           }`}
         >
-          {c.libelle}
+          {c.label}
         </button>
       ))}
     </div>
@@ -161,20 +161,20 @@ export function SegmentedControl<T extends string>({
 }
 
 // Les filtres d'une liste ; la pastille active est en encre pleine.
-export function FilterChips<T extends string>({ label, choix: choice, valeur: value, onChange }: { label: string; choix: Choice<T>[]; valeur: T; onChange: (v: T) => void }) {
+export function FilterChips<T extends string>({ label, choice: choice, value: value, onChange }: { label: string; choice: Choice<T>[]; value: T; onChange: (v: T) => void }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {choice.map((c) => (
         <button
-          key={c.valeur}
+          key={c.value}
           type="button"
-          aria-pressed={c.valeur === value}
-          onClick={() => onChange(c.valeur)}
+          aria-pressed={c.value === value}
+          onClick={() => onChange(c.value)}
           className={`inline-flex h-8 items-center rounded-full px-[13px] text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
-            c.valeur === value ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-encre/12 hover:bg-canevas"
+            c.value === value ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-encre/12 hover:bg-canevas"
           }`}
         >
-          {c.libelle}
+          {c.label}
         </button>
       ))}
     </div>

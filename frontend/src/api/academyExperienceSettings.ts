@@ -9,32 +9,32 @@ import type { Tab } from "./academy";
 // là (`/academio/experience_trainers`, `/academio/experience_agreements`,
 // `/academio/experience_share_rules`). Les types suivent les entrées OpenAPI.
 
-type Panes = { onglets: Tab[]; sous_onglets: Tab[]; volets: Tab[] };
+type Panes = { tabs: Tab[]; subtabs: Tab[]; panes: Tab[] };
 
 export type Trainer = {
   id: number;
-  nom: string;
+  name: string;
   email: string | null;
-  adhesion: { cle: "member" | "requested" | "none"; libelle: string };
-  propositions: number;
+  membership: { key: "member" | "requested" | "none"; label: string };
+  proposals: number;
   proposals_label: string | null;
   invitation_sent_on: string | null;
-  lien: string;
+  link: string;
 };
 
-export type TrainerPage = Panes & { formateurs: Trainer[]; candidates: { id: number; nom: string }[]; public_link: string };
+export type TrainerPage = Panes & { trainers: Trainer[]; candidates: { id: number; name: string }[]; public_link: string };
 
 export type AgreementPage = Panes & {
-  in_force: { version: number; depuis: string; body_html: string } | null;
-  versions: { version: number; date: string; par: string | null }[];
+  in_force: { version: number; since: string; body_html: string } | null;
+  versions: { version: number; date: string; by: string | null }[];
 };
 
 export type BreakdownPage = Panes & {
-  in_force: { libelle: string; depuis: string; pot: string } | null;
-  modele: { depuis: string; formateur: number; pole: number; projet: number; pot_id: number | null };
-  projets: { id: number; nom: string }[];
+  in_force: { label: string; since: string; pot: string } | null;
+  template: { since: string; trainer: number; pole: number; project: number; pot_id: number | null };
+  projects: { id: number; name: string }[];
   without_pot: string;
-  historique: { id: number; libelle: string; depuis: string; pot: string | null }[];
+  history: { id: number; label: string; since: string; pot: string | null }[];
 };
 
 const KEY = ["academy", "experience"] as const;
@@ -42,7 +42,7 @@ const KEY = ["academy", "experience"] as const;
 export function useTrainerPage(enabled = true) {
   return useQuery({
     queryKey: [...KEY, "formateurs"],
-    queryFn: () => api<{ academy_experience_formateurs: TrainerPage }>("/my/academy/experience/trainers").then((r) => r.academy_experience_formateurs),
+    queryFn: () => api<{ academy_experience_trainers: TrainerPage }>("/my/academy/experience/trainers").then((r) => r.academy_experience_trainers),
     enabled,
   });
 }
@@ -50,7 +50,7 @@ export function useTrainerPage(enabled = true) {
 export function useAgreementPage(enabled = true) {
   return useQuery({
     queryKey: [...KEY, "convention"],
-    queryFn: () => api<{ academy_experience_convention: AgreementPage }>("/my/academy/experience/convention").then((r) => r.academy_experience_convention),
+    queryFn: () => api<{ academy_experience_agreement: AgreementPage }>("/my/academy/experience/convention").then((r) => r.academy_experience_agreement),
     enabled,
   });
 }
@@ -58,7 +58,7 @@ export function useAgreementPage(enabled = true) {
 export function useBreakdownPage(enabled = true) {
   return useQuery({
     queryKey: [...KEY, "repartition"],
-    queryFn: () => api<{ academy_experience_repartition: BreakdownPage }>("/my/academy/experience/share-rules").then((r) => r.academy_experience_repartition),
+    queryFn: () => api<{ academy_experience_breakdown: BreakdownPage }>("/my/academy/experience/share-rules").then((r) => r.academy_experience_breakdown),
     enabled,
   });
 }

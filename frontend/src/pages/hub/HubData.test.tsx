@@ -23,15 +23,15 @@ const me = (role: string) => ({
 });
 
 const FRAME = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "data",
-      libelle: "Données",
-      entrees: [
-        { cle: "exports", libelle: "Exports", url: "/app/hub/settings/exports" },
-        { cle: "trash", libelle: "Corbeille", url: "/app/hub/settings/trash" },
-        { cle: "emails", libelle: "E-mails envoyés", url: "/app/hub/settings/emails" },
+      key: "data",
+      label: "Données",
+      entries: [
+        { key: "exports", label: "Exports", url: "/app/hub/settings/exports" },
+        { key: "trash", label: "Corbeille", url: "/app/hub/settings/trash" },
+        { key: "emails", label: "E-mails envoyés", url: "/app/hub/settings/emails" },
       ],
     },
   ],

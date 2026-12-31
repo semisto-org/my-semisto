@@ -15,7 +15,7 @@ namespace :apercus do
     [ CampfireLine, PingMessage ].each do |template|
       template.where(link_preview_masque: false).where("body ~* ?", reason).find_each do |message|
         links = message.external_links
-        next if links.none? { |link| GoogleDrive::LinkItem.depuis(link) }
+        next if links.none? { |link| GoogleDrive::LinkItem.since(link) }
         # Déjà servi : la carte du premier lien est posée, et chaque lien a la sienne.
         next if message.link_preview_id && LinkPreview.where(url_digest: links.map { |l| LinkPreview.digest(l) }).count == links.size
 

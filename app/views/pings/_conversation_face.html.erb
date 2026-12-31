@@ -25,9 +25,9 @@
       visages sont donc centrés verticalement pour ne pas le heurter. %>
   <span class="relative inline-flex flex-none <%= size %>" data-testid="ping-face-stack">
     <% faces = ping_group_faces(conversation, viewer) %>
-    <% faces.each_with_index do |personne, i| %>
+    <% faces.each_with_index do |person, i| %>
       <span class="absolute top-1/2 -translate-y-1/2 inline-flex overflow-hidden tn-avatar rounded-full ring-2 ring-white <%= faces.size > 1 ? "h-[72%] w-[72%]" : "h-full w-full" %> <%= i.zero? ? "left-0" : "right-0" %>">
-        <%= render "shared/avatar", user: personne, size: "h-full w-full text-xs" %>
+        <%= render "shared/avatar", user: person, size: "h-full w-full text-xs" %>
       </span>
     <% end %>
   </span>

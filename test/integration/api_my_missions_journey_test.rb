@@ -30,7 +30,7 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
 
   # Les phrases de la v1 portent des espaces insécables fines : on compare le texte.
-  def texte(string) = string.to_s.gsub(/[[:space:]]/, " ")
+  def text(string) = string.to_s.gsub(/[[:space:]]/, " ")
 
   def live_mission!(title, accepted_at:, ended: nil)
     mission = Mission.create!(hub: @hub, title: title, places: 1)
@@ -40,62 +40,62 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
     a
   end
 
-  def parcours
+  def track
     get "/api/v1/my/missions/journey"
     assert_response :success
     json["member_journey"]
   end
 
   test "sans mission : bientôt une Graine, et ce qui manque" do
-    p = parcours
-    assert_equal({ "cle" => nil, "nom" => "Bientôt une Graine", "texte" => "Accepte ta première mission pour planter ta Graine." }, p["niveau"])
-    assert_equal [ "Graine", "Pousse", "Jeune arbre", "Arbre", "Forêt comestible" ], p["levels"].map { _1["nom"] }
+    p = track
+    assert_equal({ "key" => nil, "name" => "Bientôt une Graine", "text" => "Accepte ta première mission pour planter ta Graine." }, p["level"])
+    assert_equal [ "Graine", "Pousse", "Jeune arbre", "Arbre", "Forêt comestible" ], p["levels"].map { _1["name"] }
     assert p["levels"].none? { _1["reached"] }
-    assert_equal "Prochain niveau, Graine : encore 1 mission.", texte(p["upcoming"])
-    assert_equal 0, p.dig("compteur", "nombre")
+    assert_equal "Prochain niveau, Graine : encore 1 mission.", text(p["upcoming"])
+    assert_equal 0, p.dig("counter", "number")
     assert_equal [], p["missions"]
     assert_equal [ 0, MemberBadge::KEYS.size ], p["badges"].values_at("won", "total")
-    assert_includes p["prive"], "n'apparaît pas dans l'annuaire"
+    assert_includes p["is_private"], "n'apparaît pas dans l'annuaire"
   end
 
   test "les missions vécues, le niveau, et les badges inscrits une fois en ouvrant la page" do
     live_mission!("Grainothèque", accepted_at: 4.months.ago, ended: "handover")
     live_mission!("Instagram", accepted_at: 1.week.ago)
     assert_difference -> { @member.member_badges.count }, 2 do
-      @p = parcours
+      @p = track
     end
     assert_no_difference -> { @member.member_badges.count } do
-      parcours
+      track
     end
-    assert_equal [ "pousse", "Pousse" ], @p["niveau"].values_at("cle", "nom")
+    assert_equal [ "pousse", "Pousse" ], @p["level"].values_at("key", "name")
     assert_equal [ true, true, false, false, false ], @p["levels"].map { _1["reached"] }
-    assert_equal "Prochain niveau, Jeune arbre : encore 2 mois.", texte(@p["upcoming"])
-    assert_equal %w[Instagram Grainothèque], @p["missions"].map { _1["titre"] }
-    assert_match(/\Adepuis le /, @p["missions"].first["periode"])
-    assert_match(/\Adu .* au /, @p["missions"].second["periode"])
-    won = @p.dig("badges", "liste").select { _1["won"] }
-    assert_equal %w[premier_pas relais], won.map { _1["cle"] }.sort
+    assert_equal "Prochain niveau, Jeune arbre : encore 2 mois.", text(@p["upcoming"])
+    assert_equal %w[Instagram Grainothèque], @p["missions"].map { _1["title"] }
+    assert_match(/\Adepuis le /, @p["missions"].first["period"])
+    assert_match(/\Adu .* au /, @p["missions"].second["period"])
+    won = @p.dig("badges", "list").select { _1["won"] }
+    assert_equal %w[premier_pas relais], won.map { _1["key"] }.sort
     assert_equal "Gagné le 18 novembre 2026", won.first["le"]
   end
 
   test "les mercis reçus" do
     a = live_mission!("Grainothèque", accepted_at: 1.month.ago)
     MissionThank.create!(mission: a.mission, from_member: members(:one_member), to_member: @member, note: "Bravo")
-    m = parcours["mercis"]
+    m = track["mercis"]
     assert_equal 1, m["total"]
-    assert_equal "#{members(:one_member).display_name}, pour « Grainothèque »", texte(m["lignes"].sole["texte"])
-    assert_equal "Bravo", m["lignes"].sole["note"]
+    assert_equal "#{members(:one_member).display_name}, pour « Grainothèque »", text(m["rows"].sole["text"])
+    assert_equal "Bravo", m["rows"].sole["note"]
   end
 
   test "ma semaine : l'intention de la semaine en cours, l'e-mail du lundi ; vide, elle s'efface" do
     patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { week_intention: "  Trier les graines  ", heroes_weekly_email: true }
     assert_response :success
     assert_equal "C'est noté.", json["notice"]
-    assert_equal({ "intent" => "Trier les graines", "monday_email" => true }, json.dig("member_journey", "semaine"))
+    assert_equal({ "intent" => "Trier les graines", "monday_email" => true }, json.dig("member_journey", "week"))
     assert_equal Date.current, @member.reload.week_intention_on
 
     travel 1.week
-    assert_nil parcours.dig("semaine", "intent"), "l'intention d'une autre semaine ne se montre plus"
+    assert_nil track.dig("week", "intent"), "l'intention d'une autre semaine ne se montre plus"
 
     patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { heroes_weekly_email: false }
     assert_not @member.reload.heroes_weekly_email?
@@ -115,7 +115,7 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
     assert_no_difference -> { MemberBadge.count } do
-      assert_equal "graine", parcours.dig("niveau", "cle")
+      assert_equal "graine", track.dig("level", "key")
     end
     patch "/api/v1/my/missions/week", headers: ORIGIN, as: :json, params: { week_intention: "En son nom" }
     assert_response :forbidden

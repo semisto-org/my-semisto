@@ -8,14 +8,14 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 export function SideDrawer({
   titleId,
   onClose,
-  retour: back,
+  return_to: back,
   children,
 }: {
   titleId: string;
   onClose: () => void;
   // Où rendre le focus quand l'ouvreur n'a plus lieu d'être (la pièce a été
   // supprimée) : lu à la fermeture ; null garde la règle par défaut.
-  retour?: () => HTMLElement | null;
+  return_to?: () => HTMLElement | null;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);

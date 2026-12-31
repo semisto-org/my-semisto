@@ -60,7 +60,7 @@ function stub(folder: LibraryFolder = FOLDER) {
       if (path === "/my/library/folders") return json({ folders: TREE });
       if (path.startsWith("/my/library/search"))
         return json({ items: [{ ...ITEMS[2], folder: { id: 30, title: "PV", path: ["Bibliothèque", "Gouvernance"] } }] });
-      if (path === `/my/library/folders/${folder.id}`) return json({ bibliotheque: folder });
+      if (path === `/my/library/folders/${folder.id}`) return json({ library: folder });
       return json({ error: { code: "not_found" } }, 404);
     }),
   );

@@ -19,10 +19,10 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: @other_one, hub: @hub) { |m| m.role = "member" }
     @hub.ensure_default_poles!
 
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user,
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user,
                               pole: @hub.poles.find_by(canonical_key: "in_situ"))
-    @projet.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = true }
-    @projet.project_memberships.find_or_create_by!(user: @other_one)
+    @project.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = true }
+    @project.project_memberships.find_or_create_by!(user: @other_one)
     @cursus = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "circle", creator: @user,
                               pole: @hub.poles.find_by(canonical_key: "academy"))
     @cursus.project_memberships.find_or_create_by!(user: @user)
@@ -35,11 +35,11 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     # antidate — un `Event.create!` à la main inventerait des colonnes que le
     # modèle n'a pas.
     scene = [
-      [ @projet, Message.new, "Point météo de la semaine", @user, Time.current.middle_of_day ],
-      [ @projet, Todo.new, "Commander les tuteurs", @other_one, Time.current.middle_of_day - 1.hour ],
+      [ @project, Message.new, "Point météo de la semaine", @user, Time.current.middle_of_day ],
+      [ @project, Todo.new, "Commander les tuteurs", @other_one, Time.current.middle_of_day - 1.hour ],
       [ @cursus, Document.new, "Guide de plantation", @user, Time.current.middle_of_day - 2.hours ],
       [ @without_pole, Message.new, "Programme d'automne", @user, Time.current.middle_of_day - 3.hours ],
-      [ @projet, Message.new, "Stock de godets", @user, 9.days.ago.middle_of_day ]
+      [ @project, Message.new, "Stock de godets", @user, 9.days.ago.middle_of_day ]
     ]
     scene.each do |project, recordable, title, actor, at_time|
       board = (@boards ||= {})[project.id] ||=
@@ -73,7 +73,7 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     assert_operator wide["chipDroite"], :<=, wide["corpsGauche"],
       "sur écran large, les activités du jour se lisent À DROITE de la pastille"
     # L'infobulle porte la date COMPLÈTE : la pastille abrège par construction.
-    assert_equal I18n.l(Date.current, format: :long_with_weekday), wide["titre"]
+    assert_equal I18n.l(Date.current, format: :long_with_weekday), wide["title"]
 
     screenshot_responsive("1030-apres-activite")
 
@@ -124,10 +124,10 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
     JS
 
     assert measures["pole"], "le projet du pôle In Situ doit avoir sa pastille"
-    assert measures["neutre"], "le projet sans pôle doit avoir la sienne"
-    assert_not_equal measures["pole"]["background"], measures["neutre"]["background"],
+    assert measures["neutral"], "le projet sans pôle doit avoir la sienne"
+    assert_not_equal measures["pole"]["background"], measures["neutral"]["background"],
       "la pastille d'un projet à pôle ne se confond pas avec la neutre"
-    assert_not_equal "rgb(255, 255, 255)", measures["pole"]["texte"],
+    assert_not_equal "rgb(255, 255, 255)", measures["pole"]["text"],
       "sur un fond doux, l'encre est sombre — pas le blanc de la pastille neutre"
     assert_equal "32px", measures["pole"]["radius"], "c'est la MÊME pastille, pas une seconde forme"
 

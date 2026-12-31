@@ -66,7 +66,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     ]
 
     assert_equal %w[terranova_2026_test_beta_9999 terranova_2026_test_beta_9999_0],
-      BasesOfTest.orphaned(noms: names, protected_ones: protected)
+      BasesOfTest.orphaned(names: names, protected_ones: protected)
   end
 
   # ── ISC-1199 + ISC-1200 — LE BANC QUI COMPTE ──────────────────────────────
@@ -85,7 +85,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     refute Dir.exist?(orphaned)
 
     # ── Côté JEUNE de la frontière : les quatre bases viennent de naître ─────
-    young = past(racines: [ live ], now: Time.now)
+    young = past(roots: [ live ], now: Time.now)
     assert_empty young.deleted, "une orpheline de quelques secondes a été supprimée"
     assert_equal 2, young.too_young
     [ base_live, worker_live, base_orphaned, file_orphaned ].each do |name|
@@ -93,7 +93,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     end
 
     # ── Côté MÛR : on avance l'horloge de la passe au-delà de la fenêtre ─────
-    mature = past(racines: [ live ], now: Time.now + 8 * 86_400)
+    mature = past(roots: [ live ], now: Time.now + 8 * 86_400)
 
     assert_equal [ base_orphaned, file_orphaned ].sort, mature.deleted.sort
     refute base_existe?(base_orphaned)
@@ -121,7 +121,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     assert_includes BasesOfTest.register_roots, other_clone
     assert_includes BasesOfTest.live_roots(current_root: Rails.root.to_s), other_clone
 
-    report = past(racines: nil, now: Time.now + 30 * 86_400)
+    report = past(roots: nil, now: Time.now + 30 * 86_400)
 
     assert_empty report.deleted
     assert base_existe?(base), "la base d'un clone connu du registre a été supprimée"
@@ -141,7 +141,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
 
     assert_includes BasesOfTest.live_roots(current_root: Rails.root.to_s), neighbour
 
-    report = past(racines: nil, now: Time.now + 30 * 86_400)
+    report = past(roots: nil, now: Time.now + 30 * 86_400)
 
     assert_empty report.deleted
     assert base_existe?(base), "la base d'un worktree voisin, jamais vu, a été supprimée"
@@ -155,7 +155,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
 
     refute_includes BasesOfTest.live_roots(current_root: Rails.root.to_s), gone
 
-    report = past(racines: nil, now: Time.now + 30 * 86_400)
+    report = past(roots: nil, now: Time.now + 30 * 86_400)
 
     assert_includes report.deleted, base
     refute base_existe?(base)
@@ -170,8 +170,8 @@ class TestDatabasesTest < ActiveSupport::TestCase
     })
 
     report = BasesOfTest::PastView.new(
-      racine: Rails.root.to_s, now: Time.now, connexion: connection,
-      motif: @pattern, racines: [], jours: 7
+      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      reason: @pattern, roots: [], days: 7
     ).run_code
 
     assert_empty report.deleted, "une famille dont la mère a servi ce matin a été ramassée"
@@ -186,13 +186,13 @@ class TestDatabasesTest < ActiveSupport::TestCase
     )
 
     report = BasesOfTest::PastView.new(
-      racine: Rails.root.to_s, now: Time.now, connexion: connection,
-      motif: @pattern, racines: [], jours: 7
+      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      reason: @pattern, roots: [], days: 7
     ).run_code
 
     assert_empty report.deleted
-    assert_equal 1, report.echecs.size
-    assert_match(/other users/, report.echecs.first.last)
+    assert_equal 1, report.failures.size
+    assert_match(/other users/, report.failures.first.last)
     assert_includes File.read(BasesOfTest.journal_file), "refusée"
   end
 
@@ -200,8 +200,8 @@ class TestDatabasesTest < ActiveSupport::TestCase
     connection = FakeConnection.new(bases: {}, erreur_a_l_inventaire: "permission denied for function pg_stat_file")
 
     report = BasesOfTest::PastView.new(
-      racine: Rails.root.to_s, now: Time.now, connexion: connection,
-      motif: @pattern, racines: [], jours: 7
+      root: Rails.root.to_s, now: Time.now, connexion: connection,
+      reason: @pattern, roots: [], days: 7
     ).run_code
 
     assert_equal 0, report.examinees
@@ -212,7 +212,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
   test "ramasser_si_besoin avale une panne complète et rend la main" do
     active_collection!
     stub_singleton(BasesOfTest, :configuration_serveur, -> { raise PG::ConnectionBad, "server closed" }) do
-      assert_nothing_raised { BasesOfTest.collect_if_needed(racine: Rails.root.to_s) }
+      assert_nothing_raised { BasesOfTest.collect_if_needed(root: Rails.root.to_s) }
     end
     assert_includes File.read(BasesOfTest.journal_file), "passe abandonnée"
   end
@@ -231,9 +231,9 @@ class TestDatabasesTest < ActiveSupport::TestCase
     end
 
     stub_singleton(BasesOfTest::PastView, :new, factory) do
-      BasesOfTest.collect_if_needed(racine: Rails.root.to_s)
-      BasesOfTest.collect_if_needed(racine: Rails.root.to_s)
-      BasesOfTest.collect_if_needed(racine: Rails.root.to_s)
+      BasesOfTest.collect_if_needed(root: Rails.root.to_s)
+      BasesOfTest.collect_if_needed(root: Rails.root.to_s)
+      BasesOfTest.collect_if_needed(root: Rails.root.to_s)
     end
 
     assert_equal 1, past, "la passe a tourné plus d'une fois dans la même journée"
@@ -253,12 +253,12 @@ class TestDatabasesTest < ActiveSupport::TestCase
     active_collection!
     ENV["TN_PURGE_BASES"] = "0"
 
-    refute BasesOfTest.actif?
+    refute BasesOfTest.active?
     # `capture_io` : le désarmement s'annonce désormais (#1236), et cette
     # annonce n'a pas à salir la sortie du banc — c'est le test voisin qui la
     # vérifie.
     stub_singleton(BasesOfTest::PastView, :new, ->(**_options) { flunk "la passe a tourné malgré TN_PURGE_BASES=0" }) do
-      capture_io { assert_nil BasesOfTest.collect_if_needed(racine: Rails.root.to_s) }
+      capture_io { assert_nil BasesOfTest.collect_if_needed(root: Rails.root.to_s) }
     end
     refute File.exist?(BasesOfTest.past_file)
   end
@@ -273,7 +273,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
 
   test "le ramassage se tait dans un runner jetable (CI)" do
     ENV["CI"] = "true"
-    refute BasesOfTest.actif?
+    refute BasesOfTest.active?
   end
 
   # ── #1236 — UN DÉSARMEMENT SILENCIEUX EST UN DÉSARMEMENT DÉFINITIF ────────
@@ -281,7 +281,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
     active_collection!
     ENV["TN_PURGE_BASES"] = "0"
 
-    output, _err = capture_io { BasesOfTest.collect_if_needed(racine: Rails.root.to_s) }
+    output, _err = capture_io { BasesOfTest.collect_if_needed(root: Rails.root.to_s) }
 
     assert_match(/ramassage DÉSARMÉ par TN_PURGE_BASES=0/, output)
     assert_match(/agent nocturne ne doit pas le poser/, output)
@@ -291,14 +291,14 @@ class TestDatabasesTest < ActiveSupport::TestCase
     active_collection!
     ENV["CI"] = "true"
 
-    output, _err = capture_io { BasesOfTest.collect_if_needed(racine: Rails.root.to_s) }
+    output, _err = capture_io { BasesOfTest.collect_if_needed(root: Rails.root.to_s) }
 
     assert_empty output
   end
 
   # ── #1236 — LE GARDE-FOU D'ESPACE ────────────────────────────────────────
   test "sous le seuil, l'alerte nomme l'espace restant, le seuil et le chemin" do
-    row = BasesOfTest.space_alert(free: 3 * 1024**3, seuil: 10 * 1024**3, chemin: "/Volumes/Donnees")
+    row = BasesOfTest.space_alert(free: 3 * 1024**3, threshold: 10 * 1024**3, path: "/Volumes/Donnees")
 
     assert_match(/\[espace\] ALERTE/, row)
     assert_match(/3\.0 Go libres/, row)
@@ -309,7 +309,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
   end
 
   test "au-dessus du seuil, l'alerte se tait" do
-    assert_nil BasesOfTest.space_alert(free: 200 * 1024**3, seuil: 10 * 1024**3)
+    assert_nil BasesOfTest.space_alert(free: 200 * 1024**3, threshold: 10 * 1024**3)
   end
 
   test "un espace illisible ne déclenche RIEN plutôt qu'une fausse alerte" do
@@ -323,9 +323,9 @@ class TestDatabasesTest < ActiveSupport::TestCase
     # mesure qui ne rend rien.
     unreadable = "/ce/chemin/n/existe/pas"
     assert_nil BasesOfTest.octets_libres(unreadable)
-    assert_nil BasesOfTest.space_alert(chemin: unreadable, seuil: 10 * 1024**3)
+    assert_nil BasesOfTest.space_alert(path: unreadable, threshold: 10 * 1024**3)
     stub_singleton(BasesOfTest, :octets_libres, ->(*_args) { nil }) do
-      assert_nil BasesOfTest.space_alert(seuil: 10 * 1024**3)
+      assert_nil BasesOfTest.space_alert(threshold: 10 * 1024**3)
     end
   end
 
@@ -377,7 +377,7 @@ class TestDatabasesTest < ActiveSupport::TestCase
       @drops = []
     end
 
-    def lignes(sql)
+    def rows(sql)
       return [ [ "4096" ] ] if sql.include?("pg_database_size")
       raise PG::InsufficientPrivilege, @inventory_error if @inventory_error
 
@@ -410,10 +410,10 @@ class TestDatabasesTest < ActiveSupport::TestCase
     # le test rougissait sans que la passe ait tort.
     BENCH_BUDGET = 600
 
-    def past(racines:, now:, jours: 7)
+    def past(roots:, now:, days: 7)
       BasesOfTest::PastView.new(
-        racine: Rails.root.to_s, now: now, motif: @pattern,
-        racines: racines, jours: jours, budget: BENCH_BUDGET
+        root: Rails.root.to_s, now: now, reason: @pattern,
+        roots: roots, days: days, budget: BENCH_BUDGET
       ).run_code
     end
 
@@ -441,12 +441,12 @@ class TestDatabasesTest < ActiveSupport::TestCase
 
     def base_existe?(name)
       administrer do |c|
-        c.lignes("select 1 from pg_database where datname = #{c.escape(name)}").any?
+        c.rows("select 1 from pg_database where datname = #{c.escape(name)}").any?
       end
     end
 
     def administrer
-      connection = BasesOfTest::SignIn.ouvrir(BasesOfTest.configuration_serveur)
+      connection = BasesOfTest::SignIn.open_action(BasesOfTest.configuration_serveur)
       yield connection
     ensure
       connection&.close

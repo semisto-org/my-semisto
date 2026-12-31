@@ -93,7 +93,7 @@ class HiddenToolsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     form = JSON.parse(response.body)["new_project"]
-    kinds = form["outils"].map { _1["kind"] }
+    kinds = form["tools"].map { _1["kind"] }
     assert_not_includes Project::PICKABLE_TOOLS.keys, "questionnaire"
     assert_not_includes kinds, "questionnaire"
     assert_not_includes form["always_tools"], "questionnaire"

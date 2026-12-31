@@ -50,7 +50,7 @@ class Transaction::OpenRegistrations
       # The seats of a pack are paid by one person: say whose seats the balance covers.
       companions: names.drop(1).compact_blank,
       expected_cents: person.expected_cents, paid_cents: paid, due_cents: due,
-      named: names.any? { @text.sharing?(Transaction::ProposalsList::TextItem.new(_1).mots) },
-      url: ::Administratio::ReactLinks.inscription(person) }
+      named: names.any? { @text.sharing?(Transaction::ProposalsList::TextItem.new(_1).words) },
+      url: ::Administratio::ReactLinks.registration(person) }
   end
 end

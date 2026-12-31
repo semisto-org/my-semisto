@@ -27,7 +27,7 @@ export function Terranova() {
   const admin = useHubAdmin();
   const query = useHubTerranova(admin === true);
   return (
-    <SettingsFrame titre="Terranova" screen="terranova" admin={admin} query={query}>
+    <SettingsFrame title="Terranova" screen="terranova" admin={admin} query={query}>
       {(d) => <Screen link={d.link} />}
     </SettingsFrame>
   );
@@ -44,7 +44,7 @@ function Screen({ link }: { link: HubTerranova["link"] }) {
       </p>
       <Announcement message={message} alertRef={alertRef} />
       {link ? <LinkedTeam link={link} announce={announce} /> : <Connect announce={announce} />}
-      <Card titre="Qui voit quoi">
+      <Card title="Qui voit quoi">
         <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-courant text-encre-douce">
           <li>Chaque membre ne voit que les cartes auxquelles Terranova lui donne accès.</li>
           <li>Terranova reconnaît les membres à leurs adresses e-mail confirmées dans My Semisto.</li>
@@ -105,10 +105,10 @@ function LinkedTeam({ link, announce }: { link: Link; announce: Announce }) {
       )}
       {asking && (
         <ConfirmationModal
-          titre={`Couper le lien avec « ${link.team} » ?`}
-          libelle={disconnect.isPending ? "Un instant…" : "Couper le lien"}
+          title={`Couper le lien avec « ${link.team} » ?`}
+          label={disconnect.isPending ? "Un instant…" : "Couper le lien"}
           danger
-          envoi={disconnect.isPending}
+          sending={disconnect.isPending}
           onCancel={() => {
             setAsking(false);
             window.setTimeout(() => cut.current?.focus(), 0);
@@ -132,7 +132,7 @@ function LinkedTeam({ link, announce }: { link: Link; announce: Announce }) {
 
 function Connect({ announce }: { announce: Announce }) {
   return (
-    <Card titre="Relier l'équipe" data-testid="terranova-connect">
+    <Card title="Relier l'équipe" data-testid="terranova-connect">
       <ol className="mb-5 mt-0 flex list-decimal flex-col gap-1.5 pl-5 text-courant text-encre-douce">
         <li>Dans Terranova, ouvre Admin, puis Équipes.</li>
         <li>Sur l'équipe du hub, clique sur « Relier à My Semisto » et copie la clé.</li>
@@ -173,7 +173,7 @@ function KeyForm({ announce, submit, onDone, onCancel }: { announce: Announce; s
         autoComplete="off"
         value={key}
         onChange={(e) => setKey(e.target.value)}
-        erreur={refusal}
+        error={refusal}
         placeholder="thl_…"
         className="max-w-xl"
       />

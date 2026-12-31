@@ -22,7 +22,7 @@ describe("Button", () => {
   it("prend 29 px dans l'en-tête et 38 px ailleurs", () => {
     render(
       <>
-        <Button enTete>En-tête</Button>
+        <Button header>En-tête</Button>
         <Button>Ligne</Button>
       </>,
     );
@@ -75,20 +75,20 @@ describe("Avatar", () => {
 
 describe("Cartes", () => {
   it("la tuile prend le pastel de son rang, la légende en encre douce", () => {
-    const { container } = render(<StatTile rang={2} valeur="12 h 30" legende="ce mois-ci" />);
+    const { container } = render(<StatTile rank={2} value="12 h 30" caption="ce mois-ci" />);
     expect(container.firstElementChild?.className).toContain("bg-tuile-ble");
     expect(screen.getByText("ce mois-ci").className).toContain("text-encre-douce");
   });
 
   it("la carte sombre est en encre", () => {
-    const { container } = render(<HighlightCard eyebrow="Portefeuille" valeur="12 Semos" />);
+    const { container } = render(<HighlightCard eyebrow="Portefeuille" value="12 Semos" />);
     expect(container.firstElementChild?.className).toContain("bg-encre");
   });
 });
 
 describe("Champs", () => {
   it("relie le libellé et le message d'erreur au champ", () => {
-    render(<TextField label="Date" erreur="Cette date n'existe pas." />);
+    render(<TextField label="Date" error="Cette date n'existe pas." />);
     const field = screen.getByLabelText("Date");
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveAccessibleDescription("Cette date n'existe pas.");
@@ -105,7 +105,7 @@ describe("Champs", () => {
 
   it("le contrôle segmenté marque le choix actif", () => {
     const onChange = vi.fn();
-    render(<SegmentedControl label="Vue" valeur="semaine" onChange={onChange} choix={[{ valeur: "jour", libelle: "Jour" }, { valeur: "semaine", libelle: "Semaine" }]} />);
+    render(<SegmentedControl label="Vue" value="semaine" onChange={onChange} choice={[{ value: "jour", label: "Jour" }, { value: "semaine", label: "Semaine" }]} />);
     const group = screen.getByRole("group", { name: "Vue" });
     // Default is content-sized so a flex-col parent does not stretch it full width.
     expect(group).toHaveClass("w-fit", "self-start");
@@ -123,7 +123,7 @@ describe("Champs", () => {
     });
     const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(80);
     try {
-      render(<SegmentedControl label="Vues" valeur="c" onChange={() => {}} choix={[{ valeur: "a", libelle: "Un" }, { valeur: "b", libelle: "Deux" }, { valeur: "c", libelle: "Trois" }]} />);
+      render(<SegmentedControl label="Vues" value="c" onChange={() => {}} choice={[{ value: "a", label: "Un" }, { value: "b", label: "Deux" }, { value: "c", label: "Trois" }]} />);
       const group = screen.getByRole("group", { name: "Vues" });
       expect(group.scrollLeft).toBe(212);
       expect(group).toHaveAttribute("data-overflow");
@@ -145,7 +145,7 @@ describe("Navigation", () => {
   it("le fil d'Ariane marque la page courante", () => {
     render(
       <MemoryRouter>
-        <Breadcrumb items={[{ libelle: "Carnets Semisto", to: "/carnets" }, { libelle: "Greffer ses fruitiers" }]} />
+        <Breadcrumb items={[{ label: "Carnets Semisto", to: "/carnets" }, { label: "Greffer ses fruitiers" }]} />
       </MemoryRouter>,
     );
     const thread = screen.getByRole("navigation", { name: "Fil d'Ariane" });
@@ -157,14 +157,14 @@ describe("Navigation", () => {
   it("n'affiche pas un fil sans parent cliquable", () => {
     const { rerender } = render(
       <MemoryRouter>
-        <Breadcrumb items={[{ libelle: "Projets" }]} />
+        <Breadcrumb items={[{ label: "Projets" }]} />
       </MemoryRouter>,
     );
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
 
     rerender(
       <MemoryRouter>
-        <Breadcrumb items={[{ libelle: "Compte et réglages" }, { libelle: "Profil" }]} />
+        <Breadcrumb items={[{ label: "Compte et réglages" }, { label: "Profil" }]} />
       </MemoryRouter>,
     );
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
@@ -220,7 +220,7 @@ describe("Navigation", () => {
   });
 
   it("le tableau a une légende et des en-têtes de colonne", () => {
-    render(<DataTable legende="Heures" colonnes={[{ titre: "Projet", cellule: (l: { p: string }) => l.p }]} lignes={[{ p: "Semos" }]} cle={(l) => l.p} />);
+    render(<DataTable caption="Heures" columns={[{ title: "Projet", cellule: (l: { p: string }) => l.p }]} rows={[{ p: "Semos" }]} itemKey={(l) => l.p} />);
     expect(screen.getByRole("table", { name: "Heures" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Projet" })).toBeInTheDocument();
   });
@@ -295,7 +295,7 @@ describe("Retours", () => {
 
   it("l'état vide invite à agir", () => {
     const onClick = vi.fn();
-    render(<EmptyState titre="Pas encore de carnet" sentence="Et si tu écrivais le premier ?" action={{ libelle: "Proposer un carnet", onClick }} />);
+    render(<EmptyState title="Pas encore de carnet" sentence="Et si tu écrivais le premier ?" action={{ label: "Proposer un carnet", onClick }} />);
     fireEvent.click(screen.getByRole("button", { name: "Proposer un carnet" }));
     expect(onClick).toHaveBeenCalled();
   });
@@ -348,7 +348,7 @@ describe("Boutons d'en-tête et infobulle", () => {
 
   it("Échap ferme l'infobulle ; le compteur entre dans le nom", () => {
     render(
-      <IconButton label="Messages" compteur={{ nombre: 4, libelle: "non lus" }}>
+      <IconButton label="Messages" counter={{ number: 4, label: "non lus" }}>
         ✎
       </IconButton>,
     );

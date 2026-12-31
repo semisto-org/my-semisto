@@ -71,7 +71,7 @@ class MessagingV1RemovalTest < ActionDispatch::IntegrationTest
   test "le battement de présence répond la liste des personnes en ligne" do
     post presence_path, params: { ids: [ @other_one.id ] }, as: :json
     assert_response :success
-    assert_kind_of Array, JSON.parse(response.body)["en_ligne"]
+    assert_kind_of Array, JSON.parse(response.body)["online"]
   end
 
   test "le battement note ma présence et répond qui est en ligne, dans le hub seulement" do
@@ -83,7 +83,7 @@ class MessagingV1RemovalTest < ActionDispatch::IntegrationTest
 
     post presence_path, params: { ids: [ @other_one.id, foreign.id ] }, as: :json
     assert_response :success
-    assert_equal [ @other_one.id ], response.parsed_body["en_ligne"], "un id d'un autre hub n'apprend rien"
+    assert_equal [ @other_one.id ], response.parsed_body["online"], "un id d'un autre hub n'apprend rien"
     assert_operator @me.reload.last_seen_at, :>, 10.seconds.ago, "le battement a noté ma présence"
   end
 
@@ -95,7 +95,7 @@ class MessagingV1RemovalTest < ActionDispatch::IntegrationTest
 
   # « Écrire à… » (`POST /pings`) : la règle de permission est celle de l'API
   # (`User.pingable_by`), pas une copie.
-  def tiers
+  def party
     @third_party ||= User.create!(email_address: "tiers-v1@exemple.org", password: "password-tiers-1234", full_name: "Tiers Exemple").tap do |u|
       Membership.create!(user: u, hub: @hub, role: "member")
     end
@@ -110,7 +110,7 @@ class MessagingV1RemovalTest < ActionDispatch::IntegrationTest
   test "« Écrire à… » : un non-admin sans projet commun est refusé" do
     sign_in(@other_one)
     assert_no_difference -> { PingConversation.count } do
-      post pings_path, params: { user_id: tiers.id }
+      post pings_path, params: { user_id: party.id }
     end
     assert_redirected_to MessagingHub::Links.accueil
   end
@@ -118,16 +118,16 @@ class MessagingV1RemovalTest < ActionDispatch::IntegrationTest
   test "« Écrire à… » : avec un projet commun, la conversation s'ouvre dans la Messagerie" do
     sign_in(@other_one)
     project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @other_one)
-    [ @other_one, tiers ].each { |u| project.project_memberships.find_or_create_by!(user: u) }
+    [ @other_one, party ].each { |u| project.project_memberships.find_or_create_by!(user: u) }
     assert_difference -> { PingConversation.count }, 1 do
-      post pings_path, params: { user_id: tiers.id }
+      post pings_path, params: { user_id: party.id }
     end
     assert_redirected_to MessagingHub::Links.direct(PingConversation.order(:id).last)
   end
 
   test "« Écrire à… » : un admin écrit à tout le hub, et un groupe peut porter un nom" do
     Membership.find_or_create_by!(user: @me, hub: @hub).update!(role: "admin")
-    post pings_path, params: { user_ids: [ @other_one.id, tiers.id ], name: "Équipe verger" }
+    post pings_path, params: { user_ids: [ @other_one.id, party.id ], name: "Équipe verger" }
     conversation = PingConversation.order(:id).last
     assert_equal "Équipe verger", conversation.name
     assert_redirected_to MessagingHub::Links.direct(conversation)

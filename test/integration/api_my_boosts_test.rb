@@ -21,21 +21,21 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @me
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    @projet.project_memberships.create!(user: @other_one)
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    @project.project_memberships.create!(user: @other_one)
     @third_one = User.create!(email_address: "noe@exemple.org", password: "password", first_name: "Noé", last_name: "Dubois")
     Membership.create!(user: @third_one, hub: @hub, role: "member")
-    @projet.project_memberships.create!(user: @third_one)
-    @table = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @me).root_recording
+    @project.project_memberships.create!(user: @third_one)
+    @table = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @me).root_recording
   end
 
-  def a_message(title, par: @me, corps: "Le verger est planté.")
-    Recording.compose!(bucket: @projet, creator: par, parent: @table, recordable: Message.new(body: corps), title: title)
+  def a_message(title, by: @me, body: "Le verger est planté.")
+    Recording.compose!(bucket: @project, creator: by, parent: @table, recordable: Message.new(body: body), title: title)
   end
 
-  def booster(target, par: @other_one, contenu: "🎉", il_y_a: 1.hour)
-    target.boost!(booster: par, content: contenu).tap { |b| b.update_columns(created_at: il_y_a.ago) }
+  def booster(target, by: @other_one, content: "🎉", il_y_a: 1.hour)
+    target.boost!(booster: by, content: content).tap { |b| b.update_columns(created_at: il_y_a.ago) }
   end
 
   def read
@@ -58,8 +58,8 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   test "les journées suivent le fuseau de l'app : 23 h 30 UTC est déjà le lendemain à Bruxelles" do
     travel_to Time.utc(2026, 12, 8, 23, 30) do
       announcement = a_message("Annonce du verger")
-      booster(announcement, contenu: "🎉", il_y_a: 10.minutes)
-      booster(announcement, par: @third_one, contenu: "Bravo", il_y_a: 40.minutes)
+      booster(announcement, content: "🎉", il_y_a: 10.minutes)
+      booster(announcement, by: @third_one, content: "Bravo", il_y_a: 40.minutes)
 
       days = read["days"]
       assert_equal "2026-12-09", Time.zone.today.to_s
@@ -74,9 +74,9 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   def check_one_card_per_element_and_one_day_per_date
     announcement = a_message("Annonce du verger")
     old = a_message("Vieille nouvelle")
-    booster(announcement, contenu: "🎉", il_y_a: 1.hour)
-    booster(announcement, par: @third_one, contenu: "Bravo", il_y_a: 2.hours)
-    booster(old, contenu: "👍", il_y_a: 3.days)
+    booster(announcement, content: "🎉", il_y_a: 1.hour)
+    booster(announcement, by: @third_one, content: "Bravo", il_y_a: 2.hours)
+    booster(old, content: "👍", il_y_a: 3.days)
 
     days = read["days"]
     assert_equal 2, days.size
@@ -85,7 +85,7 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     card = days.first["cards"].sole
     assert_equal "Annonce du verger", card["title"]
     assert_equal "Le verger est planté.", card["excerpt"]
-    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{announcement.id}" }, card["lien"])
+    assert_equal({ "app" => "/projects/#{@project.id}/messages/#{announcement.id}" }, card["link"])
     assert_equal [ "🎉", "Bravo" ], card["boosts"].map { |b| b["content"] }
     assert_equal @other_one.full_name, card["boosts"].first.dig("booster", "name")
     assert_equal "Vieille nouvelle", days.last["cards"].sole["title"]
@@ -93,14 +93,14 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
 
   test "jamais mes propres boosts, jamais ce que d'autres ont créé, jamais un autre hub" do
     mine = a_message("Le mien")
-    booster(mine, par: @me, contenu: "moi")
-    own = a_message("Le sien", par: @other_one)
-    booster(own, par: @third_one)
+    booster(mine, by: @me, content: "moi")
+    own = a_message("Le sien", by: @other_one)
+    booster(own, by: @third_one)
     assert_empty read["days"]
   end
 
   test "une ligne de chat mène à son salon dans la v1 ; un élément jeté n'a plus de lien" do
-    channel = @projet.install_tool!(kind: "campfire", name: "Salon", creator: @me).root_recording
+    channel = @project.install_tool!(kind: "campfire", name: "Salon", creator: @me).root_recording
     row = channel.recordable.lines.create!(creator: @me, body: "On se voit à 14 h ?")
     row.boosts.create!(booster: @other_one, content: "👍")
     discarded = a_message("Jeté")
@@ -109,9 +109,9 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
 
     cards = read["days"].flat_map { |j| j["cards"] }
     chat = cards.find { |c| c["excerpt"] == "On se voit à 14 h ?" }
-    assert chat["lien"]["v1"].present?, "une ligne de chat n'a pas d'écran React : la v1"
+    assert chat["link"]["v1"].present?, "une ligne de chat n'a pas d'écran React : la v1"
     the_discarded = cards.find { |c| c["title"] == "Jeté" }
-    assert_nil the_discarded["lien"]
+    assert_nil the_discarded["link"]
   end
 
   test "la même liste que l'écran v1" do

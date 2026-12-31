@@ -33,8 +33,8 @@ const fieldClass = `min-h-11 w-full rounded-xl border border-filet-champ bg-whit
 const labelClass = "text-sm font-bold text-encre";
 const helpClass = "m-0 text-sm text-texte-discret";
 
-type RateRow = { cle: number; libelle: string; prix: string; acompte: string; places: string };
-type PackRow = { cle: number; nom: string; prix: string; acompte: string };
+type RateRow = { key: number; label: string; price: string; deposit: string; places: string };
+type PackRow = { key: number; name: string; price: string; deposit: string };
 
 // Le texte d'un champ que l'éditeur sans pièces ni tableaux ne sait pas relire
 // (hébergement, repas, note interne : ni image, ni tableau, ni filet). Des notes
@@ -72,41 +72,41 @@ export function TypePage() {
     <div className="flex max-w-page flex-col gap-6">
       <Ariane
         breadcrumbs={[
-          { libelle: "Academy", to: "/academy" },
+          { label: "Academy", to: "/academy" },
           fromActivity
-            ? { libelle: record.data?.nom ?? "Activité", to: back }
-            : { libelle: "Types d'activité", to: "/academy/types" },
-          { libelle: fromActivity ? "Gabarit du type d'activité" : (record.data?.nom ?? "Type d'activité") },
+            ? { label: record.data?.name ?? "Activité", to: back }
+            : { label: "Types d'activité", to: "/academy/types" },
+          { label: fromActivity ? "Gabarit du type d'activité" : (record.data?.name ?? "Type d'activité") },
         ]}
       />
       {refuse ? (
         <BookedAccess />
       ) : absent ? (
-        <NotFound retour="/academy/types" />
+        <NotFound return_to="/academy/types" />
       ) : record.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du type d'activité…
         </p>
       ) : record.isError ? (
-        <LoadingError quoi="le type d'activité" retry={() => void record.refetch()} />
+        <LoadingError what="le type d'activité" retry={() => void record.refetch()} />
       ) : (
         <>
           <header className="flex flex-col gap-2">
             <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
-              <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: record.data.couleur }} />
+              <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: record.data.color }} />
               Gabarit du type d'activité
             </p>
             <h1 ref={title} tabIndex={-1} className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
-              {record.data.nom}
+              {record.data.name}
             </h1>
             <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
               <li>
-                <AppLink url={record.data.liens.workflow} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                  {record.data.etapes > 0 ? `Workflow, ${record.data.etapes} étape${record.data.etapes > 1 ? "s" : ""}` : "Workflow à définir"}
+                <AppLink url={record.data.links.workflow} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+                  {record.data.steps > 0 ? `Workflow, ${record.data.steps} étape${record.data.steps > 1 ? "s" : ""}` : "Workflow à définir"}
                 </AppLink>
               </li>
               <li>
-                <AppLink url={record.data.liens.activite} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+                <AppLink url={record.data.links.activity} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   Voir les sessions
                 </AppLink>
               </li>
@@ -117,16 +117,16 @@ export function TypePage() {
               </li>
             </ul>
           </header>
-          <Form key={record.data.id} fiche={record.data} retour={fromActivity ? back : undefined} />
-          <CostTemplateEditor modele={record.data.modele_couts} lien={record.data.liens.modele_couts} />
-          <Deletion fiche={record.data} />
+          <Form key={record.data.id} record_sheet={record.data} return_to={fromActivity ? back : undefined} />
+          <CostTemplateEditor template={record.data.cost_model} link={record.data.links.cost_model} />
+          <Deletion record_sheet={record.data} />
         </>
       )}
     </div>
   );
 }
 
-function Block({ titre: title, hint: index, children }: { titre: string; hint?: string; children: ReactNode }) {
+function Block({ title: title, hint: index, children }: { title: string; hint?: string; children: ReactNode }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3 border-t border-encre/10 pt-5">
@@ -182,44 +182,44 @@ function Checkbox({ label, hint: index, checkmark: checkmark, onChange, id }: { 
 
 // Le formulaire du gabarit, partagé avec « Ajouter un type d'activité »
 // (`NewType`) : sans `id`, il crée le type (POST), puis `onCreated` dit où aller.
-export function Form({ fiche: record, onCreated, retour: back }: { fiche: TemplateType; onCreated?: (id: number) => void; retour?: string }) {
+export function Form({ record_sheet: record, onCreated, return_to: back }: { record_sheet: TemplateType; onCreated?: (id: number) => void; return_to?: string }) {
   const navigate = useNavigate();
   const creation = record.id === undefined;
-  const base = record.tarifs[0];
-  const [name, setName] = useState(record.nom);
+  const base = record.rates[0];
+  const [name, setName] = useState(record.name);
   const [description, setDescription] = useState(record.description);
   const notes = useRef(record.notes_source_html ?? record.notes);
   const [siteWeb, setSiteWeb] = useState(record.site_web);
-  const [question, setQuestion] = useState(record.question.texte);
+  const [question, setQuestion] = useState(record.question.text);
   const [required, setRequired] = useState(record.question.required);
   const [experience, setExperience] = useState(record.experience);
-  const [color, setColor] = useState(record.couleur);
+  const [color, setColor] = useState(record.color);
   const [basePrice, setBasePrice] = useState({
-    libelle: base?.libelle || "Participation",
-    prix: toShortInput(base?.price_cents),
-    acompte: toShortInput(base?.deposit_cents),
+    label: base?.label || "Participation",
+    price: toShortInput(base?.price_cents),
+    deposit: toShortInput(base?.deposit_cents),
     places: String(base?.places ?? ""),
   });
   const [other, setOther] = useState<RateRow[]>(() =>
-    record.tarifs.slice(1).map((t) => ({
-      cle: newKey(),
-      libelle: t.libelle,
-      prix: toShortInput(t.price_cents),
-      acompte: toShortInput(t.deposit_cents),
+    record.rates.slice(1).map((t) => ({
+      key: newKey(),
+      label: t.label,
+      price: toShortInput(t.price_cents),
+      deposit: toShortInput(t.deposit_cents),
       places: String(t.places ?? ""),
     })),
   );
   const [packs, setPacks] = useState<PackRow[]>(() =>
-    record.packs.map((p) => ({ cle: newKey(), nom: p.nom, prix: toShortInput(p.price_cents), acompte: toShortInput(p.deposit_cents) })),
+    record.packs.map((p) => ({ key: newKey(), name: p.name, price: toShortInput(p.price_cents), deposit: toShortInput(p.deposit_cents) })),
   );
-  const [trainers, setTrainers] = useState<number[]>(record.formateurs);
+  const [trainers, setTrainers] = useState<number[]>(record.trainers);
   const [filter, setFilter] = useState("");
   // Les formateur·rices gardé·es visibles sous un filtre : celles et ceux
   // choisi·es au moment où le filtre a changé. Décocher quelqu'un qui ne
   // correspond pas au filtre ne fait pas disparaître sa case sous le focus
   // (qui tomberait sur le body) ; elle s'en va au prochain changement du filtre.
-  const [guards, setGuards] = useState<number[]>(record.formateurs);
-  const [emails, setEmails] = useState<Record<string, boolean>>(() => Object.fromEntries(record.emails.map((e) => [e.cle, e.actif])));
+  const [guards, setGuards] = useState<number[]>(record.trainers);
+  const [emails, setEmails] = useState<Record<string, boolean>>(() => Object.fromEntries(record.emails.map((e) => [e.key, e.active])));
   const editableFields = useMemo(() => record.notes_editable ?? keepableBody(record.notes), [record.notes_editable, record.notes]);
   const [nameError, setNameError] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -236,10 +236,10 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
 
   const proposable = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    return q ? record.offerable_trainers.filter((c) => c.nom.toLowerCase().includes(q) || guards.includes(c.id)) : record.offerable_trainers;
+    return q ? record.offerable_trainers.filter((c) => c.name.toLowerCase().includes(q) || guards.includes(c.id)) : record.offerable_trainers;
   }, [filter, record.offerable_trainers, guards]);
 
-  const colorName = record.couleurs.find((c) => c.hex === color)?.nom ?? color;
+  const colorName = record.colors.find((c) => c.hex === color)?.name ?? color;
 
   // Une ligne ajoutée reçoit le focus ; une ligne retirée le rend au bouton d'ajout.
   const focusLast = (zone: RefObject<HTMLDivElement | null>) =>
@@ -257,8 +257,8 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
     }
     // La ligne de base ne part que si le type en avait une ou si on y a écrit
     // quelque chose : pas de « Participation | | » fantôme.
-    const enteredLabel = basePrice.libelle.trim() !== "" && basePrice.libelle.trim() !== "Participation";
-    const withBase = Boolean(base || enteredLabel || basePrice.prix.trim() || basePrice.acompte.trim() || basePrice.places.trim());
+    const enteredLabel = basePrice.label.trim() !== "" && basePrice.label.trim() !== "Participation";
+    const withBase = Boolean(base || enteredLabel || basePrice.price.trim() || basePrice.deposit.trim() || basePrice.places.trim());
     const rates = withBase ? [basePrice, ...other] : other;
     const onError = (error: Error) => {
       const messages = error instanceof ApiError ? (error.details as { error?: { messages?: string[] } }).error?.messages : undefined;
@@ -283,7 +283,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
     } else {
       edit.mutate(body, {
         // Depuis la page de l'activité, l'enregistrement y ramène (v1 : `retour=activite`), annonce à l'appui.
-        onSuccess: () => (back ? navigate(back, { state: { annonce: "Type d'activité enregistré." } }) : setAnnouncement("Type d'activité enregistré.")),
+        onSuccess: () => (back ? navigate(back, { state: { announcement: "Type d'activité enregistré." } }) : setAnnouncement("Type d'activité enregistré.")),
         onError: onError,
       });
     }
@@ -392,7 +392,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
         <legend className={`${labelClass} mb-1 p-0`}>Couleur</legend>
         <div className="flex flex-wrap gap-1">
-          {record.couleurs.map((c) => (
+          {record.colors.map((c) => (
             <label key={c.hex} className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center">
               <input
                 type="radio"
@@ -400,7 +400,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
                 value={c.hex}
                 checked={color === c.hex}
                 onChange={() => setColor(c.hex)}
-                aria-label={c.nom}
+                aria-label={c.name}
                 className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
               />
               <span
@@ -414,20 +414,20 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         <p className={helpClass}>Couleur choisie : {colorName}</p>
       </fieldset>
 
-      <Block titre="Prix de base" hint="Le prix de base de chaque session de ce type, repris à sa création.">
+      <Block title="Prix de base" hint="Le prix de base de chaque session de ce type, repris à sa création.">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <Field label="Intitulé sur le formulaire d'inscription" id="base-libelle">
-            <input id="base-libelle" value={basePrice.libelle} onChange={(e) => setBasePrice({ ...basePrice, libelle: e.target.value })} className={fieldClass} />
+            <input id="base-libelle" value={basePrice.label} onChange={(e) => setBasePrice({ ...basePrice, label: e.target.value })} className={fieldClass} />
           </Field>
           <Field label="Prix (€)" id="base-prix">
-            <input id="base-prix" inputMode="decimal" value={basePrice.prix} onChange={(e) => setBasePrice({ ...basePrice, prix: e.target.value })} className={fieldClass} />
+            <input id="base-prix" inputMode="decimal" value={basePrice.price} onChange={(e) => setBasePrice({ ...basePrice, price: e.target.value })} className={fieldClass} />
           </Field>
           <Field label="Acompte (€)" id="base-acompte" hint="Vide : paiement intégral à l'inscription.">
             <input
               id="base-acompte"
               inputMode="decimal"
-              value={basePrice.acompte}
-              onChange={(e) => setBasePrice({ ...basePrice, acompte: e.target.value })}
+              value={basePrice.deposit}
+              onChange={(e) => setBasePrice({ ...basePrice, deposit: e.target.value })}
               aria-describedby="base-acompte-aide"
               className={fieldClass}
             />
@@ -446,35 +446,35 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         </div>
       </Block>
 
-      <Block titre="Autres tarifs" hint="Rarement utile : un tarif réduit, un tarif enfant, une bourse… Le quota limite les places à ce tarif.">
+      <Block title="Autres tarifs" hint="Rarement utile : un tarif réduit, un tarif enfant, une bourse… Le quota limite les places à ce tarif.">
         <div ref={otherRef}>
           {other.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {other.map((t, i) => {
-                const update = (fields: Partial<RateRow>) => setOther(other.map((x) => (x.cle === t.cle ? { ...x, ...fields } : x)));
+                const update = (fields: Partial<RateRow>) => setOther(other.map((x) => (x.key === t.key ? { ...x, ...fields } : x)));
                 const n = i + 1;
                 return (
-                  <li key={t.cle} className={cells} data-testid="autre-tarif">
-                    <Field label={`Intitulé du tarif ${n}`} id={`tarif-${t.cle}-libelle`}>
-                      <input id={`tarif-${t.cle}-libelle`} placeholder="ex. Tarif réduit" value={t.libelle} onChange={(e) => update({ libelle: e.target.value })} className={fieldClass} />
+                  <li key={t.key} className={cells} data-testid="autre-tarif">
+                    <Field label={`Intitulé du tarif ${n}`} id={`tarif-${t.key}-libelle`}>
+                      <input id={`tarif-${t.key}-libelle`} placeholder="ex. Tarif réduit" value={t.label} onChange={(e) => update({ label: e.target.value })} className={fieldClass} />
                     </Field>
-                    <Field label={<>Prix <span className="sr-only">du tarif {n} </span>(€)</>} id={`tarif-${t.cle}-prix`}>
-                      <input id={`tarif-${t.cle}-prix`} inputMode="decimal" value={t.prix} onChange={(e) => update({ prix: e.target.value })} className={fieldClass} />
+                    <Field label={<>Prix <span className="sr-only">du tarif {n} </span>(€)</>} id={`tarif-${t.key}-prix`}>
+                      <input id={`tarif-${t.key}-prix`} inputMode="decimal" value={t.price} onChange={(e) => update({ price: e.target.value })} className={fieldClass} />
                     </Field>
-                    <Field label={<>Acompte <span className="sr-only">du tarif {n} </span>(€)</>} id={`tarif-${t.cle}-acompte`}>
-                      <input id={`tarif-${t.cle}-acompte`} inputMode="decimal" value={t.acompte} onChange={(e) => update({ acompte: e.target.value })} className={fieldClass} />
+                    <Field label={<>Acompte <span className="sr-only">du tarif {n} </span>(€)</>} id={`tarif-${t.key}-acompte`}>
+                      <input id={`tarif-${t.key}-acompte`} inputMode="decimal" value={t.deposit} onChange={(e) => update({ deposit: e.target.value })} className={fieldClass} />
                     </Field>
-                    <Field label={<>Places max. <span className="sr-only">du tarif {n}</span></>} id={`tarif-${t.cle}-places`}>
-                      <input id={`tarif-${t.cle}-places`} inputMode="numeric" placeholder="Illimité" value={t.places} onChange={(e) => update({ places: e.target.value })} className={fieldClass} />
+                    <Field label={<>Places max. <span className="sr-only">du tarif {n}</span></>} id={`tarif-${t.key}-places`}>
+                      <input id={`tarif-${t.key}-places`} inputMode="numeric" placeholder="Illimité" value={t.places} onChange={(e) => update({ places: e.target.value })} className={fieldClass} />
                     </Field>
                     <button
                       type="button"
                       onClick={() => {
-                        setOther(other.filter((x) => x.cle !== t.cle));
+                        setOther(other.filter((x) => x.key !== t.key));
                         setRemoval("Tarif retiré.");
                         rateAdditionRef.current?.focus();
                       }}
-                      aria-label={`Retirer le tarif ${t.libelle.trim() || n}`}
+                      aria-label={`Retirer le tarif ${t.label.trim() || n}`}
                       className={`${buttonClass} border border-encre/20 text-encre`}
                     >
                       Retirer
@@ -489,7 +489,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
           ref={rateAdditionRef}
           type="button"
           onClick={() => {
-            setOther([...other, { cle: newKey(), libelle: "", prix: "", acompte: "", places: "" }]);
+            setOther([...other, { key: newKey(), label: "", price: "", deposit: "", places: "" }]);
             setRemoval("");
             focusLast(otherRef);
           }}
@@ -499,32 +499,32 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         </button>
       </Block>
 
-      <Block titre="Packs" hint="Pour venir à plusieurs à prix réduit (un duo, une famille…), au choix de la personne qui s'inscrit.">
+      <Block title="Packs" hint="Pour venir à plusieurs à prix réduit (un duo, une famille…), au choix de la personne qui s'inscrit.">
         <div ref={refPacks}>
           {packs.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {packs.map((p, i) => {
-                const update = (fields: Partial<PackRow>) => setPacks(packs.map((x) => (x.cle === p.cle ? { ...x, ...fields } : x)));
+                const update = (fields: Partial<PackRow>) => setPacks(packs.map((x) => (x.key === p.key ? { ...x, ...fields } : x)));
                 const n = i + 1;
                 return (
-                  <li key={p.cle} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" data-testid="pack">
-                    <Field label={`Nom du pack ${n}`} id={`pack-${p.cle}-nom`}>
-                      <input id={`pack-${p.cle}-nom`} placeholder="ex. Duo" value={p.nom} onChange={(e) => update({ nom: e.target.value })} className={fieldClass} />
+                  <li key={p.key} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" data-testid="pack">
+                    <Field label={`Nom du pack ${n}`} id={`pack-${p.key}-nom`}>
+                      <input id={`pack-${p.key}-nom`} placeholder="ex. Duo" value={p.name} onChange={(e) => update({ name: e.target.value })} className={fieldClass} />
                     </Field>
-                    <Field label={<>Prix <span className="sr-only">du pack {n} </span>(€)</>} id={`pack-${p.cle}-prix`}>
-                      <input id={`pack-${p.cle}-prix`} inputMode="decimal" value={p.prix} onChange={(e) => update({ prix: e.target.value })} className={fieldClass} />
+                    <Field label={<>Prix <span className="sr-only">du pack {n} </span>(€)</>} id={`pack-${p.key}-prix`}>
+                      <input id={`pack-${p.key}-prix`} inputMode="decimal" value={p.price} onChange={(e) => update({ price: e.target.value })} className={fieldClass} />
                     </Field>
-                    <Field label={<>Acompte <span className="sr-only">du pack {n} </span>(€)</>} id={`pack-${p.cle}-acompte`}>
-                      <input id={`pack-${p.cle}-acompte`} inputMode="decimal" value={p.acompte} onChange={(e) => update({ acompte: e.target.value })} className={fieldClass} />
+                    <Field label={<>Acompte <span className="sr-only">du pack {n} </span>(€)</>} id={`pack-${p.key}-acompte`}>
+                      <input id={`pack-${p.key}-acompte`} inputMode="decimal" value={p.deposit} onChange={(e) => update({ deposit: e.target.value })} className={fieldClass} />
                     </Field>
                     <button
                       type="button"
                       onClick={() => {
-                        setPacks(packs.filter((x) => x.cle !== p.cle));
+                        setPacks(packs.filter((x) => x.key !== p.key));
                         setRemoval("Pack retiré.");
                         packAdditionRef.current?.focus();
                       }}
-                      aria-label={`Retirer le pack ${p.nom.trim() || n}`}
+                      aria-label={`Retirer le pack ${p.name.trim() || n}`}
                       className={`${buttonClass} border border-encre/20 text-encre`}
                     >
                       Retirer
@@ -539,7 +539,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
           ref={packAdditionRef}
           type="button"
           onClick={() => {
-            setPacks([...packs, { cle: newKey(), nom: "", prix: "", acompte: "" }]);
+            setPacks([...packs, { key: newKey(), name: "", price: "", deposit: "" }]);
             setRemoval("");
             focusLast(refPacks);
           }}
@@ -553,7 +553,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         {removal}
       </p>
 
-      <Block titre="Formateurs par défaut">
+      <Block title="Formateurs par défaut">
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="sr-only">Formateurs par défaut</legend>
           <p className={helpClass} aria-live="polite">
@@ -581,7 +581,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
                 <li key={c.id}>
                   <Checkbox
                     id={`formateur-${c.id}`}
-                    label={c.nom}
+                    label={c.name}
                     checkmark={trainers.includes(c.id)}
                     onChange={(v) => setTrainers(v ? [...trainers, c.id] : trainers.filter((x) => x !== c.id))}
                   />
@@ -592,10 +592,10 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
         </fieldset>
       </Block>
 
-      <Block titre="Emails automatiques" hint="Emails envoyés automatiquement aux participants des activités de ce type.">
+      <Block title="Emails automatiques" hint="Emails envoyés automatiquement aux participants des activités de ce type.">
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           {record.emails.map((m) => (
-            <Checkbox key={m.cle} id={`email-${m.cle}`} label={m.libelle} checkmark={emails[m.cle] ?? true} onChange={(v) => setEmails({ ...emails, [m.cle]: v })} />
+            <Checkbox key={m.key} id={`email-${m.key}`} label={m.label} checkmark={emails[m.key] ?? true} onChange={(v) => setEmails({ ...emails, [m.key]: v })} />
           ))}
         </div>
       </Block>
@@ -626,7 +626,7 @@ export function Form({ fiche: record, onCreated, retour: back }: { fiche: Templa
   );
 }
 
-function CostTemplateEditor({ modele: template, lien: link }: { modele: CostTemplate; lien: string }) {
+function CostTemplateEditor({ template: template, link: link }: { template: CostTemplate; link: string }) {
   const rows: [string, string | null][] = [
     ["Participant·es visé·es", template.participants === null ? null : String(template.participants)],
     ["Coût total", euros(template.total_cost_cents)],
@@ -668,14 +668,14 @@ function CostTemplateEditor({ modele: template, lien: link }: { modele: CostTemp
   );
 }
 
-function Deletion({ fiche: record }: { fiche: TypeRecord }) {
+function Deletion({ record_sheet: record }: { record_sheet: TypeRecord }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const remove = useDeleteType(record.id);
   const navigate = useNavigate();
   const trigger = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const n = record.sessions_rattachees;
+  const n = record.attached_sessions;
   const impact =
     n === 0
       ? "Aucune session ne porte ce type : la suppression est sans conséquence. Le gabarit ne pourra pas être récupéré."
@@ -687,7 +687,7 @@ function Deletion({ fiche: record }: { fiche: TypeRecord }) {
     if (remove.isPending) return;
     setError(null);
     remove.mutate(undefined, {
-      onSuccess: () => navigate("/academy/types", { state: { annonce: `« ${record.nom} » est supprimé.` } }),
+      onSuccess: () => navigate("/academy/types", { state: { announcement: `« ${record.name} » est supprimé.` } }),
       onError: (e) =>
         setError(
           e instanceof ApiError && e.code === "training_type_has_experience_slots"
@@ -714,7 +714,7 @@ function Deletion({ fiche: record }: { fiche: TypeRecord }) {
       ) : (
         <section aria-labelledby="supprimer-titre" className="w-full rounded-xl border border-alerte/30 bg-tuile-rose p-4">
           <h2 id="supprimer-titre" ref={title} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
-            Supprimer « {record.nom} » ?
+            Supprimer « {record.name} » ?
           </h2>
           <p className="mb-3 mt-1 text-encre">{impact}</p>
           {error && (

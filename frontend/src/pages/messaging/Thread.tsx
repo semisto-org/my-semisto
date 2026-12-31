@@ -94,10 +94,10 @@ export function newcomersAnnouncement(messages: Message[]): string {
 // `panneau` : la conversation compacte du panneau de la barre de navigation.
 // Son retour rend la colonne du panneau (au lieu de la page /messaging), et
 // quitter la conversation y revient aussi.
-type Panel = { retour: () => void; leave: (announcement: string) => void };
-type Props = { hubId: number | null; userId: number; lieu: Venue; id: number; cible?: number | null; panel?: Panel | null };
+type Panel = { return_to: () => void; leave: (announcement: string) => void };
+type Props = { hubId: number | null; userId: number; location: Venue; id: number; target?: number | null; panel?: Panel | null };
 
-export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, panel = null }: Props) {
+export function Thread({ hubId, userId, location: venue, id, target = null, panel = null }: Props) {
   const thread = useThread(hubId, venue, id);
   const data = thread.data;
   const title = useRef<HTMLHeadingElement>(null);
@@ -163,7 +163,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   const markIfVisible = useCallback(() => {
     if (!firstTaken.current || marker.current === last || document.visibilityState === "hidden") return;
     marker.current = last;
-    mark.mutate({ lieu: venue, id });
+    mark.mutate({ location: venue, id });
   }, [last, venue, id, mark]);
   useEffect(() => {
     markIfVisible();
@@ -212,25 +212,25 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   }, [version]);
   useStayAtBottom(scroll, toBottom, first !== null);
 
-  const [former, setFormer] = useState<{ inProgress: boolean; erreur: boolean }>({ inProgress: false, erreur: false });
+  const [former, setFormer] = useState<{ inProgress: boolean; error: boolean }>({ inProgress: false, error: false });
   const loadFormer = (viaButton: boolean) => {
     const zone = scroll.current;
     const olderOne = messages[0];
     if (!moreFormer || former.inProgress || !olderOne || !zone) return;
     const visible = [...zone.querySelectorAll<HTMLElement>("[data-message]")].find((el) => el.offsetTop + el.offsetHeight > zone.scrollTop);
     anchoring.current = visible ? { id: Number(visible.dataset.message), offset: visible.offsetTop - zone.scrollTop } : null;
-    setFormer({ inProgress: true, erreur: false });
+    setFormer({ inProgress: true, error: false });
     readFormer(hubId, venue, id, olderOne.id)
       .then((page) => {
         for (const m of page.messages) seen.current.set(m.id, m);
         setMoreFormer(page.older);
         formerReady.current = { n: page.messages.length, lastId: page.messages[page.messages.length - 1]?.id ?? null, focus: viaButton };
-        setFormer({ inProgress: false, erreur: false });
+        setFormer({ inProgress: false, error: false });
         setVersion((v) => v + 1);
       })
       .catch(() => {
         anchoring.current = null;
-        setFormer({ inProgress: false, erreur: true });
+        setFormer({ inProgress: false, error: true });
       });
   };
 
@@ -250,7 +250,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
       li.focus({ preventScroll: true });
       return;
     }
-    if (moreFormer && !former.erreur) return loadFormer(false);
+    if (moreFormer && !former.error) return loadFormer(false);
     processedTarget.current = target;
     say("Ce message n'est plus dans la conversation.");
   }, [target, first, version, moreFormer, former.inProgress]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -277,16 +277,16 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   const touch = correspond("(pointer: coarse)");
 
   // Répondre en citant : le message cité, jusqu'à l'envoi.
-  const [aAnswer, setAAnswer] = useState<Message | null>(null);
+  const [answerTo, setAAnswer] = useState<Message | null>(null);
 
   // Les gestes sur un message. Le focus suit une fois le fil rechargé : le
   // message (ou son menu), le suivant après une suppression.
   const action = useAction(hubId);
-  const [focusAfter, setFocusAfter] = useState<{ id: number | null; menu: boolean; envoi?: boolean } | null>(null);
+  const [focusAfter, setFocusAfter] = useState<{ id: number | null; menu: boolean; sending?: boolean } | null>(null);
   useEffect(() => {
     const zone = scroll.current;
     if (!focusAfter || !zone) return;
-    if (focusAfter.envoi) {
+    if (focusAfter.sending) {
       field.current?.focus();
       setFocusAfter(null);
       return;
@@ -304,14 +304,14 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   // La pastille « En ligne » des participants d'un message direct.
   const other = data?.conversation.participants ?? [];
   const presence = usePresence(hubId, other.map((p) => p.id));
-  const online = (p: { id: number; en_ligne?: boolean }) => (presence.data ? presence.data.has(p.id) : Boolean(p.en_ligne));
+  const online = (p: { id: number; online?: boolean }) => (presence.data ? presence.data.has(p.id) : Boolean(p.online));
 
   // Les fichiers et la note vocale du message à venir.
   const pj = useRecordsToSend(hubId, say);
   const note = useVoiceNote(hubId, say);
   const openWriting = Boolean(data && !data.conversation.read_only);
-  const upload = useUpload(pj.ajouter, openWriting);
-  const allFiles = useMemo(() => messages.flatMap((m) => m.fichiers), [messages]);
+  const upload = useUpload(pj.add, openWriting);
+  const allFiles = useMemo(() => messages.flatMap((m) => m.files), [messages]);
   const nothingToSend = empty && pj.signedIds.length === 0 && !note.signedId;
   // Un fichier en cours, en échec, ou un enregistrement ouvert : rien ne part.
   const blocked = notReady(pj, note);
@@ -323,16 +323,16 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   }, [blocked]);
   const alert = failure ?? (saysLock ? blocked : null);
 
-  const launch = (m: Message, g: Action, success: string, after: { id: number | null; menu: boolean; envoi?: boolean }) =>
+  const launch = (m: Message, g: Action, success: string, after: { id: number | null; menu: boolean; sending?: boolean }) =>
     new Promise<boolean>((finished) => {
       if (action.isPending) return finished(false);
       action.mutate(
-        { cible: { lieu: venue, conversation: id, message: m.id }, geste: g },
+        { target: { location: venue, conversation: id, message: m.id }, gesture: g },
         {
           onSuccess: () => {
-            if (g.quoi === "supprimer") {
+            if (g.what === "supprimer") {
               seen.current.delete(m.id);
-              if (aAnswer?.id === m.id) setAAnswer(null);
+              if (answerTo?.id === m.id) setAAnswer(null);
               setVersion((v) => v + 1);
             }
             say(success);
@@ -353,7 +353,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
 
   const guardAction = useGuardAction(hubId);
   const keep = (m: Message) =>
-    guardAction.mutate(m.guard_id !== null ? { quoi: "retirer", garde: m.guard_id } : { quoi: "garder", lieu: venue, message: m.id }, {
+    guardAction.mutate(m.guard_id !== null ? { what: "retirer", garde: m.guard_id } : { what: "garder", location: venue, message: m.id }, {
       onSuccess: () => {
         say(m.guard_id !== null ? "Message retiré des gardés de côté." : "Message gardé de côté.");
         setFocusAfter({ id: m.id, menu: true });
@@ -366,30 +366,30 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     keep: () => keep(m),
     react: (emoji) => {
       // Le même emoji déjà posé par moi se retire, comme un clic sur sa pastille chez Slack.
-      const mine = m.boosts.find((b) => b.mine && b.contenu === emoji);
+      const mine = m.boosts.find((b) => b.mine && b.content === emoji);
       void launch(
         m,
-        mine ? { quoi: "retirer_reaction", reaction: mine.id } : { quoi: "reagir", emoji },
+        mine ? { what: "retirer_reaction", reaction: mine.id } : { what: "reagir", emoji },
         mine ? `Réaction ${emoji} retirée.` : `Réaction ${emoji} ajoutée.`,
         { id: m.id, menu: true },
       );
     },
     hide: () => {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
-      void launch(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
+      void launch(m, { what: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
     },
-    modifier: (html) =>
-      launch(m, { quoi: "modifier", html }, "Message modifié.", { id: m.id, menu: true, envoi: editedByArrow.current === m.id }).then((ok) => {
+    edit: (html) =>
+      launch(m, { what: "modifier", html }, "Message modifié.", { id: m.id, menu: true, sending: editedByArrow.current === m.id }).then((ok) => {
         if (ok && editedByArrow.current === m.id) editedByArrow.current = null;
         return ok;
       }),
-    supprimer: () => {
+    delete_item: () => {
       const question = m.mine
         ? "Supprimer ce message pour tout le monde ?"
         : `Supprimer définitivement le message de ${m.author?.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage.`;
       if (!window.confirm(question)) return;
       const neighbour = messages[i + 1] ?? messages[i - 1] ?? null;
-      void launch(m, { quoi: "supprimer" }, "Message supprimé.", { id: neighbour?.id ?? null, menu: false });
+      void launch(m, { what: "supprimer" }, "Message supprimé.", { id: neighbour?.id ?? null, menu: false });
     },
     repondre: () => {
       setAAnswer(m);
@@ -433,7 +433,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     setAnnouncement("");
     toBottom.current = true;
     write.mutate(
-      { lieu: venue, id, html: textOf(sent) ? sent : "", reponseA: aAnswer?.id ?? null, fichiers: files, note: voice },
+      { location: venue, id, html: textOf(sent) ? sent : "", answerTo: answerTo?.id ?? null, files: files, note: voice },
       {
         onSuccess: () => {
           pj.empty();
@@ -470,7 +470,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
     setToEdit(last.id);
     return true;
   };
-  const renderFocus = (m: Message) => () => {
+  const returnFocus = (m: Message) => () => {
     if (editedByArrow.current !== m.id) return false;
     editedByArrow.current = null;
     field.current?.focus();
@@ -478,7 +478,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   };
 
   const escape = () => {
-    if (!aAnswer) return false;
+    if (!answerTo) return false;
     setAAnswer(null);
     return true;
   };
@@ -494,7 +494,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   const back = panel ? (
     <button
       type="button"
-      onClick={panel.retour}
+      onClick={panel.return_to}
       className="inline-flex min-h-11 items-center gap-1 self-start rounded-lg bg-transparent px-1 font-bold text-prune hover:underline focus-visible:outline-2 focus-visible:outline-prune"
     >
       <span aria-hidden="true">‹</span> Conversations
@@ -554,11 +554,11 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
   // and composer get their own inner margins. The side panel stays compact.
   const card = !panel;
   const sendingHelp = `${touch ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste ; \u2191 dans un champ vide modifie ton dernier message."} ${
-    c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."
+    c.location === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."
   }`;
-  const single = !c.groupe && c.participants?.length === 1 ? c.participants[0]! : null;
+  const single = !c.group && c.participants?.length === 1 ? c.participants[0]! : null;
   const subtitle = [
-    single && online(single) ? <OnlineBadge key="en-ligne" enLigne visible /> : null,
+    single && online(single) ? <OnlineBadge key="en-ligne" online visible /> : null,
     c.participants && c.participants.length > 1 ? (
       <span key="avec" className="min-w-0 truncate">
         Avec{" "}
@@ -567,13 +567,13 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
             {i > 0 && ", "}
             <span className="inline-flex items-center gap-1">
               {p.name}
-              <OnlineBadge enLigne={online(p)} />
+              <OnlineBadge online={online(p)} />
             </span>
           </span>
         ))}
       </span>
     ) : null,
-    c.sourdine ? <span key="sourdine">En sourdine</span> : null,
+    c.mute ? <span key="sourdine">En sourdine</span> : null,
   ].filter(Boolean);
 
   return (
@@ -582,16 +582,16 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
       {...upload.props}
       className={`relative flex h-full min-h-0 flex-col ${card ? "" : "gap-2"}`}
     >
-      <ViewerSupplier fichiers={allFiles}>
+      <ViewerSupplier files={allFiles}>
       {upload.veil}
       <div className={card ? "px-4 pt-2 md:hidden" : ""}>{back}</div>
       <header className={`flex shrink-0 items-center gap-2.5 md:gap-3 ${card ? "border-b border-encre/8 px-4 py-2.5 md:min-h-[60px] md:px-6" : ""}`}>
         <span aria-hidden="true" className="flex flex-none">
-          {c.couverture ? (
-            <img src={c.couverture} alt="" className="h-8 w-8 rounded-full object-cover" />
+          {c.cover ? (
+            <img src={c.cover} alt="" className="h-8 w-8 rounded-full object-cover" />
           ) : single ? (
             <Avatar name={single.name} size={32} present={online(single)} />
-          ) : c.lieu === "canal" ? (
+          ) : c.location === "canal" ? (
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-icone bg-tuile-lavande text-prune">
               <Icon name="channel" size={16} />
             </span>
@@ -605,10 +605,10 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
               id="fil-titre"
               ref={title}
               tabIndex={-1}
-              title={c.nom}
+              title={c.name}
               className="m-0 line-clamp-2 min-w-0 text-[17px] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none md:truncate"
             >
-              {c.nom}
+              {c.name}
             </h2>
             {/* On a phone the header is already full: the star lives in the ··· menu. */}
             <span className="hidden flex-none md:flex">
@@ -627,20 +627,20 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
           )}
         </div>
         <div className="flex flex-none items-center md:gap-1.5">
-          {c.projet && (
+          {c.project && (
             <Link
-              to={`/projects/${c.projet.id}`}
+              to={`/projects/${c.project.id}`}
               aria-label="Ouvrir le projet"
-              title={`Ouvrir le projet ${c.projet.name}`}
+              title={`Ouvrir le projet ${c.project.name}`}
               className={`inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-pastille font-bold text-prune no-underline hover:bg-survol-liste md:h-[29px] md:rounded-icone md:border md:border-encre/20 md:bg-white md:px-2.5 md:hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune`}
             >
               <Icon name="projects" size={14} />
               <span className="hidden lg:inline">Projet</span>
             </Link>
           )}
-          {c.lieu === "canal" && <ChannelMembers hubId={hubId} id={c.id} />}
+          {c.location === "canal" && <ChannelMembers hubId={hubId} id={c.id} />}
           <ConversationSearch hubId={hubId} c={c} />
-          <OptionsConversation hubId={hubId} c={c} say={say} leave={panel ? panel.leave : (announcement) => navigate(messagingLink(null, null, hubId), { state: { annonce: announcement } })} />
+          <OptionsConversation hubId={hubId} c={c} say={say} leave={panel ? panel.leave : (announcement) => navigate(messagingLink(null, null, hubId), { state: { announcement: announcement } })} />
         </div>
       </header>
 
@@ -649,7 +649,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
         onScroll={onScroll}
         tabIndex={0}
         role="region"
-        aria-label={`Messages de ${c.nom}`}
+        aria-label={`Messages de ${c.name}`}
         className={`relative overflow-y-auto [overflow-anchor:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune ${
           panel ? "min-h-32 flex-1 rounded-2xl border border-encre/10 bg-white px-3 py-2" : "flex min-h-0 flex-1 flex-col px-2 py-3 md:px-3"
         }`}
@@ -665,7 +665,7 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
         ) : (
           messages.length > 0 && first && <p className="m-0 py-2 text-center text-sm text-texte-discret">Début de la conversation.</p>
         )}
-        {former.erreur && (
+        {former.error && (
           <p role="alert" className="m-0 text-center text-sm text-encre-douce">
             Impossible de charger les messages plus anciens.
           </p>
@@ -700,15 +700,15 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
                   )}
                   <ThreadRow
                     m={m}
-                    suite={continuation}
-                    ecriture={!c.read_only}
+                    more_available={continuation}
+                    writing={!c.read_only}
                     busy={action.isPending}
                     actions={actionsFor(m, i)}
-                    mentionnables={mentionables.data}
+                    mentionables={mentionables.data}
                     loadMentionables={loadMentions}
                     editNow={toEdit === m.id}
                     onOpenEditing={() => setToEdit(null)}
-                    renderFocus={renderFocus(m)}
+                    returnFocus={returnFocus(m)}
                   />
                 </li>
               );
@@ -745,11 +745,11 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
               {alert}
             </p>
           )}
-          {aAnswer && (
+          {answerTo && (
             <div className="flex items-center gap-2 rounded-ligne border border-encre/10 bg-canevas py-1 pl-3">
               <p className="m-0 min-w-0 flex-1 text-sm text-encre [overflow-wrap:anywhere]" id="reponse-a">
-                En réponse à <span className="font-bold">{aAnswer.mine ? "toi" : (aAnswer.author?.name ?? "quelqu'un")}</span> :{" "}
-                {aAnswer.corps.length > 80 ? `${aAnswer.corps.slice(0, 79)}…` : aAnswer.corps}
+                En réponse à <span className="font-bold">{answerTo.mine ? "toi" : (answerTo.author?.name ?? "quelqu'un")}</span> :{" "}
+                {answerTo.body.length > 80 ? `${answerTo.body.slice(0, 79)}…` : answerTo.body}
               </p>
               <button
                 type="button"
@@ -768,22 +768,22 @@ export function Thread({ hubId, userId, lieu: venue, id, cible: target = null, p
             emojis
             ref={field}
             conversation
-            onFiles={pj.ajouter}
+            onFiles={pj.add}
             id="message-a-envoyer"
-            label={`Message à ${c.nom}`}
+            label={`Message à ${c.name}`}
             initial={initial}
             onChange={change}
             onEntry={() => send()}
             onEscape={escape}
             onTopArrow={topArrow}
-            describedBy={aAnswer ? "reponse-a aide-envoi" : "aide-envoi"}
-            placeholder={c.lieu === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.nom}…`}
-            mentionnables={mentionables.data}
+            describedBy={answerTo ? "reponse-a aide-envoi" : "aide-envoi"}
+            placeholder={c.location === "canal" ? "Envoie un message à l'équipe…" : `Écris à ${c.name}…`}
+            mentionables={mentionables.data}
             loadMentionables={loadMentions}
             footer={(shape) => (
               <>
                 <ComposerTools pj={pj} note={note} editor={field} shape={shape} />
-                <SendButton inactive={write.isPending || nothingToSend || waiting} envoi={write.isPending} help={touch ? undefined : sendingHelp} />
+                <SendButton inactive={write.isPending || nothingToSend || waiting} sending={write.isPending} help={touch ? undefined : sendingHelp} />
               </>
             )}
           />

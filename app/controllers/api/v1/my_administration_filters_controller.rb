@@ -12,21 +12,21 @@ module Api
       before_action :known_list!
 
       def show
-        render json: { filtres: ::Administratio::FilterMemory.read(request.session, current_hub, params[:liste]) }
+        render json: { filters: ::Administratio::FilterMemory.read(request.session, current_hub, params[:list]) }
       end
 
-      # `filtres` : les paramètres d'adresse de la liste. Vide : on oublie.
+      # `filters` : les paramètres d'adresse de la liste. Vide : on oublie.
       def update
-        raw = params[:filtres]
+        raw = params[:filters]
         raw = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : {}
-        retained = ::Administratio::FilterMemory.retain(request.session, current_hub, params[:liste], raw)
-        render json: { filtres: retained }
+        retained = ::Administratio::FilterMemory.retain(request.session, current_hub, params[:list], raw)
+        render json: { filters: retained }
       end
 
       private
 
       def known_list!
-        render_error("not_found", :not_found) unless ::Administratio::FilterMemory::LISTS.include?(params[:liste])
+        render_error("not_found", :not_found) unless ::Administratio::FilterMemory::LISTS.include?(params[:list])
       end
     end
   end

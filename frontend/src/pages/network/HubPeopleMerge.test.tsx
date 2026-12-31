@@ -14,7 +14,7 @@ const me = (superadmin: boolean) => ({
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "human",
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "admin", default: true }],
-    grants: [], espace_membre: false, superadmin, impersonation: null,
+    grants: [], member_space: false, superadmin, impersonation: null,
   },
 });
 
@@ -30,7 +30,7 @@ const RECAP = {
 
 type Call = { url: string; method: string; body: Record<string, unknown> | null };
 
-function stub({ superadmin = false, refuserAilleurs: refuseElsewhere = false } = {}) {
+function stub({ superadmin = false, refuseElsewhere = false } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -116,7 +116,7 @@ describe("Fusionner des personnes du hub", () => {
   });
 
   it("un compte d'un autre hub est signalé, et le refus du serveur se dit sans fermer la page", async () => {
-    stub({ refuserAilleurs: true });
+    stub({ refuseElsewhere: true });
     renderPage();
     await choose("fusion-gardee", "gagn", "Camille Gagnante");
     const block = await screen.findByTestId("fusion-absorbee");

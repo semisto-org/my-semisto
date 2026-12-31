@@ -17,23 +17,23 @@ const ME = {
 
 const message = (id: number, title: string, extra: Partial<TableMessage> = {}): TableMessage => ({
   id, title, category: null, author: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-20T10:00:00Z",
-  excerpt: null, commentaires: 0, pinned: false, lu: true, ...extra,
+  excerpt: null, comments: 0, pinned: false, read: true, ...extra,
 });
 
 const ANNOUNCEMENT = { id: 10, label: "📢 Annonce" };
 const QUESTION = { id: 11, label: "👋 Question" };
 
 const DATA: ProjectMessages = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, archived: false, writable: true },
-  outils: { taches: 70, documents: 71 },
-  tableaux: [{ id: 72, title: "Tableau de messages" }],
-  tableau: { id: 72, title: "Tableau de messages" },
-  brouillons: [],
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, archived: false, writable: true },
+  tools: { tasks: 70, documents: 71 },
+  tables: [{ id: 72, title: "Tableau de messages" }],
+  table: { id: 72, title: "Tableau de messages" },
+  drafts: [],
   categories: [ANNOUNCEMENT, QUESTION],
   messages: [
     message(101, "Règles du chantier", { pinned: true }),
-    message(102, "Plantation samedi", { category: ANNOUNCEMENT, excerpt: "On commence à 9 h au verger.", commentaires: 3, lu: false }),
-    message(103, "Qui a la clé ?", { category: QUESTION, commentaires: 1 }),
+    message(102, "Plantation samedi", { category: ANNOUNCEMENT, excerpt: "On commence à 9 h au verger.", comments: 3, read: false }),
+    message(103, "Qui a la clé ?", { category: QUESTION, comments: 1 }),
   ],
 };
 
@@ -140,7 +140,7 @@ describe("Messages d'un projet", () => {
   it("Continuer la rédaction : mes brouillons du tableau, repris dans le composeur v2", async () => {
     stub({
       ...DATA,
-      brouillons: [
+      drafts: [
         { id: 5, title: "Compte rendu", publish_at: "2026-12-03T08:00:00Z", excerpt: "Première version" },
         { id: 6, title: null, publish_at: null, excerpt: null },
       ],
@@ -157,8 +157,8 @@ describe("Messages d'un projet", () => {
   it("plusieurs tableaux : un onglet par tableau, `?board=` choisit celui affiché", async () => {
     const calls = stub({
       ...DATA,
-      tableaux: [{ id: 72, title: "Tableau de messages" }, { id: 73, title: "Annonces" }],
-      tableau: { id: 73, title: "Annonces" },
+      tables: [{ id: 72, title: "Tableau de messages" }, { id: 73, title: "Annonces" }],
+      table: { id: 73, title: "Annonces" },
     });
     renderPage("/projects/7/messages?board=73");
     const nav = await screen.findByRole("navigation", { name: "Outils du projet" });
@@ -171,14 +171,14 @@ describe("Messages d'un projet", () => {
   });
 
   it("lecture seule : pas de « Nouveau message »", async () => {
-    stub({ ...DATA, projet: { ...DATA.projet, writable: false } });
+    stub({ ...DATA, project: { ...DATA.project, writable: false } });
     renderPage("/projects/7/messages");
     await screen.findByRole("link", { name: /Plantation samedi/ });
     expect(screen.queryByRole("link", { name: /Nouveau message/ })).not.toBeInTheDocument();
   });
 
   it("tableau vide, sans outils Tâches ni Documents", async () => {
-    stub({ ...DATA, outils: { taches: null, documents: null }, categories: [], messages: [] });
+    stub({ ...DATA, tools: { tasks: null, documents: null }, categories: [], messages: [] });
     renderPage("/projects/7/messages");
     expect(await screen.findByText("Aucun message pour l'instant.")).toBeInTheDocument();
     expect(screen.queryAllByRole("link", { name: "Tâches" }).filter((l) => l.getAttribute("href") !== "/tasks")).toEqual([]);
@@ -186,7 +186,7 @@ describe("Messages d'un projet", () => {
   });
 
   it("projet sans tableau de messages", async () => {
-    stub({ ...DATA, tableaux: [], tableau: null, categories: [], messages: [] });
+    stub({ ...DATA, tables: [], table: null, categories: [], messages: [] });
     renderPage("/projects/7/messages");
     expect(await screen.findByText("Ce projet n'a pas de tableau de messages.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Nouveau message/ })).not.toBeInTheDocument();
@@ -231,23 +231,23 @@ describe("Messages d'un projet", () => {
       vi.fn().mockImplementation(async (url: string) => {
         const second = url.includes("board=73");
         if (second) await waiting;
-        const body = second ? { ...DATA, tableau: { id: 73, title: "Annonces" }, messages: [] } : DATA;
+        const body = second ? { ...DATA, table: { id: 73, title: "Annonces" }, messages: [] } : DATA;
         return new Response(JSON.stringify({ project_messages: body }), { status: 200 });
       }),
     );
     const client = makeQueryClient();
-    const { result, rerender } = renderHook(({ tableau: table }: { tableau: string | null }) => useProjectMessages(7, table), {
-      initialProps: { tableau: null as string | null },
+    const { result, rerender } = renderHook(({ table: table }: { table: string | null }) => useProjectMessages(7, table), {
+      initialProps: { table: null as string | null },
       wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     });
-    await waitFor(() => expect(result.current.data?.tableau?.id).toBe(72));
+    await waitFor(() => expect(result.current.data?.table?.id).toBe(72));
 
-    rerender({ tableau: "73" });
-    expect(result.current.data?.tableau?.id).toBe(72);
+    rerender({ table: "73" });
+    expect(result.current.data?.table?.id).toBe(72);
     expect(result.current.isPlaceholderData).toBe(true);
 
     released();
-    await waitFor(() => expect(result.current.data?.tableau?.id).toBe(73));
+    await waitFor(() => expect(result.current.data?.table?.id).toBe(73));
     expect(result.current.isPlaceholderData).toBe(false);
   });
 });

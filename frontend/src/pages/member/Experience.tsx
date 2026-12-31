@@ -51,7 +51,7 @@ export function Experience() {
           Semisto Experience est réservé aux membres de l'association.
         </p>
       ) : initialFailure(query) ? (
-        <Failure quoi="ton espace Semisto Experience" query={query} testId="experience-echec" />
+        <Failure what="ton espace Semisto Experience" query={query} testId="experience-echec" />
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de ton espace Semisto Experience…

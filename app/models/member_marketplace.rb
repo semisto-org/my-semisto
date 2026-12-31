@@ -48,10 +48,10 @@ class MemberMarketplace
 
   def as_json(*)
     {
-      filtres: { kind: kind, semisto: semisto?, mine: mine?, q: q.presence, pay: pay, validated: validated? },
+      filters: { kind: kind, semisto: semisto?, mine: mine?, q: q.presence, pay: pay, validated: validated? },
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       moderation: moderation,
-      debouches: debouches,
+      outlets: outlets,
       semos: (semos if semisto?),
       announcements: announcements.first(LIMIT),
       truncated: announcements.size > LIMIT
@@ -72,11 +72,11 @@ class MemberMarketplace
       scope = mine? ? scope.where(member: member) : scope.published
       scope = scope.where.not(validated_at: nil) if validated?
       scope.includes(:member, photos_attachments: :blob).newest_first.limit(LIMIT + 1)
-                        .map { |listing| annonce(listing) }
+                        .map { |listing| announcement(listing) }
     end
   end
 
-  def annonce(listing)
+  def announcement(listing)
     photo = listing.photos.first
     {
       id: listing.id, hub_id: listing.hub_id, kind: listing.kind,
@@ -106,7 +106,7 @@ class MemberMarketplace
   # Comme la v1 : pas de débouchés sur un filtre de type (seul « Proposé par
   # Semisto » les montre alors), ni sur « Mes annonces », ni sur le don (un
   # débouché ne se paie qu'en Semos).
-  def debouches
+  def outlets
     return [] if kind || mine? || pay == "donation"
     outlets = SemosOutlet.where(hub_id: hub_ids).on_sale.includes(:pole).ordered.to_a
     words = q.split.map { |w| I18n.transliterate(w).downcase }

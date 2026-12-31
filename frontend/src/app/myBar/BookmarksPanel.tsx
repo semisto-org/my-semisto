@@ -24,8 +24,8 @@ export function BookmarksPanel() {
       <ul className="m-0 mt-2 list-none p-0">
         {bookmarks.data.slice(0, SHOWN).map((b) => (
           <li key={b.bookmark_id}>
-            {b.lien ? (
-              <Link to={b.lien} className={row}>
+            {b.link ? (
+              <Link to={b.link} className={row}>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-courant font-bold">{b.title || b.type_label}</b>
                   <small className={meta}>{bookmarkMeta(b)}</small>

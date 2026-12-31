@@ -162,7 +162,7 @@ end
   # n'existe pas. Seulement un contact du hub de la recette : jamais de lien
   # inter-hubs. Ne lève jamais : sans contact, la recette s'écrit quand même.
   def payer_contact(payment, hub)
-    existing_payer_contact(payment, hub) || create_contact(hub, **payer(payment))
+    existing_payer_contact(payment, hub) || create_contact(hub, **pay(payment))
   end
 
   # Le contact que le hub connaît déjà pour ce paiement, sans rien créer — ce que
@@ -171,15 +171,15 @@ end
     contact = payment.participant&.contact || payment.payable.try(:contact)
     return contact if contact&.hub_id == hub.id
 
-    p = payer(payment)
+    p = pay(payment)
     contact_by_email(hub, email: p[:email], member: p[:member])
   end
 
   # E-mail, nom et membre de celui qui paie, quel que soit le payable.
-  def payer(payment)
+  def pay(payment)
     member = payment.payable.member_enrollment&.member if payment.payable.is_a?(MembershipFee)
     member = payment.payable.buyer if payment.payable.is_a?(MarketplaceOrder)
-    { email: payment.payer_email, nom: payment.payer_name, member: member }
+    { email: payment.payer_email, name: payment.payer_name, member: member }
   end
 
   def contact_by_email(hub, email:, member: nil)
@@ -188,9 +188,9 @@ end
 
   # Une personne neuve au hub, à partir de ce que Stripe sait d'elle. Sans e-mail,
   # rien : on ne crée pas un contact qu'on ne saurait jamais retrouver.
-  def create_contact(hub, email:, nom: nil, member: nil)
+  def create_contact(hub, email:, name: nil, member: nil)
     email = email.to_s.strip.downcase.presence or return nil
-    first_name, family_name = nom.to_s.squish.split(" ", 2)
+    first_name, family_name = name.to_s.squish.split(" ", 2)
     hub.contacts.create!(kind: "person", first_name: first_name, last_name: family_name, email: email,
                          member: (member if member && !hub.contacts.exists?(member_id: member.id)))
   rescue ActiveRecord::RecordInvalid => e

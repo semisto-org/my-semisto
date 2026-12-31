@@ -15,56 +15,56 @@ const me = {
   },
 };
 
-const KINDS: Form["sortes"] = [
-  { cle: "dates", libelle: "Trouver une date", help: "Tu proposes des dates ; chacun répond oui, peut-être ou non, comme sur Doodle." },
-  { cle: "questions", libelle: "Réponses libres", help: "Tu poses une ou plusieurs questions ; chacun répond en quelques mots." },
+const KINDS: Form["kinds"] = [
+  { key: "dates", label: "Trouver une date", help: "Tu proposes des dates ; chacun répond oui, peut-être ou non, comme sur Doodle." },
+  { key: "questions", label: "Réponses libres", help: "Tu poses une ou plusieurs questions ; chacun répond en quelques mots." },
 ];
 const DATES_TEXTS = {
-  example_title: "Ex. : Quelle date pour la journée de greffe ?", lignes: "Les dates proposées",
-  rows_help: "Une ligne par date ; les heures sont facultatives.", ajouter: "Ajouter une date",
+  example_title: "Ex. : Quelle date pour la journée de greffe ?", rows: "Les dates proposées",
+  rows_help: "Une ligne par date ; les heures sont facultatives.", add: "Ajouter une date",
 };
 const QUESTIONS_TEXTS = {
-  example_title: "Ex. : Ton avis sur la saison 2027", lignes: "Les questions",
-  rows_help: "Une ligne par question ; chacun y répond en texte libre.", ajouter: "Ajouter une question",
+  example_title: "Ex. : Ton avis sur la saison 2027", rows: "Les questions",
+  rows_help: "Une ligne par question ; chacun y répond en texte libre.", add: "Ajouter une question",
 };
 
 const blank = (x: Partial<Form> = {}): Form => ({
-  id: null, sorte: null, kind_label: null, titre: "", description: "", limit_date: null,
-  lignes: [], invites: [], candidates: [{ id: 3, libelle: "Alice Dupont" }, { id: 4, libelle: "Bruno Leroy" }],
-  avertissement: null, sortes: KINDS, texts: null,
-  liens: { retour: "/app/tools/polls", outils: "/app/tools" },
+  id: null, kind: null, kind_label: null, title: "", description: "", limit_date: null,
+  rows: [], invitees: [], candidates: [{ id: 3, label: "Alice Dupont" }, { id: 4, label: "Bruno Leroy" }],
+  warning: null, kinds: KINDS, texts: null,
+  links: { return_to: "/app/tools/polls", tools: "/app/tools" },
   ...x,
 });
 
 const newDates = blank({
-  sorte: "dates", kind_label: "Trouver une date", texts: DATES_TEXTS,
-  lignes: [
-    { id: null, date: null, debut: "", fin: "", libelle: "" },
-    { id: null, date: null, debut: "", fin: "", libelle: "" },
+  kind: "dates", kind_label: "Trouver une date", texts: DATES_TEXTS,
+  rows: [
+    { id: null, date: null, start: "", finish: "", label: "" },
+    { id: null, date: null, start: "", finish: "", label: "" },
   ],
 });
 
 const editing = blank({
-  id: 7, sorte: "questions", kind_label: "Réponses libres", texts: QUESTIONS_TEXTS, titre: "Ton avis",
-  lignes: [{ id: 21, date: null, debut: "", fin: "", libelle: "Quel thème ?" }], invites: [4],
-  avertissement: "Des personnes ont déjà répondu : une date ou une question retirée efface les réponses qui la concernent.",
-  liens: { retour: "/app/tools/polls/7", outils: "/app/tools" },
+  id: 7, kind: "questions", kind_label: "Réponses libres", texts: QUESTIONS_TEXTS, title: "Ton avis",
+  rows: [{ id: 21, date: null, start: "", finish: "", label: "Quel thème ?" }], invitees: [4],
+  warning: "Des personnes ont déjà répondu : une date ou une question retirée efface les réponses qui la concernent.",
+  links: { return_to: "/app/tools/polls/7", tools: "/app/tools" },
 });
 
 const record = (x: Partial<Poll> = {}): Poll => ({
-  id: 9, titre: "Journée de greffe", sorte: "dates", kind_label: "Trouver une date", ouvert: true, state_label: "Ouvert",
-  description: "", reponses: 0, answers_label: "Aucune réponse", echeance: null,
+  id: 9, title: "Journée de greffe", kind: "dates", kind_label: "Trouver une date", opened: true, state_label: "Ouvert",
+  description: "", replies: 0, answers_label: "Aucune réponse", due_date: null,
   public_link: "http://localhost/poll/abc123", i_answered: false, manageable: true,
-  liens: { modifier: "/app/tools/polls/9/edit", outils: "/app/tools" },
-  suppression: { titre: "Supprimer ?", impact: "" },
-  dates: { colonnes: [], lignes: [] }, questions: null, invites: [],
+  links: { edit: "/app/tools/polls/9/edit", tools: "/app/tools" },
+  deletion: { title: "Supprimer ?", impact: "" },
+  dates: { columns: [], rows: [] }, questions: null, invitees: [],
   ...x,
 });
 
-type Answer = { corps: unknown; statut?: number };
+type Answer = { body: unknown; status?: number };
 
-function stub(write: (body: Record<string, unknown>) => Answer = () => ({ corps: { sondage: record(), message: "Sondage créé. Partage son lien." }, statut: 201 }), edit: Answer = { corps: { formulaire: editing } }) {
-  const sendings: { url: string; method: string; corps: Record<string, unknown> }[] = [];
+function stub(write: (body: Record<string, unknown>) => Answer = () => ({ body: { poll: record(), message: "Sondage créé. Partage son lien." }, status: 201 }), edit: Answer = { body: { form: editing } }) {
+  const sendings: { url: string; method: string; body: Record<string, unknown> }[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -75,14 +75,14 @@ function stub(write: (body: Record<string, unknown>) => Answer = () => ({ corps:
       if (tableOfContents) return tableOfContents;
       if (method !== "GET") {
         const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
-        sendings.push({ url, method, corps: body });
+        sendings.push({ url, method, body: body });
         const r = write(body);
-        return ok(r.corps, r.statut ?? 200);
+        return ok(r.body, r.status ?? 200);
       }
-      if (url.endsWith("/my/polls/new")) return ok({ formulaire: blank() });
-      if (url.endsWith("/my/polls/new?kind=dates")) return ok({ formulaire: newDates });
-      if (url.endsWith("/my/polls/7/edit")) return ok(edit.corps, edit.statut ?? 200);
-      if (url.match(/\/my\/polls\/\d+$/)) return ok({ sondage: record() });
+      if (url.endsWith("/my/polls/new")) return ok({ form: blank() });
+      if (url.endsWith("/my/polls/new?kind=dates")) return ok({ form: newDates });
+      if (url.endsWith("/my/polls/7/edit")) return ok(edit.body, edit.status ?? 200);
+      if (url.match(/\/my\/polls\/\d+$/)) return ok({ poll: record() });
       return ok({});
     }),
   );
@@ -168,7 +168,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/tools/polls/9"));
     expect(sendings).toHaveLength(1);
     expect(sendings[0]).toMatchObject({ url: "/api/v1/my/polls", method: "POST" });
-    expect(sendings[0]!.corps).toEqual({
+    expect(sendings[0]!.body).toEqual({
       kind: "dates", title: "Journée de greffe", description: "", closes_on: "2026-12-12",
       items: [
         { date: "2026-12-14", start_time: "", end_time: "" },
@@ -181,7 +181,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
   });
 
   it("sans titre, rien ne part ; un refus du serveur s'affiche et prend le focus", async () => {
-    const sendings = stub(() => ({ corps: { error: { code: "invalid", messages: ["Proposer au moins une date"] } }, statut: 422 }));
+    const sendings = stub(() => ({ body: { error: { code: "invalid", messages: ["Proposer au moins une date"] } }, status: 422 }));
     renderPage("/tools/polls/new?kind=dates");
     await screen.findByTestId("formulaire-sondage");
     fireEvent.click(screen.getByTestId("enregistrer"));
@@ -207,7 +207,7 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
   });
 
   it("modifier : avertissement, lignes gardées avec leur id, sorte figée, Annuler revient à la fiche", async () => {
-    const sendings = stub(() => ({ corps: { sondage: record({ id: 7, sorte: "questions", titre: "Ton avis" }), message: "Sondage enregistré." } }));
+    const sendings = stub(() => ({ body: { poll: record({ id: 7, kind: "questions", title: "Ton avis" }), message: "Sondage enregistré." } }));
     const router = renderPage("/tools/polls/7/edit");
     const h1 = await screen.findByRole("heading", { level: 1, name: "Modifier « Ton avis »" });
     await waitFor(() => expect(document.activeElement).toBe(h1));
@@ -219,13 +219,13 @@ describe("Outils d'équipe, formulaire d'un sondage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/tools/polls/7"));
     expect(sendings[0]).toMatchObject({ url: "/api/v1/my/polls/7", method: "PATCH" });
-    expect(sendings[0]!.corps).not.toHaveProperty("kind");
-    expect(sendings[0]!.corps.items).toEqual([{ id: 21, label: "Quel thème ?" }, { label: "Une remarque ?" }]);
-    expect(sendings[0]!.corps.member_ids).toEqual([4]);
+    expect(sendings[0]!.body).not.toHaveProperty("kind");
+    expect(sendings[0]!.body.items).toEqual([{ id: 21, label: "Quel thème ?" }, { label: "Une remarque ?" }]);
+    expect(sendings[0]!.body.member_ids).toEqual([4]);
   });
 
   it("sans la main sur le sondage, le formulaire ne s'ouvre pas", async () => {
-    stub(undefined, { corps: { error: { code: "poll_managers_only", message: "Seuls…" } }, statut: 403 });
+    stub(undefined, { body: { error: { code: "poll_managers_only", message: "Seuls…" } }, status: 403 });
     renderPage("/tools/polls/7/edit");
     expect(await screen.findByTestId("formulaire-refuse")).toHaveTextContent("Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier.");
     expect(screen.queryByTestId("formulaire-sondage")).toBeNull();

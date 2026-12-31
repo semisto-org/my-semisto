@@ -19,13 +19,13 @@
 class ProjectMessage
   include RecordingThread
 
-  attr_reader :user, :projet, :hub, :message
+  attr_reader :user, :project, :hub, :message
 
   def initialize(user, project, hub, message_id)
     @user = user
-    @projet = project
+    @project = project
     @hub = hub
-    @tables = ProjectMessages.new(user, project, hub).tableaux
+    @tables = ProjectMessages.new(user, project, hub).tables
     @message = Recording.where(bucket: project, recordable_type: "Message", parent_id: @tables.map(&:id))
                         .where.not(status: "trashed")
                         .includes(:creator, recordable: [ :message_category, :rich_text_body ])
@@ -33,16 +33,16 @@ class ProjectMessage
   end
 
   def as_json(*)
-    writable = projet.writable_by?(user)
+    writable = project.writable_by?(user)
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived", writable: writable
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        archived: project.status == "archived", writable: writable
       },
-      tableau: { id: tableau.id, title: tableau.title, premier: tableau == @tables.first },
+      table: { id: table.id, title: table.title, leading: table == @tables.first },
       message: message_body,
-      **fil(message, user),
-      lecteurs: lecteurs,
+      **thread(message, user),
+      readers: readers,
       edit: edit(writable)
     }
   end
@@ -53,7 +53,7 @@ class ProjectMessage
   # la page d'un message) : la règle vit dans `RecordingReaders` (auteur et Nova
   # exclus, la seconde liste réservée aux membres du projet, ou au hub pour le
   # QG). La visite en cours est déjà notée quand on arrive ici.
-  def lecteurs
+  def readers
     readers = RecordingReaders.new(message)
     {
       seen: readers.seen.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
@@ -73,7 +73,7 @@ class ProjectMessage
     {
       body_editable: body_editable?,
       body_source_html: (html_source_with_attachments(m.body) if body_editable?),
-      categories: MessageComposer.categories_for(projet, user, keep: m.message_category).map { |c| categorie(c) }
+      categories: MessageComposer.categories_for(project, user, keep: m.message_category).map { |c| category(c) }
     }
   end
 
@@ -85,9 +85,9 @@ class ProjectMessage
 
   private
 
-  def categorie(c) = { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) }
+  def category(c) = { id: c.id, label: c.label, news: MySemisto::MonthlyNews.category?(c) }
 
-  def tableau = @table ||= @tables.find { |t| t.id == message.parent_id }
+  def table = @table ||= @tables.find { |t| t.id == message.parent_id }
 
   def message_body
     m = message.recordable
@@ -97,7 +97,7 @@ class ProjectMessage
       title: message.title,
       status: message.status,
       category: label && { id: m.message_category&.id, label: label },
-      author: personne(message.creator),
+      author: person(message.creator),
       created_at: message.created_at.iso8601,
       body_html: html(m.body, "h1" => "h2"),
       pinned: m.pinned?,

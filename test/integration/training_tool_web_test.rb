@@ -93,7 +93,7 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     assert_equal 16, @activity.reload.max_participants
     assert_nil @activity.training_location_id
 
-    # Sans `retour`, l'écriture revient aux Réglages, comme avant.
+    # Sans `return_to`, l'écriture revient aux Réglages, comme avant.
     patch project_training_path(@activity), params: { project: { coordinator_note: "Clés chez Anne." } }
     assert_redirected_to edit_project_training_path(@activity)
 

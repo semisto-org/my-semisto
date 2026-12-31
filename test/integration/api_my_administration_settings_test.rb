@@ -51,10 +51,10 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     assert_response :success
     v = response.parsed_body["administration_structures"]
     s = v["structures"].find { |x| x["id"] == @structure.id }
-    assert_equal [ 1, false ], s.values_at("depenses", "deletable")
-    assert_includes s["manquant"], "l'IBAN"
-    assert_equal %w[normal franchise], v["regimes"].map { |r| r["cle"] }
-    assert v.dig("barre", "reglages").any? { |e| e["cle"] == "journal" && e["url"].start_with?("/app/administration/journal?") }
+    assert_equal [ 1, false ], s.values_at("expenses", "deletable")
+    assert_includes s["missing"], "l'IBAN"
+    assert_equal %w[normal franchise], v["regimes"].map { |r| r["key"] }
+    assert v.dig("bar", "settings").any? { |e| e["key"] == "journal" && e["url"].start_with?("/app/administration/journal?") }
 
     r = write(:post, "/structures", name: " Asso Exemple ", enterprise_number: "0123.456.789", vat_regime: "franchise")
     assert_response :created
@@ -136,10 +136,10 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
 
     get "#{URL}/categories"
     v = response.parsed_body["administration_categories"]
-    plants = v["actives"].find { |c| c["id"] == a.id }
-    assert_equal [ 1, true ], plants.values_at("depenses", "premier")
-    assert_equal [ "Divers atelier" ], v["outside_list"].map { |h| h["libelle"] }
-    assert_equal "expense", v["outside_list"].first["cote"]
+    plants = v["active"].find { |c| c["id"] == a.id }
+    assert_equal [ 1, true ], plants.values_at("expenses", "leading")
+    assert_equal [ "Divers atelier" ], v["outside_list"].map { |h| h["label"] }
+    assert_equal "expense", v["outside_list"].first["side"]
 
     r = write(:post, "/categories", label: "Graines", kind: "both")
     assert_response :created
@@ -163,7 +163,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     assert_match(/archivée/, r["message"])
     assert_not b.reload.enabled?
     get "#{URL}/categories"
-    assert_equal [ "Outils" ], response.parsed_body.dig("administration_categories", "archivees").map { |c| c["label"] }
+    assert_equal [ "Outils" ], response.parsed_body.dig("administration_categories", "archived").map { |c| c["label"] }
 
     r = write(:post, "/categories/attach", from: "Divers atelier", into: a.id)
     assert_equal "Libellé rattaché à « Plants fruitiers ». 1 pièce a suivi.", r["message"]
@@ -174,7 +174,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content, "des pièces la portent : il faut une catégorie qui les reçoit"
     r = write(:delete, "/categories/#{a.id}", replace_with: b.id)
     assert_response :success
-    assert_equal "deleted", r["resultat"]
+    assert_equal "deleted", r["result"]
     assert_equal "Outils", expense.reload.category
   end
 
@@ -208,15 +208,15 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     ])
     get "#{URL}/coda"
     v = response.parsed_body["administration_coda"]
-    assert_equal [ bank.id ], v["comptes"].map { |c| c["id"] }
+    assert_equal [ bank.id ], v["accounts"].map { |c| c["id"] }
     assert_empty v["imports"]
 
     r = write(:post, "/coda/preview", cash_account_id: bank.id, content: text, filename: "extrait.cod")
     assert_response :success
-    a = r["apercu"]
-    assert_equal({ "create" => 2, "adopt" => 0, "skip" => 0, "ignored" => 0 }, a["comptes"])
+    a = r["preview"]
+    assert_equal({ "create" => 2, "adopt" => 0, "skip" => 0, "ignored" => 0 }, a["accounts"])
     assert a["iban_set"]
-    assert_equal [ "create", "Créé" ], a.dig("mouvements", 0).values_at("action", "libelle")
+    assert_equal [ "create", "Créé" ], a.dig("transactions", 0).values_at("action", "label")
     assert_equal 0, bank.transactions.count, "l'aperçu n'écrit rien"
 
     r = write(:post, "/coda", cash_account_id: bank.id, content: text, filename: "extrait.cod")
@@ -224,14 +224,14 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "Extrait importé : 2 mouvements créés.", r["message"]
     get "#{URL}/coda"
     list = response.parsed_body.dig("administration_coda", "imports")
-    assert_equal [ [ r["import_id"], "ok", false ] ], list.map { |i| [ i["id"], i.dig("controle", "etat"), i["defait"] ] }, "l'historique montre l'import et son contrôle de solde"
+    assert_equal [ [ r["import_id"], "ok", false ] ], list.map { |i| [ i["id"], i.dig("check", "state"), i["defait"] ] }, "l'historique montre l'import et son contrôle de solde"
     get "#{URL}/coda/#{r["import_id"]}"
     f = response.parsed_body["import"]
-    assert_equal [ "ok", 2, 0 ], [ f.dig("controle", "etat"), f["mouvements"].size, f["bloquants"] ]
+    assert_equal [ "ok", 2, 0 ], [ f.dig("check", "state"), f["transactions"].size, f["blocking"] ]
     assert f["file_url"].present?
 
     r = write(:post, "/coda/preview", cash_account_id: bank.id, content: text)
-    assert_equal 2, r.dig("apercu", "comptes", "skip"), "un extrait déjà importé ne crée aucun doublon"
+    assert_equal 2, r.dig("preview", "accounts", "skip"), "un extrait déjà importé ne crée aucun doublon"
 
     r = write(:delete, "/coda/#{f["id"]}")
     assert_response :success
@@ -265,25 +265,25 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     get "#{URL}/journal"
     assert_response :success
     v = response.parsed_body["administration_journal"]
-    assert v.dig("chaine", "intacte")
-    ev = v["evenements"].find { |e| e.dig("piece", "id") == expense.id && e["action"] == "updated" }
-    assert_equal [ "Dépense", "/app/administration/expenses?record=#{expense.id}" ], ev["piece"].values_at("type_label", "url")
+    assert v.dig("chain", "intacte")
+    ev = v["events"].find { |e| e.dig("record", "id") == expense.id && e["action"] == "updated" }
+    assert_equal [ "Dépense", "/app/administration/expenses?record=#{expense.id}" ], ev["record"].values_at("type_label", "url")
     assert ev["changes"].any?
     assert_not v.to_json.include?("—"), "pas de tiret cadratin à l'écran"
 
     get "#{URL}/journal", params: { type: "Revenue" }
-    assert_empty response.parsed_body.dig("administration_journal", "evenements")
+    assert_empty response.parsed_body.dig("administration_journal", "events")
     get "#{URL}/journal", params: { intent: "created", since: Date.current.iso8601, until: "pas une date" }
     v = response.parsed_body["administration_journal"]
-    assert v["evenements"].all? { |e| e["action"] == "created" }
-    assert_nil v.dig("filtres", "au")
+    assert v["events"].all? { |e| e["action"] == "created" }
+    assert_nil v.dig("filters", "until")
 
     expense.deletion_reason = "Doublon"
     expense.destroy!
     get "#{URL}/journal"
-    deleted = response.parsed_body.dig("administration_journal", "evenements").find { |e| e["action"] == "deleted" }
-    assert_nil deleted.dig("piece", "url"), "une pièce supprimée n'a plus de lien"
-    assert_equal "Doublon", deleted["motif"]
+    deleted = response.parsed_body.dig("administration_journal", "events").find { |e| e["action"] == "deleted" }
+    assert_nil deleted.dig("record", "url"), "une pièce supprimée n'a plus de lien"
+    assert_equal "Doublon", deleted["reason"]
   end
 
   # Le journal ne montre jamais plus que l'écran : une note de kilométrage n'est
@@ -300,7 +300,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     deleted_member.destroy!
     all = [ l_admin, deleted_admin, the_member, deleted_member ].map(&:id).sort
     theirs = [ the_member, deleted_member ].map(&:id).sort
-    v2 = -> { response.parsed_body.dig("administration_journal", "evenements").map { |e| e.dig("piece", "id") }.uniq.sort }
+    v2 = -> { response.parsed_body.dig("administration_journal", "events").map { |e| e.dig("record", "id") }.uniq.sort }
     v1 = -> { response.parsed_body["events"].select { |e| e["auditable_type"] == "MileageClaim" }.map { |e| e["auditable_id"] }.uniq.sort }
 
     get "#{URL}/journal", params: { type: "MileageClaim" }
@@ -315,7 +315,7 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal theirs, v2.call, "le membre ne lit que les siennes, supprimées comprises"
     get "#{URL}/journal"
-    assert_not response.parsed_body.dig("administration_journal", "evenements").any? { |e| e.dig("piece", "type") == "MileageClaim" && theirs.exclude?(e.dig("piece", "id")) }
+    assert_not response.parsed_body.dig("administration_journal", "events").any? { |e| e.dig("record", "type") == "MileageClaim" && theirs.exclude?(e.dig("record", "id")) }
     expected = FinanceAuditEvent.where(hub: @hub).where.not(auditable_type: "MileageClaim").count +
       FinanceAuditEvent.where(hub: @hub, auditable_type: "MileageClaim", auditable_id: theirs).count
     assert_equal expected, response.parsed_body.dig("administration_journal", "total")
@@ -336,8 +336,8 @@ class ApiMyAdministrationSettingsTest < ActionDispatch::IntegrationTest
 
   test "les réglages s'ouvrent en v2 depuis la barre" do
     get "#{URL}/structures"
-    settings = response.parsed_body.dig("administration_structures", "barre", "reglages")
-    assert_match %r{\A/app/administration/structures\?}, settings.find { |e| e["cle"] == "structures" }["url"]
-    assert_match %r{\A/app/administration/categories\?}, settings.find { |e| e["cle"] == "finance_categories" }["url"]
+    settings = response.parsed_body.dig("administration_structures", "bar", "settings")
+    assert_match %r{\A/app/administration/structures\?}, settings.find { |e| e["key"] == "structures" }["url"]
+    assert_match %r{\A/app/administration/categories\?}, settings.find { |e| e["key"] == "finance_categories" }["url"]
   end
 end

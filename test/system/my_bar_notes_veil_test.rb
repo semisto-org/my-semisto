@@ -164,13 +164,13 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
       assert_equal "icone", above_icon,
         "au centre d'une icône de la My Bar, le clic doit atteindre l'icône — pas le voile (#{width} px)"
 
-      open = point_colors(points.slice("page", "entete", "barre"))
+      open = point_colors(points.slice("page", "header", "bar"))
       page.save_screenshot(Rails.root.join("tmp", "1055-apres-#{width}.png").to_s)
 
       js_click "[data-testid=tray-toggle-notes]"
       assert_veil_removed "à la fermeture (#{width} px)"
 
-      closed = point_colors(points.slice("page", "entete", "barre"))
+      closed = point_colors(points.slice("page", "header", "bar"))
 
       puts "MESURE #{width} — " + %w[page entete barre].map { |n|
         "#{n} #{closed[n].inspect}→#{open[n].inspect}"
@@ -183,8 +183,8 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
           "à #{width} px, « #{name} » ne s'assombrit pas : #{closed[name].inspect} → #{open[name].inspect} " \
           "(#{(drop * 100).round(1)} % de luminance perdue, minimum #{(MINIMAL_DROP * 100).round} %)"
       end
-      open_bar = open["barre"]
-      closed_bar  = closed["barre"]
+      open_bar = open["bar"]
+      closed_bar  = closed["bar"]
 
       # ── ISC-942, moitié 2 : la My Bar, elle, ne bouge PAS. ───────────────────
       open_bar.each_with_index do |channel, i|

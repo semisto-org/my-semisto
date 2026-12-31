@@ -30,7 +30,7 @@ class VaultsController < ApplicationController
   #
   # Frame paresseuse : le coffre garde son coût d'affichage quand personne
   # n'ouvre rien, et on ne charge que ce qu'on regarde.
-  def apercu
+  def preview
     @folder = visible_recording!("Vault", params[:id])
     @items = @folder.children.active
                     .order(Arel.sql("CASE recordable_type WHEN 'Vault' THEN 0 ELSE 1 END"), :title)

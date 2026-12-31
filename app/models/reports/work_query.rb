@@ -53,7 +53,7 @@ module Reports
     end
 
     # Personnes à proposer dans les rapports « quelqu'un » : les membres du hub.
-    def hub_people = @hub.users.where(kind: "human").par_nom.order(:email_address)
+    def hub_people = @hub.users.where(kind: "human").by_name.order(:email_address)
 
     private
 

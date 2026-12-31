@@ -22,39 +22,39 @@ const JULIE = { id: 2, name: "Julie Dupont" };
 const TOM = { id: 3, name: "Tom Lambert" };
 
 const task = (n: number) => ({
-  recording_id: 100 + n, titre: `Tâche ${n}`, finished_on: "2026-12-03", par: JULIE, lien: { v1: `/open/recording/${100 + n}` },
+  recording_id: 100 + n, title: `Tâche ${n}`, finished_on: "2026-12-03", by: JULIE, link: { v1: `/open/recording/${100 + n}` },
 });
 
 const BASE: Base = {
-  periode: 7, periodes: [7, 14, 30], du: "2026-12-03", au: "2026-12-09", vide: false,
-  compteurs: { messages: 1, evenements: 1, taches: 8, heures: 5.5, heures_label: "5,5 h", people_hours: 2 },
+  period: 7, periods: [7, 14, 30], from: "2026-12-03", until: "2026-12-09", empty: false,
+  counts: { messages: 1, events: 1, tasks: 8, hours: 5.5, hours_label: "5,5 h", people_hours: 2 },
   max_tasks_per_project: 6,
   messages: [
     {
-      recording_id: 10, titre: "Plantation samedi", author: JULIE, date: "2026-12-05", excerpt: "On plante les fruitiers à 9 h.",
-      commentaires: 2, projet: ERPENT, lien: { app: "/projects/7/messages/10" },
+      recording_id: 10, title: "Plantation samedi", author: JULIE, date: "2026-12-05", excerpt: "On plante les fruitiers à 9 h.",
+      comments: 2, project: ERPENT, link: { app: "/projects/7/messages/10" },
     },
   ],
-  evenements: [
+  events: [
     {
-      recording_id: 20, titre: "Réunion d'équipe", date: "2026-12-04", all_day: false, debut: "09:00", fin: "10:00", lieu: "Salle des fêtes",
-      projet: HEDGE, personnes: [JULIE, TOM], presents: true, lien: { app: "/events/20" },
+      recording_id: 20, title: "Réunion d'équipe", date: "2026-12-04", all_day: false, start: "09:00", finish: "10:00", location: "Salle des fêtes",
+      project: HEDGE, people: [JULIE, TOM], attendees: true, link: { app: "/events/20" },
     },
   ],
-  taches: [
-    { projet: ERPENT, taches: [1, 2, 3, 4, 5, 6, 7, 8].map(task) },
+  tasks: [
+    { project: ERPENT, tasks: [1, 2, 3, 4, 5, 6, 7, 8].map(task) },
   ],
-  heures: [
-    { personne: JULIE, heures: 3.5, heures_label: "3,5 h", projets: [{ id: 7, name: "Forêt comestible d'Erpent", heures: 3.5, heures_label: "3,5 h" }] },
-    { personne: TOM, heures: 2, heures_label: "2 h", projets: [{ id: 8, name: "Haie vive", heures: 2, heures_label: "2 h" }] },
+  hours: [
+    { person: JULIE, hours: 3.5, hours_label: "3,5 h", projects: [{ id: 7, name: "Forêt comestible d'Erpent", hours: 3.5, hours_label: "3,5 h" }] },
+    { person: TOM, hours: 2, hours_label: "2 h", projects: [{ id: 8, name: "Haie vive", hours: 2, hours_label: "2 h" }] },
   ],
 };
 
 const HUB: HubEssentials = {
   ...BASE,
-  filtres: { project_id: null, person_id: null },
-  projets: [ERPENT, HEDGE],
-  personnes: [JULIE, TOM],
+  filters: { project_id: null, person_id: null },
+  projects: [ERPENT, HEDGE],
+  people: [JULIE, TOM],
 };
 
 function stub(answer: (url: string) => unknown | number) {
@@ -182,14 +182,14 @@ describe("L'essentiel du hub", () => {
   });
 
   it("une section sans contenu disparaît, sa tuile s'éteint ; période vide : l'état honnête de la v1", async () => {
-    stub(() => hub({ ...HUB, messages: [], compteurs: { ...HUB.compteurs, messages: 0 } }));
+    stub(() => hub({ ...HUB, messages: [], counts: { ...HUB.counts, messages: 0 } }));
     renderPage("/activity");
     await screen.findByRole("heading", { level: 2, name: /Événements qui ont eu lieu/ });
     expect(screen.queryByRole("heading", { level: 2, name: /Messages publiés/ })).toBeNull();
     expect(within(screen.getByRole("list", { name: "La période en chiffres" })).queryByRole("link", { name: /message/ })).toBeNull();
     cleanup();
 
-    stub(() => hub({ ...HUB, vide: true, messages: [], evenements: [], taches: [], heures: [] }));
+    stub(() => hub({ ...HUB, empty: true, messages: [], events: [], tasks: [], hours: [] }));
     renderPage("/activity");
     expect(await screen.findByRole("heading", { level: 2, name: "Rien de marquant sur cette période" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Voir tout le fil" })).toBeTruthy();

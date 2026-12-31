@@ -47,10 +47,10 @@ type Section = { r: Data; announce: (t: string) => void };
 export function Tabs({ r, announce }: Section) {
   const ids = useId();
   const title = useRef<HTMLHeadingElement>(null);
-  const show = useShowTool(r.projet.id, r.projet.hub_id);
-  const order = useOrderTools(r.projet.id, r.projet.hub_id);
-  const rename = useRenameTool(r.projet.id, r.projet.hub_id);
-  const remove = useRemoveTool(r.projet.id, r.projet.hub_id);
+  const show = useShowTool(r.project.id, r.project.hub_id);
+  const order = useOrderTools(r.project.id, r.project.hub_id);
+  const rename = useRenameTool(r.project.id, r.project.hub_id);
+  const remove = useRemoveTool(r.project.id, r.project.hub_id);
   const [alert, setAlert, nAlert] = useAlert();
   const [inProgress, setInProgress] = useState<number | null>(null);
   const [names, setNames] = useState<Record<number, string>>({});
@@ -68,14 +68,14 @@ export function Tabs({ r, announce }: Section) {
   // Le focus suit le geste : un bouton Monter ou Descendre garde le sien
   // (l'élément ne change pas, il est clé par id) ; un retrait le rend au titre.
   const name = (o: Tool) => names[o.id] ?? o.custom_name;
-  const edited = r.outils.filter((o) => name(o).trim() !== o.custom_name.trim());
+  const edited = r.tools.filter((o) => name(o).trim() !== o.custom_name.trim());
 
   const toggle = (tool: Tool) => {
     if (show.isPending) return;
     setAlert(null);
     setInProgress(tool.id);
     show.mutate(
-      { outilId: tool.id, enabled: !tool.enabled },
+      { toolId: tool.id, enabled: !tool.enabled },
       {
         onSuccess: () => announce(tool.enabled ? `${tool.name} masqué.` : `${tool.name} affiché.`),
         onError: (e) => setAlert(refusal(e, `${tool.name} n'a pas pu être ${tool.enabled ? "masqué" : "affiché"}.`)),
@@ -87,15 +87,15 @@ export function Tabs({ r, announce }: Section) {
   const move = (index: number, direction: -1 | 1) => {
     if (order.isPending) return;
     const target = index + direction;
-    if (target < 0 || target >= r.outils.length) return;
-    const tool = r.outils[index];
+    if (target < 0 || target >= r.tools.length) return;
+    const tool = r.tools[index];
     if (!tool) return;
-    const ordering = r.outils.map((o) => o.id);
+    const ordering = r.tools.map((o) => o.id);
     ordering.splice(index, 1);
     ordering.splice(target, 0, tool.id);
     setAlert(null);
     order.mutate(ordering, {
-      onSuccess: () => announce(`${tool.name} est en position ${target + 1} sur ${r.outils.length}.`),
+      onSuccess: () => announce(`${tool.name} est en position ${target + 1} sur ${r.tools.length}.`),
       onError: (e) => setAlert(refusal(e, "L'ordre des onglets n'a pas pu être changé.")),
     });
   };
@@ -105,7 +105,7 @@ export function Tabs({ r, announce }: Section) {
     if (rename.isPending || edited.length === 0) return;
     setAlert(null);
     try {
-      for (const o of edited) await rename.mutateAsync({ outilId: o.id, name: name(o).trim() });
+      for (const o of edited) await rename.mutateAsync({ toolId: o.id, name: name(o).trim() });
       setNames({});
       announce(edited.length === 1 ? "Nom de l'onglet enregistré." : "Noms des onglets enregistrés.");
     } catch (err) {
@@ -135,12 +135,12 @@ export function Tabs({ r, announce }: Section) {
       <p id={`${ids}-aide`} className="m-0 text-sm text-encre-douce">
         Masque les outils dont tu ne te sers pas, renomme-les et choisis leur ordre. Un outil masqué garde tout son contenu.
       </p>
-      {r.outils.length === 0 ? (
+      {r.tools.length === 0 ? (
         <p className="m-0 text-encre-douce">Ce projet n'a encore aucun outil.</p>
       ) : (
         <form onSubmit={saveNames} className="flex flex-col gap-3">
           <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-describedby={`${ids}-aide`}>
-            {r.outils.map((o, i) => (
+            {r.tools.map((o, i) => (
               <li key={o.id} className="flex flex-col gap-2 rounded-lg border border-encre/14 bg-white p-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col justify-center gap-0.5 text-xs text-texte-discret">
@@ -178,7 +178,7 @@ export function Tabs({ r, announce }: Section) {
                     <button
                       type="button"
                       aria-label={`Descendre ${o.name}`}
-                      aria-disabled={i === r.outils.length - 1 || order.isPending || undefined}
+                      aria-disabled={i === r.tools.length - 1 || order.isPending || undefined}
                       onClick={() => move(i, 1)}
                       className={`${secondaryButtonClass} min-w-11 px-2`}
                     >
@@ -188,17 +188,17 @@ export function Tabs({ r, announce }: Section) {
                 </div>
                 {o.url && <p className="m-0 break-all text-xs text-texte-discret">{o.url}</p>}
                 <div>
-                  <Link to={`/projects/${r.projet.id}/settings/tools/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
+                  <Link to={`/projects/${r.project.id}/settings/tools/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
                     {`Réglages de ${o.name}`}
                   </Link>
                 </div>
                 {o.removable &&
                   (toRemove === o.id ? (
                     <ConfirmationOnline
-                      texte={`Retirer « ${o.name} » du projet ?`}
-                      libelle="Retirer"
+                      text={`Retirer « ${o.name} » du projet ?`}
+                      label="Retirer"
                       danger
-                      envoi={remove.isPending}
+                      sending={remove.isPending}
                       onConfirm={() => removeLink(o)}
                       onCancel={() => cancelRemoval(o.id)}
                       namedByQuestion
@@ -252,7 +252,7 @@ function ToolsOutsideTabs({ r }: { r: Data }) {
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {r.tools_outside_tabs.map((o) => (
           <li key={o.id}>
-            <Link to={`/projects/${r.projet.id}/settings/tools/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
+            <Link to={`/projects/${r.project.id}/settings/tools/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
               {`Réglages de ${o.name}`}
             </Link>
           </li>
@@ -264,7 +264,7 @@ function ToolsOutsideTabs({ r }: { r: Data }) {
 
 export function AddATool({ r, announce, renderToTitle }: Section & { renderToTitle: () => void }) {
   const ids = useId();
-  const add = useAddTool(r.projet.id, r.projet.hub_id);
+  const add = useAddTool(r.project.id, r.project.hub_id);
   const fieldUrl = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState(r.addable[0]?.kind ?? "");
   const [name, setName] = useState("");

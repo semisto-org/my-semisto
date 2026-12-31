@@ -22,14 +22,14 @@ class AdministratioTransactionTableTest < ActionDispatch::IntegrationTest
     @cash_register = CashAccount.cash_register_for(@hub)
   end
 
-  def mouvement(**attrs)
+  def transaction(**attrs)
     @cash_register.transactions.create!({ date: Date.current, amount_euros: "10", direction: "out", counterpart: "Fournisseur" }.merge(attrs))
   end
 
   def request_headers = css_select("[data-testid=movements-table] thead th[data-col]").map { _1["data-col"] }
 
   test "édition en ligne : contrepartie, catégorie, et le montant qui change de côté" do
-    tx = mouvement
+    tx = transaction
     patch champ_administratio_transaction_path(tx), params: { field: "counterpart", value: " Brico Namur " }, headers: STREAM
     assert_response :success
     assert_equal "Brico Namur", tx.reload.counterpart
@@ -50,7 +50,7 @@ class AdministratioTransactionTableTest < ActionDispatch::IntegrationTest
   end
 
   test "un mouvement venu de la banque garde sa date et son montant" do
-    tx = mouvement(bank_ref: "REF-1")
+    tx = transaction(bank_ref: "REF-1")
     patch champ_administratio_transaction_path(tx), params: { field: "debit", value: "99" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal(-1000, tx.reload.amount_cents)
@@ -60,7 +60,7 @@ class AdministratioTransactionTableTest < ActionDispatch::IntegrationTest
   end
 
   test "le mouvement s'ouvre et se corrige dans le panneau latéral" do
-    tx = mouvement(counterpart: "Ancien nom")
+    tx = transaction(counterpart: "Ancien nom")
     get administratio_transaction_path(tx), headers: FRAME
     assert_response :success
     assert_select "turbo-frame#document_modal [data-testid=movement-detail-modal]"

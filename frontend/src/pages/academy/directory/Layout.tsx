@@ -40,18 +40,18 @@ export function useLens() {
   return me.data ? me.data.grants.includes("academio") : null;
 }
 
-type Data = { onglets: Tab[]; sous_onglets: Tab[] };
+type Data = { tabs: Tab[]; subtabs: Tab[] };
 
 export function Frame<T extends Data>({
   subtab,
-  lentille: lens,
+  lens: lens,
   query,
   actions,
   phoneHeader,
   children,
 }: {
   subtab: "participants" | "facilitators" | "venues" | "directory";
-  lentille: boolean | null;
+  lens: boolean | null;
   query: UseQueryResult<T>;
   actions?: (data: T) => ReactNode;
   // A screen with its own header on a phone (the venues): it takes the place of the title and the tabs there.
@@ -98,7 +98,7 @@ export function Frame<T extends Data>({
       ) : data ? (
         <>
           <div className={wide}>
-            <Tabs onglets={data.onglets} under={data.sous_onglets} subtab={subtab} />
+            <Tabs tabs={data.tabs} under={data.subtabs} subtab={subtab} />
           </div>
           {children(data)}
         </>
@@ -107,9 +107,9 @@ export function Frame<T extends Data>({
   );
 }
 
-function Tabs({ onglets: tabs, under, subtab }: { onglets: Tab[]; under: Tab[]; subtab: string }) {
+function Tabs({ tabs: tabs, under, subtab }: { tabs: Tab[]; under: Tab[]; subtab: string }) {
   const to = (list: Tab[], key: string) =>
-    list.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === key }));
+    list.map((o) => ({ key: o.key, label: o.label, url: o.url, current: o.key === key }));
   return (
     <StackedSectionTabs
       primary={{ label: "Sections de l'Academy", items: to(tabs, "contacts") }}
@@ -131,16 +131,16 @@ export const euros = (cents: number) =>
 // `action`: an optional control shown right after the name (the contact list
 // puts its « Aperçu » button there on phones).
 // `avant`: what comes before the name (an organisation's logo).
-export function ContactCell({ contact, action, avant: before }: { contact: Identity; action?: ReactNode; avant?: ReactNode }) {
+export function ContactCell({ contact, action, before: before }: { contact: Identity; action?: ReactNode; before?: ReactNode }) {
   return (
     <td className="px-3 py-2 align-top">
       <div className="flex items-center gap-3">
         {before}
         <span className="min-w-0">
-          <AppLink url={contact.url} data-testid="contact-nom" className={`flex min-h-11 ${contact.ligne ? "items-end" : "items-center"} break-words font-bold text-encre no-underline hover:underline ${focus}`}>
-            {contact.nom}
+          <AppLink url={contact.url} data-testid="contact-nom" className={`flex min-h-11 ${contact.row ? "items-end" : "items-center"} break-words font-bold text-encre no-underline hover:underline ${focus}`}>
+            {contact.name}
           </AppLink>
-          {contact.ligne && <span className="block break-all text-xs text-texte-discret">{contact.ligne}</span>}
+          {contact.row && <span className="block break-all text-xs text-texte-discret">{contact.row}</span>}
         </span>
         {action}
       </div>
@@ -149,7 +149,7 @@ export function ContactCell({ contact, action, avant: before }: { contact: Ident
 }
 
 // Membre de l'ASBL, et le jour de la dernière visite sur My Semisto.
-export function IndicatorCells({ membre: member, visit }: { membre: boolean; visit: string | null }) {
+export function IndicatorCells({ member: member, visit }: { member: boolean; visit: string | null }) {
   return (
     <>
       <td className="px-3 py-2 align-top" data-testid="contact-asbl">
@@ -170,15 +170,15 @@ export function IndicatorCells({ membre: member, visit }: { membre: boolean; vis
 }
 
 // La prochaine session (nom et dates), ou « Aucune à venir ».
-export function NextCell({ prochaine: next, testId }: { prochaine: { nom: string; url: string; du: string | null; au: string | null } | null; testId: string }) {
+export function NextCell({ next_one: next, testId }: { next_one: { name: string; url: string; from: string | null; until: string | null } | null; testId: string }) {
   return (
     <td className="px-3 py-2 align-top" data-testid={testId}>
       {next ? (
         <>
           <AppLink url={next.url} className={`flex min-h-11 items-end font-medium text-encre no-underline hover:underline ${focus}`}>
-            {next.nom}
+            {next.name}
           </AppLink>
-          <span className="block text-xs text-texte-discret">{shortRange(next.du, next.au) ?? "date à fixer"}</span>
+          <span className="block text-xs text-texte-discret">{shortRange(next.from, next.until) ?? "date à fixer"}</span>
         </>
       ) : (
         <span className="text-xs text-texte-discret">Aucune à venir</span>
@@ -194,14 +194,14 @@ export const countdown = (upcoming: number, past: number) =>
 // (jamais la page), et ce cadre se fait défiler au clavier.
 // `tri` pose `aria-sort` sur un en-tête qui trie la liste.
 export function Table({
-  nom: name,
+  name: name,
   testId,
   headers,
   children,
 }: {
-  nom: string;
+  name: string;
   testId: string;
-  headers: { libelle: ReactNode; right?: boolean; tri?: "ascending" | "descending" | "none" }[];
+  headers: { label: ReactNode; right?: boolean; sort_order?: "ascending" | "descending" | "none" }[];
   children: ReactNode;
 }) {
   return (
@@ -211,8 +211,8 @@ export function Table({
         <thead>
           <tr className="border-b border-encre/10 text-left text-xs font-semibold uppercase tracking-wide text-texte-discret">
             {headers.map((e, i) => (
-              <th key={i} scope="col" aria-sort={e.tri} className={`px-3 py-2 ${e.right ? "text-right" : ""}`}>
-                {e.libelle}
+              <th key={i} scope="col" aria-sort={e.sort_order} className={`px-3 py-2 ${e.right ? "text-right" : ""}`}>
+                {e.label}
               </th>
             ))}
           </tr>
@@ -225,7 +225,7 @@ export function Table({
 
 export const tableRow = "border-b border-encre/5 last:border-0";
 
-export function EmptyState({ titre: title, texte: text }: { titre: string; texte: string }) {
+export function EmptyState({ title: title, text: text }: { title: string; text: string }) {
   return (
     <div className={`${card} p-6`}>
       <h2 className="m-0 text-lg font-black text-encre">{title}</h2>

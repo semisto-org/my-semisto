@@ -299,10 +299,10 @@ class ContactMergeTest < ActiveSupport::TestCase
     links = ContactDuplicates.links_by_contact([ @winner.id, @loser.id ])
 
     assert_equal 3, links[@loser.id][:roles]
-    assert_equal 1, links[@loser.id][:subsides]
-    assert_equal 1, links[@loser.id][:commentaires]
+    assert_equal 1, links[@loser.id][:subsidies]
+    assert_equal 1, links[@loser.id][:comments]
     assert_equal 0, links[@winner.id][:roles]
-    assert_equal 0, links[@winner.id][:factures]
+    assert_equal 0, links[@winner.id][:invoices]
   end
 
   test "transaction_rejouable rejoue une fois après un plan préparé périmé" do

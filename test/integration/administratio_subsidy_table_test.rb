@@ -16,14 +16,14 @@ class AdministratioSubsidyTableTest < ActionDispatch::IntegrationTest
     @structure = Structure.default_for(@hub)
   end
 
-  def subside(title = "Haies 2026", granted: 5_000_00, status: "granted")
+  def subsidy(title = "Haies 2026", granted: 5_000_00, status: "granted")
     @hub.subsidies.create!(structure: @structure, title: title, funder_name: "SPW", status: status, granted_cents: granted)
   end
 
   # Les totaux en pied (accordé 7 000, reste à recevoir 5 000) sont prouvés par
   # `api_my_administration_subsidies_test.rb` (« les totaux du pied »). La liste v1 mène à l'écran React.
   test "colonnes retenues par personne ; la liste v1 mène à l'écran React" do
-    subside
+    subsidy
     get administratio_subsidies_path
     assert_redirected_to "/app/administration/subsidies?structure_id=#{@structure.id}"
 
@@ -33,7 +33,7 @@ class AdministratioSubsidyTableTest < ActionDispatch::IntegrationTest
   end
 
   test "le subside s'ouvre et se modifie dans le panneau" do
-    s = subside
+    s = subsidy
     get administratio_subsidy_path(s), headers: FRAME
     assert_select "turbo-frame#document_modal [data-testid=subsidy-drawer] [data-testid=subsidy-kpis]"
     get edit_administratio_subsidy_path(s), headers: FRAME
@@ -49,7 +49,7 @@ class AdministratioSubsidyTableTest < ActionDispatch::IntegrationTest
   end
 
   test "en ligne : titre, statut, montant et dates, avec leurs refus" do
-    s = subside
+    s = subsidy
     patch champ_administratio_subsidy_path(s), params: { field: "title", value: " Haies " }, headers: STREAM
     assert_response :success
     assert_equal "Haies", s.reload.title

@@ -74,8 +74,8 @@ class AcademioReferralTest < ActionDispatch::IntegrationTest
     sign_in
     get "/api/v1/my/academy/sessions/#{@list.id}/answers"
     answers = JSON.parse(response.body)["academy_session_answers"]
-    assert_equal [ "Réseaux sociaux" ], answers["reponses"].sole["referral"]
-    assert_equal 1, answers.dig("entete", "onglets").find { |o| o["cle"] == "answers" }["compte"]
+    assert_equal [ "Réseaux sociaux" ], answers["replies"].sole["referral"]
+    assert_equal 1, answers.dig("header", "tabs").find { |o| o["key"] == "answers" }["account"]
   end
 
   test "the CSV has the channels in its last column, and never a formula" do
@@ -111,7 +111,7 @@ class AcademioReferralTest < ActionDispatch::IntegrationTest
     assert_equal({ "social_media" => 1, "newsletter" => 2, "website" => 0, "word_of_mouth" => 0, "other" => 2 }, counts)
     assert_in_delta 2 / 3.0, r["channels"].find { |c| c["key"] == "newsletter" }["share"]
     assert_equal [ 2 ], r["others"].map { |o| o["count"] }
-    assert_equal "/app/academy/reporting/channels", r["sous_onglets"].last["url"]
+    assert_equal "/app/academy/reporting/channels", r["subtabs"].last["url"]
   end
 
   test "Reporting › Canaux needs the academio grant" do

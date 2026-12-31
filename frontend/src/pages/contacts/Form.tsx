@@ -28,17 +28,17 @@ function Page({ id, kind }: { id: number | null; kind: string | null }) {
   const editing = id !== null;
   const refuse = lens === false || (query.error instanceof ApiError && query.error.status === 403);
   const absent = editing && (!Number.isInteger(id) || id <= 0 || (query.error instanceof ApiError && query.error.status === 404));
-  const title = d?.titre ?? (editing ? "Modifier le contact" : "Nouveau contact");
+  const title = d?.title ?? (editing ? "Modifier le contact" : "Nouveau contact");
   // Modifier : Contacts › Léa EXEMPLE › Modifier le contact.
-  const steps = editing && d ? [d.retour] : [];
+  const steps = editing && d ? [d.return_to] : [];
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <ArianeContacts etapes={steps} courant={title} />
+      <ArianeContacts steps={steps} current={title} />
       {refuse ? (
         <ContactBookedAccess />
       ) : absent ? (
-        <MessageContacts titre="Contact introuvable">Ce contact n'existe pas, ou plus, dans ce hub.</MessageContacts>
+        <MessageContacts title="Contact introuvable">Ce contact n'existe pas, ou plus, dans ce hub.</MessageContacts>
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
@@ -52,8 +52,8 @@ function Page({ id, kind }: { id: number | null; kind: string | null }) {
         </div>
       ) : d ? (
         <>
-          <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight text-encre">{d.titre}</h1>
-          <Form key={`${d.contact_id ?? "nouveau"}-${d.valeurs.kind}`} d={d} lentille="contacts" />
+          <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight text-encre">{d.title}</h1>
+          <Form key={`${d.contact_id ?? "nouveau"}-${d.field_values.kind}`} d={d} lens="contacts" />
         </>
       ) : null}
     </div>

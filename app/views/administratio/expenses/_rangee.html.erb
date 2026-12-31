@@ -7,19 +7,19 @@
     colonne (`data-col`) et sort dans l'ordre choisi par la personne ; presque
     toutes s'éditent en ligne ; une dépense liée à un pôle a un fond léger de sa
     couleur. Le libellé s'édite au clic, la flèche à côté ouvre la fiche. %>
-<% sans_fournisseur = local_assigns[:sans_fournisseur] %>
-<% td = "#{sans_fournisseur ? "px-2" : "px-3"} py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
-<% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
+<% without_supplier = local_assigns[:without_supplier] %>
+<% td = "#{without_supplier ? "px-2" : "px-3"} py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% saved = local_assigns[:saved]; error = local_assigns[:error] %>
 <% url = champ_administratio_expense_path(ex) %>
 <% badge_cls, status_label = expense_status_badge(ex.status) %>
-<% edition = { sans_fournisseur: sans_fournisseur, piece: ex, url: url, enregistre: enregistre, erreur: erreur } %>
+<% edition = { without_supplier: without_supplier, record: ex, url: url, saved: saved, error: error } %>
 <% empty = empty_cell %>
 <% multi_rate = ex.multi_rate? %>
-<% teinte = list_pole_tint(ex.poles) %>
+<% tint = list_pole_tint(ex.poles) %>
 <% pole_titre = list_pole_title(ex.poles) %>
 <% cells = {} %>
 <% cells["date"] = render("administratio/cellule_editable", **edition, field: "invoice_date", kind: :date, col: "date",
-      td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: ex.invoice_date&.iso8601, testid: "expense-cell-date",
+      td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", value: ex.invoice_date&.iso8601, testid: "expense-cell-date",
       affichage: safe_join([ (ex.invoice_date ? ex.invoice_date.strftime("%d/%m/%Y") : "–"), (tag.span(pole_titre, class: "sr-only") if pole_titre) ])) %>
 <% cells["number"] = capture do %>
   <td class="<%= td %> whitespace-nowrap font-mono text-xs text-loam-500" data-col="number">
@@ -28,27 +28,27 @@
 <% end %>
 <%# 2026-10-22 (Michael) — case pleine = ventilée sur au moins un projet. %>
 <% cells["allocation"] = tag.td(list_allocation(ex, "expense"), class: "#{td.sub(/\bpx-\d\b/, "px-0.5")} w-5 text-center", data: { col: "allocation", testid: "expense-ventilation-cell" }) %>
-<% unless sans_fournisseur %>
+<% unless without_supplier %>
   <%# 2026-11-01 (Michael) : le fournisseur s'édite en ligne, comme le client des
       recettes ; la petite flèche ouvre toujours sa page. %>
-  <% fournisseur = capture do %>
+  <% supplier = capture do %>
     <span class="flex min-w-0 items-center gap-1.5">
-      <% if (qui = ex.supplier.presence || ex.supplier_contact&.display_name) %>
-        <span class="truncate" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher" data-testid="expense-supplier-name"><%= qui %></span>
-        <% chemin = ex.supplier_contact ? administratio_fournisseur_path(ex.supplier_contact) : par_nom_administratio_fournisseurs_path(nom: qui.squish) %>
-        <%= link_to chemin, class: "link-plain flex-none text-loam-300 opacity-0 transition hover:text-adm-ink group-hover:opacity-100 focus-visible:opacity-100",
+      <% if (who = ex.supplier.presence || ex.supplier_contact&.display_name) %>
+        <span class="truncate" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher" data-testid="expense-supplier-name"><%= who %></span>
+        <% path = ex.supplier_contact ? administratio_supplier_path(ex.supplier_contact) : by_name_administratio_suppliers_path(nom: who.squish) %>
+        <%= link_to path, class: "link-plain flex-none text-loam-300 opacity-0 transition hover:text-adm-ink group-hover:opacity-100 focus-visible:opacity-100",
               title: t("administratio.liste.en_ligne.ouvrir_fournisseur"), aria: { label: t("administratio.liste.en_ligne.ouvrir_fournisseur") },
               data: { turbo_frame: "_top", testid: "expense-supplier-link" } do %><%= dash_icon("external-link", size: 12) %><% end %>
       <% else %><span class="text-loam-300">–</span><% end %>
       <% if ex.cash? %><span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 text-xs font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.expenses.paid_cash") %></span><% end %>
     </span>
   <% end %>
-  <% cells["supplier"] = render("administratio/cellule_editable", **edition, sans_fournisseur: false, field: "supplier_contact_id", kind: :contact, col: "supplier",
-        td_class: "#{td} max-w-40 text-loam-700", valeur: ex.supplier_contact_id, contact: ex.supplier_contact, testid: "expense-cell-supplier", affichage: fournisseur) %>
+  <% cells["supplier"] = render("administratio/cellule_editable", **edition, without_supplier: false, field: "supplier_contact_id", kind: :contact, col: "supplier",
+        td_class: "#{td} max-w-40 text-loam-700", value: ex.supplier_contact_id, contact: ex.supplier_contact, testid: "expense-cell-supplier", affichage: supplier) %>
 <% end %>
 <%# #404 — le libellé ; 2026-11-01 : il s'édite au clic, la flèche ouvre la fiche
     (modale ; page pleine sans JS). Tronqué, il se lit en entier au survol. %>
-<% libelle = capture do %>
+<% label = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">
     <span class="block truncate font-medium text-loam-900" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher focusin->infobulle#montrer focusout->infobulle#cacher" data-testid="expense-name"><%= ex.name.presence || "–" %></span>
     <%= link_to administratio_expense_path(ex), class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink focus-visible:text-adm-ink",
@@ -56,10 +56,10 @@
           data: { turbo_frame: "document_modal", testid: "expense-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
   </span>
 <% end %>
-<% cells["name"] = render("administratio/cellule_editable", **edition, field: "name", kind: :texte, col: "name",
-      td_class: "#{td} max-w-56", valeur: ex.name, testid: "expense-cell-name", affichage: libelle) %>
-<% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :texte, col: "category", liste: "expense-category-options",
-      td_class: "#{td} min-w-28 max-w-40 text-xs text-loam-600", valeur: ex.category, testid: "expense-cell-category",
+<% cells["name"] = render("administratio/cellule_editable", **edition, field: "name", kind: :text, col: "name",
+      td_class: "#{td} max-w-56", value: ex.name, testid: "expense-cell-name", affichage: label) %>
+<% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :text, col: "category", list: "expense-category-options",
+      td_class: "#{td} min-w-28 max-w-40 text-xs text-loam-600", value: ex.category, testid: "expense-cell-category",
       affichage: (ex.category.present? ? tag.span(ex.category, class: "block truncate") : empty)) %>
 <% pastilles = capture do %>
   <% if ex.poles.any? %>
@@ -71,17 +71,17 @@
   <% else %><span class="text-loam-300">–</span><% end %>
 <% end %>
 <% cells["poles"] = render("administratio/cellule_editable", **edition, field: "pole_ids", kind: :multi, col: "poles",
-      td_class: "#{td} relative", valeur: ex.poles.map(&:id), testid: "expense-cell-poles",
+      td_class: "#{td} relative", value: ex.poles.map(&:id), testid: "expense-cell-poles",
       options: poles.map { |p| [ p.label, p.id, pole_color_of(p) ] }, affichage: pastilles) %>
 <%# 2026-11-01 — le projet de la ventilation : un projet (tout le HT) se choisit
     d'ici ; plusieurs projets se répartissent depuis la fiche. %>
-<% projets = ex.allocations.map { |a| a.project&.name }.compact %>
+<% projects = ex.allocations.map { |a| a.project&.name }.compact %>
 <% cells["project"] = render("administratio/cellule_editable", **edition, field: "project_id", kind: :project, col: "project",
-      td_class: "#{td} max-w-36 text-xs text-loam-600", valeur: (ex.allocations.size == 1 ? ex.allocations.first.project_id : nil), testid: "expense-cell-project",
+      td_class: "#{td} max-w-36 text-xs text-loam-600", value: (ex.allocations.size == 1 ? ex.allocations.first.project_id : nil), testid: "expense-cell-project",
       frozen: (t("administratio.liste.en_ligne.plusieurs_projets") if ex.allocations.size > 1),
-      affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "expense-project" }) : empty)) %>
-<% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :montant, col: "amount_excl_vat",
-      td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: list_amount_input(ex.amount_excl_vat_cents), testid: "expense-ht-cell",
+      affichage: (projects.any? ? tag.span(projects.join(", "), class: "block truncate", data: { testid: "expense-project" }) : empty)) %>
+<% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :amount, col: "amount_excl_vat",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", value: list_amount_input(ex.amount_excl_vat_cents), testid: "expense-ht-cell",
       frozen: (t("administratio.liste.en_ligne.multi_taux") if multi_rate), affichage: eur_cents(ex.amount_excl_vat_cents)) %>
 <%# #404 — taux TVA : mono-taux tel quel, multi-taux = taux distincts + pastille. %>
 <% rate = capture do %>
@@ -91,36 +91,36 @@
   <% end %>
 <% end %>
 <% cells["vat_rate"] = render("administratio/cellule_editable", **edition, field: "vat_rate", kind: :select, col: "vat_rate",
-      td_class: "#{td} whitespace-nowrap text-xs tabular-nums text-loam-500", valeur: ex.vat_rate, testid: "expense-vat-cell",
+      td_class: "#{td} whitespace-nowrap text-xs tabular-nums text-loam-500", value: ex.vat_rate, testid: "expense-vat-cell",
       options: current_hub.expense_vat_rate_options.map { |r| [ vat_rate_label(r), r ] },
       frozen: (t("administratio.liste.en_ligne.multi_taux") if multi_rate), affichage: rate) %>
 <% cells["status"] = render("administratio/cellule_editable", **edition, field: "status", kind: :select, col: "status",
-      td_class: "#{td} whitespace-nowrap", valeur: ex.status, testid: "expense-cell-status",
+      td_class: "#{td} whitespace-nowrap", value: ex.status, testid: "expense-cell-status",
       options: Expense::STATUSES.map { |st| [ expense_status_badge(st).last, st ] }, affichage: list_badge(badge_cls, status_label)) %>
 <% cells["payment_date"] = render("administratio/cellule_editable", **edition, field: "payment_date", kind: :date, col: "payment_date",
-      td_class: "#{td} whitespace-nowrap tabular-nums text-xs text-loam-600", valeur: ex.payment_date&.iso8601, testid: "expense-cell-payment-date",
+      td_class: "#{td} whitespace-nowrap tabular-nums text-xs text-loam-600", value: ex.payment_date&.iso8601, testid: "expense-cell-payment-date",
       affichage: (ex.payment_date ? l(ex.payment_date, format: "%d/%m/%Y") : empty)) %>
 <% cells["payment_type"] = render("administratio/cellule_editable", **edition, field: "payment_type", kind: :select, col: "payment_type",
-      td_class: "#{td} whitespace-nowrap text-xs text-loam-600", valeur: ex.payment_type, testid: "expense-cell-payment-type",
+      td_class: "#{td} whitespace-nowrap text-xs text-loam-600", value: ex.payment_type, testid: "expense-cell-payment-type",
       options: Expense::PAYMENT_TYPES.map { |pt| [ t("administratio.expenses.payment_label.#{pt}"), pt ] },
       affichage: t("administratio.expenses.payment_label.#{ex.payment_type}", default: ex.payment_type.to_s)) %>
 <% cells["piece"] = capture do %>
   <td class="<%= td %>" data-col="piece">
     <span class="flex items-center justify-center gap-2">
-      <%= render "administratio/cellule_justificatif", piece: ex, prefix: "expense", path: administratio_expense_path(ex) %>
+      <%= render "administratio/cellule_justificatif", record: ex, prefix: "expense", path: administratio_expense_path(ex) %>
       <%= render "administratio/reconcile_cell", path: administratio_expense_path(ex),
             count: reconciled_count, kind: "expense", accounts: local_assigns[:reconciled_accounts] %>
     </span>
   </td>
 <% end %>
-<% cells["total_incl_vat"] = render("administratio/cellule_editable", **edition, field: "total_incl_vat", kind: :montant, col: "total_incl_vat",
-      td_class: "#{td} whitespace-nowrap text-right tabular-nums", valeur: list_amount_input(ex.total_incl_vat_cents), testid: "expense-ttc-cell",
+<% cells["total_incl_vat"] = render("administratio/cellule_editable", **edition, field: "total_incl_vat", kind: :amount, col: "total_incl_vat",
+      td_class: "#{td} whitespace-nowrap text-right tabular-nums", value: list_amount_input(ex.total_incl_vat_cents), testid: "expense-ttc-cell",
       frozen: (t("administratio.liste.en_ligne.multi_taux") if multi_rate),
       affichage: tag.span(eur_cents(ex.total_incl_vat_cents), class: "font-semibold text-loam-900")) %>
 <%# Le liseré de pôle (4 px, PR 5a, segmenté si plusieurs) et le fond teinté
     (2026-11-01) se posent sur la RANGÉE : ils restent en tête quelle que soit
     la première colonne visible. %>
-<tr id="<%= dom_id(ex, :rangee) %>" <%= tag.attributes(aria: { current: (courante ? "true" : nil) }, style: [ list_pole_style(ex.poles), teinte ].compact.join(";").presence, data: { pole_liseret: (pole_titre ? "true" : nil), drawer_params: ({ sans_fournisseur: "1" }.to_json if sans_fournisseur) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 <%= teinte ? "tn-rangee-pole" : "hover:bg-loam-50" %> aria-[current=true]:bg-adm/10" data-testid="expense-row"
+<tr id="<%= dom_id(ex, :rangee) %>" <%= tag.attributes(aria: { current: (current ? "true" : nil) }, style: [ list_pole_style(ex.poles), tint ].compact.join(";").presence, data: { pole_liseret: (pole_titre ? "true" : nil), drawer_params: ({ without_supplier: "1" }.to_json if without_supplier) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 <%= tint ? "tn-rangee-pole" : "hover:bg-loam-50" %> aria-[current=true]:bg-adm/10" data-testid="expense-row"
     data-controller="row-link" data-row-link-url-value="<%= administratio_expense_path(ex) %>" data-row-link-frame-value="document_modal"
     data-action="click->row-link#visit">
   <%= table_open_cell(administratio_expense_path(ex), td) %>

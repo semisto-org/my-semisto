@@ -16,13 +16,13 @@ import type { Pole } from "./PoleChip";
 export type EventSize = "compact" | "normal" | "grand";
 
 type Props = {
-  titre: string;
+  heading: string;
   // Omitted on all-day pills in the week header: title alone is enough; aria-label still carries « journée ».
-  heure?: string;
-  lieu?: string | null;
+  hour?: string;
+  location?: string | null;
   pole: Pole;
-  taille?: EventSize;
-  personnes?: string[];
+  size?: EventSize;
+  people?: string[];
   // Everyone involved, when more than the faces shown (« +N »).
   total?: number;
   ongoing?: boolean;
@@ -46,12 +46,12 @@ type Props = {
 };
 
 export function AgendaEvent({
-  titre: heading,
-  heure: hour,
-  lieu: venue,
+  heading: heading,
+  hour: hour,
+  location: venue,
   pole,
-  taille: size = "normal",
-  personnes: people = [],
+  size: size = "normal",
+  people: people = [],
   total,
   ongoing = false,
   inProgressMeeting = false,

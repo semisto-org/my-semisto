@@ -86,9 +86,9 @@ function Choice({
   onChange,
   onRefusal,
   testId,
-  portee: reach,
+  scope: reach,
 }: {
-  portee: MergeReach;
+  scope: MergeReach;
   label: string;
   help: string;
   chosen: MergeablePerson | null;
@@ -222,7 +222,7 @@ function Choice({
   );
 }
 
-export function PeopleMerge({ portee: reach = "reseau" }: { portee?: MergeReach }) {
+export function PeopleMerge({ scope: reach = "reseau" }: { scope?: MergeReach }) {
   const [kept, setKept] = useState<MergeablePerson | null>(null);
   const [wasAbsorbed, setAbsorbed] = useState<MergeablePerson | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -322,7 +322,7 @@ export function PeopleMerge({ portee: reach = "reseau" }: { portee?: MergeReach 
 
       <Choice
         key={`gardee-${tour}`}
-        portee={reach}
+        scope={reach}
         testId="fusion-gardee"
         label="Personne conservée"
         help="Son compte reste : il reçoit tout l'historique de l'autre."
@@ -334,7 +334,7 @@ export function PeopleMerge({ portee: reach = "reseau" }: { portee?: MergeReach 
       />
       <Choice
         key={`absorbee-${tour}`}
-        portee={reach}
+        scope={reach}
         testId="fusion-absorbee"
         label="Personne absorbée"
         help="Son compte disparaît : tout ce qu'elle a fait passe à la personne conservée."

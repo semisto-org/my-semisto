@@ -17,7 +17,7 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def carte(user, hub: @hub)
+  def card(user, hub: @hub)
     get "/api/v1/people/#{user.id}/card", headers: { "X-Hub-Id" => hub.id.to_s }
     JSON.parse(response.body)["person_card"]
   end
@@ -25,7 +25,7 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
   test "la fiche d'une autre personne : nom, rôle, groupes du hub, heure locale, absence, ping" do
     group = Group.create!(hub: @hub, name: "Pépinière")
     group.users << @other_one
-    c = carte(@other_one)
+    c = card(@other_one)
     assert_response :success
     assert_equal "Camille Fichier", c["name"]
     assert_equal "Camille", c["display_name"]
@@ -42,12 +42,12 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
 
   test "l'avatar envoyé voyage, comme dans la fiche v1" do
     @other_one.avatar.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
-    assert_match %r{\A/rails/active_storage/}, carte(@other_one)["avatar_url"]
+    assert_match %r{\A/rails/active_storage/}, card(@other_one)["avatar_url"]
   end
 
   test "ma fiche : admin, pas de ping, pas d'heure locale sans fuseau, pas d'absence" do
     @me.update!(timezone: nil, away_from: nil, away_until: nil)
-    c = carte(@me)
+    c = card(@me)
     assert_equal true, c["me"]
     assert_equal "Admin", c["role"]
     assert_equal false, c["pingable"]
@@ -57,9 +57,9 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
 
   test "une absence passée ne se montre plus ; une absence à venir est « prévue »" do
     @other_one.update!(away_from: Date.current - 10, away_until: Date.current - 2)
-    assert_nil carte(@other_one)["away"]
+    assert_nil card(@other_one)["away"]
     @other_one.update!(away_from: Date.current + 3, away_until: Date.current + 5, away_message: nil)
-    a = carte(@other_one)["away"]
+    a = card(@other_one)["away"]
     assert_equal false, a["current"]
     assert_match(/Absence prévue du/, a["title"])
     assert_nil a["dates"]

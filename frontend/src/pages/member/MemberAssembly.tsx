@@ -39,10 +39,10 @@ export function MemberAssembly() {
       <div data-testid="assembly-back">
         <Breadcrumb
           items={[
-            { libelle: "Accueil", to: "/" },
-            { libelle: "Mon profil", to: "/member/profile" },
-            { libelle: "Mon adhésion", to: "/member/membership" },
-            { libelle: a?.date ?? "Assemblée Générale" },
+            { label: "Accueil", to: "/" },
+            { label: "Mon profil", to: "/member/profile" },
+            { label: "Mon adhésion", to: "/member/membership" },
+            { label: a?.date ?? "Assemblée Générale" },
           ]}
         />
       </div>
@@ -52,7 +52,7 @@ export function MemberAssembly() {
             Assemblée Générale
           </h1>
           {memberRefusal(code, "Les Assemblées Générales vivent dans l'Espace Membre, réservé aux membres de l'association.") ?? (
-            <Failure quoi="cette Assemblée Générale" query={query} testId="assemblee-echec" />
+            <Failure what="cette Assemblée Générale" query={query} testId="assemblee-echec" />
           )}
         </>
       ) : !a ? (

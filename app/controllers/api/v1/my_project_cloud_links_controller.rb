@@ -50,7 +50,7 @@ module Api
       def show
         in_project_hub do |project, hub|
           page = ProjectCloudLink.new(Current.user, project, hub, params[:id])
-          note_visit(page.lien)
+          note_visit(page.link)
           render json: { project_cloud_link: page.as_json }
         end
       end
@@ -70,15 +70,15 @@ module Api
           end
           next render_error("notes_not_editable", :unprocessable_content) if params.key?(:notes) && !page.notes_editable?
 
-          link = page.lien.recordable
+          link = page.link.recordable
           revision = { url: params.key?(:url) ? params[:url] : link.url,
                        service: params.key?(:service) ? service_param : link.service,
-                       title: params.key?(:title) ? params[:title] : page.lien.title }
+                       title: params.key?(:title) ? params[:title] : page.link.title }
           if params.key?(:notes)
             revision[:notes] = RichBodyWithAttachments.resolve(params[:notes].to_s, user: Current.user, hub: hub, existing: RichBodyWithAttachments.sgids_of(link.notes))
           end
           link.revised!(actor: Current.user, **revision)
-          render json: { project_cloud_link: ProjectCloudLink.new(Current.user, project, hub, page.lien.id).as_json }
+          render json: { project_cloud_link: ProjectCloudLink.new(Current.user, project, hub, page.link.id).as_json }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "notes")
         rescue ActiveRecord::RecordInvalid

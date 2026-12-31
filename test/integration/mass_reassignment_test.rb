@@ -15,19 +15,19 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     Membership.find_by(user: @leaving_member, hub: @hub).update!(role: "admin")
 
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @leaving_member)
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @leaving_member)
     @other_project = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @leaving_member)
-    @task = task_in(@projet, "Tailler les pommiers")
+    @task = task_in(@project, "Tailler les pommiers")
     @task_elsewhere = task_in(@other_project, "Rempoter")
-    @card = card_in(@projet, "Réparer la serre")
+    @card = card_in(@project, "Réparer la serre")
   end
 
   # « L'écran compte avant d'agir » : le décompte (2 tâches, 1 carte) se prouve sur l'API que lit l'écran React
   # (`api_my_hub_settings_reassign_test`, « a person chosen, what it would touch, counted first »). La page v1 n'est
   # plus qu'une porte vers lui, qui garde la personne et le projet demandés.
   test "la page v1 mène à l'écran React avec la personne et le projet demandés" do
-    get hub_settings_new_reassignment_path(person_id: @leaving_member.id, project_id: @projet.id)
-    assert_redirected_to "/app/hub/settings/reassign?person_id=#{@leaving_member.id}&project_id=#{@projet.id}"
+    get hub_settings_new_reassignment_path(person_id: @leaving_member.id, project_id: @project.id)
+    assert_redirected_to "/app/hub/settings/reassign?person_id=#{@leaving_member.id}&project_id=#{@project.id}"
 
     get hub_settings_new_reassignment_path
     assert_redirected_to "/app/hub/settings/reassign"
@@ -40,8 +40,8 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
     get hub_settings_new_reassignment_path(person_id: @leaving_member.id, project_id: cat.id)
     assert_redirected_to "/app/hub/settings/reassign?person_id=#{@leaving_member.id}"
 
-    get hub_settings_new_reassignment_path(person_id: foreign.id, project_id: @projet.id)
-    assert_redirected_to "/app/hub/settings/reassign?project_id=#{@projet.id}"
+    get hub_settings_new_reassignment_path(person_id: foreign.id, project_id: @project.id)
+    assert_redirected_to "/app/hub/settings/reassign?project_id=#{@project.id}"
   end
 
   test "transférer passe le travail à quelqu'un d'autre" do
@@ -54,7 +54,7 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
   end
 
   test "on peut borner le transfert à un seul projet" do
-    post hub_settings_reassignments_path(person_id: @leaving_member.id, project_id: @projet.id,
+    post hub_settings_reassignments_path(person_id: @leaving_member.id, project_id: @project.id,
                                       mass_action: "reassign", target_id: @taker.id)
 
     assert_equal [ @taker ], @task.recordable.reload.assignees

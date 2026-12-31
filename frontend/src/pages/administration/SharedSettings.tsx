@@ -20,10 +20,10 @@ export function useAnnouncement() {
     tour.current = !tour.current;
     setText(tour.current ? t : `${t} `);
   }, []);
-  return { texte: text, announce };
+  return { text: text, announce };
 }
 
-export function Announcement({ texte: text }: { texte: string }) {
+export function Announcement({ text: text }: { text: string }) {
   return (
     <p role="status" className="sr-only" data-testid="annonce">
       {text}
@@ -36,7 +36,7 @@ export function Announcement({ texte: text }: { texte: string }) {
 // répété ; avec un champ, c'est le champ, qui la cite par aria-describedby.
 export function useError() {
   const id = useId();
-  const [error, setError] = useState<{ texte: string; fields: Record<string, string[]>; tour: number } | null>(null);
+  const [error, setError] = useState<{ text: string; fields: Record<string, string[]>; tour: number } | null>(null);
   const message = useRef<HTMLParagraphElement>(null);
   const fields = useRef<Record<string, HTMLElement | null>>({});
   useEffect(() => {
@@ -47,7 +47,7 @@ export function useError() {
     (faulty ?? message.current)?.focus();
   }, [error]);
   const set = useCallback((text: string | null, byField: Record<string, string[]> = {}) => {
-    setError((e) => (text ? { texte: text, fields: byField, tour: (e?.tour ?? 0) + 1 } : null));
+    setError((e) => (text ? { text: text, fields: byField, tour: (e?.tour ?? 0) + 1 } : null));
   }, []);
   // Les attributs d'un champ : sa référence (pour le focus) et son erreur.
   const attributes = (name: string) => {
@@ -68,15 +68,15 @@ export function useError() {
     ) : null;
   const block = error ? (
     <p key={error.tour} ref={message} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none" data-testid="erreur">
-      {error.texte}
+      {error.text}
     </p>
   ) : null;
-  return { erreur: error, set, attributes, under, block };
+  return { error: error, set, attributes, under, block };
 }
 
 // Une section titrée d'un écran Réglages ; le titre peut prendre le focus
 // (retour après un geste dont le déclencheur a disparu).
-export function Section({ titre: title, id, compte: account, help: help, children }: { titre: string; id: string; compte?: number; help?: ReactNode; children: ReactNode }) {
+export function Section({ title: title, id, account: account, help: help, children }: { title: string; id: string; account?: number; help?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div>
@@ -106,9 +106,9 @@ export function date(iso: string | null) {
   return `${j}/${m}/${a}`;
 }
 
-export function period(du: string | null, to: string | null) {
-  if (du && to) return `Du ${date(du)} au ${date(to)}`;
-  return du || to ? date(du ?? to) : "–";
+export function period(from: string | null, to: string | null) {
+  if (from && to) return `Du ${date(from)} au ${date(to)}`;
+  return from || to ? date(from ?? to) : "–";
 }
 
 export function instant(iso: string) {

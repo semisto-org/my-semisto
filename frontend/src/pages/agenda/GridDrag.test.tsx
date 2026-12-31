@@ -30,30 +30,30 @@ const ev = (extra: Partial<Event> = {}): Event => ({
   organizes: false,
   openable: true,
   website_url: null,
-  en_cours: false,
+  in_progress: false,
   can_write: true,
   ...extra,
 });
 
 function agendaOf(events: Event[]): Agenda {
   return {
-    debut: DAYS[0]!,
-    fin: DAYS[6]!,
+    start: DAYS[0]!,
+    finish: DAYS[6]!,
     scope: "all",
     show: "events",
     date: "2026-12-02",
     person_id: null,
     q: null,
-    favoris: false,
+    favorites: false,
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
     poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }],
-    evenements: events,
-    taches: [],
-    conges: [],
+    events: events,
+    tasks: [],
+    holidays: [],
     birthdays: [],
     total: events.length,
-    a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] },
-    abonnements: [],
+    upcoming: { this_week: [], next_week: [], later: [] },
+    subscriptions: [],
   };
 }
 
@@ -70,10 +70,10 @@ function Week() {
   if (!agenda.data) return <p>Chargement</p>;
   return (
     <WeekGrid
-      jours={DAYS}
+      days={DAYS}
       data={agenda.data}
-      evenements={agenda.data.evenements}
-      taches={[]}
+      events={agenda.data.events}
+      tasks={[]}
       today="2026-12-02"
       hubName={() => null}
     />
@@ -110,7 +110,7 @@ function renderView(events: Event[], failure = false) {
       if (status === 200) {
         const body = calls.at(-1)?.body as { schedule_entry: { starts_at: string; ends_at: string; all_day: boolean } };
         current = agendaOf(
-          current.evenements.map((e) =>
+          current.events.map((e) =>
             e.id === 7
               ? {
                   ...e,

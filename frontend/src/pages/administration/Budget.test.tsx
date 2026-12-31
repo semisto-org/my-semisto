@@ -17,58 +17,58 @@ const me = (grants: string[]) => ({
 });
 
 const FRAME = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: { id: 1, name: "Semisto ASBL" }, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
 };
 
 const row = (r: Partial<BudgetRow>): BudgetRow => ({
-  cle: "ligne-1", row_id: 1, direction: "revenue", pole: { cle: "3", libelle: "Academy" }, pole_label: "Academy", categorie: "Formations",
+  key: "ligne-1", row_id: 1, direction: "revenue", pole: { key: "3", label: "Academy" }, pole_label: "Academy", category: "Formations",
   category_label: "Formations", outside_budget: false, budget_cents: 800000, actual_cents: 200000, gap_cents: -600000, unfavourable: true,
   percent: 25, budgeter_cents: null, removal_confirmation: "Retirer la ligne « Formations » (8 000,00 €) ? Son réalisé passera hors budget.", ...r,
 });
 
 const TRAININGS = row({});
-const OUTSIDE = row({ cle: "hors-expense-0", row_id: null, direction: "expense", categorie: "Réparations", category_label: "Réparations", outside_budget: true,
+const OUTSIDE = row({ key: "hors-expense-0", row_id: null, direction: "expense", category: "Réparations", category_label: "Réparations", outside_budget: true,
   budget_cents: 0, actual_cents: 30000, gap_cents: 30000, percent: null, budgeter_cents: 30000, removal_confirmation: null });
-const REPAIRS = row({ cle: "ligne-2", row_id: 2, direction: "expense", categorie: "Réparations", category_label: "Réparations", budget_cents: 30000,
+const REPAIRS = row({ key: "ligne-2", row_id: 2, direction: "expense", category: "Réparations", category_label: "Réparations", budget_cents: 30000,
   actual_cents: 30000, gap_cents: 0, unfavourable: false, percent: 100 });
 
 const BUDGET: Budget = {
   id: 4,
-  statut: { cle: "draft", libelle: "Brouillon" },
-  bandeau: { titre: "Brouillon : ajuste les montants, puis fais-le approuver par l'assemblée générale. Approuvé, il se fige.", effect: null },
+  status: { key: "draft", label: "Brouillon" },
+  banner: { title: "Brouillon : ajuste les montants, puis fais-le approuver par l'assemblée générale. Approuvé, il se fige.", effect: null },
   elapsed_percent: 92,
-  ecoule: "92 % de l'année écoulée : le trait sur chaque barre marque où on « devrait » en être.",
-  indicateurs: [
-    { cle: "revenues", libelle: "Recettes", actual_cents: 200000, budget_cents: 800000 },
-    { cle: "expenses", libelle: "Dépenses", actual_cents: 30000, budget_cents: 0 },
-    { cle: "result", libelle: "Résultat", actual_cents: 170000, budget_cents: 800000 },
+  elapsed: "92 % de l'année écoulée : le trait sur chaque barre marque où on « devrait » en être.",
+  indicators: [
+    { key: "revenues", label: "Recettes", actual_cents: 200000, budget_cents: 800000 },
+    { key: "expenses", label: "Dépenses", actual_cents: 30000, budget_cents: 0 },
+    { key: "result", label: "Résultat", actual_cents: 170000, budget_cents: 800000 },
   ],
   sections: [
-    { cle: "revenue", libelle: "Recettes", lignes: [TRAININGS], total: { budget_cents: 800000, actual_cents: 200000, gap_cents: -600000 } },
-    { cle: "expense", libelle: "Dépenses", lignes: [OUTSIDE], total: { budget_cents: 0, actual_cents: 30000, gap_cents: 30000 } },
+    { key: "revenue", label: "Recettes", rows: [TRAININGS], total: { budget_cents: 800000, actual_cents: 200000, gap_cents: -600000 } },
+    { key: "expense", label: "Dépenses", rows: [OUTSIDE], total: { budget_cents: 0, actual_cents: 30000, gap_cents: 30000 } },
   ],
   notes: "",
   reconciliation_help: "Le réalisé se range sur la ligne du même pôle et de la même catégorie.",
-  gestes: { lignes: true, notes: true, preremplir: true, approuver: true, retirer: false },
-  confirmations: { preremplir: "Toutes les lignes du budget seront remplacées par le réalisé 2025. Continuer ?", retirer: "Le budget redeviendra un brouillon modifiable. Continuer ?" },
-  preremplir: "Remplacer les lignes par le réalisé 2025",
-  approbation: { help: "L'assemblée générale vote le budget de l'année.", assemblee: null, assemblees: [{ cle: "5", libelle: "AG ordinaire" }],
-    new_assembly: "/app/administration/assemblies?record=new", admins_seulement: null },
-  poles: [{ cle: "3", libelle: "Academy" }],
+  gestures: { rows: true, notes: true, prefill: true, approve: true, remove: false },
+  confirmations: { prefill: "Toutes les lignes du budget seront remplacées par le réalisé 2025. Continuer ?", remove: "Le budget redeviendra un brouillon modifiable. Continuer ?" },
+  prefill: "Remplacer les lignes par le réalisé 2025",
+  approval: { help: "L'assemblée générale vote le budget de l'année.", assembly: null, assemblies: [{ key: "5", label: "AG ordinaire" }],
+    new_assembly: "/app/administration/assemblies?record=new", admins_only: null },
+  poles: [{ key: "3", label: "Academy" }],
   categories: { revenue: ["Formations"], expense: ["Réparations"] },
 };
 
-const VIEW: BudgetView = { structure: { id: 1, nom: "Semisto ASBL" }, annee: 2026, annees: [2027, 2026], admin: true, budget: BUDGET, vide: null };
+const VIEW: BudgetView = { structure: { id: 1, name: "Semisto ASBL" }, year: 2026, years: [2027, 2026], admin: true, budget: BUDGET, empty: null };
 const EMPTY: BudgetView = { ...VIEW, budget: null,
-  vide: { titre: "Pas encore de budget pour 2026.", help: "Le plus simple : partir du réalisé 2025.", preremplir: "Pré-remplir avec le réalisé 2025", page_blanche: "Partir d'une page blanche" } };
-const APPROVED: BudgetView = { ...VIEW, budget: { ...BUDGET, statut: { cle: "approved", libelle: "Approuvé" },
-  bandeau: { titre: "Approuvé par l'assemblée générale : AG ordinaire.", effect: "Ce budget est figé." },
-  gestes: { lignes: false, notes: false, preremplir: false, approuver: false, retirer: true } } };
+  empty: { title: "Pas encore de budget pour 2026.", help: "Le plus simple : partir du réalisé 2025.", prefill: "Pré-remplir avec le réalisé 2025", page_blanche: "Partir d'une page blanche" } };
+const APPROVED: BudgetView = { ...VIEW, budget: { ...BUDGET, status: { key: "approved", label: "Approuvé" },
+  banner: { title: "Approuvé par l'assemblée générale : AG ordinaire.", effect: "Ce budget est figé." },
+  gestures: { rows: false, notes: false, prefill: false, approve: false, remove: true } } };
 
 type Call = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], vue: view = VIEW, geste: action }: { grants?: string[]; vue?: BudgetView; geste?: (url: string, method: string, body: string) => Promise<Response> } = {}) {
+function stub({ grants = ["administratio"], view = VIEW, gesture: action }: { grants?: string[]; view?: BudgetView; gesture?: (url: string, method: string, body: string) => Promise<Response> } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -126,19 +126,19 @@ describe("Administratif, budget", () => {
   });
 
   it("pas encore de budget : pré-remplir, puis le focus va à l'état du budget", async () => {
-    const calls = stub({ vue: EMPTY, geste: () => answer(VIEW, "Budget pré-rempli avec le réalisé 2025.") });
+    const calls = stub({ view: EMPTY, gesture: () => answer(VIEW, "Budget pré-rempli avec le réalisé 2025.") });
     renderPage();
     const empty = await screen.findByTestId("vide");
     fireEvent.click(within(empty).getByRole("button", { name: "Pré-remplir avec le réalisé 2025" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Budget pré-rempli"));
     const post = calls.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/my/administration/budget");
-    expect(JSON.parse(post.body!)).toEqual({ structure_id: 1, year: 2026, preremplir: true });
+    expect(JSON.parse(post.body!)).toEqual({ structure_id: 1, year: 2026, prefill: true });
     await waitFocus("heading", { level: 2, name: "Brouillon" });
   });
 
   it("corriger un montant : il part en quittant le champ ; un refus est annoncé sans voler le focus", async () => {
-    const calls = stub({ geste: (_u, _m, body) => (JSON.parse(body).montant === "1.234" ? refusal("invalid_amount", "Ce montant ne se lit pas.") : answer(VIEW, "Montant enregistré.")) });
+    const calls = stub({ gesture: (_u, _m, body) => (JSON.parse(body).amount === "1.234" ? refusal("invalid_amount", "Ce montant ne se lit pas.") : answer(VIEW, "Montant enregistré.")) });
     renderPage();
     const field = await screen.findByLabelText("Budget de Formations, en euros");
     fireEvent.change(field, { target: { value: "1.234" } });
@@ -149,7 +149,7 @@ describe("Administratif, budget", () => {
     expect(field).toHaveAttribute("aria-invalid", "true");
     const patch = calls.find((a) => a.method === "PATCH")!;
     expect(patch.url).toBe("/api/v1/my/administration/budget/lines/1");
-    expect(JSON.parse(patch.body!)).toEqual({ montant: "1.234" });
+    expect(JSON.parse(patch.body!)).toEqual({ amount: "1.234" });
 
     fireEvent.change(field, { target: { value: "9 000,50" } });
     fireEvent.submit(field.closest("form")!);
@@ -157,18 +157,18 @@ describe("Administratif, budget", () => {
   });
 
   it("budgéter un hors budget : la ligne naît au réalisé, le focus va à son montant", async () => {
-    const after: BudgetView = { ...VIEW, budget: { ...BUDGET, sections: [BUDGET.sections[0]!, { ...BUDGET.sections[1]!, lignes: [REPAIRS] }] } };
-    const calls = stub({ geste: () => answer(after, "Ligne ajoutée.", 2) });
+    const after: BudgetView = { ...VIEW, budget: { ...BUDGET, sections: [BUDGET.sections[0]!, { ...BUDGET.sections[1]!, rows: [REPAIRS] }] } };
+    const calls = stub({ gesture: () => answer(after, "Ligne ajoutée.", 2) });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /Budgéter Réparations à/ }));
     const field = await screen.findByLabelText("Budget de Réparations, en euros");
     await waitFor(() => expect(field).toHaveFocus());
-    expect(JSON.parse(calls.find((a) => a.method === "POST")!.body!)).toEqual({ direction: "expense", pole_id: "3", categorie: "Réparations", montant: "300" });
+    expect(JSON.parse(calls.find((a) => a.method === "POST")!.body!)).toEqual({ direction: "expense", pole_id: "3", category: "Réparations", amount: "300" });
   });
 
   it("retirer une ligne : une confirmation, puis le focus ne tombe pas", async () => {
-    const after: BudgetView = { ...VIEW, budget: { ...BUDGET, sections: [{ ...BUDGET.sections[0]!, lignes: [] }, BUDGET.sections[1]!] } };
-    const calls = stub({ geste: () => answer(after, "Ligne retirée.") });
+    const after: BudgetView = { ...VIEW, budget: { ...BUDGET, sections: [{ ...BUDGET.sections[0]!, rows: [] }, BUDGET.sections[1]!] } };
+    const calls = stub({ gesture: () => answer(after, "Ligne retirée.") });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Retirer la ligne Formations" }));
     const yes = screen.getByRole("button", { name: "Oui, retirer" });
@@ -182,7 +182,7 @@ describe("Administratif, budget", () => {
   });
 
   it("ajouter une ligne : le montant est exigé, puis il part avec le sens, le pôle et la catégorie", async () => {
-    const calls = stub({ geste: () => answer(VIEW, "Ligne ajoutée.", 9) });
+    const calls = stub({ gesture: () => answer(VIEW, "Ligne ajoutée.", 9) });
     renderPage();
     const form = await screen.findByTestId("nouvelle-ligne");
     fireEvent.click(within(form).getByRole("radio", { name: "Recette" }));
@@ -201,11 +201,11 @@ describe("Administratif, budget", () => {
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Ligne ajoutée."));
     const post = calls.find((a) => a.method === "POST")!;
     expect(post.url).toBe("/api/v1/my/administration/budget/4/lines");
-    expect(JSON.parse(post.body!)).toEqual({ direction: "revenue", pole_id: null, categorie: "Formations", montant: "1.234,50" });
+    expect(JSON.parse(post.body!)).toEqual({ direction: "revenue", pole_id: null, category: "Formations", amount: "1.234,50" });
   });
 
   it("approuver : l'AG se choisit, puis le budget figé n'offre plus de champ", async () => {
-    const calls = stub({ geste: () => answer(APPROVED, "Budget approuvé : il est figé.") });
+    const calls = stub({ gesture: () => answer(APPROVED, "Budget approuvé : il est figé.") });
     renderPage();
     const block = await screen.findByTestId("approbation");
     const button = within(block).getByRole("button", { name: "Approuvé par cette AG" });
@@ -235,7 +235,7 @@ describe("Administratif, budget", () => {
   });
 
   it("retirer l'approbation demande une confirmation ; Annuler rend le focus", async () => {
-    const calls = stub({ vue: APPROVED, geste: () => answer(VIEW, "Approbation retirée : le budget est de nouveau un brouillon.") });
+    const calls = stub({ view: APPROVED, gesture: () => answer(VIEW, "Approbation retirée : le budget est de nouveau un brouillon.") });
     renderPage();
     const block = await screen.findByTestId("approbation");
     fireEvent.click(within(block).getByRole("button", { name: "Retirer l'approbation" }));
@@ -250,15 +250,15 @@ describe("Administratif, budget", () => {
   });
 
   it("remplacer les lignes par le réalisé demande une confirmation", async () => {
-    const calls = stub({ geste: () => answer(VIEW, "Budget pré-rempli avec le réalisé 2025.") });
+    const calls = stub({ gesture: () => answer(VIEW, "Budget pré-rempli avec le réalisé 2025.") });
     renderPage();
     const block = await screen.findByTestId("notes");
     fireEvent.click(within(block).getByRole("button", { name: "Remplacer les lignes par le réalisé 2025" }));
     const yes = within(block).getByRole("button", { name: "Oui, remplacer les lignes" });
-    expect(yes).toHaveAccessibleDescription(BUDGET.confirmations.preremplir);
+    expect(yes).toHaveAccessibleDescription(BUDGET.confirmations.prefill);
     fireEvent.click(yes);
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Budget pré-rempli"));
-    expect(JSON.parse(calls.find((a) => a.method === "POST")!.body!)).toEqual({ structure_id: 1, year: 2026, preremplir: true });
+    expect(JSON.parse(calls.find((a) => a.method === "POST")!.body!)).toEqual({ structure_id: 1, year: 2026, prefill: true });
   });
 
   it("sans la lentille : accès réservé, aucune requête du budget", async () => {

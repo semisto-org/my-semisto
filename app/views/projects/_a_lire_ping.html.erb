@@ -8,31 +8,31 @@
     locals : ligne (ReadingQueue::PingRow) · viewer %>
 <%# 2026-10-05 — les pings ont quitté la barre latérale pour la Messagerie :
     la ligne y mène, sur la conversation. %>
-<%= link_to MessagingHub::Links.direct(ligne.conversation),
+<%= link_to MessagingHub::Links.direct(row.conversation),
       class: "flex items-start gap-3 px-4 py-3 transition hover:bg-canvas",
-      title: ligne.conversation.title_for(viewer),
+      title: row.conversation.title_for(viewer),
       data: { turbo_prefetch: false, testid: "a-lire-ping" } do %>
   <%# `relative` au plus près : la boule de #1261 se pose en `absolute` et
       cherche son premier ancêtre positionné. Ici, le coin du visage. %>
   <span class="relative flex-none">
-    <%= render "pings/conversation_face", conversation: ligne.conversation, viewer: viewer, size: "h-9 w-9 text-xs" %>
+    <%= render "pings/conversation_face", conversation: row.conversation, viewer: viewer, size: "h-9 w-9 text-xs" %>
     <%# ISC-1332 — LA MÊME BOULE que la My Bar, le même partial. Pas un
         troisième dessin du non-lu. %>
-    <%= render "shared/unread_ball", count: ligne.count, testid: "a-lire-ping-ball" %>
+    <%= render "shared/unread_ball", count: row.count, testid: "a-lire-ping-ball" %>
   </span>
 
   <div class="min-w-0 flex-1">
     <div class="flex items-baseline gap-2">
-      <span class="min-w-0 truncate text-sm font-bold text-loam-900"><%= ligne.conversation.title_for(viewer) %></span>
-      <span class="ml-auto flex-none text-xs text-loam-400"><%= dash_time_ago(ligne.at) %></span>
+      <span class="min-w-0 truncate text-sm font-bold text-loam-900"><%= row.conversation.title_for(viewer) %></span>
+      <span class="ml-auto flex-none text-xs text-loam-400"><%= dash_time_ago(row.at) %></span>
     </div>
     <%# L'extrait — auteur, puis 90 caractères de texte BRUT. Le contenu d'une
         pièce jointe ne fuit jamais ici (même règle que `push_excerpt`) : sans
         texte, on dit qu'un fichier a été partagé, et on n'en dit pas plus. %>
     <p class="mt-0.5 truncate text-sm text-loam-500">
-      <span class="font-medium text-loam-600"><%= ligne.author&.display_name %></span>
+      <span class="font-medium text-loam-600"><%= row.author&.display_name %></span>
       ·
-      <%= ligne.excerpt.presence || t("ui.a_lire_fichier") %>
+      <%= row.excerpt.presence || t("ui.a_lire_fichier") %>
     </p>
   </div>
 <% end %>

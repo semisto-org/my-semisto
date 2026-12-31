@@ -28,7 +28,7 @@ class AcademyDepositReminderJobTest < ActiveJob::TestCase
       recordable: ParticipantCategory.new(label: "Participation", price_cents: 98_000, deposit_cents: 10_000)).recordable
     # La séance est LOIN (mars 2027) : c'est justement le cas où la relance de solde
     # J-7 n'arrive à temps pour rien.
-    seance(Time.zone.local(2027, 3, 16, 9, 0))
+    class_session(Time.zone.local(2027, 3, 16, 9, 0))
 
     @valère = register("Valère", "valere@example.com")
     @payment = travel_to(J0) { @valère.payments.create!(amount_cents: 10_000, status: "pending", kind: "deposit") }
@@ -101,7 +101,7 @@ class AcademyDepositReminderJobTest < ActiveJob::TestCase
 
   test "une séance dans 5 jours : la relance de solde J-7 prend le relais" do
     Recording.where(recordable_type: "ScheduleEntry", bucket_id: @activity.id).find_each { |r| r.update!(status: "trashed") }
-    seance(J0 + 12.days) # J+7 = J0+7 ; la séance est alors à 5 jours
+    class_session(J0 + 12.days) # J+7 = J0+7 ; la séance est alors à 5 jours
 
     assert_no_enqueued_emails { play(J0 + 7.days) }
   end
@@ -137,7 +137,7 @@ class AcademyDepositReminderJobTest < ActiveJob::TestCase
 
   def play(instant) = travel_to(instant) { AcademyLifecycleEmailsJob.perform_now }
 
-  def seance(starts_at)
+  def class_session(starts_at)
     Recording.compose!(bucket: @activity, creator: @user, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + 8.hours)).recordable
   end

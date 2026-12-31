@@ -19,5 +19,5 @@ export function usePortalDisconnectSelf() {
       setRefusal(true);
     }
   };
-  return { leave: () => void leave(), envoi: sending, refus: refusal };
+  return { leave: () => void leave(), sending: sending, refusal: refusal };
 }

@@ -5,8 +5,8 @@
     locals : groupes (le tableau [projet, [[libellé, recordings], …]]) · popup ·
     dans_a_suivre (bool) · termine (bool) %>
 <% dans_a_suivre = local_assigns.fetch(:dans_a_suivre, false) %>
-<% termine = local_assigns.fetch(:termine, false) %>
-<% groupes.each do |projet, sous_groupes| %>
+<% finished = local_assigns.fetch(:finished, false) %>
+<% groups.each do |project, sous_groupes| %>
   <div class="mt-4" data-testid="my-tasks-project">
     <%# #884 (C) — le libellé de projet porte LA COULEUR DE SON PÔLE. Michael,
         2026-08-24 : « pour les labels des noms de projets, utilise leur couleur
@@ -24,25 +24,25 @@
     <%# 2026-10-30 (Michael) — « je veux pouvoir accéder à un projet / une
         liste » : la pilule et le titre de liste sont des LIENS. `_top` : ils
         sortent de la frame de la popup (voir `_row`, #866). %>
-    <%= link_to projet.name, project_path(projet),
+    <%= link_to project.name, project_path(project),
           class: "inline-block rounded-full px-3 py-1 text-sm font-semibold hover:underline",
-          style: "background: #{pole_soft_bg(projet)}; color: #{pole_color(projet)}",
+          style: "background: #{pole_soft_bg(project)}; color: #{pole_color(project)}",
           data: { turbo_frame: "_top", testid: "my-tasks-project-name",
-                  pole: projet.pole&.canonical_key || "default" } %>
-    <% sous_groupes.each do |libelle, lignes| %>
+                  pole: project.pole&.canonical_key || "default" } %>
+    <% sous_groupes.each do |label, rows| %>
       <div class="mt-2">
-        <% lieu = my_tasks_sublist_path(lignes.first) %>
+        <% location = my_tasks_sublist_path(rows.first) %>
         <p class="text-sm font-bold text-loam-800" data-testid="my-tasks-sublist">
-          <% if lieu %>
-            <%= link_to libelle, lieu, class: "hover:underline", data: { turbo_frame: "_top", testid: "my-tasks-sublist-link" } %>
+          <% if location %>
+            <%= link_to label, location, class: "hover:underline", data: { turbo_frame: "_top", testid: "my-tasks-sublist-link" } %>
           <% else %>
-            <%= libelle %>
+            <%= label %>
           <% end %>
         </p>
         <div class="mt-0.5">
-          <% lignes.each do |r| %>
+          <% rows.each do |r| %>
             <%= render "my_tasks/row", recording: r, popup: popup,
-                  dans_a_suivre: dans_a_suivre, termine: termine %>
+                  dans_a_suivre: dans_a_suivre, finished: finished %>
           <% end %>
         </div>
       </div>

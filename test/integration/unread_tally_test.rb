@@ -39,33 +39,33 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     PingConversation.one_on_one(hub: hub, users: [ @me, @other_one ])
   end
 
-  def ping!(conv = conversation, author: @other_one, corps: "Tu as vu le devis ?")
-    conv.ping_messages.create!(creator: author, body: corps)
+  def ping!(conv = conversation, author: @other_one, body: "Tu as vu le devis ?")
+    conv.ping_messages.create!(creator: author, body: body)
     conv
   end
 
-  def projet
-    @projet ||= Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @me).tap do |p|
+  def project
+    @project ||= Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @me).tap do |p|
       [ @me, @other_one ].each { |u| p.project_memberships.find_or_create_by!(user: u) }
     end
   end
 
   def notifier!
-    @recording ||= Recording.compose!(bucket: projet, creator: @other_one,
+    @recording ||= Recording.compose!(bucket: project, creator: @other_one,
                                       recordable: MessageBoard.new, title: "Annonces")
     Notification.create!(recipient: @me, actor: @other_one, recording: @recording, kind: "comment")
   end
 
-  def compteur(user = @me, hub = @hub) = UnreadTally.for(user, hub)
+  def counter(user = @me, hub = @hub) = UnreadTally.for(user, hub)
 
   # ── ISC-1312 — une seule mesure, deux composantes ──────────────────────────
 
   test "le compteur rend les notifications ET les pings, sans les confondre" do
     notifier!
     ping!
-    ping!(conversation, corps: "Deuxième")
+    ping!(conversation, body: "Deuxième")
 
-    tally = compteur
+    tally = counter
     assert_equal 1, tally.notifications
     assert_equal 2, tally.pings, "deux messages non lus, pas une conversation non lue"
     assert_equal 3, tally.total
@@ -73,30 +73,30 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   end
 
   test "rien de non lu : le compteur est à zéro et ne s'allume pas" do
-    assert_equal 0, compteur.total
-    assert_not compteur.any?
+    assert_equal 0, counter.total
+    assert_not counter.any?
   end
 
   test "nos PROPRES messages ne comptent jamais" do
-    ping!(conversation, author: @me, corps: "C'est moi qui parle")
+    ping!(conversation, author: @me, body: "C'est moi qui parle")
 
-    assert_equal 0, compteur.pings
+    assert_equal 0, counter.pings
   end
 
   test "un ping LU ne compte plus" do
     conv = ping!
-    assert_equal 1, compteur.pings
+    assert_equal 1, counter.pings
     conv.mark_read_for(@me)
 
-    assert_equal 0, compteur.pings
+    assert_equal 0, counter.pings
   end
 
   test "une conversation ARCHIVÉE sort du compte" do
     conv = ping!
-    assert_equal 1, compteur.pings
+    assert_equal 1, counter.pings
     conv.archive!
 
-    assert_equal 0, compteur.pings, "une conversation retirée pour tout le monde n'attend plus personne"
+    assert_equal 0, counter.pings, "une conversation retirée pour tout le monde n'attend plus personne"
   end
 
   # L'ANTI-FUITE. Un compteur est précisément le genre de code qui traverse les
@@ -105,8 +105,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "ISC-195 — un ping non lu dans un AUTRE hub n'allume rien ici" do
     ping!(conversation(hub: @elsewhere))
 
-    assert_equal 0, compteur(@me, @hub).pings, "la Wallonie compte un non-lu de Catalunya"
-    assert_equal 1, compteur(@me, @elsewhere).pings, "prémisse : le non-lu existe bien, ailleurs"
+    assert_equal 0, counter(@me, @hub).pings, "la Wallonie compte un non-lu de Catalunya"
+    assert_equal 1, counter(@me, @elsewhere).pings, "prémisse : le non-lu existe bien, ailleurs"
   end
 
   test "ISC-195 — la boule de la My Bar suit le hub où l'on se trouve" do
@@ -123,8 +123,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "le non-lu de QUELQU'UN D'AUTRE n'est pas le nôtre" do
     ping!
 
-    assert_equal 1, compteur(@me).pings
-    assert_equal 0, compteur(@other_one).pings, "l'auteur n'a rien à lire de lui-même"
+    assert_equal 1, counter(@me).pings
+    assert_equal 0, counter(@other_one).pings, "l'auteur n'a rien à lire de lui-même"
   end
 
   # LE PLAFOND DE LA BARRE N'EST PAS CELUI DE LA BOULE. `sidebar_pings` s'arrête
@@ -141,7 +141,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
       conv.ping_messages.create!(creator: @other_one, body: "m#{i}")
     end
 
-    assert_equal 22, compteur.pings, "la mesure ne connaît pas le plafond de la rangée"
+    assert_equal 22, counter.pings, "la mesure ne connaît pas le plafond de la rangée"
 
     get root_path(ancienne: 1)
     # Le rendu de la page dirait « 20 » s'il lisait l'agrégat plafonné de la barre.
@@ -168,7 +168,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   end
 
   test "le lanceur reste SANS CHIFFRE — le nombre vit sur la My Bar" do
-    3.times { |i| ping!(conversation, corps: "m#{i}") }
+    3.times { |i| ping!(conversation, body: "m#{i}") }
 
     get root_path(ancienne: 1)
     launcher = css_select("#notifications_launcher").sole
@@ -212,8 +212,8 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   test "le bouton DIT le nombre — sinon la boule est muette au lecteur d'écran" do
     ping!
-    ping!(conversation, corps: "deux")
-    ping!(conversation, corps: "trois")
+    ping!(conversation, body: "deux")
+    ping!(conversation, body: "trois")
 
     get root_path(ancienne: 1)
     expected = I18n.t("my_bar.pings_unread", count: 3)
@@ -296,7 +296,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     pushes = capturing_pushes { ping! }
 
     assert_equal [], pushes.map { |p| p[:user] }, "le silence coupe l'INTERRUPTION"
-    assert_equal 1, compteur.pings, "…il ne suspend pas le décompte"
+    assert_equal 1, counter.pings, "…il ne suspend pas le décompte"
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"

@@ -25,10 +25,10 @@ class SpeculativeGetTest < ActionDispatch::IntegrationTest
     sign_in_as @me
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
-    [ @me, @other_one ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
-    @topic = Recording.compose!(bucket: @projet, creator: @other_one, parent: board.root_recording,
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @me)
+    [ @me, @other_one ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @me)
+    @topic = Recording.compose!(bucket: @project, creator: @other_one, parent: board.root_recording,
                                 recordable: Message.new, title: "Point météo")
     @notif = Notification.create!(recipient: @me, actor: @other_one, recording: @topic,
                                   kind: "comment", hub: @hub)

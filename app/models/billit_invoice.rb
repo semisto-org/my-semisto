@@ -75,7 +75,7 @@ class BillitInvoice < ApplicationRecord
   def via_recommand? = billit_order_id.to_s.start_with?(RecommandInbox::PREFIX)
 
   # La pièce qui en est sortie (recette ou dépense).
-  def piece = cost? ? expense : revenue
+  def record = cost? ? expense : revenue
 
   # « Facture Billit 37 : Semisto Academy » : le libellé de la recette créée.
   # Un achat se nomme par son fournisseur : « UNDO SRL BV, facture 00716 ».
@@ -152,7 +152,7 @@ class BillitInvoice < ApplicationRecord
   end
 
   # Les dépenses proposées au rattachement d'un achat, notées et expliquées.
-  def propositions(limit: 5) = ProposalsList.new(self).liste.first(limit)
+  def proposals(limit: 5) = ProposalsList.new(self).list.first(limit)
 
   # Les recettes auxquelles la facture ressemble le plus : d'abord le doublon
   # probable de `best_guess` (numéro cité, client, date), puis

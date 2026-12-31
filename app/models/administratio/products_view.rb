@@ -16,10 +16,10 @@ class Administratio::ProductsView
   def as_json(*)
     products = hub.shop_products.ordered.to_a
     {
-      colonnes: D.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: products.map { |p| self.class.ligne(p) },
+      columns: D.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
+      rows: products.map { |p| self.class.row(p) },
       total: products.size,
-      totaux: { stock: products.sum { |p| p.stock_quantity.to_i }, value: products.sum { |p| self.class.valeur(p) } },
+      totals: { stock: products.sum { |p| p.stock_quantity.to_i }, value: products.sum { |p| self.class.value(p) } },
       options: self.class.options(hub)
     }
   end
@@ -27,17 +27,17 @@ class Administratio::ProductsView
   # Les listes des cellules et du formulaire : les taux du hub, les types de stock.
   def self.options(hub)
     {
-      rate: hub.vat_rate_options.map { |r| { cle: r.to_s, libelle: H.vat_rate_label(r) } },
-      types_stock: Shop::Product::STOCK_KINDS.map { |k| { cle: k, libelle: I18n.t("administratio.products.stock_kind_label.#{k}") } },
-      states: [ { cle: "true", libelle: I18n.t("administratio.products.active") }, { cle: "false", libelle: I18n.t("administratio.products.inactive") } ],
+      rate: hub.vat_rate_options.map { |r| { key: r.to_s, label: H.vat_rate_label(r) } },
+      types_stock: Shop::Product::STOCK_KINDS.map { |k| { key: k, label: I18n.t("administratio.products.stock_kind_label.#{k}") } },
+      states: [ { key: "true", label: I18n.t("administratio.products.active") }, { key: "false", label: I18n.t("administratio.products.inactive") } ],
       default_rate: hub.default_vat_rate.to_s
     }
   end
 
   # La valeur du stock au prix TTC (un stock négatif ne vaut rien), comme la v1.
-  def self.valeur(p) = p.price_cents.to_i * [ p.stock_quantity.to_i, 0 ].max
+  def self.value(p) = p.price_cents.to_i * [ p.stock_quantity.to_i, 0 ].max
 
-  def self.ligne(p)
+  def self.row(p)
     {
       id: p.id,
       name: p.name,
@@ -46,15 +46,15 @@ class Administratio::ProductsView
       price: p.price_cents.to_i,
       stock: p.stock_quantity.to_i,
       in_stock: p.in_stock?,
-      value: valeur(p),
+      value: value(p),
       stock_kind: I18n.t("administratio.products.stock_kind_label.#{p.stock_kind}"),
       active: p.active?,
       description: p.description.presence,
       # Les valeurs brutes que les cellules et le formulaire rouvrent.
-      valeurs: {
+      field_values: {
         name: p.name.to_s,
         sku: p.sku.to_s,
-        price_euros: D.saisie(p.price_cents.to_i),
+        price_euros: D.input(p.price_cents.to_i),
         vat_rate: p.vat_rate.to_s,
         stock_quantity: p.stock_quantity.to_i.to_s,
         stock_kind: p.stock_kind.to_s,

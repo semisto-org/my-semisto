@@ -6,12 +6,12 @@
   <p class="text-xs text-loam-500" data-testid="liste-plage"><%= list_range(page, per, total) %></p>
   <% if pages > 1 %>
     <nav class="flex items-center gap-2" data-testid="pagination" aria-label="<%= t("administratio.liste.pagination_aria") %>">
-      <% bouton = "inline-flex h-8 items-center rounded-md border border-loam-200 px-3 text-xs font-medium" %>
-      <% [ [ page - 1, t("administratio.liste.precedent"), page > 1 ], [ page + 1, t("administratio.liste.suivant"), page < pages ] ].each do |cible, libelle, possible| %>
+      <% button = "inline-flex h-8 items-center rounded-md border border-loam-200 px-3 text-xs font-medium" %>
+      <% [ [ page - 1, t("administratio.liste.precedent"), page > 1 ], [ page + 1, t("administratio.liste.suivant"), page < pages ] ].each do |target, label, possible| %>
         <% if possible %>
-          <%= link_to libelle, url_for(request.query_parameters.merge(page: cible)), class: "link-plain #{bouton} text-loam-700 hover:bg-loam-50" %>
+          <%= link_to label, url_for(request.query_parameters.merge(page: cible)), class: "link-plain #{button} text-loam-700 hover:bg-loam-50" %>
         <% else %>
-          <span class="<%= bouton %> cursor-not-allowed text-loam-300" aria-disabled="true"><%= libelle %></span>
+          <span class="<%= button %> cursor-not-allowed text-loam-300" aria-disabled="true"><%= label %></span>
         <% end %>
       <% end %>
     </nav>

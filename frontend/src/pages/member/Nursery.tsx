@@ -17,7 +17,7 @@ import { NurseryContact, NurseryRequestForm } from "./NurseryRequest";
 // reach it, and a request sent by e-mail. A plant is ticked in the list and
 // joins the request; nothing is reserved or paid here.
 
-const BREADCRUMB = [{ libelle: "Pépinière" }];
+const BREADCRUMB = [{ label: "Pépinière" }];
 const COLUMN = "flex max-w-page flex-col gap-sections pb-10";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(localDay(iso));
@@ -53,7 +53,7 @@ export function Nursery() {
       <PageHeader title="Pépinière" titleRef={title} breadcrumb={BREADCRUMB} />
       <Card>
         {nursery.data ? (
-          <EmptyState titre="Pas encore de liste" sentence="La pépinière prépare sa liste de plants. Reviens bientôt." />
+          <EmptyState title="Pas encore de liste" sentence="La pépinière prépare sa liste de plants. Reviens bientôt." />
         ) : refusal?.status === 404 ? (
           <p className="m-0">Ton compte n'a pas de fiche membre : cette page n'a rien à te montrer.</p>
         ) : refusal?.code === "not_in_good_standing" ? (
@@ -61,9 +61,9 @@ export function Nursery() {
             La pépinière est ouverte aux membres de l'association en ordre de cotisation. <TextLink to="/member/membership">Voir mon adhésion</TextLink>
           </p>
         ) : failed ? (
-          <Failure quoi="la pépinière" query={nursery} />
+          <Failure what="la pépinière" query={nursery} />
         ) : (
-          <Skeleton lignes={6} label="Chargement de la pépinière" />
+          <Skeleton rows={6} label="Chargement de la pépinière" />
         )}
       </Card>
     </div>
@@ -129,18 +129,18 @@ function PlantListPage({ data, list, title }: { data: NurseryData; list: NonNull
           <div className="flex flex-wrap items-center gap-3" data-testid="nursery-filters">
             <SegmentedControl
               label="Disponibilité"
-              choix={[
-                { valeur: "available", libelle: `Disponibles · ${totals.available}`, ariaLabel: `Disponibles, ${totals.available}` },
-                { valeur: "growing", libelle: `En production · ${totals.growing}`, ariaLabel: `En production, ${totals.growing}` },
+              choice={[
+                { value: "available", label: `Disponibles · ${totals.available}`, ariaLabel: `Disponibles, ${totals.available}` },
+                { value: "growing", label: `En production · ${totals.growing}`, ariaLabel: `En production, ${totals.growing}` },
               ]}
-              valeur={status}
+              value={status}
               onChange={setStatus}
             />
             <SearchInput label="Chercher un plant" placeholder="Chercher un plant" value={text} onChange={(e) => setText(e.target.value)} className="w-full sm:w-auto sm:min-w-44 sm:flex-1" />
             <SearchSelect
               label="Catégorie"
-              options={[{ valeur: "", libelle: "Toutes les catégories" }, ...list.sections.map((s) => ({ valeur: s.name, libelle: s.name }))]}
-              valeur={category}
+              options={[{ value: "", label: "Toutes les catégories" }, ...list.sections.map((s) => ({ value: s.name, label: s.name }))]}
+              value={category}
               onChoose={setCategory}
               className="w-full sm:w-[230px]"
             />
@@ -154,9 +154,9 @@ function PlantListPage({ data, list, title }: { data: NurseryData; list: NonNull
           {sections.length === 0 && (
             <Card>
               <EmptyState
-                titre="Aucun plant ici"
+                title="Aucun plant ici"
                 sentence={totals[other] > 0 ? `Il y en a ${totals[other]} ${other === "growing" ? "en production" : "parmi les disponibles"}.` : "Essaie un autre mot, ou écris à la pépinière : elle a peut-être ce que tu cherches."}
-                action={totals[other] > 0 ? { libelle: other === "growing" ? "Voir en production" : "Voir les disponibles", onClick: () => setStatus(other) } : { libelle: "Tout afficher", onClick: resetFilters }}
+                action={totals[other] > 0 ? { label: other === "growing" ? "Voir en production" : "Voir les disponibles", onClick: () => setStatus(other) } : { label: "Tout afficher", onClick: resetFilters }}
               />
             </Card>
           )}
@@ -179,7 +179,7 @@ function PlantListPage({ data, list, title }: { data: NurseryData; list: NonNull
 
 function PlantSection({ section, chosen, toggle }: { section: NurserySection; chosen: ReadonlyMap<string, number>; toggle: (label: string) => void }) {
   return (
-    <Card titre={section.name} compteur={section.plants.length} data-testid="nursery-section">
+    <Card title={section.name} counter={section.plants.length} data-testid="nursery-section">
       {section.price_note && <p className="-mt-2 mb-2 text-secondaire text-texte-discret">{section.price_note}</p>}
       <ul className="m-0 list-none divide-y divide-encre/7 p-0">
         {section.plants.map((p, i) => (

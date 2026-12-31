@@ -142,12 +142,12 @@ class JsHelpersStaleNodeTest < ApplicationSystemTestCase
                  "un requestSubmit ne part jamais deux fois"
   end
 
-  # `evenement:` — ce qui se choisit à l'ENFONCEMENT (`people-picker`) et que
+  # `event:` — ce qui se choisit à l'ENFONCEMENT (`people-picker`) et que
   # `el.click()` ne toucherait jamais. Le compteur vit sur un attribut
   # `onmousedown`, qui survit au `cloneNode` : la reprise est mesurée ici aussi.
   test "js_click dispatche un mousedown quand on le lui demande, reprise comprise" do
     expire_next_captures!(1)
-    js_click "[data-testid=banc-enfoncer]", evenement: "mousedown"
+    js_click "[data-testid=banc-enfoncer]", event: "mousedown"
 
     assert_equal 2, captures
     assert_equal 1, page.evaluate_script("window.__tnEnfoncements")

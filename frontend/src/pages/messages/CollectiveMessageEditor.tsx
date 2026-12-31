@@ -37,13 +37,13 @@ const refusal = (e: unknown, defaultValue: string) => {
 function CategoryChoice({
   ids,
   categories,
-  categorie: category,
+  category: category,
   setCategory,
   busy,
 }: {
   ids: string;
   categories: ProposedCategory[];
-  categorie: string;
+  category: string;
   setCategory: (c: string) => void;
   busy: boolean;
 }) {
@@ -96,25 +96,25 @@ function CategoryChoice({
 // « Qui peut le lire ? » : deux cartes à choisir, puis les groupes en pastilles.
 function AudienceField({
   ids,
-  groupes: groups,
+  groups: groups,
   restricted,
   setRestricted,
   chosen,
   setChosen,
   activeMembers,
   news,
-  erreur: error,
+  error: error,
   busy,
 }: {
   ids: string;
-  groupes: HubGroup[];
+  groups: HubGroup[];
   restricted: boolean;
   setRestricted: (r: boolean) => void;
   chosen: number[];
   setChosen: (ids: number[]) => void;
   activeMembers?: number;
   news: boolean;
-  erreur?: string;
+  error?: string;
   busy: boolean;
 }) {
   const [searched, setSearched] = useState("");
@@ -125,14 +125,14 @@ function AudienceField({
     {
       on: !restricted,
       choose: () => setRestricted(false),
-      titre: "Tous les membres actifs",
+      title: "Tous les membres actifs",
       detail: activeMembers !== undefined ? `${activeMembers} personne${activeMembers > 1 ? "s" : ""}, toi compris.` : "Toute personne active du collectif.",
       disabled: false,
     },
     {
       on: restricted,
       choose: () => setRestricted(true),
-      titre: "Seulement certains groupes",
+      title: "Seulement certains groupes",
       detail: news
         ? "« Nouvelles du mois » s'adresse toujours à tous les membres."
         : groups.length === 0
@@ -147,7 +147,7 @@ function AudienceField({
       <div className="grid gap-3 sm:grid-cols-2">
         {options.map((o) => (
           <label
-            key={o.titre}
+            key={o.title}
             className={`flex items-start gap-3 rounded-2xl p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${
               o.disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
             } ${o.on ? "bg-tuile-lavande ring-2 ring-inset ring-prune" : "bg-white ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
@@ -161,7 +161,7 @@ function AudienceField({
               className="mt-0.5 size-4 flex-none accent-prune"
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-[15px] font-bold text-encre">{o.titre}</span>
+              <span className="text-[15px] font-bold text-encre">{o.title}</span>
               <span className="text-[13px] text-encre-douce">{o.detail}</span>
             </span>
           </label>
@@ -218,7 +218,7 @@ const notifiedInLight = (restricted: boolean, chosen: number[], groups: HubGroup
   return `En publiant, les membres de ${listInLight(names)} sont prévenus.`;
 };
 
-function Footer({ texte: text, cancel, libelle: label, busy, alerte: alert, nAlert }: { texte: string; cancel: string; libelle: string; busy: boolean; alerte: string | null; nAlert: number }) {
+function Footer({ text: text, cancel, label: label, busy, alert: alert, nAlert }: { text: string; cancel: string; label: string; busy: boolean; alert: string | null; nAlert: number }) {
   return (
     <div className="-mx-5 -mb-5 mt-1 flex flex-col gap-2 rounded-b-2xl border-t border-encre/10 bg-fond-vide px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
       <div className="flex flex-wrap items-center gap-3">
@@ -253,16 +253,16 @@ export function NewCollectiveMessage() {
   return (
     <div className="flex max-w-page flex-col gap-sections pb-reserve-bas pt-page-haut">
       {!c && loadingRefusal && [403, 404].includes(loadingRefusal.status) ? (
-        <NotFound h1={h1} lien="/messages" labelLink="Voir les discussions" texte="Cette section est réservée aux membres actifs du collectif." />
+        <NotFound h1={h1} link="/messages" labelLink="Voir les discussions" text="Cette section est réservée aux membres actifs du collectif." />
       ) : c ? (
         <>
-          <Header retour="/messages" labelBack="Discussions" titre="Nouveau message" h1={h1} fullPage />
+          <Header return_to="/messages" labelBack="Discussions" title="Nouveau message" h1={h1} fullPage />
           <NewForm composer={c} />
         </>
       ) : (
         <>
-          <Header retour="/messages" labelBack="Discussions" titre="Nouveau message" h1={h1} fullPage />
-          <Loading texte="Chargement du composeur…" erreur={query.isError} retry={() => void query.refetch()} />
+          <Header return_to="/messages" labelBack="Discussions" title="Nouveau message" h1={h1} fullPage />
+          <Loading text="Chargement du composeur…" error={query.isError} retry={() => void query.refetch()} />
         </>
       )}
     </div>
@@ -294,20 +294,20 @@ function NewForm({ composer }: { composer: NonNullable<ReturnType<typeof useColl
     if (busy) return;
     const html = editor.current?.html() ?? body;
     const e: Errors & { audience?: string } = {};
-    if (!title.trim()) e.titre = missingTitle("message");
+    if (!title.trim()) e.title = missingTitle("message");
     if (restricted && chosen.length === 0) e.audience = NO_GROUP;
     setErrors(e);
     setAlert(null);
     if (Object.keys(e).length > 0) {
       setNErrors((n) => n + 1);
-      if (e.titre) titleField.current?.focus();
+      if (e.title) titleField.current?.focus();
       return;
     }
     if (editor.current?.inProgress()) return setAlert("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant de publier.");
     publish.mutate(
       { title: title.trim(), body: textOf(html) ? html : "", categoryId: category ? Number(category) : null, groupIds: restricted ? chosen : [] },
       {
-        onSuccess: (r) => navigate(`/messages/${r.message.id}`, { state: { annonce: "Message publié." } }),
+        onSuccess: (r) => navigate(`/messages/${r.message.id}`, { state: { announcement: "Message publié." } }),
         onError: (err) => setAlert(refusal(err, PUBLISH_DEFAULT)),
       },
     );
@@ -322,27 +322,27 @@ function NewForm({ composer }: { composer: NonNullable<ReturnType<typeof useColl
       }}
       className={`${cardClass} flex max-w-[820px] flex-col gap-6`}
     >
-      <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={errors.titre} cle={nErrors} busy={busy} titleField={titleField} />
-      <CategoryChoice ids={ids} categories={composer.categories} categorie={category} setCategory={setCategory} busy={busy} />
-      <Body ids={ids} editor={editor} initial="" onChange={setBody} upload={(f) => sendFile(f, { hubId: composer.projet.hub_id })} />
+      <TitleField ids={ids} title={title} setTitle={setTitle} error={errors.title} itemKey={nErrors} busy={busy} titleField={titleField} />
+      <CategoryChoice ids={ids} categories={composer.categories} category={category} setCategory={setCategory} busy={busy} />
+      <Body ids={ids} editor={editor} initial="" onChange={setBody} upload={(f) => sendFile(f, { hubId: composer.project.hub_id })} />
       <AudienceField
         ids={ids}
-        groupes={composer.groupes}
+        groups={composer.groups}
         restricted={restricted}
         setRestricted={setRestricted}
         chosen={chosen}
         setChosen={setChosen}
         activeMembers={composer.active_members}
         news={news}
-        erreur={errors.audience}
+        error={errors.audience}
         busy={busy}
       />
       <Footer
-        texte={notifiedInLight(restricted, chosen, composer.groupes, composer.active_members)}
+        text={notifiedInLight(restricted, chosen, composer.groups, composer.active_members)}
         cancel="/messages"
-        libelle={busy ? "Publication…" : "Publier"}
+        label={busy ? "Publication…" : "Publier"}
         busy={busy}
-        alerte={alert}
+        alert={alert}
         nAlert={nAlert}
       />
     </form>
@@ -362,10 +362,10 @@ export function EditCollectiveMessage() {
   return (
     <div className="flex max-w-page flex-col gap-sections pb-reserve-bas pt-page-haut">
       {notFound ? (
-        <NotFound h1={h1} lien="/messages" labelLink="Voir les discussions" texte="Ce message est introuvable, ou tu n'y as pas accès." />
+        <NotFound h1={h1} link="/messages" labelLink="Voir les discussions" text="Ce message est introuvable, ou tu n'y as pas accès." />
       ) : d ? (
         <>
-          <Header retour={page} labelBack={d.message.title} titre="Modifier le message" h1={h1} fullPage />
+          <Header return_to={page} labelBack={d.message.title} title="Modifier le message" h1={h1} fullPage />
           {d.edit ? (
             <EditForm data={d} edit={d.edit} />
           ) : (
@@ -379,8 +379,8 @@ export function EditCollectiveMessage() {
         </>
       ) : (
         <>
-          <Header retour={page} labelBack="Le message" titre="Modifier le message" h1={h1} fullPage />
-          <Loading texte="Chargement du message…" erreur={query.isError} retry={() => void query.refetch()} />
+          <Header return_to={page} labelBack="Le message" title="Modifier le message" h1={h1} fullPage />
+          <Loading text="Chargement du message…" error={query.isError} retry={() => void query.refetch()} />
         </>
       )}
     </div>
@@ -397,8 +397,8 @@ function EditForm({ data, edit }: { data: CollectiveMessage; edit: NonNullable<C
   const [title, setTitle] = useState(data.message.title);
   const [category, setCategory] = useState(data.message.category?.id ? String(data.message.category.id) : "");
   const [initial] = useState(edit.body_source_html ?? "");
-  const [restricted, setRestricted] = useState(data.message.groupes.length > 0);
-  const [chosen, setChosen] = useState<number[]>(data.message.groupes.map((g) => g.id));
+  const [restricted, setRestricted] = useState(data.message.groups.length > 0);
+  const [chosen, setChosen] = useState<number[]>(data.message.groups.map((g) => g.id));
   const [errors, setErrors] = useState<Errors & { audience?: string }>({});
   const [nErrors, setNErrors] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
@@ -413,13 +413,13 @@ function EditForm({ data, edit }: { data: CollectiveMessage; edit: NonNullable<C
     e.preventDefault();
     if (busy) return;
     const er: Errors & { audience?: string } = {};
-    if (!title.trim()) er.titre = missingTitle("message");
+    if (!title.trim()) er.title = missingTitle("message");
     if (restricted && chosen.length === 0) er.audience = NO_GROUP;
     setErrors(er);
     setAlert(null);
     if (Object.keys(er).length > 0) {
       setNErrors((n) => n + 1);
-      if (er.titre) titleField.current?.focus();
+      if (er.title) titleField.current?.focus();
       return;
     }
     if (editor.current?.inProgress()) return setAlert("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
@@ -432,7 +432,7 @@ function EditForm({ data, edit }: { data: CollectiveMessage; edit: NonNullable<C
         groupIds: restricted ? chosen : [],
       },
       {
-        onSuccess: () => navigate(`/messages/${id}`, { state: { annonce: "Message mis à jour." } }),
+        onSuccess: () => navigate(`/messages/${id}`, { state: { announcement: "Message mis à jour." } }),
         onError: (err) => setAlert(refusal(err, SAVE_DEFAULT)),
       },
     );
@@ -440,10 +440,10 @@ function EditForm({ data, edit }: { data: CollectiveMessage; edit: NonNullable<C
 
   return (
     <form noValidate onSubmit={save} className={`${cardClass} flex max-w-[820px] flex-col gap-6`}>
-      <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={errors.titre} cle={nErrors} busy={busy} titleField={titleField} />
-      <CategoryChoice ids={ids} categories={edit.categories} categorie={category} setCategory={setCategory} busy={busy} />
+      <TitleField ids={ids} title={title} setTitle={setTitle} error={errors.title} itemKey={nErrors} busy={busy} titleField={titleField} />
+      <CategoryChoice ids={ids} categories={edit.categories} category={category} setCategory={setCategory} busy={busy} />
       {edit.body_editable ? (
-        <Body ids={ids} editor={editor} initial={initial} upload={(f) => sendFile(f, { hubId: data.projet.hub_id })} />
+        <Body ids={ids} editor={editor} initial={initial} upload={(f) => sendFile(f, { hubId: data.project.hub_id })} />
       ) : (
         <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
           Ce message porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le reste se modifie quand même.
@@ -451,21 +451,21 @@ function EditForm({ data, edit }: { data: CollectiveMessage; edit: NonNullable<C
       )}
       <AudienceField
         ids={ids}
-        groupes={edit.groupes}
+        groups={edit.groups}
         restricted={restricted}
         setRestricted={setRestricted}
         chosen={chosen}
         setChosen={setChosen}
         news={news}
-        erreur={errors.audience}
+        error={errors.audience}
         busy={busy}
       />
       <Footer
-        texte="Ouvrir le message à plus de personnes les prévient une fois. Le restreindre ne prévient personne."
+        text="Ouvrir le message à plus de personnes les prévient une fois. Le restreindre ne prévient personne."
         cancel={`/messages/${id}`}
-        libelle={busy ? "Enregistrement…" : "Enregistrer"}
+        label={busy ? "Enregistrement…" : "Enregistrer"}
         busy={busy}
-        alerte={alert}
+        alert={alert}
         nAlert={nAlert}
       />
     </form>

@@ -47,7 +47,7 @@ module Administratio::DrawerEditing
   end
 
   def drawer_row_stream(record)
-    locals = row_locals(record).merge(courante: true, sans_fournisseur: params[:sans_fournisseur].present?)
+    locals = row_locals(record).merge(current: true, without_supplier: params[:sans_fournisseur].present?)
     turbo_stream.replace(helpers.dom_id(record, :rangee), partial: "rangee", locals: locals)
   end
 end

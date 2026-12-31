@@ -34,5 +34,5 @@
   <p class="mt-4 max-w-3xl whitespace-pre-line text-sm text-loam-600"><%= s.notes %></p>
 <% end %>
 
-<%= render "administratio/subsidies/pieces", subsidy: s, kind: "revenues", pieces: @revenues, candidates: s.candidate_revenues %>
-<%= render "administratio/subsidies/pieces", subsidy: s, kind: "expenses", pieces: @expenses, candidates: s.candidate_expenses %>
+<%= render "administratio/subsidies/pieces", subsidy: s, kind: "revenues", records: @revenues, candidates: s.candidate_revenues %>
+<%= render "administratio/subsidies/pieces", subsidy: s, kind: "expenses", records: @expenses, candidates: s.candidate_expenses %>

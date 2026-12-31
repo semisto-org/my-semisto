@@ -37,12 +37,12 @@ class SessionFeedback < ApplicationRecord
   PUBLIC_TOKEN_TTL = 90.days
 
   def self.public_token(participant, session)
-    verifier.generate({ "p" => participant.id, "s" => session.id }, purpose: :session_feedback, expires_in: PUBLIC_TOKEN_TTL)
+    check.generate({ "p" => participant.id, "s" => session.id }, purpose: :session_feedback, expires_in: PUBLIC_TOKEN_TTL)
   end
 
   # [participant, séance] ou nil si le jeton est faux, expiré ou ne pointe plus rien.
   def self.from_public_token(token)
-    data = verifier.verified(token.to_s, purpose: :session_feedback)
+    data = check.verified(token.to_s, purpose: :session_feedback)
     return nil unless data.is_a?(Hash)
 
     participant = Participant.find_by(id: data["p"])
@@ -51,10 +51,10 @@ class SessionFeedback < ApplicationRecord
   end
 
   # url_safe : le jeton voyage dans le chemin de l'URL.
-  def self.verifier
+  def self.check
     ActiveSupport::MessageVerifier.new(Rails.application.key_generator.generate_key("session_feedback"), url_safe: true)
   end
-  private_class_method :verifier
+  private_class_method :check
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
   def project_write_guard = schedule_entry&.bucket || recording&.bucket

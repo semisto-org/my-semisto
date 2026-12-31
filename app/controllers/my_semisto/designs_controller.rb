@@ -17,7 +17,7 @@ module MySemisto
       # client lisait le nom d'un robot dans la liste de celles et ceux qui
       # s'occupent de son jardin, sans un mot d'explication. La fiche interne,
       # elle, continue de la montrer — l'équipe a besoin de savoir qui est là.
-      @team = @design.members.where(kind: "human").par_nom.to_a
+      @team = @design.members.where(kind: "human").by_name.to_a
       @documents = shared_documents(@design)
       @analysis = analysis_for(@design)
       @questionnaire = MySemisto::HolderQuestionnaire.new(@analysis)

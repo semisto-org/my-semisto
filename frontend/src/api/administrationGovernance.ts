@@ -9,24 +9,24 @@ import type { AdministrationHome, Option } from "./administration";
 // /administratio/mandates (admins du hub). Les registres légaux de l'ASBL
 // gardent leur histoire : un mandat qui prend fin reste au conseil, daté.
 
-export type DocumentAg = { id: number; nom: string; url: string };
+export type DocumentAg = { id: number; name: string; url: string };
 
 export type Assembly = {
   id: number;
   held_on: string;
   title: string | null;
   notes: string | null;
-  structure: { id: number; nom: string } | null;
+  structure: { id: number; name: string } | null;
   documents: DocumentAg[];
   // Pourquoi elle ne se supprime pas (elle a approuvé des comptes), sinon null.
-  suppression: string | null;
+  deletion: string | null;
 };
 
-export type AssemblyList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  prochaine: (Assembly & { jours: number }) | null;
-  lignes: Assembly[];
-  aucune: boolean;
-  structures: { id: number; nom: string }[];
+export type AssemblyList = Pick<AdministrationHome, "context" | "bar"> & {
+  next_one: (Assembly & { days: number }) | null;
+  rows: Assembly[];
+  none: boolean;
+  structures: { id: number; name: string }[];
   default_structure: number | null;
 };
 
@@ -79,14 +79,14 @@ export type Mandate = {
 };
 
 // Un hub sans structure : `structure`, `ubo` et `registre` à null, listes vides.
-export type Governance = Pick<AdministrationHome, "contexte" | "barre"> & {
-  structure: { id: number; nom: string } | null;
+export type Governance = Pick<AdministrationHome, "context" | "bar"> & {
+  structure: { id: number; name: string } | null;
   admin: boolean;
-  conseil: { in_office: Mandate[]; finished: Mandate[] };
-  comptes: { id: number; titre: string; etape: string; texte: string; en_retard: boolean; url: string }[];
-  ubo: { statut: "never" | "changed" | "overdue" | "ok"; texte: string; confirmed_on: string | null; echeance: string | null } | null;
-  registre: { full_members: number; pdf: string; without_home: { id: number; nom: string; url: string }[] } | null;
-  options: { roles: Option[]; structures: Option[]; membres: Option[]; assemblees: Option[] } | null;
+  board: { in_office: Mandate[]; finished: Mandate[] };
+  accounts: { id: number; title: string; step: string; text: string; overdue: boolean; url: string }[];
+  ubo: { status: "never" | "changed" | "overdue" | "ok"; text: string; confirmed_on: string | null; due_date: string | null } | null;
+  register: { full_members: number; pdf: string; without_home: { id: number; name: string; url: string }[] } | null;
+  options: { roles: Option[]; structures: Option[]; members: Option[]; assemblies: Option[] } | null;
 };
 
 export function useGovernance(params: URLSearchParams, active: boolean) {

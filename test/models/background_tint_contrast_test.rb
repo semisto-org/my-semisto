@@ -83,7 +83,7 @@ class BackgroundTintContrastTest < ActiveSupport::TestCase
   test "l'encre de chaque pôle reste lisible sur le fond doux de sa pastille" do
     help = Class.new { include DashboardHelper }.new
 
-    statement = DashboardHelper::POLE_HEX.merge("aucun" => "#5b5781").map do |key, tint|
+    statement = DashboardHelper::POLE_HEX.merge("none" => "#5b5781").map do |key, tint|
       background = help.flatten_on_white(tint, DashboardHelper::PILL_ALPHA)
       ink = help.readable_ink(tint)
       measure = contraste(ink, background)

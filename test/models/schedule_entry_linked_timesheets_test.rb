@@ -19,34 +19,34 @@ class ScheduleEntryLinkedTimesheetsTest < ActiveSupport::TestCase
                                time_tracking_enabled: true)
     [ @organizer, @guest ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
-    @entry = evenement!("CA de rentrée")
+    @entry = event!("CA de rentrée")
   end
 
-  def evenement!(title, debut: 7.days.ago.change(hour: 9, min: 30))
+  def event!(title, start: 7.days.ago.change(hour: 9, min: 30))
     Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 150.minutes),
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 150.minutes),
                        title: title).recordable
   end
 
-  def ligne!(person, entry: nil, jour: @entry.group_timesheet_day, note: nil, hours: 2.5, projet: @project)
-    Timesheet.compose_for!(project: projet, creator: person,
-                           sheet: Timesheet.new(user: person, worked_on: jour, hours: hours,
+  def row!(person, entry: nil, day: @entry.group_timesheet_day, note: nil, hours: 2.5, project: @project)
+    Timesheet.compose_for!(project: project, creator: person,
+                           sheet: Timesheet.new(user: person, worked_on: day, hours: hours,
                                                 description: note, schedule_entry: entry))
   end
 
   # ── Les RATTACHÉES : un fait ────────────────────────────────────────────────
 
   test "ISC-1457 — seules les lignes portant l'id de cet événement sont rattachées" do
-    mine = ligne!(@organizer, entry: @entry).recordable
-    ligne!(@guest, entry: evenement!("Autre réunion"))
-    ligne!(@guest)
+    mine = row!(@organizer, entry: @entry).recordable
+    row!(@guest, entry: event!("Autre réunion"))
+    row!(@guest)
 
     assert_equal [ mine.id ], @entry.attached_timesheets.map(&:id)
   end
 
   test "ISC-1457 — une ligne à la corbeille ne compte plus" do
-    a = ligne!(@organizer, entry: @entry)
-    b = ligne!(@guest, entry: @entry)
+    a = row!(@organizer, entry: @entry)
+    b = row!(@guest, entry: @entry)
     b.trash!
 
     assert_equal [ a.recordable_id ], @entry.attached_timesheets.map(&:id)
@@ -54,9 +54,9 @@ class ScheduleEntryLinkedTimesheetsTest < ActiveSupport::TestCase
   end
 
   test "ISC-1457 — le total n'additionne que les rattachées" do
-    ligne!(@organizer, entry: @entry, hours: 2.5)
-    ligne!(@guest, entry: @entry, hours: 1.5)
-    ligne!(@guest, hours: 8) # présumée : même jour, rattachée à rien
+    row!(@organizer, entry: @entry, hours: 2.5)
+    row!(@guest, entry: @entry, hours: 1.5)
+    row!(@guest, hours: 8) # présumée : même jour, rattachée à rien
 
     assert_equal 4.0, @entry.attached_timesheets_hours
   end
@@ -64,8 +64,8 @@ class ScheduleEntryLinkedTimesheetsTest < ActiveSupport::TestCase
   # ── Les PRÉSUMÉES : une hypothèse, plus large que le repli du pointage ──────
 
   test "ISC-1458 — même projet, même jour, sans rattachement, quelle que soit la note" do
-    without_note = ligne!(@organizer).recordable
-    other_note = ligne!(@guest, note: "tout autre chose").recordable
+    without_note = row!(@organizer).recordable
+    other_note = row!(@guest, note: "tout autre chose").recordable
 
     presumed = @entry.presumed_timesheets.map(&:id)
     assert_includes presumed, without_note.id
@@ -76,8 +76,8 @@ class ScheduleEntryLinkedTimesheetsTest < ActiveSupport::TestCase
   end
 
   test "ISC-1458 — une ligne déjà rattachée n'est jamais présumée" do
-    attached = ligne!(@organizer, entry: @entry).recordable
-    dautre = ligne!(@guest, entry: evenement!("Autre réunion")).recordable
+    attached = row!(@organizer, entry: @entry).recordable
+    dautre = row!(@guest, entry: event!("Autre réunion")).recordable
 
     presumed = @entry.presumed_timesheets.map(&:id)
     assert_not_includes presumed, attached.id
@@ -85,12 +85,12 @@ class ScheduleEntryLinkedTimesheetsTest < ActiveSupport::TestCase
   end
 
   test "ISC-1458 — un autre jour ou un autre projet reste dehors" do
-    eve = ligne!(@organizer, jour: @entry.group_timesheet_day - 1).recordable
+    eve = row!(@organizer, day: @entry.group_timesheet_day - 1).recordable
 
     elsewhere = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @organizer,
                                time_tracking_enabled: true)
     elsewhere.project_memberships.find_or_create_by!(user: @organizer)
-    outside = ligne!(@organizer, projet: elsewhere).recordable
+    outside = row!(@organizer, project: elsewhere).recordable
 
     presumed = @entry.presumed_timesheets.map(&:id)
     assert_not_includes presumed, eve.id

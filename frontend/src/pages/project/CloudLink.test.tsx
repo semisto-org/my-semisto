@@ -26,15 +26,15 @@ const ME = {
 
 const JULIE = { id: 2, name: "Julie Exemple" };
 const SERVICES = [
-  { cle: "google_drive", libelle: "Google Drive" },
-  { cle: "nextcloud", libelle: "Nextcloud" },
-  { cle: "other", libelle: "Autre service" },
+  { key: "google_drive", label: "Google Drive" },
+  { key: "nextcloud", label: "Nextcloud" },
+  { key: "other", label: "Autre service" },
 ];
 
 const LINK: ProjectCloudLink = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
-  dossier: { id: 101, title: "Plans" },
-  lien: {
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  folder: { id: 101, title: "Plans" },
+  link: {
     id: 303,
     title: "Relevé du géomètre",
     status: "active",
@@ -47,10 +47,10 @@ const LINK: ProjectCloudLink = {
     service_label: "Google Drive",
     notes_html: "<p>La version signée.</p>",
   },
-  commentaires: [],
+  comments: [],
   boosts: [],
   subscribers: [JULIE],
-  abonne: false,
+  subscriber: false,
   edit: { notes_editable: true, notes_source_html: "<p>La version signée.</p>", services: SERVICES },
 };
 
@@ -80,9 +80,9 @@ const COMPOSER: CloudLinkComposer = {
 };
 
 type Call = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
-type Options = { lien?: ProjectCloudLink; refus?: Record<string, { status: number; code: string }> };
+type Options = { link?: ProjectCloudLink; refusal?: Record<string, { status: number; code: string }> };
 
-function stub({ lien: link = LINK, refus: refusal = {} }: Options = {}) {
+function stub({ link: link = LINK, refusal: refusal = {} }: Options = {}) {
   const calls: Call[] = [];
   const state = structuredClone(link);
   vi.stubGlobal(
@@ -104,13 +104,13 @@ function stub({ lien: link = LINK, refus: refusal = {} }: Options = {}) {
       if (url.includes("/cloud_links/new")) return json({ cloud_link_composer: COMPOSER });
       if (method === "POST" && url.endsWith("/my/projects/7/cloud_links")) return json({ cloud_link: { id: 304 } }, 201);
       if (method === "PATCH" && url.includes("/cloud_links/303")) {
-        state.lien.title = body.title || body.url;
-        state.lien.url = body.url;
-        state.lien.url_sure = body.url;
+        state.link.title = body.title || body.url;
+        state.link.url = body.url;
+        state.link.url_sure = body.url;
         return json({ project_cloud_link: structuredClone(state) });
       }
       if (url.endsWith("/archive") || url.endsWith("/restore")) {
-        state.lien.status = url.endsWith("/archive") ? "archived" : "active";
+        state.link.status = url.endsWith("/archive") ? "archived" : "active";
         return json({ id: 303 });
       }
       if (method === "DELETE") return json({ id: 303 });
@@ -163,11 +163,11 @@ describe("La page d'un lien cloud", () => {
 
   it("le fil de l'élément : commentaires, « Commenter », références, abonnés et gestes communs (le lien cloud n'a plus de page v1)", async () => {
     const l = structuredClone(LINK);
-    l.commentaires = [
+    l.comments = [
       { id: 401, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>Version signée reçue.</p>", nature: "internal", voice_note: null },
     ];
-    l.references = [{ id: 555, titre: "Récap du chantier", genre: "Message", projet: "Verger partagé" }];
-    const calls = stub({ lien: l });
+    l.references = [{ id: 555, title: "Récap du chantier", kind: "Message", project: "Verger partagé" }];
+    const calls = stub({ link: l });
     renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
 
@@ -198,9 +198,9 @@ describe("La page d'un lien cloud", () => {
 
   it("une adresse qui n'est pas web s'écrit sans lien", async () => {
     const l = structuredClone(LINK);
-    l.lien.url = "javascript:alert(1)";
-    l.lien.url_sure = null;
-    stub({ lien: l });
+    l.link.url = "javascript:alert(1)";
+    l.link.url_sure = null;
+    stub({ link: l });
     renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     expect(screen.getByText("javascript:alert(1)").closest("a")).toBeNull();
@@ -242,7 +242,7 @@ describe("La page d'un lien cloud", () => {
     const l = structuredClone(LINK);
     const record = `<action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="releve.pdf" filesize="4096"></action-text-attachment>`;
     l.edit = { notes_editable: true, notes_source_html: `<p>La version signée.</p>${record}`, services: SERVICES };
-    const calls = stub({ lien: l, refus: {} });
+    const calls = stub({ link: l, refusal: {} });
     renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
@@ -257,7 +257,7 @@ describe("La page d'un lien cloud", () => {
   it("des notes à contenu non gardé : dites telles quelles, sans renvoi", async () => {
     const l = structuredClone(LINK);
     l.edit = { notes_editable: false, notes_source_html: null, services: SERVICES };
-    stub({ lien: l });
+    stub({ link: l });
     renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
@@ -273,7 +273,7 @@ describe("La page d'un lien cloud", () => {
   });
 
   it("modifier : une adresse refusée par le serveur marque le champ", async () => {
-    stub({ refus: { "PATCH /my/projects/7/cloud_links/303": { status: 422, code: "url_invalid" } } });
+    stub({ refusal: { "PATCH /my/projects/7/cloud_links/303": { status: 422, code: "url_invalid" } } });
     renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
@@ -297,14 +297,14 @@ describe("La page d'un lien cloud", () => {
     const group = screen.getByRole("group", { name: "Mettre ce lien à la corbeille ?" });
     fireEvent.click(within(group).getByRole("button", { name: "Mettre à la corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
-    expect(router.state.location.state).toMatchObject({ annonce: "Lien mis à la corbeille." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Lien mis à la corbeille." });
   });
 
   it("lecteur : rien à modifier", async () => {
     const l = structuredClone(LINK);
-    l.projet.writable = false;
+    l.project.writable = false;
     l.edit = null;
-    stub({ lien: l });
+    stub({ link: l });
     renderPage("/projects/7/documents/link/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     expect(screen.queryByRole("button", { name: "Modifier ce lien" })).not.toBeInTheDocument();
@@ -326,13 +326,13 @@ describe("Ajouter un lien cloud", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Ne prévenir personne" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter le lien" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
-    expect(router.state.location.state).toMatchObject({ annonce: "Lien cloud ajouté." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Lien cloud ajouté." });
     const post = calls.find((a) => a.method === "POST")!;
     expect(post.body).toMatchObject({ vault_id: 101, url: "https://drive.google.com/file/d/abc", title: "", service: "", notify: "none", notify_user_ids: [] });
   });
 
   it("une adresse refusée par le serveur garde la saisie et marque le champ", async () => {
-    stub({ refus: { "POST /my/projects/7/cloud_links": { status: 422, code: "url_invalid" } } });
+    stub({ refusal: { "POST /my/projects/7/cloud_links": { status: 422, code: "url_invalid" } } });
     const router = renderPage("/projects/7/documents/links/new?folder=101");
     const address = await screen.findByRole("textbox", { name: "Adresse du lien" });
     fireEvent.change(address, { target: { value: "pas une adresse" } });

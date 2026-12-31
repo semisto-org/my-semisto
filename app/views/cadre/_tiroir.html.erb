@@ -11,9 +11,9 @@
   <div class="my-cadre absolute inset-y-0 left-0 flex w-72 max-w-[85%] shadow-2xl" role="dialog" aria-modal="true" aria-label="<%= t("cadre.aria") %>">
     <%# Administratif façon Stripe — dans Administratif, le tiroir porte sa barre. %>
     <% if local_assigns[:administratio] %>
-      <%= render "administratio/barre_contenu", tiroir: true %>
+      <%= render "administratio/barre_contenu", drawer: true %>
     <% else %>
-      <%= render "cadre/contenu", tiroir: true %>
+      <%= render "cadre/contenu", drawer: true %>
     <% end %>
   </div>
 </div>

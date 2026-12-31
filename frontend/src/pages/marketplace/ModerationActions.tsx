@@ -13,7 +13,7 @@ import { useAlertText } from "../../lib/announce";
 const buttonClass =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
 
-export function ModerationActions({ id, validated, modifier: edit, onDone }: { id: number; validated: boolean; modifier?: string; onDone: (notice: string) => void }) {
+export function ModerationActions({ id, validated, edit, onDone }: { id: number; validated: boolean; edit?: string; onDone: (notice: string) => void }) {
   const moderate = useModerate(id);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -26,14 +26,14 @@ export function ModerationActions({ id, validated, modifier: edit, onDone }: { i
   const zone = useRef<HTMLTextAreaElement>(null);
   const remove = useRef<HTMLButtonElement>(null);
   const error = useRef<HTMLParagraphElement>(null);
-  const [renderFocus, setRenderFocus] = useState(0);
+  const [returnFocus, setRenderFocus] = useState(0);
   const [focusError, setFocusError] = useState(0);
   useEffect(() => {
     if (focusError) error.current?.focus();
   }, [focusError]);
   useEffect(() => {
-    if (renderFocus) remove.current?.focus();
-  }, [renderFocus]);
+    if (returnFocus) remove.current?.focus();
+  }, [returnFocus]);
 
   const refusal = (e: unknown, defaultValue: string) => {
     const detail = (e as { details?: { error?: { message?: string } } }).details?.error?.message;
@@ -47,7 +47,7 @@ export function ModerationActions({ id, validated, modifier: edit, onDone }: { i
     setAlert(null);
     setRemovalAlert(false);
     try {
-      const r = await moderate.mutateAsync({ geste: "approve" });
+      const r = await moderate.mutateAsync({ gesture: "approve" });
       onDone(r.notice);
     } catch (e) {
       setAlert(refusal(e, "L'annonce n'a pas pu être validée. Réessaie."));
@@ -68,7 +68,7 @@ export function ModerationActions({ id, validated, modifier: edit, onDone }: { i
     setAlert(null);
     setRemovalAlert(true);
     try {
-      const r = await moderate.mutateAsync({ geste: "withdraw", motif: reason.trim() });
+      const r = await moderate.mutateAsync({ gesture: "withdraw", reason: reason.trim() });
       onDone(r.notice);
     } catch (e) {
       // 422 reason_required du serveur : le champ est en erreur, comme côté client.

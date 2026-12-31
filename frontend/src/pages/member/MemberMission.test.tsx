@@ -36,7 +36,7 @@ const BASE: Mission = {
   interest: { open: true, can_act: true, mine: null, items: [{ id: 3, name: "Noé Dubois", initials: "ND", avatar_url: null, note: "Libre le samedi" }] },
 };
 
-function stub(mission: Mission, { refusGeste: actionRefusal = false, statut: status = 200 } = {}) {
+function stub(mission: Mission, { actionRefusal = false, status = 200 } = {}) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   let current = mission;
   vi.stubGlobal(
@@ -113,7 +113,7 @@ describe("Une mission de l'Espace Membre", () => {
   });
 
   it("un mot trop long est refusé sur place, le champ le dit ; un refus du serveur se dit dans une alerte", async () => {
-    const { calls } = stub(BASE, { refusGeste: true });
+    const { calls } = stub(BASE, { actionRefusal: true });
     renderPage("/member/missions/7");
     const field = await screen.findByRole("textbox", { name: "Ton petit mot (facultatif)" });
     fireEvent.change(field, { target: { value: "x".repeat(501) } });
@@ -153,7 +153,7 @@ describe("Une mission de l'Espace Membre", () => {
     expect(screen.getByRole("link", { name: "Gérer l'équipe et les heures" })).toHaveAttribute("href", "/member/missions/7/manage");
     expect(screen.queryByRole("link", { name: "Autres gestes dans le portail" })).toBeNull();
     cleanup();
-    stub(BASE, { statut: 404 });
+    stub(BASE, { status: 404 });
     renderPage("/member/missions/7");
     expect(await screen.findByRole("heading", { level: 1 })).not.toHaveTextContent("Tenir la grainothèque");
   });
@@ -314,7 +314,7 @@ describe("Une mission de l'Espace Membre", () => {
   });
 
   it("hors de l'association, la mission le dit et mène aux designs, sans « Réessayer »", async () => {
-    stub(BASE, { statut: 403 });
+    stub(BASE, { status: 403 });
     renderPage("/member/missions/7");
     expect(await screen.findByTestId("missions-hors-asbl")).toHaveTextContent("réservées aux membres de l'association");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Mission" })));

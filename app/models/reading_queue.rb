@@ -100,7 +100,7 @@ class ReadingQueue
       total: count,
       conversations: pings.map { |l| conversation_row(l) },
       other_conversations: pings_extra,
-      salons: chats.map { |l| channel_row(l) },
+      rooms: chats.map { |l| channel_row(l) },
       other_channels: chats_extra
     }
   end
@@ -109,19 +109,19 @@ class ReadingQueue
 
   def conversation_row(row)
     conv = row.conversation
-    { id: conv.id, nom: conv.title_for(user), groupe: conv.group?,
+    { id: conv.id, name: conv.title_for(user), group: conv.group?,
       participants: (conv.participants - [ user ]).map { |u| { id: u.id, name: u.full_name } },
-      couverture: couverture(conv), non_lus: row.count,
+      cover: cover(conv), unread: row.count,
       author: row.author&.display_name, excerpt: row.excerpt, at: row.at.iso8601 }
   end
 
   def channel_row(row)
-    { id: row.recording.id, projet: { id: row.project.id, name: row.project.name }, non_lus: row.count,
+    { id: row.recording.id, project: { id: row.project.id, name: row.project.name }, unread: row.count,
       author: row.author&.display_name, excerpt: row.excerpt, at: row.at.iso8601 }
   end
 
   # L'image d'un groupe, réduite comme le visage de la v1 (même règle que la Messagerie).
-  def couverture(conversation)
+  def cover(conversation)
     return nil unless conversation.cover.attached? && conversation.cover.variable?
 
     Rails.application.routes.url_helpers.rails_representation_path(conversation.cover.variant(resize_to_fill: [ 96, 96 ]), only_path: true)
@@ -137,7 +137,7 @@ class ReadingQueue
   def build_pings
     return [] if ping_counts.empty?
 
-    last = PingMessage.where(ping_conversation_id: ping_counts.keys).dans_le_flux
+    last = PingMessage.where(ping_conversation_id: ping_counts.keys).in_flow
                           .select(Arel.sql("DISTINCT ON (ping_messages.ping_conversation_id) ping_messages.*"))
                           .order(Arel.sql("ping_messages.ping_conversation_id, ping_messages.created_at DESC"))
                           .includes(:creator).to_a
@@ -167,7 +167,7 @@ class ReadingQueue
   def build_chats
     return [] if chat_counts.empty?
 
-    last = CampfireLine.where(campfire_id: chat_counts.keys).dans_le_flux
+    last = CampfireLine.where(campfire_id: chat_counts.keys).in_flow
                             .select(Arel.sql("DISTINCT ON (campfire_lines.campfire_id) campfire_lines.*"))
                             .order(Arel.sql("campfire_lines.campfire_id, campfire_lines.created_at DESC"))
                             .includes(:creator, :chatbot).to_a

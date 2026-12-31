@@ -1,25 +1,25 @@
 <%# 2026-11-27 (Michael) — LES INSCRIPTIONS d'un événement, sur sa fiche : le
     lien public à partager, « Copier les e-mails » (prêts à coller dans Gmail),
     et la liste. locals : form, recording. %>
-<% actives = form.active_registrations.to_a %>
-<% annulees = form.registrations.cancelled.to_a %>
+<% active = form.active_registrations.to_a %>
+<% canceled = form.registrations.cancelled.to_a %>
 <% emails = form.emails_for_copy %>
 <section id="inscriptions" class="mt-9 max-w-3xl scroll-mt-24" data-testid="event-registrations">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-lg font-semibold text-loam-900">
       <%= t("event_registrations.section.title") %>
-      <span class="ml-1 rounded-full bg-loam-100 px-2 py-0.5 text-sm font-medium text-loam-600" data-testid="event-registrations-count"><%= actives.size %></span>
+      <span class="ml-1 rounded-full bg-loam-100 px-2 py-0.5 text-sm font-medium text-loam-600" data-testid="event-registrations-count"><%= active.size %></span>
     </h2>
     <div class="flex flex-wrap items-center gap-2">
-      <% if actives.any? %>
+      <% if active.any? %>
         <span data-controller="clipboard" data-clipboard-copied-value="<%= t("event_registrations.section.emails_copied") %>" data-testid="event-registrations-copy-emails">
           <input type="hidden" data-clipboard-target="source" value="<%= emails %>" data-testid="event-registrations-emails">
           <button type="button" data-action="clipboard#copy" class="btn btn-secondary px-3 py-1.5 text-sm" data-testid="event-registrations-copy-emails-btn">
-            <%= nav_icon("copy", size: 15, css: "-ml-0.5 mr-1.5 inline") %><span data-clipboard-target="label"><%= t("event_registrations.section.copy_emails", count: actives.size) %></span>
+            <%= nav_icon("copy", size: 15, css: "-ml-0.5 mr-1.5 inline") %><span data-clipboard-target="label"><%= t("event_registrations.section.copy_emails", count: active.size) %></span>
           </button>
         </span>
       <% end %>
-      <% if actives.any? %>
+      <% if active.any? %>
         <%# v2 : le pointage et la liste vivent dans l'écran React (/app/events/:id/registrations). %>
         <%= link_to t("event_registrations.section.check_in"), "/app/events/#{recording.id}/registrations?hub=#{recording.bucket.hub_id}",
               class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { testid: "event-registrations-check-in" } %>
@@ -49,7 +49,7 @@
     <% end %>
   </div>
 
-  <% if actives.empty? %>
+  <% if active.empty? %>
     <p class="mt-4 rounded-xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-500" data-testid="event-registrations-empty"><%= t("event_registrations.section.empty") %></p>
   <% else %>
     <div class="mt-4 overflow-x-auto rounded-xl border border-loam-200">
@@ -65,7 +65,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-loam-100 bg-white">
-          <% actives.each do |reg| %>
+          <% active.each do |reg| %>
             <tr data-testid="event-registration-row">
               <td class="whitespace-nowrap px-3 py-2 font-medium text-loam-900"><%= reg.full_name %></td>
               <td class="whitespace-nowrap px-3 py-2"><%= mail_to reg.email, reg.email, class: "text-brand-600 hover:underline" %></td>
@@ -85,11 +85,11 @@
     </div>
   <% end %>
 
-  <% if annulees.any? %>
+  <% if canceled.any? %>
     <details class="mt-3 text-sm text-loam-500" data-testid="event-registrations-cancelled">
-      <summary class="cursor-pointer"><%= t("event_registrations.section.cancelled", count: annulees.size) %></summary>
+      <summary class="cursor-pointer"><%= t("event_registrations.section.cancelled", count: canceled.size) %></summary>
       <ul class="mt-2 space-y-1 pl-4">
-        <% annulees.each do |reg| %>
+        <% canceled.each do |reg| %>
           <li><span class="line-through"><%= reg.full_name %></span> · <%= reg.email %> · <%= l(reg.cancelled_at, format: "%-d %b") %></li>
         <% end %>
       </ul>

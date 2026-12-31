@@ -31,11 +31,11 @@ export function MyCard() {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col pb-10" data-testid="ma-carte">
-      <ProfileHeader h1={h1} courant="card" carte />
+      <ProfileHeader h1={h1} current="card" card />
       <div>
         {failure ? (
           (memberRefusal(code, "La carte de membre est réservée aux membres de l'association.") ?? (
-            <Failure quoi="ta carte" query={query} testId="profile-echec" />
+            <Failure what="ta carte" query={query} testId="profile-echec" />
           ))
         ) : !c ? (
           <p role="status" className="m-0 text-texte-discret">
@@ -69,9 +69,9 @@ function Card({ c }: { c: MemberCard }) {
   const [r, setR] = useState<Settings>(() => settingsOf(c));
   const [returned, setReturned] = useState(false);
   const [announcement, announce] = useAnnouncer();
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   // Le refus de la phrase est porté par son champ, qui prend le focus à chaque refus.
-  const [sentenceError, setSentenceError] = useState<{ texte: string; n: number } | null>(null);
+  const [sentenceError, setSentenceError] = useState<{ text: string; n: number } | null>(null);
   const sentenceField = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (sentenceError) sentenceField.current?.focus();
@@ -158,18 +158,18 @@ function Card({ c }: { c: MemberCard }) {
           const fields = errorsOf(x);
           if (fields.card_phrase) {
             const text = fields.card_phrase;
-            setSentenceError((v) => ({ texte: text, n: (v?.n ?? 0) + 1 }));
+            setSentenceError((v) => ({ text: text, n: (v?.n ?? 0) + 1 }));
             announce(`Ta carte n'est pas enregistrée : ${text.charAt(0).toLowerCase()}${text.slice(1)}`);
           } else {
             setSentenceError(null);
-            setRefusal((v) => ({ texte: messageOf(x, "Ta carte n'a pas pu être enregistrée. Réessaie dans un instant."), n: (v?.n ?? 0) + 1 }));
+            setRefusal((v) => ({ text: messageOf(x, "Ta carte n'a pas pu être enregistrée. Réessaie dans un instant."), n: (v?.n ?? 0) + 1 }));
           }
         },
       },
     );
   };
 
-  const fail = () => setRefusal((v) => ({ texte: "Ta carte n'a pas pu devenir une image. Réessaie dans un instant.", n: (v?.n ?? 0) + 1 }));
+  const fail = () => setRefusal((v) => ({ text: "Ta carte n'a pas pu devenir une image. Réessaie dans un instant.", n: (v?.n ?? 0) + 1 }));
   const phone = async () => {
     if (offer || !face.current || !flip.current || !plant.current || !name.current) return;
     setOffer(true);
@@ -346,7 +346,7 @@ function Card({ c }: { c: MemberCard }) {
           </p>
           {sentenceError && (
             <p id={`${id}-phrase-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte" data-testid="carte-phrase-erreur">
-              {sentenceError.texte}
+              {sentenceError.text}
             </p>
           )}
         </div>
@@ -381,10 +381,10 @@ function Card({ c }: { c: MemberCard }) {
 
         {refusal && (
           <p key={refusal.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="carte-refus">
-            {refusal.texte}
+            {refusal.text}
           </p>
         )}
-        <Review texte={announcement} visible={!sentenceError} testId="carte-annonce" />
+        <Review text={announcement} visible={!sentenceError} testId="carte-annonce" />
         <div className="mc-custom__actions">
           {c.can_edit ? (
             <button type="submit" className="mh-btn-main" aria-disabled={save.isPending || undefined} data-testid="carte-enregistrer">

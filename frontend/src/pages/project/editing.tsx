@@ -22,7 +22,7 @@ export const subtleLink = `inline-flex min-h-11 items-center px-2 text-sm text-t
 const fieldErrorClass = "m-0 text-sm font-bold text-alerte";
 
 export type ModeNotification = "subscribers" | "selected" | "none";
-export type Field = "titre" | "corps" | "date";
+export type Field = "title" | "body" | "date";
 export type Errors = Partial<Record<Field, string>>;
 export type Kind = "message" | "document" | "fichier";
 
@@ -104,17 +104,17 @@ export function useAlert(): [string | null, (t: string | null) => void, number] 
 }
 
 export function Header({
-  retour: back,
+  return_to: back,
   labelBack,
-  projet: project,
-  titre: title,
+  project: project,
+  title: title,
   h1,
   fullPage = false,
 }: {
-  retour: string;
+  return_to: string;
   labelBack: string;
-  projet?: string;
-  titre: string;
+  project?: string;
+  title: string;
   h1: React.RefObject<HTMLHeadingElement | null>;
   // Titre de page du design system (sections du collectif).
   fullPage?: boolean;
@@ -145,13 +145,13 @@ export function Header({
 
 export function NotFound({
   h1,
-  texte: text,
-  lien: link,
+  text: text,
+  link: link,
   labelLink,
 }: {
   h1: React.RefObject<HTMLHeadingElement | null>;
-  texte: string;
-  lien: string;
+  text: string;
+  link: string;
   labelLink: string;
 }) {
   return (
@@ -169,7 +169,7 @@ export function NotFound({
   );
 }
 
-export function Loading({ texte: text, erreur: error, retry }: { texte: string; erreur: boolean; retry: () => void }) {
+export function Loading({ text: text, error: error, retry }: { text: string; error: boolean; retry: () => void }) {
   return error ? (
     <div role="alert" className="flex flex-wrap items-center gap-3">
       <p className="m-0">Impossible de charger le composeur.</p>
@@ -187,22 +187,22 @@ export function Loading({ texte: text, erreur: error, retry }: { texte: string; 
 // `cle` change à chaque tentative refusée : l'alerte du champ est redite.
 export function TitleField({
   ids,
-  titre: title,
+  title: title,
   setTitle,
-  erreur: error,
-  cle: key,
+  error: error,
+  itemKey: key,
   busy,
   titleField,
-  libelle: labelText = "Titre",
+  label: labelText = "Titre",
 }: {
   ids: string;
-  titre: string;
+  title: string;
   setTitle: (t: string) => void;
-  erreur?: string;
-  cle: number;
+  error?: string;
+  itemKey: number;
   busy: boolean;
   titleField: React.RefObject<HTMLInputElement | null>;
-  libelle?: string;
+  label?: string;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -233,18 +233,18 @@ export function Body({
   ids,
   editor,
   initial,
-  libelle: labelText = "Message",
-  erreur: error,
-  cle: key = 0,
+  label: labelText = "Message",
+  error: error,
+  itemKey: key = 0,
   onChange,
   upload,
 }: {
   ids: string;
   editor: React.RefObject<EditorHandle | null>;
   initial: string;
-  libelle?: string;
-  erreur?: string;
-  cle?: number;
+  label?: string;
+  error?: string;
+  itemKey?: number;
   onChange?: (html: string) => void;
   // Les fichiers joints : voir EditeurRiche.
   upload?: (file: File) => Promise<string>;
@@ -281,7 +281,7 @@ type Person = { id: number; name: string };
 export function NotificationChoice({
   ids,
   subscribers: subscribers,
-  personnes: people,
+  people: people,
   mode,
   setMode,
   chosen,
@@ -289,7 +289,7 @@ export function NotificationChoice({
 }: {
   ids: string;
   subscribers: Person[];
-  personnes: Person[];
+  people: Person[];
   mode: ModeNotification;
   setMode: (m: ModeNotification) => void;
   chosen: number[];
@@ -322,9 +322,9 @@ export function NotificationChoice({
       {mode === "selected" && (
         <div className="mt-1 pl-1">
           <PeopleChoice
-            titre="Personnes à prévenir"
+            title="Personnes à prévenir"
             textHelp="Seules ces personnes reçoivent une notification à la publication."
-            proposable={people.map((p) => ({ id: p.id, nom: p.name }))}
+            proposable={people.map((p) => ({ id: p.id, name: p.name }))}
             chosen={chosen}
             onChange={setChosen}
           />
@@ -337,22 +337,22 @@ export function NotificationChoice({
 // La date d'une publication programmée et son bouton.
 export function SchedulingField({
   ids,
-  genre: kind,
+  kind: kind,
   date,
   setDate,
-  erreur: error,
-  cle: key,
+  error: error,
+  itemKey: key,
   busy,
   inProgress,
   dateField,
   schedule,
 }: {
   ids: string;
-  genre: Kind;
+  kind: Kind;
   date: string;
   setDate: (d: string) => void;
-  erreur?: string;
-  cle: number;
+  error?: string;
+  itemKey: number;
   busy: boolean;
   inProgress: boolean;
   dateField: React.RefObject<HTMLInputElement | null>;

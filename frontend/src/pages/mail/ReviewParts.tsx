@@ -121,7 +121,7 @@ export function ReviewBanner({ review: r, corrections, onCorrections, onDropped 
       {asked && r.note && <p className="m-0 mt-1.5 whitespace-pre-wrap text-courant leading-normal [overflow-wrap:anywhere]">« {r.note} »</p>}
       {dropping && (
         <div className="mt-2">
-          <ConfirmationOnline texte={`Supprimer ${what(r)} ?`} libelle="Supprimer" danger namedByQuestion envoi={drop.isPending} onConfirm={() => drop.mutate({ gesture: "drop" }, { onSuccess: onDropped })} onCancel={() => setDropping(false)} />
+          <ConfirmationOnline text={`Supprimer ${what(r)} ?`} label="Supprimer" danger namedByQuestion sending={drop.isPending} onConfirm={() => drop.mutate({ gesture: "drop" }, { onSuccess: onDropped })} onCancel={() => setDropping(false)} />
           {drop.isError && <p role="alert" className="m-0 mt-1 text-secondaire font-bold text-alerte">Ça n'a pas marché. Réessaie.</p>}
         </div>
       )}

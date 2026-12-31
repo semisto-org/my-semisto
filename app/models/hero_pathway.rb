@@ -23,36 +23,36 @@ class HeroPathway
 
   def as_json(*)
     {
-      niveau: niveau,
+      level: level,
       levels: levels,
       upcoming: upcoming,
-      compteur: {
-        nombre: @journey.sown_months,
-        libelle: I18n.t("missions.journey.sown_months", count: @journey.sown_months),
+      counter: {
+        number: @journey.sown_months,
+        label: I18n.t("missions.journey.sown_months", count: @journey.sown_months),
         help: I18n.t("missions.journey.counter_hint")
       },
-      semaine: semaine,
+      week: week,
       mercis: mercis,
       badges: badges,
       crests: crests,
       missions: missions,
-      prive: I18n.t("missions.journey.private")
+      is_private: I18n.t("missions.journey.private")
     }
   end
 
   private
 
-  def nom(level) = I18n.t("missions.journey.levels.#{level.key}.name")
+  def name(level) = I18n.t("missions.journey.levels.#{level.key}.name")
 
-  def niveau
+  def level
     level = @journey.level
-    return { cle: nil, nom: I18n.t("missions.journey.not_yet"), texte: I18n.t("missions.journey.not_yet_text") } unless level
-    { cle: level.key, nom: nom(level), texte: I18n.t("missions.journey.levels.#{level.key}.text") }
+    return { key: nil, name: I18n.t("missions.journey.not_yet"), text: I18n.t("missions.journey.not_yet_text") } unless level
+    { key: level.key, name: name(level), text: I18n.t("missions.journey.levels.#{level.key}.text") }
   end
 
   def levels
     reached = @journey.level && HeroJourney::LEVELS.index(@journey.level)
-    HeroJourney::LEVELS.each_with_index.map { |l, i| { cle: l.key, nom: nom(l), reached: !reached.nil? && i <= reached } }
+    HeroJourney::LEVELS.each_with_index.map { |l, i| { key: l.key, name: name(l), reached: !reached.nil? && i <= reached } }
   end
 
   def upcoming
@@ -61,20 +61,20 @@ class HeroPathway
     return nil unless following && missing
     what = [ (I18n.t("missions.journey.months", count: missing[:months]) if missing[:months].positive?),
              (I18n.t("missions.journey.missions", count: missing[:missions]) if missing[:missions].positive?) ].compact.to_sentence
-    I18n.t("missions.journey.next", level: nom(following), what: what)
+    I18n.t("missions.journey.next", level: name(following), what: what)
   end
 
   # L'intention de la semaine ne vaut que pour la semaine en cours (vue v1).
-  def semaine
+  def week
     current = member.week_intention_on && member.week_intention_on >= Date.current.beginning_of_week
     { intent: current ? member.week_intention : nil, monday_email: member.heroes_weekly_email? }
   end
 
   def mercis
     rows = member.thanks_received.includes(:from_member, :mission).order(created_at: :desc).limit(20).map do |thanks|
-      { texte: I18n.t("missions.together.my_thanks_line", from: thanks.from_member.display_name, mission: thanks.mission.title), note: thanks.note }
+      { text: I18n.t("missions.together.my_thanks_line", from: thanks.from_member.display_name, mission: thanks.mission.title), note: thanks.note }
     end
-    { total: member.thanks_received.count, lignes: rows }
+    { total: member.thanks_received.count, rows: rows }
   end
 
   def badges
@@ -82,14 +82,14 @@ class HeroPathway
     list = MemberBadge::KEYS.map do |key|
       badge = won[key]
       {
-        cle: key,
-        nom: I18n.t("missions.journey.badge_names.#{key}"),
+        key: key,
+        name: I18n.t("missions.journey.badge_names.#{key}"),
         comment: I18n.t("missions.journey.badge_how.#{key}"),
         won: badge.present?,
         le: badge && I18n.t("missions.journey.earned_on", date: I18n.l(badge.awarded_at.to_date, format: :long))
       }
     end
-    { won: won.size, total: MemberBadge::KEYS.size, liste: list }
+    { won: won.size, total: MemberBadge::KEYS.size, list: list }
   end
 
   def lived = @lived ||= @journey.lived_assignments.sort_by(&:engagement_accepted_at).reverse
@@ -97,7 +97,7 @@ class HeroPathway
   # Étape 7 : les écussons des missions vécues, à collectionner.
   def crests
     Mission.where(id: lived.map(&:mission_id)).with_attached_crest.select { _1.crest.attached? }.map do |mission|
-      { mission_id: mission.id, titre: mission.title, alt: I18n.t("missions.crest.alt", title: mission.title),
+      { mission_id: mission.id, title: mission.title, alt: I18n.t("missions.crest.alt", title: mission.title),
         image: URLS.rails_representation_path(mission.crest.variant(resize_to_limit: [ 224, 224 ]), only_path: true) }
     end
   end
@@ -106,7 +106,7 @@ class HeroPathway
     lived.map do |a|
       start = I18n.l(a.engagement_accepted_at.to_date, format: :long)
       period = a.ended? ? I18n.t("missions.journey.span", from: start, to: I18n.l(a.ended_at.to_date, format: :long)) : I18n.t("missions.journey.since", from: start)
-      { id: a.mission_id, titre: a.mission.title, periode: period }
+      { id: a.mission_id, title: a.mission.title, period: period }
     end
   end
 end

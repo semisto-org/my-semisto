@@ -30,7 +30,7 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def code = json.dig("error", "code")
 
-  def projet(name)
+  def project(name)
     Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
       [ @other_one, @me ].each { |m| p.project_memberships.find_or_create_by!(user: m) }
@@ -39,7 +39,7 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def fichier(project, name)
+  def file(project, name)
     Current.set(user: @other_one, hub: project.hub) do
       r = Recording.compose!(bucket: project, creator: @other_one, parent: @vault, recordable: Upload.new, title: name)
       r.recordable.file.attach(io: StringIO.new("plan"), filename: name, content_type: "application/pdf")
@@ -106,13 +106,13 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
 
   test "un blob project_upload se dépose dans un coffre et remplace un fichier" do
     sign_in_as @me
-    p = projet("Verger")
-    f = fichier(p, "plan.pdf")
+    p = project("Verger")
+    f = file(p, "plan.pdf")
 
     post "#{base(p)}/#{f.id}/replace", params: { signed_id: send_out }, headers: ORIGIN, as: :json
     assert_response :success, response.body
     assert_equal 1, json.dig("project_upload", "versions").size
-    assert_equal "plan.png", json.dig("project_upload", "fichier", "file", "filename")
+    assert_equal "plan.png", json.dig("project_upload", "file", "file", "filename")
 
     assert_difference -> { Recording.where(bucket: p, recordable_type: "Upload").count }, 1 do
       post base(p), params: { vault_id: @vault.id, signed_ids: [ send_out ] }, headers: ORIGIN, as: :json
@@ -122,8 +122,8 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
 
   test "un blob d'un autre usage est refusé à l'attache d'un fichier de coffre" do
     sign_in_as @me
-    p = projet("Verger")
-    f = fichier(p, "plan.pdf")
+    p = project("Verger")
+    f = file(p, "plan.pdf")
     course = send_out(purpose: "training_document")
 
     post "#{base(p)}/#{f.id}/replace", params: { signed_id: course }, headers: ORIGIN, as: :json
@@ -149,8 +149,8 @@ class ApiProjectUploadBigFilesTest < ActionDispatch::IntegrationTest
 
   test "le blob d'une autre personne, ou d'un autre hub, est refusé" do
     sign_in_as @me
-    p = projet("Verger")
-    f = fichier(p, "plan.pdf")
+    p = project("Verger")
+    f = file(p, "plan.pdf")
     reserve = lambda do |by, hub|
       ActiveStorage::Blob.create_and_upload!(
         io: StringIO.new(PNG), filename: "x.png", content_type: "image/png",

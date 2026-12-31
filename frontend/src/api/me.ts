@@ -21,7 +21,7 @@ export type Me = {
   hubs: Hub[];
   grants: string[];
   // Une porte sur l'Espace Membre (l'interrupteur « Membre / Hub » de la v1).
-  espace_membre: boolean;
+  member_space: boolean;
   // Membre de l'association : les entrées « Annuaire » et « Marketplace » du menu.
   asbl_member?: boolean;
   // Cotisation payée (ou offerte) aujourd'hui : l'entrée « Pépinière » du menu.

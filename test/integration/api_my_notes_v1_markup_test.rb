@@ -33,12 +33,12 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
 
   def json = JSON.parse(response.body)
   def tab(id) = json["tabs"].find { _1["id"] == id }
-  def pieces(note) = note.reload.body.body.attachments.map { _1.attachable.filename.to_s }
+  def records(note) = note.reload.body.body.attachments.map { _1.attachable.filename.to_s }
 
-  def envoi(user: @user, hub: @hub, nom: "carte.txt", octets: "carte du verger")
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
-    blob.upload(StringIO.new(octets))
+  def sending(user: @user, hub: @hub, name: "carte.txt", bytes: "carte du verger")
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: "text/plain")
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
@@ -63,7 +63,7 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     put BASE, params: { id: @pad.id, body: body }, headers: ORIGIN, as: :json
     assert_response :success
     @pad.reload
-    assert_equal [ "plan.txt" ], pieces(@pad)
+    assert_equal [ "plan.txt" ], records(@pad)
     html = @pad.body.body.to_html
     assert_includes html, %(<li role="checkbox" aria-checked="true">Pailler les buttes</li>)
     assert_includes html, "<th>Arbre</th>"
@@ -75,23 +75,23 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
   test "a ticked task, a new file and a removed file are saved together" do
     get BASE, as: :json
     body = tab(@pad.id)["body"].sub(%(aria-checked="false"), %(aria-checked="true"))
-    put BASE, params: { id: @pad.id, body: body + %(<action-text-attachment signed-id="#{envoi}" filename="carte.txt"></action-text-attachment>) },
+    put BASE, params: { id: @pad.id, body: body + %(<action-text-attachment signed-id="#{sending}" filename="carte.txt"></action-text-attachment>) },
               headers: ORIGIN, as: :json
     assert_response :success
-    assert_equal %w[plan.txt carte.txt], pieces(@pad)
+    assert_equal %w[plan.txt carte.txt], records(@pad)
     assert_equal %w[true true], Nokogiri::HTML5.fragment(@pad.body.body.to_html).css("li[role=checkbox]").map { _1["aria-checked"] }
 
     put BASE, params: { id: @pad.id, body: "<p>Sans fichier</p>" }, headers: ORIGIN, as: :json
     assert_response :success
-    assert_equal [], pieces(@pad)
+    assert_equal [], records(@pad)
   end
 
   test "a file that is not mine, from another hub, never sent, or a foreign sgid: refused or removed, never attached" do
-    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @other_one)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{sending(user: @other_one)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
 
-    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{envoi(hub: hubs(:catalunya))}"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    put BASE, params: { id: @pad.id, body: %(<p>x</p><action-text-attachment signed-id="#{sending(hub: hubs(:catalunya))}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
 
@@ -105,7 +105,7 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
     put BASE, params: { id: @pad.id, body: %(<p>ok</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :success
-    assert_equal [], pieces(@pad)
+    assert_equal [], records(@pad)
 
     # Another one's tab: 404.
     other = Note.add_tab!(@other_one, @hub, title: "Privée")
@@ -114,19 +114,19 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
   end
 
   test "the same gates hold on the tab door (PATCH body)" do
-    patch "#{BASE}/tabs/#{@pad.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @other_one)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    patch "#{BASE}/tabs/#{@pad.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{sending(user: @other_one)}"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", json.dig("error", "code")
     assert_equal @before, @pad.reload.body.body.to_html
 
-    patch "#{BASE}/tabs/#{@pad.id}", params: { body: %(<p>ok</p><action-text-attachment signed-id="#{envoi}" filename="carte.txt"></action-text-attachment>) }, headers: ORIGIN, as: :json
+    patch "#{BASE}/tabs/#{@pad.id}", params: { body: %(<p>ok</p><action-text-attachment signed-id="#{sending}" filename="carte.txt"></action-text-attachment>) }, headers: ORIGIN, as: :json
     assert_response :success
-    assert_equal [ "carte.txt" ], pieces(@pad)
+    assert_equal [ "carte.txt" ], records(@pad)
   end
 
   test "the v1 editor's own writes drop a sgid that resolves to nothing" do
     @pad.update!(body: %(<p>x</p><action-text-attachment sgid="pas-un-sgid"></action-text-attachment>))
-    assert_equal [], pieces(@pad)
+    assert_equal [], records(@pad)
   end
 
   test "editable inside the editor's allow-list (riche.ts): checklists, tables, highlights, files, lexxy theme classes" do

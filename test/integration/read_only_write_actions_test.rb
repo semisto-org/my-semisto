@@ -112,13 +112,13 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
     @reader = users(:two)   # membre du hub, PAS du projet
     Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
-    @projet = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "circle",
                               creator: @owner, access: "invite_only")
-    @projet.project_memberships.find_or_create_by!(user: @owner)
+    @project.project_memberships.find_or_create_by!(user: @owner)
 
     @roots = {}
     (Tool::KINDS - WITHOUT_SCREEN).each do |kind|
-      @roots[kind] = @projet.install_tool!(kind: kind, creator: @owner).root_recording
+      @roots[kind] = @project.install_tool!(kind: kind, creator: @owner).root_recording
     end
 
     # Du CONTENU réel dans chaque outil : un écran vide ne rend pas ses lignes,
@@ -149,9 +149,9 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
     sign_in(@reader)
     # La page v1 reste servie en `?ancienne=1` ; la page ordinaire est l'accueil React (la même règle y est
     # prouvée par `ProjectHome.test.tsx` : lecture seule, rien qui écrive).
-    assert_screen_without_action("page du projet", project_path(@projet, ancienne: 1))
-    get project_path(@projet)
-    assert_redirected_to "/app/projects/#{@projet.id}"
+    assert_screen_without_action("page du projet", project_path(@project, ancienne: 1))
+    get project_path(@project)
+    assert_redirected_to "/app/projects/#{@project.id}"
   end
 
   # ── LA RÉCIPROQUE : LA CORRECTION NE RETIRE RIEN À QUI A LE DROIT ───────────
@@ -240,7 +240,7 @@ class ReadOnlyWriteActionsTest < ActionDispatch::IntegrationTest
 
   private
     def composer(parent, recordable, title)
-      Recording.compose!(bucket: @projet, creator: @owner, parent: parent,
+      Recording.compose!(bucket: @project, creator: @owner, parent: parent,
                          recordable: recordable, title: title)
     end
 

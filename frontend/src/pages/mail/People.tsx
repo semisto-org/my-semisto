@@ -42,7 +42,7 @@ export function CorrespondentDrawer({ sender, conversationId, onCreate, onClose 
           {name !== sender.email && <p className="m-0 mt-0.5 text-courant text-texte-discret [overflow-wrap:anywhere]">{sender.email}</p>}
         </DrawerHead>
         <div className="flex flex-col gap-7 px-4 py-5 md:px-7 md:py-6">
-          {initialFailure(request) ? <Failure quoi="ce que nous savons de cette personne" query={request} /> : !person ? <Skeleton lignes={6} label="Chargement" /> : <Known person={person} email={sender.email} onCreate={onCreate} onLeave={onClose} />}
+          {initialFailure(request) ? <Failure what="ce que nous savons de cette personne" query={request} /> : !person ? <Skeleton rows={6} label="Chargement" /> : <Known person={person} email={sender.email} onCreate={onCreate} onLeave={onClose} />}
         </div>
       </div>
     </SideDrawer>
@@ -159,15 +159,15 @@ export function NewContactDrawer({ sender, onClose }: { sender: Sender; onClose:
       <div className="flex h-full flex-col">
         <DrawerHead titleId={titleId} title="Nouveau contact" onClose={close} />
         {initialFailure(request) ? (
-          <div className="px-4 py-5 md:px-7"><Failure quoi="la signature de cet email" query={request} /></div>
+          <div className="px-4 py-5 md:px-7"><Failure what="la signature de cet email" query={request} /></div>
         ) : !request.data ? (
-          <div className="px-4 py-5 md:px-7"><Skeleton lignes={6} label="Lecture de la signature" /></div>
+          <div className="px-4 py-5 md:px-7"><Skeleton rows={6} label="Lecture de la signature" /></div>
         ) : (
           <ContactForm key={sender.messageId} draft={request.data} onChanged={() => setChanged(true)} onCancel={close} onSaved={onClose} />
         )}
       </div>
       {leaving && (
-        <ConfirmationModal titre="Fermer sans enregistrer ?" libelle="Fermer sans enregistrer" onConfirm={onClose} onCancel={() => setLeaving(false)}>
+        <ConfirmationModal title="Fermer sans enregistrer ?" label="Fermer sans enregistrer" onConfirm={onClose} onCancel={() => setLeaving(false)}>
           Ce que tu as corrigé sera perdu.
         </ConfirmationModal>
       )}
@@ -235,8 +235,8 @@ function ContactForm({ draft, onChanged, onCancel, onSaved }: { draft: MailConta
         <div className="grid grid-cols-2 gap-x-4 gap-y-4">
           <TextField label="Prénom" {...field("first_name")} />
           <TextField label="Nom" {...field("last_name")} />
-          <TextField label="Adresse e-mail" type="email" className="col-span-2" {...field("email")} erreur={tried && badEmail ? "Vérifie l'adresse." : undefined} />
-          <TextField label="Organisation" className="col-span-2" placeholder="Facultatif" {...field("organisation")} erreur={tried && nameless ? "Donne au moins un nom ou une organisation." : undefined} />
+          <TextField label="Adresse e-mail" type="email" className="col-span-2" {...field("email")} error={tried && badEmail ? "Vérifie l'adresse." : undefined} />
+          <TextField label="Organisation" className="col-span-2" placeholder="Facultatif" {...field("organisation")} error={tried && nameless ? "Donne au moins un nom ou une organisation." : undefined} />
           <TextField label="Téléphone" type="tel" placeholder="Facultatif" {...field("phone")} />
           <TextField label="Localité" placeholder="Facultatif" {...field("city")} />
         </div>

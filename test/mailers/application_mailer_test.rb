@@ -25,7 +25,7 @@ class ApplicationMailerTest < ActionMailer::TestCase
 
   test "every email carries the supervision bcc when MAIL_BCC_ALL is set" do
     with_env("MAIL_BCC_ALL" => "hello@semisto.org") do
-      mail = ProjectInvitationMailer.invite(users(:one), projet, users(:two))
+      mail = ProjectInvitationMailer.invite(users(:one), project, users(:two))
       assert_equal [ "hello@semisto.org" ], mail.bcc
     end
   end
@@ -60,8 +60,8 @@ class ApplicationMailerTest < ActionMailer::TestCase
 
   private
 
-  def projet
-    @projet ||= Project.create!(hub: hubs(:wallonie), name: "Forêt de Malonne", kind: "circle", creator: users(:one))
+  def project
+    @project ||= Project.create!(hub: hubs(:wallonie), name: "Forêt de Malonne", kind: "circle", creator: users(:one))
   end
 
   def with_env(pairs)

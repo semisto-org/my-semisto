@@ -10,9 +10,9 @@ class VaultDropTest < ApplicationSystemTestCase
     @user = users(:one)
     @user.update!(full_name: "Michael Brasseur")
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", creator: @user).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user, access: "all_access")
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", creator: @user).root_recording
     sign_in_as @user
   end
 

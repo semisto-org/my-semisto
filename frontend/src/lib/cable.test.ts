@@ -33,7 +33,7 @@ class FalseWs {
   }
 }
 
-const ID = { channel: "MessagingChannel", hub_id: 1, lieu: "canal", id: 40 };
+const ID = { channel: "MessagingChannel", hub_id: 1, location: "canal", id: 40 };
 const IDS = JSON.stringify(ID);
 
 let created: CableConsumer[] = [];
@@ -61,7 +61,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
     const received = vi.fn();
     const connected = vi.fn();
     const disconnected = vi.fn();
-    c.subscribe(ID, { recu: received, connecte: connected, deconnecte: disconnected });
+    c.subscribe(ID, { received: received, connecte: connected, disconnected: disconnected });
     const ws = FalseWs.all[0]!;
     expect(ws.protocols).toEqual(["actioncable-v1-json", "actioncable-unsupported"]);
 
@@ -87,7 +87,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
   it("un serveur muet 10 s est tenu pour mort", () => {
     const c = fresh();
     const disconnected = vi.fn();
-    c.subscribe(ID, { recu: () => {}, deconnecte: disconnected });
+    c.subscribe(ID, { received: () => {}, disconnected: disconnected });
     const ws = FalseWs.all[0]!;
     ws.server({ type: "welcome" });
     ws.server({ type: "confirm_subscription", identifier: IDS });
@@ -102,7 +102,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
   it("un refus appelle `refuse` et oublie l'abonnement", () => {
     const c = fresh();
     const refuse = vi.fn();
-    c.subscribe(ID, { recu: () => {}, refuse });
+    c.subscribe(ID, { received: () => {}, refuse });
     const ws = FalseWs.all[0]!;
     ws.server({ type: "welcome" });
     ws.server({ type: "reject_subscription", identifier: IDS });
@@ -114,11 +114,11 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
 
   it("changer d'abonnement garde la websocket ; la fermer quand plus personne ne l'écoute", () => {
     const c = fresh();
-    const a = c.subscribe(ID, { recu: () => {} });
+    const a = c.subscribe(ID, { received: () => {} });
     const ws = FalseWs.all[0]!;
     ws.server({ type: "welcome" });
     a.close();
-    const b = c.subscribe({ ...ID, id: 41 }, { recu: () => {} });
+    const b = c.subscribe({ ...ID, id: 41 }, { received: () => {} });
     expect(ws.sent.map((e) => e.command)).toEqual(["subscribe", "unsubscribe", "subscribe"]);
     vi.advanceTimersByTime(2_000);
     expect(ws.readyState).toBe(FalseWs.OPEN);
@@ -133,7 +133,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
     try {
       const c = fresh();
-      c.subscribe(ID, { recu: () => {} });
+      c.subscribe(ID, { received: () => {} });
       const ws = FalseWs.all[0]!;
       ws.server({ type: "welcome" });
       visibility = "hidden";
@@ -150,7 +150,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
 
   it("réseau retrouvé : l'attente espacée est abandonnée, on reconnecte tout de suite, depuis la première attente", () => {
     const c = fresh();
-    c.subscribe(ID, { recu: () => {} });
+    c.subscribe(ID, { received: () => {} });
     // Cinq échecs : la prochaine tentative est à 30 s.
     for (let i = 0; i < 5; i++) {
       FalseWs.all.at(-1)!.close();
@@ -171,7 +171,7 @@ describe("ConsommateurCable (protocole actioncable-v1-json)", () => {
   it("au retour, une websocket ouverte mais muette depuis plus de 10 s est remplacée", () => {
     const c = fresh();
     const disconnected = vi.fn();
-    c.subscribe(ID, { recu: () => {}, deconnecte: disconnected });
+    c.subscribe(ID, { received: () => {}, disconnected: disconnected });
     const ws = FalseWs.all[0]!;
     ws.server({ type: "welcome" });
     ws.server({ type: "confirm_subscription", identifier: IDS });

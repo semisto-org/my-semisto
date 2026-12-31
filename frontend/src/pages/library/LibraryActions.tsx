@@ -127,14 +127,14 @@ export function ChoiceCheckbox({ item, chosen: chosen, onToggle }: { item: Libra
 
 // En bas de l'écran tant qu'au moins un élément est choisi.
 export function SelectionBar({
-  nombre: number,
+  number: number,
   busy,
   onMove,
   onDownload,
   onDiscard,
   onEmpty,
 }: {
-  nombre: number;
+  number: number;
   busy: boolean;
   onMove: () => void;
   onDownload: () => void;
@@ -181,14 +181,14 @@ function BarButton({ icon, onClick, disabled, danger, children }: { icon: IconNa
 // « Renommer » : un panneau au-dessus de la liste, le champ prêt à écrire.
 export function RenamePanel({
   item,
-  envoi: sending,
-  erreur: error,
+  sending: sending,
+  error: error,
   onValidate,
   onCancel,
 }: {
   item: { id: number; title: string; type?: string };
-  envoi: boolean;
-  erreur: string | null;
+  sending: boolean;
+  error: string | null;
   onValidate: (title: string) => void;
   onCancel: () => void;
 }) {
@@ -240,19 +240,19 @@ export function RenamePanel({
 // « Déplacer vers… » : le dossier d'arrivée se cherche dans tout l'arbre. Le
 // dossier ouvert et les dossiers déplacés (avec ce qu'ils contiennent) ne sont pas proposés.
 export function MovePanel({
-  nom: name,
+  name: name,
   ids,
   currentFolder,
-  envoi: sending,
-  erreur: error,
+  sending: sending,
+  error: error,
   onValidate,
   onCancel,
 }: {
-  nom: string;
+  name: string;
   ids: number[];
   currentFolder: number;
-  envoi: boolean;
-  erreur: string | null;
+  sending: boolean;
+  error: string | null;
   onValidate: (folderId: number) => void;
   onCancel: () => void;
 }) {
@@ -264,8 +264,8 @@ export function MovePanel({
   // Un dossier déplacé emmène ses sous-dossiers : aucun d'eux n'est une arrivée possible.
   for (const d of folders ?? []) if (d.parent_id != null && excluded.has(d.parent_id)) excluded.add(d.id);
   const options = [
-    { valeur: "", libelle: "Choisir un dossier" },
-    ...(folders ?? []).filter((d) => d.id !== currentFolder && !excluded.has(d.id)).map((d) => ({ valeur: String(d.id), libelle: folderPath(d) })),
+    { value: "", label: "Choisir un dossier" },
+    ...(folders ?? []).filter((d) => d.id !== currentFolder && !excluded.has(d.id)).map((d) => ({ value: String(d.id), label: folderPath(d) })),
   ];
   return (
     <form
@@ -287,7 +287,7 @@ export function MovePanel({
           label="Dossier d'arrivée"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
-          valeur={choice}
+          value={choice}
           onChoose={(v) => {
             setChoice(v);
             setMissing(false);

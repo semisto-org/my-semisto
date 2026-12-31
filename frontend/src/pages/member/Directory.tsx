@@ -22,9 +22,9 @@ export type DirectoryContext = {
   toggleSkill: (key: string, label: string) => void;
 };
 
-const search = (m: MemberCard) => [m.nom, m.city, m.bio, m.competences.join(" ")].join(" ").toLowerCase();
+const search = (m: MemberCard) => [m.name, m.city, m.bio, m.skills.join(" ")].join(" ").toLowerCase();
 
-const THREAD = [{ libelle: "Annuaire" }];
+const THREAD = [{ label: "Annuaire" }];
 
 export function Directory() {
   const directory = useDirectory();
@@ -43,7 +43,7 @@ export function Directory() {
   const [text, setText] = useState("");
   const searched = useDeferredValue(text.trim());
   const q = searched.toLowerCase();
-  const [skill, setSkill] = useState<{ cle: string; libelle: string } | null>(null);
+  const [skill, setSkill] = useState<{ key: string; label: string } | null>(null);
   const d = directory.data;
 
   const refusal = directory.error instanceof ApiError ? directory.error : null;
@@ -51,7 +51,7 @@ export function Directory() {
   useFocusToArrival(id ? null : focusKey, title);
 
   const visible = useMemo(
-    () => (d?.membres ?? []).filter((m) => (!q || search(m).includes(q)) && (!skill || m.competences.some((c) => c.toLowerCase() === skill.cle))),
+    () => (d?.members ?? []).filter((m) => (!q || search(m).includes(q)) && (!skill || m.skills.some((c) => c.toLowerCase() === skill.key))),
     [d, q, skill],
   );
 
@@ -65,8 +65,8 @@ export function Directory() {
   }, [visible]);
 
   const toggleSkill = (key: string, label: string) => {
-    const removed = skill?.cle === key;
-    setSkill(removed ? null : { cle: key, libelle: label });
+    const removed = skill?.key === key;
+    setSkill(removed ? null : { key: key, label: label });
     // Depuis la fiche, on la ferme pour révéler la liste filtrée ; quand la
     // compétence s'ajoute, le focus va au filtre actif (« Retirer le filtre »).
     if (id) {
@@ -80,7 +80,7 @@ export function Directory() {
     if (v === "carte") setOpenCard(true);
   };
 
-  const context: DirectoryContext = { skill: skill?.cle ?? null, toggleSkill };
+  const context: DirectoryContext = { skill: skill?.key ?? null, toggleSkill };
 
   // La fiche (route enfant) reste au même endroit de l'arbre pendant que
   // l'annuaire charge puis s'affiche : elle ne se remonte pas.
@@ -108,7 +108,7 @@ export function Directory() {
               </a>
             </p>
           ) : initialFailure(directory) ? (
-            <Failure quoi="l'annuaire" query={directory} testId="dir-echec" />
+            <Failure what="l'annuaire" query={directory} testId="dir-echec" />
           ) : (
             <p role="status" className="m-0 text-texte-discret">
               Chargement de l'annuaire…
@@ -120,7 +120,7 @@ export function Directory() {
     );
 
   const filter = q || skill;
-  const filterName = [searched && `« ${searched} »`, skill && `« ${skill.libelle} »`].filter(Boolean).join(" et ");
+  const filterName = [searched && `« ${searched} »`, skill && `« ${skill.label} »`].filter(Boolean).join(" et ");
 
   return (
     <div data-testid="annuaire">
@@ -133,33 +133,33 @@ export function Directory() {
           lead="Qui plante près de chez toi ? Qui sait greffer ? Mettons-nous en lien pour créer un réseau de compétences."
           meta={
             <>
-              <span data-testid="dir-stat-members">{d.stats.membres <= 1 ? `${d.stats.membres} membre` : `${d.stats.membres} membres`}</span>
+              <span data-testid="dir-stat-members">{d.stats.members <= 1 ? `${d.stats.members} membre` : `${d.stats.members} membres`}</span>
               <span aria-hidden="true"> · </span>
               <span data-testid="dir-stat-cities">{d.stats.municipalities <= 1 ? `${d.stats.municipalities} commune` : `${d.stats.municipalities} communes`}</span>
             </>
           }
         />
 
-        <InvitationDirectory open={d.invitation_annuaire} />
+        <InvitationDirectory open={d.directory_invitation} />
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <div className="an-toggle" role="group" aria-label="Choisir l'affichage">
             <button type="button" aria-pressed={view === "visages"} onClick={() => show("visages")} data-testid="dir-view-list">
-              <Line d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" taille={16} />
+              <Line d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" size={16} />
               Visages
             </button>
             <button type="button" aria-pressed={view === "carte"} onClick={() => show("carte")} data-testid="dir-view-map">
-              <Line d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" taille={16} />
+              <Line d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" size={16} />
               Carte
             </button>
           </div>
         </div>
 
-        {d.membres.length > 0 && (
+        {d.members.length > 0 && (
           <>
             <div className="relative mt-5">
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mh-ink-50)]">
-                <Line d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" taille={18} />
+                <Line d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" size={18} />
               </span>
               <input
                 type="search"
@@ -179,22 +179,22 @@ export function Directory() {
                 <div className="mt-2 flex flex-wrap gap-2">
                   {d.popular.map((p) => (
                     <button
-                      key={p.cle}
+                      key={p.key}
                       ref={(el) => {
-                        if (el) bullets.current.set(p.cle, el);
-                        else bullets.current.delete(p.cle);
+                        if (el) bullets.current.set(p.key, el);
+                        else bullets.current.delete(p.key);
                       }}
                       type="button"
                       className="an-chip"
-                      aria-pressed={skill?.cle === p.cle}
-                      title={`Filtrer par la compétence « ${p.libelle} »`}
-                      onClick={() => toggleSkill(p.cle, p.libelle)}
+                      aria-pressed={skill?.key === p.key}
+                      title={`Filtrer par la compétence « ${p.label} »`}
+                      onClick={() => toggleSkill(p.key, p.label)}
                     >
-                      <Spark taille={13} />
-                      <span>{p.libelle}</span>
+                      <Spark size={13} />
+                      <span>{p.label}</span>
                       <span className="an-chip__count">
-                        {p.nombre}
-                        <span className="sr-only"> {p.nombre <= 1 ? "membre" : "membres"}</span>
+                        {p.number}
+                        <span className="sr-only"> {p.number <= 1 ? "membre" : "membres"}</span>
                       </span>
                     </button>
                   ))}
@@ -209,15 +209,15 @@ export function Directory() {
                   ref={activeFilter}
                   type="button"
                   className="an-pill"
-                  aria-label={`Retirer le filtre : ${skill.libelle}`}
+                  aria-label={`Retirer le filtre : ${skill.label}`}
                   onClick={() => {
-                    removedFilter.current = skill.cle;
+                    removedFilter.current = skill.key;
                     setSkill(null);
                   }}
                   data-testid="dir-filter-clear"
                 >
-                  <span>{skill.libelle}</span>
-                  <Line d="M18 6 6 18M6 6l12 12" taille={14} />
+                  <span>{skill.label}</span>
+                  <Line d="M18 6 6 18M6 6l12 12" size={14} />
                 </button>
               </div>
             )}
@@ -230,14 +230,14 @@ export function Directory() {
         </p>
 
         <div hidden={view !== "visages"}>
-          {d.membres.length === 0 ? (
+          {d.members.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-[var(--mh-line-strong)] bg-white/50 px-6 py-14 text-center" data-testid="dir-empty">
               <p className="m-0 font-semibold text-[var(--mh-prune-ink)]">Aucun contact pour le moment</p>
               <p className="m-0 mt-1 text-sm text-[var(--mh-ink-70)]">L'annuaire se remplira au fur et à mesure.</p>
             </div>
           ) : visible.length === 0 ? (
             <p className="mt-6 text-center text-[var(--mh-ink-70)]" data-testid="dir-no-results">
-              {q ? `Aucun résultat pour « ${searched} »` : `Aucun membre pour la compétence « ${skill?.libelle} »`}
+              {q ? `Aucun résultat pour « ${searched} »` : `Aucun membre pour la compétence « ${skill?.label} »`}
             </p>
           ) : (
             <div className="mt-6 space-y-8">
@@ -252,7 +252,7 @@ export function Directory() {
                   <ul className="m-0 mt-4 grid list-none gap-3 p-0 md:grid-cols-2">
                     {people.map((m) => (
                       <li key={m.id} className="min-w-0">
-                        <FaceCard m={m} skill={skill?.cle ?? null} toggle={toggleSkill} />
+                        <FaceCard m={m} skill={skill?.key ?? null} toggle={toggleSkill} />
                       </li>
                     ))}
                   </ul>
@@ -264,7 +264,7 @@ export function Directory() {
 
         {openCard && (
           <div className="mt-5" hidden={view !== "carte"}>
-            <DirectoryCard visible={visible} all={d.membres} moi={d.moi} />
+            <DirectoryCard visible={visible} all={d.members} me={d.me} />
           </div>
         )}
       </div>
@@ -277,30 +277,30 @@ export function Directory() {
 function FaceCard({ m, skill, toggle }: { m: MemberCard; skill: string | null; toggle: (key: string, label: string) => void }) {
   return (
     <div className="an-card group" data-testid="dir-card">
-      <span className="an-avatar" style={{ background: m.couleur }}>
-        {m.avatar_url ? <img src={m.avatar_url} alt="" /> : <span aria-hidden="true">{m.initiales}</span>}
+      <span className="an-avatar" style={{ background: m.color }}>
+        {m.avatar_url ? <img src={m.avatar_url} alt="" /> : <span aria-hidden="true">{m.initials}</span>}
       </span>
       <div className="min-w-0 flex-1">
         <Link to={`/member/directory/${m.id}`} className="an-card__link link-plain" data-testid="dir-card-link">
-          <p className="an-card__name">{m.nom}</p>
+          <p className="an-card__name">{m.name}</p>
           <span className="sr-only">, ouvrir sa fiche</span>
         </Link>
         {m.bio && <p className="m-0 mt-0.5 truncate text-sm text-[var(--mh-ink-70)]">{m.bio}</p>}
         {m.city && (
           <p className="m-0 mt-1 inline-flex items-center gap-1 text-xs text-[var(--mh-ink-50)]">
-            <Pinned taille={13} />
+            <Pinned size={13} />
             {m.city}
           </p>
         )}
-        {m.competences.length > 0 && (
+        {m.skills.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {m.competences.slice(0, 3).map((c) => (
-              <SkillButton key={c} libelle={c} active={skill === c.toLowerCase()} toggle={toggle} />
+            {m.skills.slice(0, 3).map((c) => (
+              <SkillButton key={c} label={c} active={skill === c.toLowerCase()} toggle={toggle} />
             ))}
-            {m.competences.length > 3 && (
+            {m.skills.length > 3 && (
               <span className="an-tag opacity-80">
-                +{m.competences.length - 3}
-                <span className="sr-only"> {m.competences.length - 3 === 1 ? "autre compétence" : "autres compétences"}</span>
+                +{m.skills.length - 3}
+                <span className="sr-only"> {m.skills.length - 3 === 1 ? "autre compétence" : "autres compétences"}</span>
               </span>
             )}
           </div>

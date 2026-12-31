@@ -41,7 +41,7 @@ const DESTINATIONS: Destinations = {
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 
-function stub({ destinations = DESTINATIONS, refus: refusal }: { destinations?: Destinations | { status: number; code: string }; refus?: string } = {}) {
+function stub({ destinations = DESTINATIONS, refusal: refusal }: { destinations?: Destinations | { status: number; code: string }; refusal?: string } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -96,7 +96,7 @@ describe("Nouveau dossier", () => {
     fireEvent.change(name, { target: { value: "Relevés" } });
     fireEvent.click(screen.getByRole("button", { name: "Créer le dossier" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/101"));
-    expect(router.state.location.state).toMatchObject({ annonce: "Dossier créé." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Dossier créé." });
     expect(calls.find((a) => a.method === "POST")?.body).toEqual({ vault_id: 101, title: "Relevés" });
   });
 });
@@ -123,7 +123,7 @@ describe("Modifier un dossier", () => {
     fireEvent.change(name, { target: { value: "Archives 2025" } });
     fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/102"));
-    expect(router.state.location.state).toMatchObject({ annonce: "Dossier renommé." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Dossier renommé." });
     expect(calls.find((a) => a.method === "PATCH")?.body).toEqual({ title: "Archives 2025" });
   });
 
@@ -141,12 +141,12 @@ describe("Modifier un dossier", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Photos" }));
     fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projects/7/documents/102"));
-    expect(router.state.location.state).toMatchObject({ annonce: "Dossier déplacé dans « Photos »." });
+    expect(router.state.location.state).toMatchObject({ announcement: "Dossier déplacé dans « Photos »." });
     expect(calls.find((a) => a.url.endsWith("/move"))?.body).toEqual({ target_id: 103 });
   });
 
   it("un refus du serveur s'annonce", async () => {
-    stub({ refus: "invalid_destination" });
+    stub({ refusal: "invalid_destination" });
     renderPage("/projects/7/documents/folder/102/edit");
     fireEvent.click(await screen.findByRole("radio", { name: "Photos" }));
     fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));

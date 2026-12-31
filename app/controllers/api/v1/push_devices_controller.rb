@@ -19,7 +19,7 @@ module Api
       before_action :refuse_impersonation!, except: :show
 
       def show
-        render json: { push: etat }
+        render json: { push: state }
       end
 
       # Un navigateur renouvelle parfois son abonnement : on le renvoie à chaque
@@ -37,13 +37,13 @@ module Api
         record.p256dh_key = sub.dig(:keys, :p256dh)
         record.auth_key = sub.dig(:keys, :auth)
         record.save!
-        render json: { push: etat }, status: :created
+        render json: { push: state }, status: :created
       end
 
       def destroy
         endpoint = params.require(:endpoint).to_s
         Current.user.push_subscriptions.where(endpoint: endpoint).destroy_all
-        render json: { push: etat }
+        render json: { push: state }
       end
 
       def test
@@ -52,12 +52,12 @@ module Api
 
         WebPushService.deliver(user: Current.user, title: I18n.t("account.notifications.device.test_title"),
                                body: I18n.t("account.notifications.device.test_body"), path: "/app/account/notifications")
-        render json: { push: etat.merge(sent: true) }
+        render json: { push: state.merge(sent: true) }
       end
 
       private
 
-      def etat
+      def state
         { configured: WebPushService.configured?,
           vapid_public_key: ENV["VAPID_PUBLIC_KEY"].presence,
           devices: Current.user.push_subscriptions.count,

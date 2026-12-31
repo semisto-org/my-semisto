@@ -194,21 +194,21 @@ describe("Compte et réglages", () => {
   it("Absence : les dates incohérentes sont dites sur le bon champ, focalisé, sans envoi ; toucher au champ efface", async () => {
     const { calls } = stub();
     renderPage("/account/preferences");
-    const du = await screen.findByLabelText("Du");
+    const from = await screen.findByLabelText("Du");
     const to = screen.getByLabelText("Au");
     fireEvent.change(to, { target: { value: "2027-02-05" } });
     fireEvent.click(screen.getByTestId("compte-absence-enregistrer"));
-    await waitFor(() => expect(du).toHaveFocus());
-    expect(du).toHaveAttribute("aria-invalid", "true");
-    expect(du).toHaveAccessibleDescription("Choisis aussi le premier jour d'absence.");
+    await waitFor(() => expect(from).toHaveFocus());
+    expect(from).toHaveAttribute("aria-invalid", "true");
+    expect(from).toHaveAccessibleDescription("Choisis aussi le premier jour d'absence.");
     // Le message est une alerte, remontée à chaque erreur : dite même si le focus était déjà dans le champ.
     const first = screen.getByRole("alert");
     fireEvent.click(screen.getByTestId("compte-absence-enregistrer"));
     await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
     expect(screen.getByRole("alert")).toHaveTextContent("Choisis aussi le premier jour d'absence.");
 
-    fireEvent.change(du, { target: { value: "2027-02-08" } });
-    expect(du).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(from, { target: { value: "2027-02-08" } });
+    expect(from).not.toHaveAttribute("aria-invalid");
     fireEvent.click(screen.getByTestId("compte-absence-enregistrer"));
     await waitFor(() => expect(to).toHaveFocus());
     expect(to).toHaveAccessibleDescription("Le dernier jour ne peut pas précéder le premier.");

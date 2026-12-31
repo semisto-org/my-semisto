@@ -31,7 +31,7 @@ export function stubSemos(route: Route): Call[] {
       if (url.endsWith("/me")) return reply({ status: 200, body: ME_SEMOS });
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/semos/wallet/entries")) return reply({ status: 200, body: { my_semos_entries: { lignes: [], total: 0, limit: 200, offset: 0 } } });
+      if (url.includes("/my/semos/wallet/entries")) return reply({ status: 200, body: { my_semos_entries: { rows: [], total: 0, limit: 200, offset: 0 } } });
       return Promise.resolve(route(url, method, body)).then((r) => reply(r ?? { status: 404, body: { error: { code: "not_found" } } }));
     }),
   );

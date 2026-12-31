@@ -33,7 +33,7 @@
 <%# Pièces du trimestre (2026-10-21) : les listes proposées par les cellules
     (une seule fois pour la page), l'annonce « Enregistré » des lecteurs d'écran
     et le panneau latéral de la fiche d'une pièce. %>
-<datalist id="tva-contacts"><% vat_proposed_contacts(current_hub).each do |nom| %><option value="<%= nom %>"></option><% end %></datalist>
+<datalist id="tva-contacts"><% vat_proposed_contacts(current_hub).each do |name| %><option value="<%= name %>"></option><% end %></datalist>
 <datalist id="expense-category-options"><% FinanceCategory.labels_for(current_hub, "expense").each do |label| %><option value="<%= label %>"></option><% end %></datalist>
 <datalist id="revenue-category-options"><% FinanceCategory.labels_for(current_hub, "revenue").each do |label| %><option value="<%= label %>"></option><% end %></datalist>
 <div id="liste-annonce" class="sr-only" aria-live="polite" role="status"></div>

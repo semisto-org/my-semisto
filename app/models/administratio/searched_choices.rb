@@ -17,17 +17,17 @@ module Administratio::SearchedChoices
 
   def contacts(hub, query)
     q = query.to_s.strip
-    scope = q.present? ? hub.contacts.recherche(q) : hub.contacts
-    scope.sorted_by_poster_name.limit(LIMIT).map { |c| { cle: c.id.to_s, libelle: c.display_name.to_s } }
+    scope = q.present? ? hub.contacts.search_query(q) : hub.contacts
+    scope.sorted_by_poster_name.limit(LIMIT).map { |c| { key: c.id.to_s, label: c.display_name.to_s } }
   end
 
-  def projets(hub, query, allocated: nil)
+  def projects(hub, query, allocated: nil)
     q = sort_key(query.to_s.strip)
     list = proposed_projects(hub, allocated).to_a
     list = list.select { |p| sort_key(p.name).include?(q) } if q.present?
     list.group_by(&:kind)
-         .map { |kind, l| { libelle: I18n.t("enums.project_kind.#{kind}", default: kind.to_s), options: l.sort_by { |p| sort_key(p.name) }.map { |p| { cle: p.id.to_s, libelle: p.name } } } }
-         .sort_by { |g| sort_key(g[:libelle]) }
+         .map { |kind, l| { label: I18n.t("enums.project_kind.#{kind}", default: kind.to_s), options: l.sort_by { |p| sort_key(p.name) }.map { |p| { key: p.id.to_s, label: p.name } } } }
+         .sort_by { |g| sort_key(g[:label]) }
   end
 
   def proposed_projects(hub, allocated)

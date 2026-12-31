@@ -4,8 +4,8 @@ class AcademyReferralReportResource
 
   root_key :academy_channels
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:reporting) }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs(:reporting) }
   attribute(:question) { |_| ReferralChannel.question }
   attributes :asked, :answered, :unanswered, :channels, :others
 end

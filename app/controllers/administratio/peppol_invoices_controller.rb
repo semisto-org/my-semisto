@@ -7,7 +7,7 @@
 # facture choisie à droite avec son PDF, les dépenses qui lui ressemblent (notées
 # comme au Rapprochement), et les gestes — rattacher, créer la dépense, écarter.
 #
-# `recuperer` relève la boîte Recommand tout de suite (le job le fait chaque
+# `recover` relève la boîte Recommand tout de suite (le job le fait chaque
 # heure) : la personne l'a demandé d'un clic et attend la réponse. Une panne se
 # dit dans un message, sans rien casser. Billit est retiré depuis le 2026-10-29.
 class Administratio::PeppolInvoicesController < Administratio::BaseController
@@ -25,9 +25,9 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
 
   # « Récupérer les factures Peppol » — relève la boîte Recommand maintenant
   # (`Administratio::PeppolStatement`, commun avec l'API de l'écran v2).
-  def recuperer
+  def recover
     statement = Administratio::PeppolStatement.call(current_hub)
-    if statement.etat == :non_configure
+    if statement.state == :non_configure
       redirect_to administratio_peppol_invoices_path, alert: statement.message
     else
       redirect_to administratio_peppol_invoices_path, notice: statement.message
@@ -39,7 +39,7 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
     expense = @invoice.convert!(Current.user)
     redirect_to edit_administratio_expense_path(expense), notice: t("flash.administratio_peppol_invoices.converted")
   rescue BillitInvoice::AlreadyProcessed, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved => e
-    refus(e)
+    refusal(e)
   end
 
   # « Rattacher » à une dépense existante du hub.
@@ -48,7 +48,7 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
     @invoice.attach_to!(expense, Current.user)
     redirect_to administratio_peppol_invoices_path, notice: t("flash.administratio_peppol_invoices.attached", expense: expense.name)
   rescue BillitInvoice::AlreadyProcessed, BillitInvoice::RevenueTaken, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved => e
-    refus(e)
+    refusal(e)
   end
 
   # « Écarter » — déjà en compta autrement ; revient d'un geste (`restore`).
@@ -56,14 +56,14 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
     @invoice.ignore!(Current.user)
     redirect_to administratio_peppol_invoices_path, notice: t("flash.administratio_peppol_invoices.ignored")
   rescue BillitInvoice::AlreadyProcessed => e
-    refus(e)
+    refusal(e)
   end
 
   def restore
     @invoice.restore!
     redirect_to administratio_peppol_invoices_path(facture: @invoice.id), notice: t("flash.administratio_peppol_invoices.restored")
   rescue BillitInvoice::AlreadyProcessed => e
-    refus(e)
+    refusal(e)
   end
 
   private
@@ -72,7 +72,7 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
     @invoice = current_hub.billit_invoices.cost.find(params[:id])
   end
 
-  def refus(error)
+  def refusal(error)
     key = case error
     when BillitInvoice::AlreadyProcessed then "already_processed"
     when BillitInvoice::RevenueTaken then "expense_taken"

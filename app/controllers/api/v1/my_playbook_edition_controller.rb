@@ -34,12 +34,12 @@ module Api
         title = params[:title].to_s.strip
         return required_title if title.blank?
 
-        recording = PlaybookChapter.compose!(hub: current_hub, creator: Current.user, title: title, description: texte(:description))
-        render json: { playbook_chapter: vue.chapitre(recording), notice: I18n.t("playbook.flash.chapitre_cree") }, status: :created
+        recording = PlaybookChapter.compose!(hub: current_hub, creator: Current.user, title: title, description: text(:description))
+        render json: { playbook_chapter: view.chapter(recording), notice: I18n.t("playbook.flash.chapitre_cree") }, status: :created
       end
 
       def edit_chapter
-        render json: { playbook_chapter_edit: edition.chapitre(@chapter) }
+        render json: { playbook_chapter_edit: edition.chapter(@chapter) }
       end
 
       def update_chapter
@@ -50,19 +50,19 @@ module Api
         @chapter.update!(title: title.to_s.strip) unless title.nil?
         @chapter.recordable.update!(description: resolved_body(params[:description], @chapter.recordable.description)) if params.key?(:description)
         @chapter.record_event!(actor: Current.user, action: "updated")
-        render json: { playbook_chapter: vue.chapitre(@chapter.reload), notice: I18n.t("playbook.flash.chapitre_modifie") }
+        render json: { playbook_chapter: view.chapter(@chapter.reload), notice: I18n.t("playbook.flash.chapitre_modifie") }
       end
 
       # Monter ou descendre un chapitre d'un cran.
       def move_chapter
         direction = action_direction or return
-        PlaybookOrder.deplacer!(Playbook.chapters(current_hub).to_a, @chapter, direction)
-        render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.deplace") }
+        PlaybookOrder.move!(Playbook.chapters(current_hub).to_a, @chapter, direction)
+        render json: { playbook_chapter_edit: edition.chapter(@chapter), notice: I18n.t("playbook.flash.deplace") }
       end
 
       def trash_chapter
         @chapter.trash!
-        render json: { notice: I18n.t("playbook.flash.chapitre_supprime"), lien: "/app/playbook" }
+        render json: { notice: I18n.t("playbook.flash.chapitre_supprime"), link: "/app/playbook" }
       end
 
       def add_coauthor
@@ -70,12 +70,12 @@ module Api
         return render_error("invalid", :unprocessable_content, message: I18n.t("playbook.flash.coauteur_inconnu")) unless user
 
         @chapter.recordable.coauthorships.find_or_create_by!(user: user) { _1.granted_by = Current.user }
-        render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.coauteur_ajoute", nom: user.display_name) }
+        render json: { playbook_chapter_edit: edition.chapter(@chapter), notice: I18n.t("playbook.flash.coauteur_ajoute", name: user.display_name) }
       end
 
       def remove_coauthor
         @chapter.recordable.coauthorships.where(user_id: params[:user_id]).destroy_all
-        render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.coauteur_retire") }
+        render json: { playbook_chapter_edit: edition.chapter(@chapter), notice: I18n.t("playbook.flash.coauteur_retire") }
       end
 
       # Pages (admins et co-auteurs du chapitre)
@@ -89,10 +89,10 @@ module Api
         return required_title if title.blank?
         settings = page_settings or return
 
-        recording = PlaybookPage.compose!(@chapter, creator: Current.user, title: title, body: texte(:body),
+        recording = PlaybookPage.compose!(@chapter, creator: Current.user, title: title, body: text(:body),
                                                     status: settings[:status] || "draft", key_page: settings[:key_page] || false,
                                                     review_on: settings[:review_on], author_ids: edition.chosen_authors(params[:author_ids]))
-        render json: { lien: "/app/playbook/pages/#{recording.id}", notice: I18n.t("playbook.flash.page_creee") }, status: :created
+        render json: { link: "/app/playbook/pages/#{recording.id}", notice: I18n.t("playbook.flash.page_creee") }, status: :created
       end
 
       def edit_page
@@ -108,27 +108,27 @@ module Api
         require_readable_body!("body_not_editable", "body", params.key?(:body), page.body)
         page.revised!(author: Current.user, title: title&.to_s&.strip, body: params.key?(:body) ? resolved_body(params[:body], page.body) : nil, **settings)
         page.set_authors!(edition.chosen_authors(params[:author_ids])) if params.key?(:author_ids)
-        render json: { lien: "/app/playbook/pages/#{@page.id}", notice: I18n.t("playbook.flash.page_modifiee") }
+        render json: { link: "/app/playbook/pages/#{@page.id}", notice: I18n.t("playbook.flash.page_modifiee") }
       end
 
       # Monter ou descendre une page d'un cran dans son chapitre.
       def move_page
         direction = action_direction or return
         chapter = @page.parent
-        PlaybookOrder.deplacer!(chapter.recordable.page_recordings.to_a, @page, direction)
-        render json: { playbook_chapter: vue.chapitre(chapter), notice: I18n.t("playbook.flash.deplace") }
+        PlaybookOrder.move!(chapter.recordable.page_recordings.to_a, @page, direction)
+        render json: { playbook_chapter: view.chapter(chapter), notice: I18n.t("playbook.flash.deplace") }
       end
 
       def trash_page
         chapter = @page.parent
         @page.trash!
-        render json: { notice: I18n.t("playbook.flash.page_supprimee"), lien: "/app/playbook/chapters/#{chapter.id}" }
+        render json: { notice: I18n.t("playbook.flash.page_supprimee"), link: "/app/playbook/chapters/#{chapter.id}" }
       end
 
       # La corbeille (admins du hub)
 
       def trash
-        render json: { playbook_trash: edition.corbeille }
+        render json: { playbook_trash: edition.trash }
       end
 
       def restore
@@ -136,12 +136,12 @@ module Api
         return render_not_found unless recording
 
         recording.restore_with_children!
-        render json: { playbook_trash: edition.corbeille, notice: I18n.t("playbook.flash.restaure", titre: recording.title) }
+        render json: { playbook_trash: edition.trash, notice: I18n.t("playbook.flash.restaure", title: recording.title) }
       end
 
       private
 
-      def vue = PlaybookView.new(Current.user, current_hub)
+      def view = PlaybookView.new(Current.user, current_hub)
       def edition = @edition ||= PlaybookEdition.new(Current.user, current_hub)
       def reader = @reader ||= PlaybookView.new(Current.user, current_hub)
 
@@ -184,7 +184,7 @@ module Api
         render_error("title_required", :unprocessable_content, field: "title", message: I18n.t("playbook.flash.titre_requis"))
       end
 
-      def texte(key)
+      def text(key)
         value = params[key]
         value.is_a?(String) && value.present? ? resolved_body(value, nil) : nil
       end

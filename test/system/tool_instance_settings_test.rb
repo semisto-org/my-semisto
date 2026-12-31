@@ -11,7 +11,7 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle",
                                creator: @user, access: "all_access")
     @project.project_memberships.find_or_create_by!(user: @user)
-    @lien = @project.install_tool!(kind: "external_link", name: "Drive",
+    @link = @project.install_tool!(kind: "external_link", name: "Drive",
                                    url: "https://exemple.test/devis", creator: @user)
     sign_in_as @user
   end
@@ -37,11 +37,11 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
     screenshot_fullpage("808-reglages-de-l-outil")
     click_button "Enregistrer"
 
-    assert wait_until(timeout: SERVER_WAIT) { @lien.reload.name == "Drive Semisto" }, "le nom est enregistré"
-    assert_equal "Les devis 2026.", @lien.description
+    assert wait_until(timeout: SERVER_WAIT) { @link.reload.name == "Drive Semisto" }, "le nom est enregistré"
+    assert_equal "Les devis 2026.", @link.description
 
     visit project_path(@project, ancienne: 1)
-    assert_selector "a[data-testid=project-tab-#{@lien.id}][title='Les devis 2026.']", text: "Drive Semisto"
+    assert_selector "a[data-testid=project-tab-#{@link.id}][title='Les devis 2026.']", text: "Drive Semisto"
   end
 
   test "renommer un outil métier depuis les réglages du projet, et voir l'onglet suivre" do

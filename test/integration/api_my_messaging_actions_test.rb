@@ -24,13 +24,13 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member")
     @admin = User.create!(email_address: "admin-gestes@exemple.org", password: "motdepasse-123", first_name: "Alix", last_name: "Exemple")
     Membership.create!(user: @admin, hub: @hub, role: "admin")
-    @projet = Current.set(user: @other_one, hub: @hub) do
+    @project = Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @other_one, access: "invite_only")
       p.project_memberships.create!(user: @other_one)
       p.project_memberships.create!(user: @me)
       p
     end
-    @channel = Current.set(user: @other_one, hub: @hub) { @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording }
+    @channel = Current.set(user: @other_one, hub: @hub) { @project.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording }
     sign_in(@me)
   end
 
@@ -45,8 +45,8 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
   end
 
   def json = JSON.parse(response.body)
-  def fil = (get("/api/v1/my/messaging/channels/#{@channel.id}") && json["messages"])
-  def in_thread(row) = fil.find { _1["id"] == row.id }
+  def thread = (get("/api/v1/my/messaging/channels/#{@channel.id}") && json["messages"])
+  def in_thread(row) = thread.find { _1["id"] == row.id }
   def row_url(row) = "/api/v1/recordings/#{@channel.id}/lines/#{row.id}"
 
   test "le fil dit ce que je peux faire de chaque message, et ce qui s'y est fait" do
@@ -56,7 +56,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     Current.set(user: @other_one, hub: @hub) { mine.boost!(booster: @other_one, content: "👍") }
 
     s = in_thread(own)
-    assert_equal [ [ "🌱", @me.full_name, true ] ], s["boosts"].map { [ _1["contenu"], _1.dig("author", "name"), _1["mine"] ] }
+    assert_equal [ [ "🌱", @me.full_name, true ] ], s["boosts"].map { [ _1["content"], _1.dig("author", "name"), _1["mine"] ] }
     assert_not s["editable"]
     assert_not s["destroyable"]
     assert_not s["preview_hideable"]
@@ -65,7 +65,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     assert m["destroyable"]
     assert m["preview_hideable"]
     assert_equal [ false ], m["boosts"].map { _1["mine"] }
-    assert_nil m["reponse_a"]
+    assert_nil m["reply_to"]
   end
 
   test "l'auteur corrige et supprime sa ligne ; un autre membre ne touche pas à celle d'autrui" do
@@ -74,7 +74,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
 
     patch row_url(mine), params: { body: "Corrigé" }, headers: ORIGIN, as: :json
     assert_response :success
-    assert_equal "Corrigé", in_thread(mine)["corps"]
+    assert_equal "Corrigé", in_thread(mine)["body"]
 
     patch row_url(own), params: { body: "Piraté" }, headers: ORIGIN, as: :json
     assert_response :forbidden
@@ -88,7 +88,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'admin du hub supprime la ligne d'autrui, sans pouvoir la réécrire" do
-    Current.set(user: @other_one, hub: @hub) { @projet.project_memberships.create!(user: @admin) }
+    Current.set(user: @other_one, hub: @hub) { @project.project_memberships.create!(user: @admin) }
     own = say("Donnée sensible")
     sign_in(@admin)
 
@@ -108,7 +108,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     post "#{row_url(own)}/boost", params: { content: "🚀" }, headers: ORIGIN, as: :json
     assert_response :created
     boost = in_thread(own)["boosts"].sole
-    assert_equal [ "🚀", true ], [ boost["contenu"], boost["mine"] ]
+    assert_equal [ "🚀", true ], [ boost["content"], boost["mine"] ]
 
     sign_in(@other_one)
     delete "#{row_url(own)}/boost", params: { boost_id: boost["id"] }, headers: ORIGIN, as: :json
@@ -130,11 +130,11 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/my/messaging/channels/#{@channel.id}/messages", params: { body: "Oui !", reply_to_id: own.id }, headers: ORIGIN, as: :json
     assert_response :created
-    assert_equal({ "id" => own.id, "author" => @other_one.display_name, "excerpt" => "On plante samedi ?" }, json.dig("message", "reponse_a"))
+    assert_equal({ "id" => own.id, "author" => @other_one.display_name, "excerpt" => "On plante samedi ?" }, json.dig("message", "reply_to"))
 
     post "/api/v1/my/messaging/channels/#{@channel.id}/messages", params: { body: "Et ça ?", reply_to_id: elsewhere.id }, headers: ORIGIN, as: :json
     assert_response :created
-    assert_nil json.dig("message", "reponse_a")
+    assert_nil json.dig("message", "reply_to")
     assert_nil CampfireLine.find(json.dig("message", "id")).reply_to_id
   end
 
@@ -145,15 +145,15 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     own = say("Et #{LINK}")
     own.update_columns(link_preview_id: preview.id)
 
-    assert_equal [ [ LINK, "Le verger", "Exemple" ] ], in_thread(mine)["apercus"].map { _1.values_at("url", "titre", "site") }
+    assert_equal [ [ LINK, "Le verger", "Exemple" ] ], in_thread(mine)["previews"].map { _1.values_at("url", "title", "site") }
 
     delete "#{row_url(own)}/preview", headers: ORIGIN, as: :json
     assert_response :forbidden
     delete "#{row_url(mine)}/preview", headers: ORIGIN, as: :json
     assert_response :no_content
     assert mine.reload.link_preview_masque?
-    assert_empty in_thread(mine)["apercus"]
-    assert_includes in_thread(mine)["corps"], LINK
+    assert_empty in_thread(mine)["previews"]
+    assert_includes in_thread(mine)["body"], LINK
   end
 
   test "un message écrit en texte riche dans la v1 se modifie, et l'éditeur reçoit son HTML" do
@@ -169,7 +169,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     mine = say("Oui #{LINK}", author: @me)
     Current.set(user: @me, hub: @hub) { own.boost!(booster: @me, content: "🌱") }
     boost = own.boosts.sole
-    @projet.update_columns(status: "archived")
+    @project.update_columns(status: "archived")
 
     m = in_thread(mine)
     assert_not m["editable"]
@@ -221,7 +221,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { body: "Oui #{LINK}", reply_to_id: own.id }, headers: ORIGIN, as: :json
     assert_response :created
     mine = PingMessage.find(json.dig("message", "id"))
-    assert_equal own.id, json.dig("message", "reponse_a", "id")
+    assert_equal own.id, json.dig("message", "reply_to", "id")
     assert json.dig("message", "editable")
     assert json.dig("message", "destroyable")
 
@@ -243,8 +243,8 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     assert mine.reload.link_preview_masque?
 
     get "/api/v1/my/messaging/pings/#{conv.id}"
-    assert_equal [ "👍" ], json["messages"].find { _1["id"] == own.id }["boosts"].map { _1["contenu"] }
-    assert_equal "Oui, dans la boîte", json["messages"].find { _1["id"] == mine.id }["corps"]
+    assert_equal [ "👍" ], json["messages"].find { _1["id"] == own.id }["boosts"].map { _1["content"] }
+    assert_equal "Oui, dans la boîte", json["messages"].find { _1["id"] == mine.id }["body"]
 
     delete url.(mine), headers: ORIGIN, as: :json
     assert_response :no_content
@@ -281,7 +281,7 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
     former.update_columns(reply_to_id: secret.id)
     get "/api/v1/my/messaging/pings/#{conv.id}"
     assert_response :success
-    assert_nil json["messages"].find { _1["id"] == former.id }["reponse_a"]
+    assert_nil json["messages"].find { _1["id"] == former.id }["reply_to"]
     assert_not_includes response.body, "secret"
   end
 
@@ -296,14 +296,14 @@ class ApiMyMessagingActionsTest < ActionDispatch::IntegrationTest
 
     mine = say("Avant la borne", author: @me)
     mine.update_columns(reply_to_id: elsewhere.id)
-    assert_nil in_thread(mine)["reponse_a"]
+    assert_nil in_thread(mine)["reply_to"]
     assert_not_includes response.body, "secrète"
   end
 
   test "la citation nomme l'auteur par son prénom, comme la v1" do
     own = say("On plante samedi ?")
     post "/api/v1/my/messaging/channels/#{@channel.id}/messages", params: { body: "Oui", reply_to_id: own.id }, headers: ORIGIN, as: :json
-    assert_equal @other_one.display_name, json.dig("message", "reponse_a", "author")
+    assert_equal @other_one.display_name, json.dig("message", "reply_to", "author")
   end
 
   test "un ping dont je ne suis pas : 404 pour chaque geste" do

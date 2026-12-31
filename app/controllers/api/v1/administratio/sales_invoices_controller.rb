@@ -8,7 +8,7 @@ module Api
         # A9 : le tableau v1 (`Administratio::SalesInvoicesController#index`) est
         # sans pagination ; ici tout le filtre, plafonné, et `capped` le dit.
         CAP = 5_000
-        class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
+        class_attribute :cap, default: CAP # abaissé par un test, jamais ailleurs
         # Le montant signé : une note de crédit se retranche (même règle que l'écran).
         SIGN = ::Administratio::SalesInvoicesController::SIGN
         # Ce que la cellule d'un brouillon accepte (`INLINE_FIELDS` v1), par PATCH.
@@ -31,7 +31,7 @@ module Api
           tab = params[:status].presence_in(SalesInvoice::STATUSES)
           scope = tab ? base.where(status: tab) : base
           total = scope.count
-          rows = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(plafond)
+          rows = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(cap)
           closings = closed_fiscal_years
 
           render json: {
@@ -43,7 +43,7 @@ module Api
               total_incl_vat_cents: scope.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i,
               issued_incl_vat_cents: scope.issued.sum(Arel.sql("#{SIGN} * sales_invoices.total_incl_vat_cents")).to_i
             },
-            cap: plafond, capped: total > plafond
+            cap: cap, capped: total > cap
           }
         end
 
@@ -209,7 +209,7 @@ module Api
             pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.label },
             contact: invoice.contact && { id: invoice.contact.id, name: invoice.contact.display_name },
             revenue: invoice.revenue && { id: invoice.revenue.id, name: invoice.revenue.name, received: invoice.revenue.received?,
-                                          url: ::Administratio::ReactLinks.recette(invoice.revenue.id) },
+                                          url: ::Administratio::ReactLinks.revenue(invoice.revenue.id) },
             credited_invoice: invoice.credited_invoice && { id: invoice.credited_invoice.id, label: invoice.credited_invoice.label },
             credit_notes: invoice.credit_notes.map { |n| { id: n.id, label: n.label, status: n.status, total_incl_vat_cents: n.total_incl_vat_cents } },
             creditable_cents: (invoice.creditable_cents if invoice.issued? && !invoice.credit_note?),

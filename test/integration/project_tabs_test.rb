@@ -20,7 +20,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     @calendar = @project.install_tool!(kind: "vault", creator: @user)
   end
 
-  def onglets
+  def tabs
     css_select("[data-testid=project-tabs] a").map { |a| a["data-testid"] }
   end
 
@@ -28,7 +28,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     get project_path(@project, ancienne: 1)
     assert_response :success
 
-    assert_equal [ "project-tab-activity", "project-tab-#{@board.id}", "project-tab-#{@todos.id}", "project-tab-#{@calendar.id}" ], onglets
+    assert_equal [ "project-tab-activity", "project-tab-#{@board.id}", "project-tab-#{@todos.id}", "project-tab-#{@calendar.id}" ], tabs
     assert_select "a[data-testid=project-tab-activity][aria-current=page]", text: I18n.t("ui.projet_onglet_activite")
     assert_select "a[data-testid=project-tab-#{@todos.id}][href=?]", todoset_path(@todos.root_recording)
     assert_select ".tn-tools-grid", 0
@@ -68,7 +68,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     assert_not @todos.reload.enabled
 
     get project_path(@project, ancienne: 1)
-    assert_equal [ "project-tab-activity", "project-tab-#{@calendar.id}", "project-tab-#{@board.id}" ], onglets
+    assert_equal [ "project-tab-activity", "project-tab-#{@calendar.id}", "project-tab-#{@board.id}" ], tabs
     assert_select "a[data-testid=project-tab-#{@calendar.id}]", text: "Archives du verger"
   end
 
@@ -125,7 +125,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
 
     table = @project.tools.find_by!(kind: "card_table")
     get project_path(@project, ancienne: 1)
-    assert_equal "project-tab-#{table.id}", onglets.last
+    assert_equal "project-tab-#{table.id}", tabs.last
   end
 
   # Les projets Academy (sessions) ne passent pas par la page de projet : leurs

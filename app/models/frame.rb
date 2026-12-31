@@ -13,7 +13,7 @@
 # cadre s'allume pour toute personne connectée, sans exception. Une préférence
 # `false` restée dans `User#view_preferences` n'est plus lue.
 module Frame
-  def self.actif?(user) = user.present?
+  def self.active?(user) = user.present?
 
   # Refonte, étape 5 — TOUS LES ÉCRANS SONT DANS LE CADRE (2026-10-16). Sur
   # grand écran, ils perdent l'en-tête du haut : ses trois services

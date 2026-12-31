@@ -22,14 +22,14 @@ type Destination = { id: number; name: string; hq: boolean };
 export function MoveLists({
   todosetId,
   hubId,
-  projetId: projectId,
+  projectId,
   nbLists,
   destinations,
   announce,
 }: {
   todosetId: number;
   hubId: number;
-  projetId: string;
+  projectId: string;
   nbLists: number;
   destinations: Destination[];
   announce: (message: string) => void;
@@ -70,9 +70,9 @@ export function MoveLists({
     }
     setError(null);
     move.mutate(
-      { todosetId, cible: d.id, hubId },
+      { todosetId, target: d.id, hubId },
       {
-        onSuccess: () => navigate(`/projects/${d.id}/tasks`, { state: { annonce: `Listes déplacées dans le projet ${d.name}.` } }),
+        onSuccess: () => navigate(`/projects/${d.id}/tasks`, { state: { announcement: `Listes déplacées dans le projet ${d.name}.` } }),
         onError: (err) => {
           setError(refusalOf(err, "Les listes n'ont pas pu être déplacées. Rien n'a été changé."));
           announce("Le déplacement n'a pas pu être fait.");
@@ -119,8 +119,8 @@ export function MoveLists({
           <SearchableList
             label="Projet de destination"
             visibleLabel="text-sm font-bold text-encre"
-            options={[{ valeur: "", libelle: "Choisir un projet" }, ...destinations.map((d) => ({ valeur: String(d.id), libelle: d.hq ? `${d.name} (agenda du hub)` : d.name }))]}
-            valeur={choice}
+            options={[{ value: "", label: "Choisir un projet" }, ...destinations.map((d) => ({ value: String(d.id), label: d.hq ? `${d.name} (agenda du hub)` : d.name }))]}
+            value={choice}
             onChoose={(v) => {
               setChoice(v);
               setMissing(false);
@@ -157,22 +157,22 @@ export function MoveLists({
 // Créé, le groupe prend le focus sur son titre une fois l'onglet rechargé.
 // Optional controlled open (sansBouton) when the trigger lives in a ··· menu.
 export function AddGroup({
-  listeId: listId,
+  listId,
   titleList,
   hubId,
-  projetId: projectId,
+  projectId,
   announce,
-  ouvert: openProp,
+  opened: openProp,
   onOpenChange,
   withoutButton = false,
   focusBack,
 }: {
-  listeId: number;
+  listId: number;
   titleList: string;
   hubId: number;
-  projetId: string;
+  projectId: string;
   announce: (message: string) => void;
-  ouvert?: boolean;
+  opened?: boolean;
   onOpenChange?: (open: boolean) => void;
   withoutButton?: boolean;
   focusBack?: RefObject<HTMLElement | null>;
@@ -231,7 +231,7 @@ export function AddGroup({
     if (!name) return fail("Donne un nom au groupe.");
     setError(null);
     add.mutate(
-      { listeId: listId, title: name, hubId },
+      { listId: listId, title: name, hubId },
       {
         onSuccess: (r) => {
           setOpen(false);
@@ -300,16 +300,16 @@ export function AddGroup({
 
 // Renommer un groupe (v1 `todo_groups#update`) : le titre se corrige en place.
 export function RenameGroup({
-  groupeId: groupId,
+  groupId,
   currentTitle,
   hubId,
-  projetId: projectId,
+  projectId,
   announce,
 }: {
-  groupeId: number;
+  groupId: number;
   currentTitle: string;
   hubId: number;
-  projetId: string;
+  projectId: string;
   announce: (message: string) => void;
 }) {
   const rename = useRenameGroup(projectId);
@@ -353,7 +353,7 @@ export function RenameGroup({
     if (name === currentTitle) return close("declencheur");
     setError(null);
     rename.mutate(
-      { groupeId: groupId, title: name, hubId },
+      { groupId: groupId, title: name, hubId },
       {
         onSuccess: () => {
           announce(`Groupe renommé : « ${name} ».`);
@@ -428,18 +428,18 @@ export function RenameGroup({
 // Archiver un groupe (v1 `_todo_group_menu` « Archiver », direct : un rangement réversible). Le groupe
 // et ses tâches quittent l'onglet ; le focus passe au titre de la liste, qui reste.
 export function ArchiveGroup({
-  groupeId: groupId,
+  groupId,
   titleGroup,
-  listeId: listId,
+  listId,
   hubId,
-  projetId: projectId,
+  projectId,
   announce,
 }: {
-  groupeId: number;
+  groupId: number;
   titleGroup: string;
-  listeId: number;
+  listId: number;
   hubId: number;
-  projetId: string;
+  projectId: string;
   announce: (message: string) => void;
 }) {
   const archive = useArchiveGroup(projectId);
@@ -452,7 +452,7 @@ export function ArchiveGroup({
     if (archive.isPending) return;
     setError(null);
     archive.mutate(
-      { groupeId: groupId, hubId },
+      { groupId: groupId, hubId },
       {
         onSuccess: () => {
           announce(`Groupe « ${titleGroup} » archivé.`);
@@ -485,8 +485,8 @@ export function ArchiveGroup({
 // (`aria-disabled`) : le focus ne s'envole pas quand on atteint le haut ou le bas.
 export function OrderButtons({
   idBase,
-  genre: kind,
-  nom: name,
+  kind,
+  name,
   index,
   total,
   busy,
@@ -494,8 +494,8 @@ export function OrderButtons({
 }: {
   // Les boutons s'appellent `${idBase}-haut` et `${idBase}-bas` (le focus y revient).
   idBase: string;
-  genre: "liste" | "groupe";
-  nom: string;
+  kind: "liste" | "groupe";
+  name: string;
   index: number;
   total: number;
   busy: boolean;

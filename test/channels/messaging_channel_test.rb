@@ -17,16 +17,16 @@ class MessagingChannelTest < ActionCable::Channel::TestCase
     stub_connection current_user: @me
   end
 
-  def projet(name, membre: true, hub: @hub)
+  def project(name, member: true, hub: @hub)
     Current.set(user: @other_one, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
       p.project_memberships.create!(user: @other_one)
-      p.project_memberships.create!(user: @me) if membre
+      p.project_memberships.create!(user: @me) if member
       p
     end
   end
 
-  def salon(p) = Current.set(user: @other_one, hub: p.hub) { p.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording }
+  def room(p) = Current.set(user: @other_one, hub: p.hub) { p.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording }
 
   test "la colonne seule : mon flux personnel, dans ce hub" do
     subscribe hub_id: @hub.id
@@ -35,8 +35,8 @@ class MessagingChannelTest < ActionCable::Channel::TestCase
   end
 
   test "un canal que je peux lire : son flux, en plus du mien" do
-    orchard = salon(projet("Verger"))
-    subscribe hub_id: @hub.id, lieu: "canal", id: orchard.id
+    orchard = room(project("Verger"))
+    subscribe hub_id: @hub.id, location: "canal", id: orchard.id
     assert subscription.confirmed?
     assert_has_stream MessagingHub::Diffusion.conversation("canal", orchard.id)
     assert_has_stream MessagingHub::Diffusion.personal(@me, @hub)
@@ -44,22 +44,22 @@ class MessagingChannelTest < ActionCable::Channel::TestCase
 
   test "un message direct dont je suis participant : son flux" do
     conv = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
-    subscribe hub_id: @hub.id, lieu: "direct", id: conv.id
+    subscribe hub_id: @hub.id, location: "direct", id: conv.id
     assert subscription.confirmed?
     assert_has_stream MessagingHub::Diffusion.conversation("direct", conv.id)
   end
 
   test "refus : la conversation d'autrui, un canal jeté, un lieu inconnu" do
     other_conv = PingConversation.one_on_one(hub: @hub, users: [ @other_one, @third_party ])
-    subscribe hub_id: @hub.id, lieu: "direct", id: other_conv.id
+    subscribe hub_id: @hub.id, location: "direct", id: other_conv.id
     assert subscription.rejected?
 
-    discarded = salon(projet("Jeté"))
+    discarded = room(project("Jeté"))
     discarded.trash!
-    subscribe hub_id: @hub.id, lieu: "canal", id: discarded.id
+    subscribe hub_id: @hub.id, location: "canal", id: discarded.id
     assert subscription.rejected?
 
-    subscribe hub_id: @hub.id, lieu: "autre", id: 1
+    subscribe hub_id: @hub.id, location: "autre", id: 1
     assert subscription.rejected?
   end
 
@@ -71,12 +71,12 @@ class MessagingChannelTest < ActionCable::Channel::TestCase
 
     stub_connection current_user: @me
     Membership.find_or_create_by!(user: @me, hub: elsewhere) { |m| m.role = "member" }
-    far = salon(projet("Lointain", hub: elsewhere))
+    far = room(project("Lointain", hub: elsewhere))
     # Le canal d'un hub, demandé sous un autre de mes hubs : refusé.
-    subscribe hub_id: @hub.id, lieu: "canal", id: far.id
+    subscribe hub_id: @hub.id, location: "canal", id: far.id
     assert subscription.rejected?
     conv = PingConversation.one_on_one(hub: elsewhere, users: [ @me, @other_one ])
-    subscribe hub_id: @hub.id, lieu: "direct", id: conv.id
+    subscribe hub_id: @hub.id, location: "direct", id: conv.id
     assert subscription.rejected?
   end
 end

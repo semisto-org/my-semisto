@@ -60,7 +60,7 @@ class CalendarController < ApplicationController
     # scope, choisir Moi/Tout le monde efface la personne (les liens de la vue le
     # font). « Moi » n'est que le raccourci de « la personne qui regarde » — un
     # seul filtre, deux portes.
-    @people    = current_hub.users.par_nom
+    @people    = current_hub.users.by_name
     @person_id = filtered_person_id
     @scope     = "everyone" if @person_id
     @filter_user_id = @person_id || (Current.user.id if @scope == "mine")
@@ -241,7 +241,7 @@ class CalendarController < ApplicationController
     task_ids &= active_member_projects.select { |p| poles.include?(pole_key(p)) }.map(&:id) if poles.any?
     range = (Date.current.beginning_of_month - 1.month)..(Date.current + 1.year)
 
-    recordings = show_events? ? event_recordings(event_ids, range, base: visible_recordings, flux: true).to_a : []
+    recordings = show_events? ? event_recordings(event_ids, range, base: visible_recordings, flow: true).to_a : []
     # Calendrier unique (2026-12-15) : le pôle d'un événement est le sien (sinon
     # celui de son projet), le filtre se lit donc événement par événement.
     recordings.select! { |r| poles.include?(event_pole_key(r)) } if poles.any?
@@ -282,7 +282,7 @@ class CalendarController < ApplicationController
   end
 
   # Les pôles demandés (identifiants du hub, ou `none`) en clés de pastille de l'Agenda React : la clé canonique du
-  # pôle ACTIVÉ du hub courant, `pole-<id>` pour un pôle propre au hub, `transversal` pour « sans pôle ».
+  # pôle ACTIVÉ du hub courant, `pole-<id>` pour un pôle propre au hub, `cross_cutting` pour « sans pôle ».
   def poles_react(requests)
     keys = current_hub.poles.where(enabled: true, id: requests.grep(/\A\d+\z/)).order(:id).map { |po| po.canonical_key.presence || "pole-#{po.id}" }
     keys << "transversal" if requests.include?(CROSS_CUTTING)
@@ -667,7 +667,7 @@ class CalendarController < ApplicationController
   # Le paramètre existe pour que l'intention se LISE à l'appel, plutôt que de se
   # déduire du jeu d'identifiants qu'on passe à côté.
   #
-  # `flux` — l'autre décision par appelant : une SÉRIE récurrente se lit de deux
+  # `flow` — l'autre décision par appelant : une SÉRIE récurrente se lit de deux
   # façons, jamais des deux à la fois (Michael, 2026-10-26 : « Les midis
   # Terranova » deux fois le lundi 2 novembre dans « Semaine prochaine »).
   #   · l'ÉCRAN rend les OCCURRENCES (🗓️) ; la règle (🔄) n'est qu'un
@@ -677,16 +677,16 @@ class CalendarController < ApplicationController
   #   · le FLUX iCAL émet la RÈGLE avec sa RRULE et jamais ses occurrences, que
   #     l'agenda abonné déroule lui-même (`SchedulesController#event_feed_recordings`).
   #     La règle y reste tant qu'elle existe, même partie avant la fenêtre.
-  def event_recordings(ids, range, base: Recording.on_hub_calendar_for(Current.user, current_hub), flux: false)
-    pane = "se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut"
-    pane = "se.recurrence_role = 'series' OR (#{pane})" if flux
+  def event_recordings(ids, range, base: Recording.on_hub_calendar_for(Current.user, current_hub), flow: false)
+    pane = "se.starts_at <= :finish AND COALESCE(se.ends_at, se.starts_at) >= :start"
+    pane = "se.recurrence_role = 'series' OR (#{pane})" if flow
     rel = base.active
             .not_in_cancelled_activity # #995 — vaut pour l'écran ET pour le flux iCal, qui passe ici
             .where(recordable_type: "ScheduleEntry", bucket_id: ids)
             .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
             .where("se.starts_at IS NOT NULL")
-            .where("se.recurrence_role != ?", flux ? "instance" : "series")
-            .where(pane, fin: range.last.end_of_day, debut: range.first.beginning_of_day)
+            .where("se.recurrence_role != ?", flow ? "instance" : "series")
+            .where(pane, finish: range.last.end_of_day, start: range.first.beginning_of_day)
             # ISC-1078 (#1171) — les ORGANISATEURS sont préchargés parce que la
             # vue Agenda les rend sous chaque ligne (#746). Un `organizers` par
             # événement se payait déjà ; depuis que l'écran agrège TOUT le hub,

@@ -41,8 +41,8 @@ class MyBar
   end
 
   def task_counts
-    open = MyTasks.new(user).ouvertes
-    lines = open[:taches].map { |t| [ t[:due_on], t[:priority] ] } + open[:reminders].map { |r| [ r[:due_on], false ] }
+    open = MyTasks.new(user).opened
+    lines = open[:tasks].map { |t| [ t[:due_on], t[:priority] ] } + open[:reminders].map { |r| [ r[:due_on], false ] }
     {
       today: lines.count { |due, starred| starred || (due && due <= today) },
       overdue: lines.count { |due, _| due && due < today },
@@ -50,7 +50,7 @@ class MyBar
     }
   end
 
-  def events = agenda.evenements
+  def events = agenda.events
 
   # Today's first event still to come or under way: { id, title, starts_at,
   # ends_at, location, video_url, openable, hub_id, state (soon|ongoing) }.
@@ -71,7 +71,7 @@ class MyBar
   private
 
   def agenda
-    @agenda ||= PersonalAgenda.new(user, debut: today, fin: today + (DAYS - 1), scope: "mine", show: "events", visio_notes: @projecto)
+    @agenda ||= PersonalAgenda.new(user, start: today, finish: today + (DAYS - 1), scope: "mine", show: "events", visio_notes: @projecto)
   end
 
   def countable?(event) = !event[:all_day] && !event[:cancelled]

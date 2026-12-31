@@ -25,10 +25,10 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
   # Le trio du filtre vivant. `param:` nomme le champ (le tableau parle `filter`,
   # tous les autres `q`) ; `testid:` le champ quand il en porte un.
-  def assert_filter_live(frame:, champ:)
+  def assert_filter_live(frame:, field:)
     assert_select "form[data-controller~=live-search][data-turbo-action=replace][data-turbo-frame=?]", frame, 1,
       "le formulaire doit viser le frame des résultats, débouncé par live-search"
-    assert_select "#{champ}[data-action=?]", "input->live-search#search", 1,
+    assert_select "#{field}[data-action=?]", "input->live-search#search", 1,
       "le champ doit soumettre à la frappe, pas à Entrée seulement"
     assert_select "turbo-frame##{frame}[target=_top]", 1,
       "le frame doit exister et laisser passer la navigation de son contenu"
@@ -45,7 +45,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     get todoset_path(todoset, q: "paillage", ancienne: 1)
     assert_response :success
-    assert_filter_live frame: "todoset-resultats", champ: "[data-testid=todoset-filter]"
+    assert_filter_live frame: "todoset-resultats", field: "[data-testid=todoset-filter]"
     assert_match "Étaler le paillage", frame_html("todoset-resultats")
     assert_no_match(/Commander les greffons/, frame_html("todoset-resultats"))
   end
@@ -60,7 +60,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     get vault_path(vault, q: "plantation", ancienne: 1)
     assert_response :success
-    assert_filter_live frame: "coffre-resultats", champ: "[data-testid=vault-filter-q]"
+    assert_filter_live frame: "coffre-resultats", field: "[data-testid=vault-filter-q]"
     assert_match "Plan de plantation", frame_html("coffre-resultats")
     assert_no_match(/Devis clôture/, frame_html("coffre-resultats"))
   end
@@ -72,7 +72,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     get activity_feed_path(q: "réunion")
     assert_response :success
-    assert_filter_live frame: "activite-resultats", champ: "[data-testid=activity-text-filter]"
+    assert_filter_live frame: "activite-resultats", field: "[data-testid=activity-text-filter]"
     assert_match "Réunion lundi", frame_html("activite-resultats")
     assert_no_match(/Point météo/, frame_html("activite-resultats"))
   end
@@ -87,7 +87,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     get my_tasks_path(ancienne: 1, q: "cloture")
     assert_response :success
-    assert_filter_live frame: "mes-taches-resultats", champ: "[data-testid=my-tasks-filter]"
+    assert_filter_live frame: "mes-taches-resultats", field: "[data-testid=my-tasks-filter]"
     # « À suivre » vit DANS le frame : la laisser dehors la figerait à la frappe.
     assert_select "turbo-frame#mes-taches-resultats [data-testid=up-next]", 1
     assert_match "Poser la clôture", frame_html("mes-taches-resultats")
@@ -96,7 +96,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
     # n'en nomme qu'un, chaque page rend le sien.
     get my_assigned_tasks_path(ancienne: 1)
     assert_response :success
-    assert_filter_live frame: "mes-taches-resultats", champ: "[data-testid=my-tasks-filter]"
+    assert_filter_live frame: "mes-taches-resultats", field: "[data-testid=my-tasks-filter]"
   end
 
   test "Message Board : le frame embrasse les épinglés et la liste" do
@@ -108,7 +108,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     get message_board_path(board, ancienne: 1, q: "compte")
     assert_response :success
-    assert_filter_live frame: "messages-resultats", champ: "[data-testid=mb-filter]"
+    assert_filter_live frame: "messages-resultats", field: "[data-testid=mb-filter]"
     # L'épinglé filtré vit DANS le frame — « filtrer, c'est filtrer tout l'écran ».
     assert_select "turbo-frame#messages-resultats [data-testid=mb-pinned-section]", 1
     assert_no_match(/Point météo/, frame_html("messages-resultats"))
@@ -122,7 +122,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     get card_table_path(table, filter: "serre", ancienne: 1)
     assert_response :success
-    assert_filter_live frame: "tableau-resultats", champ: "input[name=filter]"
+    assert_filter_live frame: "tableau-resultats", field: "input[name=filter]"
     # Le tableau SURLIGNE le terme (<mark> autour de « serre ») : on vérifie le
     # début du titre, que le surlignage ne coupe pas.
     assert_match "Réparer la", frame_html("tableau-resultats")

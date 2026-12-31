@@ -137,7 +137,7 @@ function Form({ venue, types, attached }: { venue: Venue | null; types: VenueTyp
         Annuler
       </Link>
       <button type="submit" form={`${uid}-form`} aria-disabled={save.isPending || photos.sending || undefined} className={`${classesButton("primary", header)} max-md:!h-11 aria-disabled:opacity-60`}>
-        <ButtonContent variant="primary" enTete={header}>{photos.sending ? "Envoi des photos…" : save.isPending ? "Enregistrement…" : "Enregistrer"}</ButtonContent>
+        <ButtonContent variant="primary" header={header}>{photos.sending ? "Envoi des photos…" : save.isPending ? "Enregistrement…" : "Enregistrer"}</ButtonContent>
       </button>
     </>
   );
@@ -148,7 +148,7 @@ function Form({ venue, types, attached }: { venue: Venue | null; types: VenueTyp
         Le lieu
       </h2>
       <div className="grid gap-4 md:grid-cols-2">
-        <TextField id={`${uid}-name`} label="Nom" required aria-required="true" autoComplete="off" erreur={errors.name} {...field("name")} />
+        <TextField id={`${uid}-name`} label="Nom" required aria-required="true" autoComplete="off" error={errors.name} {...field("name")} />
         <TextField label="Type de lieu" placeholder="Ferme, tiers-lieu, jardin-forêt…" autoComplete="off" {...field("location_type")} />
         <TextField label="Pour réserver" placeholder="Un nom, un e-mail ou un numéro" autoComplete="off" {...field("booking_contact")} />
         <TextField label="Site web" type="url" inputMode="url" placeholder="https://…" {...field("website_url")} />
@@ -182,7 +182,7 @@ function Form({ venue, types, attached }: { venue: Venue | null; types: VenueTyp
   return (
     <>
       <header>
-        <Breadcrumb items={[{ libelle: "Lieux", to: c.to() }, ...(venue ? [{ libelle: venue.name, to: back }, { libelle: "Modifier" }] : [{ libelle: "Nouveau lieu" }])]} />
+        <Breadcrumb items={[{ label: "Lieux", to: c.to() }, ...(venue ? [{ label: venue.name, to: back }, { label: "Modifier" }] : [{ label: "Nouveau lieu" }])]} />
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3.5">
           <h1 className="m-0 min-w-0 text-[28px] font-black leading-[1.08] tracking-[-.02em] [overflow-wrap:anywhere] md:text-[44px]">{venue ? `Modifier ${venue.name}` : "Nouveau lieu"}</h1>
           <div data-page-actions="" className="flex gap-2 max-md:hidden">
@@ -208,7 +208,7 @@ function Form({ venue, types, attached }: { venue: Venue | null; types: VenueTyp
             <h2 id={`${uid}-facts`} className={title}>
               Pour aider à choisir
             </h2>
-            <TextField id={`${uid}-capacity`} label="Places assises en salle" inputMode="numeric" autoComplete="off" erreur={errors.capacity} className="mb-3 max-w-[220px]" {...field("capacity")} />
+            <TextField id={`${uid}-capacity`} label="Places assises en salle" inputMode="numeric" autoComplete="off" error={errors.capacity} className="mb-3 max-w-[220px]" {...field("capacity")} />
             {NEEDS.map((n) => {
               const answer = facts[n.fact];
               return (
@@ -217,12 +217,12 @@ function Form({ venue, types, attached }: { venue: Venue | null; types: VenueTyp
                     <strong className="text-[15px]">{QUESTIONS[n.key]}</strong>
                     <SegmentedControl
                       label={QUESTIONS[n.key]}
-                      choix={[
-                        { valeur: "yes", libelle: "Oui" },
-                        { valeur: "no", libelle: "Non" },
-                        { valeur: "unknown", libelle: "Je ne sais pas" },
+                      choice={[
+                        { value: "yes", label: "Oui" },
+                        { value: "no", label: "Non" },
+                        { value: "unknown", label: "Je ne sais pas" },
                       ]}
-                      valeur={answer === null ? "unknown" : answer ? "yes" : "no"}
+                      value={answer === null ? "unknown" : answer ? "yes" : "no"}
                       onChange={(v) => setFacts({ ...facts, [n.fact]: v === "unknown" ? null : v === "yes" })}
                     />
                   </div>
@@ -533,10 +533,10 @@ function Remove({ venue, attached }: { venue: Venue; attached: number }) {
       </Button>
       {asking && (
         <ConfirmationModal
-          titre={`Supprimer « ${venue.name} » ?`}
-          libelle="Supprimer"
+          title={`Supprimer « ${venue.name} » ?`}
+          label="Supprimer"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onCancel={() => {
             setAsking(false);
             setFailed(false);

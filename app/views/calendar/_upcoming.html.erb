@@ -20,15 +20,15 @@
   <%# 2026-11-27 — « À venir » passe SOUS la grille (« Carnet de saison ») :
       les trois groupes et l'abonnement se rangent côte à côte. %>
   <div class="grid items-start gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
-  <% { this_week: "ui.cal_hub_this_week", next_week: "ui.cal_hub_next_week", later: "ui.cal_hub_later" }.each do |cle, libelle| %>
-    <section data-testid="upcoming-group-<%= cle %>">
-      <h3 class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t(libelle) %></h3>
-      <% entrees = upcoming.fetch(cle, []) %>
-      <% if entrees.empty? %>
+  <% { this_week: "ui.cal_hub_this_week", next_week: "ui.cal_hub_next_week", later: "ui.cal_hub_later" }.each do |key, label| %>
+    <section data-testid="upcoming-group-<%= key %>">
+      <h3 class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t(label) %></h3>
+      <% entries = upcoming.fetch(key, []) %>
+      <% if entries.empty? %>
         <p class="text-sm text-loam-400" data-testid="upcoming-nothing"><%= t("ui.cal_hub_nothing") %></p>
       <% else %>
         <ul class="space-y-1">
-          <% entrees.each do |c| %>
+          <% entries.each do |c| %>
             <li>
               <%= link_to c[:href] || "#",
                     class: "flex gap-3 rounded-lg px-1.5 py-1.5 transition hover:bg-loam-50",

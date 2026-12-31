@@ -104,13 +104,13 @@ export function MyTasks() {
   // « Assignées par moi » : comme la v1, le nom de la personne trouve aussi (tout son groupe reste), sinon on filtre ses tâches.
   const groupGuard = useMemo(() => {
     const q = flat(text.trim());
-    return <G extends { person: { name: string }; taches: Task[] }>(g: G): G =>
-      q && flat(g.person.name).includes(q) ? g : { ...g, taches: g.taches.filter((t) => textGuard({ kind: "tache", t })) };
+    return <G extends { person: { name: string }; tasks: Task[] }>(g: G): G =>
+      q && flat(g.person.name).includes(q) ? g : { ...g, tasks: g.tasks.filter((t) => textGuard({ kind: "tache", t })) };
   }, [text, textGuard]);
 
   const openRows: Row[] = useMemo(
     () => [
-      ...(open.data?.taches ?? []).map((t) => ({ kind: "tache" as const, t })),
+      ...(open.data?.tasks ?? []).map((t) => ({ kind: "tache" as const, t })),
       ...(open.data?.reminders ?? []).map((r) => ({ kind: "rappel" as const, r })),
     ],
     [open.data],
@@ -123,16 +123,16 @@ export function MyTasks() {
   const nbTasks = openRows.filter((l) => l.kind === "tache");
 
   const entrustedGroups = useMemo(
-    () => (entrusted.data?.groupes ?? []).map(groupGuard).filter((g) => g.taches.length > 0),
+    () => (entrusted.data?.groups ?? []).map(groupGuard).filter((g) => g.tasks.length > 0),
     [entrusted.data, groupGuard],
   );
   const entrustedDone = useMemo(
-    () => (entrusted.data?.terminees ?? []).map(groupGuard).filter((g) => g.taches.length > 0),
+    () => (entrusted.data?.completed ?? []).map(groupGuard).filter((g) => g.tasks.length > 0),
     [entrusted.data, groupGuard],
   );
 
   const projects = useMemo(
-    () => [...new Set((open.data?.taches ?? []).map((t) => t.project).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b, "fr")),
+    () => [...new Set((open.data?.tasks ?? []).map((t) => t.project).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b, "fr")),
     [open.data],
   );
   const hubName = (id: number | null) => (hubs.length > 1 && id ? (hubs.find((h) => h.id === id)?.name ?? null) : null);
@@ -158,7 +158,7 @@ export function MyTasks() {
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      <Breadcrumb items={[{ libelle: "Mes tâches" }]} />
+      <Breadcrumb items={[{ label: "Mes tâches" }]} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 id="titre-taches" tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">Mes tâches</h1>
         <button
@@ -188,14 +188,14 @@ export function MyTasks() {
       <div className="flex flex-wrap items-center justify-between gap-3">
       <SegmentedControl
         label="Vues de mes tâches"
-        valeur={view}
+        value={view}
         onChange={(id) => setParams(id === "day" ? {} : { view: id }, { replace: true })}
-        choix={VIEWS.map((v) => {
+        choice={VIEWS.map((v) => {
           const n = !open.data ? null : v.id === "day" ? nbTasks.filter((l) => dayIs(l, date)).length : v.id === "all" ? nbTasks.length : null;
           return {
-            valeur: v.id,
+            value: v.id,
             ariaLabel: n === null ? undefined : `${v.label}, ${n} ${n > 1 ? "tâches" : "tâche"}`,
-            libelle: (
+            label: (
               <>
                 {v.label}
                 {n !== null && <span className="ml-1.5 font-normal">{n}</span>}
@@ -225,11 +225,11 @@ export function MyTasks() {
           {view === "all" && (
             <SegmentedControl
               label="Grouper les tâches"
-              valeur={byProject ? "project" : "deadline"}
+              value={byProject ? "project" : "deadline"}
               onChange={(id) => setParams(id === "project" ? { view: "all", group: "project" } : { view: "all" }, { replace: true })}
-              choix={[
-                { valeur: "deadline", libelle: "Par échéance" },
-                { valeur: "project", libelle: "Par projet" },
+              choice={[
+                { value: "deadline", label: "Par échéance" },
+                { value: "project", label: "Par projet" },
               ]}
             />
           )}
@@ -273,11 +273,11 @@ export function MyTasks() {
             />
             )}
             {view === "day" ? (
-              <MyDay lignes={day} date={date} hubName={hubName} total={nbTasks.length} />
+              <MyDay rows={day} date={date} hubName={hubName} total={nbTasks.length} />
             ) : byProject ? (
-              <ByProject lignes={filteredTasks} date={date} hubName={hubName} />
+              <ByProject rows={filteredTasks} date={date} hubName={hubName} />
             ) : (
-              <All lignes={filteredTasks} date={date} hubName={hubName} />
+              <All rows={filteredTasks} date={date} hubName={hubName} />
             )}
           </>
         )
@@ -288,7 +288,7 @@ export function MyTasks() {
           <Failure onRetry={() => void entrusted.refetch()} />
         ) : (
           <>
-            <Scope total={entrustedGroups.reduce((n, g) => n + g.taches.length, 0)} />
+            <Scope total={entrustedGroups.reduce((n, g) => n + g.tasks.length, 0)} />
             {entrustedGroups.length === 0 ? (
               text.trim() ? (
                 <EmptyState>Aucune tâche confiée ne correspond à ce filtre.</EmptyState>
@@ -300,9 +300,9 @@ export function MyTasks() {
               )
             ) : (
               entrustedGroups.map((g) => (
-                <Group key={g.person.id} titre={g.person.name} entete={<PersonHeader nom={g.person.name} n={g.taches.length} />}>
-                  {g.taches.map((t) => (
-                    <TaskRow key={`t${t.id}`} ligne={{ kind: "tache", t }} date={entrusted.data.date} hub={hubName(t.hub_id)} singleReading />
+                <Group key={g.person.id} title={g.person.name} header={<PersonHeader name={g.person.name} n={g.tasks.length} />}>
+                  {g.tasks.map((t) => (
+                    <TaskRow key={`t${t.id}`} row={{ kind: "tache", t }} date={entrusted.data.date} hub={hubName(t.hub_id)} singleReading />
                   ))}
                 </Group>
               ))
@@ -316,9 +316,9 @@ export function MyTasks() {
                   </p>
                 ) : (
                   entrustedDone.map((g) => (
-                    <Group key={g.person.id} titre={`${g.person.name}, fait`} entete={<PersonHeader nom={g.person.name} n={g.taches.length} fait />}>
-                      {g.taches.map((t) => (
-                        <TaskRow key={`t${t.id}`} ligne={{ kind: "tache", t }} date="" hub={hubName(t.hub_id)} faite singleReading />
+                    <Group key={g.person.id} title={`${g.person.name}, fait`} header={<PersonHeader name={g.person.name} n={g.tasks.length} done />}>
+                      {g.tasks.map((t) => (
+                        <TaskRow key={`t${t.id}`} row={{ kind: "tache", t }} date="" hub={hubName(t.hub_id)} done singleReading />
                       ))}
                     </Group>
                   ))
@@ -333,10 +333,10 @@ export function MyTasks() {
         <Failure onRetry={() => void finished.refetch()} />
       ) : (
         <Finished
-          taches={finished.data.taches.filter((t) => textGuard({ kind: "tache", t }))}
+          tasks={finished.data.tasks.filter((t) => textGuard({ kind: "tache", t }))}
           reminders={finished.data.reminders.filter((r) => textGuard({ kind: "rappel", r }))}
           hubName={hubName}
-          filtre={text.trim() !== ""}
+          filter={text.trim() !== ""}
         />
       )}
       {openReminder && <ReminderPanel key={openReminder.id} reminder={openReminder} onClose={() => setOpenReminder(null)} announce={setAnnouncement} />}
@@ -373,7 +373,7 @@ function MondayEmail({ announce }: { announce: (message: string) => void }) {
           return r;
         }),
     };
-    return <SharingFailure quoi="le réglage de l'e-mail du lundi" query={query} testId="weekly-tasks-echec" />;
+    return <SharingFailure what="le réglage de l'e-mail du lundi" query={query} testId="weekly-tasks-echec" />;
   }
   if (active === undefined) return null;
   const toggle = () => {
@@ -428,7 +428,7 @@ function dayIs(l: Row, date: string) {
 
 type HubName = (id: number | null) => string | null;
 
-function MyDay({ lignes: rows, date, hubName, total }: { lignes: Row[]; date: string; hubName: HubName; total: number }) {
+function MyDay({ rows, date, hubName, total }: { rows: Row[]; date: string; hubName: HubName; total: number }) {
   const overdue = rows.filter((l) => dueDateOf(l) && gapInDays(dueDateOf(l)!, date) < 0);
   const today = rows.filter((l) => dueDateOf(l) && gapInDays(dueDateOf(l)!, date) === 0);
   const starred = rows.filter((l) => !overdue.includes(l) && !today.includes(l));
@@ -441,14 +441,14 @@ function MyDay({ lignes: rows, date, hubName, total }: { lignes: Row[]; date: st
   }
   return (
     <section className={dayCardClass} aria-label="Ma journée">
-      <Under titre="En retard" lignes={overdue} date={date} hubName={hubName} />
-      <Under titre="Aujourd'hui" lignes={today} date={date} hubName={hubName} />
-      <Under titre="Étoilées pour aujourd'hui" lignes={starred} date={date} hubName={hubName} />
+      <Under title="En retard" rows={overdue} date={date} hubName={hubName} />
+      <Under title="Aujourd'hui" rows={today} date={date} hubName={hubName} />
+      <Under title="Étoilées pour aujourd'hui" rows={starred} date={date} hubName={hubName} />
     </section>
   );
 }
 
-function All({ lignes: rows, date, hubName }: { lignes: Row[]; date: string; hubName: HubName }) {
+function All({ rows, date, hubName }: { rows: Row[]; date: string; hubName: HubName }) {
   const gap = (l: Row) => (dueDateOf(l) ? gapInDays(dueDateOf(l)!, date) : null);
   const groups: [string, Row[]][] = [
     ["En retard", rows.filter((l) => (gap(l) ?? 1) < 0)],
@@ -463,9 +463,9 @@ function All({ lignes: rows, date, hubName }: { lignes: Row[]; date: string; hub
       {groups
         .filter(([, ls]) => ls.length > 0)
         .map(([title, ls]) => (
-          <Group key={title} titre={title}>
+          <Group key={title} title={title}>
             {ls.map((l) => (
-              <TaskRow key={key(l)} ligne={l} date={date} hub={hubName(hubOf(l))} />
+              <TaskRow key={key(l)} row={l} date={date} hub={hubName(hubOf(l))} />
             ))}
           </Group>
         ))}
@@ -473,33 +473,33 @@ function All({ lignes: rows, date, hubName }: { lignes: Row[]; date: string; hub
   );
 }
 
-function Finished({ taches: tasks, reminders: reminders, hubName, filtre: filter }: { taches: Task[]; reminders: Reminder[]; hubName: HubName; filtre: boolean }) {
+function Finished({ tasks, reminders, hubName, filter }: { tasks: Task[]; reminders: Reminder[]; hubName: HubName; filter: boolean }) {
   const rows: Row[] = [...tasks.map((t) => ({ kind: "tache" as const, t })), ...reminders.map((r) => ({ kind: "rappel" as const, r }))].sort((a, b) =>
     String((b.kind === "tache" ? b.t.completed_at : b.r.completed_at) ?? "").localeCompare(String((a.kind === "tache" ? a.t.completed_at : a.r.completed_at) ?? "")),
   );
   if (rows.length === 0) return <EmptyState>{filter ? "Aucune tâche terminée ne correspond à ce filtre." : "Aucune tâche terminée pour l'instant."}</EmptyState>;
   return (
-    <Group titre="Les plus récentes">
+    <Group title="Les plus récentes">
       {rows.map((l) => (
-        <TaskRow key={key(l)} ligne={l} date="" hub={hubName(hubOf(l))} faite singleReading />
+        <TaskRow key={key(l)} row={l} date="" hub={hubName(hubOf(l))} done singleReading />
       ))}
     </Group>
   );
 }
 
-function Under({ titre: title, lignes: rows, date, hubName }: { titre: string; lignes: Row[]; date: string; hubName: HubName }) {
+function Under({ title, rows, date, hubName }: { title: string; rows: Row[]; date: string; hubName: HubName }) {
   if (rows.length === 0) return null;
   return (
     <div>
       <h2 className="m-0 mt-2 text-h2 font-black leading-normal text-encre">{title}</h2>
       {rows.map((l) => (
-        <TaskRow key={key(l)} ligne={l} date={date} hub={hubName(hubOf(l))} />
+        <TaskRow key={key(l)} row={l} date={date} hub={hubName(hubOf(l))} />
       ))}
     </div>
   );
 }
 
-function Group({ titre: title, entete: header, children }: { titre: string; entete?: ReactNode; children: ReactNode }) {
+function Group({ title, header, children }: { title: string; header?: ReactNode; children: ReactNode }) {
   return (
     <section className={cardClass} aria-label={title}>
       <h2 className="m-0 mt-2 text-h2 font-black leading-normal text-encre">{header ?? title}</h2>
@@ -509,17 +509,17 @@ function Group({ titre: title, entete: header, children }: { titre: string; ente
 }
 
 function TaskRow({
-  ligne: row,
+  row,
   date,
   hub,
-  faite: done = false,
+  done = false,
   singleReading = false,
   withoutProject = false,
 }: {
-  ligne: Row;
+  row: Row;
   date: string;
   hub: string | null;
-  faite?: boolean;
+  done?: boolean;
   singleReading?: boolean;
   // Le groupement par projet nomme déjà le projet et la liste : la ligne ne les répète pas.
   withoutProject?: boolean;
@@ -572,12 +572,12 @@ function TaskRow({
   const onCheck = () => {
     if (inProgress || completing) return;
     if (reopenable) {
-      checkReminder.mutate({ id: row.r.id, hubId: row.r.hub_id, fait: false }, { onSuccess: afterCheck, onError: cancel });
+      checkReminder.mutate({ id: row.r.id, hubId: row.r.hub_id, done: false }, { onSuccess: afterCheck, onError: cancel });
       return;
     }
     begin(() => {
-      if (row.kind === "tache") check.mutate({ id: row.t.id, hubId: row.t.hub_id, fait: true }, { onSuccess: afterCheck, onError: cancel });
-      else checkReminder.mutate({ id: row.r.id, hubId: row.r.hub_id, fait: true }, { onSuccess: afterCheck, onError: cancel });
+      if (row.kind === "tache") check.mutate({ id: row.t.id, hubId: row.t.hub_id, done: true }, { onSuccess: afterCheck, onError: cancel });
+      else checkReminder.mutate({ id: row.r.id, hubId: row.r.hub_id, done: true }, { onSuccess: afterCheck, onError: cancel });
     });
   };
 
@@ -604,8 +604,8 @@ function TaskRow({
       <div className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-0">
         <p className={`m-0 text-base ${checked ? "text-texte-discret line-through" : ""} ${flourish.title}`}>
           {t ? (
-            t.lien ? (
-              <Link to={t.lien} className="text-encre no-underline hover:underline">
+            t.link ? (
+              <Link to={t.link} className="text-encre no-underline hover:underline">
                 {title}
               </Link>
             ) : t.in_todoset && t.project_id ? (
@@ -627,7 +627,7 @@ function TaskRow({
         </p>
         <p className={`${subtleClass} flex min-w-0 flex-wrap items-center gap-x-1.5`}>
           {row.kind === "rappel" && <span className="flex-none rounded-full bg-tuile-ble px-2 py-px text-xs font-bold text-ton-attention">Rappel</span>}
-          {!withoutProject && (t?.project || t?.list || t?.carte) && (
+          {!withoutProject && (t?.project || t?.list || t?.card) && (
             <span className="min-w-0 max-w-full truncate">
               {t?.project && t.project_id && (
                 <a
@@ -640,7 +640,7 @@ function TaskRow({
                   {t.project}
                 </a>
               )}
-              {t && (t.carte ? ` · ${t.lieu?.title ?? "Table de cartes"}${t.colonne ? ` : ${t.colonne}` : ""}` : t.list ? ` · ${t.list}` : "")}
+              {t && (t.card ? ` · ${t.location?.title ?? "Table de cartes"}${t.column ? ` : ${t.column}` : ""}` : t.list ? ` · ${t.list}` : "")}
             </span>
           )}
           {row.kind === "rappel" && row.r.saved_message_id && (
@@ -717,14 +717,14 @@ function TaskRow({
     {actions && (
       <RowActions
         id={actionsId}
-        cible={
+        target={
           row.kind === "rappel"
-            ? { kind: "rappel", id: row.r.id, hubId: row.r.hub_id, titre: title }
-            : { kind: "tache", id: row.t.id, hubId: row.t.hub_id, titre: title, movable: !!row.t.movable, place: row.t.place ?? null }
+            ? { kind: "rappel", id: row.r.id, hubId: row.r.hub_id, title: title }
+            : { kind: "tache", id: row.t.id, hubId: row.t.hub_id, title: title, movable: !!row.t.movable, place: row.t.place ?? null }
         }
         announce={announce}
         afterDisappearance={focusAfterDisappearance}
-        rendreFocus={() => {
+        returnFocus={() => {
           setActions(false);
           setMoreBack((n) => n + 1);
         }}
@@ -750,7 +750,7 @@ function Scope({ total }: { total: number }) {
 }
 
 // Le titre d'un groupe de « Assignées par moi » : l'avatar, le nom et le compte de la personne.
-function PersonHeader({ nom: name, n, fait: done = false }: { nom: string; n: number; fait?: boolean }) {
+function PersonHeader({ name, n, done = false }: { name: string; n: number; done?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span aria-hidden="true">
@@ -766,40 +766,40 @@ function PersonHeader({ nom: name, n, fait: done = false }: { nom: string; n: nu
 
 // Le groupement de la v1 : projet (la pastille de son pôle), puis liste (ou « Table de cartes : colonne »), puis les lignes.
 // Les rappels n'y passent pas : ils ont leurs post-it au-dessus.
-function ByProject({ lignes: rows, date, hubName }: { lignes: Row[]; date: string; hubName: HubName }) {
+function ByProject({ rows, date, hubName }: { rows: Row[]; date: string; hubName: HubName }) {
   const tasks = rows.filter((l): l is Extract<Row, { kind: "tache" }> => l.kind === "tache");
   const priority = tasks.filter((l) => l.t.priority);
   const remainder = tasks.filter((l) => !l.t.priority);
   if (rows.length === 0) return <EmptyState>Aucune tâche ouverte ne correspond.</EmptyState>;
   return (
     <>
-      <Group titre="Tâches prioritaires">
+      <Group title="Tâches prioritaires">
         {priority.length === 0 ? (
           <p className={`${subtleClass} py-3`} data-testid="up-next-blank">
             Étoile une tâche pour la placer dans tes tâches prioritaires.
           </p>
         ) : (
-          <ProjectGroups lignes={priority} date={date} hubName={hubName} />
+          <ProjectGroups rows={priority} date={date} hubName={hubName} />
         )}
       </Group>
       {remainder.length > 0 && (
-        <Group titre="Le reste de mes tâches">
-          <ProjectGroups lignes={remainder} date={date} hubName={hubName} />
+        <Group title="Le reste de mes tâches">
+          <ProjectGroups rows={remainder} date={date} hubName={hubName} />
         </Group>
       )}
     </>
   );
 }
 
-const underGroupOf = (t: Task) => (t.carte ? (t.colonne ? `Table de cartes : ${t.colonne}` : "Table de cartes") : (t.lieu?.title ?? t.list ?? "Sans liste"));
+const underGroupOf = (t: Task) => (t.card ? (t.column ? `Table de cartes : ${t.column}` : "Table de cartes") : (t.location?.title ?? t.list ?? "Sans liste"));
 const byName = (a: string, b: string) => a.toLowerCase().localeCompare(b.toLowerCase(), "fr");
 const sortedDueDate = (a: Task, b: Task) => (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999") || a.id - b.id;
 
-function ProjectGroups({ lignes: rows, date, hubName }: { lignes: Extract<Row, { kind: "tache" }>[]; date: string; hubName: HubName }) {
-  const projects = new Map<string, { nom: string; t: Task; under: Map<string, Task[]> }>();
+function ProjectGroups({ rows, date, hubName }: { rows: Extract<Row, { kind: "tache" }>[]; date: string; hubName: HubName }) {
+  const projects = new Map<string, { name: string; t: Task; under: Map<string, Task[]> }>();
   for (const { t } of rows) {
     const projectKey = String(t.project_id ?? t.project ?? "");
-    const project = projects.get(projectKey) ?? { nom: t.project ?? "Sans projet", t, under: new Map<string, Task[]>() };
+    const project = projects.get(projectKey) ?? { name: t.project ?? "Sans projet", t, under: new Map<string, Task[]>() };
     const under = underGroupOf(t);
     project.under.set(under, [...(project.under.get(under) ?? []), t]);
     projects.set(projectKey, project);
@@ -807,20 +807,20 @@ function ProjectGroups({ lignes: rows, date, hubName }: { lignes: Extract<Row, {
   return (
     <>
       {[...projects.values()]
-        .sort((a, b) => byName(a.nom, b.nom))
+        .sort((a, b) => byName(a.name, b.name))
         .map((project) => (
-          <div key={`${project.t.project_id}-${project.nom}`} className="mt-4 first:mt-2" data-testid="my-tasks-project">
+          <div key={`${project.t.project_id}-${project.name}`} className="mt-4 first:mt-2" data-testid="my-tasks-project">
             {project.t.project_id ? (
               <a href={openProject(project.t.project_id)} className={`${poleBadge(project.t.pole)} no-underline hover:underline`} style={poleStyle(project.t.pole)} data-testid="my-tasks-project-name" data-pole={project.t.pole?.key ?? "default"}>
-                {project.nom}
+                {project.name}
               </a>
             ) : (
-              <span className={poleBadge(project.t.pole)}>{project.nom}</span>
+              <span className={poleBadge(project.t.pole)}>{project.name}</span>
             )}
             {[...project.under.entries()]
               .sort(([a], [b]) => byName(a, b))
               .map(([label, ts]) => {
-                const url = ts[0]?.lieu?.url;
+                const url = ts[0]?.location?.url;
                 return (
                   <div key={label} className="mt-2">
                     <h3 className="m-0 text-sm font-bold text-encre-douce" data-testid="my-tasks-sublist">
@@ -833,7 +833,7 @@ function ProjectGroups({ lignes: rows, date, hubName }: { lignes: Extract<Row, {
                       )}
                     </h3>
                     {[...ts].sort(sortedDueDate).map((t) => (
-                      <TaskRow key={`t${t.id}`} ligne={{ kind: "tache", t }} date={date} hub={hubName(t.hub_id)} withoutProject />
+                      <TaskRow key={`t${t.id}`} row={{ kind: "tache", t }} date={date} hub={hubName(t.hub_id)} withoutProject />
                     ))}
                   </div>
                 );

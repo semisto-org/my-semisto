@@ -19,7 +19,7 @@ module ParticipantLists
     before_action :set_session
 
     def show
-      to_react_screen(@list, "day-of", garder: %i[seance])
+      to_react_screen(@list, "day-of", keep: %i[seance])
     end
 
     # Une arrivée : pas encore pointé·e → présent·e ; sinon bascule. On ne

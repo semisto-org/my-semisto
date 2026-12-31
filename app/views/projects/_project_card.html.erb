@@ -91,10 +91,10 @@
         <% chat_unread = local_assigns.fetch(:chat_unread) { @chat_unread || {} } %>
         <%# Le Calendrier n'a plus d'icône : il vit au calendrier du hub (`Tool::OFF_TAB_KINDS`). %>
         <% project.tools.select { |t| t.shown? && Tool::OFF_TAB_KINDS.exclude?(t.kind) }.first(5).each do |tool| %>
-          <% nouveau = chat_unread[tool.id].to_i.positive? %>
-          <span class="relative" title="<%= nouveau ? t("ui.chat_unread_icon", count: chat_unread[tool.id].to_i) : (tool.name.presence || tool.kind) %>" data-testid="card-tool-icon">
+          <% new_item = chat_unread[tool.id].to_i.positive? %>
+          <span class="relative" title="<%= new_item ? t("ui.chat_unread_icon", count: chat_unread[tool.id].to_i) : (tool.name.presence || tool.kind) %>" data-testid="card-tool-icon">
             <%= nav_icon(tool.kind, size: 15) %>
-            <% if nouveau %>
+            <% if new_item %>
               <span class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" data-testid="card-tool-unread-dot"></span>
             <% end %>
           </span>

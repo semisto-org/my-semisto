@@ -13,7 +13,7 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
 
   test "sans grant administratio → accès refusé" do
     InterfaceGrant.where(user: @user, interface: "administratio", hub: @hub).delete_all
-    get administratio_caisse_path
+    get administratio_cash_register_path
     assert_redirected_to root_path
   end
 
@@ -26,7 +26,7 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
   # par `Caisse.test.tsx` (« la carte de solde, les mouvements de l'exercice… », « la saisie… ») et par
   # `api_my_administration_cash_register_test.rb` ; les gestes (POST de `transactions`) restent servis et sont prouvés ci-dessous.
   test "la caisse mène à l'écran React, avec la structure du hub et l'exercice de la barre" do
-    get administratio_caisse_path
+    get administratio_cash_register_path
     assert_redirected_to "/app/administration/cash?fiscal_year=#{Date.current.year}&structure_id=#{Structure.default_for(@hub).id}"
   end
 

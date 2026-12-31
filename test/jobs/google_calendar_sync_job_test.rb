@@ -21,7 +21,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
 
   test "bascule éteinte : ni création, ni modification, ni corbeille n'enfilent quoi que ce soit" do
     assert_no_enqueued_jobs only: GoogleCalendarSyncJob do
-      recording = evenement!
+      recording = event!
       entry = recording.recordable
       entry.update!(starts_at: 3.days.from_now, location: "Ailleurs")
       entry.designate_participants!([ @guest.id ])
@@ -35,19 +35,19 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   test "la création d'un événement enfile une poussée" do
     turn_on!
     assert_enqueued_jobs 1, only: GoogleCalendarSyncJob do
-      evenement!
+      event!
     end
   end
 
   test "titre, date, lieu, participants, organisateurs : chacun enfile une poussée" do
-    recording = evenement!
+    recording = event!
     entry = recording.recordable
     mark_pushed!(entry)
     turn_on!
 
-    { "titre" => -> { recording.update!(title: "Réunion Academy — octobre") },
+    { "title" => -> { recording.update!(title: "Réunion Academy — octobre") },
       "date" => -> { entry.update!(starts_at: 5.days.from_now) },
-      "lieu" => -> { entry.update!(location: "Les 4 Sources — grange") },
+      "location" => -> { entry.update!(location: "Les 4 Sources — grange") },
       # Les notes partent dans la `description` de l'événement Google, et elles
       # vivent dans une association ActionText — donc hors de `saved_changes`
       # de l'entrée. Sans la lecture explicite de l'association, le miroir
@@ -62,7 +62,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   end
 
   test "un champ qui ne change rien pour un invité n'enfile RIEN" do
-    recording = evenement!
+    recording = event!
     entry = recording.recordable
     mark_pushed!(entry)
     turn_on!
@@ -77,7 +77,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   end
 
   test "la création du lien de visio déclenche une mise à jour — le lien doit apparaître là-bas" do
-    recording = evenement!
+    recording = event!
     entry = recording.recordable
     entry.designate_organizers!([ @author.id ])
     mark_pushed!(entry)
@@ -93,7 +93,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   # ── ANNULATION, CORBEILLE, SUPPRESSION ─────────────────────────────────────
 
   test "annuler enfile le geste d'ANNULATION, pas une poussée ordinaire" do
-    recording = evenement!
+    recording = event!
     entry = recording.recordable
     mark_pushed!(entry)
     turn_on!
@@ -105,7 +105,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   end
 
   test "la corbeille enfile une SUPPRESSION ; la restauration, une poussée" do
-    recording = evenement!
+    recording = event!
     entry = recording.recordable
     mark_pushed!(entry)
     turn_on!
@@ -123,7 +123,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   end
 
   test "la destruction porte l'identifiant Google ET le hub : l'entrée n'existe plus" do
-    recording = evenement!
+    recording = event!
     entry = recording.recordable
     mark_pushed!(entry)
     turn_on!
@@ -145,7 +145,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
     turn_on!
     recording = nil
     assert_no_enqueued_jobs only: GoogleCalendarSyncJob do
-      recording = evenement!(recurrence: "weekly", recurrence_role: "series")
+      recording = event!(recurrence: "weekly", recurrence_role: "series")
     end
     assert_no_enqueued_jobs only: GoogleCalendarSyncJob do
       recording.recordable.update!(location: "Ailleurs")
@@ -155,7 +155,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   # ── CE QUE LE JOB FAIT QUAND IL TOURNE ─────────────────────────────────────
 
   test "le job jette la tâche quand Google n'est pas configuré — il ne la rejoue pas en boucle" do
-    recording = evenement!
+    recording = event!
     turn_on!
     # Aucun identifiant Google n'est configuré dans le banc : le service lève
     # `NotConfigured`, et `discard_on` doit l'avaler sans faire rougir la file.
@@ -180,7 +180,7 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
   # champs du miroir du reste de la fiche.
   def mark_pushed!(entry) = entry.update_columns(google_event_id: "google-event-1")
 
-  def evenement!(**attrs)
+  def event!(**attrs)
     Recording.compose!(bucket: @project, creator: @author, parent: @schedule,
                        recordable: ScheduleEntry.new({ starts_at: 2.days.from_now }.merge(attrs)),
                        title: "Semisto Day — automne")

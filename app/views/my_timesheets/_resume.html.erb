@@ -26,8 +26,8 @@
         <tbody class="divide-y divide-loam-100">
           <% max_heures = @by_project.map(&:hours).max.to_f %>
           <% @by_project.each do |row| %>
-            <% projet = row.subject %>
-            <tr data-testid="mes-heures-projet" data-project-id="<%= projet.id %>">
+            <% project = row.subject %>
+            <tr data-testid="mes-heures-projet" data-project-id="<%= project.id %>">
               <td class="px-4 py-3">
                 <div class="font-semibold text-loam-900"><%= row.label %></div>
                 <%# La barre du projet : la même lecture que le bloc « Facturé vs
@@ -40,9 +40,9 @@
                 <div class="flex h-1.5 overflow-hidden rounded-full bg-loam-100" data-testid="projet-barre"
                      style="width: <%= max_heures.positive? ? (row.hours / max_heures * 100).round(1) : 0 %>%">
                   <% [ [ row.within_package_hours, "bg-brand-600" ], [ row.beyond_package_hours, "bg-brand-300" ],
-                       [ row.volunteer_hours, "bg-humus-300" ] ].each do |heures, teinte| %>
-                    <% next unless heures.positive? && row.hours.positive? %>
-                    <span class="block <%= teinte %>" style="width: <%= (heures / row.hours * 100).round(1) %>%"></span>
+                       [ row.volunteer_hours, "bg-humus-300" ] ].each do |hours, tint| %>
+                    <% next unless hours.positive? && row.hours.positive? %>
+                    <span class="block <%= tint %>" style="width: <%= (hours / row.hours * 100).round(1) %>%"></span>
                   <% end %>
                 </div>
                 </div>
@@ -52,10 +52,10 @@
               <td class="px-4 py-3 text-right tabular-nums <%= row.beyond_package_hours.positive? ? "font-semibold text-brand-700" : "text-loam-400" %>" data-testid="projet-hors-forfait"><%= hours_label(row.beyond_package_hours) %></td>
               <td class="px-4 py-3 text-right text-loam-600 tabular-nums" data-testid="projet-benevole"><%= hours_label(row.volunteer_hours) %></td>
               <td class="px-4 py-3 text-right">
-                <% if @reporting_ids.include?(projet.id) %>
-                  <%= link_to project_reporting_path(projet),
+                <% if @reporting_ids.include?(project.id) %>
+                  <%= link_to project_reporting_path(project),
                         class: "inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-loam-200 px-3 py-1 text-xs font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-50",
-                        title: t("ui.mes_heures_reporting_aide", projet: row.label),
+                        title: t("ui.mes_heures_reporting_aide", project: row.label),
                         data: { testid: "projet-reporting" } do %>
                     <%= t("ui.mes_heures_reporting") %> <span aria-hidden="true">→</span>
                   <% end %>

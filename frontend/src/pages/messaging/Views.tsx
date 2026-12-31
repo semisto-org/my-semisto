@@ -24,7 +24,7 @@ function Back({ hubId }: { hubId: number | null }) {
   );
 }
 
-function Header({ titre: title, subtitle, titleRef }: { titre: string; subtitle: string; titleRef: React.RefObject<HTMLHeadingElement | null> }) {
+function Header({ title: title, subtitle, titleRef }: { title: string; subtitle: string; titleRef: React.RefObject<HTMLHeadingElement | null> }) {
   return (
     <div>
       <h2 id="vue-titre" ref={titleRef} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none md:text-2xl">
@@ -50,7 +50,7 @@ export function ThreadView({ hubId }: { hubId: number | null }) {
   return (
     <section aria-labelledby="vue-titre" className="flex flex-col gap-3">
       <Back hubId={hubId} />
-      <Header titre="Fils de discussion" subtitle="Ceux que tu as démarrés, où tu as répondu, ou où l'on t'a cité." titleRef={title} />
+      <Header title="Fils de discussion" subtitle="Ceux que tu as démarrés, où tu as répondu, ou où l'on t'a cité." titleRef={title} />
       {threads.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des fils…
@@ -69,9 +69,9 @@ export function ThreadView({ hubId }: { hubId: number | null }) {
       ) : (
         <ol className="m-0 list-none divide-y divide-encre/10 rounded-2xl border border-encre/10 bg-white p-0">
           {threads.data.map((f) => (
-            <li key={`${f.lieu}-${f.root_id}`}>
+            <li key={`${f.location}-${f.root_id}`}>
               <Link
-                to={threadLink(f.lieu, f.conversation_id, f.root_id, hubId)}
+                to={threadLink(f.location, f.conversation_id, f.root_id, hubId)}
                 data-thread={f.root_id}
                 className={`flex items-start gap-3 rounded-2xl px-4 py-3 text-encre no-underline hover:bg-survol-liste ${focus}`}
               >
@@ -81,21 +81,21 @@ export function ThreadView({ hubId }: { hubId: number | null }) {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-2">
                     <span className="min-w-0 truncate text-sm font-bold text-texte-discret">
-                      <span aria-hidden="true">{f.lieu === "canal" ? "# " : "@ "}</span>
-                      {f.nom}
+                      <span aria-hidden="true">{f.location === "canal" ? "# " : "@ "}</span>
+                      {f.name}
                     </span>
-                    {f.non_lus > 0 && (
+                    {f.unread > 0 && (
                       <span className="flex-none rounded-full bg-encre px-1.5 text-xs font-bold leading-5 text-white">
-                        <span aria-hidden="true">{f.non_lus}</span>
-                        <span className="sr-only">{unread(f.non_lus)}</span>
+                        <span aria-hidden="true">{f.unread}</span>
+                        <span className="sr-only">{unread(f.unread)}</span>
                       </span>
                     )}
                   </span>
-                  <span className={`mt-0.5 block [overflow-wrap:anywhere] ${f.non_lus > 0 ? "font-bold text-encre" : "text-encre-douce"}`}>
+                  <span className={`mt-0.5 block [overflow-wrap:anywhere] ${f.unread > 0 ? "font-bold text-encre" : "text-encre-douce"}`}>
                     <span className="font-semibold">{f.short_author ?? "Quelqu'un"}</span> · {f.excerpt}
                   </span>
                   <span className="mt-1 block text-xs text-texte-discret">
-                    {plural(f.reponses, "réponse", "réponses")} · dernière {itYa(f.derniere)}
+                    {plural(f.replies, "réponse", "réponses")} · dernière {itYa(f.latest)}
                   </span>
                 </span>
               </Link>
@@ -111,7 +111,7 @@ const whenMessage = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TIMEZONE }).format(new Date(iso));
 const monthDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", timeZone: TIMEZONE }).format(new Date(iso));
 
-export function GuardView({ hubId, statut: status }: { hubId: number | null; statut: GuardStatus }) {
+export function GuardView({ hubId, status: status }: { hubId: number | null; status: GuardStatus }) {
   const guards = useGuards(hubId, status);
   const action = useGuardAction(hubId);
   const title = useFocusToTitle(!guards.isPending);
@@ -128,10 +128,10 @@ export function GuardView({ hubId, statut: status }: { hubId: number | null; sta
     setFocusAfter(null);
   }, [focusAfter, guards.isFetching, guards.data, title]);
 
-  const act = (g: Guard, i: number, what: GuardAction["quoi"], success: string) => {
+  const act = (g: Guard, i: number, what: GuardAction["what"], success: string) => {
     if (action.isPending) return;
     const neighbour = guards.data?.[i + 1] ?? guards.data?.[i - 1] ?? null;
-    action.mutate({ quoi: what, garde: g.id } as GuardAction, {
+    action.mutate({ what: what, garde: g.id } as GuardAction, {
       onSuccess: () => {
         say(success);
         setFocusAfter(neighbour?.id ?? "titre");
@@ -148,7 +148,7 @@ export function GuardView({ hubId, statut: status }: { hubId: number | null; sta
   return (
     <section aria-labelledby="vue-titre" className="flex flex-col gap-3">
       <Back hubId={hubId} />
-      <Header titre="Gardés de côté" subtitle="Les messages que tu as mis de côté pour y revenir. Tu es seul·e à les voir." titleRef={title} />
+      <Header title="Gardés de côté" subtitle="Les messages que tu as mis de côté pour y revenir. Tu es seul·e à les voir." titleRef={title} />
       <nav aria-label="Gardés de côté" className="flex gap-1 self-start rounded-lg border border-encre/14 bg-white p-0.5">
         {tabs.map(([key, label, path]) => (
           <Link

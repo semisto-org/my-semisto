@@ -15,7 +15,7 @@
 <% activity = header.activity %>
 <% list = header.list %>
 <% badge, stage_label = academy_stage_badge(header.stage) %>
-<% lecture = read_only?(list) %>
+<% reading = read_only?(list) %>
 <% capacity = header.capacity %>
 <% tag_name = local_assigns[:heading] ? :h1 : :p %>
 
@@ -97,7 +97,7 @@
       <%= link_to path, class: "link-plain inline-flex flex-none items-center gap-1.5 border-b-2 pb-2.5 text-sm transition #{active ? "border-brand-600 font-semibold text-loam-900" : "border-transparent text-loam-500 hover:text-brand-700"}",
             "aria-current": (active ? "page" : nil), data: { testid: testid } do %>
         <%= label %>
-        <% if key == :finances && header.formation? %>
+        <% if key == :finances && header.training? %>
           <span class="font-semibold tabular-nums <%= finance_net_class(header.finances.net_cents) %>" data-testid="finances-door-net"><%= eur_cents(header.finances.net_cents) %></span>
         <% elsif count %>
           <span class="rounded-full bg-loam-100 px-1.5 text-xs font-semibold text-loam-600 tabular-nums" data-testid="<%= testid.sub("open-", "") %>-door-count"><%= count %></span>
@@ -105,7 +105,7 @@
       <% end %>
     <% end %>
   </div>
-  <% unless lecture %>
+  <% unless reading %>
     <%= link_to t("academio.session.tabs.settings"), academy_session_v2_path(list, "settings"),
           class: "link-plain -mb-px flex-none border-b-2 border-transparent pb-2.5 text-sm text-loam-500 hover:text-brand-700",
           data: { testid: "session-settings-tab" } %>

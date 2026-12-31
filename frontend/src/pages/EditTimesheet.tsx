@@ -24,7 +24,7 @@ const KINDS: Record<Kind, string> = { billable: "Facturable", beyond_package: "F
 const KM_LOCK = "Déjà remboursés dans une note de frais : ils ne peuvent plus être modifiés.";
 const number = (raw: string) => raw.trim().replace(",", ".");
 
-type Error = { champ: string; texte: string; n: number } | null;
+type Error = { field: string; text: string; n: number } | null;
 
 export function EditTimesheet() {
   const { id } = useParams();
@@ -42,8 +42,8 @@ export function EditTimesheet() {
     <div className="flex min-w-0 max-w-2xl flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: back.startsWith("/events/") ? "Événement" : "Mes heures", to: back },
-          { libelle: "Modifier mes heures" },
+          { label: back.startsWith("/events/") ? "Événement" : "Mes heures", to: back },
+          { label: "Modifier mes heures" },
         ]}
       />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
@@ -61,13 +61,13 @@ export function EditTimesheet() {
           </Link>
         </div>
       ) : (
-        <Form key={l.id} l={l} retour={back} />
+        <Form key={l.id} l={l} return_to={back} />
       )}
     </div>
   );
 }
 
-function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
+function Form({ l, return_to: back }: { l: TimesheetLine; return_to: string }) {
   const id = useId();
   const ids = { worked_on: `${id}-date`, hours: `${id}-heures`, kilometers: `${id}-km`, nature: `${id}-nature`, description: `${id}-note`, phase: `${id}-phase` };
   const navigate = useNavigate();
@@ -83,7 +83,7 @@ function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
     phase: l.phase ?? "",
   });
   const [error, setError] = useState<Error>(null);
-  const [general, setGeneral] = useState<{ texte: string; n: number } | null>(null);
+  const [general, setGeneral] = useState<{ text: string; n: number } | null>(null);
   const [deletion, setDeletion] = useState(false);
   const remove = useRef<HTMLButtonElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -92,16 +92,16 @@ function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
     if (general) alert.current?.focus();
   }, [general?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (error) document.getElementById(error.champ)?.focus();
+    if (error) document.getElementById(error.field)?.focus();
   }, [error?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (field: string, text: string) => setError((e) => ({ champ: field, texte: text, n: (e?.n ?? 0) + 1 }));
+  const set = (field: string, text: string) => setError((e) => ({ field: field, text: text, n: (e?.n ?? 0) + 1 }));
   const change = (key: keyof typeof v, value: string) => {
     setV((x) => ({ ...x, [key]: value }));
-    if (error?.champ === ids[key]) setError(null);
+    if (error?.field === ids[key]) setError(null);
   };
   const described = (field: string, other?: string) => {
-    const faulty = error?.champ === field;
+    const faulty = error?.field === field;
     const d = [faulty ? `${field}-erreur` : null, other].filter(Boolean).join(" ");
     return { "aria-invalid": faulty || undefined, "aria-describedby": d || undefined };
   };
@@ -133,10 +133,10 @@ function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
             const field = (d?.fields ?? []).map((f) => card[f]).find(Boolean);
             const text = d?.messages?.join(" ") || "Ces heures n'ont pas pu être enregistrées.";
             if (field) return set(field, text);
-            return setGeneral((g) => ({ texte: text, n: (g?.n ?? 0) + 1 }));
+            return setGeneral((g) => ({ text: text, n: (g?.n ?? 0) + 1 }));
           }
           const text = err instanceof ApiError && err.status === 404 ? "Cette ligne n'existe plus." : "Ces heures n'ont pas pu être enregistrées. Réessaie dans un instant.";
-          setGeneral((g) => ({ texte: text, n: (g?.n ?? 0) + 1 }));
+          setGeneral((g) => ({ text: text, n: (g?.n ?? 0) + 1 }));
         },
       },
     );
@@ -148,9 +148,9 @@ function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
         {label}
       </label>
       {input}
-      {error?.champ === ids[key] && (
+      {error?.field === ids[key] && (
         <p key={error.n} id={`${ids[key]}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {error.texte}
+          {error.text}
         </p>
       )}
     </div>
@@ -204,7 +204,7 @@ function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
         <div className="sm:col-span-2">{field("phase", "Phase", <input id={ids.phase} type="text" value={v.phase} onChange={(e) => change("phase", e.target.value)} {...described(ids.phase)} className={inputClass} />)}</div>
         {general && (
           <p key={general.n} ref={alert} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none sm:col-span-2">
-            {general.texte}
+            {general.text}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
@@ -235,17 +235,17 @@ function Form({ l, retour: back }: { l: TimesheetLine; retour: string }) {
             </button>
             {deletion && (
               <ConfirmationOnline
-                texte="Supprimer ces heures ? Elles iront à la corbeille."
-                libelle="Supprimer"
+                text="Supprimer ces heures ? Elles iront à la corbeille."
+                label="Supprimer"
                 danger
-                envoi={discard.isPending}
+                sending={discard.isPending}
                 namedByQuestion
                 onConfirm={() =>
                   discard.mutate(l.id, {
                     onSuccess: () => void navigate(back),
                     onError: (e) => {
                       setDeletion(false);
-                      setGeneral((g) => ({ texte: e instanceof ApiError && e.status === 404 ? "Cette ligne n'existe plus." : "Ces heures n'ont pas pu être supprimées. Réessaie dans un instant.", n: (g?.n ?? 0) + 1 }));
+                      setGeneral((g) => ({ text: e instanceof ApiError && e.status === 404 ? "Cette ligne n'existe plus." : "Ces heures n'ont pas pu être supprimées. Réessaie dans un instant.", n: (g?.n ?? 0) + 1 }));
                     },
                   })
                 }

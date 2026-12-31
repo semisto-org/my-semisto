@@ -190,7 +190,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
         const key = Math.random();
         setUploads((u) => [...u, { key, name: file.name, size: file.size, progress: 0 }]);
         try {
-          const signed_id = await sendFile(file, { hubId: hub, progres: (progress) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress } : x))) });
+          const signed_id = await sendFile(file, { hubId: hub, progress: (progress) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress } : x))) });
           const ready: MailFile = picture ? pictureFile(file, signed_id) : { filename: file.name, byte_size: file.size, signed_id };
           // Closed meanwhile: the file joins the draft that was kept.
           if (open.current) setDraft((d) => ({ ...d, files: [...d.files, ready] }));
@@ -320,7 +320,7 @@ export function Composer({ overview, answer, review = null, kept = null, forward
               <div className="flex min-h-11 items-center gap-2 border-b border-encre/8 py-1">
                 <span id={`${ids}-from`} className="w-10 flex-none text-secondaire text-texte-discret">De</span>
                 {forward ? <span className="min-w-0 truncate text-courant text-encre">{forward.conversation.mailbox.email_address}</span> : <div className="min-w-0 flex-1 @min-[44rem]/mail:max-w-sm">
-                  <SearchSelect label="Boîte d'envoi" options={boxes.map((m) => ({ valeur: String(m.id), libelle: `${m.name} (${m.email_address})` }))} valeur={String(draft.mailboxId ?? "")} onChoose={(id) => id && change({ mailboxId: Number(id) })} />
+                  <SearchSelect label="Boîte d'envoi" options={boxes.map((m) => ({ value: String(m.id), label: `${m.name} (${m.email_address})` }))} value={String(draft.mailboxId ?? "")} onChoose={(id) => id && change({ mailboxId: Number(id) })} />
                 </div>}
               </div>
             )}

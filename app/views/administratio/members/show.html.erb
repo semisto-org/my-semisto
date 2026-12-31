@@ -8,9 +8,9 @@
 <% pending_fee = @enrollment.next_pending_fee %>
 <% account = User.exists?(member_id: @enrollment.member_id) %>
 <% date = ->(d) { d ? l(d, format: "%-d %B %Y") : "–" } %>
-<% bouton = "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40" %>
+<% button = "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40" %>
 <%= render layout: "administratio/tiroir_piece",
-      locals: { labelledby: "member-drawer-title", testid: "member-drawer", piece_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
+      locals: { labelledby: "member-drawer-title", testid: "member-drawer", record_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
   <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
     <div class="flex items-center gap-2 text-xs text-loam-600">
       <span class="rounded-full px-2 py-0.5 font-semibold ring-1 ring-inset <%= type_cls %>"><%= type_label %></span>
@@ -29,11 +29,11 @@
         <%= link_to t("administratio.members.mark_fee_paid"), edit_fee_administratio_member_path(@enrollment),
               class: "link-plain inline-flex h-9 items-center rounded-full bg-adm px-4 text-sm font-semibold text-white transition hover:bg-adm-ink", data: { testid: "mark-fee-paid" } %>
       <% end %>
-      <%= link_to t("administratio.members.change_type"), edit_type_administratio_member_path(@enrollment), class: bouton, data: { testid: "change-type" } %>
-      <%= link_to t("administratio.members.edit_registry"), edit_registry_administratio_member_path(@enrollment), class: bouton, data: { testid: "edit-registry" } %>
+      <%= link_to t("administratio.members.change_type"), edit_type_administratio_member_path(@enrollment), class: button, data: { testid: "change-type" } %>
+      <%= link_to t("administratio.members.edit_registry"), edit_registry_administratio_member_path(@enrollment), class: button, data: { testid: "edit-registry" } %>
       <%# #98 (sécurité) — admins du hub, et jamais les adresses d'une personne qui a un compte. %>
       <% if current_membership&.admin? && !member.person_managed_addresses? %>
-        <%= link_to t("adresses_secondaires.ui.title"), edit_emails_administratio_member_path(@enrollment), class: bouton, data: { turbo_frame: "_top", testid: "edit-emails" } %>
+        <%= link_to t("adresses_secondaires.ui.title"), edit_emails_administratio_member_path(@enrollment), class: button, data: { turbo_frame: "_top", testid: "edit-emails" } %>
       <% end %>
       <% if pending_fee && pending_fee.amount_cents.to_i.positive? && member.email.present? %>
         <% amount = eur_cents(pending_fee.amount_cents) %>
@@ -41,11 +41,11 @@
              t("administratio.members.send_reminder_confirm_again", date: l(pending_fee.reminded_at.to_date, format: "%-d %b %Y"), email: member.email, amount: amount) :
              t("administratio.members.send_reminder_confirm", email: member.email, amount: amount) %>
         <%= button_to t("administratio.members.send_reminder"), send_fee_reminder_administratio_member_path(@enrollment), method: :post,
-              class: "#{bouton} cursor-pointer", form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: confirm } }, data: { testid: "send-fee-reminder" } %>
+              class: "#{button} cursor-pointer", form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: confirm } }, data: { testid: "send-fee-reminder" } %>
       <% end %>
       <% unless account %>
         <%= button_to t("administratio.members.create_account"), create_user_account_administratio_member_path(@enrollment), method: :post,
-              class: "#{bouton} cursor-pointer",
+              class: "#{button} cursor-pointer",
               form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: t("administratio.members.#{User.quiet_email_for?(member.email) ? 'confirm_create_account_quiet' : 'confirm_create_account'}", email: member.email) } },
               data: { testid: "create-account" } %>
       <% end %>

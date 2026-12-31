@@ -5,7 +5,7 @@
       gestes et sa fiche ; un brouillon s'y modifie (Administratio::DrawerEditing).
       Émettre, envoyer ou créer une note de crédit ouvrent la page complète. %>
   <%= render layout: "administratio/tiroir_piece",
-        locals: { labelledby: "sales-invoice-drawer-title", testid: "sales-invoice-drawer", piece_id: @invoice.id,
+        locals: { labelledby: "sales-invoice-drawer-title", testid: "sales-invoice-drawer", record_id: @invoice.id,
                   url: administratio_sales_invoice_path(@invoice) } do %>
     <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="flex items-center gap-2 text-xs text-loam-600">

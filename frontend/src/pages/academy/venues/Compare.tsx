@@ -33,14 +33,14 @@ function Table({ d, c }: { d: VenueList; c: ReturnType<typeof useCriteria> }) {
   const venues = judge(d.venues.filter((v) => c.compare.includes(v.id)), c.people, c.needs, c.origin.point);
   const session = d.sessions.find((s) => s.id === c.session) ?? null;
   const needs = NEEDS.filter((n) => c.needs.includes(n.key)).map((n) => n.label.toLowerCase());
-  const breadcrumb = <Breadcrumb items={[{ libelle: "Lieux", to: c.to() }, { libelle: "Comparer" }]} />;
+  const breadcrumb = <Breadcrumb items={[{ label: "Lieux", to: c.to() }, { label: "Comparer" }]} />;
 
   if (venues.length === 0) {
     return (
       <>
         {breadcrumb}
         <h1 className="m-0 text-[clamp(1.75rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em]">Comparer des lieux</h1>
-        <EmptyState titre="Aucun lieu à comparer" sentence="Choisis-en jusqu'à trois dans la liste avec « Comparer »." action={{ libelle: "Voir les lieux", onClick: () => void navigate(c.to()) }} />
+        <EmptyState title="Aucun lieu à comparer" sentence="Choisis-en jusqu'à trois dans la liste avec « Comparer »." action={{ label: "Voir les lieux", onClick: () => void navigate(c.to()) }} />
       </>
     );
   }

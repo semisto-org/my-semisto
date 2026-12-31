@@ -57,8 +57,8 @@ const SCREEN: Screen = {
   singulier: "mouvement",
   plural: "mouvements",
   Name: "Mouvement",
-  recherche: "Tiers, libellé ou catégorie",
-  vide: "Le grand livre se remplira au fur et à mesure des mouvements.",
+  search_query: "Tiers, libellé ou catégorie",
+  empty: "Le grand livre se remplira au fur et à mesure des mouvements.",
   masculin: true,
 };
 const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
@@ -91,21 +91,21 @@ export function Transactions() {
   const record = fresh ? null : Number(params.get("record")) || null;
   const t = useRecordTable<TransactionRow>({
     screen: SCREEN,
-    liste: query.data,
-    cle: "mouvements",
+    list: query.data,
+    key: "mouvements",
     recordKey: "mouvement",
     saveField: saveTransactionField,
-    nom: nameOf,
+    name: nameOf,
   });
   const cell: Cells<TransactionRow, TransactionList> = { ...t.cellule, options: query.data ?? null };
 
   return (
     <AdministrationFrame
-      titre="Mouvements"
+      title="Mouvements"
       screen="transactions"
-      lentille={lens}
+      lens={lens}
       query={query}
-      subtitle={(l) => [l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices", "tous comptes confondus"].join(" · ")}
+      subtitle={(l) => [l.context.fiscal_year ? `Exercice ${l.context.fiscal_year}` : "Tous les exercices", "tous comptes confondus"].join(" · ")}
       actions={() => (
         <>
           <Link
@@ -126,43 +126,43 @@ export function Transactions() {
             {query.isPlaceholderData ? "Mise à jour de la liste…" : ""}
           </p>
           <p role="status" className="sr-only" data-testid="annonce">
-            {t.annonce}
+            {t.announcement}
           </p>
-          <Tabs screen={SCREEN} liste={l} />
-          <Filters liste={l} />
-          {l.lignes.length === 0 ? (
-            <EmptyState liste={l} />
+          <Tabs screen={SCREEN} list={l} />
+          <Filters list={l} />
+          {l.rows.length === 0 ? (
+            <EmptyState list={l} />
           ) : (
             <>
-              {l.truncated && l.plafond && (
+              {l.truncated && l.cap && (
                 <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
-                  Les {l.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {l.totaux.count.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
+                  Les {l.cap.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {l.totals.count.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
               )}
               <Table<TransactionRow>
-                legende="Mouvements"
-                colonnes={l.colonnes}
+                caption="Mouvements"
+                columns={l.columns}
                 definitions={definitions(l, params, cell)}
-                lignes={l.lignes}
-                cle={(d) => d.id}
+                rows={l.rows}
+                itemKey={(d) => d.id}
                 current={record}
-                labelFooter={`Total · ${l.totaux.count === 1 ? "1 mouvement" : `${l.totaux.count.toLocaleString("fr-BE")} mouvements`}`}
+                labelFooter={`Total · ${l.totals.count === 1 ? "1 mouvement" : `${l.totals.count.toLocaleString("fr-BE")} mouvements`}`}
                 onColumns={t.setColumns}
                 onOpen={(d) => navigate(withIt(params, { record: String(d.id) }))}
-                ouvrir={(d) => <OpenDetail to={withIt(params, { record: String(d.id) })} nom={nameOf(d)} />}
+                open_action={(d) => <OpenDetail to={withIt(params, { record: String(d.id) })} name={nameOf(d)} />}
               />
             </>
           )}
           {(record !== null || fresh) && (
             <TransactionDrawer
               id={record}
-              liste={l}
-              titre={l.lignes.find((d) => d.id === record) ?? null}
+              list={l}
+              title={l.rows.find((d) => d.id === record) ?? null}
               go={(changes) => navigate(withIt(params, changes), { replace: true })}
               announce={t.setAnnouncement}
               onClose={t.closeDrawer}
               onDeleted={t.deleted}
-              retour={t.retour}
+              return_to={t.return_to}
             />
           )}
         </div>
@@ -178,38 +178,38 @@ export function Transactions() {
 const reinitialisation = { requested: false };
 
 // La recherche et le compte (v1 `liste_filtres`) s'appliquent au bouton « Filtrer ».
-function Filters({ liste: list }: { liste: TransactionList }) {
+function Filters({ list: list }: { list: TransactionList }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const f = list.filtres;
+  const f = list.filters;
   // Lu dans l'adresse, jamais dans la réponse précédente encore affichée.
   const initial = () => ({ q: params.get("q") ?? "", cash_account_id: params.get("cash_account_id") ?? "" });
   const [v, setV] = useState(initial);
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!reinitialisation.requested || f.actifs) return;
+    if (!reinitialisation.requested || f.active) return;
     reinitialisation.requested = false;
     (search.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
-  }, [f.actifs]);
+  }, [f.active]);
   const send = (e: FormEvent) => {
     e.preventDefault();
     navigate(withIt(params, { ...v, record: null }));
   };
-  const balance = list.totaux.credit_cents - list.totaux.debit_cents;
+  const balance = list.totals.credit_cents - list.totals.debit_cents;
   return (
     <form role="search" aria-label="Filtrer les mouvements" onSubmit={send} className={`${cardClass} grid gap-3 p-4 sm:grid-cols-[2fr_1fr_auto]`}>
       <label className={labelClass}>
         Recherche
-        <input ref={search} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={SCREEN.recherche} className={`${fieldClass} border-filet-champ`} />
+        <input ref={search} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={SCREEN.search_query} className={`${fieldClass} border-filet-champ`} />
       </label>
-      {list.comptes.length > 1 ? (
+      {list.accounts.length > 1 ? (
         <label className={labelClass}>
           Compte
           <select value={v.cash_account_id} onChange={(e) => setV({ ...v, cash_account_id: e.target.value })} className={`${fieldClass} border-filet-champ`}>
             <option value="">Tous les comptes</option>
-            {list.comptes.map((c) => (
+            {list.accounts.map((c) => (
               <option key={c.id} value={String(c.id)}>
                 {c.name}
               </option>
@@ -223,33 +223,33 @@ function Filters({ liste: list }: { liste: TransactionList }) {
         <button type="submit" className={`${buttonClass} bg-encre text-white`}>
           Filtrer
         </button>
-        {f.actifs && (
+        {f.active && (
           <Link to={withIt(params, { q: null, cash_account_id: null, record: null })} onClick={() => (reinitialisation.requested = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${linkClass}`}>
             Réinitialiser les filtres
           </Link>
         )}
       </div>
       <p className="m-0 text-xs text-texte-discret sm:col-span-3" data-testid="resume">
-        {list.totaux.count === 0 ? "Aucun mouvement" : list.totaux.count === 1 ? "1 mouvement" : `${list.totaux.count.toLocaleString("fr-BE")} mouvements`} · solde{" "}
+        {list.totals.count === 0 ? "Aucun mouvement" : list.totals.count === 1 ? "1 mouvement" : `${list.totals.count.toLocaleString("fr-BE")} mouvements`} · solde{" "}
         <strong className="tabular-nums text-encre">{sign(balance)}</strong>
       </p>
     </form>
   );
 }
 
-function EmptyState({ liste: list }: { liste: TransactionList }) {
+function EmptyState({ list: list }: { list: TransactionList }) {
   const [params] = useSearchParams();
   return (
     <div className={`${cardClass} p-6`} data-testid="liste-vide">
-      {list.aucun ? (
+      {list.none ? (
         <>
           <h2 className="m-0 text-xl font-black text-encre">Aucun mouvement</h2>
-          <p className="mb-0 mt-2 text-encre-douce">{SCREEN.vide}</p>
+          <p className="mb-0 mt-2 text-encre-douce">{SCREEN.empty}</p>
         </>
       ) : (
         <>
           <p className="m-0 text-encre-douce">Aucun mouvement dans ce filtre.</p>
-          {list.filtres.actifs && (
+          {list.filters.active && (
             <Link to={withIt(params, { q: null, cash_account_id: null })} onClick={() => (reinitialisation.requested = true)} className={`mt-2 inline-flex min-h-11 items-center ${linkClass}`}>
               Réinitialiser les filtres
             </Link>
@@ -262,7 +262,7 @@ function EmptyState({ liste: list }: { liste: TransactionList }) {
 
 // ── Les colonnes ─────────────────────────────────────────────────────────────
 
-function Account({ compte: account }: { compte: AccountTransaction | null }) {
+function Account({ account: account }: { account: AccountTransaction | null }) {
   return account ? <span className="inline-flex rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">{account.name}</span> : null;
 }
 
@@ -270,9 +270,9 @@ function Account({ compte: account }: { compte: AccountTransaction | null }) {
 // libellé, catégorie, entrée et sortie. Une cellule que le mouvement garde
 // (`edit_fields` ne la nomme pas) se lit sans se modifier, et dit pourquoi.
 function definitions(list: TransactionList, params: URLSearchParams, cell: Cells<TransactionRow, TransactionList>): Record<string, DefinitionColumn<TransactionRow>> {
-  const editable = editableFields<TransactionRow>(list.colonnes.labels, cell);
+  const editable = editableFields<TransactionRow>(list.columns.labels, cell);
   const guard = (field: string) => (d: TransactionRow) => (d.edit_fields.includes(field) ? null : (freezeReason(d) ?? "ne se modifie pas"));
-  const accounts = list.comptes.map((c) => ({ cle: String(c.id), libelle: c.name }));
+  const accounts = list.accounts.map((c) => ({ key: String(c.id), label: c.name }));
   // Entrée et sortie : la colonne dit le sens ; taper dans la colonne vide
   // retourne le mouvement. Figé, le côté vide reste muet.
   const side = (column: "credit" | "debit") => {
@@ -294,7 +294,7 @@ function definitions(list: TransactionList, params: URLSearchParams, cell: Cells
   return {
     date: { render: editable("date", "date", (d) => day(d.date), (d) => d.date ?? "", { type: "date" }, { frozen: guard("date") }) },
     account: {
-      render: editable("account", "cash_account_id", (d) => <Account compte={d.cash_account} />, (d) => String(d.cash_account_id), { type: "choix", options: accounts }, {
+      render: editable("account", "cash_account_id", (d) => <Account account={d.cash_account} />, (d) => String(d.cash_account_id), { type: "choix", options: accounts }, {
         frozen: guard("cash_account_id"),
       }),
     },
@@ -326,16 +326,16 @@ function definitions(list: TransactionList, params: URLSearchParams, cell: Cells
         { frozen: guard("category") },
       ),
     },
-    reconciliation: { render: (d) => <Reconciliation ligne={d} /> },
+    reconciliation: { render: (d) => <Reconciliation row={d} /> },
     source: { render: (d) => <span className="text-xs text-texte-discret">{SOURCES[d.source_kind]}</span> },
-    credit: { right: true, render: side("credit"), total: euros(list.totaux.credit_cents) },
-    debit: { right: true, render: side("debit"), total: euros(list.totaux.debit_cents) },
+    credit: { right: true, render: side("credit"), total: euros(list.totals.credit_cents) },
+    debit: { right: true, render: side("debit"), total: euros(list.totals.debit_cents) },
   };
 }
 
 // La pièce rapprochée (un lien), écarté, ou né d'une pièce en espèces. Un
 // mouvement à rapprocher n'est pas signalé ici : il a son onglet.
-function Reconciliation({ ligne: row }: { ligne: TransactionRow }) {
+function Reconciliation({ row: row }: { row: TransactionRow }) {
   if (row.source_kind === "cash") return <span className="rounded-full bg-tuile-ble px-1.5 py-0.5 text-xs font-bold text-ton-attention">Espèces</span>;
   const doc = row.reconciled_document;
   if (doc)
@@ -354,36 +354,36 @@ function Reconciliation({ ligne: row }: { ligne: TransactionRow }) {
 
 function TransactionDrawer({
   id,
-  liste: list,
-  titre: title,
+  list: list,
+  title: title,
   go,
   announce,
   onClose,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   id: number | null;
-  liste: TransactionList;
-  titre: TransactionRow | null;
+  list: TransactionList;
+  title: TransactionRow | null;
   go: Go;
   announce: (text: string) => void;
   onClose: () => void;
   onDeleted: (id: number) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const query = useTransaction(id);
   const titleId = useId();
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {id === null ? (
-        <New liste={list} titleId={titleId} go={go} announce={announce} onClose={onClose} />
+        <New list={list} titleId={titleId} go={go} announce={announce} onClose={onClose} />
       ) : query.data ? (
-        <RecordView key={query.data.id} fiche={query.data} liste={list} titleId={titleId} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
+        <RecordView key={query.data.id} record_sheet={query.data} list={list} titleId={titleId} announce={announce} onClose={onClose} onDeleted={() => onDeleted(query.data!.id)} />
       ) : (
         <RecordLoading
           titleId={titleId}
-          titre={(title && nameOf(title)) ?? "Mouvement"}
-          erreur={query.isError ? "Impossible de charger ce mouvement." : null}
+          title={(title && nameOf(title)) ?? "Mouvement"}
+          error={query.isError ? "Impossible de charger ce mouvement." : null}
           onClose={onClose}
         />
       )}
@@ -404,32 +404,32 @@ const today = () => {
 function TransactionFields({
   v,
   set,
-  liste: list,
+  list: list,
   blocked,
   frozen,
-  refus: refusal,
+  refusal: refusal,
   uid,
-  premier: first,
+  leading: first,
 }: {
   v: Input;
   set: <K extends keyof Input>(key: K, value: Input[K]) => void;
-  liste: TransactionList;
+  list: TransactionList;
   blocked: boolean;
   frozen: boolean;
-  refus: Refusal | null;
+  refusal: Refusal | null;
   uid: string;
-  premier?: React.Ref<HTMLSelectElement>;
+  leading?: React.Ref<HTMLSelectElement>;
 }) {
   const invalid = (...keys: string[]) => keys.some((c) => (refusal?.fields?.[c]?.length ?? 0) > 0);
   const aria = (...keys: string[]) => (invalid(...keys) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
   const grey = "border-encre/10 disabled:bg-fond-vide disabled:text-texte-discret";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {list.comptes.length > 1 && (
+      {list.accounts.length > 1 && (
         <label className={`${labelClass} sm:col-span-2`}>
           Compte
           <select ref={first} value={v.cash_account_id} onChange={(e) => set("cash_account_id", e.target.value)} disabled={blocked} className={`${fieldClass} ${grey}`}>
-            {list.comptes.map((c) => (
+            {list.accounts.map((c) => (
               <option key={c.id} value={String(c.id)}>
                 {c.name}
               </option>
@@ -490,7 +490,7 @@ function TransactionFields({
   );
 }
 
-function Alert({ refus: refusal, uid, alerte: alert }: { refus: Refusal | null; uid: string; alerte: React.RefObject<HTMLDivElement | null> }) {
+function Alert({ refusal: refusal, uid, alert: alert }: { refusal: Refusal | null; uid: string; alert: React.RefObject<HTMLDivElement | null> }) {
   return refusal ? (
     <div id={`${uid}-refus`} ref={alert} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
       {transactionRefusalMessage(refusal)}
@@ -499,10 +499,10 @@ function Alert({ refus: refusal, uid, alerte: alert }: { refus: Refusal | null; 
 }
 
 // Nouveau mouvement, saisi à la main : la caisse d'office quand le hub n'a qu'un compte.
-function New({ liste: list, titleId, go, announce, onClose }: { liste: TransactionList; titleId: string; go: Go; announce: (t: string) => void; onClose: () => void }) {
+function New({ list: list, titleId, go, announce, onClose }: { list: TransactionList; titleId: string; go: Go; announce: (t: string) => void; onClose: () => void }) {
   const uid = useId();
   const client = useQueryClient();
-  const account = list.filtres.cash_account_id ?? String(list.comptes.find((c) => c.kind === "cash")?.id ?? list.comptes[0]?.id ?? "");
+  const account = list.filters.cash_account_id ?? String(list.accounts.find((c) => c.kind === "cash")?.id ?? list.accounts[0]?.id ?? "");
   const [v, setV] = useState<Input>({ cash_account_id: account, direction: "out", amount_euros: "", date: today(), counterpart: "", memo: "", category: "" });
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -539,8 +539,8 @@ function New({ liste: list, titleId, go, announce, onClose }: { liste: Transacti
         <Close onClose={onClose} />
       </header>
       <form onSubmit={send} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-mouvement">
-        <Alert refus={refusal} uid={uid} alerte={alert} />
-        <TransactionFields v={v} set={set} liste={list} blocked={false} frozen={false} refus={refusal} uid={uid} />
+        <Alert refusal={refusal} uid={uid} alert={alert} />
+        <TransactionFields v={v} set={set} list={list} blocked={false} frozen={false} refusal={refusal} uid={uid} />
         <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-encre/7 bg-white px-6 py-3">
           <button type="submit" aria-disabled={sending || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
             {sending ? "Enregistrement…" : "Créer le mouvement"}
@@ -556,15 +556,15 @@ function New({ liste: list, titleId, go, announce, onClose }: { liste: Transacti
 
 // La fiche d'un mouvement EST son formulaire (v1 `transactions/show`).
 function RecordView({
-  fiche: record,
-  liste: list,
+  record_sheet: record,
+  list: list,
   titleId,
   announce,
   onClose,
   onDeleted,
 }: {
-  fiche: TransactionRecord;
-  liste: TransactionList;
+  record_sheet: TransactionRecord;
+  list: TransactionList;
   titleId: string;
   announce: (text: string) => void;
   onClose: () => void;
@@ -652,7 +652,7 @@ function RecordView({
     <article className="flex flex-col" data-testid="fiche-mouvement">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-          <Account compte={record.cash_account} />
+          <Account account={record.cash_account} />
           <span>{SOURCES[record.source_kind]}</span>
           <span className="ml-auto">
             <Close onClose={onClose} />
@@ -666,8 +666,8 @@ function RecordView({
       </header>
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
-        {record.exercice_cloture ? (
-          <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">Exercice clôturé ({record.exercice_cloture}) : seul le libellé se corrige encore.</p>
+        {record.closed_fiscal_year ? (
+          <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">Exercice clôturé ({record.closed_fiscal_year}) : seul le libellé se corrige encore.</p>
         ) : (
           record.frozen && <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">Ce mouvement est {FREEZE[record.frozen]}.</p>
         )}
@@ -701,8 +701,8 @@ function RecordView({
           <p role="status" className="m-0 text-sm font-bold text-ton-succes">
             {saved ? "Mouvement enregistré." : ""}
           </p>
-          <Alert refus={refusal} uid={uid} alerte={alert} />
-          <TransactionFields v={v} set={set} liste={list} blocked={blocked} frozen={record.fiscal_locked} refus={refusal} uid={uid} />
+          <Alert refusal={refusal} uid={uid} alert={alert} />
+          <TransactionFields v={v} set={set} list={list} blocked={blocked} frozen={record.fiscal_locked} refusal={refusal} uid={uid} />
           <div>
             <button type="submit" aria-disabled={sending !== null || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
               {sending === "enregistrer" ? "Enregistrement…" : "Enregistrer"}
@@ -713,11 +713,11 @@ function RecordView({
         <Journal journal={record.journal} />
         <Deletion
           screen={SCREEN}
-          fiche={{ id: record.id, libelle: nameOf(record), suppression: record.suppression }}
-          supprimer={deleteTransaction}
+          record_sheet={{ id: record.id, label: nameOf(record), deletion: record.deletion }}
+          delete_item={deleteTransaction}
           announce={announce}
           onDeleted={onDeleted}
-          refus={DELETION_REFUSAL}
+          refusal={DELETION_REFUSAL}
           explanation="Le mouvement quitte le grand livre ; le journal des pièces le garde."
           reasonLabel="Motif de la suppression (mouvement saisi à la main)"
         />

@@ -117,7 +117,7 @@
           <%= planto_chips(parts, scope: "plant_parts", tone: :humus) %>
         </div>
       <% end %>
-      <%= planto_datum(t("planto.fiche.transformations")) { planto_chips(@species.transformations, scope: "transformation", tone: :feuille) } if planto_list(@species.transformations).any? %>
+      <%= planto_datum(t("planto.fiche.transformations")) { planto_chips(@species.transformations, scope: "transformation", tone: :leaf) } if planto_list(@species.transformations).any? %>
       <% if @species.therapeutic_properties.present? %>
         <%= planto_datum(t("planto.fiche.therapeutic"), @species.therapeutic_properties) %>
       <% end %>
@@ -130,9 +130,9 @@
     <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       <%= planto_datum(t("planto.fiche.fertility"), planto_token_label("fertility", @species.fertility)) if @species.fertility.present? %>
       <%= planto_datum(t("planto.fiche.pollination"), planto_token_label("pollination_type", @species.pollination_type)) if @species.pollination_type.present? %>
-      <%= planto_datum(t("planto.fiche.eco_provided")) { planto_chips(@species.eco_services_provided, scope: "eco_service", tone: :feuille) } if planto_list(@species.eco_services_provided).any? %>
+      <%= planto_datum(t("planto.fiche.eco_provided")) { planto_chips(@species.eco_services_provided, scope: "eco_service", tone: :leaf) } if planto_list(@species.eco_services_provided).any? %>
       <%= planto_datum(t("planto.fiche.eco_needed")) { planto_chips(@species.eco_services_needed, scope: "eco_service", tone: :loam) } if planto_list(@species.eco_services_needed).any? %>
-      <%= planto_datum(t("planto.fiche.specific_pollinators")) { planto_chips(@species.specific_pollinators, tone: :feuille) } if planto_list(@species.specific_pollinators).any? %>
+      <%= planto_datum(t("planto.fiche.specific_pollinators")) { planto_chips(@species.specific_pollinators, tone: :leaf) } if planto_list(@species.specific_pollinators).any? %>
     </dl>
   <% end %>
 

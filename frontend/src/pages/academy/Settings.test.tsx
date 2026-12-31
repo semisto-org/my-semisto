@@ -16,45 +16,45 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
 
 const PAGE: SettingsPage = {
   id: 3,
-  projet_id: 11,
-  entete: {
+  project_id: 11,
+  header: {
     session: {
-      projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "preparing", libelle: "En préparation" }, type: null,
-      du: "2027-01-09", au: "2027-01-10", lieu: null, animateurs: [], annulee: false, day_of: null,
+      project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "preparing", label: "En préparation" }, type: null,
+      from: "2027-01-09", until: "2027-01-10", location: null, facilitators: [], canceled: false, day_of: null,
     },
-    onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
-    reglages: "/app/academy/sessions/3/settings",
+    tabs: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/3")],
+    settings: "/app/academy/sessions/3/settings",
   },
   fields: {
-    nom: "Concevoir sa forêt comestible", du: "2027-01-09", au: "2027-01-10", training_type_id: 5, training_location_id: null,
+    name: "Concevoir sa forêt comestible", from: "2027-01-09", until: "2027-01-10", training_type_id: 5, training_location_id: null,
     academy_status: "planned", registration_mode: "closed", max_participants: 0,
     requires_accommodation: false, share_participant_directory: false, documents_sent: false, expenses_received: false,
     facilitator_ids: [21], access_contact_ids: [], checklist: "Salle", coordinator_note: "", photo_album_url: "", activity_feedback: "",
   },
-  types: [{ id: 5, nom: "Concepteur·rice de forêts comestibles" }],
-  lieux: [{ id: 7, nom: "Les 4 Sources" }],
+  types: [{ id: 5, name: "Concepteur·rice de forêts comestibles" }],
+  locations: [{ id: 7, name: "Les 4 Sources" }],
   statuses: [
-    { cle: "planned", libelle: "Planifiée" }, { cle: "published", libelle: "Publiée" }, { cle: "confirmed", libelle: "Confirmée" },
-    { cle: "done", libelle: "Terminée" }, { cle: "cancelled", libelle: "Annulée" },
+    { key: "planned", label: "Planifiée" }, { key: "published", label: "Publiée" }, { key: "confirmed", label: "Confirmée" },
+    { key: "done", label: "Terminée" }, { key: "cancelled", label: "Annulée" },
   ],
-  modes: [{ cle: "open", libelle: "Ouverte" }, { cle: "invite", libelle: "Sur invitation" }, { cle: "closed", libelle: "Fermée" }],
-  offerable_facilitators: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }],
-  offerable_access: [{ id: 21, nom: "Fanny EXEMPLE" }, { id: 22, nom: "Noé EXEMPLE" }, { id: 23, nom: "Zoé EXEMPLE" }],
-  gabarit: true,
-  checklist_progress: { faits: 0, total: 1 },
-  prix: { base_cents: 145000, deposit_cents: 30000, tva: null, other_rates: 1, packs: 0, modifier: "/app/academy/sessions/3/pricing" },
+  modes: [{ key: "open", label: "Ouverte" }, { key: "invite", label: "Sur invitation" }, { key: "closed", label: "Fermée" }],
+  offerable_facilitators: [{ id: 21, name: "Fanny EXEMPLE" }, { id: 22, name: "Noé EXEMPLE" }],
+  offerable_access: [{ id: 21, name: "Fanny EXEMPLE" }, { id: 22, name: "Noé EXEMPLE" }, { id: 23, name: "Zoé EXEMPLE" }],
+  template: true,
+  checklist_progress: { done: 0, total: 1 },
+  price: { base_cents: 145000, deposit_cents: 30000, vat: null, other_rates: 1, packs: 0, edit: "/app/academy/sessions/3/pricing" },
   class_sessions_url: "/app/academy/sessions/3/overview",
-  suppression: { admin: true, inscrits: 0, possible: true, jours: 30 },
+  deletion: { admin: true, registrants: 0, possible: true, days: 30 },
 };
 
-type Writing = { methode: string; url: string; corps: unknown };
+type Writing = { methode: string; url: string; body: unknown };
 
 // `apres` : la page que relit l'écran une fois un geste réussi.
-function stub({ page = PAGE, reponse: answer = [{}, 200] as [unknown, number], apres: after = undefined as SettingsPage | undefined } = {}) {
+function stub({ page = PAGE, reply: answer = [{}, 200] as [unknown, number], after: after = undefined as SettingsPage | undefined } = {}) {
   const writings: Writing[] = [];
   vi.stubGlobal(
     "fetch",
@@ -64,11 +64,11 @@ function stub({ page = PAGE, reponse: answer = [{}, 200] as [unknown, number], a
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (init?.method && init.method !== "GET") {
-        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), body: init.body ? JSON.parse(String(init.body)) : null });
         if (after && answer[1] < 300) page = after;
         return ok(answer[0], answer[1]);
       }
-      if (url.includes("/my/academy/sessions/3/settings")) return ok({ academy_session_reglages: page });
+      if (url.includes("/my/academy/sessions/3/settings")) return ok({ academy_session_settings: page });
       if (url.includes("/my/academy/activities")) return ok({ error: { code: "x" } }, 500);
       return ok({ error: { code: "not_found" } }, 404);
     }),
@@ -116,7 +116,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     expect(writings).toEqual([]);
     fireEvent.click(within(screen.getByRole("region", { name: "La session" })).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() =>
-      expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11", corps: { name: "CFC printemps 2027", starts_on: "2027-01-09", ends_on: "" } }]),
+      expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11", body: { name: "CFC printemps 2027", starts_on: "2027-01-09", ends_on: "" } }]),
     );
     expect(await screen.findByText("Activité mise à jour.")).toBeInTheDocument();
   });
@@ -138,20 +138,20 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     expect(writings[0]).toMatchObject({
       methode: "PATCH",
       url: "/projects/11/training",
-      corps: { academy_status: "published", registration_mode: "open", documents_sent: true, facilitator_ids: [22], max_participants: 0, checklist: "Salle" },
+      body: { academy_status: "published", registration_mode: "open", documents_sent: true, facilitator_ids: [22], max_participants: 0, checklist: "Salle" },
     });
   });
 
   it("« Appliquer le gabarit » dit ce qu'il a fait", async () => {
-    const { writings } = stub({ reponse: [{ applied: false }, 200] });
+    const { writings } = stub({ reply: [{ applied: false }, 200] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Appliquer le gabarit" }));
     expect(await screen.findByText(/Rien à appliquer/)).toBeInTheDocument();
-    expect(writings).toEqual([{ methode: "POST", url: "/projects/11/training/apply_template", corps: null }]);
+    expect(writings).toEqual([{ methode: "POST", url: "/projects/11/training/apply_template", body: null }]);
   });
 
   it("supprimer demande confirmation, puis part par la porte de l'API et quitte la session", async () => {
-    const { writings } = stub({ reponse: [{ trashed: true }, 200] });
+    const { writings } = stub({ reply: [{ trashed: true }, 200] });
     const router = renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer la session" }));
     expect(screen.getByText(/quittent My Semisto pour toute l'équipe/)).toHaveFocus();
@@ -160,7 +160,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la session" }));
     fireEvent.click(screen.getByRole("button", { name: "Oui, supprimer la session" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy"));
-    expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training/trash", corps: null }]);
+    expect(writings).toEqual([{ methode: "PATCH", url: "/projects/11/training/trash", body: null }]);
     // Le flash de la v1, annoncé à l'arrivée, puis retiré de l'historique.
     expect(
       await screen.findByText("« Concevoir sa forêt comestible » est à la corbeille du hub. Un admin peut l'en ressortir depuis l'Adminland."),
@@ -169,18 +169,18 @@ describe("Academy, l'onglet Réglages d'une session", () => {
   });
 
   it("supprimer : pas pour une session qui a des inscrit·es, ni pour qui n'est pas admin", async () => {
-    stub({ page: { ...PAGE, suppression: { admin: true, inscrits: 2, possible: false, jours: 30 } } });
+    stub({ page: { ...PAGE, deletion: { admin: true, registrants: 2, possible: false, days: 30 } } });
     renderPage();
     expect(await screen.findByText(/Cette session a 2 inscrit·es : elle ne peut pas être supprimée/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Supprimer la session" })).toBeNull();
     cleanup();
-    stub({ page: { ...PAGE, suppression: { admin: false, inscrits: 0, possible: false, jours: 30 } } });
+    stub({ page: { ...PAGE, deletion: { admin: false, registrants: 0, possible: false, days: 30 } } });
     renderPage();
     expect(await screen.findByText("Seul·e un·e admin du hub peut supprimer une session.")).toBeInTheDocument();
   });
 
   it("un refus du serveur se dit, en clair, dans le bloc qui a agi", async () => {
-    stub({ reponse: [{ error: { code: "invalid", messages: ["Nom doit être rempli(e)"] } }, 422] });
+    stub({ reply: [{ error: { code: "invalid", messages: ["Nom doit être rempli(e)"] } }, 422] });
     renderPage();
     const block = await screen.findByRole("region", { name: "Type et lieu" });
     fireEvent.click(within(block).getByRole("button", { name: "Enregistrer" }));
@@ -189,7 +189,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
   });
 
   it("« Appliquer le gabarit » disparaît à la relecture : le focus va au titre des détails, jamais sur la page", async () => {
-    stub({ reponse: [{ applied: true }, 200], apres: { ...PAGE, gabarit: false } });
+    stub({ reply: [{ applied: true }, 200], after: { ...PAGE, template: false } });
     renderPage();
     const template = await screen.findByRole("button", { name: "Appliquer le gabarit" });
     template.focus();
@@ -199,7 +199,7 @@ describe("Academy, l'onglet Réglages d'une session", () => {
   });
 
   it("une suppression refusée se dit « Pas supprimée », dans son bloc", async () => {
-    stub({ reponse: [{ error: { code: "invalid", messages: ["Projet est protégé"] } }, 422] });
+    stub({ reply: [{ error: { code: "invalid", messages: ["Projet est protégé"] } }, 422] });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer la session" }));
     fireEvent.click(screen.getByRole("button", { name: "Oui, supprimer la session" }));

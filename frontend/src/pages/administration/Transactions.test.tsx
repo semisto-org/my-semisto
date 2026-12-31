@@ -44,12 +44,12 @@ const LEDGER = {
 };
 
 const SHELL = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "transactions", order: Object.keys(LABELS), hidden: ["source"], required: ["counterpart"], defaut: true, labels: LABELS },
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
+  columns: { table: "transactions", order: Object.keys(LABELS), hidden: ["source"], required: ["counterpart"], default: true, labels: LABELS },
 };
 
-const TRANSACTION: { id: number; exercice_cloture: string | null; journal: never[]; suppression: { possible: boolean; reason_required: boolean; refus: string | null } } = { id: 1, exercice_cloture: null, journal: [], suppression: { possible: true, reason_required: true, refus: null } };
+const TRANSACTION: { id: number; closed_fiscal_year: string | null; journal: never[]; deletion: { possible: boolean; reason_required: boolean; refusal: string | null } } = { id: 1, closed_fiscal_year: null, journal: [], deletion: { possible: true, reason_required: true, refusal: null } };
 
 type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
@@ -58,9 +58,9 @@ function stub({
   grants = ["administratio"],
   ledger = LEDGER,
   ledgerAfter,
-  mouvement: transaction = TRANSACTION,
-  write: write,
-}: { grants?: string[]; ledger?: typeof LEDGER; ledgerAfter?: typeof LEDGER; mouvement?: typeof TRANSACTION; write?: Writing } = {}) {
+  transaction = TRANSACTION,
+  write,
+}: { grants?: string[]; ledger?: typeof LEDGER; ledgerAfter?: typeof LEDGER; transaction?: typeof TRANSACTION; write?: Writing } = {}) {
   const calls: Call[] = [];
   let written = false;
   vi.stubGlobal(
@@ -80,7 +80,7 @@ function stub({
       const id = url.match(/\/administratio\/transactions\/(\d+)$/)?.[1];
       if (id) return ok({ transaction: gl.transactions.find((t) => t.id === Number(id)) });
       if (url.includes("/administratio/transactions?")) return ok(gl);
-      if (/\/my\/administration\/transactions\/\d+/.test(url)) return ok({ mouvement: transaction });
+      if (/\/my\/administration\/transactions\/\d+/.test(url)) return ok({ transaction: transaction });
       if (url.includes("/my/administration/transactions")) return ok({ administration_transactions: SHELL });
       return ok({});
     }),
@@ -227,7 +227,7 @@ describe("Administratif, Mouvements", () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
       ledger: { ...LEDGER, transactions: [{ ...ROWS[0]!, fiscal_locked: true, edit_fields: ["memo"] }, ROWS[1]!] },
-      mouvement: { ...TRANSACTION, exercice_cloture: "Exercice 2026", suppression: { possible: false, reason_required: true, refus: "exercice_cloture" } },
+      transaction: { ...TRANSACTION, closed_fiscal_year: "Exercice 2026", deletion: { possible: false, reason_required: true, refusal: "exercice_cloture" } },
       write: (url, init) => {
         if (init.method !== "PATCH" || !/transactions\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));

@@ -20,12 +20,12 @@ class ApiMyAdministrationTransactionsTest < ActionDispatch::IntegrationTest
     @cash_register = CashAccount.cash_register_for(@hub, structure: @structure)
   end
 
-  def mouvement(euros = "12", direction = "out", date: Date.new(2026, 3, 10), **attrs)
+  def transaction(euros = "12", direction = "out", date: Date.new(2026, 3, 10), **attrs)
     @cash_register.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: "Exemple", **attrs)
   end
 
   test "sans le grant administratio : 403" do
-    tx = mouvement
+    tx = transaction
     InterfaceGrant.where(user: @user, interface: "administratio").delete_all
     get URL
     assert_response :forbidden
@@ -37,12 +37,12 @@ class ApiMyAdministrationTransactionsTest < ActionDispatch::IntegrationTest
     get URL, params: { fiscal_year: "2026" }
     assert_response :success
     body = response.parsed_body["administration_transactions"]
-    assert_equal 2026, body.dig("contexte", "exercice")
-    entry = body.dig("barre", "groupes").flat_map { _1["entrees"] }.find { _1["cle"] == "transactions" }
+    assert_equal 2026, body.dig("context", "fiscal_year")
+    entry = body.dig("bar", "groups").flat_map { _1["entries"] }.find { _1["key"] == "transactions" }
     assert_match %r{\A/app/administration/transactions\?}, entry["url"]
-    assert_equal "transactions", body.dig("colonnes", "table")
-    assert_includes body.dig("colonnes", "order"), "credit"
-    assert_includes body.dig("colonnes", "required"), "counterpart"
+    assert_equal "transactions", body.dig("columns", "table")
+    assert_includes body.dig("columns", "order"), "credit"
+    assert_includes body.dig("columns", "required"), "counterpart"
   end
 
   test "les colonnes : retenues par personne, la contrepartie ne se masque pas, retour au défaut" do
@@ -51,36 +51,36 @@ class ApiMyAdministrationTransactionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal %w[memo], @user.reload.view_preference("administratio:columns:transactions")["hidden"], "la contrepartie ne se masque pas"
     get URL
-    assert_equal %w[counterpart date], response.parsed_body.dig("administration_transactions", "colonnes", "order").first(2)
+    assert_equal %w[counterpart date], response.parsed_body.dig("administration_transactions", "columns", "order").first(2)
 
     delete "/api/v1/my/administration/columns/transactions", as: :json, headers: SAME_ORIGIN
     assert_response :success
-    assert response.parsed_body.dig("colonnes", "defaut")
+    assert response.parsed_body.dig("columns", "default")
   end
 
   test "le tiroir : journal et suppression (motif d'une saisie manuelle, refus d'un rapproché ou d'une pièce en espèces)" do
-    tx = mouvement
+    tx = transaction
     get "#{URL}/#{tx.id}"
     assert_response :success
-    m = response.parsed_body["mouvement"]
-    assert_equal({ "possible" => true, "reason_required" => true, "refus" => nil }, m["suppression"])
+    m = response.parsed_body["transaction"]
+    assert_equal({ "possible" => true, "reason_required" => true, "refusal" => nil }, m["deletion"])
     assert_equal "created", m["journal"].first["action"]
-    assert_nil m["exercice_cloture"]
+    assert_nil m["closed_fiscal_year"]
 
     expense = @hub.expenses.create!(name: "Plants", supplier: "Pépinière Exemple", amount_excl_vat_euros: "12", vat_rate: "exempt",
                                     status: "planned", payment_type: "bank_transfer", invoice_date: Date.new(2026, 3, 10), structure: @structure)
     tx.reconcile_with!(expense)
     get "#{URL}/#{tx.id}"
-    assert_equal({ "possible" => false, "reason_required" => true, "refus" => "rapprochee" }, response.parsed_body.dig("mouvement", "suppression"))
+    assert_equal({ "possible" => false, "reason_required" => true, "refusal" => "rapprochee" }, response.parsed_body.dig("transaction", "deletion"))
   end
 
   test "dans un exercice clôturé, le tiroir le dit et la suppression est refusée" do
-    tx = mouvement(date: Date.new(2025, 6, 1))
+    tx = transaction(date: Date.new(2025, 6, 1))
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31)).update_column(:status, "closed")
     get "#{URL}/#{tx.id}"
-    m = response.parsed_body["mouvement"]
-    assert_equal "exercice_cloture", m.dig("suppression", "refus")
-    assert m["exercice_cloture"].present?
+    m = response.parsed_body["transaction"]
+    assert_equal "exercice_cloture", m.dig("deletion", "refusal")
+    assert m["closed_fiscal_year"].present?
   end
 
   test "un mouvement d'un autre hub : 404" do

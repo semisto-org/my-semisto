@@ -157,7 +157,7 @@ function Editing({ m, gestures, close }: { m: MapMessage; gestures: Gestures; cl
           close();
           return true;
         }}
-        mentionnables={callable(gestures.people)}
+        mentionables={callable(gestures.people)}
       />
       {failure && (
         <p role="alert" className="m-0 text-sm font-bold text-alerte">
@@ -326,7 +326,7 @@ export function MapMessageRow({
               <Icon name="thread" size={15} />
             </Link>
           )}
-          <FloatingMenu messageId={m.id} label={`Actions sur ${m.mine ? "ton message" : `le message de ${name}`}`} bouton={menu}>
+          <FloatingMenu messageId={m.id} label={`Actions sur ${m.mine ? "ton message" : `le message de ${name}`}`} button={menu}>
             {(choose, close) => (
               <>
                 <button type="button" role="menuitem" onClick={choose(() => active.applaud(m))} className={menuItemClass}>

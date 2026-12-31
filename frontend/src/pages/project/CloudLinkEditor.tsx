@@ -31,22 +31,22 @@ export const MISSING_ADDRESS = "Donne l'adresse du lien.";
 export const INVALID_ADDRESS = "Cette adresse n'est pas une adresse web : elle commence par https://";
 
 // Le refus du serveur : celui de l'adresse va au champ, le reste à l'alerte.
-export const linkRefusal = (e: unknown, defaultValue: string): { champ?: string; alerte?: string } => {
-  if (!(e instanceof ApiError)) return { alerte: defaultValue };
+export const linkRefusal = (e: unknown, defaultValue: string): { field?: string; alert?: string } => {
+  if (!(e instanceof ApiError)) return { alert: defaultValue };
   switch (e.code) {
     case "url_required":
-      return { champ: MISSING_ADDRESS };
+      return { field: MISSING_ADDRESS };
     case "url_invalid":
-      return { champ: INVALID_ADDRESS };
+      return { field: INVALID_ADDRESS };
     case "read_only_project":
-      return { alerte: "Tu lis ce projet sans pouvoir y écrire." };
+      return { alert: "Tu lis ce projet sans pouvoir y écrire." };
     case "notes_not_editable":
-      return { alerte: "Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles." };
+      return { alert: "Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles." };
     case "invalid_signed_id":
     case "upload_incomplete":
-      return { alerte: "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau." };
+      return { alert: "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau." };
     default:
-      return { alerte: defaultValue };
+      return { alert: defaultValue };
   }
 };
 
@@ -54,10 +54,10 @@ export type LinkValues = { url: string; title: string; service: string };
 
 export function LinkFields({
   ids,
-  valeurs: values,
+  field_values: values,
   change,
   addressError,
-  cle: key,
+  itemKey: key,
   busy,
   addressField,
   services,
@@ -65,10 +65,10 @@ export function LinkFields({
   upload,
 }: {
   ids: string;
-  valeurs: LinkValues;
+  field_values: LinkValues;
   change: (v: Partial<LinkValues>) => void;
   addressError?: string;
-  cle: number;
+  itemKey: number;
   busy: boolean;
   addressField: React.RefObject<HTMLInputElement | null>;
   services: Service[];
@@ -124,8 +124,8 @@ export function LinkFields({
         >
           <option value="">Déduit de l'adresse</option>
           {services.map((s) => (
-            <option key={s.cle} value={s.cle}>
-              {s.libelle}
+            <option key={s.key} value={s.key}>
+              {s.label}
             </option>
           ))}
         </select>
@@ -134,7 +134,7 @@ export function LinkFields({
         </p>
       </div>
       {notes ? (
-        <Body ids={ids} editor={notes.editor} initial={notes.initial} libelle="Notes" upload={upload} />
+        <Body ids={ids} editor={notes.editor} initial={notes.initial} label="Notes" upload={upload} />
       ) : (
         <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
           Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
@@ -167,9 +167,9 @@ export function NewCloudLink() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          lien={valid ? `/projects/${projectId}/documents` : "/projects"}
+          link={valid ? `/projects/${projectId}/documents` : "/projects"}
           labelLink={valid ? "Voir les documents du projet" : "Voir les projets"}
-          texte={
+          text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y ajouter de lien."
               : "Ce dossier est introuvable, ou tu n'y as pas accès."
@@ -177,20 +177,20 @@ export function NewCloudLink() {
         />
       ) : c ? (
         <>
-          <Header retour={back} labelBack={c.vault.title} projet={c.project.name} titre="Lien cloud" h1={h1} />
-          <Form projetId={projectId} retour={back} composer={c} />
+          <Header return_to={back} labelBack={c.vault.title} project={c.project.name} title="Lien cloud" h1={h1} />
+          <Form projectId={projectId} return_to={back} composer={c} />
         </>
       ) : (
         <>
-          <Header retour={back} labelBack="Documents" titre="Lien cloud" h1={h1} />
-          <Loading texte="Chargement du dossier…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={back} labelBack="Documents" title="Lien cloud" h1={h1} />
+          <Loading text="Chargement du dossier…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
   );
 }
 
-function Form({ projetId: projectId, retour: back, composer }: { projetId: number; retour: string; composer: CloudLinkComposer }) {
+function Form({ projectId, return_to: back, composer }: { projectId: number; return_to: string; composer: CloudLinkComposer }) {
   const ids = useId();
   const navigate = useNavigate();
   const add = useAddCloudLink(projectId);
@@ -202,13 +202,13 @@ function Form({ projetId: projectId, retour: back, composer }: { projetId: numbe
   const [error, setError] = useState<string | undefined>();
   const [nError, setNError] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
-  const renderFocus = useFocusAfter();
+  const returnFocus = useFocusAfter();
   const busy = add.isPending;
 
   const refuseAddress = (t: string) => {
     setError(t);
     setNError((n) => n + 1);
-    renderFocus(() => addressField.current);
+    returnFocus(() => addressField.current);
   };
 
   const send = (e: React.FormEvent) => {
@@ -228,11 +228,11 @@ function Form({ projetId: projectId, retour: back, composer }: { projetId: numbe
         notifyUserIds: chosen,
       },
       {
-        onSuccess: () => navigate(back, { state: { annonce: "Lien cloud ajouté." } }),
+        onSuccess: () => navigate(back, { state: { announcement: "Lien cloud ajouté." } }),
         onError: (err) => {
           const r = linkRefusal(err, "Le lien n'a pas pu être ajouté. Ta saisie est gardée.");
-          if (r.champ) refuseAddress(r.champ);
-          else setAlert(r.alerte ?? null);
+          if (r.field) refuseAddress(r.field);
+          else setAlert(r.alert ?? null);
         },
       },
     );
@@ -242,10 +242,10 @@ function Form({ projetId: projectId, retour: back, composer }: { projetId: numbe
     <form noValidate onSubmit={send} className={`${cardClass} flex flex-col gap-5`}>
       <LinkFields
         ids={ids}
-        valeurs={values}
+        field_values={values}
         change={(v) => setValues((x) => ({ ...x, ...v }))}
         addressError={error}
-        cle={nError}
+        itemKey={nError}
         busy={busy}
         addressField={addressField}
         services={composer.services}
@@ -254,7 +254,7 @@ function Form({ projetId: projectId, retour: back, composer }: { projetId: numbe
       <NotificationChoice
         ids={ids}
         subscribers={composer.subscribers}
-        personnes={composer.people}
+        people={composer.people}
         mode={mode}
         setMode={setMode}
         chosen={chosen}

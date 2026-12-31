@@ -26,17 +26,17 @@ const row = (id: number, extra: Partial<InvoiceRow> = {}): InvoiceRow => ({
 });
 
 const LIST = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "sales_invoices", order: Object.keys(LABELS), hidden: ["structure", "pole", "due_date", "amount_excl_vat"], required: ["title"], defaut: true, labels: LABELS },
-  lignes: [
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
+  columns: { table: "sales_invoices", order: Object.keys(LABELS), hidden: ["structure", "pole", "due_date", "amount_excl_vat"], required: ["title"], default: true, labels: LABELS },
+  rows: [
     row(1),
     row(2, { status: "issued", number: 41, reference: "41", label: "Facture 41 · Atelier", title: "Atelier", issue_date: "2026-11-20", total_incl_vat_cents: 24200, signed_total_incl_vat_cents: 24200, edit_fields: [] }),
     row(3, { kind: "credit_note", status: "issued", number: 42, reference: "42", title: "Atelier", issue_date: "2026-11-25", total_incl_vat_cents: 6050, signed_total_incl_vat_cents: -6050, edit_fields: [] }),
   ],
-  filtres: { status: null, q: null },
-  onglets: [{ cle: null, libelle: "Toutes", nombre: 3 }, { cle: "draft", libelle: "Brouillons", nombre: 1 }, { cle: "issued", libelle: "Émises", nombre: 2 }],
-  total: 3, plafond: 5000, truncated: false, totaux: { ht_cents: 20000, ttc_cents: 30250, issued_ttc_cents: 18150 }, aucune: false,
+  filters: { status: null, q: null },
+  tabs: [{ key: null, label: "Toutes", number: 3 }, { key: "draft", label: "Brouillons", number: 1 }, { key: "issued", label: "Émises", number: 2 }],
+  total: 3, cap: 5000, truncated: false, totals: { ht_cents: 20000, ttc_cents: 30250, issued_ttc_cents: 18150 }, none: false,
 } as unknown as InvoiceList;
 
 const ACTIONS = { update: false, destroy: false, issue: false, credit_note: false, duplicate: true, mark_sent: false, unmark_sent: false, deliver: false, refresh_delivery: false };
@@ -51,9 +51,9 @@ const BASE_RECORD: InvoiceRecord = {
   issue_blockers: [], send_blockers: [], structure: { id: 1, name: "Semisto ASBL" }, pole: null, contact: { id: 9, name: "Association Exemple" }, revenue: { id: 77, name: "Atelier", received: false, url: "/app/administration/revenues?record=77" },
   credited_invoice: null, credit_notes: [], creditable_cents: 24200, issue_blocker_codes: [], send_blocker_codes: [], sent_by: null, delivery_checked_at: null, direct_email: false,
   pdf_path: "/administratio/invoices/2/pdf", fiscal_locked: false, edit_fields: [], actions: ACTIONS,
-  valeurs: { title: "Atelier", structure_id: "1", contact_id: "9", contact: "Association Exemple", pole_id: null, issue_date: "2026-11-20", due_date: "2026-12-20", buyer_reference: "", note: "", prices_include_vat: false, revenue_id: "77", revenue: "Atelier",
-    lignes: [{ id: 21, kind: "item", description: "Atelier de greffe", quantity: "2", unit_price_euros: "100,00", vat_rate: "21", advance_revenue_id: null }] },
-  purchaser: { id: 9, nom: "Association Exemple", vat_number: "BE0123456749", email: "compta@exemple.org", street: "Rue des Tilleuls 1", postal_code: "5000", city: "Namur", country: "BE", organisation_name: "Association Exemple", first_name: "", last_name: "", complete_address: true, address_required: true },
+  field_values: { title: "Atelier", structure_id: "1", contact_id: "9", contact: "Association Exemple", pole_id: null, issue_date: "2026-11-20", due_date: "2026-12-20", buyer_reference: "", note: "", prices_include_vat: false, revenue_id: "77", revenue: "Atelier",
+    rows: [{ id: 21, kind: "item", description: "Atelier de greffe", quantity: "2", unit_price_euros: "100,00", vat_rate: "21", advance_revenue_id: null }] },
+  purchaser: { id: 9, name: "Association Exemple", vat_number: "BE0123456749", email: "compta@exemple.org", street: "Rue des Tilleuls 1", postal_code: "5000", city: "Namur", country: "BE", organisation_name: "Association Exemple", first_name: "", last_name: "", complete_address: true, address_required: true },
 };
 const ISSUED: InvoiceRecord = { ...BASE_RECORD, actions: { ...ACTIONS, credit_note: true, mark_sent: true, deliver: true } };
 const DRAFT: InvoiceRecord = {
@@ -62,12 +62,12 @@ const DRAFT: InvoiceRecord = {
 };
 
 const FORM: InvoiceForm = {
-  structures: [{ cle: "1", libelle: "Semisto ASBL" }],
-  poles: [{ cle: "3", libelle: "Design" }],
-  rate: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
+  structures: [{ key: "1", label: "Semisto ASBL" }],
+  poles: [{ key: "3", label: "Design" }],
+  rate: [{ key: "6", label: "6 %" }, { key: "21", label: "21 %" }],
   default_rate: "21",
-  valeurs: { title: "", structure_id: "1", contact_id: null, contact: null, pole_id: null, issue_date: null, due_date: null, buyer_reference: "", note: "", prices_include_vat: false, revenue_id: null, revenue: null,
-    lignes: [{ id: null, kind: "item", description: "", quantity: "1", unit_price_euros: "", vat_rate: "21", advance_revenue_id: null }] },
+  field_values: { title: "", structure_id: "1", contact_id: null, contact: null, pole_id: null, issue_date: null, due_date: null, buyer_reference: "", note: "", prices_include_vat: false, revenue_id: null, revenue: null,
+    rows: [{ id: null, kind: "item", description: "", quantity: "1", unit_price_euros: "", vat_rate: "21", advance_revenue_id: null }] },
   purchaser: null,
 };
 
@@ -79,7 +79,7 @@ const REGISTRE: RegistreVat = {
   peppol: true, peppol_address: "0208:0790631657",
 };
 
-function stub({ grants = ["administratio"], fiches: records = { 1: DRAFT, 2: ISSUED } as Record<number, InvoiceRecord>, write: write, formulaire: form = FORM, registre = REGISTRE }: { grants?: string[]; fiches?: Record<number, InvoiceRecord>; write?: Writing; formulaire?: InvoiceForm; registre?: RegistreVat } = {}) {
+function stub({ grants = ["administratio"], records = { 1: DRAFT, 2: ISSUED } as Record<number, InvoiceRecord>, write, form = FORM, register = REGISTRE }: { grants?: string[]; records?: Record<number, InvoiceRecord>; write?: Writing; form?: InvoiceForm; register?: RegistreVat } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -93,13 +93,13 @@ function stub({ grants = ["administratio"], fiches: records = { 1: DRAFT, 2: ISS
         const r = write(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administration/vat-registry")) return ok({ vat_lookup: registre });
-      if (url.includes("/my/administration/invoices/form")) return ok({ formulaire: form });
+      if (url.includes("/my/administration/vat-registry")) return ok({ vat_lookup: register });
+      if (url.includes("/my/administration/invoices/form")) return ok({ form: form });
       if (url.includes("/my/administration/invoices/buyers/")) return ok({ purchaser: BASE_RECORD.purchaser });
       const m = url.match(/\/my\/administration\/invoices\/(\d+)$/);
-      if (m) return ok({ facture: records[Number(m[1])] });
+      if (m) return ok({ invoice: records[Number(m[1])] });
       if (url.includes("/my/administration/invoices")) return ok({ administration_invoices: LIST });
-      if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ cle: "9", libelle: "Association Exemple" }] });
+      if (url.includes("/my/administration/contacts")) return ok({ contacts: [{ key: "9", label: "Association Exemple" }] });
       return ok({});
     }),
   );
@@ -145,7 +145,7 @@ describe("Administratif, Factures", () => {
       write: (url, init) => {
         if (!url.endsWith("/invoices/1/field")) return undefined;
         sendings.push(JSON.parse(init.body as string));
-        return Promise.resolve(new Response(JSON.stringify({ ligne: row(1, { title: "Jardin-forêt" }) })));
+        return Promise.resolve(new Response(JSON.stringify({ row: row(1, { title: "Jardin-forêt" }) })));
       },
     });
     renderPage("/administration/invoices");
@@ -158,10 +158,10 @@ describe("Administratif, Factures", () => {
   });
 
   it("la fiche d'une facture émise : lignes, TVA, envoi ; l'envoi se confirme, puis part ; « Marquer comme envoyée » envoie la date", async () => {
-    const sendings: { url: string; corps: Record<string, unknown> }[] = [];
+    const sendings: { url: string; body: Record<string, unknown> }[] = [];
     stub({
       write: (url, init) => {
-        sendings.push({ url, corps: JSON.parse(init.body as string) });
+        sendings.push({ url, body: JSON.parse(init.body as string) });
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 2 } })));
       },
     });
@@ -188,7 +188,7 @@ describe("Administratif, Factures", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Marquer envoyée" }));
     await waitFor(() => expect(sendings).toHaveLength(2));
     expect(sendings[1]!.url).toContain("/invoices/2/mark-sent");
-    expect(sendings[1]!.corps).toEqual({ sent_on: "2026-11-22" });
+    expect(sendings[1]!.body).toEqual({ sent_on: "2026-11-22" });
   });
 
   it("une facture émise se corrige par une note de crédit : confirmation, puis le brouillon de la note s'ouvre en modification", async () => {
@@ -210,7 +210,7 @@ describe("Administratif, Factures", () => {
 
   it("un brouillon : ce qui bloque l'émission est dit, l'émission se confirme ; un refus (prise d'identité) s'affiche et prend le focus", async () => {
     stub({
-      fiches: { 1: { ...DRAFT, issue_blockers: [], issue_blocker_codes: [], actions: { ...DRAFT.actions, issue: true } } },
+      records: { 1: { ...DRAFT, issue_blockers: [], issue_blocker_codes: [], actions: { ...DRAFT.actions, issue: true } } },
       write: (url) =>
         url.endsWith("/invoices/1/issue")
           ? Promise.resolve(new Response(JSON.stringify({ error: { code: "impersonation_refused", message: "Pendant une prise d'identité, tu regardes les factures sans pouvoir les écrire." } }), { status: 403 }))
@@ -286,14 +286,14 @@ describe("Administratif, Factures", () => {
   const inputRow = (id: number, description: string) => ({ id, kind: "item" as const, description, quantity: "1", unit_price_euros: "100,00", vat_rate: "21", advance_revenue_id: null });
   const ROW_DRAFT: InvoiceRecord = {
     ...DRAFT,
-    valeurs: { ...BASE_RECORD.valeurs, title: "Jardin", issue_date: null, due_date: null,
-      lignes: [inputRow(11, "Plantation printemps"), inputRow(12, "Visite de suivi"), inputRow(13, "Plantation automne"), inputRow(14, "Paillage")] },
+    field_values: { ...BASE_RECORD.field_values, title: "Jardin", issue_date: null, due_date: null,
+      rows: [inputRow(11, "Plantation printemps"), inputRow(12, "Visite de suivi"), inputRow(13, "Plantation automne"), inputRow(14, "Paillage")] },
   };
 
   it("un brouillon : monter une ligne, ajouter un séparateur, l'ordre de l'écran est celui qui part", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      fiches: { 1: ROW_DRAFT },
+      records: { 1: ROW_DRAFT },
       write: (_url, init) => {
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
@@ -325,7 +325,7 @@ describe("Administratif, Factures", () => {
   it("un brouillon : retirer deux lignes enregistrées les envoie avec leur id et _destroy, et l'écran ne les montre plus", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      fiches: { 1: ROW_DRAFT },
+      records: { 1: ROW_DRAFT },
       write: (_url, init) => {
         sendings.push(JSON.parse(init.body as string));
         return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
@@ -363,10 +363,10 @@ describe("Administratif, Factures", () => {
   it("depuis une recette : le corps envoyé porte from_revenue_id et les lignes du formulaire (une seule fois)", async () => {
     const sendings: Record<string, unknown>[] = [];
     stub({
-      formulaire: {
+      form: {
         ...FORM,
-        valeurs: { ...FORM.valeurs, title: "Atelier verger", contact_id: "9", contact: "Association Exemple", revenue_id: "77", revenue: "Atelier verger",
-          lignes: [{ id: null, kind: "item", description: "Atelier verger", quantity: "1", unit_price_euros: "500,00", vat_rate: "21", advance_revenue_id: null }] },
+        field_values: { ...FORM.field_values, title: "Atelier verger", contact_id: "9", contact: "Association Exemple", revenue_id: "77", revenue: "Atelier verger",
+          rows: [{ id: null, kind: "item", description: "Atelier verger", quantity: "1", unit_price_euros: "500,00", vat_rate: "21", advance_revenue_id: null }] },
       },
       write: (url, init) => {
         if (!/\/my\/administration\/invoices$/.test(url)) return undefined;
@@ -447,7 +447,7 @@ describe("Administratif, Factures", () => {
   });
 
   it("le n° de TVA d'une entreprise absente de Peppol le dit : « Pas sur Peppol »", async () => {
-    stub({ registre: { ...REGISTRE, peppol: false, peppol_address: null } });
+    stub({ register: { ...REGISTRE, peppol: false, peppol_address: null } });
     renderPage("/administration/invoices?record=new");
     const form = await screen.findByTestId("formulaire-facture");
     const client = within(form).getByRole("combobox", { name: "Client" });

@@ -43,7 +43,7 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   belongs_to :contact, optional: true
 
   validates :label, presence: true
-  validate :une_seule_designation
+  validate :single_designation
   validate :contact_admissible, if: -> { contact_id.present? }
 
   # ISC-1024 — L'EMPREINTE VOCALE RESTE AUX UTILISATEURS, et le badge suit.
@@ -191,7 +191,7 @@ class MeetingTranscriptSpeaker < ApplicationRecord
   # L'invariant, en Ruby — la contrainte `transcript_speakers_une_seule_designation`
   # dit la même chose en base. Les deux, parce qu'une validation se saute
   # (`update_column`, un import) et qu'une contrainte ne rend pas de message.
-  def une_seule_designation
+  def single_designation
     return if user_id.blank? || contact_id.blank?
 
     errors.add(:contact_id, :une_seule_designation)

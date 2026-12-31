@@ -15,7 +15,7 @@ class BoostsController < ApplicationController
     return if redirects_hub_screen_to_react
 
     # Le calcul vit au modèle (`MyBoosts`), lu aussi par l'API de l'écran v2.
-    @groups = MyBoosts.jours(Current.user, current_hub)
+    @groups = MyBoosts.days(Current.user, current_hub)
   end
 
   # ISC-183/184 — boost a recording with an emoji and/or short text. No length

@@ -20,8 +20,8 @@ class LinkV2Test < ActiveSupport::TestCase
 
   # Le mémo de requête (`Current.v2_links`) posé à la main, comme le calcul le
   # remplirait : le todoset lisible est le n° 20, tous les outils sont affichés.
-  def set_context(todoset_id: 20, racines: ALL_SHOWN)
-    Current.v2_links = { PROJECT.id => LinkV2::Context.new(todoset_id, racines) }
+  def set_context(todoset_id: 20, roots: ALL_SHOWN)
+    Current.v2_links = { PROJECT.id => LinkV2::Context.new(todoset_id, roots) }
   end
 
   setup { set_context }
@@ -161,7 +161,7 @@ class LinkV2Test < ActiveSupport::TestCase
   test "Academy : la page de session suit l'outil Formation ; un outil éteint garde la v1" do
     list = recording("ParticipantList", id: 90, bucket: ACTIVITY)
     assert_equal "/academy/sessions/90", LinkV2.app_path(list)
-    set_context(racines: Set.new)
+    set_context(roots: Set.new)
     assert_nil LinkV2.app_path(list), "outil éteint"
   end
 
@@ -175,7 +175,7 @@ class LinkV2Test < ActiveSupport::TestCase
 
   test "un outil Participants éteint ou d'un gabarit garde sa page v1" do
     list = recording("ParticipantList", id: 90)
-    set_context(racines: Set.new)
+    set_context(roots: Set.new)
     assert_nil LinkV2.app_path(list), "outil éteint"
     set_context
     assert_nil LinkV2.app_path(recording("ParticipantList", id: 90, bucket: Project.new(id: 7, name: "Gabarit", is_template: true)))
@@ -199,7 +199,7 @@ class LinkV2Test < ActiveSupport::TestCase
   end
 
   test "un outil éteint : messages, documents, cartes, boîtes gardent leur v1" do
-    set_context(racines: Set.new)
+    set_context(roots: Set.new)
     %w[Message MessageBoard Document Upload CloudLink Vault CardTable CardColumn Card Inbox InboxForward].each do |type|
       assert_nil LinkV2.app_path(exemplaires.fetch(type)), type
     end

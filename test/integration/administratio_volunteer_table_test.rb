@@ -16,7 +16,7 @@ class AdministratioVolunteerTableTest < ActionDispatch::IntegrationTest
     @structure = Structure.default_for(@hub)
   end
 
-  def forfait(name, amount, day)
+  def flat_rate(name, amount, day)
     @hub.volunteer_allowances.create!(structure: @structure, volunteer_name: name, on: Date.new(@year, 3, day), days: 1, amount_cents: amount)
   end
 
@@ -24,9 +24,9 @@ class AdministratioVolunteerTableTest < ActionDispatch::IntegrationTest
   # `api_my_administration_volunteers_test.rb` (une ligne par personne, totaux, fiche).
   # Ici : le calcul du modèle derrière les totaux, et les colonnes retenues par personne.
   test "une rangée par personne, totaux du modèle, colonnes retenues" do
-    forfait("Luc Exemple", 30_00, 1)
-    forfait("Luc Exemple", 20_00, 2)
-    forfait("Zoé Exemple", 25_00, 3)
+    flat_rate("Luc Exemple", 30_00, 1)
+    flat_rate("Luc Exemple", 20_00, 2)
+    flat_rate("Zoé Exemple", 25_00, 3)
     list = YearlyVolunteering.new(@hub, @year)
     assert_equal 2, list.rows.size
     assert_equal 75_00, list.total_cents
@@ -39,8 +39,8 @@ class AdministratioVolunteerTableTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne s'ouvre dans le panneau ; hors panneau, la liste la rouvre, en React" do
-    a = forfait("Luc Exemple", 30_00, 1)
-    forfait("Luc Exemple", 20_00, 2)
+    a = flat_rate("Luc Exemple", 30_00, 1)
+    flat_rate("Luc Exemple", 20_00, 2)
     get administratio_volunteer_person_path(key: a.person_key), headers: FRAME
     assert_response :success
     assert_select "turbo-frame#document_modal [data-testid=volunteer-drawer] [data-testid=volunteer-facts]"

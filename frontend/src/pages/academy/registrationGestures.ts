@@ -13,15 +13,15 @@ export const shortDay = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day:
 
 // Où remettre le focus après un geste : le bouton « Inscrire quelqu'un », ou une
 // ligne (son nom, son bouton d'enregistrement, sa prochaine échéance).
-export type Target = "inscrire" | { inscription: number; quoi?: "encaisser" | "echeance" | "plan" | "nouvelle" };
+export type Target = "inscrire" | { registration: number; what?: "encaisser" | "echeance" | "plan" | "nouvelle" };
 
 // Les gestes, pour les lignes : absents (null) pour qui ne fait que lire.
 // `viser(cible, avant)` pose le focus une fois la page relue (`avant` = la page
 // d'avant le geste) ; sans `avant`, tout de suite.
 export type Actions = {
-  listeId: number;
+  listId: number;
   page: PageSession;
-  formulaire: NonNullable<PageSession["formulaire"]>;
+  form: NonNullable<PageSession["form"]>;
   announce: (message: string) => void;
   aim: (target: Target, before?: PageSession, from?: Element | null) => void;
 };

@@ -2,7 +2,7 @@
 # à la fois (2026-10-21). Partagé par l'écran v1 (`Administratio::VatRecordsController`)
 # et l'API de l'écran v2 (`Api::V1::MyAdministrationVatController`) : la même
 # liste blanche, et deux champs composés en plus des attributs de la pièce,
-#   • `contrepartie` : le fournisseur ou le client, retrouvé parmi les contacts
+#   • `counterpart` : le fournisseur ou le client, retrouvé parmi les contacts
 #     du hub par son nom ; un fournisseur inconnu reste en texte libre, un client
 #     inconnu devient une organisation (une recette n'a pas de texte libre) ;
 #   • `vat_number` : le n° TVA du contact de la pièce (créé depuis le texte

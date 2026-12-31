@@ -5,26 +5,26 @@
 class AcademyIdeasResource
   include Alba::Resource
 
-  Page = Data.define(:idees, :total, :q, :categories, :tags, :categorie, :tag)
+  Page = Data.define(:ideas, :total, :q, :categories, :tags, :category, :tag)
 
-  root_key :academy_idees
+  root_key :academy_ideas
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
   attribute(:total, &:total)
-  attribute(:filtres) do |p|
-    { q: p.q, categorie: p.categorie, tag: p.tag, categories: p.categories, tags: p.tags }
+  attribute(:filters) do |p|
+    { q: p.q, category: p.category, tag: p.tag, categories: p.categories, tags: p.tags }
   end
   # Les mots que la v1 surligne (`IdeaNote.search_words`).
-  attribute(:mots) { |p| IdeaNote.search_words(p.q) }
+  attribute(:words) { |p| IdeaNote.search_words(p.q) }
   attribute :actions do |_|
     # « Nouvelle idée » ouvre son formulaire React ; l'activité née d'une idée
     # s'ouvre sur sa page (`{id}` à remplacer).
-    { nouvelle: Academio::ReactLinks.new_idea, activite: Academio::ReactLinks.type_sessions("{id}") }
+    { news_item: Academio::ReactLinks.new_idea, activity: Academio::ReactLinks.type_sessions("{id}") }
   end
-  attribute :idees do |p|
-    p.idees.map do |idea|
-      { id: idea.id, titre: idea.title, categorie: idea.category.presence, tags: idea.tags, apercu: idea.notes_text.presence,
-        modifier: Academio::ReactLinks.idee(idea.id) }
+  attribute :ideas do |p|
+    p.ideas.map do |idea|
+      { id: idea.id, title: idea.title, category: idea.category.presence, tags: idea.tags, preview: idea.notes_text.presence,
+        edit: Academio::ReactLinks.idea(idea.id) }
     end
   end
 end

@@ -22,9 +22,9 @@ class NewProject
       types: Project::FORM_KINDS.map { |k| { value: k, label: I18n.t("enums.project_kind.#{k}", default: k.humanize) } },
       default_type: "circle",
       types_with_timesheets: %w[design],
-      outils: tools.except(*Tool::OFF_TAB_KINDS).map { |kind, name| { kind: kind, label: I18n.t("ui.tool_#{kind}", default: name) } },
+      tools: tools.except(*Tool::OFF_TAB_KINDS).map { |kind, name| { kind: kind, label: I18n.t("ui.tool_#{kind}", default: name) } },
       always_tools: tools.keys & Tool::OFF_TAB_KINDS,
-      modeles: @hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name } }
+      templates: @hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name } }
     }
   end
 end

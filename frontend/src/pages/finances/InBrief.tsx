@@ -27,8 +27,8 @@ export function InBrief() {
   if (lens === false && me.data?.reports_preview) return <Navigate to="/finances/timesheets" replace />;
   return (
     <FinanceFrame
-      titre="Chiffres"
-      lentille={lens}
+      title="Chiffres"
+      lens={lens}
       query={query}
       actions={(page) => (
         <>
@@ -49,7 +49,7 @@ function FiscalYearChoice({ page, className }: { page: FinancesOverview; classNa
   return (
     <PillChoice
       label="Exercice"
-      options={page.years.map((y) => ({ valeur: String(y), libelle: `Exercice ${y}` }))}
+      options={page.years.map((y) => ({ value: String(y), label: `Exercice ${y}` }))}
       value={String(page.year)}
       onChoose={(year) => {
         const next = new URLSearchParams(search);
@@ -119,7 +119,7 @@ function Figure({ id, kpi, red = false, late = false }: { id: string; kpi: NonNu
     <div className="flex min-w-0 flex-col gap-1 rounded-carte bg-white px-4 py-4 shadow-carte-douce md:px-[22px] md:py-[18px]" data-testid={`kpi-${id}`}>
       <dt className="text-secondaire font-bold text-texte-discret">{kpi.label}</dt>
       <dd className={`m-0 text-[clamp(1.35rem,5.6vw,1.9rem)] font-black leading-tight tracking-tight tabular-nums ${red ? "text-ton-erreur" : "text-encre"}`}>
-        <PopoverCalculation calcul={kpi.calcul} value={kpi.value} align="left" quiet />
+        <PopoverCalculation calculation={kpi.calculation} value={kpi.value} align="left" quiet />
       </dd>
       {kpi.sub && <dd className={`m-0 text-secondaire leading-snug ${late ? "font-bold text-ton-erreur" : "text-texte-discret"}`}>{kpi.sub}</dd>}
     </div>

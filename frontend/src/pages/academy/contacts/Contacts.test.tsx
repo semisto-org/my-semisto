@@ -17,68 +17,68 @@ const me = (grants: string[]) => ({
 });
 
 const TABS = [
-  { cle: "activities", libelle: "Activités", url: "/app/academy" },
-  { cle: "contacts", libelle: "Annuaire", url: "/app/academy/directory" },
+  { key: "activities", label: "Activités", url: "/app/academy" },
+  { key: "contacts", label: "Annuaire", url: "/app/academy/directory" },
 ];
 
-const record = (comments: ContactRecord["commentaires"] = []): ContactRecord => ({
-  onglets: TABS,
+const record = (comments: ContactRecord["comments"] = []): ContactRecord => ({
+  tabs: TABS,
   contact: {
-    id: 5, nom: "Alice EXEMPLE", initiales: "AE", organisation: false, email: "alice@exemple.org", telephone: "0470 00 00 00",
-    tva: null, linkedin: null, region: "Namur", derniere_visite: { le: null, libelle: "Jamais" }, stage: null,
+    id: 5, name: "Alice EXEMPLE", initials: "AE", organisation: false, email: "alice@exemple.org", phone: "0470 00 00 00",
+    vat: null, linkedin: null, region: "Namur", last_visit: { le: null, label: "Jamais" }, stage: null,
     membership_declined: "A décliné l'adhésion le 3 oct. 2026", labels: ["academy", "Botanique"],
-    liees: { titre: "Organisations liées", contacts: [{ id: 8, nom: "Ferme Exemple", url: null }, { id: 9, nom: "Asbl Exemple", url: "/app/academy/contacts/9" }] },
+    linked: { title: "Organisations liées", contacts: [{ id: 8, name: "Ferme Exemple", url: null }, { id: 9, name: "Asbl Exemple", url: "/app/academy/contacts/9" }] },
     notes_html: "<div>Préfère le <strong>matin</strong></div>", edit_url: "/app/academy/contacts/5/edit",
   },
-  historique: {
+  history: {
     followed: [
       {
-        session: { id: 3, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/30" }, du: "2026-12-12", au: "2026-12-13",
-        statut: "registered", status_label: "inscrit·e", retours: 2, paid_cents: 3000, remainder_cents: 6000,
-        echeancier: [
-          { id: 1, amount_cents: 3000, echeance: "2026-11-20", libelle: "Acompte", etat: "paid", state_label: "Payée" },
-          { id: 2, amount_cents: 6000, echeance: "2027-01-10", libelle: "Solde", etat: "upcoming", state_label: "À venir" },
+        session: { id: 3, name: "Concevoir sa forêt comestible", url: "/app/academy/sessions/30" }, from: "2026-12-12", until: "2026-12-13",
+        status: "registered", status_label: "inscrit·e", feedbacks: 2, paid_cents: 3000, remainder_cents: 6000,
+        schedule: [
+          { id: 1, amount_cents: 3000, due_date: "2026-11-20", label: "Acompte", state: "paid", state_label: "Payée" },
+          { id: 2, amount_cents: 6000, due_date: "2027-01-10", label: "Solde", state: "upcoming", state_label: "À venir" },
         ],
-        encaisser_url: "/participant_lists/30?collect=77#participant-77",
+        collect_url: "/participant_lists/30?collect=77#participant-77",
       },
       {
-        session: { id: 4, nom: "Taille d'hiver", url: "/app/academy/sessions/40" }, du: null, au: null,
-        statut: "confirmed", status_label: "confirmé·e", retours: 0, paid_cents: 0, remainder_cents: 4000, echeancier: null,
-        encaisser_url: "/participant_lists/40?collect=78#participant-78",
+        session: { id: 4, name: "Taille d'hiver", url: "/app/academy/sessions/40" }, from: null, until: null,
+        status: "confirmed", status_label: "confirmé·e", feedbacks: 0, paid_cents: 0, remainder_cents: 4000, schedule: null,
+        collect_url: "/participant_lists/40?collect=78#participant-78",
       },
     ],
-    led: [{ id: 6, nom: "Greffe", url: "/app/academy/sessions/60", du: "2027-02-01", au: null }],
+    led: [{ id: 6, name: "Greffe", url: "/app/academy/sessions/60", from: "2027-02-01", until: null }],
   },
   bookmarked: false,
   commentable: true,
-  commentaires: comments,
-  activite: [{ id: 1, actor: "Léa Martin", action: "a commenté", le: "2026-11-30T10:00:00Z" }],
+  comments: comments,
+  activity: [{ id: 1, actor: "Léa Martin", action: "a commenté", le: "2026-11-30T10:00:00Z" }],
 });
 
 const FORM: ContactForm = {
-  onglets: TABS,
-  titre: "Ajouter un·e formateur·rice",
+  tabs: TABS,
+  title: "Ajouter un·e formateur·rice",
   role: "facilitator",
   help: "La fiche entre dans le Réseau Academy avec l'étiquette « formateur·rice » : elle apparaît tout de suite parmi les Formateur·rices.",
-  retour: { libelle: "Formateur·rices", url: "/app/academy/directory/trainers" },
-  valeurs: { kind: "person", organisation_name: "", first_name: "Zoé", last_name: "Exemple", email: "", phone: "", tag_list: "academy, formateur·rice" },
+  return_to: { label: "Formateur·rices", url: "/app/academy/directory/trainers" },
+  field_values: { kind: "person", organisation_name: "", first_name: "Zoé", last_name: "Exemple", email: "", phone: "", tag_list: "academy, formateur·rice" },
   hub_labels: ["academy", "Botanique", "formateur·rice"],
 };
 
 const EDITING: ContactForm = {
-  onglets: TABS,
-  titre: "Modifier le contact",
+  tabs: TABS,
+  title: "Modifier le contact",
   role: null,
   help: "",
-  retour: { libelle: "Alice EXEMPLE", url: "/app/academy/contacts/5" },
+  return_to: { label: "Alice EXEMPLE", url: "/app/academy/contacts/5" },
   contact_id: 5,
-  valeurs: {
+  field_values: {
     kind: "person", organisation_name: "", first_name: "Alice", last_name: "Exemple", email: "alice@exemple.org", phone: "0470 00 00 00",
     tag_list: "academy, Botanique", vat_number: "", street: "Rue Exemple 1", postal_code: "5000", city: "Namur", country: "BE",
     linkedin_url: "", region: "Namur", internship_invited: true, send_internship_invitation: false,
   },
   notes_html: "<div>Préfère le <strong>matin</strong></div>",
-  organisations: [{ id: 8, nom: "Ferme Exemple" }, { id: 9, nom: "Asbl Exemple" }],
+  organisations: [{ id: 8, name: "Ferme Exemple" }, { id: 9, name: "Asbl Exemple" }],
   linked_organisations: [8],
   hub_labels: ["academy", "Botanique"],
 };
@@ -92,15 +92,15 @@ type Call = { url: string; method: string; body: unknown };
 
 function stub({
   grants = ["academio"],
-  creer: create = 201,
+  create: create = 201,
   comment = 201,
-  statut: status = 200,
-  modifier: edit = 200,
+  status: status = 200,
+  edit: edit = 200,
   edition: editing = EDITING,
-  registre = REGISTRE,
-}: { grants?: string[]; creer?: number; comment?: number; statut?: number; modifier?: number; edition?: ContactForm; registre?: RegistreVat } = {}) {
+  register = REGISTRE,
+}: { grants?: string[]; create?: number; comment?: number; status?: number; edit?: number; edition?: ContactForm; register?: RegistreVat } = {}) {
   const calls: Call[] = [];
-  let comments: ContactRecord["commentaires"] = [];
+  let comments: ContactRecord["comments"] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -113,26 +113,26 @@ function stub({
       if (tableOfContents) return tableOfContents;
       if (status !== 200 && url.includes("/my/academy/contacts")) return ok({ error: { code: status === 403 ? "insufficient_scope" : "not_found" } }, status);
       if (url.includes("/my/academy/contacts/new")) return ok({ academy_contact_form: FORM });
-      if (url.includes("/my/academy/contacts/vat?")) return ok({ vat_lookup: registre });
+      if (url.includes("/my/academy/contacts/vat?")) return ok({ vat_lookup: register });
       if (url.endsWith("/my/academy/contacts/5/edit")) return ok({ academy_contact_form: editing });
       if (url.endsWith("/my/academy/contacts/5") && method === "PATCH") {
         if (edit === 422) return ok({ error: { code: "invalid", messages: ["Email n'est pas valide"], fields: { email: ["Email n'est pas valide"] } } }, 422);
-        return ok({ contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/academy/contacts/5" }, message: "Contact mis à jour." });
+        return ok({ contact: { id: 5, name: "Alice EXEMPLE", url: "/app/academy/contacts/5" }, message: "Contact mis à jour." });
       }
       if (url.endsWith("/my/academy/contacts") && method === "POST") {
         if (create === 4220) return ok({ error: { code: "invalid", messages: ["Organisation doit être rempli(e)"], fields: { organisation_name: ["Organisation doit être rempli(e)"] } } }, 422);
         if (create === 422) return ok({ error: { code: "invalid", messages: ["Email est déjà utilisé"], fields: { email: ["Email est déjà utilisé"] } } }, 422);
-        return ok({ contact: { id: 12, nom: "Zoé EXEMPLE", url: "/app/academy/contacts/12" }, message: "Contact créé." }, 201);
+        return ok({ contact: { id: 12, name: "Zoé EXEMPLE", url: "/app/academy/contacts/12" }, message: "Contact créé." }, 201);
       }
       if (url.endsWith("/comments") && method === "POST") {
         if (comment !== 201) return ok({ error: { code: "invalid" } }, comment);
-        comments = [{ id: 50, author: { id: 1, nom: "Léa Martin" }, created_on: "2026-12-01T09:00:00Z", body_html: body.body }];
-        return ok({ commentaire: comments[0], message: "Commentaire ajouté." }, 201);
+        comments = [{ id: 50, author: { id: 1, name: "Léa Martin" }, created_on: "2026-12-01T09:00:00Z", body_html: body.body }];
+        return ok({ comment: comments[0], message: "Commentaire ajouté." }, 201);
       }
       const m = url.match(/\/my\/academy\/contacts\/(\d+)$/);
       if (m) {
         const f = record(comments);
-        if (m[1] === "12") return ok({ academy_contact: { ...f, contact: { ...f.contact, id: 12, nom: "Zoé EXEMPLE" } } });
+        if (m[1] === "12") return ok({ academy_contact: { ...f, contact: { ...f.contact, id: 12, name: "Zoé EXEMPLE" } } });
         return ok({ academy_contact: f });
       }
       return ok({});
@@ -241,7 +241,7 @@ describe("Academy, fiche d'un contact", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage("/academy/contacts/5");
     expect(await screen.findByRole("heading", { name: "Contact introuvable" })).toBeInTheDocument();
   });
@@ -294,7 +294,7 @@ describe("Academy, nouveau contact", () => {
   });
 
   it("un refus du serveur : l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {
-    stub({ creer: 422 });
+    stub({ create: 422 });
     renderPage("/academy/contacts/new");
     await screen.findByRole("heading", { level: 1 });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "zoe@exemple.org" } });
@@ -308,7 +308,7 @@ describe("Academy, nouveau contact", () => {
   });
 
   it("une erreur sur un champ que l'écran ne montre pas se lit dans le résumé, qui prend le focus", async () => {
-    stub({ creer: 4220 });
+    stub({ create: 4220 });
     renderPage("/academy/contacts/new");
     await screen.findByRole("heading", { level: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Créer le contact" }));
@@ -356,7 +356,7 @@ describe("Academy, nouveau contact", () => {
 
   it("modifier : avec un filtre, décocher une organisation liée qui n'y correspond pas la garde sous le focus jusqu'au prochain filtre", async () => {
     const organisations = ["Ferme Exemple", "Asbl Exemple", "Coop Alpha", "Coop Beta", "Coop Gamma", "Coop Delta", "Coop Epsilon", "Coop Zeta", "Coop Eta"].map(
-      (name, i) => ({ id: 20 + i, nom: name }),
+      (name, i) => ({ id: 20 + i, name: name }),
     );
     stub({ edition: { ...EDITING, organisations, linked_organisations: [20] } });
     renderPage("/academy/contacts/5/edit");
@@ -377,7 +377,7 @@ describe("Academy, nouveau contact", () => {
   });
 
   it("modifier une organisation : ni organisations liées, ni champs d'une personne qui partent (ils restent en base)", async () => {
-    const calls = stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], linked_organisations: [] } });
+    const calls = stub({ edition: { ...EDITING, field_values: { ...EDITING.field_values, kind: "organisation", organisation_name: "Ferme Exemple" }, organisations: [], linked_organisations: [] } });
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByLabelText("Organisation")).toHaveValue("Ferme Exemple");
     expect(screen.queryByRole("group", { name: "Organisations liées" })).toBeNull();
@@ -392,7 +392,7 @@ describe("Academy, nouveau contact", () => {
   });
 
   it("modifier une personne : le nom d'organisation gardé en base ne part pas", async () => {
-    const calls = stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, organisation_name: "Ancienne Raison Sociale" } } });
+    const calls = stub({ edition: { ...EDITING, field_values: { ...EDITING.field_values, organisation_name: "Ancienne Raison Sociale" } } });
     renderPage("/academy/contacts/5/edit");
     await screen.findByLabelText("Prénom");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -426,7 +426,7 @@ describe("Academy, nouveau contact", () => {
   });
 
   it("modifier : un refus du serveur, l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {
-    stub({ modifier: 422 });
+    stub({ edit: 422 });
     renderPage("/academy/contacts/5/edit");
     fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "alice@" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -444,7 +444,7 @@ describe("Academy, nouveau contact", () => {
     expect(screen.queryByRole("form")).toBeNull();
     cleanup();
     vi.unstubAllGlobals();
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage("/academy/contacts/5/edit");
     expect(await screen.findByText("Contact introuvable")).toBeInTheDocument();
     expect(screen.queryByRole("form")).toBeNull();
@@ -505,9 +505,9 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     expect(screen.getByLabelText("Code postal")).toHaveValue("5530");
     // Ce qui était déjà saisi n'est pas écrasé ; le registre le propose.
     expect(screen.getByLabelText("Localité")).toHaveValue("Namur");
-    const resume = screen.getByRole("button", { name: "Reprendre les données du registre" });
-    resume.focus();
-    fireEvent.click(resume);
+    const digest = screen.getByRole("button", { name: "Reprendre les données du registre" });
+    digest.focus();
+    fireEvent.click(digest);
     expect(screen.getByLabelText("Localité")).toHaveValue("Yvoir");
     expect(screen.queryByRole("button", { name: "Reprendre les données du registre" })).not.toBeInTheDocument();
     // Le bouton parti, le focus revient au n° de TVA et le statut le dit.
@@ -529,7 +529,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
   });
 
   it("à l'ouverture d'une fiche qui a déjà un numéro : rien ne se remplit, le registre se dit", async () => {
-    stub({ edition: { ...EDITING, valeurs: { ...EDITING.valeurs, vat_number: "BE0790631657" } } });
+    stub({ edition: { ...EDITING, field_values: { ...EDITING.field_values, vat_number: "BE0790631657" } } });
     renderPage("/academy/contacts/5/edit");
     const state = await screen.findByTestId("registre-tva");
     await waitFor(() => expect(state).toHaveTextContent("Registre TVA : Exemple SRL"));
@@ -539,7 +539,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
   });
 
   it("le registre absent, ou injoignable, le dit sans rien remplir", async () => {
-    stub({ registre: { ...REGISTRE, found: false, name: null, street: null, postal_code: null, city: null, peppol: false, peppol_address: null } });
+    stub({ register: { ...REGISTRE, found: false, name: null, street: null, postal_code: null, city: null, peppol: false, peppol_address: null } });
     renderPage("/academy/contacts/new?role=facilitator");
     fireEvent.change(await screen.findByLabelText("N° de TVA"), { target: { value: "BE0790631657" } });
     const state = screen.getByTestId("registre-tva");
@@ -549,7 +549,7 @@ describe("Academy, le n° de TVA d'un contact et le registre (VIES)", () => {
     cleanup();
     vi.unstubAllGlobals();
 
-    stub({ registre: { ...REGISTRE, found: null, name: null, peppol: null, peppol_address: null } });
+    stub({ register: { ...REGISTRE, found: null, name: null, peppol: null, peppol_address: null } });
     renderPage("/academy/contacts/new?role=facilitator");
     fireEvent.change(await screen.findByLabelText("N° de TVA"), { target: { value: "BE0790631657" } });
     await waitFor(() => expect(screen.getByTestId("registre-tva")).toHaveTextContent("Registre TVA injoignable pour l'instant : remplis l'adresse à la main."));

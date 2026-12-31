@@ -34,7 +34,7 @@ class MeetingBacklogTest < ActiveSupport::TestCase
     task(@third, "Recent")
     task(@first, "Done").complete_task!(by: @one)
     task(@first, "Settled").settle!
-    task(@first, "Dropped").abandon!(by: @one)
+    task(@first, "Dropped").stopped!(by: @one)
     task(@first, "Trashed").todo_recording.trash!
     task(@today, "Of today")
 
@@ -76,7 +76,7 @@ class MeetingBacklogTest < ActiveSupport::TestCase
 
   test "dropping trashes the task and undoing restores it" do
     action = task(@first, "Dropped")
-    action.abandon!(by: @one)
+    action.stopped!(by: @one)
     assert_equal "trashed", action.todo_recording.reload.status
     assert_equal :abandoned, action.reload.state
     assert_raises(MeetingAction::AlreadySettled) { action.carry_forward!(to: @today, by: @one) }

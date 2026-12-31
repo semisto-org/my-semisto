@@ -23,7 +23,7 @@ import { RowActions } from "./MyTasksActions";
 const VISIBLE = 6;
 
 export function PostReminderIts({
-  reminders: reminders,
+  reminders,
   date,
   hubName,
   onOpen,
@@ -109,7 +109,7 @@ function PostIt({ r, date, hub, onOpen, announce }: { r: Reminder; date: string;
           data-tick
           onClick={() => {
             if (check.isPending) return;
-            check.mutate({ id: r.id, hubId: r.hub_id, fait: true }, { onSuccess: () => announce(`« ${r.title} » est fait.`) });
+            check.mutate({ id: r.id, hubId: r.hub_id, done: true }, { onSuccess: () => announce(`« ${r.title} » est fait.`) });
           }}
           aria-label={`Marquer « ${r.title} » comme fait`}
           className="relative z-10 -m-2.5 flex h-11 w-11 flex-none items-center justify-center"
@@ -194,8 +194,8 @@ export function ReminderPanel({ reminder, onClose, announce }: { reminder: Remin
       </article>
       {leave && (
         <ConfirmationModal
-          titre="Fermer sans enregistrer ?"
-          libelle="Fermer sans enregistrer"
+          title="Fermer sans enregistrer ?"
+          label="Fermer sans enregistrer"
           onConfirm={() => {
             setLeave(false);
             onClose();
@@ -332,10 +332,10 @@ function Form({
         {file ? (
           <RowActions
             id={`${base}-ranger`}
-            cible={{ kind: "rappel", id: r.id, hubId, titre: r.title }}
+            target={{ kind: "rappel", id: r.id, hubId, title: r.title }}
             announce={announce}
             afterDisappearance={onClose}
-            rendreFocus={() => setFile(false)}
+            returnFocus={() => setFile(false)}
             directMove
           />
         ) : (
@@ -346,7 +346,7 @@ function Form({
               onClick={() => {
                 if (check.isPending) return;
                 check.mutate(
-                  { id: r.id, hubId, fait: !r.completed },
+                  { id: r.id, hubId, done: !r.completed },
                   {
                     onSuccess: () => {
                       announce(r.completed ? `« ${r.title} » est rouvert.` : `« ${r.title} » est fait.`);
@@ -384,10 +384,10 @@ function Form({
 
       {confirm && (
         <ConfirmationModal
-          titre="Supprimer ce rappel ?"
-          libelle="Supprimer"
+          title="Supprimer ce rappel ?"
+          label="Supprimer"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onConfirm={() =>
             remove.mutate(
               { id: r.id, hubId },

@@ -13,17 +13,17 @@ export type TableMessage = {
   author: { id: number; name: string } | null;
   created_at: string;
   excerpt: string | null;
-  commentaires: number;
+  comments: number;
   pinned: boolean;
-  lu: boolean;
+  read: boolean;
 };
 
 export type ProjectMessages = {
-  projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
-  outils: { taches: number | null; documents: number | null };
-  tableaux: { id: number; title: string }[];
-  tableau: { id: number; title: string } | null;
-  brouillons: { id: number; title: string | null; publish_at: string | null; excerpt: string | null }[];
+  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
+  tools: { tasks: number | null; documents: number | null };
+  tables: { id: number; title: string }[];
+  table: { id: number; title: string } | null;
+  drafts: { id: number; title: string | null; publish_at: string | null; excerpt: string | null }[];
   categories: { id: number; label: string }[];
   messages: TableMessage[];
 };
@@ -31,16 +31,16 @@ export type ProjectMessages = {
 // Server-side sorts still supported by the API. The Messages screen always uses
 // the default (« newest ») and no longer exposes a « Trier par… » control.
 export const MESSAGES_SORTS = [
-  { valeur: "newest", libelle: "Message le plus récent" },
-  { valeur: "latest_comment", libelle: "Dernier commentaire" },
-  { valeur: "alpha", libelle: "Alphabétique (A–Z)" },
+  { value: "newest", label: "Message le plus récent" },
+  { value: "latest_comment", label: "Dernier commentaire" },
+  { value: "alpha", label: "Alphabétique (A–Z)" },
 ] as const;
-export type MessageSort = (typeof MESSAGES_SORTS)[number]["valeur"];
-export const knownSort = (v: string | null): MessageSort => MESSAGES_SORTS.find((t) => t.valeur === v)?.valeur ?? "newest";
+export type MessageSort = (typeof MESSAGES_SORTS)[number]["value"];
+export const knownSort = (v: string | null): MessageSort => MESSAGES_SORTS.find((t) => t.value === v)?.value ?? "newest";
 
 // `tableau` : l'un des tableaux du projet (le premier si absent). `q` : le « Filtrer… » de la v1 (titre et corps,
 // accents ignorés, épinglés compris) ; `tri` : optional override (default « newest », never sent as a query param).
-export function useProjectMessages(id: number, table: string | null = null, { q = "", tri: sort = "newest" }: { q?: string; tri?: MessageSort } = {}) {
+export function useProjectMessages(id: number, table: string | null = null, { q = "", sort_order: sort = "newest" }: { q?: string; sort_order?: MessageSort } = {}) {
   const query = new URLSearchParams();
   if (table) query.set("board", table);
   if (q.trim()) query.set("q", q.trim());
@@ -70,21 +70,21 @@ export function useTableCategories(tableId: number | null, hubId: number | null)
 }
 
 type CategoryAction =
-  | { geste: "ajouter"; tableauId: number; hubId: number; name: string; emoji: string }
-  | { geste: "renommer"; tableauId: number; hubId: number; id: number; name: string; emoji: string }
-  | { geste: "supprimer"; tableauId: number; hubId: number; id: number };
+  | { gesture: "ajouter"; tableId: number; hubId: number; name: string; emoji: string }
+  | { gesture: "renommer"; tableId: number; hubId: number; id: number; name: string; emoji: string }
+  | { gesture: "supprimer"; tableId: number; hubId: number; id: number };
 
 export function useCategoryAction(projectId: number, after?: () => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (g: CategoryAction) => {
-      const base = `/message_boards/${g.tableauId}/categories`;
-      if (g.geste === "ajouter") return api(base, { method: "POST", body: { name: g.name, emoji: g.emoji }, hubId: g.hubId });
-      if (g.geste === "renommer") return api(`${base}/${g.id}`, { method: "PATCH", body: { name: g.name, emoji: g.emoji }, hubId: g.hubId });
+      const base = `/message_boards/${g.tableId}/categories`;
+      if (g.gesture === "ajouter") return api(base, { method: "POST", body: { name: g.name, emoji: g.emoji }, hubId: g.hubId });
+      if (g.gesture === "renommer") return api(`${base}/${g.id}`, { method: "PATCH", body: { name: g.name, emoji: g.emoji }, hubId: g.hubId });
       return api(`${base}/${g.id}`, { method: "DELETE", hubId: g.hubId });
     },
     onSuccess: (_r, g) => {
-      void qc.invalidateQueries({ queryKey: ["message-board-categories", g.tableauId] });
+      void qc.invalidateQueries({ queryKey: ["message-board-categories", g.tableId] });
       void qc.invalidateQueries({ queryKey: ["project-messages", projectId] });
       after?.();
     },

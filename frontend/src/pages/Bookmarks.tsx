@@ -78,7 +78,7 @@ export function Bookmarks() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <Breadcrumb items={[{ libelle: "Signets" }]} />
+      <Breadcrumb items={[{ label: "Signets" }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Signets
       </h1>
@@ -137,10 +137,10 @@ export function Bookmarks() {
             <ul className={`${cardClass} m-0 flex list-none flex-col p-1`} aria-label="Mes signets" data-testid="signets-liste">
               {visible.map((b) => (
                 <li key={b.bookmark_id} className="flex min-w-0 items-center gap-2 border-b border-encre/5 px-2 py-1 last:border-0" data-testid="signet">
-                  {b.lien ? (
+                  {b.link ? (
                     <Link
                       id={link(b)}
-                      to={b.lien}
+                      to={b.link}
                       className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`}
                     >
                       <span className="break-words font-bold text-encre">{name(b)}</span>

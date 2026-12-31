@@ -24,11 +24,11 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
       Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" }
       Membership.find_or_create_by!(user: u, hub: @elsewhere) { |m| m.role = "member" }
     end
-    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @other_one)
+    @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @other_one)
     [ @me, @other_one ].each do |u|
-      @projet.project_memberships.create!(user: u).update_column(:created_at, 2.days.ago)
+      @project.project_memberships.create!(user: u).update_column(:created_at, 2.days.ago)
     end
-    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one)
+    tool = @project.install_tool!(kind: "campfire", name: "Chat", creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => false })
     # Le décor de l'issue : membre du projet, PAS abonné au salon. Sans ça, la
     # `Notification` d'abonnement diffuserait elle aussi et l'on ne saurait plus
@@ -40,18 +40,18 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
   # Le flux RÉEL sur lequel Turbo diffuse, obtenu comme Turbo lui-même — le
   # recopier à la main ferait passer le test le jour où Turbo changerait sa
   # forme. Même méthode que `unread_realtime_test`.
-  def flux(user, hub = @hub)
+  def flow(user, hub = @hub)
     Turbo::StreamsChannel.send(:stream_name_from, [ user, hub, :notifications ])
   end
 
   def charge_of(diffusions) = diffusions.last.to_s
 
-  def ligne(author: @other_one, corps: "Une ligne")
-    @chat.recordable.lines.create!(creator: author, body: corps)
+  def row(author: @other_one, body: "Une ligne")
+    @chat.recordable.lines.create!(creator: author, body: body)
   end
 
   test "une ligne de salon rafraîchit le compteur des MEMBRES du projet" do
-    diffusions = capture_broadcasts(flux(@me)) { ligne }
+    diffusions = capture_broadcasts(flow(@me)) { row }
 
     assert_equal 1, diffusions.size
     charge = charge_of(diffusions)
@@ -62,8 +62,8 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
   end
 
   test "l'AUTEUR ne reçoit rien — sa propre ligne ne lui est pas non lue" do
-    assert_no_broadcasts flux(@other_one) do
-      ligne(author: @other_one)
+    assert_no_broadcasts flow(@other_one) do
+      row(author: @other_one)
     end
   end
 
@@ -72,10 +72,10 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
                            password: "secret1234")
     Membership.create!(user: passant, hub: @hub, role: "member")
 
-    assert_no_broadcasts flux(passant) { ligne }
+    assert_no_broadcasts flow(passant) { row }
   end
 
   test "le flux visé est celui du HUB du projet, jamais un autre" do
-    assert_no_broadcasts flux(@me, @elsewhere) { ligne }
+    assert_no_broadcasts flow(@me, @elsewhere) { row }
   end
 end

@@ -18,38 +18,38 @@ export type ProjectTask = {
   recurrence: { role: "series" | "instance"; label: string | null; series_id: number | null } | null;
   assignees: { id: number; name: string }[];
   subtasks: { total: number; done: number } | null;
-  commentaires: number;
+  comments: number;
   notes: boolean;
 };
 
-export type TaskGroup = { id: number; title: string; taches: ProjectTask[] };
+export type TaskGroup = { id: number; title: string; tasks: ProjectTask[] };
 
 export type TaskList = {
   id: number;
   title: string;
   description: string | null;
   finished: boolean;
-  taches: ProjectTask[];
-  groupes: TaskGroup[];
-  terminees: ProjectTask[];
+  tasks: ProjectTask[];
+  groups: TaskGroup[];
+  completed: ProjectTask[];
 };
 
 export type TodosetProject = {
   id: number;
   title: string;
   // « Afficher les listes terminées », retenu par personne et par outil (v1 #792).
-  listes_terminees_affichees: boolean;
-  free: { list_id: number | null; taches: ProjectTask[]; terminees: ProjectTask[] };
+  shown_finished_lists: boolean;
+  free: { list_id: number | null; tasks: ProjectTask[]; completed: ProjectTask[] };
   lists: TaskList[];
   // « Déplacer… » de la page : les projets où j'écris (vide en lecture seule).
   destinations?: { id: number; name: string; hq: boolean }[];
   // Le « Filtrer… » en vigueur (v1 : sous un filtre, les listes terminées ne se replient plus).
-  filtre?: string | null;
+  filter?: string | null;
   // « Me notifier quand des tâches sont ajoutées » : mon abonnement à l'outil (v1 ISC-890).
-  abonne?: boolean;
+  subscriber?: boolean;
   // Les gestes groupés (v1 #791), vides en lecture seule : les personnes à assigner, les listes et groupes où ranger un lot.
-  personnes?: { id: number; name: string }[];
-  targets?: { id: number; title: string; liste: string | null }[];
+  people?: { id: number; name: string }[];
+  targets?: { id: number; title: string; list: string | null }[];
   // La page d'une liste : les autres listes de l'outil dont elle peut devenir un groupe.
   other_lists?: { id: number; title: string }[];
 };
@@ -61,11 +61,11 @@ export type ProjectHeader = {
   archived: boolean;
   read_only: boolean;
   // La section « Tâches » du collectif (hors projet) plutôt que l'onglet d'un projet.
-  collectif?: boolean;
-  outils: { messages?: number | null; documents?: number | null };
+  collective?: boolean;
+  tools: { messages?: number | null; documents?: number | null };
 };
 
-export type ProjectTasks = { date: string; projet: ProjectHeader; todoset: TodosetProject | null };
+export type ProjectTasks = { date: string; project: ProjectHeader; todoset: TodosetProject | null };
 
 export const projectTodosetKey = (id: string | number) => ["project-todoset", String(id)] as const;
 
@@ -99,8 +99,8 @@ function useAction<V, R = unknown>(id: string, call: (v: V) => Promise<R>) {
 }
 
 export function useCheckTask(projectId: string) {
-  return useAction(projectId, (t: { id: number; hubId: number; fait: boolean }) =>
-    api(`/recordings/${t.id}`, { method: "PATCH", body: { completed: t.fait }, hubId: t.hubId }),
+  return useAction(projectId, (t: { id: number; hubId: number; done: boolean }) =>
+    api(`/recordings/${t.id}`, { method: "PATCH", body: { completed: t.done }, hubId: t.hubId }),
   );
 }
 
@@ -108,15 +108,15 @@ export function useCheckTask(projectId: string) {
 // POST /todosets/:id/todos (la liste système naît au premier jet).
 export type Container = { kind: "liste"; id: number } | { kind: "libre"; todosetId: number };
 
-// Où naît la tâche dans son conteneur : en tête (v1 « Insérer une tâche » du menu de la liste, `en_tete`)
+// Où naît la tâche dans son conteneur : en tête (v1 « Insérer une tâche » du menu de la liste, `at_top`)
 // ou sous une tâche (v1 `apres`) ; sans position, en fin de conteneur.
-export type AdditionPosition = { enTete: true } | { apres: number };
+export type AdditionPosition = { header: true } | { after: number };
 
 export function useAddTask(projectId: string) {
-  return useAction(projectId, (a: { conteneur: Container; title: string; hubId: number; position?: AdditionPosition }) =>
-    api<{ recording?: { id: number } }>(a.conteneur.kind === "liste" ? `/todolists/${a.conteneur.id}/todos` : `/todosets/${a.conteneur.todosetId}/todos`, {
+  return useAction(projectId, (a: { container: Container; title: string; hubId: number; position?: AdditionPosition }) =>
+    api<{ recording?: { id: number } }>(a.container.kind === "liste" ? `/todolists/${a.container.id}/todos` : `/todosets/${a.container.todosetId}/todos`, {
       method: "POST",
-      body: { title: a.title, ...(a.position && "enTete" in a.position ? { en_tete: true } : {}), ...(a.position && "apres" in a.position ? { apres: a.position.apres } : {}) },
+      body: { title: a.title, ...(a.position && "header" in a.position ? { at_top: true } : {}), ...(a.position && "after" in a.position ? { after: a.position.after } : {}) },
       hubId: a.hubId,
     }),
   );
@@ -125,14 +125,14 @@ export function useAddTask(projectId: string) {
 // « Afficher les listes terminées » : le choix de la personne pour cet outil (v1 #792),
 // retenu côté serveur (PATCH /my/projects/:id/todoset ; la clé est fixée par le serveur).
 export function useRetainFinishedLists(projectId: string) {
-  return useAction(projectId, (a: { affichees: boolean; hubId: number }) =>
-    api(`${bucketApi(projectId)}/todoset`, { method: "PATCH", body: { listes_terminees_affichees: a.affichees }, hubId: a.hubId }),
+  return useAction(projectId, (a: { shown: boolean; hubId: number }) =>
+    api(`${bucketApi(projectId)}/todoset`, { method: "PATCH", body: { shown_finished_lists: a.shown }, hubId: a.hubId }),
   );
 }
 
 // Archiver un groupe (v1 « Archiver » du menu du groupe) : POST /recordings/:id/archive.
 export function useArchiveGroup(projectId: string) {
-  return useAction(projectId, (a: { groupeId: number; hubId: number }) => api(`/recordings/${a.groupeId}/archive`, { method: "POST", hubId: a.hubId }));
+  return useAction(projectId, (a: { groupId: number; hubId: number }) => api(`/recordings/${a.groupId}/archive`, { method: "POST", hubId: a.hubId }));
 }
 
 // ── Organiser l'outil : groupes, ordre, déplacement (v1 `todo_groups`,
@@ -146,14 +146,14 @@ export function useArchiveGroup(projectId: string) {
 //     tâches libres) vers un autre projet.
 
 export function useAddGroup(projectId: string) {
-  return useAction(projectId, (a: { listeId: number; title: string; hubId: number }) =>
-    api<{ recording: { id: number } }>(`/todolists/${a.listeId}/todo_groups`, { method: "POST", body: { title: a.title }, hubId: a.hubId }),
+  return useAction(projectId, (a: { listId: number; title: string; hubId: number }) =>
+    api<{ recording: { id: number } }>(`/todolists/${a.listId}/todo_groups`, { method: "POST", body: { title: a.title }, hubId: a.hubId }),
   );
 }
 
 export function useRenameGroup(projectId: string) {
-  return useAction(projectId, (a: { groupeId: number; title: string; hubId: number }) =>
-    api(`/todo_groups/${a.groupeId}`, { method: "PATCH", body: { title: a.title }, hubId: a.hubId }),
+  return useAction(projectId, (a: { groupId: number; title: string; hubId: number }) =>
+    api(`/todo_groups/${a.groupId}`, { method: "PATCH", body: { title: a.title }, hubId: a.hubId }),
   );
 }
 
@@ -161,13 +161,13 @@ export function useRenameGroup(projectId: string) {
 // un groupe devient une liste (POST /todo_groups/:id/promote). Même recording : tâches,
 // commentaires et historique suivent.
 export function useTransformInGroup(projectId: string) {
-  return useAction(projectId, (a: { listeId: number; cibleId: number; hubId: number }) =>
-    api(`/todolists/${a.listeId}/demote`, { method: "POST", body: { target_todolist_id: a.cibleId }, hubId: a.hubId }),
+  return useAction(projectId, (a: { listId: number; cibleId: number; hubId: number }) =>
+    api(`/todolists/${a.listId}/demote`, { method: "POST", body: { target_todolist_id: a.cibleId }, hubId: a.hubId }),
   );
 }
 
 export function usePromoteGroup(projectId: string) {
-  return useAction(projectId, (a: { groupeId: number; hubId: number }) => api(`/todo_groups/${a.groupeId}/promote`, { method: "POST", hubId: a.hubId }));
+  return useAction(projectId, (a: { groupId: number; hubId: number }) => api(`/todo_groups/${a.groupId}/promote`, { method: "POST", hubId: a.hubId }));
 }
 
 const order = (ids: number[]) => ids.map((id, position) => ({ id, position }));
@@ -179,24 +179,24 @@ export function useOrderLists(projectId: string) {
 }
 
 export function useOrderGroups(projectId: string) {
-  return useAction(projectId, (a: { listeId: number; ids: number[]; hubId: number }) =>
-    api(`/todolists/${a.listeId}/todo_groups/reorder`, { method: "PATCH", body: { order: order(a.ids) }, hubId: a.hubId }),
+  return useAction(projectId, (a: { listId: number; ids: number[]; hubId: number }) =>
+    api(`/todolists/${a.listId}/todo_groups/reorder`, { method: "PATCH", body: { order: order(a.ids) }, hubId: a.hubId }),
   );
 }
 
 // Le glisser-déposer des tâches (ISC-613) : l'ordre COMPLET des tâches à faire du
 // conteneur d'arrivée (liste ou groupe) ; une tâche venue d'ailleurs y est d'abord déménagée.
 export function useOrderTasks(projectId: string) {
-  return useAction(projectId, (a: { conteneurId: number; ids: number[]; hubId: number }) =>
-    api(`/todolists/${a.conteneurId}/todos/reorder`, { method: "PATCH", body: { order: order(a.ids) }, hubId: a.hubId }),
+  return useAction(projectId, (a: { containerId: number; ids: number[]; hubId: number }) =>
+    api(`/todolists/${a.containerId}/todos/reorder`, { method: "PATCH", body: { order: order(a.ids) }, hubId: a.hubId }),
   );
 }
 
 export function useMoveTool(projectId: string) {
-  return useAction(projectId, (a: { todosetId: number; cible: number; hubId: number }) =>
+  return useAction(projectId, (a: { todosetId: number; target: number; hubId: number }) =>
     api<{ moved: boolean; target_project_id: number; todoset_id: number | null }>(`/todosets/${a.todosetId}/move`, {
       method: "POST",
-      body: { target_project_id: a.cible },
+      body: { target_project_id: a.target },
       hubId: a.hubId,
     }),
   );
@@ -229,17 +229,17 @@ export type GroupAction = "assign" | "due" | "shift" | "move" | "archive" | "tra
 export type GroupResult = { bulk_action: GroupAction; count: number; absent_assignees: { id: number; name: string; back_on: string | null }[] };
 
 export function useGroupAction(projectId: string) {
-  return useAction(projectId, (a: { todosetId: number; hubId: number; action: GroupAction; ids: number[]; personne?: number; echeance?: string; jours?: number; cible?: number }) =>
+  return useAction(projectId, (a: { todosetId: number; hubId: number; action: GroupAction; ids: number[]; person?: number; due_date?: string; days?: number; target?: number }) =>
     api<GroupResult>(`/todosets/${a.todosetId}/todos/bulk`, {
       method: "POST",
       hubId: a.hubId,
       body: {
         bulk_action: a.action,
         ids: a.ids,
-        ...(a.personne ? { assignee_ids: [a.personne] } : {}),
-        ...(a.echeance ? { due_on: a.echeance } : {}),
-        ...(a.jours !== undefined ? { days: a.jours } : {}),
-        ...(a.cible ? { target_id: a.cible } : {}),
+        ...(a.person ? { assignee_ids: [a.person] } : {}),
+        ...(a.due_date ? { due_on: a.due_date } : {}),
+        ...(a.days !== undefined ? { days: a.days } : {}),
+        ...(a.target ? { target_id: a.target } : {}),
         ...(a.action === "trash" ? { confirmed: true } : {}),
       },
     }),

@@ -46,9 +46,9 @@
       il reste le `title` (l'infobulle au survol) et l'`aria-label` (ce que lit un
       lecteur d'écran). Une icône sans nom accessible serait un bouton muet. %>
   <% if clocking.nil? %>
-    <% nom = boule ? "#{label} · #{boule}" : label %>
+    <% name = boule ? "#{label} · #{boule}" : label %>
     <summary class="tn-my-bar-entree [&::-webkit-details-marker]:hidden"
-             title="<%= nom %>" aria-label="<%= nom %>"
+             title="<%= name %>" aria-label="<%= name %>"
              data-testid="tray-toggle-<%= key %>">
       <% if boule %>
         <span class="relative inline-flex"><%= dash_icon(icon, size: 18) %><span class="tn-my-bar-boule" data-testid="tray-boule-<%= key %>" aria-hidden="true"></span></span>

@@ -42,9 +42,9 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
 
   test "an active member opens the section, created once, outside any project" do
     body = todoset_json
-    assert body.dig("projet", "collectif")
-    assert_equal "Tâches", body.dig("projet", "name")
-    assert_not body.dig("projet", "read_only")
+    assert body.dig("project", "collective")
+    assert_equal "Tâches", body.dig("project", "name")
+    assert_not body.dig("project", "read_only")
     library = Library.find_by!(hub: @hub)
     assert_equal library.todoset_recording_id, body.dig("todoset", "id")
     assert_equal "Library", library.todoset_recording.bucket_type
@@ -66,8 +66,8 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
 
     body = todoset_json(auth(@other_one))
     list = body.dig("todoset", "lists").find { _1["id"] == list_id }
-    assert_equal [ "Trier les outils" ], list["taches"].map { _1["title"] }
-    assert_includes body.dig("todoset", "personnes").map { _1["id"] }, @other_one.id
+    assert_equal [ "Trier les outils" ], list["tasks"].map { _1["title"] }
+    assert_includes body.dig("todoset", "people").map { _1["id"] }, @other_one.id
 
     patch "/api/v1/recordings/#{task_id}", params: { completed: true }, headers: auth(@other_one), as: :json
     assert_response :success
@@ -120,13 +120,13 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/hub_tasks/todolists/#{list_id}", headers: @headers
     assert_response :success
     body = JSON.parse(response.body)["project_todolist"]
-    assert body.dig("projet", "collectif")
-    assert_equal "Rangement de la grange", body.dig("liste", "title")
+    assert body.dig("project", "collective")
+    assert_equal "Rangement de la grange", body.dig("list", "title")
 
     get "/api/v1/my/hub_tasks/todos/#{task_id}", headers: @headers
     assert_response :success
     body = JSON.parse(response.body)["project_todo"]
-    assert body.dig("project", "collectif")
+    assert body.dig("project", "collective")
     assert body.dig("project", "writable")
     assert_includes body["people"].map { _1["id"] }, @other_one.id
   end
@@ -140,7 +140,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     assert_response :success
     todoset = JSON.parse(response.body).dig("project_todolist", "todoset")
     assert_equal [ orchard ], todoset["other_lists"].map { _1["id"] }
-    assert_includes todoset["personnes"].map { _1["id"] }, @other_one.id
+    assert_includes todoset["people"].map { _1["id"] }, @other_one.id
 
     post "/api/v1/todolists/#{orchard}/demote", params: { target_todolist_id: barn }, headers: @headers, as: :json
     assert_response :success
@@ -215,7 +215,7 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/#{project.id}/todos/#{task.id}/destinations", headers: @headers
     assert_response :success
     group = JSON.parse(response.body).dig("destinations", "move").first
-    assert group.dig("project", "collectif")
+    assert group.dig("project", "collective")
     assert_equal "Tâches", group.dig("project", "name")
     assert_includes group["entries"].map { _1["id"] }, destination
 
@@ -233,11 +233,11 @@ class ApiMyHubTasksTest < ActionDispatch::IntegrationTest
     assert_equal "/tasks/todolists/#{list_id}", LinkV2.app_path(task.parent)
     assert_equal "/tasks", LinkV2.app_path(task.ancestor_todoset)
 
-    row = MyTasks.ligne(task, detail: true)
+    row = MyTasks.row(task, detail: true)
     assert_equal "Tâches", row[:project]
     assert_nil row[:project_id]
-    assert row[:collectif]
-    assert_equal "/tasks/todos/#{task_id}", row[:lien]
+    assert row[:collective]
+    assert_equal "/tasks/todos/#{task_id}", row[:link]
   end
 
   test "the library folders keep their own access rule" do

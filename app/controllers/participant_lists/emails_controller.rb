@@ -31,7 +31,7 @@ module ParticipantLists
       @list = visible_recording!("ParticipantList", params[:participant_list_id])
       raise ActiveRecord::RecordNotFound unless @list.bucket.academy?
 
-      to_react_screen(@list, "emails", garder: %i[kind participant])
+      to_react_screen(@list, "emails", keep: %i[kind participant])
     end
   end
 end

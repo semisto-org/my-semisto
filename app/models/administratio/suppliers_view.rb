@@ -16,27 +16,27 @@
 class Administratio::SuppliersView
   CAP = 5_000
   # Réglable pour les tests ; PLAFOND en production.
-  class_attribute :plafond, default: CAP
+  class_attribute :cap, default: CAP
   TABLE = "suppliers".freeze
   PATHS = Rails.application.routes.url_helpers
 
-  attr_reader :hub, :user, :structure, :periode, :params
+  attr_reader :hub, :user, :structure, :period, :params
 
-  def initialize(hub:, user:, structure:, periode:, params:)
-    @hub, @user, @structure, @periode, @params = hub, user, structure, periode, params
+  def initialize(hub:, user:, structure:, period:, params:)
+    @hub, @user, @structure, @period, @params = hub, user, structure, period, params
   end
 
   def as_json(*)
-    all = lignes
+    all = rows
     {
-      filtres: filters_json,
-      colonnes: Administratio::ExpensesView.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: all.first(plafond).map { |l| ligne(l) },
+      filters: filters_json,
+      columns: Administratio::ExpensesView.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
+      rows: all.first(cap).map { |l| row(l) },
       total: all.size,
-      plafond: plafond,
-      truncated: all.size > plafond,
-      totaux: { depenses: all.sum(&:depenses_ht), recettes: all.sum(&:recettes_ht), a_payer: all.sum(&:a_payer) },
-      aucun: all.empty? && !hub.expenses.exists? && !hub.revenues.where.not(contact_id: nil).exists?
+      cap: cap,
+      truncated: all.size > cap,
+      totals: { expenses: all.sum(&:expenses_excl_vat), revenues: all.sum(&:revenues_excl_vat), to_pay: all.sum(&:to_pay) },
+      none: all.empty? && !hub.expenses.exists? && !hub.revenues.where.not(contact_id: nil).exists?
     }
   end
 
@@ -44,47 +44,47 @@ class Administratio::SuppliersView
 
   def request_query = params[:q].to_s.strip.presence
   def roles = Array(params[:roles]).map(&:to_s) & AdministratioSupplier::ROLES
-  def tri = params[:sort].presence_in(AdministratioSupplier::SORTS.keys)
-  def direction = tri && params[:direction] == "asc" ? "asc" : "desc"
+  def sort_order = params[:sort].presence_in(AdministratioSupplier::SORTS.keys)
+  def direction = sort_order && params[:direction] == "asc" ? "asc" : "desc"
 
   private
 
-  def lignes
-    @rows ||= AdministratioSupplier.directory(hub, structure: structure, periode: periode, q: request_query, roles: roles, tri: tri, direction: direction)
+  def rows
+    @rows ||= AdministratioSupplier.directory(hub, structure: structure, period: period, q: request_query, roles: roles, sort_order: sort_order, direction: direction)
   end
 
   def filters_json
     {
       q: request_query,
       roles: roles,
-      tri: tri,
-      direction: (direction if tri),
-      actifs: request_query.present? || roles.any?,
+      sort_order: sort_order,
+      direction: (direction if sort_order),
+      active: request_query.present? || roles.any?,
       options: {
-        roles: AdministratioSupplier::ROLES.map { |r| { cle: r, libelle: I18n.t("administratio.fournisseurs.role.#{r}") } },
-        sorts: AdministratioSupplier::SORTS.keys.map { |t| { cle: t, libelle: I18n.t("administratio.fournisseurs.colonnes.#{AdministratioSupplier::SORTED_COLUMNS.fetch(t)}") } }
+        roles: AdministratioSupplier::ROLES.map { |r| { key: r, label: I18n.t("administratio.fournisseurs.role.#{r}") } },
+        sorts: AdministratioSupplier::SORTS.keys.map { |t| { key: t, label: I18n.t("administratio.fournisseurs.colonnes.#{AdministratioSupplier::SORTED_COLUMNS.fetch(t)}") } }
       }
     }
   end
 
   # ── Une rangée ───────────────────────────────────────────────────────────
 
-  def ligne(l)
+  def row(l)
     c = l.contact
     {
       # La clé de la rangée et du tiroir : le contact, sinon le nom tapé.
-      cle: c ? "c#{c.id}" : "n:#{l.nom}",
+      key: c ? "c#{c.id}" : "n:#{l.name}",
       contact_id: c&.id,
-      name: l.nom,
-      role: { cle: l.role, libelle: I18n.t("administratio.fournisseurs.role.#{l.role}") },
-      pieces: l.nb,
-      depenses: l.depenses_ht,
+      name: l.name,
+      role: { key: l.role, label: I18n.t("administratio.fournisseurs.role.#{l.role}") },
+      records: l.nb,
+      expenses: l.expenses_excl_vat,
       expenses_count: l.expenses_count,
-      recettes: l.recettes_ht,
+      revenues: l.revenues_excl_vat,
       revenues_count: l.revenues_count,
-      a_payer: l.a_payer,
-      derniere: l.derniere&.iso8601,
-      membre: l.cotisation && { etat: l.cotisation, until_date: l.membership_fee_until&.iso8601 },
+      to_pay: l.to_pay,
+      latest: l.latest&.iso8601,
+      member: l.membership_fee && { state: l.membership_fee, until_date: l.membership_fee_until&.iso8601 },
       semos: l.semos_cents,
       vat_number: c&.vat_number.presence,
       email: c&.email.presence,

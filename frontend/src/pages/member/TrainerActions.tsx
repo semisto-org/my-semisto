@@ -19,7 +19,7 @@ const primaryClass = `inline-flex min-h-11 items-center rounded-full bg-encre px
 const secondaryClass = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-texte-discret hover:text-encre ${focus}`;
 const UPLOAD_TITLE = "activite-depot-titre";
 
-type Context = { activityId: number; outils: TrainerTools; cle: readonly unknown[]; announce: (m: string) => void };
+type Context = { activityId: number; tools: TrainerTools; key: readonly unknown[]; announce: (m: string) => void };
 const ContextActions = createContext<Context | null>(null);
 
 function messageOf(err: unknown, fallback: string) {
@@ -30,19 +30,19 @@ function messageOf(err: unknown, fallback: string) {
 // Le fournisseur : sans `outils` (pas formateur, ou prise d'identité), aucun geste ne s'affiche.
 export function TrainerActions({
   activityId,
-  outils: tools,
-  cle: key,
+  tools: tools,
+  itemKey: key,
   children,
 }: {
   activityId: number;
-  outils: TrainerTools | null;
-  cle: readonly unknown[];
+  tools: TrainerTools | null;
+  itemKey: readonly unknown[];
   children: ReactNode;
 }) {
   const [announcement, announce] = useAnnouncer();
   if (!tools) return <>{children}</>;
   return (
-    <ContextActions.Provider value={{ activityId, outils: tools, cle: key, announce }}>
+    <ContextActions.Provider value={{ activityId, tools: tools, key: key, announce }}>
       {children}
       <p role="status" className="sr-only" data-testid="formateur-annonce">
         {announcement}
@@ -67,13 +67,13 @@ function UploadForm({ g }: { g: Context }) {
   const [name, setName] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError, nError] = useAlertText();
-  const drop = useDropDocuments(g.activityId, g.cle);
-  const limited = readableSize(g.outils.max_bytes);
+  const drop = useDropDocuments(g.activityId, g.key);
+  const limited = readableSize(g.tools.max_bytes);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (drop.isPending) return;
-    const tooHeavy = files.find((f) => f.size > g.outils.max_bytes);
+    const tooHeavy = files.find((f) => f.size > g.tools.max_bytes);
     const problem =
       files.length === 0 ? "Choisis au moins un fichier." : tooHeavy ? `Le fichier « ${tooHeavy.name} » dépasse la limite de ${limited}.` : null;
     if (problem) {
@@ -135,7 +135,7 @@ function UploadForm({ g }: { g: Context }) {
           </label>
           <select id={`${id}-cible`} value={target} onChange={(e) => setTarget(e.target.value)} className={fieldClass}>
             <option value="">Général (non lié à une session)</option>
-            {g.outils.sessions.map((s) => (
+            {g.tools.sessions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
@@ -181,17 +181,17 @@ function UploadForm({ g }: { g: Context }) {
 }
 
 // « Supprimer » sur un document : une confirmation dans la page, puis la corbeille.
-export function DocumentRemoval({ documentId, nom: name }: { documentId: number; nom: string }) {
+export function DocumentRemoval({ documentId, name: name }: { documentId: number; name: string }) {
   const g = useContext(ContextActions);
   if (!g) return null;
-  return <Removal g={g} documentId={documentId} nom={name} />;
+  return <Removal g={g} documentId={documentId} name={name} />;
 }
 
-function Removal({ g, documentId, nom: name }: { g: Context; documentId: number; nom: string }) {
+function Removal({ g, documentId, name: name }: { g: Context; documentId: number; name: string }) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError, nError] = useAlertText();
-  const remove = useRemoveDocument(g.activityId, g.cle);
+  const remove = useRemoveDocument(g.activityId, g.key);
   return (
     <span className={`flex flex-col items-end gap-2 ${open ? "basis-full" : "flex-none"}`}>
       {!open && (
@@ -207,10 +207,10 @@ function Removal({ g, documentId, nom: name }: { g: Context; documentId: number;
       )}
       {open && (
         <ConfirmationOnline
-          texte={`Supprimer « ${name} » ?`}
-          libelle="Supprimer"
+          text={`Supprimer « ${name} » ?`}
+          label="Supprimer"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           testId="formateur-retrait"
           onConfirm={() =>
             // `mutateAsync` : la ligne s'en va avec la relecture, la suite doit courir quand même.
@@ -239,20 +239,20 @@ function Removal({ g, documentId, nom: name }: { g: Context; documentId: number;
 }
 
 // L'album photo d'une session : ajouter, modifier ou retirer (vide) le lien.
-export function TrainerAlbum({ sessionId, valeur: value }: { sessionId: number; valeur: string | null }) {
+export function TrainerAlbum({ sessionId, value: value }: { sessionId: number; value: string | null }) {
   const g = useContext(ContextActions);
   if (!g || value === null) return null;
-  return <Album g={g} sessionId={sessionId} valeur={value} />;
+  return <Album g={g} sessionId={sessionId} value={value} />;
 }
 
-function Album({ g, sessionId, valeur: value }: { g: Context; sessionId: number; valeur: string }) {
+function Album({ g, sessionId, value: value }: { g: Context; sessionId: number; value: string }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const linkField = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState(value);
   const [error, setError, nError] = useAlertText();
-  const save = useAlbumSession(g.activityId, g.cle);
+  const save = useAlbumSession(g.activityId, g.key);
   const close = () => {
     setOpen(false);
     setError(null);

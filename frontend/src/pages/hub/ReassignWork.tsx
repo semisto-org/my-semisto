@@ -24,7 +24,7 @@ export function ReassignWork() {
   const [projectId, setProjectId] = useState<number | null>(() => addressId(address.get("project_id")));
   const query = useReassignment(personId, projectId, admin === true);
   return (
-    <SettingsFrame titre="Réassigner le travail de quelqu'un" screen="reaffecter" admin={admin} query={query}>
+    <SettingsFrame title="Réassigner le travail de quelqu'un" screen="reaffecter" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
@@ -62,16 +62,16 @@ function Step1({
           label="Le travail de qui ?"
           visibleLabel={labelClass}
           inputId="reassign-person"
-          options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-          valeur={personId ? String(personId) : ""}
+          options={[{ value: "", label: "Choisir une personne…" }, ...d.people.map((p) => ({ value: String(p.id), label: p.name }))]}
+          value={personId ? String(personId) : ""}
           onChoose={(v) => setPersonId(v ? Number(v) : null)}
         />
         <SearchableList
           label="Seulement dans un projet"
           visibleLabel={labelClass}
           inputId="reassign-project"
-          options={[{ valeur: "", libelle: "Tous ses projets" }, ...d.projects.map((p) => ({ valeur: String(p.id), libelle: p.pole ? `${p.name} (${p.pole})` : p.name }))]}
-          valeur={projectId ? String(projectId) : ""}
+          options={[{ value: "", label: "Tous ses projets" }, ...d.projects.map((p) => ({ value: String(p.id), label: p.pole ? `${p.name} (${p.pole})` : p.name }))]}
+          value={projectId ? String(projectId) : ""}
           onChoose={(v) => setProjectId(v ? Number(v) : null)}
         />
       </div>
@@ -170,8 +170,8 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
                 label="Vers qui ?"
                 visibleLabel={labelClass}
                 inputId="reassign-target"
-                options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.filter((p) => p.id !== personId).map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-                valeur={targetId ? String(targetId) : ""}
+                options={[{ value: "", label: "Choisir une personne…" }, ...d.people.filter((p) => p.id !== personId).map((p) => ({ value: String(p.id), label: p.name }))]}
+                value={targetId ? String(targetId) : ""}
                 onChoose={(v) => setTargetId(v ? Number(v) : null)}
                 invalid={refusal.faulty("reassign-target")}
                 describedBy={refusal.faulty("reassign-target") ? "reassign-target-error" : undefined}
@@ -192,10 +192,10 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
           </p>
           {confirming && counts && (
             <ConfirmationOnline
-              texte={question(action, counts.total, nameOf(d, personId), nameOf(d, targetId), d.projects.find((p) => p.id === projectId)?.name)}
+              text={question(action, counts.total, nameOf(d, personId), nameOf(d, targetId), d.projects.find((p) => p.id === projectId)?.name)}
               namedByQuestion
-              libelle="Appliquer"
-              envoi={apply.isPending}
+              label="Appliquer"
+              sending={apply.isPending}
               onConfirm={run}
               onCancel={() => {
                 setConfirming(false);

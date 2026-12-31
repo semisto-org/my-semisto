@@ -18,8 +18,8 @@ export function ForwardScreen({ conversationId, messageId, overview, onSent, onC
   const original = useMailMessage(messageId, true);
   const failed = initialFailure(opened) ? opened : initialFailure(original) ? original : null;
   const conversation = opened.data?.conversation;
-  if (failed) return <div className="flex-1 rounded-carte bg-white p-6 shadow-carte-douce @min-[44rem]/mail:shadow-none"><Failure quoi="l'email à faire suivre" query={failed} /></div>;
-  if (!conversation || !original.data) return <div className="flex-1 rounded-carte bg-white p-6 shadow-carte-douce @min-[44rem]/mail:shadow-none"><Skeleton lignes={5} label="Chargement de l'email" /></div>;
+  if (failed) return <div className="flex-1 rounded-carte bg-white p-6 shadow-carte-douce @min-[44rem]/mail:shadow-none"><Failure what="l'email à faire suivre" query={failed} /></div>;
+  if (!conversation || !original.data) return <div className="flex-1 rounded-carte bg-white p-6 shadow-carte-douce @min-[44rem]/mail:shadow-none"><Skeleton rows={5} label="Chargement de l'email" /></div>;
   return <Composer overview={overview} forward={{ message: original.data, conversation }} onSent={onSent} onPassed={() => undefined} onClose={onClose} />;
 }
 

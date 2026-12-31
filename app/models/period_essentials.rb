@@ -14,20 +14,20 @@ class PeriodEssentials
   def as_json(*)
     d = @digest
     {
-      periode: d.period,
-      periodes: Reports::ActivityDigest::PERIODS,
-      du: d.from.to_date.iso8601,
-      au: d.to.to_date.iso8601,
-      vide: d.empty?,
-      compteurs: {
-        messages: d.messages.size, evenements: d.events.size, taches: d.completed_todos.size,
-        heures: d.total_hours.to_f, heures_label: helps.hours_label(d.total_hours), people_hours: d.hours.size
+      period: d.period,
+      periods: Reports::ActivityDigest::PERIODS,
+      from: d.from.to_date.iso8601,
+      until: d.to.to_date.iso8601,
+      empty: d.empty?,
+      counts: {
+        messages: d.messages.size, events: d.events.size, tasks: d.completed_todos.size,
+        hours: d.total_hours.to_f, hours_label: helps.hours_label(d.total_hours), people_hours: d.hours.size
       },
       max_tasks_per_project: Reports::ActivityDigest::TODOS_PER_PROJECT,
       messages: d.messages.map { |m| message(m) },
-      evenements: d.events.map { |held| evenement(held) },
-      taches: d.completed_todos_by_project.map { |project, tasks| { projet: pastille(project), taches: tasks.map { |t| tache(t) } } },
-      heures: d.hours.map { |l| heures(l) }
+      events: d.events.map { |held| event(held) },
+      tasks: d.completed_todos_by_project.map { |project, tasks| { project: badge(project), tasks: tasks.map { |t| task(t) } } },
+      hours: d.hours.map { |l| hours(l) }
     }
   end
 
@@ -35,55 +35,55 @@ class PeriodEssentials
 
   def helps = ApplicationController.helpers
 
-  def pastille(project)
+  def badge(project)
     { id: project.id, name: project.name, pole: ProjectActivity.pole(project.pole) }
   end
 
-  def personne(user) = user && { id: user.id, name: user.display_name }
+  def person(user) = user && { id: user.id, name: user.display_name }
 
   def message(m)
     excerpt = m.recordable.body.to_plain_text.squish
     {
       recording_id: m.id,
-      titre: m.title.presence || helps.recordable_label("Message"),
-      author: personne(m.creator),
+      title: m.title.presence || helps.recordable_label("Message"),
+      author: person(m.creator),
       date: m.created_at.to_date.iso8601,
       excerpt: excerpt.presence&.truncate(260),
-      commentaires: @digest.comment_counts[m.id].to_i,
-      projet: pastille(m.bucket),
-      lien: ProjectActivity.lien(m)
+      comments: @digest.comment_counts[m.id].to_i,
+      project: badge(m.bucket),
+      link: ProjectActivity.link(m)
     }
   end
 
-  def evenement(held)
+  def event(held)
     entry = held.entry
     {
       recording_id: held.recording.id,
-      titre: held.recording.title,
+      title: held.recording.title,
       date: entry.starts_at.to_date.iso8601,
       all_day: entry.all_day?,
-      debut: (I18n.l(entry.starts_at, format: :heure) unless entry.all_day?),
-      fin: (I18n.l(entry.ends_at, format: :heure) if entry.ends_at && !entry.all_day?),
-      lieu: entry.location.presence,
-      projet: pastille(held.recording.bucket),
-      personnes: held.people.map { |u| personne(u) },
-      presents: held.attended,
-      lien: ProjectActivity.lien(held.recording)
+      start: (I18n.l(entry.starts_at, format: :heure) unless entry.all_day?),
+      finish: (I18n.l(entry.ends_at, format: :heure) if entry.ends_at && !entry.all_day?),
+      location: entry.location.presence,
+      project: badge(held.recording.bucket),
+      people: held.people.map { |u| person(u) },
+      attendees: held.attended,
+      link: ProjectActivity.link(held.recording)
     }
   end
 
-  def tache(t)
+  def task(t)
     todo = t.recordable
     {
-      recording_id: t.id, titre: t.title, finished_on: todo.completed_at.to_date.iso8601,
-      par: personne(todo.completer), lien: ProjectActivity.lien(t)
+      recording_id: t.id, title: t.title, finished_on: todo.completed_at.to_date.iso8601,
+      by: person(todo.completer), link: ProjectActivity.link(t)
     }
   end
 
-  def heures(row)
+  def hours(row)
     {
-      personne: personne(row.user), heures: row.hours.to_f, heures_label: helps.hours_label(row.hours),
-      projets: row.projects.map { |project, h| { id: project.id, name: project.name, heures: h.to_f, heures_label: helps.hours_label(h) } }
+      person: person(row.user), hours: row.hours.to_f, hours_label: helps.hours_label(row.hours),
+      projects: row.projects.map { |project, h| { id: project.id, name: project.name, hours: h.to_f, hours_label: helps.hours_label(h) } }
     }
   end
 end

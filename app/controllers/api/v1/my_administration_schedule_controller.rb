@@ -22,7 +22,7 @@ module Api
       def index
         structure = requested_structure || ::Structure.default_for(current_hub)
         year = requested_fiscal_year || Date.current.year
-        render json: { echeancier: cadre(structure, year).merge(vue(structure, year).as_json) }
+        render json: { schedule: framed(structure, year).merge(view(structure, year).as_json) }
       end
 
       # Une obligation du catalogue reçoit son état (fait, sans objet, pour un
@@ -64,9 +64,9 @@ module Api
 
       private
 
-      def vue(structure, year)
-        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, annee: year)
-        ::Administratio::ScheduleView.new(structure: structure, annee: year, accueil: home)
+      def view(structure, year)
+        home = ::Administratio::HomeView.new(hub: current_hub, user: Current.user, structure: structure, year: year)
+        ::Administratio::ScheduleView.new(structure: structure, year: year, accueil: home)
       end
 
       def store(deadline, created: false)
@@ -79,10 +79,10 @@ module Api
       end
 
       # L'échéancier de l'exercice regardé : celui de la ligne, sauf une
-      # exclusion « pour toujours », qui revient à l'exercice passé en `exercice`.
+      # exclusion « pour toujours », qui revient à l'exercice passé en `fiscal_year`.
       def answer(deadline, message, status: :ok)
         year = deadline.always? ? (valid_year(params[:fiscal_year]) || Date.current.year) : deadline.year
-        render json: { echeancier: vue(deadline.structure, year).as_json, message: message }, status: status
+        render json: { schedule: view(deadline.structure, year).as_json, message: message }, status: status
       end
 
       def deadline_params

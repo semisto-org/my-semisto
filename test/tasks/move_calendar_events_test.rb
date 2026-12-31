@@ -27,7 +27,7 @@ class MoveCalendarEventsTest < ActiveSupport::TestCase
                        title: title)
   end
 
-  def entrees(project) = project.recordings.where(recordable_type: "ScheduleEntry")
+  def entries(project) = project.recordings.where(recordable_type: "ScheduleEntry")
 
   def consolidated(trash: true)
     Calendar::HqConsolidation.new(hub: @hub, actor: @admin, trash_source: trash).call
@@ -49,9 +49,9 @@ test "un décompte qui ne tombe pas juste LÈVE plutôt que de rendre un résult
   # On fait mentir le décompte d'APRÈS : la cible en annonce un de moins que
   # ce qu'elle devrait porter — exactement la forme qu'aurait un déplacement
   # ayant perdu un événement en route.
-  true_account = service.method(:compte)
+  true_account = service.method(:account)
   calls = 0
-  service.define_singleton_method(:compte) do |project|
+  service.define_singleton_method(:account) do |project|
     calls += 1
     value = true_account.call(project)
     calls == 4 ? value - 1 : value   # 4ᵉ appel = le compte de la cible APRÈS
@@ -104,9 +104,9 @@ end
     assert_equal 3, result.moved
     assert_equal 0, result.remaining, "aucun événement ne reste dans la source"
     assert_equal result.before_source + result.before_target, result.after_target
-    assert_equal 3, entrees(qg).count
+    assert_equal 3, entries(qg).count
     assert_equal %w[Atelier\ taille Chantier\ participatif Réunion\ de\ rentrée],
-                 entrees(qg).map(&:title).sort
+                 entries(qg).map(&:title).sort
   end
 
   test "le décompte tombe juste même quand le QG portait DÉJÀ des événements" do
@@ -188,8 +188,8 @@ end
 
     assert_equal qg.id, series.reload.bucket_id
     occurrences.each { |o| assert_equal qg.id, o.reload.bucket_id, "une occurrence ne reste jamais derrière" }
-    assert_equal 4, entrees(qg).count
-    assert_equal 0, entrees(@source).count
+    assert_equal 4, entries(qg).count
+    assert_equal 0, entries(@source).count
   end
 
   # ── L'idempotence ──────────────────────────────────────────────────────────
@@ -199,17 +199,17 @@ end
     compose("Chantier", 2.days.from_now)
 
     first = consolidated
-    after_first = entrees(@hub.hq_project).count
+    after_first = entries(@hub.hq_project).count
 
     # Second passage : la source est à la corbeille et vide. La tâche doit
     # traverser sans rien créer.
     second = Calendar::HqConsolidation.new(hub: @hub, actor: @admin).call
-    after_second = entrees(@hub.hq_project).count
+    after_second = entries(@hub.hq_project).count
 
     assert_equal 2, first.moved
     assert_equal after_first, after_second, "le compte après le second passage est identique"
     assert_equal 0, second.moved, "il n'y a plus rien à déplacer"
-    assert_equal 0, entrees(@source).count
+    assert_equal 0, entries(@source).count
   end
 
   test "sans projet source, l'appel ne fait rien plutôt que d'échouer" do
@@ -223,7 +223,7 @@ end
     compose("Atelier", 1.day.from_now)
     result = consolidated
 
-    assert result.corbeille
+    assert result.trash
     assert @source.reload.trashed?
     assert_not_nil @source.trashed_at, "sans date, la corbeille ne sait pas dire « jeté il y a 3 jours »"
 
@@ -235,9 +235,9 @@ end
     compose("Atelier", 1.day.from_now)
     result = consolidated(trash: false)
 
-    assert_not result.corbeille
+    assert_not result.trash
     assert_equal "active", @source.reload.status
-    assert_equal 0, entrees(@source).count, "…mais les événements sont bien partis"
+    assert_equal 0, entries(@source).count, "…mais les événements sont bien partis"
   end
 
   # ── Les permaliens ─────────────────────────────────────────────────────────

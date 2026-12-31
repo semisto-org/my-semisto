@@ -149,14 +149,14 @@ module GoogleCalendar
         next unless address.match?(EMAIL)
 
         address
-      }.uniq(&:downcase).map { |address| invite(address, creator) }
+      }.uniq(&:downcase).map { |address| invitee(address, creator) }
     end
 
     # LA PERSONNE QUI A CRÉÉ L'ÉVÉNEMENT (demande de la coordination Academy,
     # 2026-12-15) : elle reste invitée, pour que l'événement reste dans son
     # Google Agenda, mais déjà « a accepté » : elle n'a pas à répondre à une
     # invitation qu'elle s'est envoyée elle-même.
-    def invite(address, creator)
+    def invitee(address, creator)
       return { "email" => address } unless creator && address.casecmp?(creator)
 
       { "email" => address, "responseStatus" => "accepted" }

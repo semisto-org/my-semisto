@@ -44,7 +44,7 @@ class MailFiling
   def vault_at(place)
     kind, id = place.to_s.split(":", 2)
     vault = case kind
-    when "folder" then library&.dossier!(id.to_i)&.then { |folder| folder if LibraryAccess.can_write?(@user, folder) }
+    when "folder" then library&.folder!(id.to_i)&.then { |folder| folder if LibraryAccess.can_write?(@user, folder) }
     when "project" then projects.find_by(id: id)&.tools&.enabled&.find_by(kind: "vault")&.root_recording
     end
     vault or raise Refused

@@ -30,7 +30,7 @@
 <% subtasks = todo.children.where(recordable_type: "Todo").active.order(:position, :created_at).includes(recordable: :assignees) %>
 <%# #1204 — le tiroir se LIT toujours ; ses gestes (cocher, sortir, ajouter)
     n'existent que pour qui peut écrire sur le projet. %>
-<% lecture = read_only?(todo) %>
+<% reading = read_only?(todo) %>
 <li id="todo_subtasks_<%= todo.id %>" data-testid="todo-subtasks-drawer" class="scroll-mt-24">
   <div class="ml-13 border-l-2 border-loam-200 pb-2 pl-3">
     <ul>
@@ -44,7 +44,7 @@
               vivrait à l'intérieur du <button> et ne serait jamais envoyé.
               La coche se TRACE (skill transitions-dev #25, cf. docs/design-
               motion.md) — même mécanique que `shared/_subtask_list`. %>
-          <% if lecture %>
+          <% if reading %>
             <span class="shrink-0" role="img" data-testid="todo-subtask-check-lecture"
                   aria-label="<%= st.completed? ? t("ui.todo_state_done") : t("ui.todo_state_open") %>">
               <span class="flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 <%= st.completed? ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-300" %>" data-testid="todo-subtask-check">
@@ -78,7 +78,7 @@
               porte à sens unique, et personne n'ose une porte à sens unique.
               Il s'affiche au survol de SA ligne, jamais en permanence — la
               liste doit se lire, pas se défendre. %>
-          <% unless lecture %>
+          <% unless reading %>
           <%= button_to unnest_todo_path(s), method: :patch, params: todo_view_state_params,
                 form: { class: "ml-auto inline" },
                 class: "flex-none rounded-full px-2 py-0.5 text-xs text-loam-400 opacity-0 transition hover:bg-loam-100 hover:text-brand-700 focus:opacity-100 group-hover/st:opacity-100",
@@ -91,7 +91,7 @@
     <%# L'AJOUT — une ligne, un champ, Entrée. Le bouton reste rendu pour qui
         navigue au clavier ou sans JavaScript, mais il s'efface visuellement
         tant que le champ est vide : c'est une ligne de liste, pas un panneau. %>
-    <% unless lecture %>
+    <% unless reading %>
     <%= form_with url: todo_subtasks_path(todo), method: :post, class: "group mt-0.5 flex items-center gap-2",
           data: { testid: "todo-subtask-add-form", turbo_frame: "todo_line_#{todo.id}" } do %>
       <%= render "todosets/view_state_fields" %>

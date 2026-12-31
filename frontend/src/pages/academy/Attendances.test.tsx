@@ -16,55 +16,55 @@ const ME = {
 };
 
 const SESSION: AttendanceSession = {
-  id: 4, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", attendances_url: "/app/academy/sessions/4/attendance",
-  day_of_url: "/app/academy/sessions/4/day-of", toggle_url: "/api/v1/participant_lists/4/attendance/toggle", lecture: false,
+  id: 4, name: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", attendances_url: "/app/academy/sessions/4/attendance",
+  day_of_url: "/app/academy/sessions/4/day-of", toggle_url: "/api/v1/participant_lists/4/attendance/toggle", reading: false,
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
 
-const HEADER: AttendancePage["entete"] = {
+const HEADER: AttendancePage["header"] = {
   session: {
-    projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: "/app/academy/sessions/4/day-of?class=70",
+    project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null,
+    from: "2027-01-09", until: "2027-01-10", location: "Les 4 Sources", facilitators: [], canceled: false, day_of: "/app/academy/sessions/4/day-of?class=70",
   },
-  onglets: [
+  tabs: [
     tab("overview", "Aperçu", "/app/academy/sessions/4/overview"),
     tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
     tab("attendance", "Présences", "/app/academy/sessions/4/attendance"),
   ],
-  reglages: "/app/academy/sessions/4/settings",
+  settings: "/app/academy/sessions/4/settings",
 };
 
-const classSession = (id: number, day: string, hour: string | null) => ({ id, debut: `${day}T08:00:00Z`, fin: null, jour: day, journee: hour === null, heure: hour, lieu: "Les 4 Sources" });
+const classSession = (id: number, day: string, hour: string | null) => ({ id, start: `${day}T08:00:00Z`, finish: null, day: day, all_day: hour === null, hour: hour, location: "Les 4 Sources" });
 
 const MATRIX: AttendancePage = {
   session: SESSION,
-  entete: HEADER,
+  header: HEADER,
   class_sessions: [classSession(70, "2027-01-09", "09:00"), classSession(71, "2027-01-10", null)],
   participants: [
-    { id: 101, nom: "Alice EXEMPLE", checkboxes: ["present", "absent"] },
-    { id: 102, nom: "Bruno EXEMPLE", checkboxes: ["unmarked", "unmarked"] },
+    { id: 101, name: "Alice EXEMPLE", checkboxes: ["present", "absent"] },
+    { id: 102, name: "Bruno EXEMPLE", checkboxes: ["unmarked", "unmarked"] },
   ],
 };
 
 const DAY_OF: DayOfPage = {
   session: SESSION,
-  entete: HEADER,
-  seance: classSession(70, "2027-01-09", "09:00"),
+  header: HEADER,
+  class_session: classSession(70, "2027-01-09", "09:00"),
   class_sessions: [classSession(70, "2027-01-09", "09:00"), classSession(71, "2027-01-10", null)],
-  personnes: [
-    { id: 101, nom: "Alice EXEMPLE", remarks: "Végétarienne", arrived: true },
-    { id: 102, nom: "Bruno EXEMPLE", remarks: null, arrived: false },
+  people: [
+    { id: 101, name: "Alice EXEMPLE", remarks: "Végétarienne", arrived: true },
+    { id: 102, name: "Bruno EXEMPLE", remarks: null, arrived: false },
   ],
   arrived: 1,
   write_to_group: ["alice@exemple.org", "bruno@exemple.org"],
-  formateurs: [{ id: 9, nom: "Fanny EXEMPLE", telephone: "+32 470 00 00 00", email: "fanny@exemple.org" }],
+  trainers: [{ id: 9, name: "Fanny EXEMPLE", phone: "+32 470 00 00 00", email: "fanny@exemple.org" }],
 };
 
-type Writing = { url: string; corps: unknown };
+type Writing = { url: string; body: unknown };
 
 // Le serveur du test garde l'état : une bascule réussie se relit comme la v1 la rend.
-function stub({ matrice: matrix = MATRIX, jourJ: dayOf = DAY_OF, bascule: toggle = [{ attendance: { present: true } }, 200] as [unknown, number] } = {}) {
+function stub({ matrix = MATRIX, dayOf = DAY_OF, toggle = [{ attendance: { present: true } }, 200] as [unknown, number] } = {}) {
   const writings: Writing[] = [];
   const readings: string[] = [];
   matrix = structuredClone(matrix);
@@ -72,8 +72,8 @@ function stub({ matrice: matrix = MATRIX, jourJ: dayOf = DAY_OF, bascule: toggle
   const apply = (classSessionId: number, personId: number) => {
     const col = matrix.class_sessions.findIndex((x) => x.id === classSessionId);
     for (const p of matrix.participants) if (p.id === personId && col >= 0) p.checkboxes[col] = p.checkboxes[col] === "present" ? "absent" : "present";
-    if (dayOf.seance?.id === classSessionId)
-      for (const p of dayOf.personnes)
+    if (dayOf.class_session?.id === classSessionId)
+      for (const p of dayOf.people)
         if (p.id === personId) {
           p.arrived = !p.arrived;
           dayOf.arrived += p.arrived ? 1 : -1;
@@ -88,13 +88,13 @@ function stub({ matrice: matrix = MATRIX, jourJ: dayOf = DAY_OF, bascule: toggle
       if (tableOfContents) return tableOfContents;
       if (init?.method === "POST") {
         const body = JSON.parse(String(init.body)) as { schedule_entry_recording_id: number; participant_recording_id: number };
-        writings.push({ url: url.replace(/^\/api\/v1/, ""), corps: body });
+        writings.push({ url: url.replace(/^\/api\/v1/, ""), body: body });
         if (toggle[1] === 200) apply(body.schedule_entry_recording_id, body.participant_recording_id);
         return ok(toggle[0], toggle[1]);
       }
       readings.push(url);
-      if (url.includes("/attendance")) return ok({ academy_presences: matrix });
-      if (url.includes("/day-of")) return ok({ academy_jour_j: dayOf });
+      if (url.includes("/attendance")) return ok({ academy_attendances: matrix });
+      if (url.includes("/day-of")) return ok({ academy_event_day: dayOf });
       return ok({}, 404);
     }),
   );
@@ -146,12 +146,12 @@ describe("Academy, présences et Jour J", () => {
     renderPage("/academy/sessions/4/attendance");
     fireEvent.click(await screen.findByRole("button", { name: "Bruno EXEMPLE, 9 janv. 09:00 : Non renseigné" }));
     expect(await screen.findByRole("button", { name: "Bruno EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
-    expect(writings).toEqual([{ url: "/participant_lists/4/attendance/toggle", corps: { schedule_entry_recording_id: 70, participant_recording_id: 102 } }]);
+    expect(writings).toEqual([{ url: "/participant_lists/4/attendance/toggle", body: { schedule_entry_recording_id: 70, participant_recording_id: 102 } }]);
     expect(await screen.findByText("Bruno EXEMPLE, 9 janv. 09:00 : Présent·e.")).toBeInTheDocument();
   });
 
   it("un refus remet la case comme elle était et se dit", async () => {
-    stub({ bascule: [{ error: { code: "read_only_project" } }, 403] });
+    stub({ toggle: [{ error: { code: "read_only_project" } }, 403] });
     renderPage("/academy/sessions/4/attendance");
     fireEvent.click(await screen.findByRole("button", { name: "Alice EXEMPLE, 9 janv. 09:00 : Présent·e" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tu ne fais que lire cette session");
@@ -159,7 +159,7 @@ describe("Academy, présences et Jour J", () => {
   });
 
   it("en lecture seule : la grille se lit, aucune case ne se bascule", async () => {
-    stub({ matrice: { ...MATRIX, session: { ...SESSION, lecture: true } } });
+    stub({ matrix: { ...MATRIX, session: { ...SESSION, reading: true } } });
     renderPage("/academy/sessions/4/attendance");
     await screen.findByRole("heading", { level: 2, name: "Présences" });
     expect(screen.queryAllByRole("button", { name: /EXEMPLE/ })).toHaveLength(0);
@@ -167,7 +167,7 @@ describe("Academy, présences et Jour J", () => {
   });
 
   it("sans séance ni personne : le message de la v1, pas de Jour J", async () => {
-    stub({ matrice: { ...MATRIX, class_sessions: [], participants: [] } });
+    stub({ matrix: { ...MATRIX, class_sessions: [], participants: [] } });
     renderPage("/academy/sessions/4/attendance");
     expect(await screen.findByTestId("presences-vide")).toHaveTextContent("Il faut au moins un participant et une séance planifiée");
     expect(screen.queryByRole("link", { name: "Jour J" })).toBeNull();
@@ -207,15 +207,15 @@ describe("Academy, présences et Jour J", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Bruno EXEMPLE/ }));
     await waitFor(() => expect(screen.getByRole("button", { name: /Bruno EXEMPLE/ })).toHaveAttribute("aria-pressed", "true"));
     expect(screen.getByTestId("compteur")).toHaveTextContent("2 / 2 arrivé·es");
-    expect(writings).toEqual([{ url: "/participant_lists/4/attendance/toggle", corps: { schedule_entry_recording_id: 70, participant_recording_id: 102 } }]);
+    expect(writings).toEqual([{ url: "/participant_lists/4/attendance/toggle", body: { schedule_entry_recording_id: 70, participant_recording_id: 102 } }]);
     expect(await screen.findByText("Bruno EXEMPLE : arrivé·e. 2 sur 2 arrivé·es.")).toBeInTheDocument();
     // Une seule annonce par geste : le compteur visible ne parle pas de lui-même.
     expect(screen.getByTestId("compteur")).not.toHaveAttribute("aria-live");
   });
 
   it("le Jour J : ?class= est passé à l'API, et la recherche par nom apparaît pour un grand groupe", async () => {
-    const many = Array.from({ length: 10 }, (_, i) => ({ id: 200 + i, nom: `Personne ${i} EXEMPLE`, remarks: null, arrived: false }));
-    const { readings } = stub({ jourJ: { ...DAY_OF, personnes: [...DAY_OF.personnes, ...many] } });
+    const many = Array.from({ length: 10 }, (_, i) => ({ id: 200 + i, name: `Personne ${i} EXEMPLE`, remarks: null, arrived: false }));
+    const { readings } = stub({ dayOf: { ...DAY_OF, people: [...DAY_OF.people, ...many] } });
     renderPage("/academy/sessions/4/day-of?class=71");
     await screen.findByTestId("personnes");
     expect(readings.some((u) => u.includes("/my/academy/sessions/4/day-of?class=71"))).toBe(true);
@@ -227,7 +227,7 @@ describe("Academy, présences et Jour J", () => {
   });
 
   it("le Jour J en lecture seule : les lignes se lisent sans se cocher", async () => {
-    stub({ jourJ: { ...DAY_OF, session: { ...SESSION, lecture: true } } });
+    stub({ dayOf: { ...DAY_OF, session: { ...SESSION, reading: true } } });
     renderPage("/academy/sessions/4/day-of");
     await screen.findByTestId("personnes");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe("Academy, présences et Jour J", () => {
   });
 
   it("le Jour J sans séance : le message de la v1", async () => {
-    stub({ jourJ: { ...DAY_OF, seance: null, class_sessions: [], personnes: [], arrived: 0 } });
+    stub({ dayOf: { ...DAY_OF, class_session: null, class_sessions: [], people: [], arrived: 0 } });
     renderPage("/academy/sessions/4/day-of");
     expect(await screen.findByText("Aucune séance n'est planifiée pour cette session.")).toBeInTheDocument();
   });

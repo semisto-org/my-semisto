@@ -18,12 +18,12 @@
 
     locals : popup (bool) %>
 <% quick = @quick %>
-<% fait = flash[:quick_task].is_a?(Hash) ? flash[:quick_task] : nil %>
-<% ouvert = fait.present? || quick.errors.any? || params[:quick_destination].present? %>
-<%= render "my_tasks/notice", fait: fait, testid: "quick-task-done" if fait %>
+<% done = flash[:quick_task].is_a?(Hash) ? flash[:quick_task] : nil %>
+<% opened = done.present? || quick.errors.any? || params[:quick_destination].present? %>
+<%= render "my_tasks/notice", done: done, testid: "quick-task-done" if done %>
 
 <div id="quick-task" class="tn-disclosure" data-controller="disclosure"
-     data-disclosure-open-value="<%= ouvert %>" data-testid="quick-task">
+     data-disclosure-open-value="<%= opened %>" data-testid="quick-task">
   <div data-disclosure-target="panel" class="tn-acc-panel">
    <div class="tn-acc-panel-inner tn-acc-panel-inner--overflow">
     <%= form_with model: quick, scope: :quick_task, url: create_my_task_path(popup: (popup ? "1" : nil)), method: :post,
@@ -51,12 +51,12 @@
       <fieldset class="mt-3">
         <legend class="sr-only"><%= t("my_tasks.quick.destination_label") %></legend>
         <div class="flex flex-wrap items-center gap-2" data-testid="quick-task-destinations">
-          <% QuickTask::DESTINATIONS.each do |cle| %>
+          <% QuickTask::DESTINATIONS.each do |key| %>
             <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-loam-200 px-3 py-1 text-sm text-loam-600 transition hover:border-loam-400 has-[:checked]:border-loam-900 has-[:checked]:bg-loam-900 has-[:checked]:text-white">
-              <%= f.radio_button :destination, cle, class: "sr-only",
+              <%= f.radio_button :destination, key, class: "sr-only",
                     data: { quick_task_target: "destination", action: "quick-task#sync",
-                            testid: "quick-task-destination-#{cle}" } %>
-              <%= t("my_tasks.quick.destinations.#{cle}") %>
+                            testid: "quick-task-destination-#{key}" } %>
+              <%= t("my_tasks.quick.destinations.#{key}") %>
             </label>
           <% end %>
         </div>

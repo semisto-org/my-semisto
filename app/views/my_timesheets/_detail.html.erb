@@ -8,10 +8,10 @@
     ne bouge pas d'ici (déplacer une ligne est un geste d'admin, #1647).
 
     Locals (retour de `my_timesheets#champ`) : enregistre, erreur. %>
-<% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
-<% entrees = @query.entries.sort_by { |e| [ e[:sheet].worked_on, e[:recording].id ] }.reverse %>
-<% kinds = MyTimesheetsController::NATURES.keys.map { |cle| [ t("ui.mes_heures_natures.#{cle}"), cle ] } %>
-<% pastille = { "facturable" => "bg-brand-100 text-brand-700", "hors_forfait" => "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-300",
+<% saved = local_assigns[:saved]; error = local_assigns[:error] %>
+<% entries = @query.entries.sort_by { |e| [ e[:sheet].worked_on, e[:recording].id ] }.reverse %>
+<% kinds = MyTimesheetsController::NATURES.keys.map { |key| [ t("ui.mes_heures_natures.#{key}"), key ] } %>
+<% badge = { "facturable" => "bg-brand-100 text-brand-700", "hors_forfait" => "bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-300",
                 "benevole" => "bg-humus-100 text-humus-700" } %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4" %>
 <%# 2026-10-28 (Michael) — les icônes Modifier / Supprimer se perdaient derrière
@@ -22,7 +22,7 @@
   <%# 2026-10-28 (Michael) — plus de titre « Détail des heures » ni de ligne
       « Total : … » : le tableau parle seul, et le total vit dans le résumé. %>
   <div class="overflow-x-auto rounded-2xl border border-loam-200 bg-white">
-    <% if entrees.empty? %>
+    <% if entries.empty? %>
       <p class="px-4 py-6 text-center text-sm text-loam-500"><%= t("ui.aucun_temps_enregistre") %></p>
     <% else %>
       <table class="w-full text-sm">
@@ -37,46 +37,46 @@
             <th class="<%= td %> <%= collee %> bg-loam-50"><span class="sr-only"><%= t("ui.mes_heures_actions") %></span></th>
           </tr>
         </thead>
-        <% entrees.group_by { |e| e[:sheet].worked_on.beginning_of_month }.each do |mois, lignes| %>
+        <% entries.group_by { |e| e[:sheet].worked_on.beginning_of_month }.each do |month, rows| %>
           <tbody class="border-b border-loam-200 last:border-0" data-testid="mes-heures-mois">
             <tr class="bg-loam-50">
               <th colspan="6" scope="rowgroup" class="<%= td %> text-left text-xs font-bold uppercase tracking-wide text-loam-500">
-                <%= l(mois, format: "%B %Y").capitalize %>
-                <span class="ml-1 font-medium normal-case tracking-normal text-loam-400"><%= t("ui.mes_heures_n_lignes", count: lignes.size) %></span>
+                <%= l(month, format: "%B %Y").capitalize %>
+                <span class="ml-1 font-medium normal-case tracking-normal text-loam-400"><%= t("ui.mes_heures_n_lignes", count: rows.size) %></span>
               </th>
               <td class="<%= td %> <%= collee %> bg-loam-50"></td>
             </tr>
-            <% lignes.each do |e| %>
-              <% ts = e[:sheet]; rec = e[:recording]; projet = e[:project] %>
+            <% rows.each do |e| %>
+              <% ts = e[:sheet]; rec = e[:recording]; project = e[:project] %>
               <% nature = ts.billable ? (ts.beyond_package ? "hors_forfait" : "facturable") : "benevole" %>
-              <% commun = { recording: rec, enregistre: enregistre, erreur: erreur } %>
+              <% commun = { recording: rec, saved: saved, error: error } %>
               <tr id="<%= dom_id(rec, :rangee) %>" class="group border-t border-loam-100 transition hover:bg-loam-50/60" data-testid="timesheet-row">
-                <%= render "my_timesheets/cellule", **commun, field: "worked_on", kind: :date, valeur: ts.worked_on.iso8601,
+                <%= render "my_timesheets/cellule", **commun, field: "worked_on", kind: :date, value: ts.worked_on.iso8601,
                       td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", testid: "timesheet-cell-date",
                       affichage: tag.span(ts.worked_on.strftime("%d/%m/%Y")) %>
                 <td class="<%= td %> max-w-52">
                   <span class="flex items-center gap-2">
-                    <span class="h-2 w-2 flex-none rounded-full" style="background: <%= projet&.color.presence || "var(--color-brand-600)" %>" aria-hidden="true"></span>
-                    <span class="truncate font-medium text-loam-900" title="<%= projet&.name %>"><%= projet&.name %></span>
+                    <span class="h-2 w-2 flex-none rounded-full" style="background: <%= project&.color.presence || "var(--color-brand-600)" %>" aria-hidden="true"></span>
+                    <span class="truncate font-medium text-loam-900" title="<%= project&.name %>"><%= project&.name %></span>
                   </span>
                 </td>
-                <%= render "my_timesheets/cellule", **commun, field: "description", kind: :texte, valeur: ts.description,
+                <%= render "my_timesheets/cellule", **commun, field: "description", kind: :text, value: ts.description,
                       maxlength: Timesheet::NOTE_MAX,
                       td_class: "#{td} min-w-44 max-w-72 text-loam-700", testid: "timesheet-cell-description",
                       affichage: (ts.description.present? ? tag.span(ts.description, class: "block truncate", title: ts.description) : tag.span("–", class: "text-loam-300")) %>
-                <%= render "my_timesheets/cellule", **commun, field: "hours", kind: :nombre, valeur: hours_label(ts.hours).delete_suffix(" h"),
+                <%= render "my_timesheets/cellule", **commun, field: "hours", kind: :number, value: hours_label(ts.hours).delete_suffix(" h"),
                       td_class: "#{td} text-right font-semibold tabular-nums text-loam-900", testid: "timesheet-cell-hours",
                       affichage: tag.span(hours_label(ts.hours), class: "ml-auto") %>
                 <%# ISC-1240 (#1242) — la nature se lit en TROIS valeurs, et le
                     hors-forfait reste facturable : son libellé complet le dit. %>
-                <%= render "my_timesheets/cellule", **commun, field: "nature", kind: :select, valeur: nature, options: kinds,
+                <%= render "my_timesheets/cellule", **commun, field: "nature", kind: :select, value: nature, options: kinds,
                       td_class: "#{td} whitespace-nowrap", testid: "timesheet-cell-nature",
-                      affichage: tag.span(t("ui.mes_heures_natures.#{nature}"), class: "rounded-md px-1.5 text-xs font-semibold leading-5 #{pastille[nature]}", data: { testid: "timesheet-nature" }) %>
+                      affichage: tag.span(t("ui.mes_heures_natures.#{nature}"), class: "rounded-md px-1.5 text-xs font-semibold leading-5 #{badge[nature]}", data: { testid: "timesheet-nature" }) %>
                 <%# #749 — une ligne reprise dans une note de frais ne laisse plus
                     toucher ses kilomètres : la cellule le dit, verrouillée. %>
-                <%= render "my_timesheets/cellule", **commun, field: "kilometers", kind: :nombre, valeur: ts.kilometers.to_i,
+                <%= render "my_timesheets/cellule", **commun, field: "kilometers", kind: :number, value: ts.kilometers.to_i,
                       td_class: "#{td} text-right tabular-nums text-loam-600", testid: "timesheet-cell-km",
-                      verrou: (t("ui.mes_heures_km_verrou") if ts.mileage_claim_id?),
+                      lock: (t("ui.mes_heures_km_verrou") if ts.mileage_claim_id?),
                       affichage: (ts.kilometers.to_i.positive? ? tag.span(t("ui.n_kilometres", count: ts.kilometers), class: "ml-auto", data: { testid: "timesheet-km" }) : tag.span("–", class: "ml-auto text-loam-300")) %>
                 <td class="<%= td %> <%= collee %> whitespace-nowrap bg-white text-right text-xs transition group-hover:bg-loam-50">
                   <%# L'écran complet reste là (événement, retour) ; la corbeille ne
@@ -102,17 +102,17 @@
             <% end %>
             <%# 2026-10-28 (Michael) — LE SOUS-TOTAL DU MOIS, SOUS le mois : heures
                 facturables (hors forfait compris), heures Semos, kilomètres. %>
-            <% facturables = lignes.select { |e| e[:sheet].billable }.sum { |e| e[:sheet].hours.to_f } %>
-            <% semos = lignes.reject { |e| e[:sheet].billable }.sum { |e| e[:sheet].hours.to_f } %>
-            <% km = lignes.sum { |e| e[:sheet].kilometers.to_i } %>
+            <% facturables = rows.select { |e| e[:sheet].billable }.sum { |e| e[:sheet].hours.to_f } %>
+            <% semos = rows.reject { |e| e[:sheet].billable }.sum { |e| e[:sheet].hours.to_f } %>
+            <% km = rows.sum { |e| e[:sheet].kilometers.to_i } %>
             <tr class="border-t border-loam-200 bg-loam-50 text-xs" data-testid="mes-heures-mois-sous-total">
               <th colspan="3" scope="row" class="<%= td %> text-left font-bold uppercase tracking-wide text-loam-500">
-                <%= t("ui.mes_heures_sous_total", mois: l(mois, format: "%B %Y")) %>
+                <%= t("ui.mes_heures_sous_total", month: l(month, format: "%B %Y")) %>
               </th>
               <td colspan="2" class="<%= td %> whitespace-nowrap text-right tabular-nums text-loam-700">
-                <span class="font-bold text-brand-700" data-testid="mes-heures-mois-facturable"><%= t("ui.mes_heures_sous_total_facturable", heures: hours_label(facturables)) %></span>
+                <span class="font-bold text-brand-700" data-testid="mes-heures-mois-facturable"><%= t("ui.mes_heures_sous_total_facturable", hours: hours_label(facturables)) %></span>
                 <span class="text-loam-300" aria-hidden="true">·</span>
-                <span class="font-bold text-humus-700" data-testid="mes-heures-mois-semos"><%= t("ui.mes_heures_sous_total_semos", heures: hours_label(semos)) %></span>
+                <span class="font-bold text-humus-700" data-testid="mes-heures-mois-semos"><%= t("ui.mes_heures_sous_total_semos", hours: hours_label(semos)) %></span>
               </td>
               <td class="<%= td %> whitespace-nowrap text-right font-bold tabular-nums text-loam-700" data-testid="mes-heures-mois-km"><%= t("ui.n_kilometres", count: km) %></td>
               <td class="<%= td %> <%= collee %> bg-loam-50"></td>

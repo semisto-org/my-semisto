@@ -38,8 +38,8 @@ function Report({ report }: { report: ReferralChannelsPostponement }) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <dl className="m-0 grid grid-cols-2 gap-3" data-testid="channels-totals">
-        <Tile libelle="Ont répondu" valeur={String(report.answered)} tint="text-prune" help={`sur ${report.asked} ${plural(report.asked, "inscription", "inscriptions")} en ligne`} />
-        <Tile libelle="Sans réponse" valeur={String(report.unanswered)} tint="text-encre" help="La question est facultative." />
+        <Tile label="Ont répondu" value={String(report.answered)} tint="text-prune" help={`sur ${report.asked} ${plural(report.asked, "inscription", "inscriptions")} en ligne`} />
+        <Tile label="Sans réponse" value={String(report.unanswered)} tint="text-encre" help="La question est facultative." />
       </dl>
 
       <section aria-labelledby="channels-title" className={`${cardClass} p-5 md:p-6`}>

@@ -48,7 +48,7 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
 
   test "the navigation and the dashboard tiles lead to the v2 screens" do
     get "#{BASE}/semos-outlets"
-    entries = json["hub_reglages_semos_outlets"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    entries = json["hub_settings_semos_outlets"]["navigation"].flat_map { |g| g["entries"] }.to_h { |e| [ e["key"], e["url"] ] }
     assert_equal "/app/hub/settings/semos-outlets", entries["debouches"]
     assert_equal "/app/hub/settings/marketplace", entries["marketplace"]
 
@@ -62,7 +62,7 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
     elsewhere = @other_hub.semos_outlets.create!(pole: elsewhere_pole, title: "Ailleurs", price_cents: 100)
     get "#{BASE}/semos-outlets"
     assert_response :success
-    s = json["hub_reglages_semos_outlets"]
+    s = json["hub_settings_semos_outlets"]
     assert_equal false, s["open"]
     assert_equal [ "Pépinière-école", "Academy" ], s["catalogue"].map { _1["pole"]["label"] }
     plant = s["catalogue"][0]["outlets"][0]
@@ -88,7 +88,7 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
     done = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 1)
     Semos::Purchase.honor!(done, actor: @admin)
     get "#{BASE}/semos-outlets"
-    s = json["hub_reglages_semos_outlets"]
+    s = json["hub_settings_semos_outlets"]
     assert_equal true, s["open"]
     pending = s["pending"].sole
     assert_equal [ voucher.code, 2, "Godet", "Pépinière-école", "3 Semos" ], pending.values_at("code", "quantity", "title", "pole", "amount_label")
@@ -217,7 +217,7 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
   test "Marketplace: the screen reads candidates, moderators, cap; the API writes them" do
     get "#{BASE}/marketplace"
     assert_response :success
-    m = json["hub_reglages_marketplace"]
+    m = json["hub_settings_marketplace"]
     assert_equal 5, m["monthly_reward_cap"]
     assert_equal [], m["moderator_ids"]
     assert_nil m["pending_rewards_label"]

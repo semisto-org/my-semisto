@@ -41,7 +41,7 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
 
   teardown { Current.user = nil }
 
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
+  def flow = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
 
   def connected(user)
     sign_in_as user
@@ -83,7 +83,7 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
 
     # UNE diffusion par écriture (ISC-1437) : la section ODJ, pour l'extrait et
     # la pastille. Le texte, lui, voyage par le document Yjs, pas par Turbo.
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       patch note_path, params: { agenda_note: { body: "<div>Trois cents plants commandés</div>" } }
     end
     assert_response :no_content

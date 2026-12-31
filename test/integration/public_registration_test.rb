@@ -561,7 +561,7 @@ class PublicRegistrationTest < ActionDispatch::IntegrationTest
   end
 
   test "des séances passées ferment le formulaire, même en mode ouvert" do
-    seance!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
+    class_session!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
 
     get public_inscription_path(@token)
     assert_response :success
@@ -580,7 +580,7 @@ class PublicRegistrationTest < ActionDispatch::IntegrationTest
   end
 
   test "une séance en cours ou à venir laisse s'inscrire" do
-    seance!(Date.current - 1, Date.current + 2)
+    class_session!(Date.current - 1, Date.current + 2)
     get public_inscription_path(@token)
     assert_select "[data-testid=inscription-form]"
 
@@ -593,7 +593,7 @@ class PublicRegistrationTest < ActionDispatch::IntegrationTest
     assert_redirected_to public_inscription_confirmation_path(@token)
   end
 
-  def seance!(start, finish = start)
+  def class_session!(start, finish = start)
     Recording.compose!(bucket: @activity, creator: @user,
       recordable: ScheduleEntry.new(starts_at: start.in_time_zone.change(hour: 9), ends_at: finish.in_time_zone.change(hour: 17)))
   end

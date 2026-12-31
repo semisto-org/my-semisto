@@ -17,7 +17,7 @@ const ME = {
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
     grants: [],
-    espace_membre: true,
+    member_space: true,
     experience_space: true,
   },
 };

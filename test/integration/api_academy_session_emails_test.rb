@@ -28,7 +28,7 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     @class_session = Recording.compose!(bucket: @activity, creator: @user, title: "Week-end 1",
                                  recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9), ends_at: Time.zone.local(2026, 10, 4, 17))).recordable
     record_log!(@ada, "confirmation", Time.zone.local(2026, 8, 1, 9, 15))
-    record_log!(@ada, "reminder", Time.zone.local(2026, 9, 26, 8, 0), seance: @class_session)
+    record_log!(@ada, "reminder", Time.zone.local(2026, 9, 26, 8, 0), class_session: @class_session)
     record_log!(@bruno, "payment_link", Time.zone.local(2026, 9, 30, 17, 42), manual: true)
   end
 
@@ -40,8 +40,8 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
                        recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"))
   end
 
-  def record_log!(rec, kind, at, seance: nil, manual: false)
-    AcademyEmailDelivery.create!(participant: rec.recordable, kind: kind, schedule_entry: seance, sent_at: at, manual: manual)
+  def record_log!(rec, kind, at, class_session: nil, manual: false)
+    AcademyEmailDelivery.create!(participant: rec.recordable, kind: kind, schedule_entry: class_session, sent_at: at, manual: manual)
   end
 
   def write!(subject = "Infos pratiques")
@@ -63,10 +63,10 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     assert_equal %w[payment_link reminder confirmation], rows.map { |r| r["kind"] }
     assert_equal [ "Bruno EXEMPLE", true, "30/09/2026 à 17:42" ], rows.first.values_at("name", "manual", "sent_at_label")
     assert_equal "/app/academy/sessions/#{@list.id}/registrations/#{@bruno.id}", rows.first["url"]
-    assert_equal "Week-end 1", rows.second["seance"]
+    assert_equal "Week-end 1", rows.second["class_session"]
     assert_equal AcademyEmailDelivery::KINDS, e.dig("journal", "kinds").map { |k| k["value"] }
     assert_equal [ @ada.id, @bruno.id ], e.dig("journal", "participants").map { |p| p["id"] }
-    assert_equal "/app/academy/sessions/#{@list.id}/emails", e.dig("entete", "onglets").find { |o| o["cle"] == "emails" }["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/emails", e.dig("header", "tabs").find { |o| o["key"] == "emails" }["url"]
   end
 
   test "the matrix holds the last send per person and kind, on the whole journal" do

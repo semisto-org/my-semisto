@@ -7,15 +7,15 @@ class AcademyPlacesResource
 
   root_key :academy_locations
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:settings) }
-  attribute(:lieux) { |h| h[:lieux].map { |l| self.class.lieu(l) } }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs(:settings) }
+  attribute(:locations) { |h| h[:locations].map { |l| self.class.location(l) } }
 
-  def self.lieu(l)
+  def self.location(l)
     {
       id: l.id,
-      nom: l.name,
-      adresse: l.address.presence,
+      name: l.name,
+      address: l.address.presence,
       # Des descriptions importées du legacy contiennent du HTML (v1 `strip_tags`).
       description: ActionController::Base.helpers.strip_tags(l.description.to_s).squish.presence,
       type: l.location_type.presence,

@@ -58,7 +58,7 @@ class MailboxConnectionTest < ActionDispatch::IntegrationTest
     assert screen["available"]
     assert_equal [ mailbox.email_address ], screen["mailboxes"].map { |m| m["email_address"] }
     assert_equal [ users(:two).id ], screen["people"].map { |p| p["id"] }
-    assert_includes screen["navigation"].flat_map { |g| g["entrees"] }.map { |e| e["url"] }, SCREEN
+    assert_includes screen["navigation"].flat_map { |g| g["entries"] }.map { |e| e["url"] }, SCREEN
     assert_no_match(/token|fake/, response.body.gsub("jetons", "").gsub("api-tokens", ""))
   end
 

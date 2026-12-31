@@ -4,12 +4,12 @@ import { active, moveUp, type Command, type CollabEditorHandle } from "./editor"
 import type { CollabStatus } from "./cableProvider";
 import "../styles/collab-editor.css";
 
-const BUTTONS: { nom: Command; label: string; accessibleName: string }[] = [
-  { nom: "gras", label: "G", accessibleName: "Gras" },
-  { nom: "italique", label: "I", accessibleName: "Italique" },
-  { nom: "titre", label: "H", accessibleName: "Titre" },
-  { nom: "liste", label: "•", accessibleName: "Liste à puces" },
-  { nom: "numerotee", label: "1.", accessibleName: "Liste numérotée" },
+const BUTTONS: { name: Command; label: string; accessibleName: string }[] = [
+  { name: "gras", label: "G", accessibleName: "Gras" },
+  { name: "italique", label: "I", accessibleName: "Italique" },
+  { name: "title", label: "H", accessibleName: "Titre" },
+  { name: "list", label: "•", accessibleName: "Liste à puces" },
+  { name: "numerotee", label: "1.", accessibleName: "Liste numérotée" },
 ];
 
 type Props = {
@@ -22,14 +22,14 @@ type Props = {
   initialHtml?: string | null;
   // Where the HTML copy is saved (debounced, and once more on leaving). Default:
   // the Bibliothèque document of `recordingId`.
-  enregistrer?: (html: string, background: boolean) => Promise<unknown>;
+  save?: (html: string, background: boolean) => Promise<unknown>;
   // Accessible name of the writing area.
   label?: string;
   // Fill the available height (the meeting's slides view).
   full?: boolean;
 };
 
-export function CollabEditor({ subjectType, subjectId, recordingId, user, writable, placeholder, initialHtml, enregistrer: submitSave, label, full = false }: Props) {
+export function CollabEditor({ subjectType, subjectId, recordingId, user, writable, placeholder, initialHtml, save: submitSave, label, full = false }: Props) {
   const saveRef = useRef(submitSave);
   saveRef.current = submitSave;
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -41,8 +41,8 @@ export function CollabEditor({ subjectType, subjectId, recordingId, user, writab
   const [activeItems, setActive] = useState<Record<Command, boolean>>({
     gras: false,
     italique: false,
-    titre: false,
-    liste: false,
+    title: false,
+    list: false,
     numerotee: false,
   });
 
@@ -58,7 +58,7 @@ export function CollabEditor({ subjectType, subjectId, recordingId, user, writab
       // be rewritten long after the last co-edit by someone who only watched.
       if (!edited.current) return;
       const value = handle.html();
-      if (background && handle.vide()) return;
+      if (background && handle.empty()) return;
       if (value === lastSent.current) return;
       try {
         if (saveRef.current) await saveRef.current(value, background);
@@ -96,8 +96,8 @@ export function CollabEditor({ subjectType, subjectId, recordingId, user, writab
         setActive({
           gras: active(state, "gras"),
           italique: active(state, "italique"),
-          titre: active(state, "titre"),
-          liste: active(state, "liste"),
+          title: active(state, "title"),
+          list: active(state, "list"),
           numerotee: active(state, "numerotee"),
         });
       },
@@ -133,15 +133,15 @@ export function CollabEditor({ subjectType, subjectId, recordingId, user, writab
         <div className="tn-collab-toolbar" role="toolbar" aria-label="Mise en forme">
           {BUTTONS.map((b) => (
             <button
-              key={b.nom}
+              key={b.name}
               type="button"
-              className={`tn-collab-btn${activeItems[b.nom] ? " is-active" : ""}`}
-              aria-pressed={activeItems[b.nom]}
+              className={`tn-collab-btn${activeItems[b.name] ? " is-active" : ""}`}
+              aria-pressed={activeItems[b.name]}
               aria-label={b.accessibleName}
               title={b.accessibleName}
               onMouseDown={(e) => {
                 e.preventDefault();
-                editorRef.current?.run(b.nom);
+                editorRef.current?.run(b.name);
               }}
             >
               {b.label}

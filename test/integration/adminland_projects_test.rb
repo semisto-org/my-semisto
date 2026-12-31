@@ -46,7 +46,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   def api_projects
     get "/api/v1/my/hub/settings/projects"
     assert_response :success
-    JSON.parse(response.body)["hub_reglages_projets"]
+    JSON.parse(response.body)["hub_settings_projects"]
   end
 
   def ids(section) = section.map { |p| p["id"] }
@@ -71,29 +71,29 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     connected @admin
     p = api_projects
     assert_equal [ @closed.id ], ids(p["invitation"])
-    assert_equal [ @open.id ], ids(p["ouverts"])
+    assert_equal [ @open.id ], ids(p["opened"])
   end
 
   test "aucun projet d'un autre hub n'apparaît" do
     connected @admin
     p = api_projects
-    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]) + ids(p["archives"]), @elsewhere.id
+    assert_not_includes ids(p["opened"]) + ids(p["invitation"]) + ids(p["archives"]), @elsewhere.id
   end
 
   test "le QG du hub est listé comme les autres projets" do
     qg = Project.create!(hub: @hub, name: "Ccc Quartier général", kind: "hq", creator: @admin)
     connected @admin
     p = api_projects
-    assert_includes ids(p["ouverts"]) + ids(p["invitation"]), qg.id
-    assert_equal 3, (p["ouverts"] + p["invitation"]).size
+    assert_includes ids(p["opened"]) + ids(p["invitation"]), qg.id
+    assert_equal 3, (p["opened"] + p["invitation"]).size
     assert qg.hq?
   end
 
   test "le mode d'accès de chaque projet est celui de sa section, et chaque ligne le dit" do
     connected @admin
     p = api_projects
-    assert_equal [ "all_access" ], p["ouverts"].map { |x| x["acces"] }
-    assert_equal [ "invite_only" ], p["invitation"].map { |x| x["acces"] }
+    assert_equal [ "all_access" ], p["opened"].map { |x| x["access"] }
+    assert_equal [ "invite_only" ], p["invitation"].map { |x| x["access"] }
   end
 
   # Nova est membre de CHAQUE projet : la compter ferait mentir l'écran sur la taille réelle des équipes.
@@ -103,15 +103,15 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     assert @open.members.exists?(nova.id), "Nova est bien membre en base"
 
     connected @admin
-    row = api_projects["ouverts"].find { |x| x["id"] == @open.id }
-    assert_equal [ @admin.display_name ], row["membres"].map { |m| m["nom"] }, "seul le créateur humain est compté"
+    row = api_projects["opened"].find { |x| x["id"] == @open.id }
+    assert_equal [ @admin.display_name ], row["members"].map { |m| m["name"] }, "seul le créateur humain est compté"
   end
 
   test "un projet sans membre humain a une liste de membres vide, que l'écran dit « Personne »" do
     empty = Project.create!(hub: @hub, name: "Fff Chantier désert", kind: "circle", creator: @admin)
     connected @admin
-    row = (api_projects["ouverts"] + api_projects["invitation"]).find { |x| x["id"] == empty.id }
-    assert_equal [], row["membres"]
+    row = (api_projects["opened"] + api_projects["invitation"]).find { |x| x["id"] == empty.id }
+    assert_equal [], row["members"]
   end
 
   test "les modèles n'apparaissent pas ; les archivés vont dans leur section, en bas" do
@@ -121,9 +121,9 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
                            creator: @admin, status: "archived")
     connected @admin
     p = api_projects
-    all = ids(p["ouverts"]) + ids(p["invitation"]) + ids(p["archives"])
+    all = ids(p["opened"]) + ids(p["invitation"]) + ids(p["archives"])
     assert_not_includes all, template.id
-    assert_equal 2, (p["ouverts"] + p["invitation"]).size
+    assert_equal 2, (p["opened"] + p["invitation"]).size
     assert_equal [ old.id ], ids(p["archives"])
   end
 
@@ -132,8 +132,8 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   test "les projets ouverts à tout le hub sont regroupés en tête, avant ceux sur invitation" do
     connected @admin
     p = api_projects
-    assert_equal %w[ouverts invitation archives], p.keys.grep(/\A(ouverts|invitation|archives)\z/)
-    assert_equal [ @open.id ], ids(p["ouverts"])
+    assert_equal %w[opened invitation archives], p.keys.grep(/\A(opened|invitation|archives)\z/)
+    assert_equal [ @open.id ], ids(p["opened"])
     assert_equal [ @closed.id ], ids(p["invitation"])
   end
 
@@ -147,7 +147,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
 
     p = api_projects
     assert_equal [ @closed.id ], ids(p["archives"])
-    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]), @closed.id
+    assert_not_includes ids(p["opened"]) + ids(p["invitation"]), @closed.id
 
     patch hub_settings_unarchive_project_path(@closed)
     assert_equal "active", @closed.reload.status
@@ -156,7 +156,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   test "le QG ne propose pas Archiver, et un PATCH forgé est refusé" do
     qg = Project.create!(hub: @hub, name: "Ccc Quartier général", kind: "hq", creator: @admin)
     connected @admin
-    row = (api_projects["ouverts"] + api_projects["invitation"]).find { |x| x["id"] == qg.id }
+    row = (api_projects["opened"] + api_projects["invitation"]).find { |x| x["id"] == qg.id }
     assert_equal false, row["archivable"]
 
     patch hub_settings_archive_project_path(qg)
@@ -178,7 +178,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
 
   test "le nom du projet mène au projet" do
     connected @admin
-    row = api_projects["ouverts"].find { |x| x["id"] == @open.id }
+    row = api_projects["opened"].find { |x| x["id"] == @open.id }
     assert_equal "/app/projects/#{@open.id}", row["page"]
   end
 

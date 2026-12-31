@@ -351,7 +351,7 @@ class ApiMyPortalMemberTest < ActionDispatch::IntegrationTest
   end
 
   # ── Isolation avec un vrai second hub ───────────────────────────────────
-  def ailleurs!(email: "nuria@exemple.org", name: "Nuria Fictiva")
+  def elsewhere!(email: "nuria@exemple.org", name: "Nuria Fictiva")
     other = Member.create!(email: email, name: name, locale: "fr")
     MemberEnrollment.create!(member: other, hub: hubs(:catalunya), structure: structures(:catalunya_default), status: "active", joined_on: 1.year.ago.to_date)
     other
@@ -361,7 +361,7 @@ class ApiMyPortalMemberTest < ActionDispatch::IntegrationTest
     moderation_setup
     MarketplaceModerator.create!(hub: @hub, member: @member)
     at_me = listing!(@admin, title: "Greffons")
-    elsewhere = listing!(ailleurs!, title: "Empelts", hub: hubs(:catalunya))
+    elsewhere = listing!(elsewhere!, title: "Empelts", hub: hubs(:catalunya))
 
     call(:get, "/marketplace/review", @user)
     assert_response :success
@@ -379,7 +379,7 @@ class ApiMyPortalMemberTest < ActionDispatch::IntegrationTest
 
   test "pointer « a rencontré l'équipe » sur un membre d'un hub que je n'administre pas : 404" do
     memberships(:two_wallonie).update!(role: "admin")
-    neighbour = ailleurs!
+    neighbour = elsewhere!
     call(:post, "/missions/welcome/#{neighbour.id}/met", @user)
     assert_response :not_found
     assert_nil neighbour.reload.welcome_met_at

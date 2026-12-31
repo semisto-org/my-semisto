@@ -54,7 +54,7 @@ export function Welcome() {
 
   const position = STEPS.indexOf(step);
   const next = STEPS[position + 1];
-  const finish = () => navigate("/", { state: { fete: true } });
+  const finish = () => navigate("/", { state: { celebration: true } });
   const firstName = w ? w.person.first_name || w.person.name : "";
 
   return (
@@ -72,7 +72,7 @@ export function Welcome() {
           <h1 ref={title} tabIndex={-1} className="m-0 text-3xl font-black text-encre focus:outline-none">
             Ta visite
           </h1>
-          <Failure quoi="ta visite" query={query} testId="bienvenue-echec" />
+          <Failure what="ta visite" query={query} testId="bienvenue-echec" />
         </>
       ) : (
         <Fragment key={step}>
@@ -81,7 +81,7 @@ export function Welcome() {
               Découverte {position} sur {STEPS.length - 1}
             </p>
           )}
-          <Content etape={step} w={w} prenom={firstName} titre={title} />
+          <Content step={step} w={w} first_name={firstName} title={title} />
           <div className="mt-8 flex flex-col gap-3 border-t border-encre/10 pt-6 sm:flex-row-reverse sm:items-center sm:justify-between">
             {next ? (
               <Link to={`/welcome/${next}`} className={classeButtonClass} data-testid="bienvenue-suivant">
@@ -102,7 +102,7 @@ export function Welcome() {
   );
 }
 
-function Title({ titre: title, children, under }: { titre: React.RefObject<HTMLHeadingElement | null>; children: React.ReactNode; under?: string }) {
+function Title({ title: title, children, under }: { title: React.RefObject<HTMLHeadingElement | null>; children: React.ReactNode; under?: string }) {
   return (
     <>
       <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
@@ -113,11 +113,11 @@ function Title({ titre: title, children, under }: { titre: React.RefObject<HTMLH
   );
 }
 
-function Content({ etape: step, w, prenom: firstName, titre: title }: { etape: Step; w: MyWelcome; prenom: string; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Content({ step: step, w, first_name: firstName, title: title }: { step: Step; w: MyWelcome; first_name: string; title: React.RefObject<HTMLHeadingElement | null> }) {
   if (step === "projects")
     return (
       <>
-        <Title titre={title} under={w.projects.length ? "Voilà ce qui t'est ouvert aujourd'hui. Chaque projet a ses membres, ses outils et son fil." : undefined}>
+        <Title title={title} under={w.projects.length ? "Voilà ce qui t'est ouvert aujourd'hui. Chaque projet a ses membres, ses outils et son fil." : undefined}>
           {`Tes projets, ${firstName}`}
         </Title>
         {w.projects.length ? (
@@ -149,7 +149,7 @@ function Content({ etape: step, w, prenom: firstName, titre: title }: { etape: S
   if (step === "nova")
     return (
       <>
-        <Title titre={title} under="Elle est membre de chacun de tes projets et travaille avec les mêmes outils que toi. On lui parle comme aux autres.">
+        <Title title={title} under="Elle est membre de chacun de tes projets et travaille avec les mêmes outils que toi. On lui parle comme aux autres.">
           Nova, ta coéquipière
         </Title>
         <div className={`${cardClass} flex items-center gap-3.5 py-3.5`}>
@@ -189,7 +189,7 @@ function Content({ etape: step, w, prenom: firstName, titre: title }: { etape: S
   if (step === "tools")
     return (
       <>
-        <Title titre={title} under="Un projet range ses outils sur son tableau de bord. Tu ouvres ce dont tu as besoin, tu ignores le reste.">
+        <Title title={title} under="Un projet range ses outils sur son tableau de bord. Tu ouvres ce dont tu as besoin, tu ignores le reste.">
           Les outils d'un projet
         </Title>
         {w.tools.project ? (
@@ -221,7 +221,7 @@ function Content({ etape: step, w, prenom: firstName, titre: title }: { etape: S
 
   return (
     <>
-      <Title titre={title} under="My Semisto tient la réunion avec toi, avant, pendant et après. Rien ne se perd entre deux séances.">
+      <Title title={title} under="My Semisto tient la réunion avec toi, avant, pendant et après. Rien ne se perd entre deux séances.">
         Le facilitateur de réunion
       </Title>
       <ol className="m-0 list-none space-y-2.5 p-0">
@@ -266,7 +266,7 @@ export const HOME_TITLE = "accueil-titre";
 export function ArrivalCelebration() {
   const location = useLocation();
   const navigate = useNavigate();
-  const open = (location.state as { fete?: unknown } | null)?.fete === true;
+  const open = (location.state as { celebration?: unknown } | null)?.celebration === true;
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // Fermée, la modale rend le focus au titre de l'accueil (repli : la zone

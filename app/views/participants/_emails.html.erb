@@ -28,8 +28,8 @@
             data-testid="registration-email-row" data-email-kind="<%= delivery.kind %>">
           <span class="text-loam-700">
             <span class="font-medium"><%= t("training.emails.kinds.#{delivery.kind}") %></span>
-            <% if (seance = training_email_session_label(delivery.schedule_entry)) %>
-              · <span class="text-loam-500"><%= seance %></span>
+            <% if (class_session = training_email_session_label(delivery.schedule_entry)) %>
+              · <span class="text-loam-500"><%= class_session %></span>
             <% end %>
             <% if delivery.manual %>
               <span class="ml-1 rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-700"><%= t("training.emails.manual") %></span>

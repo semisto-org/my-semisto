@@ -7,14 +7,14 @@
 # Les corps riches sortent en HTML RENDU par ActionText, donc passés par son
 # assainisseur : c'est le seul HTML que l'app React injecte.
 module RecordingThread
-  def fil(recording, user)
+  def thread(recording, user)
     {
-      commentaires: comments_of(recording, user),
+      comments: comments_of(recording, user),
       boosts: recording.boosts.includes(:booster).order(:created_at).map do |b|
-        { id: b.id, content: b.content, author: personne(b.booster), mine: b.removable_by?(user) }
+        { id: b.id, content: b.content, author: person(b.booster), mine: b.removable_by?(user) }
       end,
-      subscribers: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
-      abonne: recording.subscribed?(user),
+      subscribers: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| person(s.user) },
+      subscriber: recording.subscribed?(user),
       references: references_of(recording, user)
     }
   end
@@ -26,7 +26,7 @@ module RecordingThread
     return nil unless record&.attached?
 
     { url: Rails.application.routes.url_helpers.rails_blob_path(record, disposition: "inline", only_path: true),
-      type: record.content_type.to_s, taille: record.byte_size }
+      type: record.content_type.to_s, size: record.byte_size }
   end
 
   # Un corps riche se reprend dans l'éditeur de l'app avec ses pièces jointes, de
@@ -55,8 +55,8 @@ module RecordingThread
     sources.zip(targets).filter_map do |ref, target|
       next unless working.include?(target.id)
 
-      { id: target.id, titre: target.title.presence || type_label(target.recordable_type),
-        genre: type_label(ref.recordable_type), projet: ref.bucket.name }
+      { id: target.id, title: target.title.presence || type_label(target.recordable_type),
+        kind: type_label(ref.recordable_type), project: ref.bucket.name }
     end
   end
 
@@ -86,7 +86,7 @@ module RecordingThread
     comment = c.recordable
     {
       id: c.id,
-      author: comment.inbound? ? { id: nil, name: comment.author_label } : personne(c.creator),
+      author: comment.inbound? ? { id: nil, name: comment.author_label } : person(c.creator),
       created_at: c.created_at.iso8601,
       body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
       nature: comment.kind,
@@ -95,7 +95,7 @@ module RecordingThread
     }.merge(fields)
   end
 
-  def personne(u) = u && { id: u.id, name: u.display_name }
+  def person(u) = u && { id: u.id, name: u.display_name }
 
   # Le rendu d'ActionText : pièces jointes comprises, et assaini. Les titres du
   # texte riche descendent sous ceux de la page (`titres` : « h1 » => « h2 »),

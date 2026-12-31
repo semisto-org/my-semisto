@@ -128,7 +128,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1300 — PRÊTE : VOIR LE DOCUMENT, PUIS RETRANSCRIRE ───────────────
 
   test "prête : la pastille mène au document, et l'action devient « Retranscrire »" do
-    transcription = prete!
+    transcription = ready!
 
     get upload_path(@audio, ancienne: 1)
     assert_select "a[data-testid=upload-transcript-document][href=?]",
@@ -138,7 +138,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   end
 
   test "retranscrire crée une SECONDE transcription, et le fichier les liste" do
-    first = prete!
+    first = ready!
 
     assert_difference -> { UploadTranscription.count }, 1 do
       post upload_transcript_path(@audio)
@@ -161,7 +161,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1298 — LA LIGNE DE « HEY ! », RENDUE ─────────────────────────────
 
   test "la notification « prête » se lit dans « Hey ! » et mène au document" do
-    transcription = prete!
+    transcription = ready!
 
     get panneau_notifications_path
     assert_response :success
@@ -224,7 +224,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
       recording
     end
 
-    def prete!
+    def ready!
       transcription = UploadTranscription.launch!(upload: @audio.recordable, by: @user)
       transcription.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Première passe." } ])
       transcription.reload

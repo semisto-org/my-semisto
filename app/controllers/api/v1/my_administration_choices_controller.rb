@@ -19,7 +19,7 @@ module Api
         return render json: { error: { code: "invalid", messages: [ "Le nom est obligatoire." ] } }, status: :unprocessable_entity if label.blank?
 
         contact = current_hub.contacts.create!(kind: "organisation", organisation_name: label.first(200))
-        render json: { contact: { cle: contact.id.to_s, libelle: contact.display_name.to_s } }, status: :created
+        render json: { contact: { key: contact.id.to_s, label: contact.display_name.to_s } }, status: :created
       end
 
       # « Cette dépense était-elle prévue ? » (2026-12-24): the planned costs of an
@@ -39,9 +39,9 @@ module Api
         } }
       end
 
-      def projets
+      def projects
         allocated = params[:allocated].presence_in(::Administratio::SearchedChoices::ALLOCATIONS.keys)
-        render json: { groupes: ::Administratio::SearchedChoices.projets(current_hub, params[:q], allocated: allocated) }
+        render json: { groups: ::Administratio::SearchedChoices.projects(current_hub, params[:q], allocated: allocated) }
       end
     end
   end

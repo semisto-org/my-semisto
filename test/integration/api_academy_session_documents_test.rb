@@ -15,24 +15,24 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
                                 access: "invite_only", starts_on: Date.new(2026, 11, 14))
     [ @admin, @member ].each { |u| @activity.project_memberships.create!(user: u) }
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
-    @we2 = seance!("Week-end 2", Time.zone.local(2026, 12, 5, 9))
-    @we1 = seance!("Week-end 1", Time.zone.local(2026, 11, 14, 9))
-    @empty = seance!("Week-end 3", Time.zone.local(2027, 1, 9, 9))
+    @we2 = class_session!("Week-end 2", Time.zone.local(2026, 12, 5, 9))
+    @we1 = class_session!("Week-end 1", Time.zone.local(2026, 11, 14, 9))
+    @empty = class_session!("Week-end 3", Time.zone.local(2027, 1, 9, 9))
   end
 
-  def seance!(title, start)
+  def class_session!(title, start)
     Recording.compose!(bucket: @activity, creator: @admin,
                        recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 8.hours), title: title)
   end
 
-  def submit!(name, seance: nil, par: "team", le: Time.current)
-    document = TrainingDocument.new(name: name, schedule_entry_id: seance&.recordable_id, uploaded_by: par, uploaded_at: le)
+  def submit!(name, class_session: nil, by: "team", le: Time.current)
+    document = TrainingDocument.new(name: name, schedule_entry_id: class_session&.recordable_id, uploaded_by: by, uploaded_at: le)
     document.file.attach(io: StringIO.new("%PDF-1.4 exemple"), filename: "#{name}.pdf", content_type: "application/pdf")
     Recording.compose!(bucket: @activity, creator: @admin, recordable: document, title: name)
   end
 
-  def signed_upload(name = "plan.pdf", par: @member, hub: @hub, purpose: nil)
-    owner = { "user_id" => par.id, "hub_id" => hub.id }
+  def signed_upload(name = "plan.pdf", by: @member, hub: @hub, purpose: nil)
+    owner = { "user_id" => by.id, "hub_id" => hub.id }
     owner["purpose"] = purpose if purpose
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4 plan"), filename: name, content_type: "application/pdf",
                                            metadata: { "api_upload" => owner }).signed_id
@@ -49,13 +49,13 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["academy_session_documents"]
   end
 
-  def corps = JSON.parse(response.body)
+  def body = JSON.parse(response.body)
 
   test "a member without any grant reads the general documents first, then each session chronologically" do
     submit!("Plan d'accès", le: 2.days.ago)
     submit!("Liste de matériel", le: 1.day.ago)
-    submit!("Support WE2", seance: @we2)
-    submit!("Support WE1", seance: @we1, par: "trainer")
+    submit!("Support WE2", class_session: @we2)
+    submit!("Support WE1", class_session: @we1, by: "trainer")
     connected!(@member)
 
     d = read
@@ -68,11 +68,11 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/rails/active_storage/blobs/}, trainer["download_url"]
     assert_predicate trainer["bytes"], :positive?
     assert_equal [ @we1.recordable_id, @we2.recordable_id, @empty.recordable_id ], d["sessions"].map { |s| s["id"] }
-    assert_equal "/app/academy/sessions/#{@list.id}/documents", d.dig("entete", "onglets").find { |o| o["cle"] == "documents" }["url"]
+    assert_equal "/app/academy/sessions/#{@list.id}/documents", d.dig("header", "tabs").find { |o| o["key"] == "documents" }["url"]
   end
 
   test "documents of a session in the trash fall back to the general group" do
-    submit!("Support WE2", seance: @we2)
+    submit!("Support WE2", class_session: @we2)
     @we2.trash!
     connected!(@member)
 
@@ -87,7 +87,7 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
            params: { files: [ signed_upload("a.pdf"), signed_upload("b.pdf") ], session_id: @we1.recordable_id }
     end
     assert_response :created
-    assert_equal 2, corps["count"]
+    assert_equal 2, body["count"]
     docs = TrainingDocuments.for(@activity)
     assert_equal %w[a.pdf b.pdf], docs.map(&:name).sort
     assert docs.all? { |x| x.uploaded_by == "team" && x.schedule_entry_id == @we1.recordable_id }
@@ -95,19 +95,19 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
 
   test "a deposit refuses a file reserved by someone else, a session of another activity, and no file" do
     connected!(@member)
-    post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signed_upload(par: @admin) ] }
+    post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signed_upload(by: @admin) ] }
     assert_response :unprocessable_content
-    assert_equal "invalid_signed_id", corps.dig("error", "code")
+    assert_equal "invalid_signed_id", body.dig("error", "code")
 
     other = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @admin, access: "all_access")
     elsewhere = Recording.compose!(bucket: other, creator: @admin, recordable: ScheduleEntry.new(starts_at: Time.current), title: "Ailleurs")
     post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json,
          params: { files: [ signed_upload ], session_id: elsewhere.recordable_id }
     assert_response :unprocessable_content
-    assert_equal [ "deposit_refused", "Cette séance n'appartient pas à cette formation." ], corps["error"].values_at("code", "message")
+    assert_equal [ "deposit_refused", "Cette séance n'appartient pas à cette formation." ], body["error"].values_at("code", "message")
 
     post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [] }
-    assert_equal "Choisis au moins un fichier.", corps.dig("error", "message")
+    assert_equal "Choisis au moins un fichier.", body.dig("error", "message")
     assert_equal 0, TrainingDocument.count
   end
 
@@ -119,17 +119,17 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
       post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ sign, sign ] }
     end
     assert_response :created
-    assert_equal 1, corps["count"]
+    assert_equal 1, body["count"]
 
     assert_no_difference -> { TrainingDocument.count } do
       post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ sign ] }
     end
     assert_response :unprocessable_content
-    assert_equal "upload_already_used", corps.dig("error", "code")
+    assert_equal "upload_already_used", body.dig("error", "code")
 
     post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json,
          params: { files: [ signed_upload("avatar.pdf", purpose: "autre_usage") ] }
-    assert_equal "invalid_signed_id", corps.dig("error", "code")
+    assert_equal "invalid_signed_id", body.dig("error", "code")
   end
 
   test "who only reads the session sees the documents but cannot deposit" do
@@ -144,7 +144,7 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
         assert_equal 1, d["total"]
         post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signed_upload ] }
         assert_response :forbidden
-        assert_equal "read_only_project", corps.dig("error", "code")
+        assert_equal "read_only_project", body.dig("error", "code")
       end
     end
   end
@@ -155,7 +155,7 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     connected!(outsider)
     get "/api/v1/my/academy/sessions/#{@list.id}/documents"
     assert_response :not_found
-    post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signed_upload(par: outsider) ] }
+    post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signed_upload(by: outsider) ] }
     assert_response :not_found
 
     circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @admin, access: "all_access")

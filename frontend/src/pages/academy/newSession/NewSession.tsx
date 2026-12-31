@@ -36,9 +36,9 @@ export function New() {
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">
       <Breadcrumb
         items={[
-          { libelle: "Academy", to: "/academy" },
-          { libelle: "Activités", to: "/academy" },
-          { libelle: "Nouvelle activité" },
+          { label: "Academy", to: "/academy" },
+          { label: "Activités", to: "/academy" },
+          { label: "Nouvelle activité" },
         ]}
       />
 
@@ -54,7 +54,7 @@ export function New() {
       ) : data.data ? (
         <Page
           d={data.data}
-          chargement={data.isPlaceholderData}
+          loading={data.isPlaceholderData}
           chooseType={(id) =>
             setParams(
               (before) => {
@@ -88,7 +88,7 @@ export function New() {
   );
 }
 
-function Section({ numero: number, titre: title, children, testid }: { numero: number; titre: string; children: ReactNode; testid?: string }) {
+function Section({ number, title, children, testid }: { number: number; title: string; children: ReactNode; testid?: string }) {
   const id = `nouvelle-section-${number}`;
   return (
     <section aria-labelledby={id} className={`${cardClass} flex flex-col gap-4 p-5 sm:p-6`} data-testid={testid}>
@@ -103,49 +103,49 @@ function Section({ numero: number, titre: title, children, testid }: { numero: n
   );
 }
 
-function Page({ d, chargement: loading, chooseType }: { d: NewActivity; chargement: boolean; chooseType: (id: number | null) => void }) {
+function Page({ d, loading, chooseType }: { d: NewActivity; loading: boolean; chooseType: (id: number | null) => void }) {
   const types: Choice[] = d.types.map((t) => ({
     id: t.id,
-    libelle: t.nom,
-    couleur: t.couleur,
-    detail: t.etapes > 0 ? `Workflow : ${t.etapes} ${plural(t.etapes, "étape", "étapes")}` : "Pas encore de workflow",
+    label: t.name,
+    color: t.color,
+    detail: t.steps > 0 ? `Workflow : ${t.steps} ${plural(t.steps, "étape", "étapes")}` : "Pas encore de workflow",
   }));
-  const f = d.formulaire;
+  const f = d.form;
   const chosenType = f ? d.types.find((t) => t.id === f.type_id) : undefined;
 
   const selector =
     d.types.length > 0 ? (
       <>
-        <SearchField libelle="Type d'activité" options={types} valeur={f?.type_id ?? null} onChange={chooseType} testid="type" />
+        <SearchField label="Type d'activité" options={types} value={f?.type_id ?? null} onChange={chooseType} testid="type" />
         {chosenType?.description && <p className="m-0 text-encre-douce">{chosenType.description}</p>}
         <p role="status" className={clHelpClass}>
-          {loading ? "Chargement du gabarit…" : chosenType ? `Prix, places, animateur·rices et workflow sont repris de « ${chosenType.nom} ». Tu peux tout ajuster ci-dessous.` : ""}
+          {loading ? "Chargement du gabarit…" : chosenType ? `Prix, places, animateur·rices et workflow sont repris de « ${chosenType.name} ». Tu peux tout ajuster ci-dessous.` : ""}
         </p>
       </>
     ) : (
       <p className="m-0 text-encre-douce">Aucun type d'activité pour l'instant.</p>
     );
   const linkType = (
-    <AppLink url={d.liens.new_type} className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline underline-offset-2 ${focus}`}>
+    <AppLink url={d.links.new_type} className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline underline-offset-2 ${focus}`}>
       Ajouter un type d'activité
     </AppLink>
   );
 
   // Le nom suit le type choisi (le gabarit le propose), puis reste à la main.
-  const [name, setName] = useState(f?.nom ?? "");
+  const [name, setName] = useState(f?.name ?? "");
   const [nameType, setNameType] = useState(f?.type_id ?? null);
   // Un nom vide refusé à l'envoi : le champ le dit (aria-invalid) jusqu'à la frappe suivante.
   const [missingName, setMissingName] = useState(false);
   if ((f?.type_id ?? null) !== nameType) {
     setNameType(f?.type_id ?? null);
-    setName(f?.nom ?? "");
+    setName(f?.name ?? "");
   }
 
   // La section 1 vit hors du formulaire : changer de type ne la remonte pas, et
   // le focus reste dans le champ qu'on vient d'utiliser.
   return (
     <>
-      <Section numero={1} titre="Quel type d'activité ?">
+      <Section number={1} title="Quel type d'activité ?">
         {selector}
         {f && (
           <div className="flex flex-col gap-1">
@@ -180,50 +180,50 @@ function Page({ d, chargement: loading, chooseType }: { d: NewActivity; chargeme
         {linkType}
       </Section>
       {/* Un formulaire par type : en changer reprend le gabarit du nouveau type, comme la v1. */}
-      {f && <Form key={f.type_id} d={d} f={f} nom={name} nameType={chosenType?.nom ?? ""} chargement={loading} reportName={() => setMissingName(true)} />}
+      {f && <Form key={f.type_id} d={d} f={f} name={name} nameType={chosenType?.name ?? ""} loading={loading} reportName={() => setMissingName(true)} />}
     </>
   );
 }
 
 const MISSING_NAME = "Donne un nom à la session.";
 
-type LineRow = { cle: number; date: string; debut: string; fin: string };
+type LineRow = { key: number; date: string; start: string; finish: string };
 
 function Form({
   d,
   f,
-  nom: name,
+  name,
   nameType,
-  chargement: loading,
+  loading,
   reportName,
 }: {
   d: NewActivity;
   f: SessionForm;
-  nom: string;
+  name: string;
   nameType: string;
-  chargement: boolean;
+  loading: boolean;
   reportName: () => void;
 }) {
   const navigate = useNavigate();
   const create = useCreateSession();
   const counter = useRef(0);
-  const newRow = (j?: { date: string | null; debut: string; fin: string }): LineRow => ({
-    cle: ++counter.current,
+  const newRow = (j?: { date: string | null; start: string; finish: string }): LineRow => ({
+    key: ++counter.current,
     date: j?.date ?? "",
-    debut: j?.debut ?? "09:00",
-    fin: j?.fin ?? "17:00",
+    start: j?.start ?? "09:00",
+    finish: j?.finish ?? "17:00",
   });
-  const [days, setDays] = useState<LineRow[]>(() => (f.journees.length ? f.journees.map(newRow) : [newRow()]));
+  const [days, setDays] = useState<LineRow[]>(() => (f.days.length ? f.days.map(newRow) : [newRow()]));
   // « Choisir ce lieu » in the directory comes with the venue.
   const [params] = useSearchParams();
-  const asked = d.lieux.find((l) => String(l.id) === params.get("venue"));
+  const asked = d.locations.find((l) => String(l.id) === params.get("venue"));
   const [venue, setVenue] = useState<number | null>(asked?.id ?? f.venue_id);
   const [facilitators, setFacilitators] = useState<number[]>(f.facilitator_ids);
-  const [price, setPrice] = useState(f.prix ?? "");
-  const [deposit, setDeposit] = useState(f.acompte ?? "");
-  const [vat, setVat] = useState(f.tva ?? "");
+  const [price, setPrice] = useState(f.price ?? "");
+  const [deposit, setDeposit] = useState(f.deposit ?? "");
+  const [vat, setVat] = useState(f.vat ?? "");
   const [seats, setSeats] = useState(f.places === null ? "" : String(f.places));
-  const [registration, setRegistration] = useState(f.inscription);
+  const [registration, setRegistration] = useState(f.registration);
   const [accommodation, setAccommodation] = useState(f.accommodation);
   const [workflow, setWorkflow] = useState(f.launch_workflow && f.workflow_steps > 0);
   const [errors, setErrors] = useState<string[]>([]);
@@ -232,17 +232,17 @@ function Form({
   const addRef = useRef<HTMLButtonElement>(null);
   const busy = create.isPending || loading;
 
-  const dayUpdate = (key: number, field: "date" | "debut" | "fin", value: string) =>
-    setDays((js) => js.map((j) => (j.cle === key ? { ...j, [field]: value } : j)));
+  const dayUpdate = (key: number, field: "date" | "start" | "finish", value: string) =>
+    setDays((js) => js.map((j) => (j.key === key ? { ...j, [field]: value } : j)));
   const add = () => {
     const r = newRow();
     setDays((js) => [...js, r]);
-    requestAnimationFrame(() => dates.current.get(r.cle)?.focus());
+    requestAnimationFrame(() => dates.current.get(r.key)?.focus());
   };
   const remove = (i: number) => {
     const next = days[i + 1] ?? days[i - 1];
     setDays((js) => js.filter((_, k) => k !== i));
-    requestAnimationFrame(() => (next ? dates.current.get(next.cle) : addRef.current)?.focus());
+    requestAnimationFrame(() => (next ? dates.current.get(next.key) : addRef.current)?.focus());
   };
 
   const show = (messages: string[]) => {
@@ -272,7 +272,7 @@ function Form({
         requires_accommodation: accommodation,
         start_workflow: workflow,
         facilitator_ids: facilitators,
-        days: days.map((j) => ({ date: j.date, starts: j.debut, ends: j.fin })),
+        days: days.map((j) => ({ date: j.date, starts: j.start, ends: j.finish })),
       },
       {
         onSuccess: (session) => {
@@ -292,8 +292,8 @@ function Form({
     );
   };
 
-  const venues: Choice[] = d.lieux.map((l) => ({ id: l.id, libelle: l.nom }));
-  const people: Choice[] = d.animateurs.map((a) => ({ id: a.id, libelle: a.nom }));
+  const venues: Choice[] = d.locations.map((l) => ({ id: l.id, label: l.name }));
+  const people: Choice[] = d.facilitators.map((a) => ({ id: a.id, label: a.name }));
 
   return (
     <form id="nouvelle-session" onSubmit={send} noValidate className="flex min-w-0 flex-col gap-5" data-testid="formulaire">
@@ -308,34 +308,34 @@ function Form({
         </div>
       )}
 
-      <Section numero={2} titre="Dates et lieu" testid="journees">
+      <Section number={2} title="Dates et lieu" testid="journees">
         <p className={clHelpClass}>Une ligne par journée. Les journées qui se suivent forment un module.</p>
         <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {days.map((j, i) => (
-            <li key={j.cle}>
+            <li key={j.key}>
               <fieldset className="m-0 grid grid-cols-2 items-end gap-3 rounded-2xl border border-encre/10 p-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <legend className="px-1 text-sm font-bold text-encre-douce">Journée {i + 1}</legend>
                 <label className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1">
                   <span className="text-sm text-encre-douce">Date</span>
                   <input
                     ref={(el) => {
-                      if (el) dates.current.set(j.cle, el);
-                      else dates.current.delete(j.cle);
+                      if (el) dates.current.set(j.key, el);
+                      else dates.current.delete(j.key);
                     }}
                     type="date"
                     value={j.date}
-                    onChange={(e) => dayUpdate(j.cle, "date", e.target.value)}
+                    onChange={(e) => dayUpdate(j.key, "date", e.target.value)}
                     className={fieldClass}
                     data-testid="journee-date"
                   />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1">
                   <span className="text-sm text-encre-douce">Début</span>
-                  <input type="time" value={j.debut} onChange={(e) => dayUpdate(j.cle, "debut", e.target.value)} className={fieldClass} />
+                  <input type="time" value={j.start} onChange={(e) => dayUpdate(j.key, "start", e.target.value)} className={fieldClass} />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1">
                   <span className="text-sm text-encre-douce">Fin</span>
-                  <input type="time" value={j.fin} onChange={(e) => dayUpdate(j.cle, "fin", e.target.value)} className={fieldClass} />
+                  <input type="time" value={j.finish} onChange={(e) => dayUpdate(j.key, "finish", e.target.value)} className={fieldClass} />
                 </label>
                 {days.length > 1 && (
                   <button
@@ -359,30 +359,30 @@ function Form({
         >
           + Ajouter une journée
         </button>
-        <SearchField libelle="Lieu" options={venues} valeur={venue} onChange={setVenue} vide="À définir" testid="lieu" />
+        <SearchField label="Lieu" options={venues} value={venue} onChange={setVenue} empty="À définir" testid="lieu" />
       </Section>
 
-      <Section numero={3} titre="Animateur·rices">
-        <MultipleSearchField libelle="Animateur·rices" options={people} valeurs={facilitators} onChange={setFacilitators} help="Repris du type d'activité ; modifiable." testid="animateurs" />
+      <Section number={3} title="Animateur·rices">
+        <MultipleSearchField label="Animateur·rices" options={people} field_values={facilitators} onChange={setFacilitators} help="Repris du type d'activité ; modifiable." testid="animateurs" />
       </Section>
 
-      <Section numero={4} titre="Prix et places">
+      <Section number={4} title="Prix et places">
         <div className="grid gap-4 sm:grid-cols-3">
-          <NumberField id="nouvelle-prix" libelle="Prix (€)" valeur={price} onChange={setPrice} pas="0.01" />
-          <NumberField id="nouvelle-acompte" libelle="Acompte (€)" valeur={deposit} onChange={setDeposit} pas="0.01" help="Vide = paiement intégral à l'inscription." />
-          <NumberField id="nouvelle-tva" libelle="Taux de TVA (%)" valeur={vat} onChange={setVat} pas="0.01" />
+          <NumberField id="nouvelle-prix" label="Prix (€)" value={price} onChange={setPrice} step="0.01" />
+          <NumberField id="nouvelle-acompte" label="Acompte (€)" value={deposit} onChange={setDeposit} step="0.01" help="Vide = paiement intégral à l'inscription." />
+          <NumberField id="nouvelle-tva" label="Taux de TVA (%)" value={vat} onChange={setVat} step="0.01" />
         </div>
         <p className={clHelpClass}>Le prix de base de la session. Les autres tarifs et les packs se règlent ensuite dans ses réglages.</p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <NumberField id="nouvelle-places" libelle="Places" valeur={seats} onChange={setSeats} pas="1" help="0 = illimité" />
+          <NumberField id="nouvelle-places" label="Places" value={seats} onChange={setSeats} step="1" help="0 = illimité" />
           <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
             <label htmlFor="nouvelle-inscription" className={labelClass}>
               Inscription
             </label>
             <select id="nouvelle-inscription" value={registration} onChange={(e) => setRegistration(e.target.value)} className={fieldClass}>
               {d.registration_modes.map((m) => (
-                <option key={m.cle} value={m.cle}>
-                  {m.libelle}
+                <option key={m.key} value={m.key}>
+                  {m.label}
                 </option>
               ))}
             </select>
@@ -394,7 +394,7 @@ function Form({
         </label>
       </Section>
 
-      <Section numero={5} titre="Workflow" testid="workflow">
+      <Section number={5} title="Workflow" testid="workflow">
         {f.workflow_steps > 0 ? (
           <label className="flex min-h-11 items-start gap-3 text-encre">
             <input type="checkbox" checked={workflow} onChange={(e) => setWorkflow(e.target.checked)} className="mt-1 size-5 flex-none accent-prune" />
@@ -427,7 +427,7 @@ function Form({
   );
 }
 
-function NumberField({ id, libelle: label, valeur: value, onChange, pas: not, help: help }: { id: string; libelle: string; valeur: string; onChange: (v: string) => void; pas: string; help?: string }) {
+function NumberField({ id, label, value, onChange, step: not, help }: { id: string; label: string; value: string; onChange: (v: string) => void; step: string; help?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={labelClass}>

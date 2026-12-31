@@ -25,7 +25,7 @@ class InternshipAnnouncement
     return named.root_recording.recordable if named
 
     home = hub.poles.find_by(canonical_key: "design_lab")&.home_project
-    home&.salons&.find(&:enabled)&.root_recording&.recordable
+    home&.rooms&.find(&:enabled)&.root_recording&.recordable
   end
 
   def initialize(hub, member)

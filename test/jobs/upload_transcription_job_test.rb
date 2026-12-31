@@ -151,7 +151,7 @@ class UploadTranscriptionJobTest < ActiveSupport::TestCase
 
   test "le ramassage balaie les DEUX modèles dans la même passe" do
     assert_equal %w[MeetingTranscript UploadTranscription].sort,
-                 Transcription::Watchdog.modeles.map(&:name).sort
+                 Transcription::Watchdog.templates.map(&:name).sort
     assert_equal "UploadTranscriptionJob",
                  Transcription::Watchdog::JOB_CLASSES.fetch("UploadTranscription")
   end

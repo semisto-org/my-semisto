@@ -33,24 +33,24 @@ class ReadOnlyToolScreensTest < ApplicationSystemTestCase
     Membership.create!(user: @member, hub: @hub, role: "member")
 
     Current.user = @owner
-    @projet = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Cursus 2026-2027", kind: "circle",
                               creator: @owner, access: "invite_only")
-    @projet.project_memberships.find_or_create_by!(user: @owner)
-    @projet.project_memberships.find_or_create_by!(user: @member)
+    @project.project_memberships.find_or_create_by!(user: @owner)
+    @project.project_memberships.find_or_create_by!(user: @member)
 
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @owner).root_recording
-    Recording.compose!(bucket: @projet, creator: @owner, parent: @board,
+    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @owner).root_recording
+    Recording.compose!(bucket: @project, creator: @owner, parent: @board,
                        recordable: Message.new(body: "Le programme se cale cette semaine."),
                        title: "Réunion du 9 septembre")
 
-    @todoset = @projet.install_tool!(kind: "todoset", creator: @owner).root_recording
-    list = Recording.compose!(bucket: @projet, creator: @owner, parent: @todoset,
+    @todoset = @project.install_tool!(kind: "todoset", creator: @owner).root_recording
+    list = Recording.compose!(bucket: @project, creator: @owner, parent: @todoset,
                                recordable: Todolist.new, title: "Préparer le cursus")
-    Recording.compose!(bucket: @projet, creator: @owner, parent: list,
+    Recording.compose!(bucket: @project, creator: @owner, parent: list,
                        recordable: Todo.new, title: "Écrire le programme")
 
-    @vault = @projet.install_tool!(kind: "vault", creator: @owner).root_recording
-    Recording.compose!(bucket: @projet, creator: @owner, parent: @vault,
+    @vault = @project.install_tool!(kind: "vault", creator: @owner).root_recording
+    Recording.compose!(bucket: @project, creator: @owner, parent: @vault,
                        recordable: Document.new, title: "Charte du verger")
   ensure
     Current.user = nil

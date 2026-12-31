@@ -14,7 +14,7 @@ module Api
       include ::Administratio::ScreenV2
 
       def show
-        render json: { administration_reconciliation: cadre(requested_structure, requested_fiscal_year) }
+        render json: { administration_reconciliation: framed(requested_structure, requested_fiscal_year) }
       end
     end
   end

@@ -71,11 +71,11 @@ export type PaymentPlanProps = {
   // once the page is read again, unless the person went elsewhere meanwhile.
   focusAfterReread: (what: "plan" | "echeance", from: Element | null) => void;
   // Dans l'outil Participants d'un projet, on parle de « cette liste », pas de « cette session ».
-  outil?: boolean;
+  tool?: boolean;
 };
 
-export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread, outil: tool = false }: PaymentPlanProps) {
-  const plan = r.echeancier;
+export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread, tool: tool = false }: PaymentPlanProps) {
+  const plan = r.schedule;
   const markPaid = usePaidDueDate(listId);
   const unmark = useUnmarkInstallment(listId);
   const deliver = useDeliverPaymentPlan(listId);
@@ -98,7 +98,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
   }, [confirming]);
 
   const busy = markPaid.isPending || unmark.isPending || deliver.isPending || remove.isPending;
-  const mismatch = plan && r.paiement.due_cents > 0 && plan.total_cents !== r.paiement.due_cents;
+  const mismatch = plan && r.payment.due_cents > 0 && plan.total_cents !== r.payment.due_cents;
 
   const act = (run: () => Promise<unknown>, said: string, what: "plan" | "echeance") => {
     if (busy) return;
@@ -121,7 +121,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
         </h4>
         <p className="m-0 text-xs text-texte-discret">
           {plan?.auto_direct_debit
-            ? `Échéancier choisi par la personne à l'inscription : prélèvement automatique${plan.auto_direct_debit.moyen ? ` sur ${plan.auto_direct_debit.moyen}` : ""} le jour de chaque échéance, avec un e-mail 7 jours avant. Un prélèvement refusé est retenté 3 jours plus tard ; après 14 jours sans paiement, ${ccEmail} est prévenu.`
+            ? `Échéancier choisi par la personne à l'inscription : prélèvement automatique${plan.auto_direct_debit.payment_method ? ` sur ${plan.auto_direct_debit.payment_method}` : ""} le jour de chaque échéance, avec un e-mail 7 jours avant. Un prélèvement refusé est retenté 3 jours plus tard ; après 14 jours sans paiement, ${ccEmail} est prévenu.`
             : plan
             ? `Rappel automatique ${reminderDays.before} jours avant chaque échéance, puis ${reminderDays.after} jours après si rien n'est arrivé, avec copie à ${ccEmail}. Un virement rapproché en banque coche l'échéance tout seul.`
             : "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."}
@@ -130,34 +130,34 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
 
       {plan && (
         <>
-          <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 rounded-xl border border-encre/10 bg-white p-0" aria-label={`Échéances de ${r.nom}`}>
-            {plan.echeances.map((e, i) => (
+          <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 rounded-xl border border-encre/10 bg-white p-0" aria-label={`Échéances de ${r.name}`}>
+            {plan.due_dates.map((e, i) => (
               <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm" data-testid="plan-installment">
-                <span className="min-w-0 grow basis-40 text-encre-douce">{e.libelle ?? `Échéance ${i + 1}`}</span>
-                <span className="text-texte-discret">{e.echeance ? longDay(e.echeance) : "Sans date"}</span>
+                <span className="min-w-0 grow basis-40 text-encre-douce">{e.label ?? `Échéance ${i + 1}`}</span>
+                <span className="text-texte-discret">{e.due_date ? longDay(e.due_date) : "Sans date"}</span>
                 <span className="font-semibold tabular-nums text-encre">{euros(e.amount_cents)}</span>
-                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${PILL[e.etat] ?? PILL.upcoming}`}>{e.state_label}</span>
-                {e.direct_debit && e.direct_debit.etat !== "succeeded" && !e.paid && (
+                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${PILL[e.state] ?? PILL.upcoming}`}>{e.state_label}</span>
+                {e.direct_debit && e.direct_debit.state !== "succeeded" && !e.paid && (
                   <span
                     data-testid="plan-debit"
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${e.direct_debit.etat === "failed" ? PILL.overdue : PILL.partial}`}
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${e.direct_debit.state === "failed" ? PILL.overdue : PILL.partial}`}
                   >
-                    {e.direct_debit.libelle}
+                    {e.direct_debit.label}
                   </span>
                 )}
-                {e.direct_debit?.motif && !e.paid && (
-                  <span className="order-last basis-full text-xs text-texte-discret">Motif : {e.direct_debit.motif}</span>
+                {e.direct_debit?.reason && !e.paid && (
+                  <span className="order-last basis-full text-xs text-texte-discret">Motif : {e.direct_debit.reason}</span>
                 )}
-                {e.direct_debit?.etat === "processing" && !e.paid ? null : !e.paid ? (
+                {e.direct_debit?.state === "processing" && !e.paid ? null : !e.paid ? (
                   <button
                     type="button"
                     data-mark-paid
                     aria-disabled={busy || undefined}
-                    aria-label={`Marquer payée l'échéance de ${euros(e.amount_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
+                    aria-label={`Marquer payée l'échéance de ${euros(e.amount_cents)}, ${e.label ?? `échéance ${i + 1}`}, ${e.due_date ? longDay(e.due_date) : "sans date"}`}
                     onClick={() =>
                       act(
                         () => markPaid.mutateAsync({ inscriptionId: r.id, echeanceId: e.id }),
-                        `Échéance de ${euros(e.amount_cents)} marquée payée pour ${r.nom}.`,
+                        `Échéance de ${euros(e.amount_cents)} marquée payée pour ${r.name}.`,
                         "echeance",
                       )
                     }
@@ -169,11 +169,11 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   <button
                     type="button"
                     aria-disabled={busy || undefined}
-                    aria-label={`Annuler le paiement coché de ${euros(e.amount_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
+                    aria-label={`Annuler le paiement coché de ${euros(e.amount_cents)}, ${e.label ?? `échéance ${i + 1}`}, ${e.due_date ? longDay(e.due_date) : "sans date"}`}
                     onClick={() =>
                       act(
                         () => unmark.mutateAsync({ registrationId: r.id, installmentId: e.id }),
-                        `Échéance de ${euros(e.amount_cents)} remise à payer pour ${r.nom}.`,
+                        `Échéance de ${euros(e.amount_cents)} remise à payer pour ${r.name}.`,
                         "echeance",
                       )
                     }
@@ -191,14 +191,14 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
           </p>
           {mismatch && (
             <p className="m-0 text-xs font-semibold text-ton-attention" data-testid="plan-total-mismatch">
-              Le total de l'échéancier ({euros(plan.total_cents)}) ne correspond pas au montant dû ({euros(r.paiement.due_cents)}).
+              Le total de l'échéancier ({euros(plan.total_cents)}) ne correspond pas au montant dû ({euros(r.payment.due_cents)}).
             </p>
           )}
 
           {confirming ? (
             <div key="confirm" className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
               <p ref={confirmQuestion} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre outline-none">
-                Retirer l'échéancier de {r.nom} ? Les liens de paiement des échéances non réglées ne fonctionneront plus ; ce qui est déjà payé reste payé.
+                Retirer l'échéancier de {r.name} ? Les liens de paiement des échéances non réglées ne fonctionneront plus ; ce qui est déjà payé reste payé.
               </p>
               <button
                 type="button"
@@ -210,7 +210,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                     () => {
                       setConfirming(false);
                       setEditing(false);
-                      announce(`Échéancier de ${r.nom} retiré.`);
+                      announce(`Échéancier de ${r.name} retiré.`);
                       focusAfter(`${prefix}-heading`);
                     },
                     (e) => {
@@ -269,7 +269,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   setError(null);
                   setConfirming(true);
                 }}
-                aria-label={`Retirer l'échéancier de ${r.nom}`}
+                aria-label={`Retirer l'échéancier de ${r.name}`}
                 className={`${button} text-sm text-encre-douce hover:bg-survol-liste`}
               >
                 Retirer
@@ -287,15 +287,15 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
 
       {showForm && (
         <PlanForm
-          key={plan ? plan.echeances.map((e) => `${e.id}:${e.amount_cents}`).join(",") : "new"}
+          key={plan ? plan.due_dates.map((e) => `${e.id}:${e.amount_cents}`).join(",") : "new"}
           id={`${prefix}-form`}
           prefix={prefix}
           registration={r}
           listId={listId}
           autoFocus={!!plan}
-          outil={tool}
+          tool={tool}
           onSaved={(from) => {
-            announce(`Échéancier de ${r.nom} enregistré.`);
+            announce(`Échéancier de ${r.name} enregistré.`);
             setEditing(false);
             focusAfterReread("plan", from);
           }}
@@ -322,7 +322,7 @@ function PlanForm({
   registration: r,
   listId,
   autoFocus,
-  outil: tool,
+  tool: tool,
   onSaved,
   onCancel,
 }: {
@@ -331,14 +331,14 @@ function PlanForm({
   registration: RegistrationDetails;
   listId: number;
   autoFocus: boolean;
-  outil: boolean;
+  tool: boolean;
   onSaved: (from: Element | null) => void;
   onCancel?: () => void;
 }) {
   const save = useSavePaymentPlan(listId);
-  const plan = r.echeancier;
+  const plan = r.schedule;
   const [rows, setRows] = useState<Row[]>(() =>
-    plan ? plan.echeances.map((e) => ({ key: ++rowKey, amount: toShortInput(e.amount_cents), dueOn: e.echeance ?? "", label: e.libelle ?? "" })) : [blankRow(), blankRow()],
+    plan ? plan.due_dates.map((e) => ({ key: ++rowKey, amount: toShortInput(e.amount_cents), dueOn: e.due_date ?? "", label: e.label ?? "" })) : [blankRow(), blankRow()],
   );
   const [fault, setFault] = useState<Fault | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -360,7 +360,7 @@ function PlanForm({
   // The total of what reads, against what is due: said under the rows.
   const readable = rows.map((row) => readPositifAmount(row.amount));
   const total = readable.reduce<number>((sum, c) => sum + (c ?? 0), 0);
-  const due = r.paiement.due_cents;
+  const due = r.payment.due_cents;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -402,7 +402,7 @@ function PlanForm({
     fault && fault.row === i && fault.field === field ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
 
   return (
-    <form id={id} onSubmit={submit} noValidate aria-label={`${plan ? "Modifier" : "Poser"} l'échéancier de ${r.nom}`} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-3" data-testid="plan-form">
+    <form id={id} onSubmit={submit} noValidate aria-label={`${plan ? "Modifier" : "Poser"} l'échéancier de ${r.name}`} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-3" data-testid="plan-form">
       <ol className="m-0 flex list-none flex-col gap-3 p-0">
         {rows.map((row, i) => (
           <li key={row.key}>

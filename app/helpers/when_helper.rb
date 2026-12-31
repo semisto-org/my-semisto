@@ -25,7 +25,7 @@ module WhenHelper
     if gap >= 0 && gap < 60 then t("quand.instant")
     elsif gap >= 0 && gap < 3600 then t("quand.minutes", n: (gap / 60).floor)
     elsif day == today && gap >= 0 then t("quand.heures", n: (gap / 3600).floor)
-    elsif day == today - 1 then t("quand.hier", heure: when_hour(moment))
+    elsif day == today - 1 then t("quand.hier", hour: when_hour(moment))
     elsif gap.positive? && day > today - 7 then I18n.l(day, format: "%A")
     elsif day.year == today.year then I18n.l(day, format: "%-d %b")
     else I18n.l(day, format: "%-d %b %Y")

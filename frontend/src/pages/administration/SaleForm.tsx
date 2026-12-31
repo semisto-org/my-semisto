@@ -26,16 +26,16 @@ import { Choice, afterRemoval, field as fieldClass, labelClass, secondary as sec
 type Buyer = { mode: "comptoir" | "contact"; contact_id: string; contact: string | null; customer_label: string };
 
 export function SaleForm({
-  fiche: record,
+  record_sheet: record,
   titleId,
-  entete: header,
+  header: header,
   onSaved,
   onCancel,
 }: {
   // null : une nouvelle vente.
-  fiche: SaleRecord | null;
+  record_sheet: SaleRecord | null;
   titleId: string;
-  entete: ReactNode;
+  header: ReactNode;
   onSaved: (record: SaleRecord, created: boolean) => void;
   onCancel: () => void;
 }) {
@@ -50,8 +50,8 @@ export function SaleForm({
       </header>
       {query.data ? (
         record ? (
-          <Correction fiche={record} data={query.data} onSaved={onSaved} onCancel={onCancel} />
-        ) : query.data.produits.length === 0 ? (
+          <Correction record_sheet={record} data={query.data} onSaved={onSaved} onCancel={onCancel} />
+        ) : query.data.products.length === 0 ? (
           <div className="flex flex-col gap-3 px-6 py-5" data-testid="aucun-produit">
             <h3 className="m-0 text-base font-black text-encre">Aucun produit actif</h3>
             <p className="m-0 text-encre-douce">Crée d'abord un produit pour pouvoir saisir une vente.</p>
@@ -107,7 +107,7 @@ function useSending() {
       {refusalMessage(refusal)}
     </div>
   );
-  return { uid, envoi: sending, setRefusal, aria, send_out: send, bandeau: banner };
+  return { uid, sending: sending, setRefusal, aria, send_out: send, banner: banner };
 }
 
 const buyerBody = (a: Buyer) =>
@@ -135,7 +135,7 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
   const e = useSending();
   const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [date, setDate] = useState(data.date);
-  const [payment, setPayment] = useState(data.paiements[0]?.cle ?? "cash");
+  const [payment, setPayment] = useState(data.payments[0]?.key ?? "cash");
   const [buyer, setBuyer] = useState<Buyer>({ mode: "comptoir", contact_id: "", contact: null, customer_label: "" });
   const [note, setNote] = useState("");
   const first = useRef<HTMLInputElement>(null);
@@ -143,7 +143,7 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
     first.current?.focus();
   }, []);
 
-  const rows = data.produits.map((p) => ({ p, q: quantities[p.id] ?? "", total: rowTotal(p.prix, quantities[p.id] ?? "") }));
+  const rows = data.products.map((p) => ({ p, q: quantities[p.id] ?? "", total: rowTotal(p.price, quantities[p.id] ?? "") }));
   const unreadable = rows.some((l) => l.total === null);
   const total = rows.reduce((s, l) => s + (l.total ?? 0), 0);
 
@@ -163,20 +163,20 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
 
   return (
     <form onSubmit={validate} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="saisie-vente">
-      {e.bandeau}
+      {e.banner}
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-sm font-black text-encre">Articles</legend>
         <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 rounded-xl border border-encre/7 p-0">
           {rows.map(({ p, q, total: t }, i) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" data-testid="produit-saisie">
               <span className="flex min-w-0 flex-[1_1_10rem] flex-col">
-                <span className="break-words text-sm font-bold text-encre">{p.nom}</span>
+                <span className="break-words text-sm font-bold text-encre">{p.name}</span>
                 <span className="text-xs text-encre-douce">
                   {euros(p.price_cents)} · TVA {p.rate_label}
                 </span>
               </span>
               <label className="flex items-center gap-2 text-xs font-bold text-texte-discret">
-                <span className="sr-only">Quantité de « {p.nom} »</span>
+                <span className="sr-only">Quantité de « {p.name} »</span>
                 <input
                   ref={i === 0 ? first : undefined}
                   type="text"
@@ -195,15 +195,15 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
         </ul>
       </fieldset>
       <Total cents={total} unreadable={unreadable} />
-      <Infos date={date} setDate={setDate} paiement={payment} setPayment={setPayment} paiements={data.paiements} purchaser={buyer} setBuyer={setBuyer} aria={e.aria}>
+      <Infos date={date} setDate={setDate} payment={payment} setPayment={setPayment} payments={data.payments} purchaser={buyer} setBuyer={setBuyer} aria={e.aria}>
         <label className={`${labelClass} sm:col-span-2`}>
           Note
           <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} className={`${fieldClass} py-2`} {...e.aria("note")} />
         </label>
       </Infos>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
-          {e.envoi ? "Enregistrement…" : "Valider la vente"}
+        <button type="submit" aria-disabled={e.sending || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+          {e.sending ? "Enregistrement…" : "Valider la vente"}
         </button>
         <button type="button" onClick={onCancel} className={secondaryClass}>
           Annuler
@@ -215,17 +215,17 @@ function Input({ data, onSaved, onCancel }: { data: FormData; onSaved: (f: SaleR
 
 // ── La correction ────────────────────────────────────────────────────────────
 
-function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRecord; data: FormData; onSaved: (f: SaleRecord, created: boolean) => void; onCancel: () => void }) {
+function Correction({ record_sheet: record, data, onSaved, onCancel }: { record_sheet: SaleRecord; data: FormData; onSaved: (f: SaleRecord, created: boolean) => void; onCancel: () => void }) {
   const e = useSending();
-  const f = record.formulaire;
-  const [rows, setRows] = useState<(SaleInputRow & { cle: string })[]>(f.lignes.map((l) => ({ ...l, cle: `l${l.id}` })));
+  const f = record.form;
+  const [rows, setRows] = useState<(SaleInputRow & { key: string })[]>(f.rows.map((l) => ({ ...l, key: `l${l.id}` })));
   const [date, setDate] = useState(f.sold_at ?? data.date);
   const [payment, setPayment] = useState(f.payment_method);
   const [note, setNote] = useState(f.note);
   const [buyer, setBuyer] = useState<Buyer>({ mode: f.contact_id ? "contact" : "comptoir", contact_id: f.contact_id ?? "", contact: f.contact, customer_label: f.customer_label });
   // La ligne ajoutée prend le focus, une fois dessinée (son prix pour un
   // produit, son libellé pour une ligne libre).
-  const [aim, setAim] = useState<{ cle: string; champ: "quantite" | "libelle" } | null>(null);
+  const [aim, setAim] = useState<{ key: string; field: "quantite" | "libelle" } | null>(null);
   const counter = useRef(0);
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -233,7 +233,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
   }, []);
   useEffect(() => {
     if (!aim) return;
-    document.querySelector<HTMLElement>(`[data-line-item="${aim.cle}"] [data-field="${aim.champ}"]`)?.focus();
+    document.querySelector<HTMLElement>(`[data-line-item="${aim.key}"] [data-field="${aim.field}"]`)?.focus();
     setAim(null);
   }, [aim]);
 
@@ -241,17 +241,17 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
   const totals = visible.map((l) => rowTotal(l.unit_price_euros, l.quantity));
   const unreadable = totals.some((t) => t === null);
   const total = totals.reduce<number>((s, t) => s + (t ?? 0), 0);
-  const change = (key: string, x: Partial<SaleInputRow>) => setRows((ls) => ls.map((l) => (l.cle === key ? { ...l, ...x } : l)));
+  const change = (key: string, x: Partial<SaleInputRow>) => setRows((ls) => ls.map((l) => (l.key === key ? { ...l, ...x } : l)));
   const add = (l: SaleInputRow, field: "quantite" | "libelle") => {
     const key = `n${counter.current++}`;
-    setRows((ls) => [...ls, { ...l, cle: key }]);
-    setAim({ cle: key, champ: field });
+    setRows((ls) => [...ls, { ...l, key: key }]);
+    setAim({ key: key, field: field });
   };
   // Les produits se cherchent dans le catalogue actif (déjà chargé).
   const searchProduct = (q: string): Promise<OptionGroup[]> => {
     const t = q.trim().toLocaleLowerCase("fr");
-    const options = data.produits.filter((p) => !t || p.nom.toLocaleLowerCase("fr").includes(t)).map((p) => ({ cle: String(p.id), libelle: `${p.nom} · ${euros(p.price_cents)}` }));
-    return Promise.resolve([{ libelle: null, options }]);
+    const options = data.products.filter((p) => !t || p.name.toLocaleLowerCase("fr").includes(t)).map((p) => ({ key: String(p.id), label: `${p.name} · ${euros(p.price_cents)}` }));
+    return Promise.resolve([{ label: null, options }]);
   };
 
   const save = (ev: FormEvent) => {
@@ -272,12 +272,12 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="correction-vente">
-      {record.rapprochee && (
+      {record.reconciled && (
         <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-prune">
           Une recette de cette vente est rapprochée d'un mouvement : son montant, sa TVA et son moyen de paiement restent tels quels. La date, l'acheteur et la note se modifient librement.
         </p>
       )}
-      {e.bandeau}
+      {e.banner}
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-sm font-black text-encre">Articles</legend>
         {visible.length === 0 && <p className="m-0 text-sm text-encre-douce">Aucun article. Ajoute un produit ou une ligne libre.</p>}
@@ -289,14 +289,14 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
           // Plusieurs lignes : chaque champ dit la sienne (« Quantité, ligne 2 »).
           const suffix = visible.length > 1 ? `, ligne ${n}` : "";
           return (
-            <div key={l.cle} data-line="" data-line-item={l.cle} className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr]">
+            <div key={l.key} data-line="" data-line-item={l.key} className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr]">
               <label className={`${labelClass} sm:col-span-3`}>
                 Libellé de l'article{suffix}
                 <input
                   ref={i === 0 ? first : undefined}
                   data-field="libelle"
                   value={l.product_name}
-                  onChange={(ev) => change(l.cle, { product_name: ev.target.value })}
+                  onChange={(ev) => change(l.key, { product_name: ev.target.value })}
                   className={fieldClass}
                   {...e.aria("product_name", "items.product_name")}
                 />
@@ -310,7 +310,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
                   autoComplete="off"
                   placeholder="0,00"
                   value={l.unit_price_euros}
-                  onChange={(ev) => change(l.cle, { unit_price_euros: ev.target.value })}
+                  onChange={(ev) => change(l.key, { unit_price_euros: ev.target.value })}
                   className={`${fieldClass} tabular-nums`}
                   {...(centsEntered(l.unit_price_euros) === null ? { "aria-invalid": true as const } : e.aria("unit_price_euros", "items.unit_price_euros", "items.unit_price_cents"))}
                 />
@@ -323,17 +323,17 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
                   inputMode="numeric"
                   autoComplete="off"
                   value={l.quantity}
-                  onChange={(ev) => change(l.cle, { quantity: ev.target.value })}
+                  onChange={(ev) => change(l.key, { quantity: ev.target.value })}
                   className={`${fieldClass} tabular-nums`}
                   {...(l.quantity.trim() !== "" && inputQuantity(l.quantity) === null ? { "aria-invalid": true as const } : e.aria("quantity", "items.quantity"))}
                 />
               </label>
-              <Choice libelle={`TVA${suffix}`} valeur={l.vat_rate} options={data.rate} onChange={(x) => change(l.cle, { vat_rate: x })} />
+              <Choice label={`TVA${suffix}`} value={l.vat_rate} options={data.rate} onChange={(x) => change(l.key, { vat_rate: x })} />
               <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
                 <span className="text-sm tabular-nums text-encre-douce">
                   Total de la ligne : <strong className="text-encre">{t === null ? "illisible" : euros(t ?? 0)}</strong>
                 </span>
-                <button type="button" onClick={(ev) => afterRemoval(ev.currentTarget, () => change(l.cle, { _destroy: true }))} className={secondaryClass}>
+                <button type="button" onClick={(ev) => afterRemoval(ev.currentTarget, () => change(l.key, { _destroy: true }))} className={secondaryClass}>
                   Retirer<span className="sr-only"> l'article « {name} »</span>
                 </button>
               </div>
@@ -341,17 +341,17 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
           );
         })}
         <div className="flex flex-wrap items-end gap-2">
-          {data.produits.length > 0 && (
+          {data.products.length > 0 && (
             <div className={`${labelClass} min-w-0 flex-[1_1_14rem]`}>
               <span aria-hidden="true">Ajouter un produit</span>
               <SearchedChoice
-                valeur=""
-                libelle={null}
+                value=""
+                chosenLabel={null}
                 search={(q) => searchProduct(q)}
                 label="Ajouter un produit"
                 onChoose={(key) => {
-                  const p = data.produits.find((x) => String(x.id) === key);
-                  if (p) add({ id: null, shop_product_id: String(p.id), product_name: p.nom, unit_price_euros: p.prix, quantity: "1", vat_rate: p.rate }, "quantite");
+                  const p = data.products.find((x) => String(x.id) === key);
+                  if (p) add({ id: null, shop_product_id: String(p.id), product_name: p.name, unit_price_euros: p.price, quantity: "1", vat_rate: p.rate }, "quantite");
                 }}
               />
             </div>
@@ -367,7 +367,7 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
         </div>
       </fieldset>
       <Total cents={total} unreadable={unreadable} />
-      <Infos date={date} setDate={setDate} paiement={payment} setPayment={setPayment} paiements={data.paiements} purchaser={buyer} setBuyer={setBuyer} aria={e.aria}>
+      <Infos date={date} setDate={setDate} payment={payment} setPayment={setPayment} payments={data.payments} purchaser={buyer} setBuyer={setBuyer} aria={e.aria}>
         <label className={`${labelClass} sm:col-span-2`}>
           Note
           <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} className={`${fieldClass} py-2`} {...e.aria("note")} />
@@ -375,8 +375,8 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
       </Infos>
       <p className="m-0 text-sm text-encre-douce">La recette garde son numéro de pièce ; chaque changement est inscrit au journal des pièces.</p>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
-          {e.envoi ? "Enregistrement…" : "Enregistrer"}
+        <button type="submit" aria-disabled={e.sending || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+          {e.sending ? "Enregistrement…" : "Enregistrer"}
         </button>
         <button type="button" onClick={onCancel} className={secondaryClass}>
           Annuler
@@ -391,9 +391,9 @@ function Correction({ fiche: record, data, onSaved, onCancel }: { fiche: SaleRec
 function Infos({
   date,
   setDate,
-  paiement: payment,
+  payment: payment,
   setPayment,
-  paiements: payments,
+  payments: payments,
   purchaser: buyer,
   setBuyer,
   aria,
@@ -401,9 +401,9 @@ function Infos({
 }: {
   date: string;
   setDate: (d: string) => void;
-  paiement: string;
+  payment: string;
   setPayment: (p: string) => void;
-  paiements: { cle: string; libelle: string }[];
+  payments: { key: string; label: string }[];
   purchaser: Buyer;
   setBuyer: (a: Buyer) => void;
   aria: (...keys: string[]) => Record<string, unknown>;
@@ -417,7 +417,7 @@ function Infos({
         Date
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass} {...aria("sold_at")} />
       </label>
-      <Choice libelle="Moyen de paiement" valeur={payment} options={payments} onChange={setPayment} />
+      <Choice label="Moyen de paiement" value={payment} options={payments} onChange={setPayment} />
       {payment === "cash" && <p className="m-0 text-sm text-encre-douce sm:col-span-2">Une vente en espèces crédite automatiquement la caisse du montant encaissé.</p>}
       <div className="flex flex-col gap-2 sm:col-span-2">
         <span className="text-xs font-bold text-texte-discret" id={`${uid}-acheteur`}>
@@ -445,10 +445,10 @@ function Infos({
           <div className={labelClass}>
             <span aria-hidden="true">Contact</span>
             <SearchedChoice
-              valeur={buyer.contact_id}
-              libelle={buyer.contact}
+              value={buyer.contact_id}
+              chosenLabel={buyer.contact}
               search={searchContacts}
-              vide="Aucun contact"
+              empty="Aucun contact"
               label="Contact"
               onChoose={(key, label) => setBuyer({ ...buyer, contact_id: key, contact: label })}
             />

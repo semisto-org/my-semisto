@@ -41,9 +41,9 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/missions/proposal"
     assert_response :success
     f = json["member_mission_proposal"]
-    assert_equal Mission::CATEGORIES, f["chantiers"].map { _1["cle"] }
-    assert_equal "Semisto Experience", f["chantiers"].find { _1["cle"] == "experience" }["libelle"]
-    assert_equal %w[one_off role], f["durations"].map { _1["cle"] }
+    assert_equal Mission::CATEGORIES, f["chantiers"].map { _1["key"] }
+    assert_equal "Semisto Experience", f["chantiers"].find { _1["key"] == "experience" }["label"]
+    assert_equal %w[one_off role], f["durations"].map { _1["key"] }
     assert_equal Mission.hub_ids_for(@member).size > 1, f["hubs"].any?
   end
 
@@ -60,7 +60,7 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     assert_equal [ "proposed", @member, "academy_logistics", "one_off" ], [ mission.status, mission.created_by, mission.category, mission.duration_kind ]
     assert_includes Mission.hub_ids_for(@member), mission.hub_id, "un hub qui n'est pas le mien retombe sur le mien"
     assert_equal "Au printemps", mission.description.to_plain_text
-    assert_equal "/app/member/missions/#{mission.id}", json["lien"]
+    assert_equal "/app/member/missions/#{mission.id}", json["link"]
     assert_equal I18n.t("missions.proposals.created"), json["notice"]
   end
 
@@ -107,7 +107,7 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     p = json["member_positioning"]
     assert_equal [ "practicing", %w[kids experience], "two_four_week", "one_off", "Namur", "Bonjour", true ],
                  p.values_at("path", "chantiers", "time", "duration", "location", "message", "hero_alerts")
-    assert_equal "/app/member/missions", json["lien"]
+    assert_equal "/app/member/missions", json["link"]
     assert_equal I18n.t("missions.positioning.saved"), json["notice"]
     assert @member.reload.hero_alerts?
 
@@ -122,9 +122,9 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     assert_equal "", json.dig("member_positioning", "location"), "un champ absent s'efface, comme le formulaire v1"
 
     get "/api/v1/my/missions/positioning"
-    choice = json.dig("member_positioning", "choix")
-    assert_equal HeroProfile::WORKSITES, choice["chantiers"].map { _1["cle"] }
-    assert_equal "Je découvre", choice["paths"].first["libelle"]
+    choice = json.dig("member_positioning", "choice")
+    assert_equal HeroProfile::WORKSITES, choice["chantiers"].map { _1["key"] }
+    assert_equal "Je découvre", choice["paths"].first["label"]
     assert_equal 3, json.dig("member_positioning", "max_worksites")
     assert_equal I18n.t("missions.positioning.chantiers.label"), json.dig("member_positioning", "texts", "chantiers_label")
     assert_equal I18n.t("missions.positioning.submit"), json.dig("member_positioning", "texts", "submit")

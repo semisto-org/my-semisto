@@ -81,7 +81,7 @@ class TrainingsController < ApplicationController
   # l'outil y est déjà — inutile d'éjecter la personne qui enchaîne deux réglages.
   #
   # Sauf depuis l'onglet « Aperçu » de la session (refonte, étape 6), où chaque
-  # champ se modifie sur place : on y revient (`retour=apercu`).
+  # champ se modifie sur place : on y revient (`return_to=apercu`).
   def after_write_path
     root = @activity.training_root
     return participant_list_overview_path(root) if params[:retour] == "apercu" && root

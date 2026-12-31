@@ -59,7 +59,7 @@ module Api
         else
           entry.write_recap_summary_by_hand!(Current.user, text)
         end
-        render json: { recap_summary: MeetingPageResource.resume(entry.reload) }
+        render json: { recap_summary: MeetingPageResource.digest(entry.reload) }
       rescue ScheduleEntry::RecapSummaryTooLong
         render_error("summary_too_long", :unprocessable_content)
       end

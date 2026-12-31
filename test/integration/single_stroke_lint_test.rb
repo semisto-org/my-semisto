@@ -224,7 +224,7 @@ class SingleStrokeLintTest < ActiveSupport::TestCase
   # — pour l'EXCLUSION des flottants, la variante est ignorée. Un `lg:sticky`
   #   est un objet détaché dès le laptop ; le manquer produirait un faux
   #   positif, ce que ce cliquet ne doit jamais faire.
-  def cumul?(value)
+  def running_total?(value)
     tokens = value.gsub(/<%.*?%>/m, " ").split(/\s+/).reject(&:empty?)
     return false if tokens.any? { |j| j.split(":").last =~ FLOATING }
 
@@ -232,7 +232,7 @@ class SingleStrokeLintTest < ActiveSupport::TestCase
     bare.any? { |j| j =~ SHADOW } && bare.any? { |j| j =~ BORDER } && bare.any? { |j| j =~ BACKGROUND }
   end
 
-  def running_totals(source) = source.scan(STRING_LITERAL).flatten.count { |v| cumul?(v) }
+  def running_totals(source) = source.scan(STRING_LITERAL).flatten.count { |v| running_total?(v) }
 
   test "la définition du cumul dit oui ou non sur les cas connus" do
     # Chaque cas vient d'une vue réelle, relevée le 2026-08-03. Ce test protège
@@ -266,7 +266,7 @@ class SingleStrokeLintTest < ActiveSupport::TestCase
     }
 
     item.each do |classes, expected|
-      assert_equal expected, cumul?(classes), <<~MSG
+      assert_equal expected, running_total?(classes), <<~MSG
         La définition s'est déplacée sur un cas connu.
         Chaîne : #{classes}
         Attendu : #{expected ? 'un cumul' : 'PAS un cumul'} — obtenu l'inverse.

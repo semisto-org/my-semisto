@@ -28,12 +28,12 @@ class CollectiveMessage
 
   def as_json(*)
     {
-      projet: CollectiveMessages.project_json(library, user),
-      tableau: { id: @table.id, title: CollectiveMessages.titre, premier: true },
+      project: CollectiveMessages.project_json(library, user),
+      table: { id: @table.id, title: CollectiveMessages.title, leading: true },
       admin: CollectiveMessages.admin?(user, hub),
       message: message_body,
-      **fil(message, user),
-      lecteurs: lecteurs,
+      **thread(message, user),
+      readers: readers,
       edit: edit
     }
   end
@@ -44,10 +44,10 @@ class CollectiveMessage
 
   # « Lu par » (Michael, 2026-12-15 : visible de tous) et « Pas encore lu » :
   # l'audience est celle du message (tous les membres actifs, ou ses groupes).
-  def lecteurs
+  def readers
     seen = RecordingReaders.new(message).seen
     already = seen.map { |l| l.user.id } << message.creator_id
-    not_seen = LibraryAccess.message_audience(message).where(kind: "human").where.not(id: already).par_nom.to_a
+    not_seen = LibraryAccess.message_audience(message).where(kind: "human").where.not(id: already).by_name.to_a
     {
       seen: seen.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
       not_seen: not_seen.map { |u| { id: u.id, name: u.display_name } }
@@ -61,9 +61,9 @@ class CollectiveMessage
     {
       body_editable: body_editable?,
       body_source_html: (html_source_with_attachments(m.body) if body_editable?),
-      categories: MySemisto::MonthlyNews.proposed(CollectiveMessages.categories(library), user, garder: m.message_category)
-                                            .map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) } },
-      groupes: CollectiveMessages.hub_groups(hub, user)
+      categories: MySemisto::MonthlyNews.proposed(CollectiveMessages.categories(library), user, keep: m.message_category)
+                                            .map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.category?(c) } },
+      groups: CollectiveMessages.hub_groups(hub, user)
     }
   end
 
@@ -75,12 +75,12 @@ class CollectiveMessage
       title: message.title,
       status: message.status,
       category: label && { id: m.message_category&.id, label: label },
-      author: personne(message.creator),
+      author: person(message.creator),
       created_at: message.created_at.iso8601,
       body_html: html(m.body, "h1" => "h2"),
       pinned: m.pinned?,
       voice_note: nil,
-      groupes: MessageAudience.json(message)
+      groups: MessageAudience.json(message)
     }
   end
 end

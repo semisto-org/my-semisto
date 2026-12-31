@@ -22,23 +22,23 @@ export function useAdministrationLens() {
   return me.data ? me.data.grants.includes("administratio") : null;
 }
 
-type Data = Pick<AdministrationHome, "barre" | "contexte">;
+type Data = Pick<AdministrationHome, "bar" | "context">;
 
 export function AdministrationFrame<T extends Data>({
-  titre: title,
+  title,
   subtitle,
   screen,
-  lentille: lens,
+  lens,
   query,
   actions,
   structureRequired = false,
   notFilter = false,
   children,
 }: {
-  titre: string;
+  title: string;
   subtitle?: (data: T) => string;
   screen: string;
-  lentille: boolean | null;
+  lens: boolean | null;
   query: UseQueryResult<T>;
   actions?: (data: T) => ReactNode;
   // L'écran regarde toujours UNE structure (TVA, caisse) : pas de « Toutes ».
@@ -56,13 +56,13 @@ export function AdministrationFrame<T extends Data>({
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-      {data && !refuse ? <AdministrationBar barre={data.barre} contexte={data.contexte} screen={screen} structureRequired={structureRequired} notFilter={notFilter} /> : <div className="hidden lg:block" />}
+      {data && !refuse ? <AdministrationBar bar={data.bar} context={data.context} screen={screen} structureRequired={structureRequired} notFilter={notFilter} /> : <div className="hidden lg:block" />}
 
       <div className="flex min-w-0 flex-col gap-6">
         <Breadcrumb
           items={[
-            { libelle: "Administratif", to: screen === "overview" ? undefined : "/administration" },
-            { libelle: title },
+            { label: "Administratif", to: screen === "overview" ? undefined : "/administration" },
+            { label: title },
           ]}
         />
         <header className="flex flex-wrap items-end justify-between gap-4">
@@ -108,14 +108,14 @@ export function AdministrationFrame<T extends Data>({
 // ── La barre ───────────────────────────────────────────────────────────────
 
 function AdministrationBar({
-  barre: bar,
-  contexte: context,
+  bar,
+  context,
   screen,
   structureRequired,
   notFilter,
 }: {
-  barre: Bar;
-  contexte: AdministrationContext;
+  bar: Bar;
+  context: AdministrationContext;
   screen: string;
   structureRequired: boolean;
   notFilter: boolean | "exercice";
@@ -128,8 +128,8 @@ function AdministrationBar({
 
   return (
     <aside className={`${cardClass} flex min-w-0 flex-col gap-3 p-3 lg:sticky lg:top-6`} aria-label="Administratif">
-      <StructureChoice contexte={context} required={structureRequired} notFilter={notFilter === true} />
-      <FiscalYearChoice contexte={context} notFilter={notFilter !== false} />
+      <StructureChoice context={context} required={structureRequired} notFilter={notFilter === true} />
+      <FiscalYearChoice context={context} notFilter={notFilter !== false} />
       <button
         type="button"
         aria-expanded={open}
@@ -141,26 +141,26 @@ function AdministrationBar({
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
       <nav id={idNav} aria-label="Sections d'Administratif" className={`${open ? "flex" : "hidden"} flex-col gap-1 lg:flex`}>
-        <BarEntryLink entry={bar.accueil} actif={screen === bar.accueil.cle} />
-        {bar.groupes.map((group) => (
-          <div key={group.cle} data-testid={`groupe-${group.cle}`}>
+        <BarEntryLink entry={bar.home} active={screen === bar.home.key} />
+        {bar.groups.map((group) => (
+          <div key={group.key} data-testid={`groupe-${group.key}`}>
             {/* Un libellé de groupe, pas un titre : la barre précède le titre de l'écran. */}
-            <p id={`${idNav}-${group.cle}`} className="mb-1 mt-3 px-3 text-xs font-bold text-texte-discret">
-              {group.libelle}
+            <p id={`${idNav}-${group.key}`} className="mb-1 mt-3 px-3 text-xs font-bold text-texte-discret">
+              {group.label}
             </p>
-            <ul aria-labelledby={`${idNav}-${group.cle}`} className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {group.entrees.map((e) => (
-                <li key={e.cle}>
-                  <BarEntryLink entry={e} actif={screen === e.cle} />
+            <ul aria-labelledby={`${idNav}-${group.key}`} className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {group.entries.map((e) => (
+                <li key={e.key}>
+                  <BarEntryLink entry={e} active={screen === e.key} />
                 </li>
               ))}
             </ul>
           </div>
         ))}
         <ul className="m-0 mt-3 flex list-none flex-col gap-0.5 border-t border-encre/10 p-0 pt-3">
-          {bar.reglages.map((e) => (
-            <li key={e.cle}>
-              <BarEntryLink entry={e} actif={screen === e.cle} />
+          {bar.settings.map((e) => (
+            <li key={e.key}>
+              <BarEntryLink entry={e} active={screen === e.key} />
             </li>
           ))}
         </ul>
@@ -169,17 +169,17 @@ function AdministrationBar({
   );
 }
 
-function BarEntryLink({ entry, actif: active }: { entry: BarEntry; actif: boolean }) {
+function BarEntryLink({ entry, active }: { entry: BarEntry; active: boolean }) {
   return (
     <AppLink
       url={entry.url}
       aria-current={active ? "page" : undefined}
-      data-testid={`entree-${entry.cle}`}
+      data-testid={`entree-${entry.key}`}
       className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] no-underline ${focus} ${
         active ? "bg-tuile-lavande font-bold text-prune" : "text-encre hover:bg-survol-liste"
       }`}
     >
-      <span className="min-w-0 flex-1 truncate">{entry.libelle}</span>
+      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
       {entry.badge ? <span className="sr-only">, </span> : null}
       {entry.badge ? (
         <span className="flex-none rounded-full bg-encre px-2 text-xs font-bold leading-5 text-white">
@@ -206,16 +206,16 @@ function withIt(search: string, changes: Record<string, string | null>): string 
 }
 
 function Dropdown({
-  libelle: label,
-  valeur: value,
+  label,
+  value,
   detail,
-  choix: choice,
+  choice,
   testid,
 }: {
-  libelle: string;
-  valeur: string;
+  label: string;
+  value: string;
   detail: string;
-  choix: { cle: string; libelle: string; detail?: string; to: string; actif: boolean }[];
+  choice: { key: string; label: string; detail?: string; to: string; active: boolean }[];
   testid: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -263,20 +263,20 @@ function Dropdown({
       {open && (
         <ul id={id} className="m-0 mt-1 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-encre/10 bg-white p-1">
           {choice.map((c) => (
-            <li key={c.cle}>
+            <li key={c.key}>
               <Link
                 to={c.to}
-                aria-current={c.actif ? "true" : undefined}
+                aria-current={c.active ? "true" : undefined}
                 onClick={() => {
                   // Le bouton reprend le focus : la liste qui se ferme ne le perd pas.
                   setOpen(false);
                   requestAnimationFrame(() => trigger.current?.focus());
                 }}
-                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-encre no-underline hover:bg-survol-liste ${focus} ${c.actif ? "font-bold" : ""}`}
+                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-encre no-underline hover:bg-survol-liste ${focus} ${c.active ? "font-bold" : ""}`}
               >
-                <span className="min-w-0 flex-1 truncate">{c.libelle}</span>
+                <span className="min-w-0 flex-1 truncate">{c.label}</span>
                 {c.detail && <span className="flex-none text-xs text-texte-discret">{c.detail}</span>}
-                {c.actif && (
+                {c.active && (
                   <span aria-hidden="true" className="flex-none" style={{ color: ACCENT }}>
                     ✓
                   </span>
@@ -292,11 +292,11 @@ function Dropdown({
 
 const NOT_FILTER = "Non filtré ici";
 
-function StructureChoice({ contexte: context, required, notFilter }: { contexte: AdministrationContext; required: boolean; notFilter: boolean }) {
+function StructureChoice({ context, required, notFilter }: { context: AdministrationContext; required: boolean; notFilter: boolean }) {
   const { search, pathname } = useLocation();
   const { structures, structure } = context;
   const shown = structure ?? (structures.length === 1 ? structures[0]! : null);
-  const name = shown?.nom ?? "Toutes les structures";
+  const name = shown?.name ?? "Toutes les structures";
   if (structures.length < 2) {
     return (
       <p className="m-0 flex min-h-11 flex-col justify-center rounded-xl px-3 leading-tight" data-testid="structure">
@@ -307,33 +307,33 @@ function StructureChoice({ contexte: context, required, notFilter }: { contexte:
     );
   }
   const choice = [
-    ...(required ? [] : [{ cle: "all", libelle: "Toutes les structures", to: pathname + withIt(search, { structure_id: null }), actif: !structure }]),
-    ...structures.map((s) => ({ cle: String(s.id), libelle: s.nom, to: pathname + withIt(search, { structure_id: String(s.id) }), actif: structure?.id === s.id })),
+    ...(required ? [] : [{ key: "all", label: "Toutes les structures", to: pathname + withIt(search, { structure_id: null }), active: !structure }]),
+    ...structures.map((s) => ({ key: String(s.id), label: s.name, to: pathname + withIt(search, { structure_id: String(s.id) }), active: structure?.id === s.id })),
   ];
   const detail = notFilter ? NOT_FILTER : required ? "Déclarante" : structure ? "Filtre de cet écran" : `${structures.length} structures`;
-  return <Dropdown libelle="Structure" valeur={name} detail={detail} choix={choice} testid="structure" />;
+  return <Dropdown label="Structure" value={name} detail={detail} choice={choice} testid="structure" />;
 }
 
 const WITHOUT_PERIOD = { period: null, quarter: null, record: null };
 
-function FiscalYearChoice({ contexte: context, notFilter }: { contexte: AdministrationContext; notFilter: boolean }) {
+function FiscalYearChoice({ context, notFilter }: { context: AdministrationContext; notFilter: boolean }) {
   const { search, pathname } = useLocation();
-  const { exercice: fiscalYear, exercices: fiscalYears } = context;
+  const { fiscal_year: fiscalYear, fiscal_years: fiscalYears } = context;
   const year = new Date().getFullYear();
-  const status = (a: number) => (fiscalYears.find((e) => e.annee === a)?.cloture ? "Clôturé" : a === year ? "En cours" : "Ouvert");
+  const status = (a: number) => (fiscalYears.find((e) => e.year === a)?.closing ? "Clôturé" : a === year ? "En cours" : "Ouvert");
   const value = fiscalYear ? `Exercice ${fiscalYear}` : "Tous les exercices";
   const detail = notFilter ? NOT_FILTER : fiscalYear ? status(fiscalYear) : "Aucun filtre de date";
   // Changer d'exercice retire les filtres de période et la pièce ouverte, comme
   // en v1 (`administratio_barre_vers_exercice`) : ils appartenaient à l'ancien.
   const choice = [
     ...fiscalYears.map((e) => ({
-      cle: String(e.annee),
-      libelle: `Exercice ${e.annee}`,
-      detail: status(e.annee),
-      to: pathname + withIt(search, { fiscal_year: String(e.annee), ...WITHOUT_PERIOD }),
-      actif: fiscalYear === e.annee,
+      key: String(e.year),
+      label: `Exercice ${e.year}`,
+      detail: status(e.year),
+      to: pathname + withIt(search, { fiscal_year: String(e.year), ...WITHOUT_PERIOD }),
+      active: fiscalYear === e.year,
     })),
-    { cle: "all", libelle: "Tous les exercices", to: pathname + withIt(search, { fiscal_year: "all", ...WITHOUT_PERIOD }), actif: fiscalYear === null },
+    { key: "all", label: "Tous les exercices", to: pathname + withIt(search, { fiscal_year: "all", ...WITHOUT_PERIOD }), active: fiscalYear === null },
   ];
-  return <Dropdown libelle="Exercice" valeur={value} detail={detail} choix={choice} testid="exercice" />;
+  return <Dropdown label="Exercice" value={value} detail={detail} choice={choice} testid="exercice" />;
 }

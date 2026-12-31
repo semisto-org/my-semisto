@@ -51,7 +51,7 @@ const RECORD: Registration = {
   emails: {
     journal_url: "/app/academy/sessions/4/emails?participant=101",
     can_resend: true,
-    sent: [{ id: 9, kind: "confirmation", label: "Confirmation d'inscription", seance: null, manual: false, sent_at: "2027-01-01T09:00:00Z" }],
+    sent: [{ id: 9, kind: "confirmation", label: "Confirmation d'inscription", class_session: null, manual: false, sent_at: "2027-01-01T09:00:00Z" }],
   },
   answers: {
     source: "form", source_label: "Formulaire public", membership_opt_in: true, newsletter_opt_in: false,
@@ -60,7 +60,7 @@ const RECORD: Registration = {
   },
 };
 
-type Writing = { url: string; methode: string; corps: unknown };
+type Writing = { url: string; methode: string; body: unknown };
 type Answer = [unknown, number];
 
 function stub(answers: Record<string, Answer> = {}, record: Registration = RECORD) {
@@ -76,7 +76,7 @@ function stub(answers: Record<string, Answer> = {}, record: Registration = RECOR
       const path = url.replace(/^\/api\/v1/, "");
       if (init?.method && init.method !== "GET") {
         const body = init.body ? JSON.parse(String(init.body)) : null;
-        writings.push({ url: path, methode: init.method, corps: body });
+        writings.push({ url: path, methode: init.method, body: body });
         const action = Object.keys(answers).find((k) => path.endsWith(k));
         const [r, s]: Answer = (action && answers[action]) || [{}, 200];
         if (s === 200 && path.endsWith("/refund_payment")) {
@@ -153,7 +153,7 @@ describe("Academy, la fiche d'une inscription", () => {
     await waitFor(() => expect(screen.getByTestId("fiche-annonce")).toHaveTextContent("Inscription enregistrée."));
     const e = writings.find((x) => x.url === "/participants/101");
     expect(e?.methode).toBe("PATCH");
-    expect(e?.corps).toMatchObject({ status: "confirmed", departure_city: "Liège", participant_category_id: 31, photo_consent: true, internal_note: "<div>À rappeler</div>" });
+    expect(e?.body).toMatchObject({ status: "confirmed", departure_city: "Liège", participant_category_id: 31, photo_consent: true, internal_note: "<div>À rappeler</div>" });
   });
 
   it("a duplicate email is refused on the email field, which takes the focus", async () => {
@@ -178,7 +178,7 @@ describe("Academy, la fiche d'une inscription", () => {
     await waitFor(() => expect(action).toHaveFocus());
     fireEvent.click(action);
     await waitFor(() => expect(screen.getByTestId("fiche-annonce")).toHaveTextContent(/^100.€ remboursé\.$/));
-    expect(writings.find((x) => x.url.endsWith("/refund_payment"))?.corps).toEqual({ payment_id: 501, amount_cents: 10000, manual: false });
+    expect(writings.find((x) => x.url.endsWith("/refund_payment"))?.body).toEqual({ payment_id: 501, amount_cents: 10000, manual: false });
     await waitFocus("heading", { name: "Paiements" });
     expect(within(screen.getByTestId("paiements")).queryByRole("button", { name: "Rembourser via Stripe" })).toBeNull();
   });
@@ -193,7 +193,7 @@ describe("Academy, la fiche d'une inscription", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Marquer remboursé" }));
     fireEvent.click(within(screen.getByTestId("confirmer-remboursement")).getByRole("button", { name: "Marquer remboursé" }));
-    await waitFor(() => expect(writings.find((x) => x.url.endsWith("/refund_payment"))?.corps).toEqual({ payment_id: 502, amount_cents: 5000, manual: true }));
+    await waitFor(() => expect(writings.find((x) => x.url.endsWith("/refund_payment"))?.body).toEqual({ payment_id: 502, amount_cents: 5000, manual: true }));
   });
 
   it("a changed amount is refused in an alert that takes the focus", async () => {
@@ -254,7 +254,7 @@ describe("Academy, la fiche d'une inscription", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Annuler le lien" }));
     const question = within(card).getByRole("group", { name: /Annuler le lien de paiement de 150\s?€ \?/ });
     fireEvent.click(within(question).getByRole("button", { name: "Annuler le lien" }));
-    await waitFor(() => expect(writings).toEqual([{ url: "/payments/600/cancel", methode: "POST", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ url: "/payments/600/cancel", methode: "POST", body: null }]));
     expect(await within(card).findByText("Aucun paiement en attente.")).toBeInTheDocument();
     await waitFor(() => expect(within(card).getByRole("heading", { name: "Lien de paiement" })).toHaveFocus());
   });

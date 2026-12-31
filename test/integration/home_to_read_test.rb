@@ -25,7 +25,7 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(name = "Chantier", entre_le: 3.days.ago)
+  def project(name = "Chantier", entre_le: 3.days.ago)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one)
     p.project_memberships.create!(user: @other_one)
     p.project_memberships.create!(user: @me).update_column(:created_at, entre_le)
@@ -33,27 +33,27 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   end
 
   # Membre du projet, PAS abonné au salon — le décor de #1262.
-  def salon(p, nom: "Chat")
-    tool = p.install_tool!(kind: "campfire", name: nom, creator: @other_one)
+  def room(p, name: "Chat")
+    tool = p.install_tool!(kind: "campfire", name: name, creator: @other_one)
     tool.update!(settings: { "auto_subscribe" => false })
     tool.root_recording.subscriptions.destroy_all
     tool.root_recording
   end
 
-  def ligne(recording, corps: "Coucou", author: @other_one, le: nil)
-    l = recording.recordable.lines.create!(creator: author, body: corps)
+  def row(recording, body: "Coucou", author: @other_one, le: nil)
+    l = recording.recordable.lines.create!(creator: author, body: body)
     l.update_column(:created_at, le) if le
     l
   end
 
-  def groupe(name)
+  def group(name)
     conv = PingConversation.create!(hub: @hub, name: name)
     [ @me, @other_one ].each { |u| conv.ping_participants.create!(user: u) }
     conv
   end
 
-  def poster(conv, corps: "Tu as vu ?", author: @other_one, le: nil)
-    m = conv.ping_messages.create!(creator: author, body: corps)
+  def poster(conv, body: "Tu as vu ?", author: @other_one, le: nil)
+    m = conv.ping_messages.create!(creator: author, body: body)
     m.update_column(:created_at, le) if le
     m
   end
@@ -87,8 +87,8 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   test "la section s'intercale ENTRE le bandeau du QG et les dossiers" do
     @hub.ensure_hq!(@me)
     folder = @hub.folders.create!(name: "Terrains")
-    projet("Rangé").update!(folder: folder)
-    poster(groupe("Devis serre"))
+    project("Rangé").update!(folder: folder)
+    poster(group("Devis serre"))
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -105,7 +105,7 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
 
   test "sans QG, la section garde sa place logique — avant les dossiers" do
     assert_nil @hub.hq_project, "prémisse : ce hub n'a pas de QG"
-    poster(groupe("Devis serre"))
+    poster(group("Devis serre"))
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=home-hq-band]", 0
@@ -113,8 +113,8 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   end
 
   test "le compteur de l'en-tête compte les LIGNES — conversations plus salons" do
-    2.times { |i| poster(groupe("Groupe #{i}")) }
-    ligne(salon(projet))
+    2.times { |i| poster(group("Groupe #{i}")) }
+    row(room(project))
 
     get root_path(ancienne: 1)
     # 2 conversations + 1 salon = 3 lignes à lire.
@@ -130,8 +130,8 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   # 2026-10-05 — les pings ont quitté la barre latérale : la ligne mène à la
   # conversation dans la Messagerie.
   test "une ligne de ping ouvre la conversation dans la Messagerie" do
-    conv = groupe("Devis serre")
-    poster(conv, corps: "Tu as vu le devis ?")
+    conv = group("Devis serre")
+    poster(conv, body: "Tu as vu le devis ?")
 
     get root_path(ancienne: 1)
     link = css_select("[data-testid=a-lire-ping]").sole
@@ -144,7 +144,7 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   end
 
   test "l'ordre suit le dernier message, et le plafond de huit a sa phrase" do
-    10.times { |i| poster(groupe("Groupe #{i}"), corps: "Message #{i}", le: i.minutes.ago) }
+    10.times { |i| poster(group("Groupe #{i}"), body: "Message #{i}", le: i.minutes.ago) }
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=a-lire-ping]", 8
@@ -154,7 +154,7 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   end
 
   test "« et N autres conversations » ouvre la barre — il n'y a pas d'écran /pings" do
-    10.times { |i| poster(groupe("Groupe #{i}")) }
+    10.times { |i| poster(group("Groupe #{i}")) }
 
     get root_path(ancienne: 1)
     button = css_select("[data-testid=a-lire-pings-autres]").sole
@@ -165,7 +165,7 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   # ── ISC-1330 — les salons ──────────────────────────────────────────────────
 
   test "dix salons à lire : huit lignes, et le reste en une phrase" do
-    10.times { |i| ligne(salon(projet("Chantier #{i}")), corps: "Ligne #{i}", le: i.minutes.ago) }
+    10.times { |i| row(room(project("Chantier #{i}")), body: "Ligne #{i}", le: i.minutes.ago) }
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=a-lire-campfire]", 8
@@ -180,10 +180,10 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   # requêtes » ; la réutilisation en rend zéro.
 
   test "le MÊME accueil coûte le même nombre de requêtes, qu'il y ait ou non des lignes" do
-    3.times { |i| projet("Chantier #{i}") }
-    conversations = 2.times.map { |i| groupe("Groupe #{i}").tap { |c| poster(c) } }
-    chat = salon(projet("Avec chat"))
-    ligne(chat)
+    3.times { |i| project("Chantier #{i}") }
+    conversations = 2.times.map { |i| group("Groupe #{i}").tap { |c| poster(c) } }
+    chat = room(project("Avec chat"))
+    row(chat)
     get root_path(ancienne: 1) # préchauffage : vues compilées, schéma chargé
 
     with = query_count { get root_path(ancienne: 1) }
@@ -208,13 +208,13 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   end
 
   test "aucun N+1 sur seize lignes : le coût ne suit pas le nombre de lignes" do
-    2.times { |i| poster(groupe("Petit #{i}")) }
-    ligne(salon(projet("Petit chat")))
+    2.times { |i| poster(group("Petit #{i}")) }
+    row(room(project("Petit chat")))
     get root_path(ancienne: 1)
     small = query_count { get root_path(ancienne: 1) }
 
-    6.times { |i| poster(groupe("Encore #{i}")) }
-    7.times { |i| ligne(salon(projet("Chat #{i}")), corps: "L#{i}") }
+    6.times { |i| poster(group("Encore #{i}")) }
+    7.times { |i| row(room(project("Chat #{i}")), body: "L#{i}") }
     get root_path(ancienne: 1)
     large = query_count { get root_path(ancienne: 1) }
 
@@ -247,8 +247,8 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   # ── ISC-1334 — français ────────────────────────────────────────────────────
 
   test "les libellés sont en français, jamais « Unreads »" do
-    poster(groupe("Devis serre"))
-    ligne(salon(projet))
+    poster(group("Devis serre"))
+    row(room(project))
 
     get root_path(ancienne: 1)
     assert_match "À lire", response.body
@@ -256,7 +256,7 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   end
 
   test "sans texte, l'extrait dit qu'un fichier a été partagé — jamais son contenu" do
-    conv = groupe("Devis serre")
+    conv = group("Devis serre")
     m = conv.ping_messages.new(creator: @other_one)
     m.files.attach(io: StringIO.new("secret du fichier"), filename: "notes.txt", content_type: "text/plain")
     m.save!
@@ -274,8 +274,8 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   # pas du tout.
 
   test "la diffusion de lecture remplace la section, et la vide quand il ne reste rien" do
-    conv = groupe("Devis serre")
-    poster(conv, corps: "Tu as vu le devis ?")
+    conv = group("Devis serre")
+    poster(conv, body: "Tu as vu le devis ?")
 
     # Une lecture : la diffusion part vers la personne qui vient de lire.
     diffusions = capture_broadcasts(counter_stream) { conv.mark_read_for(@me) }
@@ -289,10 +289,10 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   end
 
   test "la diffusion garde les lignes qui restent à lire" do
-    read = groupe("Devis serre")
+    read = group("Devis serre")
     poster(read)
-    remaining = groupe("Livraison plants")
-    poster(remaining, corps: "Elle arrive demain")
+    remaining = group("Livraison plants")
+    poster(remaining, body: "Elle arrive demain")
 
     diffusions = capture_broadcasts(counter_stream) { read.mark_read_for(@me) }
     charge = diffusions.last.to_s
@@ -307,7 +307,7 @@ class HomeToReadTest < ActionDispatch::IntegrationTest
   # donc la diffusion d'un message entrant y écrit la file à jour. Ce banc le
   # constate plutôt que de le supposer — et il garde l'acquis.
   test "un ping qui ARRIVE écrit la file à jour dans la diffusion" do
-    conv = groupe("Livraison plants")
+    conv = group("Livraison plants")
 
     diffusions = capture_broadcasts(counter_stream) do
       conv.ping_messages.create!(creator: @other_one, body: "Elle arrive demain")

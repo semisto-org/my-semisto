@@ -8,12 +8,12 @@ import { api } from "./client";
 
 export type MergeRecord = {
   id: number;
-  nom: string;
-  initiales: string;
+  name: string;
+  initials: string;
   organisation: boolean;
   email: string | null;
-  telephone: string | null;
-  tva: string | null;
+  phone: string | null;
+  vat: string | null;
   created_on: string;
   url: string;
   // Ce que la fiche porte et que la fusion déplacera (« 2 inscriptions »).
@@ -22,19 +22,19 @@ export type MergeRecord = {
 };
 
 export type DuplicateGroup = {
-  cle: string;
+  key: string;
   type: "person" | "organisation";
-  reasons: { cle: string; libelle: string }[];
+  reasons: { key: string; label: string }[];
   proposed_id: number;
-  fiches: MergeRecord[];
+  records: MergeRecord[];
 };
 
-export type Duplicates = { total: number; groupes: DuplicateGroup[] };
+export type Duplicates = { total: number; groups: DuplicateGroup[] };
 
 export type Comparison = {
   duplicate_groups: number;
   q: string;
-  losing: (MergeRecord & { transfer: { inscriptions: number; labels: number; liens: number } }) | null;
+  losing: (MergeRecord & { transfer: { registrations: number; labels: number; links: number } }) | null;
   suggestions: MergeRecord[];
   candidates: MergeRecord[];
   total: number;
@@ -67,7 +67,7 @@ export function useComparison(contactId: string | null, q: string, enabled = tru
 export function useMerge() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { garder_id: number; absorber_ids: number[] }) => api<MergeResult>("/my/contacts/merge", { method: "POST", body: body }),
+    mutationFn: (body: { keep_id: number; absorbed_ids: number[] }) => api<MergeResult>("/my/contacts/merge", { method: "POST", body: body }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["contacts"] }),
   });
 }

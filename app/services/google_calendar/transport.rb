@@ -67,7 +67,7 @@ module GoogleCalendar
       # Le message d'erreur ne reprend JAMAIS la requête : celle de l'échange de
       # jeton porte le secret client et le jeton de rafraîchissement, et celle
       # d'un événement porte les adresses e-mail de tout le monde.
-      raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
+      raise ApiError.new(detail(answer), code: refusal(answer)) unless answer.is_a?(Net::HTTPSuccess)
       return {} if empty_allowed && answer.body.to_s.strip.empty?
 
       JSON.parse(answer.body.to_s)
@@ -94,7 +94,7 @@ module GoogleCalendar
     # `PERMISSION_DENIED` / `ACCESS_TOKEN_SCOPE_INSUFFICIENT` côté API, et
     # `notFound` / `rateLimitExceeded` dans les `details`/`errors` de Calendar
     # v3, qui parle encore le dialecte des anciennes API Google.
-    def refus(answer)
+    def refusal(answer)
       body = JSON.parse(answer.body.to_s)
       return body["error"] if body["error"].is_a?(String)
 

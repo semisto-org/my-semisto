@@ -9,7 +9,7 @@ class OpenapiGenerator
     # partagée effacerait les verbes de l'autre.
     module ProjectsList
       def self.paths
-        projets.merge(people_and_tools).merge(design).merge(conception).merge(discussions).merge(misc)
+        projects.merge(people_and_tools).merge(design).merge(conception).merge(discussions).merge(misc)
       end
 
       def self.id(name = "id", type: "integer")
@@ -22,7 +22,7 @@ class OpenapiGenerator
         param
       end
 
-      def self.projets
+      def self.projects
         pid = id("project_id")
         {
           "/projects/from_template" => {

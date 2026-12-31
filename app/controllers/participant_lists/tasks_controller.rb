@@ -9,7 +9,7 @@ module ParticipantLists
   #
   # Les écritures passent par les portes qui existent : cocher par
   # `TodosController#update`, ajouter par `TodosController#create`
-  # (`retour=session` ramène ici). Le seul geste propre à l'onglet est `seed` :
+  # (`return_to=session` ramène ici). Le seul geste propre à l'onglet est `seed` :
   # installer l'outil To-dos sur une session qui n'en a pas.
   #
   # Porte Projecto, gardée par la visibilité du recording — aucun grant.

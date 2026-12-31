@@ -75,9 +75,9 @@
             class: overflow_menu_item_class, role: "menuitem", data: { testid: "todolist-menu-add-group" } %>
     </div>
     <div class="mt-1 border-t border-loam-100 pt-1" data-testid="todolist-menu-group">
-      <% retour = { retour: "todoset", q: @q.presence, display: params[:display].presence,
+      <% return_to = { retour: "todoset", q: @q.presence, display: params[:display].presence,
                     completed: completed_unfolded_ids.presence }.compact %>
-      <%= button_to t("ui.archiver"), archive_recording_path(list), method: :patch, params: retour,
+      <%= button_to t("ui.archiver"), archive_recording_path(list), method: :patch, params: return_to,
             role: "menuitem", class: overflow_menu_item_class, form: { class: "block" },
             data: { testid: "todolist-menu-archive" } %>
     </div>

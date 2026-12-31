@@ -52,7 +52,7 @@ class NetworkNovaSkillsSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=network-nova-skill]", text: "Comment fonctionne Terranova"
     skill = NovaSkill.find_by!(title: "Comment fonctionne Terranova")
     assert_nil skill.hub_id, "le savoir écrit sur l'écran réseau est GLOBAL"
-    assert_includes skill.corps, "Tout est un Recording."
+    assert_includes skill.plain_body, "Tout est un Recording."
 
     # Le dépôt global.
     write_in_react("[data-testid=network-nova-repo-url]", "https://github.com/semisto/nova-skills")

@@ -14,7 +14,7 @@ import { button as buttonClass, createButton as createButtonClass, card as cardC
 export const arianeLink = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 
 // Le fil d'Ariane des Outils d'équipe : leur page est dans l'app (`/app/tools`).
-export function Ariane({ outils: tools, children }: { outils: string; children: ReactNode }) {
+export function Ariane({ tools: tools, children }: { tools: string; children: ReactNode }) {
   return (
     <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
@@ -40,7 +40,7 @@ export function Ariane({ outils: tools, children }: { outils: string; children: 
 // monté sous `/app`, les veut sans ce préfixe.
 export const toApp = (url: string) => url.replace(/^\/app(?=\/|$)/, "") || "/";
 
-export function State({ ouvert: open, libelle: label }: { ouvert: boolean; libelle: string }) {
+export function State({ opened: open, label: label }: { opened: boolean; label: string }) {
   return (
     <span
       className={`inline-flex flex-none items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -62,7 +62,7 @@ export function Polls() {
   // posé après coup dans la zone déjà là (les lecteurs d'écran l'annoncent),
   // puis retiré de l'historique : un rechargement ne le rejoue pas.
   const [announcement, setAnnouncement] = useState("");
-  const back = useRef((location.state as { annonce?: string } | null)?.annonce ?? "");
+  const back = useRef((location.state as { announcement?: string } | null)?.announcement ?? "");
   useEffect(() => {
     if (!back.current) return;
     const message = back.current;
@@ -75,7 +75,7 @@ export function Polls() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane outils={d?.actions.outils ?? "/app/tools"}>
+      <Ariane tools={d?.actions.tools ?? "/app/tools"}>
         <li>
           <span aria-current="page">Sondages</span>
         </li>
@@ -93,7 +93,7 @@ export function Polls() {
           )}
         </div>
         {d && (
-          <Link to={toApp(d.actions.nouveau)} className={createButtonClass} data-testid="nouveau-sondage">
+          <Link to={toApp(d.actions.new_item)} className={createButtonClass} data-testid="nouveau-sondage">
             <span aria-hidden="true">+</span>Nouveau sondage
           </Link>
         )}
@@ -120,13 +120,13 @@ export function Polls() {
             Réessayer
           </button>
         </div>
-      ) : d && d.sondages.length > 0 ? (
+      ) : d && d.polls.length > 0 ? (
         <section aria-labelledby="sondages-compte" className="flex flex-col gap-2">
           <h2 id="sondages-compte" className="m-0 text-sm font-normal text-texte-discret" data-testid="sondages-compte">
-            {d.compte}
+            {d.account}
           </h2>
           <ul className={`${cardClass} m-0 list-none overflow-hidden p-0`} data-testid="sondages">
-            {d.sondages.map((s) => (
+            {d.polls.map((s) => (
               <Row key={s.id} s={s} />
             ))}
           </ul>
@@ -135,7 +135,7 @@ export function Polls() {
         <div className={`${cardClass} p-6`} data-testid="sondages-vide">
           <h2 className="m-0 text-lg font-black text-encre">Aucun sondage pour l'instant</h2>
           <p className="mb-4 mt-2 text-encre-douce">Un sondage aide à trouver la date qui convient au plus grand nombre, ou à recueillir l'avis de chacun·e.</p>
-          <Link to={toApp(d.actions.nouveau)} className={`${buttonClass} bg-encre text-white`}>
+          <Link to={toApp(d.actions.new_item)} className={`${buttonClass} bg-encre text-white`}>
             <span aria-hidden="true">+</span>Nouveau sondage
           </Link>
         </div>
@@ -149,29 +149,29 @@ function Row({ s }: { s: SummaryPoll }) {
   return (
     <li
       className={`relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-encre/5 px-4 py-3 last:border-0 ${
-        s.ouvert ? "hover:bg-survol-liste" : "bg-fond-vide hover:bg-survol-liste"
+        s.opened ? "hover:bg-survol-liste" : "bg-fond-vide hover:bg-survol-liste"
       }`}
       data-testid="sondage"
-      data-closed={s.ouvert ? undefined : ""}
+      data-closed={s.opened ? undefined : ""}
     >
       <span
         aria-hidden="true"
-        className={`flex size-9 flex-none items-center justify-center rounded-xl ${s.ouvert ? "bg-tuile-lavande text-prune" : "bg-encre/5 text-texte-discret"}`}
+        className={`flex size-9 flex-none items-center justify-center rounded-xl ${s.opened ? "bg-tuile-lavande text-prune" : "bg-encre/5 text-texte-discret"}`}
         data-testid="sondage-icone"
-        data-sort-of={s.sorte}
+        data-sort-of={s.kind}
       >
-        <Icon name={s.sorte === "dates" ? "agenda" : "messaging"} size={18} />
+        <Icon name={s.kind === "dates" ? "agenda" : "messaging"} size={18} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={`/tools/polls/${s.id}`}
-            className={`min-w-0 [overflow-wrap:anywhere] font-bold no-underline ${s.ouvert ? "text-encre" : "text-encre-douce"} after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-prune`}
+            className={`min-w-0 [overflow-wrap:anywhere] font-bold no-underline ${s.opened ? "text-encre" : "text-encre-douce"} after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-prune`}
             data-testid="sondage-titre"
           >
-            {s.titre}
+            {s.title}
           </Link>
-          <State ouvert={s.ouvert} libelle={s.state_label} />
+          <State opened={s.opened} label={s.state_label} />
         </div>
         <p className="m-0 mt-0.5 [overflow-wrap:anywhere] text-sm text-texte-discret">{details}</p>
       </div>

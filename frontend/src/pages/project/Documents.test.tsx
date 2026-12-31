@@ -30,13 +30,13 @@ const ME = {
 const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
 const PROJECTS: MyProjects = {
-  vue: "all",
+  view: "all",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
-  types: [], folders: [], accueil: { qg: [], featured: [], actifs: [], modeles: [], recents: [] },
-  projets: [
+  types: [], folders: [], home: { qg: [], featured: [], active: [], templates: [], recent: [] },
+  projects: [
     {
-      id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
-      member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: days(1), nouveau: false,
+      id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, opened: false, pole: null, digest: null, archived: false, hq: false,
+      member: true, starred: false, read_only: false, members: [], members_total: 0, last_activity: days(1), new_item: false,
     },
   ],
 };
@@ -96,11 +96,11 @@ const DRAFTS: Draft[] = [
 ];
 
 type Options = {
-  fiche?: Partial<ProjectRecord>;
+  record_sheet?: Partial<ProjectRecord>;
   truncated?: boolean;
   panne?: { time: number };
-  refus?: string;
-  vue?: ReaderView;
+  refusal?: string;
+  view?: ReaderView;
   expansionRefusal?: boolean;
   zipRefusal?: boolean;
   filingRefusal?: boolean;
@@ -108,7 +108,7 @@ type Options = {
 
 function stub(o: Options = {}) {
   const calls: { url: string; hub: string | null; method: string; body?: Record<string, unknown> }[] = [];
-  const record = { ...structuredClone(RECORD), ...structuredClone(o.fiche ?? {}) };
+  const record = { ...structuredClone(RECORD), ...structuredClone(o.record_sheet ?? {}) };
   // L'ordre rangé à la main, tenu comme le ferait le serveur.
   const positions = new Map<number, number>();
   vi.stubGlobal(
@@ -134,7 +134,7 @@ function stub(o: Options = {}) {
       if (url.endsWith("/projects/7")) return ok({ project: record });
       if (url.endsWith("/drafts")) return ok({ drafts: structuredClone(DRAFTS) });
       if (/\/vaults\/\d+\/bulk$/.test(url)) {
-        if (o.refus) return Promise.resolve(new Response(JSON.stringify({ error: { code: o.refus } }), { status: 403 }));
+        if (o.refusal) return Promise.resolve(new Response(JSON.stringify({ error: { code: o.refusal } }), { status: 403 }));
         const body = JSON.parse(init.body as string) as { bulk_action: string; ids: number[] };
         return ok({ bulk_action: body.bulk_action, count: body.ids.length });
       }
@@ -154,7 +154,7 @@ function stub(o: Options = {}) {
           folders: x.folders.map((f) => ({ ...f, position: positions.get(f.id) ?? f.position })),
           items: x.items.map((f) => ({ ...f, position: positions.get(f.id) ?? f.position })),
         });
-        return d ? ok({ vault: structuredClone(range(d)), truncated: !!o.truncated, ...(o.vue ? { view: structuredClone(o.vue) } : {}) }) : absent();
+        return d ? ok({ vault: structuredClone(range(d)), truncated: !!o.truncated, ...(o.view ? { view: structuredClone(o.view) } : {}) }) : absent();
       }
       const r = /\/recordings\/(\d+)$/.exec(url);
       if (r && LINKS[Number(r[1])]) return ok({ recording: structuredClone(LINKS[Number(r[1])]) });
@@ -325,7 +325,7 @@ describe("Documents d'un projet", () => {
 
   it("l'annonce laissée par l'écran d'avant : dite une fois le dossier affiché, focus au titre, puis effacée", async () => {
     stub();
-    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/projects/7/documents/101", state: { annonce: "Document mis à la corbeille." } }] });
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/projects/7/documents/101", state: { announcement: "Document mis à la corbeille." } }] });
     render(
       <QueryClientProvider client={makeQueryClient()}>
         <RouterProvider router={router} />
@@ -348,7 +348,7 @@ describe("Documents d'un projet", () => {
   });
 
   it("projet en lecture seule : aucun geste d'écriture", async () => {
-    stub({ fiche: { writable: false } });
+    stub({ record_sheet: { writable: false } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
@@ -356,19 +356,19 @@ describe("Documents d'un projet", () => {
   });
 
   it("zip du dossier entier : la demande est cachée au lecteur (la v1 la refuse), présente pour qui écrit", async () => {
-    stub({ vue: withoutArchive, fiche: { writable: false } });
+    stub({ view: withoutArchive, record_sheet: { writable: false } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
     cleanup();
-    stub({ vue: withoutArchive });
+    stub({ view: withoutArchive });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toBeInTheDocument();
   });
 
   it("zip : le lecteur garde le lien de l'archive prête, sans aucune demande", async () => {
-    stub({ vue: { ...withoutArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } }, fiche: { writable: false } });
+    stub({ view: { ...withoutArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } }, record_sheet: { writable: false } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger l'archive (2 Ko)" })).toHaveAttribute("href", "https://exemple.org/zip/signe");
@@ -377,7 +377,7 @@ describe("Documents d'un projet", () => {
   });
 
   it("zip : le lecteur voit l'état « en préparation », sans lien de demande", async () => {
-    stub({ vue: { ...withoutArchive, archive: { state: "preparing", file: null } }, fiche: { writable: false } });
+    stub({ view: { ...withoutArchive, archive: { state: "preparing", file: null } }, record_sheet: { writable: false } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByText("L'archive de ce dossier est en préparation…")).toHaveAttribute("role", "status");
@@ -385,7 +385,7 @@ describe("Documents d'un projet", () => {
   });
 
   it("projet archivé : la pastille, et les gestes restent (la v1 écrit encore)", async () => {
-    stub({ fiche: { status: "archived" } });
+    stub({ record_sheet: { status: "archived" } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByText("Archivé")).toBeInTheDocument();
@@ -428,20 +428,20 @@ describe("Documents d'un projet", () => {
   });
 
   it("un second coffre du projet : il s'ouvre, l'onglet prend son nom", async () => {
-    stub({ fiche: { tools: [...RECORD.tools, { id: 9, kind: "vault", name: "Archives", enabled: true, root_recording_id: 900 }] } });
+    stub({ record_sheet: { tools: [...RECORD.tools, { id: 9, kind: "vault", name: "Archives", enabled: true, root_recording_id: 900 }] } });
     renderPage("/projects/7/documents/900");
     await posterFolder("Archives du chantier");
     expect(within(screen.getByRole("navigation", { name: "Outils du projet" })).getByText("Archives")).toHaveAttribute("aria-current", "page");
   });
 
   it("outil Documents désactivé", async () => {
-    stub({ fiche: { tools: RECORD.tools.map((t) => (t.kind === "vault" ? { ...t, enabled: false } : t)) } });
+    stub({ record_sheet: { tools: RECORD.tools.map((t) => (t.kind === "vault" ? { ...t, enabled: false } : t)) } });
     renderPage("/projects/7/documents");
     expect(await screen.findByText("Cet outil est désactivé.")).toBeInTheDocument();
   });
 
   it("pas d'outil Documents, ni Messages : on le dit, et l'onglet absent n'est pas affiché", async () => {
-    stub({ fiche: { tools: RECORD.tools.filter((t) => t.kind === "todoset") } });
+    stub({ record_sheet: { tools: RECORD.tools.filter((t) => t.kind === "todoset") } });
     renderPage("/projects/7/documents");
     expect(await screen.findByText(/Ce projet n'a pas d'outil Documents\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Retour au projet" })).toHaveAttribute("href", "/projects/7");
@@ -555,7 +555,7 @@ describe("gestes groupés d'un dossier", () => {
   });
 
   it("refus du serveur : dit en clair, sans rien annoncer comme fait", async () => {
-    const calls = stub({ refus: "read_only_project" });
+    const calls = stub({ refusal: "read_only_project" });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     fireEvent.click(screen.getByRole("button", { name: "Sélectionner" }));
@@ -578,7 +578,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
   });
 
   it("le type vient de l'URL : ?type=files ne garde que les fichiers, et un bouton le change", async () => {
-    stub({ vue: withoutArchive });
+    stub({ view: withoutArchive });
     renderPage("/projects/7/documents?type=files");
     await posterFolder("Docs & fichiers");
     expect(titles()).toEqual(["Bilan 2026.pdf", "Notes brutes"]);
@@ -590,7 +590,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
   });
 
   it("le type de fichier : les extensions présentes seulement, ?extension= filtre, une extension inconnue ne filtre rien", async () => {
-    stub({ vue: withoutArchive });
+    stub({ view: withoutArchive });
     renderPage("/projects/7/documents?extension=pdf");
     await posterFolder("Docs & fichiers");
     const list = screen.getByRole("combobox", { name: "Type de fichier" });
@@ -603,41 +603,41 @@ describe("filtres par type, archive et dossiers ouverts", () => {
   });
 
   it("filtre sans résultat : on le dit", async () => {
-    stub({ vue: withoutArchive });
+    stub({ view: withoutArchive });
     renderPage("/projects/7/documents/103?type=documents");
     await posterFolder("Administratif");
     expect(screen.getAllByText("Aucun élément ne correspond à ce filtre.").length).toBeGreaterThan(0);
   });
 
   it("zip : jamais demandé, le lien passe par la porte /ouvrir et ramène à l'écran React", async () => {
-    stub({ vue: withoutArchive });
+    stub({ view: withoutArchive });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/open/recording/100?intent=download");
   });
 
   it("zip : en préparation, on le dit ; prêt, le lien télécharge ; disparu, on le prépare à nouveau", async () => {
-    stub({ vue: { ...withoutArchive, archive: { state: "preparing", file: null } } });
+    stub({ view: { ...withoutArchive, archive: { state: "preparing", file: null } } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByText("L'archive de ce dossier est en préparation…")).toBeInTheDocument();
     // Comme en v1, « Télécharger ce dossier » reste visible à côté de l'état.
     expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/open/recording/100?intent=download");
     cleanup();
-    stub({ vue: { ...withoutArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } } });
+    stub({ view: { ...withoutArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger l'archive (2 Ko)" })).toHaveAttribute("href", "https://exemple.org/zip/signe");
     expect(screen.getByRole("link", { name: "Préparer une nouvelle archive" })).toHaveAttribute("href", "/open/recording/100?intent=download");
     cleanup();
-    stub({ vue: { ...withoutArchive, archive: { state: "missing", file: null } } });
+    stub({ view: { ...withoutArchive, archive: { state: "missing", file: null } } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Préparer à nouveau l'archive de ce dossier" })).toBeInTheDocument();
   });
 
   it("un dossier s'ouvre en place : son contenu se charge, l'ouverture est enregistrée, replier la défait", async () => {
-    const calls = stub({ vue: withoutArchive });
+    const calls = stub({ view: withoutArchive });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     const button = screen.getByRole("button", { name: "Ouvrir le dossier Plans" });
@@ -653,7 +653,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
   });
 
   it("un dossier ouvert et vide le dit ; ceux que j'avais ouverts le restent au chargement", async () => {
-    stub({ vue: { ...withoutArchive, open_folder_ids: [103] } });
+    stub({ view: { ...withoutArchive, open_folder_ids: [103] } });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     expect(await screen.findByText("Ce dossier est vide.")).toBeInTheDocument();
@@ -661,7 +661,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
   });
 
   it("garder les dossiers ouverts : la case ouvre tout et part au serveur ; replier un dossier éteint le réglage", async () => {
-    const calls = stub({ vue: withoutArchive });
+    const calls = stub({ view: withoutArchive });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     const checkbox_ = screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" });
@@ -676,7 +676,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
   });
 
   it("refus du serveur : le réglage revient à son état et l'erreur est dite", async () => {
-    stub({ vue: withoutArchive, expansionRefusal: true });
+    stub({ view: withoutArchive, expansionRefusal: true });
     renderPage("/projects/7/documents");
     await posterFolder("Docs & fichiers");
     fireEvent.click(screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" }));
@@ -685,7 +685,7 @@ describe("filtres par type, archive et dossiers ouverts", () => {
   });
 
   it("un dossier sans sous-dossier : pas de case « Garder les dossiers ouverts »", async () => {
-    stub({ vue: withoutArchive });
+    stub({ view: withoutArchive });
     renderPage("/projects/7/documents/103");
     await posterFolder("Administratif");
     expect(screen.queryByRole("checkbox", { name: "Garder les dossiers ouverts" })).not.toBeInTheDocument();
@@ -711,8 +711,8 @@ describe("outils du coffre", () => {
 
   it("remonter : jusqu'à une racine du projet, sinon null", async () => {
     const read = (id: number) => Promise.resolve(LINKS[id] as Crumb);
-    expect(await surface(ARCHIVES, [100], 7, read)).toEqual({ racine: 100, ancetres: [ROOT, PLANS] });
-    expect(await surface(ROOT, [100], 7, read)).toEqual({ racine: 100, ancetres: [] });
+    expect(await surface(ARCHIVES, [100], 7, read)).toEqual({ root: 100, ancestors: [ROOT, PLANS] });
+    expect(await surface(ROOT, [100], 7, read)).toEqual({ root: 100, ancestors: [] });
     expect(await surface(FOLDERS[700] as Crumb, [100], 7, read)).toBeNull();
     expect(await surface(FOLDERS[600] as Crumb, [100], 7, read)).toBeNull();
   });
@@ -844,7 +844,7 @@ describe("zip d'une sélection, rangement à la main et dépôt de fichiers", ()
   });
 
   it("lecture seule : ni zip de sélection, ni Monter / Descendre, ni zone de dépôt", async () => {
-    const calls = stub({ fiche: { writable: false } });
+    const calls = stub({ record_sheet: { writable: false } });
     renderPage("/projects/7/documents?sort=manual");
     await posterFolder("Docs & fichiers");
     expect(screen.queryByRole("button", { name: "Sélectionner" })).not.toBeInTheDocument();

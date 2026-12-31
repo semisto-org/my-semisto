@@ -24,7 +24,7 @@ export function HubActivity() {
   const project = params.get("project_id") ?? "";
   const person = params.get("person_id") ?? "";
   const q = params.get("q") ?? "";
-  const query = useHubActivity({ projet: project, personne: person, q });
+  const query = useHubActivity({ project: project, person: person, q });
   const title = useRef<HTMLHeadingElement>(null);
   const [announcement, announce] = useAnnouncer();
 
@@ -55,17 +55,17 @@ export function HubActivity() {
   const first: Data | undefined = pages[0];
   // Les choix des filtres viennent de la première tranche ; pendant qu'un
   // filtre recharge, on garde ceux d'avant pour que la liste ne disparaisse pas.
-  const choice = useRef<{ projets: Option[]; personnes: Option[] }>({
-    projets: [{ valeur: "", libelle: "Tous les projets" }],
-    personnes: [{ valeur: "", libelle: "Tout le monde" }],
+  const choice = useRef<{ projects: Option[]; people: Option[] }>({
+    projects: [{ value: "", label: "Tous les projets" }],
+    people: [{ value: "", label: "Tout le monde" }],
   });
   if (first) {
     choice.current = {
-      projets: [{ valeur: "", libelle: "Tous les projets" }, ...first.projets.map((p) => ({ valeur: String(p.id), libelle: p.name }))],
-      personnes: [{ valeur: "", libelle: "Tout le monde" }, ...first.personnes.map((p) => ({ valeur: String(p.id), libelle: p.name }))],
+      projects: [{ value: "", label: "Tous les projets" }, ...first.projects.map((p) => ({ value: String(p.id), label: p.name }))],
+      people: [{ value: "", label: "Tout le monde" }, ...first.people.map((p) => ({ value: String(p.id), label: p.name }))],
     };
   }
-  const days = useMemo(() => reattach(pages.flatMap((p) => p.jours)), [pages]);
+  const days = useMemo(() => reattach(pages.flatMap((p) => p.days)), [pages]);
   const essentialLink = (() => {
     const continuation = new URLSearchParams();
     if (project) continuation.set("project_id", project);
@@ -97,7 +97,7 @@ export function HubActivity() {
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
-      <Breadcrumb items={[{ libelle: "Essentiel", to: essentialLink }, { libelle: "Fil d'activité" }]} />
+      <Breadcrumb items={[{ label: "Essentiel", to: essentialLink }, { label: "Fil d'activité" }]} />
       <header className="flex flex-col gap-3">
         <h1
           ref={title}
@@ -112,8 +112,8 @@ export function HubActivity() {
             <SearchableList
               label="Projet"
               visibleLabel="text-sm font-bold text-encre-douce"
-              options={choice.current.projets}
-              valeur={project}
+              options={choice.current.projects}
+              value={project}
               onChoose={(v) => settle("project_id", v || null)}
               testId="activite-projet"
             />
@@ -122,8 +122,8 @@ export function HubActivity() {
             <SearchableList
               label="Personne"
               visibleLabel="text-sm font-bold text-encre-douce"
-              options={choice.current.personnes}
-              valeur={person}
+              options={choice.current.people}
+              value={person}
               onChoose={(v) => settle("person_id", v || null)}
               testId="activite-personne"
             />
@@ -158,7 +158,7 @@ export function HubActivity() {
       </header>
 
       {initialFailure(query) && !first ? (
-        <Failure quoi="l'activité" query={query} testId="activite-echec" />
+        <Failure what="l'activité" query={query} testId="activite-echec" />
       ) : query.isPending ? (
         <p role="status" className="text-texte-discret">
           Chargement de l'activité…
@@ -166,16 +166,16 @@ export function HubActivity() {
       ) : (
         <DayThread
           label="Activité du hub"
-          vide={
+          empty={
             filter
-              ? { titre: "Aucune activité pour ces filtres", texte: "Essaie un autre projet, une autre personne, ou efface les filtres." }
-              : { titre: "Rien n'a encore bougé ici", texte: "Dès que quelqu'un écrira un message, cochera une tâche ou déposera un fichier dans un projet, le fil le racontera ici, jour par jour." }
+              ? { title: "Aucune activité pour ces filtres", text: "Essaie un autre projet, une autre personne, ou efface les filtres." }
+              : { title: "Rien n'a encore bougé ici", text: "Dès que quelqu'un écrira un message, cochera une tâche ou déposera un fichier dans un projet, le fil le racontera ici, jour par jour." }
           }
-          jours={days}
-          suite={query.hasNextPage}
+          days={days}
+          more_available={query.hasNextPage}
           inProgress={query.isFetchingNextPage}
-          echec={query.isFetchNextPageError}
-          seeMore={() => query.fetchNextPage().then((r) => (r.isFetchNextPageError ? null : reattach((r.data?.pages ?? []).flatMap((p) => p.jours)).length))}
+          failure={query.isFetchNextPageError}
+          seeMore={() => query.fetchNextPage().then((r) => (r.isFetchNextPageError ? null : reattach((r.data?.pages ?? []).flatMap((p) => p.days)).length))}
         />
       )}
       <p role="status" className="sr-only">

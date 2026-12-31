@@ -3,7 +3,7 @@ module Api
     # API Semos (epic #826, ISC-1600) — les RÈGLES du hub, datées : ce que le
     # guide des Semos montre à chaque membre (chapitres et journal des
     # changements). Lecture seule, pour tout jeton du hub : une règle se ratifie
-    # puis s'ouvre par `bin/rails semos:ouvrir`, et ne se corrige jamais — on en
+    # puis s'ouvre par `bin/rails semos:open`, et ne se corrige jamais — on en
     # pose une nouvelle à une date annoncée.
     class SemosPoliciesController < Api::V1::BaseController
       def index

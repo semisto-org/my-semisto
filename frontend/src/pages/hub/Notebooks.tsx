@@ -36,7 +36,7 @@ export function Notebooks() {
   const focusAfter = useFocusAfter();
 
   return (
-    <SettingsFrame titre="Carnets" screen="notebooks" admin={admin} query={query}>
+    <SettingsFrame title="Carnets" screen="notebooks" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -64,18 +64,18 @@ export function Notebooks() {
           )}
           <section aria-labelledby="notebooks-list" className="flex flex-col gap-3">
             <h2 id="notebooks-list" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
-              Carnets du hub <span className="font-normal text-texte-discret">({d.carnets.length})</span>
+              Carnets du hub <span className="font-normal text-texte-discret">({d.notebooks.length})</span>
             </h2>
-            {d.carnets.length === 0 ? (
+            {d.notebooks.length === 0 ? (
               <p className={`${cardClass} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun carnet pour l'instant. Dépose le premier avec « Nouveau carnet ».</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {d.carnets.map((c, i) => (
+                {d.notebooks.map((c, i) => (
                   <NotebookCard
                     key={c.id}
                     notebook={c}
                     candidates={d.candidates}
-                    next={d.carnets[i + 1] ?? d.carnets[i - 1]}
+                    next={d.notebooks[i + 1] ?? d.notebooks[i - 1]}
                     announce={setAnnouncement}
                     focus={focusAfter}
                   />
@@ -382,7 +382,7 @@ function AuthorPicker({
   const byId = new Map(candidates.map((c) => [c.id, c]));
   const chosen = ids.filter((id) => byId.has(id));
   const rank = (n: number) => (n === 1 ? "1er auteur" : `${n}e auteur`);
-  const options = [{ valeur: "", libelle: "Ajouter un membre…" }, ...candidates.filter((c) => !ids.includes(c.id)).map((c) => ({ valeur: String(c.id), libelle: `${c.name} (${c.email})` }))];
+  const options = [{ value: "", label: "Ajouter un membre…" }, ...candidates.filter((c) => !ids.includes(c.id)).map((c) => ({ value: String(c.id), label: `${c.name} (${c.email})` }))];
   const move = (i: number, by: -1 | 1) => {
     const next = [...chosen];
     [next[i], next[i + by]] = [next[i + by]!, next[i]!];
@@ -456,7 +456,7 @@ function AuthorPicker({
           label="Ajouter un auteur"
           inputId={`${prefix}-authors-add`}
           options={options}
-          valeur=""
+          value=""
           onChoose={(v) => {
             const added = v ? byId.get(Number(v)) : undefined;
             if (!added) return;
@@ -523,7 +523,7 @@ function NotebookForm({
       let pdf: string | undefined;
       if (file) {
         setProgress(0);
-        pdf = await sendFile(file, { hubId: null, progres: (f) => setProgress(Math.round(f * 100)) });
+        pdf = await sendFile(file, { hubId: null, progress: (f) => setProgress(Math.round(f * 100)) });
         setProgress(null);
       }
       await submit({ title: t, description: editor.current?.html() ?? start?.description ?? "", author_ids: authors, ...(pdf ? { pdf } : {}), ...(published === undefined ? {} : { published }) });

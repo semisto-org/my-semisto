@@ -51,7 +51,7 @@ class CodaImport < ApplicationRecord
   # Lève `Refused` (message lisible) si le fichier est illisible ou d'un autre compte.
   def self.plan(cash_account, text)
     statement = CodaStatement.parse(text_from(text))
-    raise Refused, I18n.t("administratio.coda_imports.err.cash_account") if cash_account.caisse?
+    raise Refused, I18n.t("administratio.coda_imports.err.cash_account") if cash_account.cash_register?
     known = cash_account.iban.to_s.gsub(/\s/, "").upcase
     if known.present? && statement.iban.present? && known != statement.iban
       raise Refused, I18n.t("administratio.coda_imports.err.other_account", file: statement.iban, account: known)

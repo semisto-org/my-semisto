@@ -18,7 +18,7 @@ import { Viewer } from "../pages/messaging/Records";
 
 const SELECTOR = "a.attachment__preview-link, img[data-enlarge]";
 
-type Image = { trigger: HTMLElement; fichier: FileItem };
+type Image = { trigger: HTMLElement; file: FileItem };
 
 function describe(el: HTMLElement, i: number): Image | null {
   if (el instanceof HTMLAnchorElement) {
@@ -29,11 +29,11 @@ function describe(el: HTMLElement, i: number): Image | null {
     const figure = el.closest("figure");
     const caption = (figure?.querySelector(".attachment__name") ?? figure?.querySelector("figcaption"))?.textContent?.trim();
     const name = img.getAttribute("alt")?.trim() || caption || `Image ${i + 1}`;
-    return { trigger: el, fichier: { id: i, nom: name, type: "image", taille: 0, genre: "image", url, download: url } };
+    return { trigger: el, file: { id: i, name: name, type: "image", size: 0, kind: "image", url, download: url } };
   }
   const url = el.getAttribute("src") ?? "";
   if (!url) return null;
-  return { trigger: el, fichier: { id: i, nom: el.getAttribute("alt")?.trim() || `Image ${i + 1}`, type: "image", taille: 0, genre: "image", url, download: url } };
+  return { trigger: el, file: { id: i, name: el.getAttribute("alt")?.trim() || `Image ${i + 1}`, type: "image", size: 0, kind: "image", url, download: url } };
 }
 
 // Les images « sœurs » : celles du même texte, c'est-à-dire du plus proche ancêtre qui
@@ -41,11 +41,11 @@ function describe(el: HTMLElement, i: number): Image | null {
 function neighbours(trigger: HTMLElement): Image[] {
   const block = trigger.closest("figure") ?? trigger;
   const text = block.parentElement?.closest("div, article, section") ?? document.body;
-  return [...text.querySelectorAll<HTMLElement>(SELECTOR)].map(describe).filter((x): x is Image => x !== null).map((x, i) => ({ ...x, fichier: { ...x.fichier, id: i } }));
+  return [...text.querySelectorAll<HTMLElement>(SELECTOR)].map(describe).filter((x): x is Image => x !== null).map((x, i) => ({ ...x, file: { ...x.file, id: i } }));
 }
 
 export function ImageViewer() {
-  const [view, setView] = useState<{ images: Image[]; courant: FileItem; trigger: HTMLElement } | null>(null);
+  const [view, setView] = useState<{ images: Image[]; current: FileItem; trigger: HTMLElement } | null>(null);
 
   useEffect(() => {
     const open = (target: EventTarget | null): boolean => {
@@ -55,7 +55,7 @@ export function ImageViewer() {
       const images = neighbours(trigger);
       const i = images.findIndex((x) => x.trigger === trigger);
       if (i < 0) return false;
-      setView({ images, courant: images[i]!.fichier, trigger });
+      setView({ images, current: images[i]!.file, trigger });
       return true;
     };
     const click = (e: MouseEvent) => {
@@ -78,9 +78,9 @@ export function ImageViewer() {
   if (!view) return null;
   return (
     <Viewer
-      elements={view.images.map((x) => x.fichier)}
-      courant={view.courant}
-      change={(current) => setView((v) => (v ? { ...v, courant: current } : v))}
+      elements={view.images.map((x) => x.file)}
+      current={view.current}
+      change={(current) => setView((v) => (v ? { ...v, current: current } : v))}
       close={() => {
         const d = view.trigger;
         setView(null);

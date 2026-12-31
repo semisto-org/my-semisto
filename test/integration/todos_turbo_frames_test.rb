@@ -37,7 +37,7 @@ class TodosTurboFramesTest < ActionDispatch::IntegrationTest
                                 recordable: Todo.new, title: "Commander le grillage")
   end
 
-  def cadre(id = @task.id)
+  def framed(id = @task.id)
     css_select("turbo-frame#todo_line_#{id}").first
   end
 
@@ -45,30 +45,30 @@ class TodosTurboFramesTest < ActionDispatch::IntegrationTest
 
   test "chaque ligne vit dans son turbo-frame, sur l'écran To-dos ET la page de liste" do
     get todoset_path(@set, ancienne: 1)
-    assert cadre, "la ligne est emballée dans turbo-frame#todo_line_<id>"
-    assert cadre(@other_one.id)
-    assert_equal 1, cadre.css("li").size, "le cadre au repos contient la ligne, rien d'autre"
+    assert framed, "la ligne est emballée dans turbo-frame#todo_line_<id>"
+    assert framed(@other_one.id)
+    assert_equal 1, framed.css("li").size, "le cadre au repos contient la ligne, rien d'autre"
 
     get todolist_path(@selected_list, ancienne: 1)
-    assert cadre, "la page de LISTE rend les MÊMES cadres — les gestes y marchent en place aussi"
+    assert framed, "la page de LISTE rend les MÊMES cadres — les gestes y marchent en place aussi"
   end
 
   test "l'édition s'ouvre DANS le cadre — le formulaire remplace la ligne, le repli sans JS reste entier" do
     get todoset_path(@set, edition: @task.id, ancienne: 1)
-    form = cadre.css("[data-testid=todo-edit-form]").first
+    form = framed.css("[data-testid=todo-edit-form]").first
     assert form, "le formulaire d'édition vit dans le cadre de SA ligne"
     assert_nil form["data-turbo-frame"], "sa soumission reste dans le cadre : la ligne revient en place"
-    cancel = cadre.css("[data-testid=todo-edit-cancel]").first
+    cancel = framed.css("[data-testid=todo-edit-cancel]").first
     assert_nil cancel["data-turbo-frame"], "Annuler restaure la ligne dans le cadre, sans navigation"
   end
 
   test "les cartes déplacement, copie et corbeille s'ouvrent dans le cadre" do
     { deplacement: "todo-move-form", copie: "todo-copy-form" }.each do |param, testid|
       get todoset_path(@set, param => @task.id, ancienne: 1)
-      assert cadre.css("[data-testid=#{testid}]").first, "la carte #{param} vit dans le cadre"
+      assert framed.css("[data-testid=#{testid}]").first, "la carte #{param} vit dans le cadre"
     end
     get todoset_path(@set, corbeille: @task.id, ancienne: 1)
-    assert cadre.css("#corbeille-#{@task.id}").first, "la carte corbeille aussi"
+    assert framed.css("#corbeille-#{@task.id}").first, "la carte corbeille aussi"
   end
 
   # ── Les sorties de cadre ────────────────────────────────────────────────────
@@ -80,10 +80,10 @@ class TodosTurboFramesTest < ActionDispatch::IntegrationTest
     TodoSeries.new(series.recordable).seed!
     get todoset_path(@set, ancienne: 1)
 
-    title = cadre.css("a[href='#{todo_path(@task)}']").find { |a| a.text.strip == @task.title }
+    title = framed.css("a[href='#{todo_path(@task)}']").find { |a| a.text.strip == @task.title }
     assert_equal "_top", title["data-turbo-frame"], "le TITRE ouvre la page tâche en pleine page, pas dans la ligne"
 
-    open = cadre.css("[data-testid=todo-line-open]").first
+    open = framed.css("[data-testid=todo-line-open]").first
     assert_equal "_top", open["data-turbo-frame"], "« Ouvrir » aussi"
 
     occurrence = css_select("[data-testid=todo-instance-badge]").first
@@ -94,24 +94,24 @@ class TodosTurboFramesTest < ActionDispatch::IntegrationTest
     # TF-c — l'insertion vise le cadre de LISTE : la réponse re-rend le bloc,
     # la nouvelle ligne est dedans — la tâche naît EN PLACE.
     get todoset_path(@set, insertion: @task.id, ancienne: 1)
-    insert_form = cadre.css("[data-testid=todo-insert-form]").first
+    insert_form = framed.css("[data-testid=todo-insert-form]").first
     assert_equal "todolist_#{@selected_list.id}", insert_form["data-turbo-frame"],
       "la ligne insérée naît hors du cadre d'ORIGINE mais DANS le bloc de liste — c'est lui qu'on recharge, en place"
 
     get todoset_path(@set, deplacement: @task.id, ancienne: 1)
-    assert_equal "_top", cadre.css("[data-testid=todo-move-form]").first["data-turbo-frame"]
+    assert_equal "_top", framed.css("[data-testid=todo-move-form]").first["data-turbo-frame"]
 
     get todoset_path(@set, copie: @task.id, ancienne: 1)
-    assert_equal "_top", cadre.css("[data-testid=todo-copy-form]").first["data-turbo-frame"]
+    assert_equal "_top", framed.css("[data-testid=todo-copy-form]").first["data-turbo-frame"]
 
     # TF-b — archiver et corbeille restent DANS le cadre : leur réponse est un
     # stream `remove`, la ligne disparaît en place.
     get todoset_path(@set, corbeille: @task.id, ancienne: 1)
-    trash_form = cadre.css("form[action='#{trash_recording_path(@task)}']").first
+    trash_form = framed.css("form[action='#{trash_recording_path(@task)}']").first
     assert_nil trash_form["data-turbo-frame"], "la corbeille répond par un remove — plus besoin de sortir du cadre"
 
     get todoset_path(@set, ancienne: 1)
-    archive_form = cadre.css("form[action='#{archive_recording_path(@task)}']").first
+    archive_form = framed.css("form[action='#{archive_recording_path(@task)}']").first
     assert_nil archive_form["data-turbo-frame"], "l'archivage aussi"
   end
 
@@ -184,7 +184,7 @@ class TodosTurboFramesTest < ActionDispatch::IntegrationTest
 
   test "la bascule d'achèvement reste DANS le cadre — cocher ne bouge pas l'écran" do
     get todoset_path(@set, ancienne: 1)
-    toggle = cadre.css("form[action='#{todo_path(@task)}']").first
+    toggle = framed.css("form[action='#{todo_path(@task)}']").first
     assert toggle, "la case de la ligne"
     assert_nil toggle["data-turbo-frame"],
       "sa redirection revient à l'écran, le cadre en extrait la ligne à jour — l'écran n'a pas bougé"

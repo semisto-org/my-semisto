@@ -15,39 +15,39 @@ class Administratio::CashRegisterView
   TABLE = "caisse".freeze
   CAP = 5_000
 
-  attr_reader :hub, :user, :structure, :periode
+  attr_reader :hub, :user, :structure, :period
 
-  def initialize(hub:, user:, structure:, periode:, plafond: CAP)
+  def initialize(hub:, user:, structure:, period:, cap: CAP)
     @hub = hub
     @user = user
     @structure = structure
-    @periode = periode
-    @cap = plafond
+    @period = period
+    @cap = cap
   end
 
-  def caisse = @cash_register ||= CashAccount.cash_register_for(hub, structure: structure)
+  def cash_register = @cash_register ||= CashAccount.cash_register_for(hub, structure: structure)
 
   def as_json(*)
-    all = caisse.transactions
-    transactions = periode ? all.where(date: periode) : all
+    all = cash_register.transactions
+    transactions = period ? all.where(date: period) : all
     total = transactions.count
     balance = all.sum(:amount_cents)
     closings = Administratio::TransactionRow.closings(hub)
     {
-      caisse: { id: caisse.id, nom: caisse.name, structure_id: caisse.structure_id },
-      solde: { cents: balance, entrees: all.credits.sum(:amount_cents), sorties: all.debits.sum(:amount_cents).abs, negatif: balance.negative? },
-      periode: periode && { du: periode.first.iso8601, au: periode.last.iso8601 },
-      totaux: { nombre: total, entrees: transactions.credits.sum(:amount_cents),
-                sorties: transactions.debits.sum(:amount_cents).abs, net: transactions.sum(:amount_cents) },
-      colonnes: Administratio::ExpensesView.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: transactions.recent.includes(:cash_account, :reconciled_document).limit(@cap)
+      cash_register: { id: cash_register.id, name: cash_register.name, structure_id: cash_register.structure_id },
+      balance: { cents: balance, entries: all.credits.sum(:amount_cents), exits: all.debits.sum(:amount_cents).abs, negatif: balance.negative? },
+      period: period && { from: period.first.iso8601, until: period.last.iso8601 },
+      totals: { number: total, entries: transactions.credits.sum(:amount_cents),
+                exits: transactions.debits.sum(:amount_cents).abs, net: transactions.sum(:amount_cents) },
+      columns: Administratio::ExpensesView.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
+      rows: transactions.recent.includes(:cash_account, :reconciled_document).limit(@cap)
                         .map { |tx| Administratio::TransactionRow.as_json(tx, closings) },
-      plafond: @cap,
+      cap: @cap,
       truncated: total > @cap,
-      closings: hub.fiscal_years.closed.where(structure_id: caisse.structure_id).order(:starts_on)
-                   .map { |fy| { du: fy.starts_on.iso8601, au: fy.ends_on.iso8601, libelle: fy.label } },
+      closings: hub.fiscal_years.closed.where(structure_id: cash_register.structure_id).order(:starts_on)
+                   .map { |fy| { from: fy.starts_on.iso8601, until: fy.ends_on.iso8601, label: fy.label } },
       categories: hub.transactions.where.not(category: [ nil, "" ]).distinct.order(:category).limit(200).pluck(:category),
-      ledger_url: Administratio::ReactLinks.vers("transactions", cash_account_id: caisse.id)
+      ledger_url: Administratio::ReactLinks.to("transactions", cash_account_id: cash_register.id)
     }
   end
 end

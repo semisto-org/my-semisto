@@ -10,7 +10,7 @@
 #     (`ApiDirectUpload.blob_for!`) ; il devient une vraie pièce ActionText ;
 #   · un contenu de l'éditeur v1 sans sgid (`content-type` en `application/vnd.actiontext.…`
 #     et son `content` : un filet horizontal) ou une image distante (`url`) : gardé
-#     s'il est EXACTEMENT celui qu'un corps portait déjà (clé `contenu:…` de
+#     s'il est EXACTEMENT celui qu'un corps portait déjà (clé `content:…` de
 #     `sgids_of`), jamais quand il est inventé ;
 #   · toute autre : retirée sans bruit, elle n'a jamais pu s'afficher.
 #
@@ -39,9 +39,9 @@ module RichBodyWithAttachments
   end
 
   # La liste de ce qu'un corps porte déjà (`sgids_of`) : les sgid et clés de ses pièces,
-  # et dans `blocs` les blocs gardés intacts (`PreservedBlocks.inventaire`).
+  # et dans `blocks` les blocs gardés intacts (`PreservedBlocks.inventaire`).
   class Existing < Array
-    attr_accessor :blocs
+    attr_accessor :blocks
   end
 
   # Ce que ces rich texts portent déjà : les sgid de leurs pièces, la clé de chacune de
@@ -53,7 +53,7 @@ module RichBodyWithAttachments
         node["sgid"].presence || (key_of(node) if node["signed-id"].blank?)
       end
     end
-    Existing.new(keys.uniq).tap { |list| list.blocs = PreservedBlocks.gather(*rich_texts.map { PreservedBlocks.inventory(_1) }) }
+    Existing.new(keys.uniq).tap { |list| list.blocks = PreservedBlocks.gather(*rich_texts.map { PreservedBlocks.inventory(_1) }) }
   end
 
   # Lève `ApiDirectUpload::Refused` (invalid_signed_id, upload_incomplete) si un
@@ -70,7 +70,7 @@ module RichBodyWithAttachments
     # Un bloc refusé brut n'est gardé que s'il est un exemplaire du corps stocké ; les
     # jetons reprennent leur nœud d'origine après le tri des pièces (le nœud a déjà été
     # jugé quand le corps a été stocké). Une seule réserve pour les deux : pas de duplication.
-    reserve = PreservedBlocks.reserve(existing.respond_to?(:blocs) ? existing.blocs : nil)
+    reserve = PreservedBlocks.reserve(existing.respond_to?(:blocks) ? existing.blocks : nil)
     PreservedBlocks.remove_raw(fragment, reserve)
     fragment.css(TAG).each do |node|
       if node["signed-id"].present?
@@ -93,9 +93,9 @@ module RichBodyWithAttachments
 
   # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`),
   # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
-  # ActionText ne stocke que le sgid, le reste vient du fichier. `avance` : le
+  # ActionText ne stocke que le sgid, le reste vient du fichier. `advance` : le
   # texte d'une note garde aussi ses tableaux, son surlignage et ses cases à cocher.
-  def self.source_html(rich_text, avance: true)
+  def self.source_html(rich_text, advance: true)
     sanitizer = Rails::HTML5::SafeListSanitizer
     tags = sanitizer.allowed_tags.to_a + [ TAG, PreservedBlocks::TAG ]
     attributes = sanitizer.allowed_attributes.to_a + %w[sgid caption presentation content-type content url cle genre]
@@ -104,7 +104,7 @@ module RichBodyWithAttachments
     # ne reçoit jamais ces balises (voir `PreservedBlocks`).
     source = PreservedBlocks.jetonner(Nokogiri::HTML5.fragment(source)).to_html if source.match?(PreservedBlocks.motif)
     styles = []
-    if avance
+    if advance
       tags += %w[table thead tbody tfoot tr th td mark]
       attributes += %w[role aria-checked tabindex __lexicallisttype colspan rowspan]
       # Le style d'un surlignage passe hors de l'assainisseur (il effacerait
@@ -112,7 +112,7 @@ module RichBodyWithAttachments
       styles = Nokogiri::HTML5.fragment(source).css("mark").map { |m| m["style"].to_s.strip.presence }
     end
     html = ActionController::Base.helpers.sanitize(source, tags: tags, attributes: attributes)
-    html = restore_styles(html, styles) if avance && styles.any?
+    html = restore_styles(html, styles) if advance && styles.any?
     return html unless html.include?(TAG)
 
     fragment = Nokogiri::HTML5.fragment(html)

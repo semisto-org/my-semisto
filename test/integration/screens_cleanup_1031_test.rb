@@ -18,9 +18,9 @@ class ScreensCleanup1031Test < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @dossier = @hub.folders.create!(name: "Chantiers 2026")
+    @folder = @hub.folders.create!(name: "Chantiers 2026")
     @project = @hub.projects.create!(name: "Jardin-forêt école", kind: "design",
-                                     creator: @user, folder: @dossier)
+                                     creator: @user, folder: @folder)
     @project.project_memberships.create!(user: @user)
     @project.update!(description: "Conception du jardin-forêt pédagogique de Yvoir.")
   end
@@ -163,7 +163,7 @@ class ScreensCleanup1031Test < ActionDispatch::IntegrationTest
 
     # Michael (membre du projet sur invitation) voit les deux dossiers.
     get root_path(ancienne: 1)
-    assert_select "[data-testid=folder-card-#{@dossier.id}]", 1
+    assert_select "[data-testid=folder-card-#{@folder.id}]", 1
     assert_select "[data-testid=folder-card-#{private.id}]", 1
 
     # Une autre personne du hub, non membre du projet sur invitation et non
@@ -200,7 +200,7 @@ class ScreensCleanup1031Test < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=folder-card-#{empty.id}]", 1,
       "un dossier qu'on vient de créer doit rester atteignable pour qu'on puisse le remplir"
-    assert_select "[data-testid=folder-card-#{@dossier.id}]", 1, "celui qui a du contenu reste aussi"
+    assert_select "[data-testid=folder-card-#{@folder.id}]", 1, "celui qui a du contenu reste aussi"
   end
 
   test "ISC-909 : un dossier PEUPLÉ mais dont rien n'est visible disparaît, lui" do

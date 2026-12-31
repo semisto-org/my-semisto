@@ -17,29 +17,29 @@ class AcademySessionAnswersResource
       {
         academy_session_answers: {
           id: list.id,
-          entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
-                    reglages: "/app/academy/sessions/#{list.id}/settings" },
+          header: { session: AcademySessionResource.session(page), tabs: AcademySessionResource.tabs(page, false),
+                    settings: "/app/academy/sessions/#{list.id}/settings" },
           question: question,
           referral_question: ReferralChannel.question,
           # Comme `@can_open_type` v1 : le gabarit du type ne s'ouvre qu'avec le grant.
           edit_question: (type && user&.granted?("academio") ? "/app/academy/types/#{type.id}" : nil),
           export_url: PATHS.participant_list_answers_path(list, format: :csv),
-          reponses: recs.map { |rec| ligne(rec, list, question) }
+          replies: recs.map { |rec| row(rec, list, question) }
         }
       }
     end
 
     private
 
-    def ligne(rec, list, question)
+    def row(rec, list, question)
       pa = rec.recordable
       set = pa.registration_question.presence
       {
         id: rec.id,
-        nom: pa.contact.display_name,
-        fiche: "/app/academy/sessions/#{list.id}/registrations/#{rec.id}",
+        name: pa.contact.display_name,
+        record_sheet: "/app/academy/sessions/#{list.id}/registrations/#{rec.id}",
         date_label: I18n.l(rec.created_at.to_date, format: :long),
-        reponse: pa.registration_answer.presence,
+        reply: pa.registration_answer.presence,
         # null = question pas posée ; [] = posée, sans réponse.
         referral: pa.referral_labels,
         # La question a changé depuis cette inscription : on dit ce qui a été demandé.

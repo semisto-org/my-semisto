@@ -22,13 +22,13 @@
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
-        <p class="mb-3 text-sm text-loam-500"><%= t("meeting_recap.detail_sous_titre", titre: @recap.previous_recording.title) %></p>
+        <p class="mb-3 text-sm text-loam-500"><%= t("meeting_recap.detail_sous_titre", title: @recap.previous_recording.title) %></p>
         <ul class="flex list-none flex-col gap-2.5" data-testid="last-time-person-actions">
           <% @person_actions.each do |action| %>
             <li class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-loam-100 pb-2.5 last:border-0 last:pb-0" data-testid="last-time-person-action">
               <span class="min-w-0 flex-1 text-sm text-loam-800"><%= action.body %></span>
-              <% solde = action.settled? %>
-              <span class="flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold <%= solde ? "bg-feuille-50 text-feuille-700" : "bg-humus-100 text-humus-700" %>"
+              <% balance = action.settled? %>
+              <span class="flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold <%= balance ? "bg-feuille-50 text-feuille-700" : "bg-humus-100 text-humus-700" %>"
                     data-testid="last-time-person-state" data-state="<%= action.state %>">
                 <%= t("meeting_recap.etats.#{action.state}") %>
               </span>

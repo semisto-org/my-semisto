@@ -18,21 +18,21 @@ const entryClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ
 // remplit : on dit seulement ce que le registre sait.
 
 type PairKey = "organisation_name" | "street" | "postal_code" | "city" | "country";
-type Pair = { cle: PairKey; valeur: string };
+type Pair = { key: PairKey; value: string };
 
 // Ce que le registre remplit, et le numéro lui-même : tout formulaire qui porte ces six champs.
 export type RegistreFields = Record<PairKey | "vat_number", string>;
 
 function registrePairs(r: RegistreVat, person: boolean): Pair[] {
   const pairs: Pair[] = [
-    { cle: "street", valeur: r.street ?? "" },
-    { cle: "postal_code", valeur: r.postal_code ?? "" },
-    { cle: "city", valeur: r.city ?? "" },
-    { cle: "country", valeur: r.country ?? "" },
+    { key: "street", value: r.street ?? "" },
+    { key: "postal_code", value: r.postal_code ?? "" },
+    { key: "city", value: r.city ?? "" },
+    { key: "country", value: r.country ?? "" },
   ];
   // Le nom d'entreprise ne va qu'à une organisation.
-  if (!person) pairs.unshift({ cle: "organisation_name", valeur: r.name ?? "" });
-  return pairs.filter((p) => p.valeur);
+  if (!person) pairs.unshift({ key: "organisation_name", value: r.name ?? "" });
+  return pairs.filter((p) => p.value);
 }
 
 const flatten = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -40,20 +40,20 @@ const flatten = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function VatField({
   v,
   set,
-  erreurs: errors,
-  personne: person,
+  errors: errors,
+  person: person,
   base,
-  libelle: label = "N° de TVA",
+  label: label = "N° de TVA",
   help: help = "Pour une organisation assujettie : BE0790.631.657, ou le numéro d'un autre pays (FR, NL…). Il alimente le listing clients annuel.",
   classeField,
   onEntry,
 }: {
   v: RegistreFields;
   set: (key: PairKey | "vat_number", value: string) => void;
-  erreurs: Record<string, string[]>;
-  personne: boolean;
+  errors: Record<string, string[]>;
+  person: boolean;
   base: BaseRegistreVat;
-  libelle?: string;
+  label?: string;
   help?: string;
   // La classe du champ de saisie : celle des autres champs de l'écran hôte.
   classeField?: string;
@@ -76,10 +76,10 @@ export function VatField({
   // Le numéro dont les champs vides ont été remplis, et combien. Tant que le
   // remplissage d'une réponse n'est pas décidé, l'état du registre attend :
   // le role=status change une seule fois, avec « champs vides remplis ».
-  const [isFilled, setFilled] = useState<{ numero: string; n: number } | null>(null);
+  const [isFilled, setFilled] = useState<{ number: string; n: number } | null>(null);
   const [resumed, setResumed] = useState(false);
   const vatField = useRef<HTMLInputElement>(null);
-  const registre = useRegistreVat(search, base);
+  const register = useRegistreVat(search, base);
 
   useEffect(() => {
     if (valid === search) return;
@@ -91,38 +91,38 @@ export function VatField({
     return () => clearTimeout(t);
   }, [valid, search]);
 
-  const r = registre.data && registre.data.vat_number === search ? registre.data : undefined;
+  const r = register.data && register.data.vat_number === search ? register.data : undefined;
   const pairs = r?.found ? registrePairs(r, person) : [];
 
   const fill = (overwrite: boolean) => {
     let n = 0;
     for (const p of pairs) {
-      const current = v[p.cle];
+      const current = v[p.key];
       if (!overwrite && current.trim() !== "") continue;
-      if (current === p.valeur) continue;
-      set(p.cle, p.valeur);
+      if (current === p.value) continue;
+      set(p.key, p.value);
       n += 1;
     }
     return n;
   };
 
-  const pending = r?.found === true && entered.current && isFilled?.numero !== r.vat_number;
-  const filled = r?.found === true && isFilled?.numero === r.vat_number && isFilled.n > 0;
+  const pending = r?.found === true && entered.current && isFilled?.number !== r.vat_number;
+  const filled = r?.found === true && isFilled?.number === r.vat_number && isFilled.n > 0;
 
   useEffect(() => {
     if (!pending || !r) return;
-    setFilled({ numero: r.vat_number, n: fill(false) });
+    setFilled({ number: r.vat_number, n: fill(false) });
     // `remplir` lit les champs du rendu où le registre a répondu.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r, pending]);
 
-  const deferred = !pending && pairs.some((p) => v[p.cle].trim() !== "" && flatten(v[p.cle]) !== flatten(p.valeur));
+  const deferred = !pending && pairs.some((p) => v[p.key].trim() !== "" && flatten(v[p.key]) !== flatten(p.value));
 
   const mistakes = errors.vat_number ?? [];
   const described = ["aide-vat_number", "controle-vat_number", mistakes.length > 0 && "erreur-vat_number"].filter(Boolean).join(" ");
 
   let state: ReactNode = null;
-  if (search && (registre.isFetching || pending || (!r && !registre.isError))) state = <span className="text-texte-discret">Recherche dans le registre TVA européen…</span>;
+  if (search && (register.isFetching || pending || (!r && !register.isError))) state = <span className="text-texte-discret">Recherche dans le registre TVA européen…</span>;
   else if (r?.found === true)
     state = (
       <>
@@ -135,7 +135,7 @@ export function VatField({
       </>
     );
   else if (r?.found === false) state = <span className="text-alerte">Ce numéro n'existe pas dans le registre TVA européen (VIES).</span>;
-  else if (r || (search && registre.isError)) state = <span className="text-texte-discret">Registre TVA injoignable pour l'instant : remplis l'adresse à la main.</span>;
+  else if (r || (search && register.isError)) state = <span className="text-texte-discret">Registre TVA injoignable pour l'instant : remplis l'adresse à la main.</span>;
 
   return (
     <div className="flex min-w-0 flex-col gap-1">

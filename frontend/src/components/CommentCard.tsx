@@ -298,10 +298,10 @@ export function CommentCard({
               {c.can_trash &&
                 (discard ? (
                   <ConfirmationOnline
-                    texte="Envoyer à la corbeille ? Récupérable depuis la corbeille du projet."
-                    libelle="Mettre à la corbeille"
+                    text="Envoyer à la corbeille ? Récupérable depuis la corbeille du projet."
+                    label="Mettre à la corbeille"
                     danger
-                    envoi={busy}
+                    sending={busy}
                     namedByQuestion
                     onConfirm={() =>
                       perform({ path: `/recordings/${c.id}`, method: "DELETE" }, () => {

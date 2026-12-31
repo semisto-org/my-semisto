@@ -7,7 +7,7 @@ import { waitFocus } from "../../test/waitFor";
 
 // Fictitious people.
 const BASE = "/api/v1/my/hub/settings/reassign";
-const frame = { hub: { id: 1, nom: "Semisto Wallonie" }, navigation: [] };
+const frame = { hub: { id: 1, name: "Semisto Wallonie" }, navigation: [] };
 
 const page = (extra: Partial<Reassignment> = {}): Reassignment => ({
   ...frame,

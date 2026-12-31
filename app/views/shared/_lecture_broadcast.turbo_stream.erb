@@ -15,17 +15,17 @@
     enfants de la cible qui portent le même `id` que ce qu'on insère.
     locals : n, unread, hub. %>
 <% key = n.group_key %>
-<% groupe = Notification.new_for_you_group(n.recipient, hub, key) %>
+<% group = Notification.new_for_you_group(n.recipient, hub, key) %>
 <%= turbo_stream.remove dom_id(n) %>
 <% if unread %>
-  <% if groupe.any? %>
+  <% if group.any? %>
     <%= turbo_stream.prepend "notif_new_for_you_list", partial: "shared/notif_group",
-          locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: hub } %>
+          locals: { key: key, project: group.first.recording&.bucket, notifications: group, hub: hub } %>
   <% end %>
 <% else %>
-  <% if groupe.any? %>
+  <% if group.any? %>
     <%= turbo_stream.replace Notification.group_dom_id(key), partial: "shared/notif_group",
-          locals: { key: key, project: groupe.first.recording&.bucket, notifications: groupe, hub: hub } %>
+          locals: { key: key, project: group.first.recording&.bucket, notifications: group, hub: hub } %>
   <% else %>
     <%= turbo_stream.remove Notification.group_dom_id(key) %>
   <% end %>

@@ -12,7 +12,7 @@
 # of the screen it leads to:
 #   · semaine: the events I take part in OR registered to (an active
 #     `EventRegistration` under my address), each with its video link
-#     (`PersonalAgenda#lien_visio`: read in the notes only with projecto),
+#     (`PersonalAgenda#video_link`: read in the notes only with projecto),
 #     its duration and `registered`;
 #   · projets: `detail`, what moved in the last 7 days, by others, among the
 #     recordings `Recording.visible_to` lets me read: new messages, new open
@@ -31,7 +31,7 @@
 #     in my hubs in the last 7 days, the whole hub: decision 2026-12-14;
 #     ASBL members with projecto only, like `/my/marketplace`),
 #     `herbarium` ({lived}, projecto in any of my hubs, when I have stamps);
-#   · `invitation_annuaire` (root): directory invite banner, same rule as
+#   · `directory_invitation` (root): directory invite banner, same rule as
 #     `/my/member_home` (never while impersonating);
 #   · every member-space block (news, welcome, thanks, playbook, upcoming,
 #     admins, Semos, notebooks, next activity, marketplace, herbarium) needs
@@ -105,19 +105,19 @@ module HomePage
       {
         date: now.to_date.iso8601,
         hubs: hubs.map { |h| { id: h.id, name: h.name } },
-        invitation_annuaire: invitation_annuaire,
-        vers_designs: vers_designs,
-        agir: agir,
-        semaine: semaine,
-        projets: projets,
+        directory_invitation: directory_invitation,
+        to_designs: to_designs,
+        can_act: can_act,
+        week: week,
+        projects: projects,
         hub: hub_life,
-        toi: toi,
+        you: you,
         feedback: feedback
       }
     end
 
     # ── 1. Agir ──────────────────────────────────────────────────────────────
-    def agir
+    def can_act
       return nil unless team_session?
 
       tallies = hubs.map { |h| UnreadTally.for(user, h) }
@@ -148,7 +148,7 @@ module HomePage
     end
 
     # ── 2. Ta semaine ────────────────────────────────────────────────────────
-    def semaine
+    def week
       return nil unless team_session?
 
       start = now.beginning_of_day
@@ -167,14 +167,14 @@ module HomePage
                  .where(recordable_type: "ScheduleEntry", recordable_id: ids)
                  .preload(:bucket, recordable: %i[agenda_items organizers participants])
                  .select { |r| r.recordable.starts_at&.between?(start, finish) }
-                 .map { |r| evenement(r, hub) }
+                 .map { |r| event(r, hub) }
       end
       list = events.uniq { _1[:id] }.sort_by { |e| e[:starts_at] }.first(MAX_EVENTS)
       list.empty? ? nil : list
     end
 
     # ── 3. Tes projets ───────────────────────────────────────────────────────
-    def projets
+    def projects
       return nil unless team_session?
 
       ids = ProjectMembership.where(user: user).select(:project_id)
@@ -192,7 +192,7 @@ module HomePage
                      .sort_by { |p| -last[p.id].to_i }
                      .first(MAX_PROJECTS)
       moves = details(shown, from)
-      list = shown.map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, evenements: account[p.id], latest: last[p.id]&.iso8601, detail: moves[p.id] || [] } }
+      list = shown.map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, events: account[p.id], latest: last[p.id]&.iso8601, detail: moves[p.id] || [] } }
       { has_moved: list, total: projects.size }
     end
 
@@ -204,19 +204,19 @@ module HomePage
     end
 
     # ── 5. Toi chez Semisto ──────────────────────────────────────────────────
-    def toi
+    def you
       block_if_content(semos: semos, notebooks: notebooks, next_activity: next_activity, marketplace_new: marketplace_new, herbarium: herbarium)
     end
 
     # Directory invite banner (member home's rule): never while impersonating.
-    def invitation_annuaire
+    def directory_invitation
       return nil if @impersonation || member.nil?
 
       member.directory_invite? || nil
     end
 
     # Garden holder who is not an association member → /my/designs (MemberHome).
-    def vers_designs
+    def to_designs
       return nil if @impersonation || member.nil?
 
       (!member.asbl_member? && member.design_holder?) || nil
@@ -247,7 +247,7 @@ module HomePage
 
     def open_tasks
       @open_tasks ||= hubs.flat_map do |hub|
-        MyTasksQuery.new(user, hub).open_recordings.map { |r| tache(r) }
+        MyTasksQuery.new(user, hub).open_recordings.map { |r| task(r) }
       end.uniq { _1[:id] }.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
     end
 
@@ -255,14 +255,14 @@ module HomePage
     # bornée par `UpNextItem.recordings_for` (visibilité, tâches cochées).
     def priority_tasks
       hubs.flat_map do |hub|
-        UpNextItem.recordings_for(user, hub).map { |r| tache(r).merge(priority: true) }
+        UpNextItem.recordings_for(user, hub).map { |r| task(r).merge(priority: true) }
       end.uniq { _1[:id] }
     end
 
     # `visible_to` ajoute à chaque hub l'exception du projet builder (ouvert à
     # tout le réseau) : une même ligne peut revenir par plusieurs hubs. On la
     # garde une fois, et son hub est celui de son projet, pas celui de la boucle.
-    def tache(r) = MyTasks.ligne(r)
+    def task(r) = MyTasks.row(r)
 
     def mentions_to_read
       # `outside_messaging` comme le compteur v1 : une mention dans un salon est
@@ -349,13 +349,13 @@ module HomePage
                                 .pluck(:schedule_entry_id)
     end
 
-    def evenement(recording, hub)
+    def event(recording, hub)
       e = recording.recordable
       minutes = ((e.ends_at - e.starts_at) / 60).round if e.ends_at && !e.all_day
       { id: recording.id, title: recording.title, starts_at: e.starts_at.iso8601, ends_at: e.ends_at&.iso8601,
         all_day: e.all_day, cancelled: e.cancelled?, location: e.location.presence, project: recording.bucket&.name,
         project_id: recording.bucket_id, hub_id: recording.bucket&.hub_id,
-        video_url: video_link(hub).lien_visio(e), duration_minutes: minutes&.positive? ? minutes : nil,
+        video_url: video_link(hub).video_link(e), duration_minutes: minutes&.positive? ? minutes : nil,
         registered: registered_entry_ids.include?(e.id), ended: e.meeting_ended?, has_agenda: e.agenda_items.any? }
         .merge(event_people(e))
     end
@@ -369,12 +369,12 @@ module HomePage
     # The agenda's rule for the video link, per hub (notes only with projecto).
     def video_link(hub)
       @video_link ||= {}
-      @video_link[hub.id] ||= PersonalAgenda.new(user, debut: today, fin: today, visio_notes: projecto?(hub))
+      @video_link[hub.id] ||= PersonalAgenda.new(user, start: today, finish: today, visio_notes: projecto?(hub))
     end
 
     # Shared « upcoming » reader (same window as HubPage#upcoming).
     def agenda_hub
-      @agenda_hub ||= PersonalAgenda.new(user, debut: today, fin: today)
+      @agenda_hub ||= PersonalAgenda.new(user, start: today, finish: today)
     end
 
     def hub_admin_row(hub)
@@ -383,7 +383,7 @@ module HomePage
     end
 
     def hub_admins(hub)
-      User.where(id: hub.memberships.where(role: "admin").select(:user_id), kind: "human").par_nom.map do |u|
+      User.where(id: hub.memberships.where(role: "admin").select(:user_id), kind: "human").by_name.map do |u|
         me = user ? u.id == user.id : u.id == member&.user&.id
         { id: u.id, name: u.display_name, me: me }
       end
@@ -420,10 +420,10 @@ module HomePage
 
     # The latest « Nouvelles du mois » I may read (`GET /my/news/:id`, projecto).
     def news
-      recording = member && MySemisto::MonthlyNews.pour(member)
+      recording = member && MySemisto::MonthlyNews.for_record(member)
       return nil unless recording && projecto?(recording.bucket&.hub_id)
 
-      { recording_id: recording.id, titre: recording.title, author: recording.creator&.full_name,
+      { recording_id: recording.id, title: recording.title, author: recording.creator&.full_name,
         published_on: recording.created_at.iso8601, hub_id: recording.bucket&.hub_id }
     end
 
@@ -434,7 +434,7 @@ module HomePage
 
       people = hubs_projecto.flat_map do |hub|
         HubPage.newcomer_members(directory_actor, hub, impersonation: @impersonation, today: today, limit: WELCOME_MAX)
-               .map { |m| { id: m.id, name: m.name, role: I18n.t("hub_page.newcomer_role"), commune: my_semisto_municipality(m.city), hub_id: hub.id } }
+               .map { |m| { id: m.id, name: m.name, role: I18n.t("hub_page.newcomer_role"), municipality: my_semisto_municipality(m.city), hub_id: hub.id } }
       end.uniq { _1[:id] }.first(WELCOME_MAX)
       people.presence
     end

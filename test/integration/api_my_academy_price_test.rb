@@ -29,22 +29,22 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
   def read(id = @list.id)
     get "/api/v1/my/academy/sessions/#{id}/pricing"
     assert_response :success
-    JSON.parse(response.body)["academy_session_prix"]
+    JSON.parse(response.body)["academy_session_price"]
   end
 
-  def tarif!(label, euros, deposit: nil, quota: nil)
+  def rate!(label, euros, deposit: nil, quota: nil)
     ParticipantCategory.add_to!(@list, creator: @me, attributes: { label: label, price_euros: euros, deposit_euros: deposit, quota: quota })
   end
 
   test "sans prix : rien, et l'intitulé par défaut" do
     r = read
-    assert_equal @activity.id, r["projet_id"]
+    assert_equal @activity.id, r["project_id"]
     assert_nil r["base"]
     assert_equal [], r["other_rates"]
     assert_equal "Participation", r["default_label"]
     assert_equal [], r["packs"]
     assert_equal [], r["pack_rates"]
-    assert_equal "/app/academy/sessions/#{@list.id}/settings", r.dig("entete", "reglages")
+    assert_equal "/app/academy/sessions/#{@list.id}/settings", r.dig("header", "settings")
   end
 
   test "le prix de base se pose et se corrige par PATCH /projects/:id/training, puis se relit" do
@@ -52,17 +52,17 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
           params: { price_euros: "250", deposit_euros: "50", price_label: "", vat_rate: "21" }
     assert_response :success
     r = read
-    assert_equal({ "libelle" => "Participation", "price_cents" => 25_000, "deposit_cents" => 5_000 }, r["base"].except("id"))
-    assert_in_delta 21.0, r["tva"]
+    assert_equal({ "label" => "Participation", "price_cents" => 25_000, "deposit_cents" => 5_000 }, r["base"].except("id"))
+    assert_in_delta 21.0, r["vat"]
 
     patch "/api/v1/projects/#{@activity.id}/training", headers: ORIGIN, as: :json,
           params: { price_euros: "260.5", deposit_euros: "", price_label: "Adulte" }
     assert_response :success
-    assert_equal({ "libelle" => "Adulte", "price_cents" => 26_050, "deposit_cents" => 0 }, read["base"].except("id"))
+    assert_equal({ "label" => "Adulte", "price_cents" => 26_050, "deposit_cents" => 0 }, read["base"].except("id"))
   end
 
   test "une TVA vidée vaut 0, jamais une erreur serveur ; une session neuve lit 0" do
-    assert_equal 0.0, read["tva"]
+    assert_equal 0.0, read["vat"]
     patch "/api/v1/projects/#{@activity.id}/training", headers: ORIGIN, as: :json,
           params: { price_euros: "100", deposit_euros: "", vat_rate: "21", price_label: "" }
     assert_response :success
@@ -70,31 +70,31 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
           params: { price_euros: "100", deposit_euros: "", vat_rate: "", price_label: "" }
     assert_response :success
     assert_equal 0, @activity.reload.vat_rate
-    assert_equal 0.0, read["tva"]
+    assert_equal 0.0, read["vat"]
   end
 
   test "les autres tarifs : ajout, correction, et pourquoi chacun ne se supprime pas" do
-    tarif!("Adulte", 250)
+    rate!("Adulte", 250)
     post "/api/v1/participant_lists/#{@list.id}/participant_categories", headers: ORIGIN, as: :json,
          params: { label: "Enfant", price_euros: "120", deposit_euros: "30", quota: "4" }
     assert_response :created
     child = JSON.parse(response.body).dig("participant_category", "recording_id")
 
     r = read
-    assert_equal "Adulte", r.dig("base", "libelle")
-    assert_equal [ { "id" => child, "libelle" => "Enfant", "price_cents" => 12_000, "deposit_cents" => 3_000, "quota" => 4, "suppression" => nil } ],
+    assert_equal "Adulte", r.dig("base", "label")
+    assert_equal [ { "id" => child, "label" => "Enfant", "price_cents" => 12_000, "deposit_cents" => 3_000, "quota" => 4, "deletion" => nil } ],
                  r["other_rates"]
 
     patch "/api/v1/participant_categories/#{child}", headers: ORIGIN, as: :json, params: { label: "Enfant (−12 ans)", quota: "" }
     assert_response :success
-    assert_equal [ "Enfant (−12 ans)", nil, 3_000 ], read["other_rates"].first.values_at("libelle", "quota", "deposit_cents")
+    assert_equal [ "Enfant (−12 ans)", nil, 3_000 ], read["other_rates"].first.values_at("label", "quota", "deposit_cents")
 
     contact = Contact.create!(hub: @hub, kind: "person", first_name: "Jeanne", last_name: "Exemple", email: "jeanne@exemple.org")
     registered = Recording.compose!(bucket: @activity, creator: @me, parent: @list,
                                  recordable: Participant.new(contact_id: contact.id, status: "registered", source: "manual",
                                                              participant_category_id: Recording.find(child).recordable_id),
                                  title: "Jeanne")
-    assert_equal "Utilisé par 1 inscription : impossible à supprimer.", read["other_rates"].first["suppression"]
+    assert_equal "Utilisé par 1 inscription : impossible à supprimer.", read["other_rates"].first["deletion"]
     delete "/api/v1/participant_categories/#{child}", headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal({ "code" => "tariff_not_removable", "reason" => "registrations", "count" => 1,
@@ -107,7 +107,7 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
     assert_equal "base", JSON.parse(response.body).dig("error", "reason")
 
     registered.recordable.update!(participant_category_id: Recording.find(base).recordable_id)
-    assert_nil read["other_rates"].first["suppression"]
+    assert_nil read["other_rates"].first["deletion"]
     delete "/api/v1/participant_categories/#{child}", headers: ORIGIN
     assert_response :success
     assert_equal "Tarif « Enfant (−12 ans) » supprimé (il est dans la corbeille du projet).", JSON.parse(response.body)["message"]
@@ -116,13 +116,13 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
   end
 
   test "un tarif dans un pack ne se supprime pas" do
-    tarif!("Adulte", 250)
-    child = tarif!("Enfant", 120)
+    rate!("Adulte", 250)
+    child = rate!("Enfant", 120)
     pack = TrainingPack.add_to!(@list, creator: @me, attributes: { name: "Famille", price_euros: 300 })
     pack.recordable.update_from!({}, items: { child.recordable_id.to_s => 1 })
     r = read
-    assert_equal [ "Famille" ], r["packs"].map { |p| p["nom"] }
-    assert_equal "Fait partie de 1 pack : retire-le d'abord du pack.", r["other_rates"].first["suppression"]
+    assert_equal [ "Famille" ], r["packs"].map { |p| p["name"] }
+    assert_equal "Fait partie de 1 pack : retire-le d'abord du pack.", r["other_rates"].first["deletion"]
     delete "/api/v1/participant_categories/#{child.id}", headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal [ "packs", 1 ], JSON.parse(response.body)["error"].values_at("reason", "count")
@@ -130,9 +130,9 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
 
   test "les liens qui menaient à la section v1 mènent à l'écran v2" do
     get "/api/v1/my/academy/sessions/#{@list.id}/settings"
-    assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session_reglages", "prix", "modifier")
+    assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session_settings", "price", "edit")
     get "/api/v1/my/academy/sessions/#{@list.id}"
-    assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session", "prix", "modifier")
+    assert_equal "/app/academy/sessions/#{@list.id}/pricing", JSON.parse(response.body).dig("academy_session", "price", "edit")
   end
 
   test "une session fermée, un autre hub, une liste qui n'est pas Academy, un outil éteint : 404 ; un tarif d'ailleurs aussi" do
@@ -168,7 +168,7 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
   end
 
   test "les packs : créer avec le nombre de personnes, lire l'économie, corriger, sélectionner, supprimer" do
-    base = tarif!("Participation", 980)
+    base = rate!("Participation", 980)
     [ [ "2" ], { base.recordable_id.to_s => "1,5" } ].each do |items|
       post "/api/v1/participant_lists/#{@list.id}/training_packs", headers: ORIGIN, as: :json,
            params: { name: "Cassé", price_euros: "10", items: items }
@@ -183,26 +183,26 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
     duo = JSON.parse(response.body).dig("training_pack", "recording_id")
 
     r = read
-    assert_equal [ { "category_id" => base.recordable_id, "libelle" => "Participation", "price_cents" => 98_000 } ], r["pack_rates"]
+    assert_equal [ { "category_id" => base.recordable_id, "label" => "Participation", "price_cents" => 98_000 } ], r["pack_rates"]
     p = r["packs"].sole
     assert_equal [ duo, "Duo", 170_000, 30_000, 26_000, 196_000, 2, 0, 0, [] ],
-                 p.values_at("id", "nom", "price_cents", "deposit_cents", "economie_cents", "instead_of_cents", "places", "ventes", "revenue_cents", "selections")
-    assert_equal [ { "category_id" => base.recordable_id, "libelle" => "Participation", "quantite" => 2 } ], p["composition"]
+                 p.values_at("id", "name", "price_cents", "deposit_cents", "economie_cents", "instead_of_cents", "places", "sales", "revenue_cents", "selections")
+    assert_equal [ { "category_id" => base.recordable_id, "label" => "Participation", "quantity" => 2 } ], p["composition"]
 
     patch "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}", headers: ORIGIN, as: :json,
           params: { name: "Trio", price_euros: "2500", items: { base.recordable_id.to_s => 3 } }
     assert_response :success
-    assert_equal [ "Trio", 3, 30_000 ], read["packs"].sole.values_at("nom", "places", "deposit_cents")
+    assert_equal [ "Trio", 3, 30_000 ], read["packs"].sole.values_at("name", "places", "deposit_cents")
 
     contact = Contact.create!(hub: @hub, kind: "person", first_name: "Jeanne", last_name: "Exemple", email: "jeanne@exemple.org")
     registered = Recording.compose!(bucket: @activity, creator: @me, parent: @list,
                                  recordable: Participant.new(contact_id: contact.id, status: "registered", source: "manual"), title: "Jeanne")
-    assert_equal [ { "id" => registered.id, "nom" => contact.display_name } ], read["participants"]
+    assert_equal [ { "id" => registered.id, "name" => contact.display_name } ], read["participants"]
     post "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}/selections", headers: ORIGIN, as: :json, params: { participant_id: registered.id }
     assert_response :created
     selection = JSON.parse(response.body).dig("registration_pack", "id")
     p = read["packs"].sole
-    assert_equal [ 1, 250_000, [ { "id" => selection, "nom" => contact.display_name } ] ], p.values_at("ventes", "revenue_cents", "selections")
+    assert_equal [ 1, 250_000, [ { "id" => selection, "name" => contact.display_name } ] ], p.values_at("sales", "revenue_cents", "selections")
 
     post "/api/v1/participant_lists/#{@list.id}/training_packs/#{duo}/selections", headers: ORIGIN, as: :json, params: { participant_id: registered.id }
     assert_response :unprocessable_content
@@ -218,7 +218,7 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
   end
 
   test "un pack ou un participant d'une autre session : 404" do
-    tarif!("Participation", 100)
+    rate!("Participation", 100)
     pack = TrainingPack.add_to!(@list, creator: @me, attributes: { name: "Duo", price_euros: 150 })
     other = Project.create!(hub: @hub, name: "Autre", kind: "academy", academy_status: "planned", registration_mode: "closed",
                             creator: @me, access: "invite_only")
@@ -235,13 +235,13 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
   end
 
   test "le calcul du prix : vierge, puis du modèle du type, enregistré, appliqué au prix de base, et l'on repart du modèle" do
-    c = read["calcul"]
+    c = read["calculation"]
     assert_equal "blank", c.dig("estimation", "source")
     assert_equal PriceEstimate::PRESETS.size, c.dig("estimation", "lines").size
     assert_not c["distribute"]
     assert_nil c["shared_pot_rate"]
-    assert_equal({ "libelle" => "Animation", "unit" => "jours" }, c.dig("kinds", "trainer"))
-    assert_equal({ "libelle" => "Autre coût", "unit" => "×" }, c.dig("kinds", "other"))
+    assert_equal({ "label" => "Animation", "unit" => "jours" }, c.dig("kinds", "trainer"))
+    assert_equal({ "label" => "Autre coût", "unit" => "×" }, c.dig("kinds", "other"))
 
     type = @hub.training_types.create!(name: "Taille douce")
     rows = [ { kind: "trainer", per: "session", label: "Animation", quantity: "2", unit_euros: "300" },
@@ -251,7 +251,7 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
                { kind: "material", per: "participant", label: "Matériel", quantity: "1", unit_euros: "5" } ]
     type.save_cost_model!(participants: 12, margin_percent: 30, lines: rows)
     @activity.update!(training_type: type)
-    c = read["calcul"]
+    c = read["calculation"]
     assert_equal "type", c.dig("estimation", "source")
     assert_match(/Taille douce/, c["source"])
     assert_equal [ 15_000, 8 ], c["estimation"].values_at("price_incl_vat_cents", "break_even_participants")
@@ -259,7 +259,7 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
     patch "/api/v1/projects/#{@activity.id}/training/price_estimate", headers: ORIGIN, as: :json,
           params: { participants: 10, margin_percent: 30, practiced_price_euros: "", lines: rows }
     assert_response :success
-    c = read["calcul"]
+    c = read["calculation"]
     assert_equal [ "session", 10 ], [ c.dig("estimation", "source"), c.dig("estimation", "participants") ]
     assert c["distribute"]
 
@@ -269,6 +269,6 @@ class ApiMyAcademyPriceTest < ActionDispatch::IntegrationTest
 
     delete "/api/v1/projects/#{@activity.id}/training/price_estimate", headers: ORIGIN
     assert_response :success
-    assert_equal "type", read.dig("calcul", "estimation", "source")
+    assert_equal "type", read.dig("calculation", "estimation", "source")
   end
 end

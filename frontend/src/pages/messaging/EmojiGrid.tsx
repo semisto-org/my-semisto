@@ -15,17 +15,17 @@ const MAX_RESULTS = 48;
 
 type Props = {
   palette: readonly string[];
-  colonnes: number;
+  columns: number;
   onChoose: (emoji: string) => void;
   onClose: () => void;
   // Le nom accessible d'un bouton (« Réagir avec 👍 »), l'emoji seul par défaut.
-  libelle?: (emoji: string) => string;
+  label?: (emoji: string) => string;
   // Sur un téléphone (la feuille du bas), le focus va au premier emoji et non
   // au champ : le clavier montait et cachait la grille (Éric, 2026-12-16).
   withoutKeyboard?: boolean;
 };
 
-export function EmojisGrid({ palette, colonnes: columns, onChoose, onClose, libelle: label = (e) => e, withoutKeyboard = false }: Props) {
+export function EmojisGrid({ palette, columns: columns, onChoose, onClose, label: label = (e) => e, withoutKeyboard = false }: Props) {
   const [q, setQ] = useState("");
   const [table, setTable] = useState<Emoji[] | null>(emojisCharges);
   const field = useRef<HTMLInputElement>(null);
@@ -39,7 +39,7 @@ export function EmojisGrid({ palette, colonnes: columns, onChoose, onClose, libe
 
   const searched = q.trim() !== "";
   const results = searched && table ? searchEmojis(table, q, MAX_RESULTS) : [];
-  const buttons = searched ? results.map((e) => ({ car: e.car, nom: e.nom })) : palette.map((car) => ({ car, nom: null as string | null }));
+  const buttons = searched ? results.map((e) => ({ car: e.car, name: e.name })) : palette.map((car) => ({ car, name: null as string | null }));
 
   const items = () => [...(grid.current?.querySelectorAll<HTMLElement>("button") ?? [])];
   const keyboard = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -87,11 +87,11 @@ export function EmojisGrid({ palette, colonnes: columns, onChoose, onClose, libe
       <div ref={grid} className="grid max-h-64 gap-0.5 overflow-y-auto" style={{ gridTemplateColumns: `repeat(${columns}, minmax(2.75rem, 1fr))` }}>
         {buttons.map((b) => (
           <button
-            key={b.nom ?? b.car}
+            key={b.name ?? b.car}
             type="button"
             onClick={() => onChoose(b.car)}
             aria-label={label(b.car)}
-            title={b.nom ? `:${b.nom}:` : undefined}
+            title={b.name ? `:${b.name}:` : undefined}
             className={`h-11 min-w-11 rounded-lg text-xl hover:bg-survol-liste ${focus}`}
           >
             {b.car}

@@ -17,9 +17,9 @@ module Api
         projects = lens_projects
         chosen = projects.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?
         mine = params[:filter] == "mine"
-        blocks = (chosen ? [ chosen ] : projects).filter_map { |p| bloc(p, chosen: chosen, miennes: mine) }
+        blocks = (chosen ? [ chosen ] : projects).filter_map { |p| block(p, chosen: chosen, mine: mine) }
         render json: AcademyTasksResource.new(
-          { projets: projects, chosen: chosen, miennes: mine, blocs: blocks, personnes: personnes }
+          { projects: projects, chosen: chosen, mine: mine, blocks: blocks, people: people }
         ).serialize
       end
 
@@ -33,7 +33,7 @@ module Api
         root = ::Academio::SessionTasks.todoset!(project, creator: Current.user)
         list = root.loose_todolist!(creator: Current.user)
         task = TodoComposer.add!(list, creator: Current.user, attrs: task_attributes, clamp: false)
-        render json: { tache: { id: task.id, title: task.title, project_id: project.id } }, status: :created
+        render json: { task: { id: task.id, title: task.title, project_id: project.id } }, status: :created
       end
 
       # « Nouvelle liste » : comme `academio/tasks#create_list` en v1. Une session
@@ -51,7 +51,7 @@ module Api
         todoset = ::Academio::SessionTasks.todoset!(project, creator: Current.user)
         list = Todolist.add_to!(todoset, creator: Current.user, title: params[:title].to_s.strip, description: description,
                                           track_on_hill: ActiveModel::Type::Boolean.new.cast(params[:track_on_hill]) || false)
-        render json: { liste: { id: list.id, title: list.title, project_id: project.id, todoset_id: todoset.id } }, status: :created
+        render json: { list: { id: list.id, title: list.title, project_id: project.id, todoset_id: todoset.id } }, status: :created
       rescue ApiDirectUpload::Refused => e
         render_error(e.code, :unprocessable_content, field: "description")
       end
@@ -73,21 +73,21 @@ module Api
       # [projet, tâches] ou nil. Sans session choisie, un projet sans rien à faire
       # (aucune liste, ou aucune tâche à soi sous « Les miennes ») ne prend pas de
       # place ; la session choisie se montre toujours, outil absent compris.
-      def bloc(project, chosen:, miennes:)
-        tasks = ProjectTasks.new(Current.user, project, gestes: false).as_json
+      def block(project, chosen:, mine:)
+        tasks = ProjectTasks.new(Current.user, project, gestures: false).as_json
         todoset = tasks[:todoset]
         return (chosen ? [ project, tasks ] : nil) unless todoset
 
-        todoset = mine(todoset) if miennes
+        todoset = mine(todoset) if mine
         tasks = tasks.merge(todoset: todoset)
         return [ project, tasks ] if chosen
-        return nil if vide?(todoset)
+        return nil if empty?(todoset)
 
         [ project, tasks ]
       end
 
-      def vide?(todoset)
-        todoset[:lists].empty? && todoset[:free][:taches].empty? && todoset[:free][:terminees].empty?
+      def empty?(todoset)
+        todoset[:lists].empty? && todoset[:free][:tasks].empty? && todoset[:free][:completed].empty?
       end
 
       # « Les miennes » (v1 `only_ids`) : les tâches assignées à la personne ; une
@@ -96,24 +96,24 @@ module Api
         mine = ->(t) { t[:assignees].any? { |a| a[:id] == Current.user.id } }
         keep = ->(ts) { ts.select(&mine) }
         lists = todoset[:lists].filter_map do |l|
-          groups = l[:groupes].map { |g| g.merge(taches: keep.call(g[:taches])) }.reject { |g| g[:taches].empty? }
-          list = l.merge(taches: keep.call(l[:taches]), groupes: groups, terminees: keep.call(l[:terminees]))
-          list unless list[:taches].empty? && groups.empty? && list[:terminees].empty?
+          groups = l[:groups].map { |g| g.merge(tasks: keep.call(g[:tasks])) }.reject { |g| g[:tasks].empty? }
+          list = l.merge(tasks: keep.call(l[:tasks]), groups: groups, completed: keep.call(l[:completed]))
+          list unless list[:tasks].empty? && groups.empty? && list[:completed].empty?
         end
-        free = todoset[:free].merge(taches: keep.call(todoset[:free][:taches]),
-                                        terminees: keep.call(todoset[:free][:terminees]))
+        free = todoset[:free].merge(tasks: keep.call(todoset[:free][:tasks]),
+                                        completed: keep.call(todoset[:free][:completed]))
         todoset.merge(lists: lists, free: free)
       end
 
       # Les personnes à qui confier une tâche : les humains du hub, comme la v1.
-      def personnes
+      def people
         Current.hub.users.where(kind: "human").order(:first_name, :last_name).to_a
       end
 
       def task_attributes
         p = params.permit(:title, :due_on, assignee_ids: [])
         ids = Array(p[:assignee_ids]).map(&:to_i)
-        p.to_h.merge(assignee_ids: personnes.map(&:id) & ids)
+        p.to_h.merge(assignee_ids: people.map(&:id) & ids)
       end
     end
   end

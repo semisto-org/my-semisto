@@ -38,9 +38,9 @@ const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const buttonClass = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
 
 // `cible` : une réponse à montrer en arrivant (« Voir le message » d'un gardé).
-type Props = { hubId: number | null; userId: number; lieu: Venue; id: number; racine: number; cible?: number | null };
+type Props = { hubId: number | null; userId: number; location: Venue; id: number; root: number; target?: number | null };
 
-export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cible: target = null }: Props) {
+export function ThreadPanel({ hubId, userId, location: venue, id, root, target = null }: Props) {
   const thread = useDiscussionThread(hubId, venue, id, root);
   const data = thread.data;
   const title = useRef<HTMLHeadingElement>(null);
@@ -52,7 +52,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
   // Les fichiers et la note vocale de la réponse à venir, comme au canal.
   const pj = useRecordsToSend(hubId, say);
   const note = useVoiceNote(hubId, say);
-  const upload = useUpload(pj.ajouter, Boolean(data && !data.conversation.read_only));
+  const upload = useUpload(pj.add, Boolean(data && !data.conversation.read_only));
   // Un fichier en cours, en échec, ou un enregistrement ouvert : rien ne part.
   const blocked = notReady(pj, note);
   const waiting = blocked !== null;
@@ -80,12 +80,12 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
   const [newsAnnouncement, setNewsAnnouncement] = useState("");
   useEffect(() => {
     if (!data) return;
-    const ids = data.reponses.map((m) => m.id);
+    const ids = data.replies.map((m) => m.id);
     if (!views.current) {
       views.current = new Set(ids);
       return;
     }
-    const news = data.reponses.filter((m) => !views.current!.has(m.id) && !m.mine);
+    const news = data.replies.filter((m) => !views.current!.has(m.id) && !m.mine);
     for (const i of ids) views.current.add(i);
     if (news.length === 0 || document.visibilityState === "hidden") return;
     setNewsAnnouncement("");
@@ -99,12 +99,12 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
 
   // Lu : à l'ouverture, puis à chaque nouvelle réponse, onglet visible.
   const read = useReadThread(hubId);
-  const nbAnswers = data?.reponses.length ?? -1;
+  const nbAnswers = data?.replies.length ?? -1;
   const wasRead = useRef(-1);
   const readIfVisible = useCallback(() => {
     if (nbAnswers < 0 || wasRead.current === nbAnswers || document.visibilityState === "hidden") return;
     wasRead.current = nbAnswers;
-    read.mutate({ lieu: venue, id, racine: root });
+    read.mutate({ location: venue, id, root: root });
   }, [nbAnswers, venue, id, root, read]);
   useEffect(() => {
     readIfVisible();
@@ -165,7 +165,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
     setFailure(null);
     toBottom.current = true;
     write.mutate(
-      { lieu: venue, id, html: textOf(sent) ? sent : "", fil: { racine: root, aussiDansLeCanal: also }, fichiers: files, note: voice },
+      { location: venue, id, html: textOf(sent) ? sent : "", thread: { root: root, aussiDansLeCanal: also }, files: files, note: voice },
       {
         onSuccess: () => {
           pj.empty();
@@ -191,9 +191,9 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
   const follow = useFollowThread(hubId);
   const toggleFollowed = () => {
     if (!data || follow.isPending) return;
-    const toFollowed = !data.suivi;
+    const toFollowed = !data.tracked;
     follow.mutate(
-      { lieu: venue, id, racine: root, suivre: toFollowed },
+      { location: venue, id, root: root, suivre: toFollowed },
       {
         onSuccess: () => say(toFollowed ? "Tu suis de nouveau ce fil." : "Tu ne suis plus ce fil."),
         onError: () => say("Ça n'a pas marché. Réessaie."),
@@ -218,7 +218,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
     new Promise<boolean>((finished) => {
       if (action.isPending) return finished(false);
       action.mutate(
-        { cible: { lieu: venue, conversation: id, message: m.id }, geste: g },
+        { target: { location: venue, conversation: id, message: m.id }, gesture: g },
         {
           onSuccess: () => {
             say(success);
@@ -239,7 +239,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
 
   const guardAction = useGuardAction(hubId);
   const keep = (m: Message) =>
-    guardAction.mutate(m.guard_id !== null ? { quoi: "retirer", garde: m.guard_id } : { quoi: "garder", lieu: venue, message: m.id }, {
+    guardAction.mutate(m.guard_id !== null ? { what: "retirer", garde: m.guard_id } : { what: "garder", location: venue, message: m.id }, {
       onSuccess: () => {
         say(m.guard_id !== null ? "Message retiré des gardés de côté." : "Message gardé de côté.");
         setFocusAfter({ id: m.id, menu: true });
@@ -247,31 +247,31 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
       onError: () => say("Ça n'a pas marché. Réessaie."),
     });
 
-  const all = data ? [data.racine, ...data.reponses] : [];
+  const all = data ? [data.root, ...data.replies] : [];
   const actionsFor = (m: Message, i: number): Actions => ({
     keep: () => keep(m),
     react: (emoji) => {
       // Le même emoji déjà posé par moi se retire, comme un clic sur sa pastille chez Slack.
-      const mine = m.boosts.find((b) => b.mine && b.contenu === emoji);
+      const mine = m.boosts.find((b) => b.mine && b.content === emoji);
       void launch(
         m,
-        mine ? { quoi: "retirer_reaction", reaction: mine.id } : { quoi: "reagir", emoji },
+        mine ? { what: "retirer_reaction", reaction: mine.id } : { what: "reagir", emoji },
         mine ? `Réaction ${emoji} retirée.` : `Réaction ${emoji} ajoutée.`,
         { id: m.id, menu: true },
       );
     },
     hide: () => {
       if (!window.confirm("L'aperçu disparaîtra pour tout le monde. Le lien reste dans le message.")) return;
-      void launch(m, { quoi: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
+      void launch(m, { what: "masquer" }, "Aperçu retiré.", { id: m.id, menu: true });
     },
-    modifier: (html) => launch(m, { quoi: "modifier", html }, "Message modifié.", { id: m.id, menu: true }),
-    supprimer: () => {
+    edit: (html) => launch(m, { what: "modifier", html }, "Message modifié.", { id: m.id, menu: true }),
+    delete_item: () => {
       const question = m.mine
         ? "Supprimer ce message pour tout le monde ?"
         : `Supprimer définitivement le message de ${m.author?.name ?? "quelqu'un"} ? Il disparaîtra pour tout le monde, sans corbeille ni rattrapage.`;
       if (!window.confirm(question)) return;
       const neighbour = all[i + 1] ?? all[i - 1] ?? null;
-      void launch(m, { quoi: "supprimer" }, "Message supprimé.", { id: i === 0 ? null : (neighbour?.id ?? null), menu: false });
+      void launch(m, { what: "supprimer" }, "Message supprimé.", { id: i === 0 ? null : (neighbour?.id ?? null), menu: false });
     },
     goA: (cite) => {
       const z = zone.current;
@@ -308,12 +308,12 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
           type="button"
           onClick={toggleFollowed}
           aria-disabled={follow.isPending}
-          data-follow-up={data.suivi}
-          title={data.suivi ? "Ne plus être notifié·e des réponses de ce fil, sauf si l'on te mentionne" : "Être de nouveau notifié·e des réponses de ce fil"}
-          className={`inline-flex min-h-11 flex-none items-center gap-1.5 rounded-icone px-2 text-pastille font-bold hover:bg-survol-liste aria-disabled:cursor-wait lg:min-h-[29px] ${focus} ${data.suivi ? "text-texte-discret" : "text-prune"}`}
+          data-follow-up={data.tracked}
+          title={data.tracked ? "Ne plus être notifié·e des réponses de ce fil, sauf si l'on te mentionne" : "Être de nouveau notifié·e des réponses de ce fil"}
+          className={`inline-flex min-h-11 flex-none items-center gap-1.5 rounded-icone px-2 text-pastille font-bold hover:bg-survol-liste aria-disabled:cursor-wait lg:min-h-[29px] ${focus} ${data.tracked ? "text-texte-discret" : "text-prune"}`}
         >
-          <Icon name={data.suivi ? "mute" : "bell"} size={14} />
-          {data.suivi ? "Ne plus suivre" : "Suivre le fil"}
+          <Icon name={data.tracked ? "mute" : "bell"} size={14} />
+          {data.tracked ? "Ne plus suivre" : "Suivre le fil"}
         </button>
       )}
       <Link
@@ -362,10 +362,10 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
   const row = (m: Message, i: number) => (
     <ThreadRow
       m={m}
-      ecriture={!c.read_only}
+      writing={!c.read_only}
       busy={action.isPending}
       actions={actionsFor(m, i)}
-      mentionnables={mentionables.data}
+      mentionables={mentionables.data}
       loadMentionables={loadMentions}
       inThread
     />
@@ -383,10 +383,10 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
         navigate(close);
       }}
     >
-      <ViewerSupplier fichiers={all.flatMap((m) => m.fichiers)}>
+      <ViewerSupplier files={all.flatMap((m) => m.files)}>
       {upload.veil}
-      {header(c.nom)}
-      {!d.suivi && (
+      {header(c.name)}
+      {!d.tracked && (
         <p className="m-0 border-b border-encre/10 bg-fond-vide px-4 py-2 text-sm text-encre-douce">
           Tu ne suis plus ce fil. Ses réponses ne te notifient plus, sauf si l'on te mentionne. Y répondre te le fait suivre à nouveau.
         </p>
@@ -395,27 +395,27 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
         ref={zone}
         tabIndex={0}
         role="region"
-        aria-label={`Fil de ${d.racine.mine ? "ton message" : `${d.racine.author?.name ?? "quelqu'un"}`}`}
+        aria-label={`Fil de ${d.root.mine ? "ton message" : `${d.root.author?.name ?? "quelqu'un"}`}`}
         onScroll={() => {
           const z = zone.current;
           if (z) toBottom.current = z.scrollHeight - z.scrollTop - z.clientHeight < 48;
         }}
         className={`relative min-h-0 flex-1 overflow-y-auto px-2 py-3 [overflow-anchor:none] ${focus}`}
       >
-        <div data-thread-message={d.racine.id} tabIndex={-1} className={focus}>
-          {row(d.racine, 0)}
+        <div data-thread-message={d.root.id} tabIndex={-1} className={focus}>
+          {row(d.root, 0)}
         </div>
-        {d.reponses.length > 0 && (
+        {d.replies.length > 0 && (
           <p aria-hidden="true" className="m-0 my-2 flex items-center gap-3 px-3 text-pastille font-bold text-texte-discret">
-            {d.reponses.length} réponse{d.reponses.length > 1 ? "s" : ""}
+            {d.replies.length} réponse{d.replies.length > 1 ? "s" : ""}
             <span className="h-px flex-1 bg-encre/8" />
           </p>
         )}
-        {d.reponses.length === 0 ? (
+        {d.replies.length === 0 ? (
           <p className="m-0 py-4 text-center text-sm text-texte-discret">Aucune réponse pour l'instant.</p>
         ) : (
           <ol aria-label="Réponses" className="m-0 list-none p-0 pt-1">
-            {d.reponses.map((m, i) => (
+            {d.replies.map((m, i) => (
               <li key={m.id} data-thread-message={m.id} tabIndex={-1} className={focus}>
                 {row(m, i + 1)}
               </li>
@@ -447,7 +447,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
             emojis
             ref={field}
             conversation
-            onFiles={pj.ajouter}
+            onFiles={pj.add}
             id={`fil-${root}`}
             label="Répondre dans le fil"
             placeholder="Répondre…"
@@ -455,7 +455,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
             onChange={change}
             onEntry={() => send()}
             describedBy={`aide-fil-${root}`}
-            mentionnables={mentionables.data}
+            mentionables={mentionables.data}
             loadMentionables={loadMentions}
             withoutBar
             footer={() => (
@@ -463,7 +463,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
                 <ComposerTools pj={pj} note={note} editor={field} />
                 <SendButton
                   inactive={write.isPending || waiting || (!textOf(html) && pj.signedIds.length === 0 && !note.signedId)}
-                  envoi={write.isPending}
+                  sending={write.isPending}
                   help={touch ? undefined : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste."}
                 />
               </>
@@ -476,7 +476,7 @@ export function ThreadPanel({ hubId, userId, lieu: venue, id, racine: root, cibl
               onChange={(e) => setAlso(e.target.checked)}
               className={`h-4 w-4 flex-none rounded border-filet-champ accent-prune ${focus}`}
             />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{c.lieu === "canal" ? `Envoyer aussi dans # ${c.nom}` : "Envoyer aussi dans la conversation"}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{c.location === "canal" ? `Envoyer aussi dans # ${c.name}` : "Envoyer aussi dans la conversation"}</span>
           </label>
           <p id={`aide-fil-${root}`} className="sr-only">
             {touch ? "Le bouton Envoyer envoie ta réponse ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ou ajoute un élément dans une liste."}

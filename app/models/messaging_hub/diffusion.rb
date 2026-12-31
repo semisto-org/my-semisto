@@ -23,7 +23,7 @@ module MessagingHub::Diffusion
   def conversation(venue, id) = "messagerie:#{venue}:#{id}"
   def personal(user, hub) = "messagerie:personne:#{user.id}:#{hub.id}"
 
-  # `quoi` : cree, modifie (texte, réaction, aperçu, résumé de fil) ou retire.
+  # `what` : cree, modifie (texte, réaction, aperçu, résumé de fil) ou retire.
   def message!(message, what)
     without_breaking do
       report_message(message, what)
@@ -39,13 +39,13 @@ module MessagingHub::Diffusion
     return if id.nil?
 
     ActionCable.server.broadcast(conversation(venue, id), {
-      type: "message", quoi: what.to_s, id: message.id,
-      root_id: message.thread_parent_id, dans_le_flux: message.dans_le_flux?
+      type: "message", what: what.to_s, id: message.id,
+      root_id: message.thread_parent_id, in_flow: message.in_flow?
     })
   end
 
   # Les non-lus de la colonne ont changé (`Notification.broadcast_count_to`).
-  def colonne!(user, hub)
+  def column!(user, hub)
     return if user.nil? || hub.nil?
 
     without_breaking { ActionCable.server.broadcast(personal(user, hub), { type: "colonne" }) }
@@ -57,10 +57,10 @@ module MessagingHub::Diffusion
   end
 
   # « … écrit » : un signal que le client éteint seul après quelques secondes.
-  def ecrit!(recipient, hub, lieu:, id:, author:)
+  def written!(recipient, hub, location:, id:, author:)
     without_breaking do
       ActionCable.server.broadcast(personal(recipient, hub), {
-        type: "ecrit", lieu: lieu, id: id.to_i, qui: { id: author.id, name: author.display_name }
+        type: "ecrit", location: location, id: id.to_i, who: { id: author.id, name: author.display_name }
       })
     end
   end

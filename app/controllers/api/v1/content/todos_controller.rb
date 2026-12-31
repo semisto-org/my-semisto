@@ -20,7 +20,7 @@ module Api
         end
 
         # POST /todolists/{id}/todos — le conteneur est une liste OU un groupe
-        # (#649). `apres` (id d'une tâche) insère dessous ; `en_tete` en tête.
+        # (#649). `after` (id d'une tâche) insère dessous ; `at_top` en tête.
         def create
           list = recording_of!(Recording::TODO_CONTAINER_TYPES, params[:todolist_id])
           compose_in(list)
@@ -136,7 +136,7 @@ module Api
           return render_error("title_required", :unprocessable_content) if attrs[:title].to_s.squish.blank?
 
           recording = TodoComposer.add!(list, creator: Current.user, attrs: attrs,
-                                              apres: params[:apres], en_tete: bool(params[:en_tete]) || nil)
+                                              after: params[:after], at_top: bool(params[:at_top]) || nil)
           render_with_warning(recording, TodoComposer.absent_assignees(recording.recordable), status: :created)
         end
 

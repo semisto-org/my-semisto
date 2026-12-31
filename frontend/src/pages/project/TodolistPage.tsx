@@ -78,7 +78,7 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
           <span aria-hidden="true">←</span>
           {fromAcademy ? "Academy › Tâches" : data ? data.todoset.title : "Tâches"}
         </Link>
-        {data && !isCollective(id) && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.projet.name}</span>}
+        {data && !isCollective(id) && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
       )}
 
@@ -102,7 +102,7 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
           </p>
         </>
       ) : data ? (
-        <Page data={data} projetId={id} titre={heading} announce={announce} texte={text} setText={setText} fromAcademy={fromAcademy} />
+        <Page data={data} projectId={id} title={heading} announce={announce} text={text} setText={setText} fromAcademy={fromAcademy} />
       ) : query.isError ? (
         <>
           <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
@@ -126,16 +126,16 @@ export function TodolistPage({ inModal = false }: { inModal?: boolean } = {}) {
 
 type PropsPage = {
   data: ProjectTodolist;
-  projetId: string;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  projectId: string;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
   fromAcademy: boolean;
 };
 
-function Page({ data, projetId: projectId, titre: heading, announce, texte: text, setText, fromAcademy }: PropsPage) {
-  const { liste: list, projet: project, fraction } = data;
+function Page({ data, projectId, title: heading, announce, text, setText, fromAcademy }: PropsPage) {
+  const { list, project, fraction } = data;
   const [editing, setEditing] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [deletion, setDeletion] = useState(false);
@@ -157,16 +157,16 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
 
   const target: Target = {
     ...data,
-    genre: "liste",
+    kind: "liste",
     recordingId: list.id,
-    cles: [projectTodosetKey(projectId)],
+    keys: [projectTodosetKey(projectId)],
   };
   // L'outil Tâches, réduit à cette liste : mêmes lignes, mêmes gestes que l'onglet.
   const tool: ProjectTasks = useMemo(
     () => ({
       date: data.date,
-      projet: { ...project, outils: {} },
-      todoset: { ...data.todoset, listes_terminees_affichees: true, free: { list_id: null, taches: [], terminees: [] }, lists: [list] },
+      project: { ...project, tools: {} },
+      todoset: { ...data.todoset, shown_finished_lists: true, free: { list_id: null, tasks: [], completed: [] }, lists: [list] },
     }),
     [data, project, list],
   );
@@ -183,7 +183,7 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
             </h1>
             <Editing
               data={data}
-              projetId={projectId}
+              projectId={projectId}
               announce={announce}
               close={() => {
                 setEditing(false);
@@ -200,14 +200,14 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
                     {list.title}
                   </h1>
                   <EditingTitle
-                    valeur={list.title}
-                    libelle="Nom de la liste"
+                    value={list.title}
+                    label="Nom de la liste"
                     className="text-[clamp(1.5rem,4.5vw,2rem)] font-black"
                     onClose={() => {
                       setRenaming(false);
                       window.setTimeout(() => heading.current?.focus());
                     }}
-                    enregistrer={(title, end) =>
+                    save={(title, end) =>
                       rename.mutate(
                         { hubId: project.hub_id, title },
                         { onSuccess: () => announce(`Liste renommée « ${title} ».`), onError: () => announce("La liste n'a pas pu être renommée."), onSettled: end },
@@ -240,8 +240,8 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
                 {project.writable && (
                   <ListMenu
                     data={data}
-                    projetId={projectId}
-                    titre={heading}
+                    projectId={projectId}
+                    title={heading}
                     announce={announce}
                     trigger={edit}
                     onEdit={() => setEditing(true)}
@@ -257,12 +257,12 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
             {list.description_html && <div className={`${richBodyClass} mt-3`} dangerouslySetInnerHTML={{ __html: list.description_html }} />}
             {organize && (
               <AddGroup
-                listeId={list.id}
+                listId={list.id}
                 titleList={list.title}
                 hubId={project.hub_id}
-                projetId={projectId}
+                projectId={projectId}
                 announce={announce}
-                ouvert={openGroup}
+                opened={openGroup}
                 onOpenChange={setOpenGroup}
                 withoutButton
                 focusBack={edit}
@@ -270,11 +270,11 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
             )}
             {organize && transformation && (
               <TransformInGroup
-                liste={list}
-                autres={otherLists}
+                list={list}
+                other={otherLists}
                 withDescription={!!list.description_html}
                 hubId={project.hub_id}
-                projetId={projectId}
+                projectId={projectId}
                 announce={announce}
                 onClose={() => {
                   setTransformation(false);
@@ -283,7 +283,7 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
                 onDone={(target) => {
                   const name = otherLists.find((l) => l.id === target)?.title ?? "";
                   navigate(`${bucketPages(projectId)}/todolists/${target}${fromAcademy ? FROM_ACADEMY : ""}`, {
-                    state: { annonce: `« ${list.title} » est maintenant un groupe de la liste « ${name} ».` },
+                    state: { announcement: `« ${list.title} » est maintenant un groupe de la liste « ${name} ».` },
                   });
                 }}
               />
@@ -291,8 +291,8 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
             {deletion && (
               <DeleteList
                 data={data}
-                projetId={projectId}
-                titre={heading}
+                projectId={projectId}
+                title={heading}
                 announce={announce}
                 fromAcademy={fromAcademy}
                 onClose={() => {
@@ -306,22 +306,22 @@ function Page({ data, projetId: projectId, titre: heading, announce, texte: text
       </article>
 
       <section aria-label="Tâches de la liste" className="carte-page rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-        <TaskTool data={tool} projetId={projectId} titre={heading} taskPage listPage fromAcademy={fromAcademy} />
+        <TaskTool data={tool} projectId={projectId} title={heading} taskPage listPage fromAcademy={fromAcademy} />
       </section>
 
-      {project.writable && <Actions data={data} projetId={projectId} titre={heading} announce={announce} fromAcademy={fromAcademy} />}
+      {project.writable && <Actions data={data} projectId={projectId} title={heading} announce={announce} fromAcademy={fromAcademy} />}
 
       <ItemActions
         recordingId={list.id}
         hubId={project.hub_id}
         announce={announce}
-        nom="cette liste"
+        name="cette liste"
         withoutBookmark
         withoutLinkCopy
-        historique={project.writable ? { request: history, retour: edit } : undefined}
+        history={project.writable ? { request: history, return_to: edit } : undefined}
       />
 
-      <Comments cible={target} announce={announce} texte={text} setText={setText} followToTitle />
+      <Comments target={target} announce={announce} text={text} setText={setText} followToTitle />
     </>
   );
 }
@@ -344,8 +344,8 @@ function Fraction({ done, total }: { done: number; total: number }) {
 }
 
 // Renommer la liste et changer sa description (v1 : `rename`, depuis sa page).
-function Editing({ data, projetId: projectId, announce, close: close }: { data: ProjectTodolist; projetId: string; announce: Announce; close: () => void }) {
-  const { liste: list, edit, projet: project } = data;
+function Editing({ data, projectId, announce, close }: { data: ProjectTodolist; projectId: string; announce: Announce; close: () => void }) {
+  const { list, edit, project } = data;
   const save = useUpdateTodolist(projectId, list.id);
   const ids = useId();
   const [name, setName] = useState(list.title);
@@ -433,9 +433,9 @@ function Editing({ data, projetId: projectId, announce, close: close }: { data: 
           ids={ids}
           editor={editor}
           initial={edit?.description_source_html ?? ""}
-          libelle="Description (facultative)"
-          erreur={editorError ?? undefined}
-          cle={nErrorEditor}
+          label="Description (facultative)"
+          error={editorError ?? undefined}
+          itemKey={nErrorEditor}
           upload={(f) => sendFile(f, { hubId: project.hub_id })}
         />
       ) : (
@@ -475,7 +475,7 @@ function BookmarkButton({ recordingId, hubId, announce }: { recordingId: number;
       onClick={() => {
         if (action.isPending) return;
         action.mutate(
-          { hubId, chemin: "bookmark", method: set ? "DELETE" : "POST" },
+          { hubId, path: "bookmark", method: set ? "DELETE" : "POST" },
           { onSuccess: () => announce(set ? "Signet retiré." : "Signet posé."), onError: () => announce("Le signet n'a pas pu être enregistré.") },
         );
       }}
@@ -489,8 +489,8 @@ function BookmarkButton({ recordingId, hubId, announce }: { recordingId: number;
 // Le menu ··· de la liste, à droite de son titre : modifier, archiver, supprimer (une liste vide seulement).
 function ListMenu({
   data,
-  projetId: projectId,
-  titre: heading,
+  projectId,
+  title: heading,
   announce,
   trigger,
   onEdit,
@@ -500,8 +500,8 @@ function ListMenu({
   onTransform,
 }: {
   data: ProjectTodolist;
-  projetId: string;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  projectId: string;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
   trigger: React.RefObject<HTMLButtonElement | null>;
   onEdit: () => void;
@@ -510,7 +510,7 @@ function ListMenu({
   onAddGroup?: () => void;
   onTransform?: () => void;
 }) {
-  const { liste: list, projet: project, fraction } = data;
+  const { list, project, fraction } = data;
   const [open, setOpen] = useState(false);
   const idMenu = useId();
   const archive = useArchiveTodolist(projectId, list.id);
@@ -536,7 +536,7 @@ function ListMenu({
       >
         <span aria-hidden="true">···</span>
       </button>
-      <ContextualMenu id={idMenu} ouvert={open} libelle={label} triggerRef={trigger} onClose={close}>
+      <ContextualMenu id={idMenu} opened={open} label={label} triggerRef={trigger} onClose={close}>
         {data.edit && (
           <button
             type="button"
@@ -643,35 +643,35 @@ function ListMenu({
 // « Supprimer » une liste vide : elle part à la corbeille, après confirmation.
 function DeleteList({
   data,
-  projetId: projectId,
-  titre: heading,
+  projectId,
+  title: heading,
   announce,
   fromAcademy,
   onClose,
 }: {
   data: ProjectTodolist;
-  projetId: string;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  projectId: string;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
   fromAcademy: boolean;
   onClose: () => void;
 }) {
-  const { liste: list, projet: project } = data;
+  const { list, project } = data;
   const navigate = useNavigate();
   const trash = usePutListToTrash(projectId, list.id);
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="mt-4 flex flex-col gap-2">
       <ConfirmationOnline
-        texte={`Supprimer la liste « ${list.title} » ?`}
-        libelle="Supprimer"
+        text={`Supprimer la liste « ${list.title} » ?`}
+        label="Supprimer"
         namedByQuestion
         danger
-        envoi={trash.isPending}
+        sending={trash.isPending}
         onConfirm={() => {
           if (trash.isPending) return;
           trash.mutate(project.hub_id, {
-            onSuccess: () => navigate(fromAcademy ? ACADEMY_TASKS : taskScreen(projectId), { state: { annonce: `Liste « ${list.title} » supprimée.` } }),
+            onSuccess: () => navigate(fromAcademy ? ACADEMY_TASKS : taskScreen(projectId), { state: { announcement: `Liste « ${list.title} » supprimée.` } }),
             onError: (e) => {
               if (e instanceof ApiError && e.code === "read_only_project") {
                 announce(READ_ONLY);
@@ -696,16 +696,16 @@ function DeleteList({
 // « Déplacer vers Tâches » : la liste d'un projet rejoint la section du collectif (hors projet).
 function Actions({
   data,
-  projetId: projectId,
+  projectId,
   fromAcademy,
 }: {
   data: ProjectTodolist;
-  projetId: string;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  projectId: string;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
   fromAcademy: boolean;
 }) {
-  const { liste: list, projet: project } = data;
+  const { list, project } = data;
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [nError, setNError] = useState(0);
@@ -733,16 +733,16 @@ function Actions({
       </ul>
       {confirmMigration && (
         <ConfirmationOnline
-          texte="Déplacer cette liste dans Tâches ? Elle quitte le projet avec ses groupes, ses tâches et ses commentaires, et tous les membres actifs du collectif la verront."
-          libelle="Déplacer vers Tâches"
+          text="Déplacer cette liste dans Tâches ? Elle quitte le projet avec ses groupes, ses tâches et ses commentaires, et tous les membres actifs du collectif la verront."
+          label="Déplacer vers Tâches"
           namedByQuestion
-          envoi={migrate.isPending}
+          sending={migrate.isPending}
           onConfirm={() => {
             if (migrate.isPending) return;
             migrate.mutate(
               { recordingId: list.id, hubId: project.hub_id },
               {
-                onSuccess: () => navigate(`/tasks/todolists/${list.id}`, { state: { annonce: `« ${list.title} » est maintenant dans Tâches.` } }),
+                onSuccess: () => navigate(`/tasks/todolists/${list.id}`, { state: { announcement: `« ${list.title} » est maintenant dans Tâches.` } }),
                 onError: (e) => {
                   setConfirmMigration(false);
                   setError(e instanceof ApiError && e.code === "read_only_project" ? READ_ONLY : "La liste n'a pas pu être déplacée vers Tâches.");

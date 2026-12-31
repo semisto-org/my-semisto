@@ -16,23 +16,23 @@ const me = (grants: string[]) => ({
 });
 
 const LIST = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
   structures: [
     {
-      id: 1, nom: "Semisto ASBL", modele: { id: 5, subject: "{document} · {structure}", body: "<p>Bonjour</p>", updated_at: "2026-11-01T10:00:00Z" },
+      id: 1, name: "Semisto ASBL", template: { id: 5, subject: "{document} · {structure}", body: "<p>Bonjour</p>", updated_at: "2026-11-01T10:00:00Z" },
       poles: [
-        { id: 3, nom: "Design", modele: null },
-        { id: 4, nom: "Academy", modele: { id: 6, subject: "Votre facture", body: "<p>Merci</p>", updated_at: "2026-11-02T10:00:00Z" } },
+        { id: 3, name: "Design", template: null },
+        { id: 4, name: "Academy", template: { id: 6, subject: "Votre facture", body: "<p>Merci</p>", updated_at: "2026-11-02T10:00:00Z" } },
       ],
     },
   ],
-  defaut: { subject: "{document} · {structure}", body: "<p>Bonjour,</p>" },
+  default: { subject: "{document} · {structure}", body: "<p>Bonjour,</p>" },
   variables: ["document", "client", "numero", "montant"],
 } as unknown as TemplateList;
 
-const PREVIEW = { subject: "Facture 41 · Semisto ASBL", html: "<p>Bonjour Association Exemple</p>", facture: "Facture 41 · Atelier" };
-const TEMPLATE: TemplateRecord = { structure_id: 1, pole_id: 4, own: true, subject: "Votre facture", body: "<p>Merci</p>", apercu: PREVIEW };
+const PREVIEW = { subject: "Facture 41 · Semisto ASBL", html: "<p>Bonjour Association Exemple</p>", invoice: "Facture 41 · Atelier" };
+const TEMPLATE: TemplateRecord = { structure_id: 1, pole_id: 4, own: true, subject: "Votre facture", body: "<p>Merci</p>", preview: PREVIEW };
 
 type Call = { url: string; method: string; body?: string };
 
@@ -46,10 +46,10 @@ function stub(grants = ["administratio"], putRefusal = false) {
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/invoice-templates/template")) return ok({ modele: TEMPLATE });
-      if (url.includes("/invoice-templates/preview")) return ok({ apercu: { ...PREVIEW, subject: "Aperçu à jour" } });
+      if (url.includes("/invoice-templates/template")) return ok({ template: TEMPLATE });
+      if (url.includes("/invoice-templates/preview")) return ok({ preview: { ...PREVIEW, subject: "Aperçu à jour" } });
       if (init?.method === "PUT" && putRefusal) return ok({ error: { code: "invalid", messages: ["Objet doit être rempli"], fields: { subject: ["doit être rempli"] } } }, 422);
-      if (init?.method === "PUT") return ok({ modele: { id: 6, subject: "x", body: "y", updated_at: "" } });
+      if (init?.method === "PUT") return ok({ template: { id: 6, subject: "x", body: "y", updated_at: "" } });
       if (init?.method === "DELETE") return ok(null, 204);
       if (url.includes("/my/administration/invoice-templates")) return ok({ administration_invoice_templates: LIST });
       return ok({});

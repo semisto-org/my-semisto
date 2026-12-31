@@ -19,25 +19,25 @@ const ME = {
 const currentNow = new Date().toISOString();
 
 const project = (id: number, name: string, extra: Partial<Project> = {}): Project => ({
-  id, name, hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
-  member: true, starred: false, read_only: false, membres: [{ id: 2, name: "Julie" }], members_total: 1,
-  last_activity: currentNow, nouveau: false, ...extra,
+  id, name, hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, opened: false, pole: null, digest: null, archived: false, hq: false,
+  member: true, starred: false, read_only: false, members: [{ id: 2, name: "Julie" }], members_total: 1,
+  last_activity: currentNow, new_item: false, ...extra,
 });
 
 const PAGE: FolderPage = {
-  dossier: { id: 12, hub_id: 2, name: "Vergers", icon: "🍎", color: "#6d7a00", projects_total: 2 },
+  folder: { id: 12, hub_id: 2, name: "Vergers", icon: "🍎", color: "#6d7a00", projects_total: 2 },
   hub: { id: 2, name: "Semisto Catalunya" },
-  projets: [project(1, "Verger des Sources"), project(2, "Haie fruitière", { member: false, read_only: true })],
-  activite: [
-    { id: 90, actor: "Julie Exemple", texte: "a mis à jour le document « Plan de plantation »", contexte: "Verger des Sources", le: currentNow, lien: { app: "/projects/1/documents/document/5" } },
-    { id: 91, actor: "Tom Exemple", texte: "a modifié le projet", contexte: "Haie fruitière", le: currentNow, lien: { v1: "/open/recording/9" } },
+  projects: [project(1, "Verger des Sources"), project(2, "Haie fruitière", { member: false, read_only: true })],
+  activity: [
+    { id: 90, actor: "Julie Exemple", text: "a mis à jour le document « Plan de plantation »", context: "Verger des Sources", le: currentNow, link: { app: "/projects/1/documents/document/5" } },
+    { id: 91, actor: "Tom Exemple", text: "a modifié le projet", context: "Haie fruitière", le: currentNow, link: { v1: "/open/recording/9" } },
   ],
   archives_total: 3,
 };
 
 type Call = { url: string; method: string; hub: string | null; body: unknown };
 
-function stub({ page = PAGE, statut: status = 200, ecriture: writing = 200 }: { page?: FolderPage; statut?: number; ecriture?: number } = {}) {
+function stub({ page = PAGE, status = 200, writing = 200 }: { page?: FolderPage; status?: number; writing?: number } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -55,7 +55,7 @@ function stub({ page = PAGE, statut: status = 200, ecriture: writing = 200 }: { 
         return method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : ok({ folder: { id: 12 } });
       }
       if (url.includes("/star")) return ok({});
-      if (url.includes("/my/projects")) return ok({ my_projects: { vue: "mine", hubs: [], projets: [] } });
+      if (url.includes("/my/projects")) return ok({ my_projects: { view: "mine", hubs: [], projects: [] } });
       if (url.endsWith("/my/folders")) return ok({ my_folders: { folders: [] } });
       return ok({ error: { code: "not_found" } }, 404);
     }),
@@ -98,7 +98,7 @@ describe("Dossier de projets", () => {
   });
 
   it("un dossier vide, sans archivé ni activité, le dit", async () => {
-    stub({ page: { ...PAGE, projets: [], activite: [], archives_total: 0 } });
+    stub({ page: { ...PAGE, projects: [], activity: [], archives_total: 0 } });
     renderPage("/projects/folders/12?hub=2");
     expect(await screen.findByText("Dossier vide.")).toBeInTheDocument();
     expect(screen.getByText("Rien de récent pour l'instant.")).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe("Dossier de projets", () => {
   });
 
   it("un dossier d'un autre hub ou inconnu (404) : introuvable, avec la sortie vers les projets", async () => {
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage("/projects/folders/12?hub=1");
     expect(await screen.findByRole("heading", { level: 1, name: "Dossier introuvable" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voir les projets" })).toHaveAttribute("href", "/projects");
@@ -141,7 +141,7 @@ describe("Dossier de projets", () => {
   });
 
   it("renommer refusé par le serveur : la saisie est gardée, le refus est sur le champ", async () => {
-    stub({ ecriture: 422 });
+    stub({ writing: 422 });
     renderPage("/projects/folders/12?hub=2");
     fireEvent.click(await screen.findByRole("button", { name: "Renommer" }));
     const form = screen.getByRole("form", { name: "Renommer le dossier" });

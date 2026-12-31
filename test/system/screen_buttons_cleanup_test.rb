@@ -99,7 +99,7 @@ class ScreenButtonsCleanupSystemTest < ApplicationSystemTestCase
     pointer!(@user, 3.5, 3.days.ago.to_date)
     pointer!(other, 2.0, 3.days.ago.to_date)   # journée SANS aucun événement
     pointer!(@user, 4.0, Date.current)
-    evenement!("Point météo", Date.current)
+    event!("Point météo", Date.current)
 
     sign_in_as @user
     visit activity_feed_path
@@ -167,7 +167,7 @@ class ScreenButtonsCleanupSystemTest < ApplicationSystemTestCase
                        title: "#{user.display_name} — #{hours} h")
   end
 
-  def evenement!(title, at_time)
+  def event!(title, at_time)
     board = @project.tools.find_by(kind: "message_board").root_recording
     rec = Recording.compose!(bucket: @project, creator: @user, parent: board,
                              recordable: Message.new, title: title)

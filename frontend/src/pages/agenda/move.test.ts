@@ -24,14 +24,14 @@ const ev = (extra: Partial<Event> = {}): Event => ({
   organizes: false,
   openable: true,
   website_url: null,
-  en_cours: false,
+  in_progress: false,
   can_write: true,
   ...extra,
 });
 
 const box = (zone: Box["zone"], day: string, left: number, top: number, width: number, height: number): Box => ({
   zone,
-  jour: day,
+  day: day,
   left,
   right: left + width,
   top,
@@ -115,8 +115,8 @@ describe("déplacement d'un événement sur la grille", () => {
       box("heures", "2026-12-03", 180, 400, 100, 1100),
     ];
     expect(aim(420, 1000, boxes, 8, 19)).toMatchObject({ zone: "dehors" });
-    expect(aim(200, 1000, boxes, 8, 19)).toMatchObject({ zone: "heures", jour: "2026-12-03", minutes: 14 * 60 });
-    expect(aim(200, 30, boxes, 8, 19)).toMatchObject({ zone: "bande", jour: "2026-12-03", minutes: null });
+    expect(aim(200, 1000, boxes, 8, 19)).toMatchObject({ zone: "heures", day: "2026-12-03", minutes: 14 * 60 });
+    expect(aim(200, 30, boxes, 8, 19)).toMatchObject({ zone: "bande", day: "2026-12-03", minutes: null });
     const m = scheduleMove(ev(), "2026-12-03", 14 * 60, true);
     expect(targetDays(m, days, false)).toEqual(["2026-12-03"]);
     const stage = shiftDays(ev({ all_day: true, starts_at: "2026-12-02T00:00:00+01:00", ends_at: "2026-12-03T00:00:00+01:00" }), 0);
@@ -126,30 +126,30 @@ describe("déplacement d'un événement sur la grille", () => {
   it("le cache de l'agenda prend les nouveaux horaires, y compris « à venir »", () => {
     const base = ev();
     const agenda: Agenda = {
-      debut: "2026-11-30",
-      fin: "2026-12-06",
+      start: "2026-11-30",
+      finish: "2026-12-06",
       scope: "all",
       show: "events",
       date: "2026-12-02",
       person_id: null,
       q: null,
-      favoris: false,
+      favorites: false,
       hubs: [],
       poles: [],
-      evenements: [base, ev({ id: 8, title: "Autre" })],
-      taches: [],
-      conges: [],
+      events: [base, ev({ id: 8, title: "Autre" })],
+      tasks: [],
+      holidays: [],
       birthdays: [],
       total: 2,
-      a_venir: { cette_semaine: [{ ...base, jour: "2026-12-02" }], semaine_prochaine: [], plus_tard: [] },
-      abonnements: [],
+      upcoming: { this_week: [{ ...base, day: "2026-12-02" }], next_week: [], later: [] },
+      subscriptions: [],
     };
     const m = scheduleMove(base, "2026-12-03", 14 * 60, true);
     const next = agendaAfterMove(agenda, m);
-    expect(next.evenements[0]!.starts_at).toBe(m.cacheStarts);
-    expect(next.evenements[0]!.ends_at).toBe(m.cacheEnds);
-    expect(next.evenements[1]!.title).toBe("Autre");
-    expect(next.a_venir.cette_semaine[0]!.starts_at).toBe(m.cacheStarts);
-    expect(next.a_venir.cette_semaine[0]!.jour).toBe("2026-12-02");
+    expect(next.events[0]!.starts_at).toBe(m.cacheStarts);
+    expect(next.events[0]!.ends_at).toBe(m.cacheEnds);
+    expect(next.events[1]!.title).toBe("Autre");
+    expect(next.upcoming.this_week[0]!.starts_at).toBe(m.cacheStarts);
+    expect(next.upcoming.this_week[0]!.day).toBe("2026-12-02");
   });
 });

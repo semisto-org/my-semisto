@@ -29,8 +29,8 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
   end
 
   # --- La règle, sur un écran de référence -----------------------------------
@@ -275,8 +275,8 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   def tool_link(kind) = kind == "designer_map" ? "#{SemistoDesigner.base_url}/maps/1" : "https://example.org"
 
   def tool_screen_path(kind)
-    tool = @projet.tools.find_by(kind: kind) ||
-           @projet.install_tool!(kind: kind, creator: @user, url: (tool_link(kind) if Tool::URL_KINDS.include?(kind)))
+    tool = @project.tools.find_by(kind: kind) ||
+           @project.install_tool!(kind: kind, creator: @user, url: (tool_link(kind) if Tool::URL_KINDS.include?(kind)))
     # La racine de l'outil « Rétrospective » est la liste des rétros (2026-10-27).
     route_kind = { "plan" => "concept", "retrospective" => "retrospective_board" }.fetch(kind, kind)
     # `?ancienne=1` : la racine d'un outil est la page v1 que mesure cette sonde (l'outil a son écran React).

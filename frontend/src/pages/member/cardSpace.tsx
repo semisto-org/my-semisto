@@ -23,7 +23,7 @@ function CardActions({ children }: { children: ReactNode }) {
 
 export function SemosCard({ semos }: { semos: HomeSemos }) {
   return (
-    <Card as="article" titre="Mes Semos" niveau={3} className="flex flex-col gap-2.5" data-testid="accueil-semos">
+    <Card as="article" title="Mes Semos" level={3} className="flex flex-col gap-2.5" data-testid="accueil-semos">
       {semos.state === "activate" ? (
         <>
           <p className={muted}>Accepte la charte et ton portefeuille reçoit ses premiers Semos.</p>
@@ -90,7 +90,7 @@ function Cover({ src, title }: { src: string | null; title: string }) {
 
 export function NotebooksCard({ notebooks }: { notebooks: HomeNotebook[] }) {
   return (
-    <Card as="article" titre="Nouveaux Carnets" niveau={3} className="flex flex-col gap-1" data-testid="accueil-carnets">
+    <Card as="article" title="Nouveaux Carnets" level={3} className="flex flex-col gap-1" data-testid="accueil-carnets">
       <ul className="m-0 flex list-none flex-col p-0">
         {notebooks.map((notebook) => (
           <li key={notebook.id} className="border-t border-encre/10 first:border-t-0">

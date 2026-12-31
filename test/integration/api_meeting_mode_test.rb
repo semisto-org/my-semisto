@@ -27,20 +27,20 @@ class ApiMeetingModeTest < ActionDispatch::IntegrationTest
     @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @reader, hub: @hub, name: 'cli-lecteur').raw_token}" }
   end
 
-  def evenement(body) = JSON.parse(body).dig("recording", "event")
+  def event(body) = JSON.parse(body).dig("recording", "event")
 
   # ── Lecture et écriture du champ ───────────────────────────────────────────
 
   test "l'événement DIT son mode réunion, et il naît à true même sans la clé" do
     get "/api/v1/recordings/#{@recording.id}", headers: @auth_organizer
     assert_response :success
-    assert_equal true, evenement(response.body)["meeting_mode"]
+    assert_equal true, event(response.body)["meeting_mode"]
 
     post "/api/v1/recordings", headers: @auth_organizer,
          params: { type: "ScheduleEntry", project_id: @project.id, parent_id: @schedule.id,
                    title: "Sans la clé", starts_at: 2.days.from_now.iso8601, all_day: false }
     assert_response :created
-    assert_equal true, evenement(response.body)["meeting_mode"],
+    assert_equal true, event(response.body)["meeting_mode"],
                  "un import ou un agent qui ignore la clé compose toujours une réunion"
   end
 
@@ -50,13 +50,13 @@ class ApiMeetingModeTest < ActionDispatch::IntegrationTest
                    title: "Visite de terrain", starts_at: 2.days.from_now.iso8601, all_day: false,
                    meeting_mode: false }
     assert_response :created
-    assert_equal false, evenement(response.body)["meeting_mode"]
+    assert_equal false, event(response.body)["meeting_mode"]
   end
 
   test "le mode réunion s'écrit à la MISE À JOUR, dans les deux sens" do
     patch "/api/v1/recordings/#{@recording.id}", headers: @auth_organizer, params: { meeting_mode: false }
     assert_response :success
-    assert_equal false, evenement(response.body)["meeting_mode"]
+    assert_equal false, event(response.body)["meeting_mode"]
     assert_not @entry.reload.meeting_mode?
 
     patch "/api/v1/recordings/#{@recording.id}", headers: @auth_organizer, params: { meeting_mode: true }

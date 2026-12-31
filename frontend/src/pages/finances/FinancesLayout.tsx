@@ -22,15 +22,15 @@ export function useFinanceLens() {
 }
 
 export function FinanceFrame<T extends { frame: FinancesFrame; title: string; subtitle: string }>({
-  titre: title,
-  lentille: lens,
+  title: title,
+  lens: lens,
   query,
   children,
   sameEmpty = false,
   actions,
 }: {
-  titre: string;
-  lentille: boolean | null;
+  title: string;
+  lens: boolean | null;
   query: UseQueryResult<T>;
   children: (data: T) => ReactNode;
   // Un écran qui a un sens sans comptes (un formulaire) : rendu même vide.
@@ -111,12 +111,12 @@ export function FinanceFrame<T extends { frame: FinancesFrame; title: string; su
 
 // A choice of the header, drawn as a white pill. It is the searchable list of the
 // kit without its magnifier: these lists hold a few lines.
-export function PillChoice({ label, options, value, onChoose, testId, className = "" }: { label: string; options: { valeur: string; libelle: string }[]; value: string; onChoose: (value: string) => void; testId: string; className?: string }) {
+export function PillChoice({ label, options, value, onChoose, testId, className = "" }: { label: string; options: { value: string; label: string }[]; value: string; onChoose: (value: string) => void; testId: string; className?: string }) {
   return (
     <SearchableList
       label={label}
       options={options}
-      valeur={value}
+      value={value}
       onChoose={onChoose}
       testId={testId}
       compact
@@ -134,7 +134,7 @@ function Structures({ frame }: { frame: FinancesFrame }) {
   return (
     <PillChoice
       label="Structure"
-      options={frame.structures.map((s) => ({ valeur: s.id, libelle: s.empty ? `${s.name} (vide)` : s.name }))}
+      options={frame.structures.map((s) => ({ value: s.id, label: s.empty ? `${s.name} (vide)` : s.name }))}
       value={frame.structure_id}
       onChoose={(id) => {
         const params = new URLSearchParams(search);

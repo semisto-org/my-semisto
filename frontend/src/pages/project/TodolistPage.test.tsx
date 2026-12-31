@@ -36,16 +36,16 @@ const task = (id: number, title: string, extra: Partial<ProjectTask> = {}): Proj
   recurrence: null,
   assignees: [],
   subtasks: null,
-  commentaires: 0,
+  comments: 0,
   notes: false,
   ...extra,
 });
 
 const BASE: ProjectTodolist = {
   date: "2026-12-01",
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, archived: false, read_only: false, writable: true },
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, archived: false, read_only: false, writable: true },
   todoset: { id: 100, title: "Tâches" },
-  liste: {
+  list: {
     id: 200,
     title: "Printemps",
     description: "Avant la reprise de végétation.",
@@ -54,21 +54,21 @@ const BASE: ProjectTodolist = {
     author: { id: 5, name: "Julie Exemple" },
     created_at: "2026-11-02T10:00:00Z",
     description_html: "<div>Avant la reprise de <strong>végétation</strong>.</div>",
-    taches: [task(21, "Tailler les pommiers"), task(22, "Pailler les buttes")],
-    groupes: [{ id: 210, title: "Semis", taches: [task(24, "Semer les fèves")] }],
-    terminees: [task(25, "Nettoyer les outils", { completed: true })],
+    tasks: [task(21, "Tailler les pommiers"), task(22, "Pailler les buttes")],
+    groups: [{ id: 210, title: "Semis", tasks: [task(24, "Semer les fèves")] }],
+    completed: [task(25, "Nettoyer les outils", { completed: true })],
   },
   fraction: { done: 1, total: 4 },
-  commentaires: [],
+  comments: [],
   boosts: [],
   subscribers: [{ id: 5, name: "Julie Exemple" }],
-  abonne: false,
+  subscriber: false,
   edit: { description_editable: true, description_source_html: "<div>Avant la reprise de <strong>végétation</strong>.</div>" },
 };
 
 type Call = { url: string; method: string; hub: string | null; body: Record<string, unknown> | undefined };
 
-function stub(options: { data?: ProjectTodolist; statut?: number; writingFailure?: boolean } = {}) {
+function stub(options: { data?: ProjectTodolist; status?: number; writingFailure?: boolean } = {}) {
   const calls: Call[] = [];
   const state = structuredClone(options.data ?? BASE);
   vi.stubGlobal(
@@ -82,20 +82,20 @@ function stub(options: { data?: ProjectTodolist; statut?: number; writingFailure
       if (url.endsWith("/me")) return answer(ME);
       if (method !== "GET" && options.writingFailure) return answer({ error: { code: "read_only_project" } }, 403);
       if (url.endsWith("/todolists/200") && method === "PATCH") {
-        state.liste.title = body.title;
-        if (body.description !== undefined) state.liste.description_html = body.description;
+        state.list.title = body.title;
+        if (body.description !== undefined) state.list.description_html = body.description;
         return answer({ id: 200 });
       }
       if (url.endsWith("/recordings/200") && method === "DELETE") return answer({});
       const archive = url.match(/\/recordings\/200\/(archive|restore)$/);
       if (archive) {
-        state.liste.status = archive[1] === "archive" ? "archived" : "active";
+        state.list.status = archive[1] === "archive" ? "archived" : "active";
         return answer({});
       }
       const addition = url.match(/\/todolists\/(\d+)\/todos$/);
       if (addition) {
-        const block = [state.liste, ...state.liste.groupes].find((b) => b.id === Number(addition[1]));
-        block?.taches.push(task(900 + calls.length, body.title));
+        const block = [state.list, ...state.list.groups].find((b) => b.id === Number(addition[1]));
+        block?.tasks.push(task(900 + calls.length, body.title));
         state.fraction.total += 1;
         return answer({}, 201);
       }
@@ -107,15 +107,15 @@ function stub(options: { data?: ProjectTodolist; statut?: number; writingFailure
       }
       const checkmark = url.match(/\/recordings\/(\d+)$/);
       if (checkmark && method === "PATCH") {
-        const i = state.liste.taches.findIndex((t) => t.id === Number(checkmark[1]));
+        const i = state.list.tasks.findIndex((t) => t.id === Number(checkmark[1]));
         if (i >= 0 && body.completed) {
-          state.liste.terminees.push({ ...state.liste.taches.splice(i, 1)[0]!, completed: true });
+          state.list.completed.push({ ...state.list.tasks.splice(i, 1)[0]!, completed: true });
           state.fraction.done += 1;
         }
         return answer({});
       }
       if (url.includes("/my/projects/7/todolists/200")) {
-        if (options.statut && options.statut !== 200) return answer({ error: { code: "not_found" } }, options.statut);
+        if (options.status && options.status !== 200) return answer({ error: { code: "not_found" } }, options.status);
         return answer({ project_todolist: state });
       }
       return answer({ error: { code: "not_found" } }, 404);
@@ -318,7 +318,7 @@ describe("Page d'une liste de tâches", () => {
   });
 
   it("projet en lecture seule : ni modifier, ni archiver, ni case, ni ajout", async () => {
-    stub({ data: { ...BASE, projet: { ...BASE.projet, read_only: true, writable: false }, edit: null } });
+    stub({ data: { ...BASE, project: { ...BASE.project, read_only: true, writable: false }, edit: null } });
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Printemps" });
     expect(screen.queryByRole("button", { name: "Actions de la liste Printemps" })).not.toBeInTheDocument();
@@ -328,7 +328,7 @@ describe("Page d'une liste de tâches", () => {
   });
 
   it("introuvable : le titre le dit et prend le focus", async () => {
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage();
     await waitFocus("heading", { level: 1, name: "Liste introuvable" });
     expect(screen.getByRole("link", { name: "Voir les tâches du projet" })).toHaveAttribute("href", "/projects/7/tasks");

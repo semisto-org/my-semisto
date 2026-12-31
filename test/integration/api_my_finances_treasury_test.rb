@@ -40,7 +40,7 @@ class ApiMyFinancesTreasuryTest < ActionDispatch::IntegrationTest
     accounts = page["accounts"]
     assert_equal [ "Triodos" ], accounts["items"].map { _1["name"] }
     assert_nil accounts["items"].first["structure"], "une seule structure choisie : pas de nom de structure"
-    assert_equal accounts["total"], accounts.dig("calcul", "result", "value")
+    assert_equal accounts["total"], accounts.dig("calculation", "result", "value")
 
     projection = page["projection"]
     assert_equal 3, projection["months"].size
@@ -48,23 +48,23 @@ class ApiMyFinancesTreasuryTest < ActionDispatch::IntegrationTest
     planned_row = projection["rows"].find { _1["key"] == "planned" }
     assert planned_row["cells"].first["value"].start_with?("− "), "une sortie se lit « − »"
     assert_equal "minus", planned_row["cells"].first["tone"]
-    assert_match(/Stand au salon/, planned_row.dig("cells", 0, "calcul", "lines").map { _1["label"] }.join(" "))
+    assert_match(/Stand au salon/, planned_row.dig("cells", 0, "calculation", "lines").map { _1["label"] }.join(" "))
     planned_row["cells"].drop(1).each do |cell|
       assert_equal "–", cell["value"]
-      assert_nil cell["calcul"], "une case vide n'a pas de détail"
+      assert_nil cell["calculation"], "une case vide n'a pas de détail"
     end
     habitual = projection["rows"].find { _1["key"] == "habitual" }
-    assert habitual["cells"].all? { _1["calcul"] }, "une moyenne s'explique toujours"
+    assert habitual["cells"].all? { _1["calculation"] }, "une moyenne s'explique toujours"
     finish = projection["rows"].find { _1["key"] == "end" }
     assert finish["strong"]
-    assert_equal finish.dig("cells", 0, "value"), finish.dig("cells", 0, "calcul", "result", "value")
+    assert_equal finish.dig("cells", 0, "value"), finish.dig("cells", 0, "calculation", "result", "value")
     assert_equal 3, projection.dig("threshold", "cells").size
 
     assert_equal [ "Conférence Province" ], page.dig("receivables", "items").map { _1["name"] }
     assert_match(/jours de retard/, page.dig("receivables", "items", 0, "late"))
     assert_equal [ "Assurance" ], page.dig("payables", "items").map { _1["name"] }
     assert_nil page.dig("payables", "more")
-    assert_equal page.dig("payables", "total"), page.dig("payables", "calcul", "result", "value")
+    assert_equal page.dig("payables", "total"), page.dig("payables", "calculation", "result", "value")
 
     assert_equal [ "Stand au salon" ], page.dig("planned", "items").map { _1["name"] }
     assert_equal false, page.dig("planned", "items", 0, "mine"), "personne ne l'a signalée : personne ne la retire"

@@ -644,7 +644,7 @@ module Api
         if recording.recordable_type == "Timesheet"
           target = openable_projects.find(params.require(:target_project_id))
           begin
-            recording.recordable.move_to!(target, par: Current.user)
+            recording.recordable.move_to!(target, by: Current.user)
           rescue Timesheet::MoveRefused => e
             status = %i[admins_only read_only_project].include?(e.code) ? :forbidden : :unprocessable_content
             return render_error(e.code.to_s, status)

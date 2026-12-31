@@ -38,8 +38,8 @@ const SCREEN: Screen = {
   singulier: "mouvement",
   plural: "mouvements",
   Name: "Mouvement",
-  recherche: "Contrepartie ou communication",
-  vide: "Les mouvements bancaires arriveront ici.",
+  search_query: "Contrepartie ou communication",
+  empty: "Les mouvements bancaires arriveront ici.",
   masculin: true,
 };
 const withIt = (params: URLSearchParams, changes: Record<string, string | null>) => withBase(SCREEN.base, params, changes);
@@ -88,7 +88,7 @@ export function Reconciliation() {
   // Revenu d'une pièce créée depuis un mouvement : l'annonce vient de l'état de
   // navigation, le focus va au titre du mouvement suivant (ou au h1 si la liste est vide).
   const venue = useLocation();
-  const received = (venue.state as { annonce?: string } | null)?.annonce;
+  const received = (venue.state as { announcement?: string } | null)?.announcement;
   const aimDetail = useRef(Boolean(received));
   const dite = useRef<string | null>(null);
   const loaded = query.data !== undefined;
@@ -111,9 +111,9 @@ export function Reconciliation() {
 
   return (
     <AdministrationFrame
-      titre="Rapprochement"
+      title="Rapprochement"
       screen="reconciliation"
-      lentille={lens}
+      lens={lens}
       query={query}
       subtitle={(l) =>
         l.counts.to_process === 0
@@ -129,14 +129,14 @@ export function Reconciliation() {
           <p role="status" className="sr-only" data-testid="annonce">
             {announcement}
           </p>
-          <Progress liste={l} statut={status} />
-          <Filters liste={l} />
+          <Progress list={l} status={status} />
+          <Filters list={l} />
           {l.view === "to_process" ? (
-            <ToProcess liste={l} aimDetail={aimDetail} processed={processed} announce={setAnnouncement} />
+            <ToProcess list={l} aimDetail={aimDetail} processed={processed} announce={setAnnouncement} />
           ) : (
-            <Processed liste={l} processed={processed} />
+            <Processed list={l} processed={processed} />
           )}
-          <Pages liste={l} />
+          <Pages list={l} />
         </div>
       )}
     </AdministrationFrame>
@@ -145,18 +145,18 @@ export function Reconciliation() {
 
 // ── Onglets, progression, filtres ────────────────────────────────────────────
 
-function Progress({ liste: list, statut: status }: { liste: FileReconciliation; statut: string | null }) {
+function Progress({ list: list, status: status }: { list: FileReconciliation; status: string | null }) {
   const { to_process, ignored, reconciled } = list.counts;
   const total = to_process + ignored + reconciled;
   const pct = total === 0 ? 100 : Math.floor(((ignored + reconciled) * 100) / total);
   const tabs = [
-    { cle: null, libelle: "À traiter", nombre: to_process },
-    { cle: "ignored", libelle: "Écartés", nombre: ignored },
-    { cle: "reconciled", libelle: "Rapprochés", nombre: reconciled },
+    { key: null, label: "À traiter", number: to_process },
+    { key: "ignored", label: "Écartés", number: ignored },
+    { key: "reconciled", label: "Rapprochés", number: reconciled },
   ];
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Tabs screen={SCREEN} liste={{ onglets: tabs, filtres: { status: status === "ignored" || status === "reconciled" ? status : null } }} />
+      <Tabs screen={SCREEN} list={{ tabs: tabs, filters: { status: status === "ignored" || status === "reconciled" ? status : null } }} />
       <div className="flex min-w-44 flex-1 items-center gap-3">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-tuile-lavande" aria-hidden="true">
           <div className="h-full rounded-full bg-data-recettes" style={{ width: `${pct}%` }} />
@@ -174,7 +174,7 @@ const WITHOUT_FILTERS = { q: null, account: null, direction: null, month: null, 
 
 // Les filtres de la v1 (compte, sens, mois, recherche) s'appliquent au bouton
 // « Filtrer » : rien ne part en changeant une liste.
-function Filters({ liste: list }: { liste: FileReconciliation }) {
+function Filters({ list: list }: { list: FileReconciliation }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -196,7 +196,7 @@ function Filters({ liste: list }: { liste: FileReconciliation }) {
     <form role="search" aria-label="Filtrer les mouvements" onSubmit={send} className={`${cardClass} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_repeat(3,minmax(10.5rem,auto))_auto]`}>
       <label className={labelClass}>
         Recherche
-        <input ref={search} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={SCREEN.recherche} className={c} />
+        <input ref={search} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={SCREEN.search_query} className={c} />
       </label>
       {list.accounts.length > 1 && (
         <label className={labelClass}>
@@ -244,7 +244,7 @@ function Filters({ liste: list }: { liste: FileReconciliation }) {
   );
 }
 
-function Pages({ liste: list }: { liste: FileReconciliation }) {
+function Pages({ list: list }: { list: FileReconciliation }) {
   const [params] = useSearchParams();
   if (list.pages <= 1) return null;
   const page = (n: number) => withIt(params, { page: n === 1 ? null : String(n), record: null });
@@ -298,12 +298,12 @@ export function freeKey(e: KeyboardEvent): boolean {
 }
 
 function ToProcess({
-  liste: list,
+  list: list,
   aimDetail,
   processed,
   announce,
 }: {
-  liste: FileReconciliation;
+  list: FileReconciliation;
   aimDetail: React.RefObject<boolean>;
   processed: (l: FileReconciliation, id: number, text: string) => Promise<unknown>;
   announce: (text: string) => void;
@@ -312,14 +312,14 @@ function ToProcess({
   const navigate = useNavigate();
   const chosen = list.movements.find((m) => String(m.id) === params.get("record")) ?? list.movements[0] ?? null;
   // J / K : le mouvement suivant ou précédent. Le focus va au titre du détail et l'écran le dit.
-  const current = useRef({ liste: list, params, chosen: chosen });
-  current.current = { liste: list, params, chosen: chosen };
+  const current = useRef({ list: list, params, chosen: chosen });
+  current.current = { list: list, params, chosen: chosen };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k !== "j" && k !== "k") return;
       if (!freeKey(e)) return;
-      const { liste: l, params: p, chosen: c } = current.current;
+      const { list: l, params: p, chosen: c } = current.current;
       const i = l.movements.findIndex((m) => m.id === c?.id);
       if (i < 0) return;
       e.preventDefault();
@@ -352,7 +352,7 @@ function ToProcess({
         ) : (
           <>
             <h2 className="m-0 text-xl font-black text-encre">Tout est rapproché</h2>
-            <p className="mb-0 mt-2 text-encre-douce">{SCREEN.vide}</p>
+            <p className="mb-0 mt-2 text-encre-douce">{SCREEN.empty}</p>
           </>
         )}
       </div>
@@ -395,20 +395,20 @@ function ToProcess({
           })}
         </ul>
       </section>
-      {chosen && <Detail key={chosen.id} liste={list} mouvement={chosen} aimDetail={aimDetail} processed={processed} />}
+      {chosen && <Detail key={chosen.id} list={list} transaction={chosen} aimDetail={aimDetail} processed={processed} />}
     </div>
     </>
   );
 }
 
 function Detail({
-  liste: list,
-  mouvement: m,
+  list: list,
+  transaction: m,
   aimDetail,
   processed,
 }: {
-  liste: FileReconciliation;
-  mouvement: TransactionToReconcile;
+  list: FileReconciliation;
+  transaction: TransactionToReconcile;
   aimDetail: React.RefObject<boolean>;
   processed: (l: FileReconciliation, id: number, text: string) => Promise<unknown>;
 }) {
@@ -444,7 +444,7 @@ function Detail({
   const reconcileWith = (p: ReconciliationProposal) =>
     gesture(`${p.kind}-${p.id}`, () => reconcile(p), `Mouvement « ${nameOf(m)} » rapproché de « ${p.title} ». Mouvement suivant affiché.`);
 
-  const proposals = m.propositions ?? [];
+  const proposals = m.proposals ?? [];
   const visible = proposals.filter((p) => p.level !== "faible");
   const low = proposals.filter((p) => p.level === "faible");
   const output = m.direction === "out";
@@ -520,7 +520,7 @@ function Detail({
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {visible.map((p) => (
               <li key={`${p.kind}-${p.id}`}>
-                <Proposal p={p} mouvement={m} envoi={sending} verrou={lock} onReconcile={() => reconcileWith(p)} />
+                <Proposal p={p} transaction={m} sending={sending} lock={lock} onReconcile={() => reconcileWith(p)} />
               </li>
             ))}
           </ul>
@@ -547,7 +547,7 @@ function Detail({
             <ul className="m-0 flex list-none flex-col gap-2 p-2">
               {low.map((p) => (
                 <li key={`${p.kind}-${p.id}`}>
-                  <Proposal p={p} mouvement={m} envoi={sending} verrou={lock} onReconcile={() => reconcileWith(p)} />
+                  <Proposal p={p} transaction={m} sending={sending} lock={lock} onReconcile={() => reconcileWith(p)} />
                 </li>
               ))}
             </ul>
@@ -588,13 +588,13 @@ function Detail({
             }
           />
         )}
-        <Search mouvement={m} envoi={sending} verrou={lock} onReconcile={reconcileWith} />
+        <Search transaction={m} sending={sending} lock={lock} onReconcile={reconcileWith} />
       </section>
     </section>
   );
 }
 
-function Proposal({ p, mouvement: transaction, envoi: sending, verrou: lock, onReconcile }: { p: ReconciliationProposal; mouvement: TransactionToReconcile; envoi: string | null; verrou?: string; onReconcile: () => void }) {
+function Proposal({ p, transaction: transaction, sending: sending, lock: lock, onReconcile }: { p: ReconciliationProposal; transaction: TransactionToReconcile; sending: string | null; lock?: string; onReconcile: () => void }) {
   const key = `${p.kind}-${p.id}`;
   const best = Boolean(p.obvious);
   const meta = [day(p.date) && `${day(p.date)} (${gap(p.date, transaction.date)})`, p.counterparty, p.reference && `réf. ${p.reference}`, p.status].filter(Boolean);
@@ -654,7 +654,7 @@ function Proposal({ p, mouvement: transaction, envoi: sending, verrou: lock, onR
 }
 
 // « Chercher une autre pièce » : tous montants, le bon sens seulement.
-function Search({ mouvement: transaction, envoi: sending, verrou: lock, onReconcile }: { mouvement: TransactionToReconcile; envoi: string | null; verrou?: string; onReconcile: (p: ReconciliationProposal) => void }) {
+function Search({ transaction: transaction, sending: sending, lock: lock, onReconcile }: { transaction: TransactionToReconcile; sending: string | null; lock?: string; onReconcile: (p: ReconciliationProposal) => void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<ReconciliationProposal[] | null>(null);
   const [searched, setSearched] = useState(false);
@@ -699,7 +699,7 @@ function Search({ mouvement: transaction, envoi: sending, verrou: lock, onReconc
           <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="resultats">
             {results.map((p) => (
               <li key={`${p.kind}-${p.id}`}>
-                <Proposal p={p} mouvement={transaction} envoi={sending} verrou={lock} onReconcile={() => onReconcile(p)} />
+                <Proposal p={p} transaction={transaction} sending={sending} lock={lock} onReconcile={() => onReconcile(p)} />
               </li>
             ))}
           </ul>
@@ -711,7 +711,7 @@ function Search({ mouvement: transaction, envoi: sending, verrou: lock, onReconc
 
 // ── Écartés et rapprochés ────────────────────────────────────────────────────
 
-function Processed({ liste: list, processed }: { liste: FileReconciliation; processed: (l: FileReconciliation, id: number, text: string) => Promise<unknown> }) {
+function Processed({ list: list, processed }: { list: FileReconciliation; processed: (l: FileReconciliation, id: number, text: string) => Promise<unknown> }) {
   const dismissed = list.view === "ignored";
   const [sending, setSending] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);

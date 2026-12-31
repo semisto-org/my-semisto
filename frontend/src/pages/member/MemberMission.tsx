@@ -43,9 +43,9 @@ export function MemberMission() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Breadcrumb
           items={[
-            { libelle: "Accueil", to: "/" },
-            { libelle: "Missions", to: "/member/missions" },
-            { libelle: m?.title ?? "Mission" },
+            { label: "Accueil", to: "/" },
+            { label: "Missions", to: "/member/missions" },
+            { label: m?.title ?? "Mission" },
           ]}
         />
         {m?.admin && (
@@ -66,7 +66,7 @@ export function MemberMission() {
           <h1 ref={h1} tabIndex={-1} className={`m-0 text-[clamp(1.75rem,5vw,2.5rem)] leading-tight focus:outline-none ${serif}`}>
             Mission
           </h1>
-          {memberRefusal(code) ?? <Failure quoi="cette mission" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />}
+          {memberRefusal(code) ?? <Failure what="cette mission" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />}
         </>
       ) : !m ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -134,7 +134,7 @@ function Content({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
             )}
             {m.description_html && <RichText html={m.description_html} level={2} data-testid="mission-description" />}
             {m.outcomes.length > 0 && (
-              <Block titre="Résultats attendus" testId="mission-outcomes">
+              <Block title="Résultats attendus" testId="mission-outcomes">
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
                   {m.outcomes.map((o) => (
                     <li key={o.title} className="flex items-start gap-2.5 text-sm text-encre" data-testid="mission-outcome">
@@ -151,7 +151,7 @@ function Content({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
               </Block>
             )}
             {m.indicators.length > 0 && (
-              <Block titre="Indicateurs d'impact" testId="mission-indicators">
+              <Block title="Indicateurs d'impact" testId="mission-indicators">
                 <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
                   {m.indicators.map((i) => (
                     <li key={i.name} className={`${cardClass} p-4`} data-testid="mission-indicator">
@@ -159,7 +159,7 @@ function Content({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
                       <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-encre">
                         {i.value} {i.unit && <span className="text-sm font-normal text-texte-discret">{i.unit}</span>}
                       </p>
-                      {i.percent !== null && <Bar valeur={i.percent} nom={i.name} />}
+                      {i.percent !== null && <Bar value={i.percent} name={i.name} />}
                     </li>
                   ))}
                 </ul>
@@ -182,7 +182,7 @@ function Content({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
   );
 }
 
-function Block({ titre: title, testId, children }: { titre: string; testId: string; children: ReactNode }) {
+function Block({ title: title, testId, children }: { title: string; testId: string; children: ReactNode }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3" data-testid={testId}>
@@ -258,7 +258,7 @@ function News({ m }: { m: Mission }) {
   const u = m.updates;
   if (!u.can_post && u.items.length === 0) return null;
   return (
-    <Block titre="Nouvelles de la mission" testId="mission-updates">
+    <Block title="Nouvelles de la mission" testId="mission-updates">
       <WriteANew m={m} />
       {u.items.length === 0 ? (
         <p className="m-0 text-sm text-texte-discret">Pas encore de nouvelles.</p>
@@ -319,7 +319,7 @@ function IdeaCard({ m }: { m: Mission }) {
       <h2 className={`m-0 text-xl ${serif}`}>Une idée de membre</h2>
       <p className="m-0 mt-1 text-sm text-encre-douce">{p.by}</p>
       <div className="mt-3 flex items-center gap-3">
-        <Support missionId={m.id} support={p.vote} titre={m.title} />
+        <Support missionId={m.id} support={p.vote} title={m.title} />
         <p className="m-0 text-sm text-encre-douce">{p.vote.label}</p>
       </div>
       {p.decision_note && (
@@ -458,7 +458,7 @@ function WhoToSown({ id, s }: { id: number; s: NonNullable<Mission["sown"]> }) {
       {s.envelope && (
         <div className="mt-4 border-t border-encre/7 pt-4" data-testid="mission-envelope-usage">
           <p className="m-0 text-sm text-encre">{s.envelope.text}</p>
-          <Bar valeur={s.envelope.percent} nom="Temps prévu utilisé" alerte={s.envelope.over} />
+          <Bar value={s.envelope.percent} name="Temps prévu utilisé" alert={s.envelope.over} />
         </div>
       )}
       {s.review_href && (
@@ -476,7 +476,7 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
   const [note, setNote] = useState(i.mine?.note ?? "");
   useEffect(() => setNote(i.mine?.note ?? ""), [i.mine?.note]);
   const [announcement, announce] = useAnnouncer();
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const removeRef = useRef<HTMLButtonElement>(null);
   // « Annuler » (ou Échap) fait disparaître la confirmation : le focus revient
@@ -492,22 +492,22 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
   const errorId = useId();
   const too = note.length > 500;
 
-  const refuse = (e: unknown, defaultValue: string) => setRefusal((r) => ({ texte: messageOf(e, defaultValue), n: (r?.n ?? 0) + 1 }));
+  const refuse = (e: unknown, defaultValue: string) => setRefusal((r) => ({ text: messageOf(e, defaultValue), n: (r?.n ?? 0) + 1 }));
 
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (action.isPending) return;
     if (too) {
-      setRefusal((r) => ({ texte: "Ton mot dépasse 500 caractères.", n: (r?.n ?? 0) + 1 }));
+      setRefusal((r) => ({ text: "Ton mot dépasse 500 caractères.", n: (r?.n ?? 0) + 1 }));
       fieldRef.current?.focus();
       return;
     }
     setRefusal(null);
-    action.mutate({ geste: "interest", note }, { onSuccess: ({ notice }) => announce(notice), onError: (er) => refuse(er, "Ton intérêt n'a pas pu être enregistré.") });
+    action.mutate({ gesture: "interest", note }, { onSuccess: ({ notice }) => announce(notice), onError: (er) => refuse(er, "Ton intérêt n'a pas pu être enregistré.") });
   };
   const remove = () =>
     action.mutate(
-      { geste: "withdraw" },
+      { gesture: "withdraw" },
       {
         onSuccess: ({ notice }) => {
           setConfirm(false);
@@ -528,7 +528,7 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
       </p>
       {refusal && (
         <p key={refusal.n} role="alert" id={errorId} className="m-0 mt-2 text-sm font-bold text-alerte">
-          {refusal.texte}
+          {refusal.text}
         </p>
       )}
       {!i.open ? (
@@ -574,10 +574,10 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
           {i.mine &&
             (confirm ? (
               <ConfirmationOnline
-                texte="Retirer ton intérêt pour cette mission ?"
-                libelle="Je retire mon intérêt"
+                text="Retirer ton intérêt pour cette mission ?"
+                label="Je retire mon intérêt"
                 danger
-                envoi={action.isPending}
+                sending={action.isPending}
                 onConfirm={remove}
                 onCancel={() => {
                   renderRemove.current = true;

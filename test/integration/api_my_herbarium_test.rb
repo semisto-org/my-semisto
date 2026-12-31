@@ -62,35 +62,35 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
     activity("Liste d'attente", Date.new(2026, 9, 1), status: "waitlist")
 
     h = read
-    assert_not h["vide"]
-    assert_equal({ "cueillis" => 3, "depuis" => 2025, "to_pick" => 2 }, h["compteurs"])
-    assert_equal [ 2026, 2025 ], h["annees"].map { _1["annee"] }
-    year = h["annees"].first["stamps"]
-    assert_equal [ "Taille des petits fruits", "Chantier de plantation à Rhisnes" ], year.map { _1["titre"] }
-    assert_equal "/app/member/activities/#{size.id}", year.first["lien"]
+    assert_not h["empty"]
+    assert_equal({ "cueillis" => 3, "since" => 2025, "to_pick" => 2 }, h["counts"])
+    assert_equal [ 2026, 2025 ], h["years"].map { _1["year"] }
+    year = h["years"].first["stamps"]
+    assert_equal [ "Taille des petits fruits", "Chantier de plantation à Rhisnes" ], year.map { _1["title"] }
+    assert_equal "/app/member/activities/#{size.id}", year.first["link"]
     assert_equal "academy", year.first["pole"]
     assert_equal "25 octobre", year.first["date"]
-    assert_equal({ "pole" => "heroes", "lien" => "/my/missions/#{rhisnes.id}" }, year.last.slice("pole", "lien"))
-    assert_equal "/app/member/activities/#{registry.id}", h["annees"].last["stamps"].sole["lien"]
+    assert_equal({ "pole" => "heroes", "link" => "/my/missions/#{rhisnes.id}" }, year.last.slice("pole", "link"))
+    assert_equal "/app/member/activities/#{registry.id}", h["years"].last["stamps"].sole["link"]
 
     to_pick = h["to_pick"]
-    assert_equal [ "Welcome Day", "Récolte des noix" ], to_pick.map { _1["titre"] }
+    assert_equal [ "Welcome Day", "Récolte des noix" ], to_pick.map { _1["title"] }
     assert to_pick.all? { _1["to_pick"] }
     assert_equal "à cueillir le 8 novembre", to_pick.first["date"]
     assert_equal "à cueillir le 20 janvier 2027", to_pick.last["date"], "l'année se dit quand ce n'est pas celle-ci"
-    assert_equal "/app/member/activities/#{welcome.id}", to_pick.first["lien"]
-    assert_equal "/app/member/activities/#{later.id}", to_pick.last["lien"]
+    assert_equal "/app/member/activities/#{welcome.id}", to_pick.first["link"]
+    assert_equal "/app/member/activities/#{later.id}", to_pick.last["link"]
     assert_includes MySemisto::Herbarium::PLANTS, year.first["plant"]
     assert_includes (-5..5), year.first["inclinaison"]
   end
 
   test "l'herbier vide, et ce qu'il propose" do
     h = read
-    assert h["vide"]
-    assert_equal({ "cueillis" => 0, "depuis" => nil, "to_pick" => 0 }, h["compteurs"])
-    assert_equal [], h["annees"]
+    assert h["empty"]
+    assert_equal({ "cueillis" => 0, "since" => nil, "to_pick" => 0 }, h["counts"])
+    assert_equal [], h["years"]
     assert_equal [], h["to_pick"]
-    assert_equal true, h["activites"]
+    assert_equal true, h["activities"]
   end
 
   test "réservé aux membres de l'association ; sans fiche 404 ; sans session 401 ; un jeton sans projecto 403" do

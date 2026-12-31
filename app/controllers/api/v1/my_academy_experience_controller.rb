@@ -12,7 +12,7 @@ module Api
     class MyAcademyExperienceController < Academio::BaseController
       # Le calendrier d'une année (`year`, sinon celle de la prochaine date ouverte).
       def index
-        calendar = ::Academio::ExperienceCalendar.new(hub: Current.hub, annee: requested_year)
+        calendar = ::Academio::ExperienceCalendar.new(hub: Current.hub, year: requested_year)
         render json: AcademyExperienceResource.new(calendar).serialize
       end
 
@@ -20,13 +20,13 @@ module Api
       def show
         slot = Current.hub.experience_slots.includes(:training_location, :project).find(params[:id])
         proposals = slot.experience_proposals.includes(:experience_agreement, experience_trainer: :contact).order(:created_at, :id).to_a
-        calendar = ::Academio::ExperienceCalendar.new(hub: Current.hub, annee: slot.date.year)
+        calendar = ::Academio::ExperienceCalendar.new(hub: Current.hub, year: slot.date.year)
         page = AcademyExperienceDateResource::Page.new(slot, proposals, calendar)
         render json: AcademyExperienceDateResource.new(page).serialize
       end
 
       # Les formateur·rices invité·es et leur lien, comme `/academio/experience/trainers`.
-      def formateurs
+      def trainers
         trainers = Current.hub.experience_trainers.includes(:contact, :experience_proposals).sort_by { |t| t.name.to_s.downcase }
         candidates = Contact.offerable_facilitators(Current.hub).where.not(id: trainers.map(&:contact_id))
         links = trainers.to_h { |t| [ t.id, public_experience_url(t.token) ] }
@@ -35,14 +35,14 @@ module Api
       end
 
       # La convention en vigueur et ses versions, comme `/academio/experience/convention`.
-      def convention
+      def agreement
         versions = Current.hub.experience_agreements.order(version: :desc).includes(:published_by).to_a
         page = AcademyExperienceSettingsResource::AgreementDocument.new(versions.first, versions)
         render json: AcademyExperienceSettingsResource::AgreementResource.new(page).serialize
       end
 
       # La répartition en vigueur, le formulaire et l'historique, comme `/academio/experience/share-rules`.
-      def repartition
+      def breakdown
         rules = Current.hub.experience_share_rules.chronological.includes(:pot_project).to_a
         projects = Current.hub.projects.where(status: "active").where.not(kind: "academy").order(:name).to_a
         in_force = ExperienceShareRule.in_force_on(Current.hub, Date.current)
@@ -57,13 +57,13 @@ module Api
         relay = Current.hub.experience_relays.includes(:project, participant: :contact).where(id: last.map(&:first)).index_by(&:id)
         messages = ExperienceMessage.where(id: last.map(&:second)).index_by(&:id)
         rows = last.filter_map do |relay_id, last_id, number|
-          { relais: relay[relay_id], latest: messages[last_id], nombre: number } if relay[relay_id]
+          { relay: relay[relay_id], latest: messages[last_id], number: number } if relay[relay_id]
         end
         render json: AcademyExperienceMessagesResource::ThreadsResource.new(AcademyExperienceMessagesResource::ThreadsView.new(rows)).serialize
       end
 
       # Un fil, comme `/academio/experience/messages/:id`.
-      def fil
+      def thread
         relay = find_relay
         page = AcademyExperienceMessagesResource::ThreadView.new(relay, relay.experience_messages.chronological.includes(:author).last(200))
         render json: AcademyExperienceMessagesResource::ThreadResource.new(page).serialize
@@ -80,7 +80,7 @@ module Api
         message = relay.experience_messages.create!(hub: relay.hub, direction: "to_participant", author: Current.user,
                                                      subject: params[:subject], body: params[:body].to_s.strip)
         ExperienceMailer.relay(message).deliver_later
-        render json: { experience_message: { id: message.id }, annonce: I18n.t("my_semisto.experience.messages.sent", name: relay.participant_name) },
+        render json: { experience_message: { id: message.id }, announcement: I18n.t("my_semisto.experience.messages.sent", name: relay.participant_name) },
                status: :created
       end
 

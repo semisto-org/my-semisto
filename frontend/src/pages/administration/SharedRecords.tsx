@@ -22,9 +22,9 @@ export type Screen = {
   plural: string;
   Name: string;
   // L'indice du champ de recherche.
-  recherche: string;
+  search_query: string;
   // La liste vide d'un hub qui n'a encore aucune pièce.
-  vide: string;
+  empty: string;
   // « mouvement » : « le », « supprimé ».
   masculin?: boolean;
   // Le côté des ventilations, pour le filtre « Projet ventilé ».
@@ -34,7 +34,7 @@ export type Screen = {
 };
 
 // Ce que l'écran attend d'une liste : ses rangées et ses colonnes.
-type RowList<L> = { lignes: L[]; colonnes: Columns };
+type RowList<L> = { rows: L[]; columns: Columns };
 
 export const link = `font-bold text-prune underline ${focus}`;
 
@@ -160,18 +160,18 @@ export function neighbourRecord(rows: { id: number }[], id: number): number | nu
 
 // Le lien d'ouverture d'une rangée, sinon le titre de l'écran.
 export function rowLink(id: number | null): HTMLElement | null {
-  const link = id === null ? null : document.querySelector<HTMLElement>(`tr[data-cle="${id}"] [data-opens-drawer]`);
+  const link = id === null ? null : document.querySelector<HTMLElement>(`tr[data-key="${id}"] [data-opens-drawer]`);
   return link ?? document.querySelector<HTMLElement>("main h1");
 }
 
 // ── L'édition du tableau ─────────────────────────────────────────────────────
 
 export type Cells<L, O> = {
-  edition: { id: number; champ: string } | null;
+  edition: { id: number; field: string } | null;
   options: O | null;
-  ouvrir: (id: number, field: string) => void;
+  open_action: (id: number, field: string) => void;
   close: () => void;
-  enregistrer: (d: L, field: string, column: string, value: Value) => Promise<unknown>;
+  save: (d: L, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
 // L'état d'un tableau de pièces : la cellule ouverte, l'annonce, l'écriture
@@ -180,18 +180,18 @@ export type Cells<L, O> = {
 // cellule, ou supprimée depuis le tiroir) : à sa voisine, sinon au titre.
 export function useRecordTable<L extends { id: number; name?: string | null }>({
   screen,
-  liste: list,
-  cle: itemKey,
+  list,
+  key: itemKey,
   recordKey,
   saveField,
-  nom: name = (l) => l.name ?? null,
+  name = (l) => l.name ?? null,
 }: {
   screen: Screen;
-  liste: RowList<L> | undefined;
+  list: RowList<L> | undefined;
   // Le nom d'une rangée dans les annonces (le libellé, le tiers…).
-  nom?: (l: L) => string | null;
+  name?: (l: L) => string | null;
   // La clé des listes (« depenses ») et de la fiche (« depense ») dans le cache.
-  cle: string;
+  key: string;
   recordKey: string;
   saveField: (id: number, field: string, value: Value) => Promise<L>;
 }) {
@@ -199,17 +199,17 @@ export function useRecordTable<L extends { id: number; name?: string | null }>({
   const navigate = useNavigate();
   const client = useQueryClient();
   const [announcement, setAnnouncement] = useState("");
-  const [editing, setEditing] = useState<{ id: number; champ: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: number; field: string } | null>(null);
   // Les listes des cellules éditables (statuts, taux, contacts…) : chargées à
   // la première ouverture d'une cellule, puis gardées.
   const [lists, setLists] = useState(false);
   // Une pièce sortie du filtre par une cellule : le focus va à sa voisine une
   // fois la liste redessinée sans elle (pas avant : sa rangée, encore là,
   // emporterait le focus en disparaissant).
-  const [output, setOutput] = useState<{ id: number; cible: number | null } | null>(null);
+  const [output, setOutput] = useState<{ id: number; target: number | null } | null>(null);
   useEffect(() => {
-    if (!output || document.querySelector(`tr[data-cle="${output.id}"]`)) return;
-    rowLink(output.cible)?.focus();
+    if (!output || document.querySelector(`tr[data-key="${output.id}"]`)) return;
+    rowLink(output.target)?.focus();
     setOutput(null);
   }, [output, list]);
   // Après une suppression, le focus va à la rangée voisine (lu par le tiroir
@@ -221,7 +221,7 @@ export function useRecordTable<L extends { id: number; name?: string | null }>({
   // tiroir en montre une (comme en v1) ; jamais pendant une saisie ni avec un
   // modificateur. Le focus reste là où il est : le tiroir change de pièce.
   const open = Number(params.get("record")) || null;
-  const rows = list?.lignes;
+  const rows = list?.rows;
   useEffect(() => {
     if (!open || !rows || params.get("mode")) return;
     const key = (e: KeyboardEvent) => {
@@ -241,31 +241,31 @@ export function useRecordTable<L extends { id: number; name?: string | null }>({
   }, [open, rows, params, navigate, screen.base]);
 
   // Le choix de colonnes suit tout de suite, sans relire la liste.
-  const setColumns = (c: Columns) => client.setQueriesData<RowList<L>>({ queryKey: listKey }, (d) => (d ? { ...d, colonnes: c } : d));
+  const setColumns = (c: Columns) => client.setQueriesData<RowList<L>>({ queryKey: listKey }, (d) => (d ? { ...d, columns: c } : d));
   const closeDrawer = () => navigate(withIt(screen.base, params, { record: null, mode: null, duplicate: null, from: null }), { replace: true });
 
   const cell: Omit<Cells<L, never>, "options"> = {
     edition: editing,
-    ouvrir: (id, field) => {
+    open_action: (id, field) => {
       setLists(true);
       setAnnouncement("");
-      setEditing({ id, champ: field });
+      setEditing({ id, field: field });
     },
     close: () => setEditing(null),
-    enregistrer: (d, field, column, value) => {
-      const before = list?.lignes ?? [];
+    save: (d, field, column, value) => {
+      const before = list?.rows ?? [];
       return saveField(d.id, field, value).then((row) => {
-        client.setQueriesData<RowList<L>>({ queryKey: listKey }, (x) => (x ? { ...x, lignes: x.lignes.map((r) => (r.id === row.id ? row : r)) } : x));
+        client.setQueriesData<RowList<L>>({ queryKey: listKey }, (x) => (x ? { ...x, rows: x.rows.map((r) => (r.id === row.id ? row : r)) } : x));
         client.invalidateQueries({ queryKey: ["administratif", recordKey, d.id] });
         const text = `Modification enregistrée (${column.toLowerCase()}) pour « ${name(row) ?? "Sans libellé"} ».`;
         // Les totaux et les onglets se relisent. Une pièce qui ne correspond
         // plus au filtre quitte la liste : le focus passe à la rangée voisine,
         // sinon au titre, et l'écran le dit.
         return client.invalidateQueries({ queryKey: listKey }).then(() => {
-          const remainder = client.getQueriesData<RowList<L>>({ queryKey: listKey, type: "active" }).some(([, x]) => x?.lignes.some((r) => r.id === row.id));
+          const remainder = client.getQueriesData<RowList<L>>({ queryKey: listKey, type: "active" }).some(([, x]) => x?.rows.some((r) => r.id === row.id));
           if (remainder) return setAnnouncement(text);
           setAnnouncement(`${text} ${screen.masculin ? "Il" : "Elle"} ne correspond plus au filtre et quitte la liste.`);
-          setOutput({ id: row.id, cible: neighbourRecord(before, row.id) });
+          setOutput({ id: row.id, target: neighbourRecord(before, row.id) });
         });
       });
     },
@@ -274,8 +274,8 @@ export function useRecordTable<L extends { id: number; name?: string | null }>({
   // La pièce supprimée quitte la liste tout de suite ; le tiroir se ferme et
   // rend le focus à sa voisine.
   const deleted = (id: number) => {
-    backAfter.current = neighbourRecord(list?.lignes ?? [], id);
-    client.setQueriesData<RowList<L>>({ queryKey: listKey }, (x) => (x ? { ...x, lignes: x.lignes.filter((r) => r.id !== id) } : x));
+    backAfter.current = neighbourRecord(list?.rows ?? [], id);
+    client.setQueriesData<RowList<L>>({ queryKey: listKey }, (x) => (x ? { ...x, rows: x.rows.filter((r) => r.id !== id) } : x));
     closeDrawer();
   };
   const back = () => {
@@ -285,13 +285,13 @@ export function useRecordTable<L extends { id: number; name?: string | null }>({
     return rowLink(target);
   };
 
-  return { annonce: announcement, setAnnouncement, lists: lists, cellule: cell, setColumns, closeDrawer, deleted, retour: back };
+  return { announcement: announcement, setAnnouncement, lists: lists, cellule: cell, setColumns, closeDrawer, deleted, return_to: back };
 }
 
 // Fabrique les cellules éditables d'un tableau : le champ de la liste blanche
 // v1, l'éditeur, et la raison quand la cellule est figée (plusieurs taux,
 // plusieurs projets), dite en texte.
-export function editableFields<L extends { id: number; cloture?: ClosedFiscalYear | null }>(labels: Record<string, string>, cell: Omit<Cells<L, unknown>, "options">) {
+export function editableFields<L extends { id: number; closing?: ClosedFiscalYear | null }>(labels: Record<string, string>, cell: Omit<Cells<L, unknown>, "options">) {
   const label = (c: string) => labels[c] ?? c;
   return (
     column: string,
@@ -300,21 +300,21 @@ export function editableFields<L extends { id: number; cloture?: ClosedFiscalYea
     value: (d: L) => Value,
     editor: Editor | null,
     {
-      frozen: frozen,
+      frozen,
       trigger,
-      libelle: labelOf,
+      label: labelOf,
     }: {
       frozen?: (d: L) => string | null;
       trigger?: "crayon";
       // Le libellé de la valeur, pour un éditeur « recherche » (le nom du client).
-      libelle?: (d: L) => string | null;
+      label?: (d: L) => string | null;
     } = {},
   ) =>
     (d: L) => {
       // Une pièce d'un exercice clôturé : seuls les champs libres se modifient
       // (v1 `_cellule_editable` : `FISCAL_FREE_ATTRIBUTES`, infobulle « Exercice X clôturé »).
       const free = field === "pole_ids" ? "pole_id" : field;
-      const reason = (d.cloture && !d.cloture.free.includes(free) ? `Exercice ${d.cloture.exercice} clôturé : ce champ est figé` : null) ?? frozen?.(d);
+      const reason = (d.closing && !d.closing.free.includes(free) ? `Exercice ${d.closing.fiscal_year} clôturé : ce champ est figé` : null) ?? frozen?.(d);
       if (reason)
         return (
           <span className="min-w-0 truncate" title={reason}>
@@ -324,23 +324,23 @@ export function editableFields<L extends { id: number; cloture?: ClosedFiscalYea
         );
       return (
         <EditableCell
-          colonne={label(column)}
+          column={label(column)}
           display={display(d)}
-          valeur={value(d)}
+          value={value(d)}
           editor={editor}
           trigger={trigger}
           valueLabel={labelOf?.(d) ?? null}
-          ouvert={cell.edition?.id === d.id && cell.edition.champ === field}
-          onOpen={() => cell.ouvrir(d.id, field)}
+          opened={cell.edition?.id === d.id && cell.edition.field === field}
+          onOpen={() => cell.open_action(d.id, field)}
           onClose={cell.close}
-          onSave={(v) => cell.enregistrer(d, field, label(column), v)}
+          onSave={(v) => cell.save(d, field, label(column), v)}
         />
       );
     };
 }
 
 // Le libellé d'une rangée, un lien qui ouvre son tiroir.
-export function OpeningLabel({ to, nom: name }: { to: string; nom: string | null }) {
+export function OpeningLabel({ to, name }: { to: string; name: string | null }) {
   return (
     <Link
       to={to}
@@ -353,7 +353,7 @@ export function OpeningLabel({ to, nom: name }: { to: string; nom: string | null
 
 // Le bouton de rangée « Ouvrir le détail » (la cible du focus quand une
 // rangée voisine quitte la liste).
-export function OpenDetail({ to, nom: name }: { to: string; nom: string | null }) {
+export function OpenDetail({ to, name }: { to: string; name: string | null }) {
   return (
     <Link
       to={to}
@@ -369,24 +369,24 @@ export function OpenDetail({ to, nom: name }: { to: string; nom: string | null }
 
 // ── Onglets, filtres, liste vide ─────────────────────────────────────────────
 
-export function Tabs({ screen, liste: list }: { screen: Screen; liste: Pick<RecordList<unknown>, "onglets"> & { filtres: { status: string | null } } }) {
+export function Tabs({ screen, list }: { screen: Screen; list: Pick<RecordList<unknown>, "tabs"> & { filters: { status: string | null } } }) {
   const [params] = useSearchParams();
   return (
     <nav aria-label={`Statut des ${screen.plural}`} className="-mx-1 overflow-x-auto px-1">
       <ul className="m-0 flex list-none gap-1 p-0">
-        {list.onglets.map((o) => {
-          const current = (o.cle ?? null) === (list.filtres.status ?? null);
+        {list.tabs.map((o) => {
+          const current = (o.key ?? null) === (list.filters.status ?? null);
           return (
-            <li key={o.cle ?? "tous"} className="flex-none">
+            <li key={o.key ?? "tous"} className="flex-none">
               <Link
-                to={withFilters(screen, params, { status: o.cle, record: null })}
+                to={withFilters(screen, params, { status: o.key, record: null })}
                 aria-current={current ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   current ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
-                {o.libelle}{" "}
-                <span className={`text-xs tabular-nums ${current ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
+                {o.label}{" "}
+                <span className={`text-xs tabular-nums ${current ? "text-white/80" : "text-texte-discret"}`}>{o.number}</span>
               </Link>
             </li>
           );
@@ -405,11 +405,11 @@ const WITHOUT_FILTERS = { q: null, quarter: null, pole_id: null, project_id: nul
 
 // Les filtres s'appliquent au bouton « Filtrer » (rien ne part en changeant
 // une liste ; le projet se cherche) ; « Sans justificatif » est une bascule, un lien.
-export function Filters({ screen, liste: list }: { screen: Screen; liste: RecordList<unknown> }) {
+export function Filters({ screen, list }: { screen: Screen; list: RecordList<unknown> }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const id = useId();
-  const f = list.filtres;
+  const f = list.filters;
   const location = useLocation();
   // Le formulaire se lit dans l'adresse, jamais dans la réponse affichée :
   // celle-ci peut être la précédente (le temps que la nouvelle arrive), et une
@@ -420,23 +420,23 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
     quarter: params.get("quarter") ?? "",
     pole_id: params.get("pole_id") ?? "",
     project_id: params.get("project_id") ?? "",
-    projet: params.get("project_id") && params.get("project_id") === f.projet?.cle ? f.projet.libelle : null,
+    project: params.get("project_id") && params.get("project_id") === f.project?.key ? f.project.label : null,
     amount_min: params.get("amount_min") ?? "",
     amount_max: params.get("amount_max") ?? "",
   });
   const [v, setV] = useState(initial);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!reinitialisation.requested || f.actifs) return;
+    if (!reinitialisation.requested || f.active) return;
     reinitialisation.requested = false;
     (search.current ?? document.querySelector<HTMLElement>("main h1"))?.focus();
-  }, [f.actifs]);
+  }, [f.active]);
   // L'adresse change (onglet, réinitialisation, retour) : le formulaire la suit.
   useEffect(() => setV(initial()), [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = (e: FormEvent) => {
     e.preventDefault();
-    const { projet: _label, ...filters } = v; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const { project: _label, ...filters } = v; // eslint-disable-line @typescript-eslint/no-unused-vars
     navigate(withFilters(screen, params, { ...filters, record: null }));
   };
   const field = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
@@ -447,15 +447,15 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
     <form role="search" aria-label={`Filtrer les ${screen.plural}`} onSubmit={send} className={`${cardClass} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]`}>
       <label className={caption}>
         Recherche
-        <input ref={search} type="search" name="q" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={screen.recherche} className={field} />
+        <input ref={search} type="search" name="q" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={screen.search_query} className={field} />
       </label>
       <label className={caption}>
         Période
         <select value={v.quarter} onChange={(e) => setV({ ...v, quarter: e.target.value })} className={field}>
           <option value="">Tous les trimestres</option>
           {f.options.quarters.map((o) => (
-            <option key={o.cle} value={o.cle}>
-              {o.libelle}
+            <option key={o.key} value={o.key}>
+              {o.label}
             </option>
           ))}
         </select>
@@ -465,8 +465,8 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
         <select value={v.pole_id} onChange={(e) => setV({ ...v, pole_id: e.target.value })} className={field}>
           <option value="">Tous les pôles</option>
           {f.options.poles.map((o) => (
-            <option key={o.cle} value={o.cle}>
-              {o.libelle}
+            <option key={o.key} value={o.key}>
+              {o.label}
             </option>
           ))}
         </select>
@@ -475,12 +475,12 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
         <label className={caption}>
           Projet ventilé
           <SearchedChoice
-            valeur={v.project_id}
-            libelle={v.projet}
+            value={v.project_id}
+            chosenLabel={v.project}
             search={(q, signal) => searchProjects(q, signal, screen.allocated)}
-            vide="Tous les projets"
+            empty="Tous les projets"
             label="Projet ventilé"
-            onChoose={(itemKey, label) => setV({ ...v, project_id: itemKey, projet: label })}
+            onChoose={(itemKey, label) => setV({ ...v, project_id: itemKey, project: label })}
             testId="filtre-projet"
           />
         </label>
@@ -526,14 +526,14 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
           Filtrer
         </button>
         <Link
-          to={withFilters(screen, params, { receipt: f.justificatif ? null : "missing", record: null })}
-          aria-current={f.justificatif ? "true" : undefined}
-          className={`${buttonClass} border ${f.justificatif ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
+          to={withFilters(screen, params, { receipt: f.receipt ? null : "missing", record: null })}
+          aria-current={f.receipt ? "true" : undefined}
+          className={`${buttonClass} border ${f.receipt ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >
           Sans justificatif{" "}
-          <span className="ml-2 text-xs tabular-nums">{f.sans_justificatif}</span>
+          <span className="ml-2 text-xs tabular-nums">{f.without_receipt}</span>
         </Link>
-        {f.actifs && (
+        {f.active && (
           <Link to={reset} onClick={() => (reinitialisation.requested = true)} className={`inline-flex min-h-11 items-center px-2 text-sm ${link}`}>
             Réinitialiser les filtres
           </Link>
@@ -543,26 +543,26 @@ export function Filters({ screen, liste: list }: { screen: Screen; liste: Record
   );
 }
 
-export function EmptyState({ screen, liste: list }: { screen: Screen; liste: RecordList<unknown> }) {
+export function EmptyState({ screen, list }: { screen: Screen; list: RecordList<unknown> }) {
   const [params] = useSearchParams();
-  const f = list.filtres;
-  const status = list.onglets.find((o) => o.cle && o.cle === f.status);
+  const f = list.filters;
+  const status = list.tabs.find((o) => o.key && o.key === f.status);
   const no = `Aucune ${screen.singulier}`;
-  const message = list.aucune
+  const message = list.none
     ? null
-    : f.actifs
+    : f.active
       ? `${no} ne correspond à ces filtres.`
       : status
-        ? `${no} « ${status.libelle} ».`
-        : list.contexte.structure
-          ? `${no} pour ${list.contexte.structure.nom}.`
+        ? `${no} « ${status.label} ».`
+        : list.context.structure
+          ? `${no} pour ${list.context.structure.name}.`
           : `${no} ne correspond à ces filtres.`;
   return (
     <div className={`${cardClass} p-6`} data-testid="liste-vide">
       {message ? (
         <>
           <p className="m-0 text-encre-douce">{message}</p>
-          {f.actifs && (
+          {f.active && (
             <Link to={withFilters(screen, params, WITHOUT_FILTERS)} onClick={() => (reinitialisation.requested = true)} className={`mt-2 inline-flex min-h-11 items-center ${link}`}>
               Réinitialiser les filtres
             </Link>
@@ -571,7 +571,7 @@ export function EmptyState({ screen, liste: list }: { screen: Screen; liste: Rec
       ) : (
         <>
           <h2 className="m-0 text-xl font-black text-encre">{no}</h2>
-          <p className="mb-0 mt-2 text-encre-douce">{screen.vide}</p>
+          <p className="mb-0 mt-2 text-encre-douce">{screen.empty}</p>
         </>
       )}
     </div>
@@ -584,34 +584,34 @@ export function EmptyState({ screen, liste: list }: { screen: Screen; liste: Rec
 // dû ; et les mouvements rapprochés, par le logo de leur compte (Stripe,
 // banque, caisse ; v1 `reconcile_cell`), qui ouvre la fiche. Tout se lit en
 // texte : le nom des comptes est dans le lien, l'infobulle le répète.
-export function Receipt({ ligne: row, recordLink }: { ligne: RowReceipt; recordLink: string }) {
-  const p = row.piece;
+export function Receipt({ row, recordLink }: { row: RowReceipt; recordLink: string }) {
+  const p = row.record;
   const n = row.reconciliations;
-  const sources = accountNames(row.comptes);
+  const sources = accountNames(row.accounts);
   const reconciled = n === 1 ? `Rapprochée d'un mouvement${sources ? ` ${sources}` : ""}` : `Rapprochée de ${n} mouvements${sources ? ` (${sources})` : ""}`;
   return (
     <span className="flex items-center gap-2 text-xs">
-      {p.etat === "present" && p.url ? (
+      {p.state === "present" && p.url ? (
         <a href={p.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-ton-succes underline ${focus}`}>
-          {p.nombre > 1 ? `${p.nombre} justificatifs` : "Justificatif"}
+          {p.number > 1 ? `${p.number} justificatifs` : "Justificatif"}
           <span className="sr-only"> (nouvel onglet)</span>
         </a>
-      ) : p.etat === "manquant" ? (
+      ) : p.state === "manquant" ? (
         <span className="rounded-md bg-tuile-rose px-1.5 font-bold text-ton-erreur">Manquant</span>
-      ) : p.etat === "interne" ? (
+      ) : p.state === "interne" ? (
         <span className="rounded-md bg-fond-vide px-1.5 font-bold text-encre-douce">
           Interne
-          {p.titre && <span className="sr-only"> ({p.titre})</span>}
+          {p.title && <span className="sr-only"> ({p.title})</span>}
         </span>
       ) : (
         <span className="text-texte-discret">Pas encore dû</span>
       )}
       {n > 0 &&
-        (row.comptes.length > 0 ? (
+        (row.accounts.length > 0 ? (
           <Link to={recordLink} title={reconciled} data-testid="rapprochement" className={`inline-flex min-h-11 items-center gap-0.5 rounded-md px-1 hover:bg-survol-liste ${focus}`}>
             <span className="flex items-center -space-x-1">
-              {row.comptes.map((c) => (
-                <AccountLogo key={c.id} compte={c} className="h-4 w-4 rounded ring-2 ring-white" />
+              {row.accounts.map((c) => (
+                <AccountLogo key={c.id} account={c} className="h-4 w-4 rounded ring-2 ring-white" />
               ))}
             </span>
             {n > 1 && (
@@ -653,7 +653,7 @@ export function Close({ onClose }: { onClose: () => void }) {
 }
 
 // Le tiroir pendant le chargement de la fiche, ou quand elle ne se charge pas.
-export function RecordLoading({ titleId, titre: title, erreur: error, onClose }: { titleId: string; titre: string; erreur: string | null; onClose: () => void }) {
+export function RecordLoading({ titleId, title, error, onClose }: { titleId: string; title: string; error: string | null; onClose: () => void }) {
   return (
     <div className="flex flex-col gap-3 p-6">
       <div className="flex justify-end">
@@ -691,23 +691,23 @@ export function useRecordTitle() {
 
 // Les justificatifs joints à la pièce ; sans justificatif, s'il est requis,
 // l'écran le dit en rouge. `apres` : ce qui suit la liste (l'origine interne).
-export function Receipts({ fiche: record, apres: after }: { fiche: { justificatifs: { id: number; nom: string; url: string; type?: string }[]; receipt_required: boolean }; apres?: ReactNode }) {
+export function Receipts({ record_sheet: record, after }: { record_sheet: { receipts: { id: number; name: string; url: string; type?: string }[]; receipt_required: boolean }; after?: ReactNode }) {
   return (
     <section>
       <h3 className="m-0 mb-2 text-sm font-black text-encre">Justificatif</h3>
-      {record.justificatifs.length ? (
+      {record.receipts.length ? (
         <>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {record.justificatifs.map((j) => (
+            {record.receipts.map((j) => (
               <li key={j.id}>
                 <a href={j.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center text-sm ${link}`}>
-                  {j.nom}
+                  {j.name}
                   <span className="sr-only"> (nouvel onglet)</span>
                 </a>
               </li>
             ))}
           </ul>
-          <Viewer pieces={record.justificatifs} />
+          <Viewer records={record.receipts} />
         </>
       ) : (
         !after && (
@@ -725,7 +725,7 @@ export function Receipts({ fiche: record, apres: after }: { fiche: { justificati
 // entier, le PDF dans le lecteur du navigateur, un autre type sans aperçu (le
 // lien « nouvel onglet » reste au-dessus). À partir de deux pièces, des boutons
 // passent de l'une à l'autre.
-function Viewer({ pieces: records }: { pieces: { id: number; nom: string; url: string; type?: string }[] }) {
+function Viewer({ records }: { records: { id: number; name: string; url: string; type?: string }[] }) {
   const [current, setCurrent] = useState(0);
   const p = records[Math.min(current, records.length - 1)]!;
   const image = p.type?.startsWith("image/");
@@ -738,7 +738,7 @@ function Viewer({ pieces: records }: { pieces: { id: number; nom: string; url: s
               key={q.id}
               type="button"
               aria-pressed={i === current}
-              aria-label={`Pièce ${i + 1} : ${q.nom}`}
+              aria-label={`Pièce ${i + 1} : ${q.name}`}
               onClick={() => setCurrent(i)}
               className={`inline-flex min-h-11 max-w-[12rem] items-center truncate rounded-full border px-3 text-xs font-medium ${focus} ${
                 i === current ? "border-prune bg-encre text-white" : "border-encre/10 bg-white text-encre-douce"
@@ -751,10 +751,10 @@ function Viewer({ pieces: records }: { pieces: { id: number; nom: string; url: s
       )}
       {image ? (
         <div className="flex max-h-[55dvh] items-center justify-center p-3">
-          <img src={p.url} alt={p.nom} className="max-h-[50dvh] max-w-full object-contain" />
+          <img src={p.url} alt={p.name} className="max-h-[50dvh] max-w-full object-contain" />
         </div>
       ) : p.type === "application/pdf" ? (
-        <iframe src={p.url} title={p.nom} loading="lazy" className="h-[55dvh] w-full border-0" />
+        <iframe src={p.url} title={p.name} loading="lazy" className="h-[55dvh] w-full border-0" />
       ) : (
         <p className="m-0 px-4 py-6 text-center text-sm text-texte-discret">Pas d'aperçu pour ce type de fichier : ouvre-le dans un nouvel onglet.</p>
       )}
@@ -763,40 +763,40 @@ function Viewer({ pieces: records }: { pieces: { id: number; nom: string; url: s
 }
 
 type RecordPanel = {
-  mouvements: { id: number; date: string | null; compte: string | null; libelle: string | null; amount_cents: number; url: string }[];
+  transactions: { id: number; date: string | null; account: string | null; label: string | null; amount_cents: number; url: string }[];
   settled: boolean;
-  comptes: RowReceipt["comptes"];
+  accounts: RowReceipt["accounts"];
 };
 
 // Les mouvements bancaires qui soldent la pièce (v1 `_document_transactions`).
-export function Transactions({ fiche: record }: { fiche: RecordPanel }) {
+export function Transactions({ record_sheet: record }: { record_sheet: RecordPanel }) {
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 flex items-center gap-2 text-sm font-black text-encre">
           Mouvements rapprochés
-          {record.comptes.length > 0 && (
+          {record.accounts.length > 0 && (
             <span className="flex items-center gap-1" aria-hidden="true">
-              {record.comptes.map((c) => (
-                <AccountLogo key={c.id} compte={c} />
+              {record.accounts.map((c) => (
+                <AccountLogo key={c.id} account={c} />
               ))}
             </span>
           )}
         </h3>
-        {record.mouvements.length > 0 && (
+        {record.transactions.length > 0 && (
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${record.settled ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-ble text-ton-attention"}`}>
             {record.settled ? "Soldée" : "Partiellement rapprochée"}
           </span>
         )}
       </div>
-      {record.mouvements.length ? (
+      {record.transactions.length ? (
         <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0">
-          {record.mouvements.map((m) => (
+          {record.transactions.map((m) => (
             <li key={m.id}>
               <AppLink url={m.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-survol-liste ${focus}`}>
                 <span className="min-w-0">
-                  <span className="block text-xs font-bold text-encre-douce">{[day(m.date), m.compte].filter(Boolean).join(" · ")}</span>
-                  {m.libelle && <span className="block truncate text-encre">{m.libelle}</span>}
+                  <span className="block text-xs font-bold text-encre-douce">{[day(m.date), m.account].filter(Boolean).join(" · ")}</span>
+                  {m.label && <span className="block truncate text-encre">{m.label}</span>}
                 </span>
                 <span className="flex-none font-bold tabular-nums">{euros(m.amount_cents)}</span>
               </AppLink>
@@ -824,33 +824,33 @@ export function Journal({ journal }: { journal: JournalEvent[] }) {
           {journal.map((e) => (
             <li key={e.id} className="rounded-xl border border-encre/7 px-3 py-2 text-sm">
               <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3">
-                <strong className="text-encre">{e.libelle}</strong>
+                <strong className="text-encre">{e.label}</strong>
                 <span className="text-xs tabular-nums text-texte-discret">
-                  {when(e.at_time)} · {e.qui} · {e.source}
+                  {when(e.at_time)} · {e.who} · {e.source}
                 </span>
               </p>
               {e.changes.length > 0 && (
                 <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-encre-douce">
                   {e.changes.map((c, i) => (
                     <li key={i} className="break-words">
-                      {c.champ} : <span className="line-through decoration-encre/40">{c.avant}</span>
+                      {c.field} : <span className="line-through decoration-encre/40">{c.before}</span>
                       <span className="sr-only"> devient </span>
                       <span aria-hidden="true"> → </span>
-                      <strong className="font-bold text-encre">{c.apres}</strong>
+                      <strong className="font-bold text-encre">{c.after}</strong>
                     </li>
                   ))}
                 </ul>
               )}
-              {e.motif && <p className="m-0 mt-1 text-xs text-encre-douce">Motif : {e.motif}</p>}
+              {e.reason && <p className="m-0 mt-1 text-xs text-encre-douce">Motif : {e.reason}</p>}
               {e.documents.map((doc, i) =>
                 doc.url ? (
                   <a key={i} href={doc.url} target="_blank" rel="noopener" className={`mt-1 inline-flex min-h-11 items-center text-xs ${link}`}>
-                    {doc.nom}
+                    {doc.name}
                     <span className="sr-only"> (nouvel onglet)</span>
                   </a>
                 ) : (
                   <p key={i} className="m-0 mt-1 text-xs text-encre-douce">
-                    {doc.nom}
+                    {doc.name}
                   </p>
                 ),
               )}
@@ -876,21 +876,21 @@ const REFUSAL: Record<string, string> = {
 // dit pourquoi.
 export function Deletion({
   screen,
-  fiche: record,
-  supprimer: remove,
+  record_sheet: record,
+  delete_item: remove,
   announce,
   onDeleted,
-  refus: refusal = REFUSAL,
+  refusal = REFUSAL,
   explanation = "La pièce quitte les comptes ; ses justificatifs restent lisibles depuis le journal.",
   reasonLabel = "Motif de la suppression (la pièce est numérotée)",
 }: {
   screen: Screen;
   // Pourquoi elle ne se supprime pas, par code de refus.
-  refus?: Record<string, string>;
+  refusal?: Record<string, string>;
   explanation?: string;
   reasonLabel?: string;
-  fiche: { id: number; libelle: string | null; suppression: { possible: boolean; reason_required: boolean; refus: string | null } };
-  supprimer: (id: number, reason: string) => Promise<unknown>;
+  record_sheet: { id: number; label: string | null; deletion: { possible: boolean; reason_required: boolean; refusal: string | null } };
+  delete_item: (id: number, reason: string) => Promise<unknown>;
   announce: (text: string) => void;
   onDeleted: () => void;
 }) {
@@ -903,7 +903,7 @@ export function Deletion({
   const button = useRef<HTMLButtonElement>(null);
   const reasonField = useRef<HTMLTextAreaElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
-  const s = record.suppression;
+  const s = record.deletion;
 
   // Le bouton « Supprimer la … » laisse sa place au formulaire : le focus va
   // au motif, ou, sans motif à donner, à « Supprimer définitivement ».
@@ -915,7 +915,7 @@ export function Deletion({
     return (
       <section>
         <h3 className="m-0 text-sm font-black text-encre">Supprimer</h3>
-        <p className="m-0 mt-1 text-sm text-encre-douce">{refusal[s.refus ?? ""] ?? REFUSAL.exercice_cloture}</p>
+        <p className="m-0 mt-1 text-sm text-encre-douce">{refusal[s.refusal ?? ""] ?? REFUSAL.closed_fiscal_year}</p>
       </section>
     );
 
@@ -932,7 +932,7 @@ export function Deletion({
     remove(record.id, reason.trim()).then(
       () => {
         client.invalidateQueries({ queryKey: ["administratif"] });
-        announce(`${screen.Name} « ${record.libelle ?? "Sans libellé"} » ${screen.masculin ? "supprimé" : "supprimée"}.`);
+        announce(`${screen.Name} « ${record.label ?? "Sans libellé"} » ${screen.masculin ? "supprimé" : "supprimée"}.`);
         onDeleted();
       },
       (err) => {

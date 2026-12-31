@@ -67,7 +67,7 @@ class NovaSkills
   # texte brut. Le format est celui d'un skill de dépôt : les deux sources se
   # lisent pareil, et Nova n'a pas à savoir d'où vient ce qu'elle lit.
   def self.render(skill)
-    body = skill.corps
+    body = skill.plain_body
     return nil if body.blank?
 
     rows = [ "## #{skill.title}" ]

@@ -58,16 +58,16 @@ function withIt(params: URLSearchParams, changes: Record<string, string | null>)
   return `/administration/vat${q ? `?${q}` : ""}`;
 }
 
-const recordKey = (p: RecordItem) => `${p.sorte === "depense" ? "depense" : "recette"}-${p.id}`;
+const recordKey = (p: RecordItem) => `${p.kind === "depense" ? "depense" : "recette"}-${p.id}`;
 
 // ── La correction d'un champ, partagée par les cellules et le tiroir ────────
 
-type Error = { cle: string; champ: string; piece: string; message: string };
+type Error = { key: string; field: string; record: string; message: string };
 
 type Context = {
   options: VatData["options"];
-  enregistrer: (record: RecordItem, field: string, value: string | string[]) => Promise<boolean>;
-  erreur: Error | null;
+  save: (record: RecordItem, field: string, value: string | string[]) => Promise<boolean>;
+  error: Error | null;
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -86,7 +86,7 @@ const FIELD_LABELS: Record<string, string> = {
   status: "Statut",
 };
 const fieldLabel = (record: RecordItem, field: string) =>
-  field === "contrepartie" ? (record.sorte === "depense" ? "Fournisseur" : "Client") : (FIELD_LABELS[field] ?? field);
+  field === "contrepartie" ? (record.kind === "depense" ? "Fournisseur" : "Client") : (FIELD_LABELS[field] ?? field);
 
 export function Vat() {
   const [params] = useSearchParams();
@@ -107,8 +107,8 @@ export function Vat() {
     setError(null);
     try {
       const r = await correctRecord(path, record, field, value);
-      client.setQueryData<VatData>(["administratif", "tva", path], (d) => (d ? { ...d, ...r.tva } : d));
-      setRetained((m) => ({ ...m, [recordKey(r.piece)]: r.piece }));
+      client.setQueryData<VatData>(["administratif", "tva", path], (d) => (d ? { ...d, ...r.vat } : d));
+      setRetained((m) => ({ ...m, [recordKey(r.record)]: r.record }));
       void client.invalidateQueries({ queryKey: ["administratif", "accueil"] });
       void client.invalidateQueries({ queryKey: ["administratif", "depenses"] });
       setAnnouncement(r.message);
@@ -116,7 +116,7 @@ export function Vat() {
     } catch (e) {
       const body = e instanceof ApiError ? (e.details.error as { message?: string } | undefined) : undefined;
       const message = body?.message ?? "La correction n'a pas pu être enregistrée. Réessaie.";
-      setError({ cle: `${recordKey(record)}-${field}`, champ: fieldLabel(record, field), piece: record.libelle || "Sans libellé", message });
+      setError({ key: `${recordKey(record)}-${field}`, field: fieldLabel(record, field), record: record.label || "Sans libellé", message });
       setAnnouncement("");
       return false;
     }
@@ -124,55 +124,55 @@ export function Vat() {
 
   return (
     <AdministrationFrame
-      titre="TVA"
+      title="TVA"
       screen="tva"
-      lentille={lens}
+      lens={lens}
       query={query}
       structureRequired
       subtitle={(t) => {
-        const structure = t.filtres.structures.find((s) => s.id === t.filtres.structure_id);
-        return [t.filtres.trimestre.libelle, structure?.nom, `à déposer au plus tard le ${day(t.filtres.trimestre.echeance)}`].filter(Boolean).join(" · ");
+        const structure = t.filters.structures.find((s) => s.id === t.filters.structure_id);
+        return [t.filters.quarter.label, structure?.name, `à déposer au plus tard le ${day(t.filters.quarter.due_date)}`].filter(Boolean).join(" · ");
       }}
     >
       {(t) => {
-        const ctx: Context = { options: t.options, enregistrer: save, erreur: error };
-        const record = open ? (t.pieces.lignes.find((p) => recordKey(p) === open) ?? retained[open] ?? null) : null;
+        const ctx: Context = { options: t.options, save: save, error: error };
+        const record = open ? (t.records.rows.find((p) => recordKey(p) === open) ?? retained[open] ?? null) : null;
         return (
           <div className="flex min-w-0 flex-col gap-8" aria-busy={query.isPlaceholderData || undefined}>
             <p role="status" className="sr-only">
               {query.isPlaceholderData ? "Mise à jour de la page…" : announcement}
             </p>
-            <Quarters tva={t} />
-            {t.verrou && (
+            <Quarters vat={t} />
+            {t.lock && (
               <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre" data-testid="verrou">
-                <strong>Exercice {t.verrou.exercice} clôturé.</strong> {t.verrou.message}
+                <strong>Exercice {t.lock.fiscal_year} clôturé.</strong> {t.lock.message}
               </p>
             )}
             {t.franchise && (
               <div className="rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre" data-testid="franchise">
-                <p className="m-0 font-bold">{t.franchise.titre}</p>
+                <p className="m-0 font-bold">{t.franchise.title}</p>
                 <p className="m-0 mt-1 text-encre-douce">{t.franchise.help}</p>
               </div>
             )}
-            <Summary tva={t} />
-            <Completeness tva={t} />
-            <Records tva={t} ctx={ctx} />
-            {t.grids && <Grids tva={t} />}
-            <Allocation tva={t} />
-            {t.depot && <Upload tva={t} />}
+            <Summary vat={t} />
+            <Completeness vat={t} />
+            <Records vat={t} ctx={ctx} />
+            {t.grids && <Grids vat={t} />}
+            <Allocation vat={t} />
+            {t.upload && <Upload vat={t} />}
             <nav aria-label="Listes du trimestre" className="flex flex-wrap gap-2">
-              <AppLink url={t.liens.depenses} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
+              <AppLink url={t.links.expenses} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
                 Dépenses du trimestre
               </AppLink>
-              <AppLink url={t.liens.recettes} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
+              <AppLink url={t.links.revenues} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
                 Recettes du trimestre
               </AppLink>
-              <AppLink url={t.liens.listing} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
+              <AppLink url={t.links.listing} className={`${buttonClass} border border-encre/10 bg-white text-encre`}>
                 Listing clients annuel
               </AppLink>
             </nav>
             {open && (
-              <RecordDrawer piece={record} ctx={ctx} onClose={() => navigate(withIt(params, { record: null }), { replace: true })} />
+              <RecordDrawer record={record} ctx={ctx} onClose={() => navigate(withIt(params, { record: null }), { replace: true })} />
             )}
           </div>
         );
@@ -183,24 +183,24 @@ export function Vat() {
 
 // ── Les trimestres de l'exercice ─────────────────────────────────────────────
 
-function Quarters({ tva: vat }: { tva: VatData }) {
+function Quarters({ vat }: { vat: VatData }) {
   const [params] = useSearchParams();
-  const f = vat.filtres;
+  const f = vat.filters;
   return (
     <nav aria-label="Trimestre" className="-mx-1 overflow-x-auto px-1">
       <ul className="m-0 flex list-none gap-1 p-0">
         {f.quarters.map((q) => {
-          const current = q.cle === f.trimestre.cle;
+          const current = q.key === f.quarter.key;
           return (
-            <li key={q.cle} className="flex-none">
+            <li key={q.key} className="flex-none">
               <Link
-                to={withIt(params, { quarter: q.cle, record: null })}
+                to={withIt(params, { quarter: q.key, record: null })}
                 aria-current={current ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-[15px] no-underline ${focus} ${
                   current ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
-                {q.libelle}
+                {q.label}
               </Link>
             </li>
           );
@@ -212,8 +212,8 @@ function Quarters({ tva: vat }: { tva: VatData }) {
 
 // ── Synthèse et complétude ───────────────────────────────────────────────────
 
-function Summary({ tva: vat }: { tva: VatData }) {
-  const s = vat.synthese;
+function Summary({ vat }: { vat: VatData }) {
+  const s = vat.summary;
   const kpi = "flex min-w-0 flex-col gap-1 p-4";
   const label = "text-xs font-bold text-texte-discret";
   return (
@@ -224,12 +224,12 @@ function Summary({ tva: vat }: { tva: VatData }) {
       <dl className="m-0 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="synthese">
         <div className={`${cardClass} ${kpi}`}>
           <dt className={label}>Recettes HT</dt>
-          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.recettes_ht)}</dd>
+          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.revenues_excl_vat)}</dd>
           <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.revenues_incl_vat)} TTC</dd>
         </div>
         <div className={`${cardClass} ${kpi}`}>
           <dt className={label}>Dépenses HT</dt>
-          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.depenses_ht)}</dd>
+          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.expenses_excl_vat)}</dd>
           <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.expenses_incl_vat)} TTC</dd>
         </div>
         <div className={`${cardClass} ${kpi}`}>
@@ -239,7 +239,7 @@ function Summary({ tva: vat }: { tva: VatData }) {
         </div>
         <div className={`${kpi} rounded-[22px] border ${s.direction === "a_payer" ? "border-ton-attention/20 bg-tuile-ble" : "border-ton-succes/20 bg-tuile-pousse"}`} data-testid="solde">
           <dt className="text-xs font-bold text-encre-douce">{s.balance_label}</dt>
-          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(Math.abs(s.solde))}</dd>
+          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(Math.abs(s.balance))}</dd>
           <dd className="m-0 text-xs text-encre-douce">Grilles 54 + 55 + 56 moins 59</dd>
         </div>
       </dl>
@@ -247,42 +247,42 @@ function Summary({ tva: vat }: { tva: VatData }) {
   );
 }
 
-function Completeness({ tva: vat }: { tva: VatData }) {
+function Completeness({ vat }: { vat: VatData }) {
   const c = vat.completeness;
   return (
     <section aria-labelledby="tva-completude" className="flex flex-col gap-3">
       <h2 id="tva-completude" className={sectionTitleClass}>
         Complétude de la déclaration
       </h2>
-      {c.prete ? (
+      {c.ready ? (
         <p className="m-0 rounded-xl border border-ton-succes/20 bg-tuile-pousse px-4 py-3 text-sm font-bold text-ton-succes" data-testid="prete">
           {c.message}
         </p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="controles">
-          {c.controles.map((k) => (
-            <li key={k.cle}>
+          {c.checks.map((k) => (
+            <li key={k.key}>
               <details className={`${cardClass} group`}>
                 <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[22px] px-4 py-2 text-[15px] font-bold text-encre ${focus}`}>
-                  <span className="inline-flex h-6 min-w-6 flex-none items-center justify-center rounded-full bg-tuile-ble px-1.5 text-xs tabular-nums text-ton-attention">{k.nombre}</span>
-                  <span className="min-w-0 flex-1">{k.libelle}</span>
+                  <span className="inline-flex h-6 min-w-6 flex-none items-center justify-center rounded-full bg-tuile-ble px-1.5 text-xs tabular-nums text-ton-attention">{k.number}</span>
+                  <span className="min-w-0 flex-1">{k.label}</span>
                   <span aria-hidden="true" className="flex-none text-texte-discret transition group-open:rotate-90">
                     ›
                   </span>
                 </summary>
                 <ul className="m-0 list-none divide-y divide-encre/7 border-t border-encre/7 px-4 py-1 text-sm">
                   {k.elements.map((e) => (
-                    <li key={`${e.sorte}-${e.id}`} className="flex items-center justify-between gap-3">
+                    <li key={`${e.kind}-${e.id}`} className="flex items-center justify-between gap-3">
                       <AppLink url={e.url} className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1 no-underline ${focus}`}>
-                        <span className="truncate font-bold text-prune underline">{e.libelle}</span>
-                        {e.sorte === "mouvement" && (
-                          <span className="truncate text-xs text-texte-discret">{[day(e.date), e.compte, e.memo].filter(Boolean).join(" · ")}</span>
+                        <span className="truncate font-bold text-prune underline">{e.label}</span>
+                        {e.kind === "mouvement" && (
+                          <span className="truncate text-xs text-texte-discret">{[day(e.date), e.account, e.memo].filter(Boolean).join(" · ")}</span>
                         )}
                       </AppLink>
-                      <span className="flex-none tabular-nums text-encre-douce">{euros(e.montant)}</span>
+                      <span className="flex-none tabular-nums text-encre-douce">{euros(e.amount)}</span>
                     </li>
                   ))}
-                  {k.autres > 0 && <li className="py-2 text-xs text-texte-discret">Et {k.autres} autres.</li>}
+                  {k.other > 0 && <li className="py-2 text-xs text-texte-discret">Et {k.other} autres.</li>}
                 </ul>
               </details>
             </li>
@@ -295,17 +295,17 @@ function Completeness({ tva: vat }: { tva: VatData }) {
 
 // ── Les pièces du trimestre ──────────────────────────────────────────────────
 
-function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
+function Records({ vat, ctx }: { vat: VatData; ctx: Context }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const p = vat.pieces;
+  const p = vat.records;
   const open = params.get("record");
   const path = vatQuery(params);
   const setColumns = (c: Columns) =>
-    client.setQueryData<VatData>(["administratif", "tva", path], (d) => (d ? { ...d, pieces: { ...d.pieces, colonnes: c } } : d));
-  const totals = p.lignes.reduce((t, l) => ({ ht: t.ht + l.ht, tva: t.tva + l.tva, ttc: t.ttc + l.ttc }), { ht: 0, tva: 0, ttc: 0 });
-  const tab = p.onglets.find((o) => o.cle === p.tab);
+    client.setQueryData<VatData>(["administratif", "tva", path], (d) => (d ? { ...d, records: { ...d.records, columns: c } } : d));
+  const totals = p.rows.reduce((t, l) => ({ ht: t.ht + l.ht, vat: t.vat + l.vat, ttc: t.ttc + l.ttc }), { ht: 0, vat: 0, ttc: 0 });
+  const tab = p.tabs.find((o) => o.key === p.tab);
 
   return (
     <section aria-labelledby="tva-pieces" className="flex min-w-0 flex-col gap-3" data-testid="pieces">
@@ -315,19 +315,19 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav aria-label="Sorte de pièces" className="-mx-1 overflow-x-auto px-1">
           <ul className="m-0 flex list-none gap-1 p-0">
-            {p.onglets.map((o) => {
-              const current = o.cle === p.tab;
+            {p.tabs.map((o) => {
+              const current = o.key === p.tab;
               return (
-                <li key={o.cle} className="flex-none">
+                <li key={o.key} className="flex-none">
                   <Link
-                    to={withIt(params, { tab: o.cle === "expenses" ? null : o.cle, record: null })}
+                    to={withIt(params, { tab: o.key === "expenses" ? null : o.key, record: null })}
                     aria-current={current ? "page" : undefined}
                     className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                       current ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                     }`}
                   >
-                    {o.libelle}
-                    <span className={`text-xs tabular-nums ${current ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
+                    {o.label}
+                    <span className={`text-xs tabular-nums ${current ? "text-white/80" : "text-texte-discret"}`}>{o.number}</span>
                     {o.to_fix > 0 && (
                       <span className={`rounded-full px-1.5 text-xs font-bold ${current ? "bg-white/20 text-white" : "bg-tuile-rose text-ton-erreur"}`}>
                         {o.to_fix} à corriger
@@ -347,27 +347,27 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
           À corriger seulement
         </Link>
       </div>
-      {ctx.erreur && (
+      {ctx.error && (
         <p role="alert" className="m-0 rounded-xl border border-alerte/30 bg-tuile-rose px-4 py-3 text-sm text-ton-erreur" data-testid="erreur">
           <strong>
-            {ctx.erreur.piece}, {ctx.erreur.champ} :
+            {ctx.error.record}, {ctx.error.field} :
           </strong>{" "}
-          {ctx.erreur.message}
+          {ctx.error.message}
         </p>
       )}
-      {p.lignes.length === 0 ? (
+      {p.rows.length === 0 ? (
         <p className={`${cardClass} m-0 p-6 text-encre-douce`} data-testid="pieces-vide">
-          {p.vide}
+          {p.empty}
         </p>
       ) : (
         <Table<RecordItem>
-          legende={`Pièces du trimestre : ${tab?.libelle ?? ""}`}
-          colonnes={p.colonnes}
+          caption={`Pièces du trimestre : ${tab?.label ?? ""}`}
+          columns={p.columns}
           definitions={definitions(ctx, params)}
-          lignes={p.lignes}
-          cle={(l) => l.id}
-          current={open && p.lignes.some((l) => recordKey(l) === open) ? Number(open.split("-")[1]) : null}
-          labelFooter={`Total des pièces affichées (${p.lignes.length.toLocaleString("fr-BE")})`}
+          rows={p.rows}
+          itemKey={(l) => l.id}
+          current={open && p.rows.some((l) => recordKey(l) === open) ? Number(open.split("-")[1]) : null}
+          labelFooter={`Total des pièces affichées (${p.rows.length.toLocaleString("fr-BE")})`}
           onColumns={setColumns}
           onOpen={(l) => navigate(withIt(params, { record: recordKey(l) }))}
         />
@@ -392,10 +392,10 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
   );
 
   function definitions(ctx: Context, params: URLSearchParams): Record<string, DefinitionColumn<RecordItem>> {
-    const cell = (field: string) => (l: RecordItem) => <Cell piece={l} champ={field} ctx={ctx} />;
+    const cell = (field: string) => (l: RecordItem) => <Cell record={l} field={field} ctx={ctx} />;
     return {
-      repere: { render: (l) => <Landmark piece={l} /> },
-      date: { render: (l) => <Cell piece={l} champ={l.sorte === "depense" ? "invoice_date" : "date"} ctx={ctx} /> },
+      repere: { render: (l) => <Landmark record={l} /> },
+      date: { render: (l) => <Cell record={l} field={l.kind === "depense" ? "invoice_date" : "date"} ctx={ctx} /> },
       name: {
         render: (l) => (
           <Link
@@ -403,7 +403,7 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
             data-opens-drawer=""
             className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >
-            {l.libelle || "Sans libellé"}
+            {l.label || "Sans libellé"}
           </Link>
         ),
       },
@@ -419,39 +419,39 @@ function Records({ tva: vat, ctx }: { tva: VatData; ctx: Context }) {
       legal_rubric: { render: cell("legal_rubric") },
       pole: { render: cell("pole_id") },
       status: { render: cell("status") },
-      piece: { render: (l) => <Receipt piece={l} /> },
+      piece: { render: (l) => <Receipt record={l} /> },
       ht: { right: true, render: (l) => euros(l.ht), total: euros(totals.ht) },
       tva: {
         right: true,
         render: (l) => (
           <span className="inline-flex flex-col items-end leading-tight">
-            <span>{euros(l.tva)}</span>
-            {l.sorte === "depense" && l.vat_reverse_charged !== 0 && <span className="text-xs text-texte-discret">+ {euros(l.vat_reverse_charged)} autoliq.</span>}
+            <span>{euros(l.vat)}</span>
+            {l.kind === "depense" && l.vat_reverse_charged !== 0 && <span className="text-xs text-texte-discret">+ {euros(l.vat_reverse_charged)} autoliq.</span>}
           </span>
         ),
-        total: euros(totals.tva),
+        total: euros(totals.vat),
       },
       ttc: { right: true, render: (l) => <span className="font-bold text-encre">{euros(l.ttc)}</span>, total: euros(totals.ttc) },
-      numero: { render: (l) => l.numero && <span className="font-mono text-xs text-encre-douce">{l.numero}</span> },
+      numero: { render: (l) => l.number && <span className="font-mono text-xs text-encre-douce">{l.number}</span> },
     };
   }
 }
 
 // Ce qui manque à la pièce : le premier manque en mots, et combien d'autres.
-function Landmark({ piece: record }: { piece: RecordItem }) {
-  const m = record.manques;
+function Landmark({ record }: { record: RecordItem }) {
+  const m = record.missing;
   if (m.length === 0) return <span className="text-xs font-bold text-ton-succes">Complète</span>;
-  const blocked = m.some((x) => x.niveau === "bloque");
+  const blocked = m.some((x) => x.level === "bloque");
   return (
     <span className={`rounded-md px-1.5 text-xs font-bold leading-5 ${blocked ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`} data-testid="repere">
-      {m[0]!.libelle}
+      {m[0]!.label}
       {m.length > 1 && ` +${m.length - 1}`}
     </span>
   );
 }
 
 // La cellule « Pièce » de la v1 : le justificatif joint, manquant, interne, ou pas encore dû.
-function Receipt({ piece: record }: { piece: RecordItem }) {
+function Receipt({ record }: { record: RecordItem }) {
   const docs = record.documents;
   if (docs.length)
     return (
@@ -478,21 +478,21 @@ function Receipt({ piece: record }: { piece: RecordItem }) {
 
 // ── Les champs : valeur, affichage, contrôle ─────────────────────────────────
 
-type Spec = { genre: "select"; options: Choice[] } | { genre: "texte"; liste?: string; mono?: boolean } | { genre: "date" } | { genre: "poles" };
+type Spec = { kind: "select"; options: Choice[] } | { kind: "texte"; list?: string; mono?: boolean } | { kind: "date" } | { kind: "poles" };
 
 function valueOf(p: RecordItem, field: string): string {
-  const d = p.sorte === "depense" ? (p as ExpenseRecord) : null;
-  const r = p.sorte !== "depense" ? (p as RevenueRecord) : null;
+  const d = p.kind === "depense" ? (p as ExpenseRecord) : null;
+  const r = p.kind !== "depense" ? (p as RevenueRecord) : null;
   switch (field) {
     case "invoice_date":
     case "date":
       return p.date ?? "";
     case "contrepartie":
-      return p.contrepartie ?? "";
+      return p.counterpart ?? "";
     case "vat_number":
       return p.vat_number ?? "";
     case "vat_rate":
-      return p.rate.valeur;
+      return p.rate.value;
     case "billing_zone":
       return d?.zone ?? "";
     case "supply_nature":
@@ -502,9 +502,9 @@ function valueOf(p: RecordItem, field: string): string {
     case "expense_type":
       return d?.type ?? "";
     case "category":
-      return p.categorie ?? "";
+      return p.category ?? "";
     case "status":
-      return p.statut;
+      return p.status;
     case "legal_rubric":
       return r?.section ?? "";
     case "pole_id":
@@ -515,36 +515,36 @@ function valueOf(p: RecordItem, field: string): string {
 }
 
 function specOf(p: RecordItem, field: string, o: VatData["options"]): Spec {
-  const expense = p.sorte === "depense";
+  const expense = p.kind === "depense";
   const belgian = expense && (p as ExpenseRecord).zone === "belgium";
   switch (field) {
     case "invoice_date":
     case "date":
-      return { genre: "date" };
+      return { kind: "date" };
     case "contrepartie":
-      return { genre: "texte", liste: "tva-contacts" };
+      return { kind: "texte", list: "tva-contacts" };
     case "vat_number":
-      return { genre: "texte", mono: true };
+      return { kind: "texte", mono: true };
     case "category":
-      return { genre: "texte", liste: expense ? "tva-categories-depense" : "tva-categories-recette" };
+      return { kind: "texte", list: expense ? "tva-categories-depense" : "tva-categories-recette" };
     case "vat_rate":
-      return { genre: "select", options: expense ? o.expense_rate : o.revenue_rate };
+      return { kind: "select", options: expense ? o.expense_rate : o.revenue_rate };
     case "billing_zone":
-      return { genre: "select", options: o.zones };
+      return { kind: "select", options: o.zones };
     case "supply_nature":
-      return { genre: "select", options: o.kinds };
+      return { kind: "select", options: o.kinds };
     case "eu_vat_rate":
-      return { genre: "select", options: belgian ? o.autoliquidation_belgique : o.autoliquidation };
+      return { kind: "select", options: belgian ? o.autoliquidation_belgique : o.autoliquidation };
     case "expense_type":
-      return { genre: "select", options: o.types };
+      return { kind: "select", options: o.types };
     case "status":
-      return { genre: "select", options: expense ? o.expense_statuses : o.revenue_statuses };
+      return { kind: "select", options: expense ? o.expense_statuses : o.revenue_statuses };
     case "legal_rubric":
-      return { genre: "select", options: [{ valeur: "", libelle: "Aucune" }, ...o.sections] };
+      return { kind: "select", options: [{ value: "", label: "Aucune" }, ...o.sections] };
     case "pole_id":
-      return { genre: "select", options: [{ valeur: "", libelle: "Sans pôle" }, ...o.poles.map((x) => ({ valeur: String(x.id), libelle: x.libelle }))] };
+      return { kind: "select", options: [{ value: "", label: "Sans pôle" }, ...o.poles.map((x) => ({ value: String(x.id), label: x.label }))] };
     default:
-      return { genre: "poles" };
+      return { kind: "poles" };
   }
 }
 
@@ -552,19 +552,19 @@ const empty = <Empty />;
 const toCorrect = (text: string) => <span className="rounded-md bg-tuile-rose px-1.5 text-xs font-bold leading-5 text-ton-erreur">{text}</span>;
 
 function display(p: RecordItem, field: string): ReactNode {
-  const missing = p.manques.some((m) => m.fields.includes(field));
-  const d = p.sorte === "depense" ? (p as ExpenseRecord) : null;
-  const r = p.sorte !== "depense" ? (p as RevenueRecord) : null;
+  const missing = p.missing.some((m) => m.fields.includes(field));
+  const d = p.kind === "depense" ? (p as ExpenseRecord) : null;
+  const r = p.kind !== "depense" ? (p as RevenueRecord) : null;
   switch (field) {
     case "invoice_date":
     case "date":
       return p.date ? <span className="tabular-nums">{day(p.date)}</span> : missing ? toCorrect("Sans date") : empty;
     case "contrepartie":
-      return p.contrepartie ?? empty;
+      return p.counterpart ?? empty;
     case "vat_number":
       return p.vat_number ? <span className="font-mono text-xs">{p.vat_number}</span> : missing ? toCorrect("À ajouter") : empty;
     case "vat_rate":
-      return <span className="text-xs tabular-nums">{p.rate.libelle}</span>;
+      return <span className="text-xs tabular-nums">{p.rate.label}</span>;
     case "billing_zone":
       return <span className="text-xs">{d?.zone_label}</span>;
     case "supply_nature":
@@ -576,19 +576,19 @@ function display(p: RecordItem, field: string): ReactNode {
     case "expense_type":
       return <span className="text-xs">{d?.type_label}</span>;
     case "category":
-      return p.categorie ? <span className="text-xs">{p.categorie}</span> : empty;
+      return p.category ? <span className="text-xs">{p.category}</span> : empty;
     case "status":
       return <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{p.status_label}</span>;
     case "legal_rubric":
       return r?.section_label ? <span className="text-xs">{r.section_label}</span> : empty;
     case "pole_id":
-      return r?.pole ? <span className="text-xs">{r.pole.libelle}</span> : empty;
+      return r?.pole ? <span className="text-xs">{r.pole.label}</span> : empty;
     case "pole_ids":
       return d?.poles.length ? (
         <span className="flex gap-1">
           {d.poles.map((x) => (
             <span key={x.id} className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold leading-5 text-ton-succes">
-              {x.libelle}
+              {x.label}
             </span>
           ))}
         </span>
@@ -604,14 +604,14 @@ function display(p: RecordItem, field: string): ReactNode {
 // activée, le contrôle à sa place. Entrée ou la sortie enregistrent (les
 // flèches d'une liste ne font que la parcourir), Échap annule ; le focus revient à la cellule. Les pôles se choisissent dans
 // le tiroir (plusieurs cases), comme les champs qu'une rangée ne montre pas.
-function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: string; ctx: Context }) {
+function Cell({ record, field, ctx }: { record: RecordItem; field: string; ctx: Context }) {
   const [editing, setEditing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const render = useRef(false);
   const errId = useId();
   const content = display(record, field);
   const editable = record.fields.includes(field);
-  const inError = ctx.erreur?.cle === `${recordKey(record)}-${field}`;
+  const inError = ctx.error?.key === `${recordKey(record)}-${field}`;
 
   useEffect(() => {
     if (editing || !render.current) return;
@@ -623,7 +623,7 @@ function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: 
   if (field === "vat_rate" && record.rate.multi)
     return (
       <AppLink url={`${record.url}&mode=edit`} className={`inline-flex min-h-11 items-center gap-1 text-xs text-encre underline ${focus}`}>
-        {record.rate.libelle}
+        {record.rate.label}
         <span className="rounded-md bg-tuile-lavande px-1.5 font-bold text-prune">Plusieurs taux</span>
       </AppLink>
     );
@@ -639,8 +639,8 @@ function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: 
   if (editing)
     return (
       <Check
-        piece={record}
-        champ={field}
+        record={record}
+        field={field}
         ctx={ctx}
         compact
         onFinished={(keyboard) => {
@@ -662,11 +662,11 @@ function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: 
     >
       {content}
       <span className="sr-only">
-        , {fieldLabel(record, field)} de « {record.libelle || "Sans libellé"} », modifier
+        , {fieldLabel(record, field)} de « {record.label || "Sans libellé"} », modifier
       </span>
       {inError && (
         <span id={errId} className="sr-only">
-          {ctx.erreur?.message}
+          {ctx.error?.message}
         </span>
       )}
     </button>
@@ -677,14 +677,14 @@ function Cell({ piece: record, champ: field, ctx }: { piece: RecordItem; champ: 
 // lecteurs d'écran, `onFini(clavier)` à la fin : vrai si elle vient d'Entrée ou
 // d'Échap) ; sinon dans le tiroir, libellé visible.
 function Check({
-  piece: record,
-  champ: field,
+  record,
+  field,
   ctx,
   compact = false,
   onFinished,
 }: {
-  piece: RecordItem;
-  champ: string;
+  record: RecordItem;
+  field: string;
   ctx: Context;
   compact?: boolean;
   onFinished?: (keyboard: boolean) => void;
@@ -706,7 +706,7 @@ function Check({
     if (sending.current || cancelled.current) return;
     if (value === initial) return onFinished?.(keyboard);
     sending.current = true;
-    await ctx.enregistrer(record, field, value);
+    await ctx.save(record, field, value);
     sending.current = false;
     onFinished?.(keyboard);
   };
@@ -715,11 +715,11 @@ function Check({
     setV(initial);
     onFinished?.(true);
   };
-  const classe = `min-h-11 w-full min-w-28 rounded-lg border border-encre/20 bg-white px-2 text-sm text-encre ${focus} ${spec.genre === "texte" && spec.mono ? "font-mono" : ""}`;
+  const classe = `min-h-11 w-full min-w-28 rounded-lg border border-encre/20 bg-white px-2 text-sm text-encre ${focus} ${spec.kind === "texte" && spec.mono ? "font-mono" : ""}`;
   const labelText = fieldLabel(record, field);
   const label = compact ? (
     <span className="sr-only">
-      {labelText} de « {record.libelle || "Sans libellé"} »
+      {labelText} de « {record.label || "Sans libellé"} »
     </span>
   ) : (
     <span className="text-xs font-bold text-texte-discret">{labelText}</span>
@@ -732,7 +732,7 @@ function Check({
     }
   };
 
-  if (spec.genre === "select")
+  if (spec.kind === "select")
     return (
       <label className="flex min-w-0 flex-col gap-1">
         {label}
@@ -753,21 +753,21 @@ function Check({
           className={classe}
         >
           {spec.options.map((o) => (
-            <option key={o.valeur} value={o.valeur}>
-              {o.libelle}
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>
       </label>
     );
-  if (spec.genre === "poles") return null;
+  if (spec.kind === "poles") return null;
   return (
     <label className="flex min-w-0 flex-col gap-1">
       {label}
       <input
         ref={ref}
-        type={spec.genre === "date" ? "date" : "text"}
-        list={spec.genre === "texte" ? spec.liste : undefined}
+        type={spec.kind === "date" ? "date" : "text"}
+        list={spec.kind === "texte" ? spec.list : undefined}
         autoComplete="off"
         spellCheck={false}
         value={v}
@@ -788,7 +788,7 @@ function Check({
 
 // ── Le tiroir d'une pièce ────────────────────────────────────────────────────
 
-function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | null; ctx: Context; onClose: () => void }) {
+function RecordDrawer({ record, ctx, onClose }: { record: RecordItem | null; ctx: Context; onClose: () => void }) {
   const titleId = useId();
   const close = (
     <button type="button" onClick={onClose} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}>
@@ -810,9 +810,9 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
         </div>
       </SideDrawer>
     );
-  const d = record.sorte === "depense" ? (record as ExpenseRecord) : null;
+  const d = record.kind === "depense" ? (record as ExpenseRecord) : null;
   const order =
-    record.sorte === "depense"
+    record.kind === "depense"
       ? ["invoice_date", "contrepartie", "vat_number", "vat_rate", "billing_zone", "supply_nature", "eu_vat_rate", "expense_type", "category", "status"]
       : ["date", "contrepartie", "vat_number", "vat_rate", "legal_rubric", "category", "pole_id", "status"];
   return (
@@ -820,16 +820,16 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
       <article className="flex flex-col" data-testid="tiroir-piece">
         <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-            {record.numero && <span className="font-mono">{record.numero}</span>}
+            {record.number && <span className="font-mono">{record.number}</span>}
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 font-bold">{record.status_label}</span>
             <span className="ml-auto">{close}</span>
           </div>
           <h2 id={titleId} className="m-0 mt-1 text-lg font-black text-encre">
-            {record.libelle || "Sans libellé"}
+            {record.label || "Sans libellé"}
           </h2>
           <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(record.ttc)}</p>
           <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">
-            HT {euros(record.ht)} · TVA {euros(record.tva)}
+            HT {euros(record.ht)} · TVA {euros(record.vat)}
             {d && d.vat_reverse_charged !== 0 && ` · autoliquidée ${euros(d.vat_reverse_charged)}`}
           </p>
           <AppLink url={record.url} className={`mt-2 inline-flex min-h-11 items-center text-sm ${linkClass}`}>
@@ -842,11 +842,11 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
           )}
           <section>
             <h3 className="m-0 mb-2 text-sm font-black text-encre">À corriger</h3>
-            {record.manques.length ? (
+            {record.missing.length ? (
               <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="manques">
-                {record.manques.map((m) => (
-                  <li key={m.cle} className={`rounded-xl px-3 py-2 text-sm ${m.niveau === "bloque" ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
-                    <strong>{m.libelle}.</strong> {m.help}
+                {record.missing.map((m) => (
+                  <li key={m.key} className={`rounded-xl px-3 py-2 text-sm ${m.level === "bloque" ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
+                    <strong>{m.label}.</strong> {m.help}
                   </li>
                 ))}
               </ul>
@@ -857,7 +857,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
           <section className="grid gap-4 sm:grid-cols-2" aria-label="Champs de la déclaration">
             {order.map((field) =>
               record.fields.includes(field) && !(field === "vat_rate" && record.rate.multi) ? (
-                <Check key={field} piece={record} champ={field} ctx={ctx} />
+                <Check key={field} record={record} field={field} ctx={ctx} />
               ) : (field === "supply_nature" && d?.zone === "belgium") ? null : (
                 <div key={field} className="flex flex-col gap-1">
                   <span className="text-xs font-bold text-texte-discret">{fieldLabel(record, field)}</span>
@@ -866,7 +866,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
               ),
             )}
           </section>
-          {d && <Poles piece={d} ctx={ctx} />}
+          {d && <Poles record={d} ctx={ctx} />}
           <section>
             <h3 className="m-0 mb-2 text-sm font-black text-encre">Justificatif</h3>
             {record.documents.length ? (
@@ -874,7 +874,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
                 {record.documents.map((j) => (
                   <li key={j.id}>
                     <a href={j.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}>
-                      {j.nom}
+                      {j.name}
                       <span className="sr-only"> (nouvel onglet)</span>
                     </a>
                   </li>
@@ -892,7 +892,7 @@ function RecordDrawer({ piece: record, ctx, onClose }: { piece: RecordItem | nul
   );
 }
 
-function Poles({ piece: record, ctx }: { piece: ExpenseRecord; ctx: Context }) {
+function Poles({ record, ctx }: { record: ExpenseRecord; ctx: Context }) {
   const chosen = record.poles.map((p) => String(p.id));
   const editable = record.fields.includes("pole_ids");
   return (
@@ -912,11 +912,11 @@ function Poles({ piece: record, ctx }: { piece: ExpenseRecord; ctx: Context }) {
                   aria-disabled={!editable || undefined}
                   onChange={() => {
                     if (!editable) return;
-                    void ctx.enregistrer(record, "pole_ids", checkmark ? chosen.filter((c) => c !== String(p.id)) : [...chosen, String(p.id)]);
+                    void ctx.save(record, "pole_ids", checkmark ? chosen.filter((c) => c !== String(p.id)) : [...chosen, String(p.id)]);
                   }}
                   className="h-5 w-5 accent-prune"
                 />
-                {p.libelle}
+                {p.label}
               </label>
             );
           })}
@@ -928,7 +928,7 @@ function Poles({ piece: record, ctx }: { piece: ExpenseRecord; ctx: Context }) {
 
 // ── Les grilles et les régularisations ───────────────────────────────────────
 
-function GridTable({ legende: caption, grids: grids, outsideField }: { legende: string; grids: Grid[]; outsideField?: { libelle: string; montant: number } }) {
+function GridTable({ caption, grids, outsideField }: { caption: string; grids: Grid[]; outsideField?: { label: string; amount: number } }) {
   return (
     <div className={`${cardClass} min-w-0 overflow-hidden`}>
       <table className="w-full border-collapse text-sm" data-testid={`grilles-${caption === "Sorties" ? "sorties" : "entrees"}`}>
@@ -937,17 +937,17 @@ function GridTable({ legende: caption, grids: grids, outsideField }: { legende: 
           {grids.map((g) => (
             <tr key={g.code} className={`border-b border-encre/7 last:border-0 ${g.total ? "bg-fond-vide" : ""}`} data-grid={g.code}>
               <th scope="row" className={`px-4 py-2 text-left align-top ${g.total ? "font-bold text-encre" : "font-normal text-encre-douce"}`}>
-                <span className="font-mono text-xs text-texte-discret">[{g.code}]</span> {g.libelle}
+                <span className="font-mono text-xs text-texte-discret">[{g.code}]</span> {g.label}
               </th>
-              <td className="whitespace-nowrap px-4 py-2 text-right align-top font-bold tabular-nums text-encre">{euros(g.montant)}</td>
+              <td className="whitespace-nowrap px-4 py-2 text-right align-top font-bold tabular-nums text-encre">{euros(g.amount)}</td>
             </tr>
           ))}
           {outsideField && (
             <tr>
               <th scope="row" className="px-4 py-2 text-left align-top text-xs font-normal text-texte-discret">
-                {outsideField.libelle}
+                {outsideField.label}
               </th>
-              <td className="whitespace-nowrap px-4 py-2 text-right align-top text-xs tabular-nums text-texte-discret">{euros(outsideField.montant)}</td>
+              <td className="whitespace-nowrap px-4 py-2 text-right align-top text-xs tabular-nums text-texte-discret">{euros(outsideField.amount)}</td>
             </tr>
           )}
         </tbody>
@@ -956,9 +956,9 @@ function GridTable({ legende: caption, grids: grids, outsideField }: { legende: 
   );
 }
 
-function Grids({ tva: vat }: { tva: VatData }) {
+function Grids({ vat }: { vat: VatData }) {
   const g = vat.grids!;
-  const s = vat.synthese;
+  const s = vat.summary;
   return (
     <section aria-labelledby="tva-grilles" className="flex min-w-0 flex-col gap-3">
       <h2 id="tva-grilles" className={sectionTitleClass}>
@@ -966,39 +966,39 @@ function Grids({ tva: vat }: { tva: VatData }) {
       </h2>
       {s.verdict && (
         <div className={`rounded-xl border px-4 py-3 text-sm ${s.direction === "a_payer" ? "border-ton-attention/20 bg-tuile-ble text-ton-attention" : "border-ton-succes/20 bg-tuile-pousse text-ton-succes"}`} data-testid="verdict">
-          <p className="m-0 font-bold">{s.verdict.texte}</p>
+          <p className="m-0 font-bold">{s.verdict.text}</p>
           <p className="m-0 mt-1">{s.direction === "a_payer" ? "Solde en faveur de l'État (grille 71), à payer avec la déclaration." : "Solde en ta faveur (grille 72) : l'État te doit ce montant, en restitution ou en report."}</p>
-          {s.verdict.compte && <p className="m-0 mt-2 rounded-lg bg-white/70 px-3 py-2">{s.verdict.compte}</p>}
+          {s.verdict.account && <p className="m-0 mt-2 rounded-lg bg-white/70 px-3 py-2">{s.verdict.account}</p>}
         </div>
       )}
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <GridTable legende="Sorties" grids={g.sorties} outsideField={g.out_of_scope} />
-        <GridTable legende="Entrées" grids={g.entrees} />
+        <GridTable caption="Sorties" grids={g.exits} outsideField={g.out_of_scope} />
+        <GridTable caption="Entrées" grids={g.entries} />
       </div>
       <dl className="m-0 grid gap-3 sm:grid-cols-2">
         {g.balances.map((x) => (
           <div key={x.code} className={`${cardClass} flex items-baseline justify-between gap-3 px-4 py-3`} data-grid={x.code}>
             <dt className="text-sm text-encre-douce">
-              <span className="font-mono text-xs text-texte-discret">[{x.code}]</span> {x.libelle}
+              <span className="font-mono text-xs text-texte-discret">[{x.code}]</span> {x.label}
             </dt>
-            <dd className="m-0 font-black tabular-nums text-encre">{euros(x.montant)}</dd>
+            <dd className="m-0 font-black tabular-nums text-encre">{euros(x.amount)}</dd>
           </div>
         ))}
       </dl>
       <p className="m-0 text-xs text-texte-discret">{g.note}</p>
-      {vat.depot && <Adjustments tva={vat} />}
+      {vat.upload && <Adjustments vat={vat} />}
     </section>
   );
 }
 
-function Adjustments({ tva: vat }: { tva: VatData }) {
-  const r = vat.depot!.regularisations;
+function Adjustments({ vat }: { vat: VatData }) {
+  const r = vat.upload!.adjustments;
   const client = useQueryClient();
   const id = useId();
   const [grid, setGrid] = useState(r.grids[0]?.code ?? "61");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [errors, setErrors] = useState<{ montant?: string; motif?: string; server?: string }>({});
+  const [errors, setErrors] = useState<{ amount?: string; reason?: string; server?: string }>({});
   const [announcement, setAnnouncement] = useState("");
   const [sending, setSending] = useState(false);
   const [toRemove, setToRemove] = useState<number | null>(null);
@@ -1015,7 +1015,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
     const target = toRemove !== null ? `[data-confirm="${toRemove}"]` : before !== null ? `[data-remove="${before}"]` : null;
     if (target) block.current?.querySelector<HTMLElement>(target)?.focus();
   }, [toRemove]);
-  if (!r.lignes.length && !r.editable) return null;
+  if (!r.rows.length && !r.editable) return null;
 
   const reread = () => client.invalidateQueries({ queryKey: ["administratif", "tva"] });
 
@@ -1024,14 +1024,14 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
     if (sending) return;
     const cents = readPositifAmount(amount);
     const e2: typeof errors = {};
-    if (cents === null) e2.montant = "Indique un montant positif, par exemple 29,50.";
-    if (!reason.trim()) e2.motif = "Indique le motif de la régularisation.";
+    if (cents === null) e2.amount = "Indique un montant positif, par exemple 29,50.";
+    if (!reason.trim()) e2.reason = "Indique le motif de la régularisation.";
     setErrors(e2);
-    if (e2.montant) return amountRef.current?.focus();
-    if (e2.motif) return reasonRef.current?.focus();
+    if (e2.amount) return amountRef.current?.focus();
+    if (e2.reason) return reasonRef.current?.focus();
     setSending(true);
     try {
-      await addAdjustment({ structure_id: vat.filtres.structure_id, quarter: vat.filtres.trimestre.cle, grid: grid, amount_cents: cents!, reason: reason.trim() });
+      await addAdjustment({ structure_id: vat.filters.structure_id, quarter: vat.filters.quarter.key, grid: grid, amount_cents: cents!, reason: reason.trim() });
       await reread();
       setAmount("");
       setReason("");
@@ -1066,13 +1066,13 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {r.lignes.length > 0 && (
+      {r.rows.length > 0 && (
         <ul className="m-0 list-none divide-y divide-encre/7 p-0">
-          {r.lignes.map((l) => (
+          {r.rows.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm" data-testid="regularisation">
-              <span className="font-mono text-xs font-bold text-texte-discret">[{l.grille}]</span>
-              <span className="font-bold tabular-nums text-encre">{euros(l.montant)}</span>
-              <span className="min-w-0 flex-1 break-words text-encre-douce">{l.motif}</span>
+              <span className="font-mono text-xs font-bold text-texte-discret">[{l.grid}]</span>
+              <span className="font-bold tabular-nums text-encre">{euros(l.amount)}</span>
+              <span className="min-w-0 flex-1 break-words text-encre-douce">{l.reason}</span>
               {r.editable &&
                 (toRemove === l.id ? (
                   <span className="flex flex-wrap items-center gap-2">
@@ -1080,7 +1080,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
                       type="button"
                       data-confirm={l.id}
                       onClick={() => void remove(l.id)}
-                      aria-label={`Confirmer le retrait de la régularisation « ${l.motif} » (${euros(l.montant)}, grille ${l.grille})`}
+                      aria-label={`Confirmer le retrait de la régularisation « ${l.reason} » (${euros(l.amount)}, grille ${l.grid})`}
                       className={`${buttonClass} border-2 border-alerte bg-white text-alerte`}
                     >
                       Confirmer le retrait
@@ -1094,7 +1094,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
                     type="button"
                     data-remove={l.id}
                     onClick={() => setToRemove(l.id)}
-                    aria-label={`Retirer la régularisation « ${l.motif} » de ${euros(l.montant)} en grille ${l.grille}`}
+                    aria-label={`Retirer la régularisation « ${l.reason} » de ${euros(l.amount)} en grille ${l.grid}`}
                     className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-ton-erreur underline ${focus}`}
                   >
                     Retirer
@@ -1116,7 +1116,7 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
             <select value={grid} onChange={(e) => setGrid(e.target.value)} className={`${field} border-filet-champ`}>
               {r.grids.map((g) => (
                 <option key={g.code} value={g.code}>
-                  [{g.code}] {g.libelle}
+                  [{g.code}] {g.label}
                 </option>
               ))}
             </select>
@@ -1130,13 +1130,13 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
               autoComplete="off"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              aria-invalid={errors.montant ? true : undefined}
-              aria-describedby={errors.montant ? `${id}-montant` : undefined}
-              className={`${field} text-right tabular-nums ${errors.montant ? "border-alerte" : "border-filet-champ"}`}
+              aria-invalid={errors.amount ? true : undefined}
+              aria-describedby={errors.amount ? `${id}-montant` : undefined}
+              className={`${field} text-right tabular-nums ${errors.amount ? "border-alerte" : "border-filet-champ"}`}
             />
-            {errors.montant && (
+            {errors.amount && (
               <span id={`${id}-montant`} className="font-normal text-alerte">
-                {errors.montant}
+                {errors.amount}
               </span>
             )}
           </label>
@@ -1148,13 +1148,13 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ex. : écart du T2 après dépôt"
-              aria-invalid={errors.motif ? true : undefined}
-              aria-describedby={errors.motif ? `${id}-motif` : undefined}
-              className={`${field} ${errors.motif ? "border-alerte" : "border-filet-champ"}`}
+              aria-invalid={errors.reason ? true : undefined}
+              aria-describedby={errors.reason ? `${id}-motif` : undefined}
+              className={`${field} ${errors.reason ? "border-alerte" : "border-filet-champ"}`}
             />
-            {errors.motif && (
+            {errors.reason && (
               <span id={`${id}-motif`} className="font-normal text-alerte">
-                {errors.motif}
+                {errors.reason}
               </span>
             )}
           </label>
@@ -1169,8 +1169,8 @@ function Adjustments({ tva: vat }: { tva: VatData }) {
 
 // ── La ventilation par taux ──────────────────────────────────────────────────
 
-function Allocation({ tva: vat }: { tva: VatData }) {
-  const v = vat.ventilation;
+function Allocation({ vat }: { vat: VatData }) {
+  const v = vat.allocation;
   const th = "whitespace-nowrap px-3 py-2 text-right text-xs font-bold text-texte-discret";
   const td = "whitespace-nowrap px-3 py-2 text-right tabular-nums";
   return (
@@ -1178,8 +1178,8 @@ function Allocation({ tva: vat }: { tva: VatData }) {
       <h2 id="tva-ventilation" className={sectionTitleClass}>
         Ventilation par taux
       </h2>
-      {v.vide ? (
-        <p className={`${cardClass} m-0 p-6 text-encre-douce`}>{v.vide}</p>
+      {v.empty ? (
+        <p className={`${cardClass} m-0 p-6 text-encre-douce`}>{v.empty}</p>
       ) : (
         <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           <table className={`${cardClass} min-w-full border-collapse text-sm`} data-testid="ventilation">
@@ -1204,14 +1204,14 @@ function Allocation({ tva: vat }: { tva: VatData }) {
               </tr>
             </thead>
             <tbody>
-              {v.lignes.map((l) => (
+              {v.rows.map((l) => (
                 <tr key={l.rate} className="border-b border-encre/7">
                   <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-bold text-encre">
-                    {l.libelle}
+                    {l.label}
                   </th>
-                  <td className={td}>{euros(l.depenses_ht)}</td>
-                  <td className={td}>{euros(l.depenses_tva)}</td>
-                  <td className={td}>{euros(l.recettes_ht)}</td>
+                  <td className={td}>{euros(l.expenses_excl_vat)}</td>
+                  <td className={td}>{euros(l.expenses_vat)}</td>
+                  <td className={td}>{euros(l.revenues_excl_vat)}</td>
                   <td className={td}>{euros(l.revenues_vat)}</td>
                 </tr>
               ))}
@@ -1221,9 +1221,9 @@ function Allocation({ tva: vat }: { tva: VatData }) {
                 <th scope="row" className="px-3 py-2 text-left">
                   Total
                 </th>
-                <td className={td}>{euros(v.total.depenses_ht)}</td>
-                <td className={td}>{euros(v.total.depenses_tva)}</td>
-                <td className={td}>{euros(v.total.recettes_ht)}</td>
+                <td className={td}>{euros(v.total.expenses_excl_vat)}</td>
+                <td className={td}>{euros(v.total.expenses_vat)}</td>
+                <td className={td}>{euros(v.total.revenues_excl_vat)}</td>
                 <td className={td}>{euros(v.total.revenues_vat)}</td>
               </tr>
             </tfoot>
@@ -1236,8 +1236,8 @@ function Allocation({ tva: vat }: { tva: VatData }) {
 
 // ── Le dépôt ─────────────────────────────────────────────────────────────────
 
-function Upload({ tva: vat }: { tva: VatData }) {
-  const d = vat.depot!;
+function Upload({ vat }: { vat: VatData }) {
+  const d = vat.upload!;
   const decl = d.declaration;
   // Un solde en faveur du hub : le fichier peut demander la restitution du crédit (v1).
   const [refund, setRefund] = useState(false);
@@ -1249,21 +1249,21 @@ function Upload({ tva: vat }: { tva: VatData }) {
       <div className={`${cardClass} flex flex-col gap-3 p-4 text-sm`} data-testid="depot">
         {decl ? (
           <>
-            <p className={`m-0 font-bold ${decl.en_retard ? "text-ton-erreur" : "text-ton-succes"}`}>
-              Déposée le {longDay(decl.filed_on)}, {decl.en_retard ? `après l'échéance du ${longDay(decl.due_on)}` : `dans les délais (échéance le ${longDay(decl.due_on)})`}.
+            <p className={`m-0 font-bold ${decl.overdue ? "text-ton-erreur" : "text-ton-succes"}`}>
+              Déposée le {longDay(decl.filed_on)}, {decl.overdue ? `après l'échéance du ${longDay(decl.due_on)}` : `dans les délais (échéance le ${longDay(decl.due_on)})`}.
             </p>
             <p className="m-0 text-encre-douce">
-              {decl.a_payer ? `Solde déposé : ${euros(decl.balance_cents)} à payer` : `Solde déposé : ${euros(-decl.balance_cents)} en ta faveur`}
+              {decl.to_pay ? `Solde déposé : ${euros(decl.balance_cents)} à payer` : `Solde déposé : ${euros(-decl.balance_cents)} en ta faveur`}
               {decl.restitution_requested && " · restitution demandée"}
-              {decl.a_payer && (decl.paid && decl.paid_on ? ` · payée le ${longDay(decl.paid_on)}` : " · paiement pas encore inscrit")}
+              {decl.to_pay && (decl.paid && decl.paid_on ? ` · payée le ${longDay(decl.paid_on)}` : " · paiement pas encore inscrit")}
             </p>
-            {decl.ecarts.length > 0 && (
+            {decl.gaps.length > 0 && (
               <div className="rounded-xl border border-ton-attention/20 bg-tuile-ble p-3 text-ton-attention" data-testid="ecarts">
                 <p className="m-0 font-bold">Des pièces ont changé depuis le dépôt</p>
                 <ul className="m-0 mt-1 list-none p-0">
-                  {decl.ecarts.map((e) => (
+                  {decl.gaps.map((e) => (
                     <li key={e.code} className="tabular-nums">
-                      [{e.code}] {e.libelle} : {euros(e.depose)} déposés, {euros(e.computed)} aujourd'hui
+                      [{e.code}] {e.label} : {euros(e.filed)} déposés, {euros(e.computed)} aujourd'hui
                     </li>
                   ))}
                 </ul>
@@ -1275,37 +1275,37 @@ function Upload({ tva: vat }: { tva: VatData }) {
           <>
             <p className={`m-0 font-bold ${d.past_due_date ? "text-ton-erreur" : "text-encre"}`} data-testid="echeance">
               {d.past_due_date
-                ? `L'échéance du ${longDay(d.echeance)} est passée : la déclaration n'est pas inscrite comme déposée.`
-                : `À déposer et à payer au plus tard le ${longDay(d.echeance)}.`}
+                ? `L'échéance du ${longDay(d.due_date)} est passée : la déclaration n'est pas inscrite comme déposée.`
+                : `À déposer et à payer au plus tard le ${longDay(d.due_date)}.`}
             </p>
             <p className="m-0 max-w-3xl text-texte-discret" data-testid="aide-depot">
               Télécharge le fichier, charge-le sur Intervat (« Déposer une déclaration », puis « Charger un fichier »), relis et envoie. Inscris ensuite le dépôt ici : les grilles sont figées telles qu'elles sont parties.
             </p>
-            {!vat.completeness.prete && <p className="m-0 text-ton-attention">Des contrôles restent ouverts : à regarder avant de déposer.</p>}
+            {!vat.completeness.ready && <p className="m-0 text-ton-attention">Des contrôles restent ouverts : à regarder avant de déposer.</p>}
           </>
         )}
-        {d.intervat.pret ? null : (
+        {d.intervat.ready ? null : (
           <p className="m-0 text-ton-erreur" data-testid="intervat-manques">
-            {d.intervat.manques.join(" ")}{" "}
-            <AppLink url={vat.liens.structures} className={`inline-flex min-h-11 items-center ${linkClass}`}>
+            {d.intervat.missing.join(" ")}{" "}
+            <AppLink url={vat.links.structures} className={`inline-flex min-h-11 items-center ${linkClass}`}>
               Compléter la structure
             </AppLink>
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          {d.intervat.pret && (
-            <a href={refund && vat.liens.intervat_refund ? vat.liens.intervat_refund : vat.liens.intervat} className={`${buttonClass} bg-encre text-white`}>
+          {d.intervat.ready && (
+            <a href={refund && vat.links.intervat_refund ? vat.links.intervat_refund : vat.links.intervat} className={`${buttonClass} bg-encre text-white`}>
               {decl ? "Retélécharger le fichier Intervat" : "Télécharger le fichier Intervat"}
             </a>
           )}
-          {d.intervat.pret && !decl && vat.liens.intervat_refund && (
+          {d.intervat.ready && !decl && vat.links.intervat_refund && (
             <label className="flex min-h-11 items-center gap-2 text-sm text-encre">
               <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} className="h-5 w-5 accent-prune" />
               Demander la restitution du crédit
             </label>
           )}
         </div>
-        {vat.gestes.submit && <UploadActions tva={vat} restitution={refund && !decl && vat.synthese.solde < 0} />}
+        {vat.gestures.submit && <UploadActions vat={vat} restitution={refund && !decl && vat.summary.balance < 0} />}
       </div>
     </section>
   );
@@ -1324,8 +1324,8 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-function UploadActions({ tva: vat, restitution: refund }: { tva: VatData; restitution: boolean }) {
-  const decl = vat.depot!.declaration;
+function UploadActions({ vat, restitution: refund }: { vat: VatData; restitution: boolean }) {
+  const decl = vat.upload!.declaration;
   const client = useQueryClient();
   const id = useId();
   const [date, setDate] = useState(() => (decl ? (decl.paid_on ?? "") : todayIso()));
@@ -1375,14 +1375,14 @@ function UploadActions({ tva: vat, restitution: refund }: { tva: VatData; restit
     e.preventDefault();
     if (decl) {
       void act(
-        () => noteUploadPayment(decl.id, decl.a_payer && date ? { paid_on: date, notes } : { notes }),
+        () => noteUploadPayment(decl.id, decl.to_pay && date ? { paid_on: date, notes } : { notes }),
         "Dépôt mis à jour.",
         "Le dépôt n'a pas pu être mis à jour. Réessaie.",
       );
     } else {
       void act(
-        () => registerUpload({ structure_id: vat.filtres.structure_id, quarter: vat.filtres.trimestre.cle, filed_on: date, notes, restitution: refund }),
-        `Dépôt du ${vat.filtres.trimestre.libelle} inscrit.`,
+        () => registerUpload({ structure_id: vat.filters.structure_id, quarter: vat.filters.quarter.key, filed_on: date, notes, restitution: refund }),
+        `Dépôt du ${vat.filters.quarter.label} inscrit.`,
         "Le dépôt n'a pas pu être inscrit. Réessaie.",
       );
     }
@@ -1399,13 +1399,13 @@ function UploadActions({ tva: vat, restitution: refund }: { tva: VatData; restit
             {error}
           </p>
         )}
-        {(!decl || decl.a_payer) && (
+        {(!decl || decl.to_pay) && (
           <label className={label}>
             {decl ? "Payée le" : "Déposée le"}
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} {...aria} />
           </label>
         )}
-        <label className={`${label} ${!decl || decl.a_payer ? "sm:col-span-2" : "sm:col-span-3"}`}>
+        <label className={`${label} ${!decl || decl.to_pay ? "sm:col-span-2" : "sm:col-span-3"}`}>
           Notes
           <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={decl ? undefined : "Référence du dépôt, remarque"} className={field} />
         </label>
@@ -1419,7 +1419,7 @@ function UploadActions({ tva: vat, restitution: refund }: { tva: VatData; restit
       {decl &&
         (removal ? (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Retirer l'inscription du dépôt">
-            <span className="text-sm text-encre">Retirer l'inscription du dépôt du {vat.filtres.trimestre.libelle} ? Les grilles figées sont perdues.</span>
+            <span className="text-sm text-encre">Retirer l'inscription du dépôt du {vat.filters.quarter.label} ? Les grilles figées sont perdues.</span>
             <button type="button" onClick={() => void act(() => removeUpload(decl.id), "Inscription du dépôt retirée.", "L'inscription n'a pas pu être retirée. Réessaie.")} className={`${buttonClass} border-2 border-alerte bg-white text-alerte`}>
               Confirmer le retrait
             </button>

@@ -15,20 +15,20 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
     @me = users(:one)
   end
 
-  def corps = JSON.parse(response.body)
+  def body = JSON.parse(response.body)
   def origin = "http://www.example.com"
 
   test "le cookie de session ouvre la lecture de l'API" do
     sign_in_as @me
     get "/api/v1/me", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_equal @me.id, corps.dig("me", "id")
+    assert_equal @me.id, body.dig("me", "id")
   end
 
   test "sans cookie ni jeton, l'API refuse" do
     get "/api/v1/me"
     assert_response :unauthorized
-    assert_equal "unauthorized", corps.dig("error", "code") || corps["error"]
+    assert_equal "unauthorized", body.dig("error", "code") || body["error"]
   end
 
   test "un jeton Bearer faux n'est pas rattrapé par le cookie" do
@@ -116,10 +116,10 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
     post switch_hub_path(other)
     get "/api/v1/me"
     assert_response :success
-    assert_equal other.id, corps.dig("me", "current_hub", "id")
+    assert_equal other.id, body.dig("me", "current_hub", "id")
 
     post switch_hub_path(@hub)
     get "/api/v1/me"
-    assert_equal @hub.id, corps.dig("me", "current_hub", "id")
+    assert_equal @hub.id, body.dig("me", "current_hub", "id")
   end
 end

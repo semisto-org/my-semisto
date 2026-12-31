@@ -122,9 +122,9 @@ class WordImport
   def self.read!(file)
     raise MissingFile if file.blank?
     raise UnsupportedFile unless docx?(file)
-    raise TooLarge if taille(file).to_i > MAX_BYTES
+    raise TooLarge if size(file).to_i > MAX_BYTES
 
-    new(octets(file))
+    new(bytes(file))
   end
 
   # Le nom ET le type déclaré : Safari envoie parfois un type vide, et un
@@ -138,13 +138,13 @@ class WordImport
     name.match?(/\.docx\z/i)
   end
 
-  def self.taille(file)
+  def self.size(file)
     return file.size if file.respond_to?(:size)
 
     file.to_s.bytesize
   end
 
-  def self.octets(file)
+  def self.bytes(file)
     return file.read if file.respond_to?(:read)
 
     file.to_s
@@ -193,7 +193,7 @@ class WordImport
   def initialize(source)
     @bytes = source.respond_to?(:read) ? source.read : source.to_s
     @warnings = []
-    @blocs = []
+    @blocks = []
     convertir
   end
 
@@ -208,9 +208,9 @@ class WordImport
   private
 
   def convertir
-    ouvrir
-    @blocs = compacter(decouper(@body))
-    @plain_text = @blocs.map { |b| b[:text] }.join("\n").strip
+    open_action
+    @blocks = compacter(decouper(@body))
+    @plain_text = @blocks.map { |b| b[:text] }.join("\n").strip
     # Un document sans un mot n'écrit RIEN : ni une note vide, ni une note
     # faite de trous. (Un document qui ne porte que des images tombe ici
     # aussi — l'avertissement seul ne vaut pas un contenu.)
@@ -225,12 +225,12 @@ class WordImport
     # de tous ses `\n` ; c'est sûr parce que `echapper` garantit que le TEXTE
     # n'en contient jamais (un vrai retour à la ligne de Word est un `w:br`,
     # jamais un `\n` dans un `w:t`).
-    @html = self.class.sanitiser(render(@blocs)).delete("\n")
+    @html = self.class.sanitiser(render(@blocks)).delete("\n")
   end
 
   # ── L'archive ──────────────────────────────────────────────────────────────
 
-  def ouvrir
+  def open_action
     Zip::File.open_buffer(StringIO.new(@bytes)) do |zip|
       document = entree(zip, DOCUMENT)
       raise Unreadable if document.nil?
@@ -380,7 +380,7 @@ class WordImport
     id = node.at_xpath("./w:pPr/w:pStyle", NS)&.[]("w:val").to_s
     return nil if id.blank?
 
-    { id: normalize(id), nom: normalize(@styles[id].to_s) }
+    { id: normalize(id), name: normalize(@styles[id].to_s) }
   end
 
   def normalize(value) = value.to_s.downcase.gsub(/[\s_-]/, "")
@@ -391,7 +391,7 @@ class WordImport
   def title_tag(style)
     return nil if style.nil?
 
-    [ style[:id], style[:nom] ].each do |value|
+    [ style[:id], style[:name] ].each do |value|
       next if value.blank?
       return HEADINGS[0] if value.in?(%w[title titre titreprincipal])
 
@@ -409,7 +409,7 @@ class WordImport
   def quote?(style)
     return false if style.nil?
 
-    [ style[:id], style[:nom] ].any? { |v| v.present? && v.match?(/\A(?:intense)?(?:quote|citation)\z/) }
+    [ style[:id], style[:name] ].any? { |v| v.present? && v.match?(/\A(?:intense)?(?:quote|citation)\z/) }
   end
 
   def numbering_of(node)
@@ -449,9 +449,9 @@ class WordImport
   def run_segments(run, habit)
     rpr = run.at_xpath("./w:rPr", NS)
     own = habit.merge(
-      bold: habit[:bold] || actif?(rpr, "b"),
-      italic: habit[:italic] || actif?(rpr, "i"),
-      strike: habit[:strike] || actif?(rpr, "strike") || actif?(rpr, "dstrike")
+      bold: habit[:bold] || active?(rpr, "b"),
+      italic: habit[:italic] || active?(rpr, "i"),
+      strike: habit[:strike] || active?(rpr, "strike") || active?(rpr, "dstrike")
     )
 
     segments = []
@@ -477,7 +477,7 @@ class WordImport
 
   # Un `w:val="0"` / `"false"` / `"none"` DÉSACTIVE la propriété : `<w:b w:val="0"/>`
   # existe dans les documents réels (un run gras dans un paragraphe gras).
-  def actif?(rpr, name)
+  def active?(rpr, name)
     return false if rpr.nil?
 
     node = rpr.at_xpath("./w:#{name}", NS)

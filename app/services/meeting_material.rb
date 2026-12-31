@@ -39,7 +39,7 @@ class MeetingMaterial
 
   # Le texte complet, prêt à partir en contexte.
   def to_s
-    [ fiche, agenda, point_notes, notes, decisions, actions, commentaires, transcript_block ].compact.join("\n\n")
+    [ record_sheet, agenda, point_notes, notes, decisions, actions, comments, transcript_block ].compact.join("\n\n")
   end
 
   # ISC-1068 (#1169) — « la matière du compte rendu suit l'ordre du jour ».
@@ -81,7 +81,7 @@ class MeetingMaterial
 
   def transcript = @transcript ||= entry.transcript_text.presence
 
-  def fiche
+  def record_sheet
     rows = [ "# La réunion" ]
     rows << "Titre : #{recording&.title}"
     rows << "Type de réunion : #{entry.meeting_type.name}" if entry.meeting_type
@@ -191,7 +191,7 @@ class MeetingMaterial
     "# Relevé d'actions déjà noté\n#{rows.join("\n")}"
   end
 
-  def commentaires
+  def comments
     thread = recording&.comments&.includes(:creator)&.order(:created_at)&.last(MAX_COMMENTS)
     return nil if thread.blank?
 

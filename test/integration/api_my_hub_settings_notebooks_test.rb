@@ -35,7 +35,7 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
 
   test "the navigation and the dashboard tile lead to the v2 screens" do
     get "#{BASE}/notebooks"
-    entries = json["hub_reglages_notebooks"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], [ e["libelle"], e["url"] ] ] }
+    entries = json["hub_settings_notebooks"]["navigation"].flat_map { |g| g["entries"] }.to_h { |e| [ e["key"], [ e["label"], e["url"] ] ] }
     assert_equal [ "Carnets", "/app/hub/settings/notebooks" ], entries["notebooks"]
     assert_equal [ "Équipe éditoriale", "/app/hub/settings/notebook-team" ], entries["notebook_team"]
     assert_equal [ "Sujets demandés", "/app/hub/settings/notebook-requests" ], entries["notebook_requests"]
@@ -53,15 +53,15 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/notebooks"
     assert_response :success
-    n = json["hub_reglages_notebooks"]
+    n = json["hub_settings_notebooks"]
     assert_equal 1, n["open_requests"]
     assert_equal [ proposal.id ], n["proposals"].map { _1["id"] }
     assert_equal "/app/member/notebooks/workshop#carnet-#{proposal.id}", n["proposals"][0]["workshop_url"]
     assert_match(/\AProposé par One le /, n["proposals"][0]["proposed_label"])
-    ids = n["carnets"].map { _1["id"] }
+    ids = n["notebooks"].map { _1["id"] }
     assert_equal [ draft.id, online.id ], ids, "drafts first, then online"
     assert_not_includes ids, elsewhere.id
-    g = n["carnets"].find { _1["id"] == online.id }
+    g = n["notebooks"].find { _1["id"] == online.id }
     assert_equal [ @two.id, @one.id ], g["author_ids"], "the order the authors sign in"
     assert_equal "Par Two et One", g["authors_label"]
     assert g["published"]
@@ -71,7 +71,7 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     assert g["pdf"]["size_label"].present?
     assert_includes g["description"], "Greffer.", "the rich text, as HTML for the editor"
     assert_equal "Greffer.", g["description_text"]
-    d = n["carnets"].find { _1["id"] == draft.id }
+    d = n["notebooks"].find { _1["id"] == draft.id }
     assert_equal [ "Brouillon", nil ], d.values_at("state_label", "stats_label")
     assert_includes n["candidates"].map { _1["id"] }, @two.id
   end
@@ -100,7 +100,7 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     CarnetTeamMember.assign!(@hub, "reviewer", [ @one.id, @two.id ])
     CarnetTeamMember.assign!(@hub, "designer", [ @two.id ])
     get "#{BASE}/notebook-team"
-    t = json["hub_reglages_notebook_team"]
+    t = json["hub_settings_notebook_team"]
     assert_equal [ @one.id, @two.id ].sort, t["reviewer_ids"].sort
     assert_equal [ @two.id ], t["designer_ids"]
     assert_includes t["candidates"].map { _1["id"] }, @one.id
@@ -112,13 +112,13 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     done = @hub.carnet_requests.create!(member: nil, title: "La greffe")
     done.fulfill!(notebook)
     get "#{BASE}/notebook-requests"
-    r = json["hub_reglages_notebook_requests"]
+    r = json["hub_settings_notebook_requests"]
     o = r["open"].sole
     assert_equal [ asked.id, "Les champignons" ], o.values_at("id", "title")
     assert_equal "#{asked.votes_count} #{I18n.t("carnets.admin.requests.votes", count: asked.votes_count)}", o["votes_label"]
     assert_match(/\ADemandé par One le /, o["asked_label"])
     assert_equal [ { "id" => done.id, "title" => "La greffe", "state_label" => I18n.t("carnets.admin.requests.state_fulfilled", title: "La greffe") } ], r["resolved"]
-    assert_equal [ { "id" => notebook.id, "title" => "La greffe" } ], r["published_carnets"]
+    assert_equal [ { "id" => notebook.id, "title" => "La greffe" } ], r["published_notebooks"]
   end
 
   test "a carnet's PDF comes only from a direct upload reserved by me for this hub, also at publish_design" do

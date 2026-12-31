@@ -213,11 +213,11 @@ export function NotesPanel() {
       {confirming && (
         <div className="shrink-0 px-4 pt-3">
           <ConfirmationOnline
-            texte={`Supprimer l'onglet « ${tab.title} » et tout son contenu ? Cette action est définitive.`}
-            libelle="Supprimer"
+            text={`Supprimer l'onglet « ${tab.title} » et tout son contenu ? Cette action est définitive.`}
+            label="Supprimer"
             danger
             namedByQuestion
-            envoi={del.isPending}
+            sending={del.isPending}
             onConfirm={deleteTab}
             onCancel={() => {
               setConfirming(false);

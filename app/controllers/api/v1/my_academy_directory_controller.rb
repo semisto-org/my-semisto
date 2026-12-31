@@ -46,13 +46,13 @@ module Api
         activities = rows.group_by(&:first).transform_values { |r| r.map { |_, id| projects[id] }.compact.uniq }
 
         render json: AcademyDirectoryResource.participants(
-          contexte, types: types, type: type, sessions: sessions, session: session, q: q,
-                    activites: activities, summaries: people_history.summaries(@contacts.map(&:id))
+          context, types: types, type: type, sessions: sessions, session: session, q: q,
+                    activities: activities, summaries: people_history.summaries(@contacts.map(&:id))
         )
       end
 
       # GET /my/academy/directory/trainers : `Academio::FacilitatorsController#index`.
-      def formateurs
+      def trainers
         sessions = people_history.facilitations
         types = current_hub.training_types.order(:name).each_with_object(Hash.new { |h, k| h[k] = [] }) do |type, acc|
           type.trainer_ids.each { |id| acc[id] << type }
@@ -61,7 +61,7 @@ module Api
         ids = sessions.keys | types.keys | labelled
         paginate_contacts(current_hub.contacts.where(id: ids).includes(:member).sorted_by_poster_name)
 
-        render json: AcademyDirectoryResource.formateurs(contexte, sessions: sessions, types: types)
+        render json: AcademyDirectoryResource.trainers(context, sessions: sessions, types: types)
       end
 
       # GET /my/academy/directory/network : `Academio::ContactsController#index`.
@@ -83,7 +83,7 @@ module Api
           elsewhere = { total: other.count, contacts: other.includes(:tags).sorted_by_poster_name.limit(OTHER_CONTACTS_MAX).to_a }
         end
 
-        render json: AcademyDirectoryResource.network(contexte, q: q, labels: labels, label: label, ailleurs: elsewhere)
+        render json: AcademyDirectoryResource.network(context, q: q, labels: labels, label: label, elsewhere: elsewhere)
       end
 
       # POST /my/academy/directory/network/{id}/add, comme `Academio::ContactsController#add_to_academy` :
@@ -91,7 +91,7 @@ module Api
       def add_to_network
         contact = current_hub.contacts.find(params[:id])
         contact.file_in_academy!
-        render json: { contact: { id: contact.id, nom: contact.display_name },
+        render json: { contact: { id: contact.id, name: contact.display_name },
                        message: I18n.t("academio.contacts.added", name: contact.display_name) }
       end
 
@@ -99,10 +99,10 @@ module Api
 
       # Ce que le concern a posé pour la page : les contacts, la pagination et
       # les indicateurs de ligne.
-      def contexte
+      def context
         AcademyDirectoryResource::Context.new(
           contacts: @contacts, total: @total_count, page: @page, pages: @pages,
-          members_by_email: @members_by_email, asbl_members: @asbl_member_ids, commentaires: @comments_by_contact
+          members_by_email: @members_by_email, asbl_members: @asbl_member_ids, comments: @comments_by_contact
         )
       end
     end

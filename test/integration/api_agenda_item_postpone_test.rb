@@ -13,7 +13,7 @@ class ApiAgendaItemPostponeTest < ActionDispatch::IntegrationTest
     [ @organizer, @participant ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @type = @hub.meeting_types.create!(name: "Weekly Academy")
-    @entry = reunion!("Weekly Academy — 16 déc.", 2.hours.ago)
+    @entry = meeting!("Weekly Academy — 16 déc.", 2.hours.ago)
     @recording = @entry.recording
     @entry.designate_organizers!([ @organizer.id ])
     @entry.designate_participants!([ @participant.id ])
@@ -21,15 +21,15 @@ class ApiAgendaItemPostponeTest < ActionDispatch::IntegrationTest
     @point = @entry.agenda_items.create!(kind: "point", title: "Étalement des paiements", description: "<ul><li>6 mois max</li></ul>")
     @pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 10)
     Current.user = nil
-    @auth_organizer = jeton(@organizer)
-    @auth_participant = jeton(@participant)
+    @auth_organizer = token(@organizer)
+    @auth_participant = token(@participant)
   end
 
-  def jeton(u) = { "Authorization" => "Bearer #{ApiToken.create!(user: u, hub: @hub, name: "cli-#{u.id}").raw_token}" }
+  def token(u) = { "Authorization" => "Bearer #{ApiToken.create!(user: u, hub: @hub, name: "cli-#{u.id}").raw_token}" }
   def json = JSON.parse(response.body)
   def url(item) = "/api/v1/recordings/#{@recording.id}/agenda_items/#{item.id}/postpone"
 
-  def reunion!(title, at_time)
+  def meeting!(title, at_time)
     Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 1.hour, meeting_type: @type, meeting_mode: true),
       title: title).recordable
@@ -42,7 +42,7 @@ class ApiAgendaItemPostponeTest < ActionDispatch::IntegrationTest
   end
 
   test "l'organisateur reporte : une proposition naît dans la prochaine, une seule, le point reste ici" do
-    following = reunion!("Weekly Academy — 23 déc.", 7.days.from_now)
+    following = meeting!("Weekly Academy — 23 déc.", 7.days.from_now)
 
     assert_difference -> { following.agenda_proposals.count }, 1 do
       post url(@point), headers: @auth_organizer
@@ -64,7 +64,7 @@ class ApiAgendaItemPostponeTest < ActionDispatch::IntegrationTest
   end
 
   test "un participant qui n'organise pas ne reporte pas ; une pause ne se reporte pas" do
-    reunion!("Weekly Academy — 23 déc.", 7.days.from_now)
+    meeting!("Weekly Academy — 23 déc.", 7.days.from_now)
     post url(@point), headers: @auth_participant
     assert_response :forbidden
     assert_equal "organizers_only", json.dig("error", "code")

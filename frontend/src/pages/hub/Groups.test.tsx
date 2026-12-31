@@ -16,24 +16,24 @@ const me = (role: string) => ({
   },
 });
 
-const lea = { user_id: 1, nom: "Léa Martin", email: "lea@exemple.org" };
-const tom = { user_id: 2, nom: "Tom Dupont", email: "tom@exemple.org" };
-const zoe = { user_id: 3, nom: "Zoé Leroy", email: "zoe@exemple.org" };
+const lea = { user_id: 1, name: "Léa Martin", email: "lea@exemple.org" };
+const tom = { user_id: 2, name: "Tom Dupont", email: "tom@exemple.org" };
+const zoe = { user_id: 3, name: "Zoé Leroy", email: "zoe@exemple.org" };
 
 const BASE: GroupSettings = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
-  navigation: [{ cle: "personnes", libelle: "Personnes", entrees: [{ cle: "groupes", libelle: "Groupes", url: "/app/hub/settings/groups" }] }],
-  groupes: [
-    { id: 5, nom: "Équipe design", handle: "equipe-design", membres: [lea, tom], projets: [{ id: 100, nom: "Forêt comestible de Namur" }] },
-    { id: 6, nom: "Pépinière", handle: "pepiniere", membres: [], projets: [] },
+  hub: { id: 1, name: "Semisto Wallonie" },
+  navigation: [{ key: "personnes", label: "Personnes", entries: [{ key: "groupes", label: "Groupes", url: "/app/hub/settings/groups" }] }],
+  groups: [
+    { id: 5, name: "Équipe design", handle: "equipe-design", members: [lea, tom], projects: [{ id: 100, name: "Forêt comestible de Namur" }] },
+    { id: 6, name: "Pépinière", handle: "pepiniere", members: [], projects: [] },
   ],
-  personnes: [lea, tom, zoe],
+  people: [lea, tom, zoe],
 };
 
 type Call = { url: string; method: string; body?: unknown };
 type Answers = Record<string, [unknown, number, ((e: GroupSettings) => void)?]>;
 
-function stub({ role = "admin", etat: state = structuredClone(BASE), reponses: answers = {} as Answers } = {}) {
+function stub({ role = "admin", state: state = structuredClone(BASE), replies: answers = {} as Answers } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -94,7 +94,7 @@ describe("Réglages du hub : Groupes", () => {
 
   it("créer un groupe : le focus va au nouveau groupe", async () => {
     const calls = stub({
-      reponses: { "POST /api/v1/hub_settings/groups": [{ group: { id: 7 } }, 201, (e) => e.groupes.push({ id: 7, nom: "Accueil", handle: "accueil", membres: [], projets: [] })] },
+      replies: { "POST /api/v1/hub_settings/groups": [{ group: { id: 7 } }, 201, (e) => e.groups.push({ id: 7, name: "Accueil", handle: "accueil", members: [], projects: [] })] },
     });
     renderPage();
     await screen.findByRole("heading", { level: 3, name: "Équipe design" });
@@ -108,7 +108,7 @@ describe("Réglages du hub : Groupes", () => {
   });
 
   it("ajouter plusieurs personnes d'un coup, cherchées parmi celles hors du groupe", async () => {
-    const calls = stub({ reponses: { "POST /api/v1/hub_settings/groups/6/members": [{ added: [2, 3], unknown: [] }, 200, (e) => (e.groupes[1]!.membres = [tom, zoe])] } });
+    const calls = stub({ replies: { "POST /api/v1/hub_settings/groups/6/members": [{ added: [2, 3], unknown: [] }, 200, (e) => (e.groups[1]!.members = [tom, zoe])] } });
     renderPage();
     await screen.findByRole("heading", { level: 3, name: "Pépinière" });
     fireEvent.click(within(card("Pépinière")).getByRole("button", { name: "Ajouter des personnes au groupe Pépinière" }));
@@ -125,7 +125,7 @@ describe("Réglages du hub : Groupes", () => {
   });
 
   it("retirer un membre : la confirmation, puis le focus sur la voisine", async () => {
-    stub({ reponses: { "DELETE /api/v1/hub_settings/groups/5/members/1": [{}, 200, (e) => (e.groupes[0]!.membres = [tom])] } });
+    stub({ replies: { "DELETE /api/v1/hub_settings/groups/5/members/1": [{}, 200, (e) => (e.groups[0]!.members = [tom])] } });
     renderPage();
     await screen.findByRole("heading", { level: 3, name: "Équipe design" });
     fireEvent.click(within(card("Équipe design")).getByRole("button", { name: "Retirer Léa Martin du groupe" }));
@@ -138,7 +138,7 @@ describe("Réglages du hub : Groupes", () => {
 
   it("un retrait refusé par le modèle dit pourquoi, dans une alerte qui prend le focus", async () => {
     const message = "Tom Dupont est la dernière personne de Forêt comestible de Namur. Invite quelqu'un d'autre sur ce projet, ou délie le groupe de ce projet.";
-    stub({ reponses: { "DELETE /api/v1/hub_settings/groups/5/members/2": [{ error: { code: "member_protected", messages: [message] } }, 422] } });
+    stub({ replies: { "DELETE /api/v1/hub_settings/groups/5/members/2": [{ error: { code: "member_protected", messages: [message] } }, 422] } });
     renderPage();
     await screen.findByRole("heading", { level: 3, name: "Équipe design" });
     fireEvent.click(within(card("Équipe design")).getByRole("button", { name: "Retirer Tom Dupont du groupe" }));
@@ -150,9 +150,9 @@ describe("Réglages du hub : Groupes", () => {
 
   it("renommer, puis supprimer un groupe : le focus va au groupe suivant", async () => {
     const calls = stub({
-      reponses: {
-        "PATCH /api/v1/hub_settings/groups/5": [{}, 200, (e) => (e.groupes[0]!.nom = "Design")],
-        "DELETE /api/v1/hub_settings/groups/5": [{}, 200, (e) => e.groupes.splice(0, 1)],
+      replies: {
+        "PATCH /api/v1/hub_settings/groups/5": [{}, 200, (e) => (e.groups[0]!.name = "Design")],
+        "DELETE /api/v1/hub_settings/groups/5": [{}, 200, (e) => e.groups.splice(0, 1)],
       },
     });
     renderPage();

@@ -292,7 +292,7 @@ class RecordingsController < ApplicationController
   # T-e — un geste de fin de vie exercé depuis une LIGNE de liste revient à la
   # liste (avec son état de vue : filtre, affichage, déplis), pas au projet.
   # Le chemin est DÉRIVÉ côté serveur (jamais une URL fournie par le client) et
-  # gardé par le type : `retour=todoset` sans todoset au-dessus est ignoré.
+  # gardé par le type : `return_to=todoset` sans todoset au-dessus est ignoré.
   def retour_path(recording)
     return nil unless params[:retour] == "todoset"
     # #649 — le nombre de crans dépend du GROUPE : une tâche groupée remonte

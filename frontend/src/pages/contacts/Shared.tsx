@@ -13,20 +13,20 @@ export function useContactLens(): boolean | null {
   return me.data ? me.data.grants.includes("contacto") : null;
 }
 
-export function ArianeContacts({ etapes: steps = [], courant: current }: { etapes?: { libelle: string; url: string }[]; courant: string }) {
+export function ArianeContacts({ steps = [], current }: { steps?: { label: string; url: string }[]; current: string }) {
   const toRoute = (url: string) => (url.startsWith("/app/") ? url.slice(4) || "/" : url);
   return (
     <Breadcrumb
       items={[
-        { libelle: "Contacts", to: "/contacts" },
-        ...steps.map((e) => ({ libelle: e.libelle, to: toRoute(e.url) })),
-        { libelle: current },
+        { label: "Contacts", to: "/contacts" },
+        ...steps.map((e) => ({ label: e.label, to: toRoute(e.url) })),
+        { label: current },
       ]}
     />
   );
 }
 
-export function MessageContacts({ titre: title, children }: { titre: string; children: ReactNode }) {
+export function MessageContacts({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div role="alert" className={`${cardClass} p-6`}>
       <h2 className="m-0 text-xl font-black text-encre">{title}</h2>
@@ -36,7 +36,7 @@ export function MessageContacts({ titre: title, children }: { titre: string; chi
 }
 
 export const ContactBookedAccess = () => (
-  <MessageContacts titre="Accès réservé">
+  <MessageContacts title="Accès réservé">
     Les Contacts sont réservés aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.
   </MessageContacts>
 );

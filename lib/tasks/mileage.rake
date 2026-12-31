@@ -169,7 +169,7 @@ namespace :mileage do
       raise ActiveRecord::Rollback unless write
     end
 
-    puts "[mileage:reprise_notion] créées=#{summary[:creees]} mises à jour=#{summary[:mises_a_jour]} " \
+    puts "[mileage:reprise_notion] créées=#{summary[:creees]} mises à jour=#{summary[:updates]} " \
          "reliées à une dépense=#{summary[:reliees]}#{write ? '' : ' — aperçu annulé, rien n’est écrit'}"
   end
 end

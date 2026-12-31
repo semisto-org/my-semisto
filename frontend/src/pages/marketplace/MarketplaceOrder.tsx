@@ -49,9 +49,9 @@ export function MarketplaceOrder() {
     <div className="flex max-w-3xl flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Marketplace", to: "/marketplace" },
-          { libelle: "Mes échanges", to: "/marketplace/orders" },
-          { libelle: data?.listing.title ?? "Échange" },
+          { label: "Marketplace", to: "/marketplace" },
+          { label: "Mes échanges", to: "/marketplace/orders" },
+          { label: data?.listing.title ?? "Échange" },
         ]}
       />
       {query.isPending ? (
@@ -239,9 +239,9 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
           </p>
           {confirming === "receive" && (
             <ConfirmationOnline
-              texte={receive.confirm}
-              libelle="Confirmer « Reçu »"
-              envoi={gesture.isPending}
+              text={receive.confirm}
+              label="Confirmer « Reçu »"
+              sending={gesture.isPending}
               onConfirm={() => run({ kind: "receive", idempotencyKey: receiveKey })}
               onCancel={() => closeConfirm("receive")}
               testId="marketplace-order-receive-confirm"
@@ -280,11 +280,11 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
           </p>
           {confirming === "cancel" && (
             <ConfirmationOnline
-              texte="Annuler cet échange ? L'autre personne est prévenue par email."
-              libelle="Annuler l'échange"
+              text="Annuler cet échange ? L'autre personne est prévenue par email."
+              label="Annuler l'échange"
               backLabel="Garder l'échange"
               danger
-              envoi={gesture.isPending}
+              sending={gesture.isPending}
               onConfirm={() => run({ kind: "cancel" })}
               onCancel={() => closeConfirm("cancel")}
               testId="marketplace-order-cancel-confirm"

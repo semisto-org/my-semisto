@@ -30,12 +30,12 @@ export type ProgramDay = {
 export type SessionProgram = {
   id: number;
   project_id: number;
-  entete: ApiSessionHeader;
+  header: ApiSessionHeader;
   writable: boolean;
   shared: boolean;
   overview_url: string;
   days: ProgramDay[];
-  facilitator_candidates: { id: number; nom: string }[];
+  facilitator_candidates: { id: number; name: string }[];
 };
 
 // What the member side receives, once the team shares it.

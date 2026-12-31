@@ -22,11 +22,11 @@ export const nbSlides = (n: number) => `${n} slide${n > 1 ? "s" : ""}`;
 // reste autour (noir en projection, encre dans la vue slides).
 export function SlideRender({ deck, index, className = "", shadow = true, label }: { deck: SlideDeck; index: number; className?: string; shadow?: boolean; label?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ largeur: number; hauteur: number } | null>(null);
+  const [size, setSize] = useState<{ largeur: number; height: number } | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const measure = () => setSize({ largeur: el.clientWidth, hauteur: el.clientHeight });
+    const measure = () => setSize({ largeur: el.clientWidth, height: el.clientHeight });
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const obs = new ResizeObserver(measure);
@@ -39,7 +39,7 @@ export function SlideRender({ deck, index, className = "", shadow = true, label 
     <div className={`relative min-h-0 min-w-0 ${className}`} data-testid="slide-render" data-index={n}>
       <div ref={box} className="grid h-full w-full place-items-center overflow-hidden">
       {deck.kind === "pdf" ? (
-        size && size.largeur > 0 && size.hauteur > 0 ? <PagePdf url={deck.files[0]?.url ?? ""} index={n} taille={size} shadow={shadow} label={name} /> : null
+        size && size.largeur > 0 && size.height > 0 ? <PagePdf url={deck.files[0]?.url ?? ""} index={n} size={size} shadow={shadow} label={name} /> : null
       ) : (
         <img src={deck.files[n]?.url} alt={name} draggable={false} className={`max-h-full max-w-full rounded-[6px] object-contain ${shadow ? "shadow-[0_12px_40px_rgba(0,0,0,0.35)]" : ""}`} />
       )}
@@ -48,9 +48,9 @@ export function SlideRender({ deck, index, className = "", shadow = true, label 
   );
 }
 
-function PagePdf({ url, index, taille: size, shadow, label }: { url: string; index: number; taille: { largeur: number; hauteur: number }; shadow: boolean; label: string }) {
+function PagePdf({ url, index, size, shadow, label }: { url: string; index: number; size: { largeur: number; height: number }; shadow: boolean; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const task = useRef<{ tache?: RenderTask | null }>({});
+  const task = useRef<{ task?: RenderTask | null }>({});
   const [ready, setReady] = useState(false);
   const [rate, setRate] = useState(false);
   useEffect(() => {
@@ -91,7 +91,7 @@ function useAttach(m: MeetingPage, point: AgendaPoint, feedback: Feedback) {
       let done = 0;
       const ids: string[] = [];
       for (const f of sending) {
-        ids.push(await sendFile(f, { hubId: null, progres: (x) => setProgress((done + x * f.size) / total) }));
+        ids.push(await sendFile(f, { hubId: null, progress: (x) => setProgress((done + x * f.size) / total) }));
         done += f.size;
       }
       await attacher.mutateAsync({ itemId: point.id, signedIds: ids, pageCount: pages });
@@ -102,10 +102,10 @@ function useAttach(m: MeetingPage, point: AgendaPoint, feedback: Feedback) {
       setProgress(null);
     }
   };
-  return { attach, progres: progress };
+  return { attach, progress: progress };
 }
 
-const ScreenIcon = ({ taille: size = 16 }: { taille?: number }) => (
+const ScreenIcon = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="3" y="4" width="18" height="12" rx="2" />
     <path d="M12 16v4M8 20h8" />
@@ -115,7 +115,7 @@ export { ScreenIcon };
 
 // La carte du point, au centre de la vue réunion.
 export function SlideCard({ m, point, feedback, onShow }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback; onShow: () => void }) {
-  const { attach, progres: progress } = useAttach(m, point, feedback);
+  const { attach, progress } = useAttach(m, point, feedback);
   const remove = useRemoveSlides(m.id);
   const field = useRef<HTMLInputElement>(null);
   const [hover, setHover] = useState(false);
@@ -169,7 +169,7 @@ export function SlideCard({ m, point, feedback, onShow }: { m: MeetingPage; poin
           data-testid="slides-add"
         >
           <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-tuile-lavande text-encre">
-            <ScreenIcon taille={17} />
+            <ScreenIcon size={17} />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <b className="text-[15px] text-encre">Joindre des slides</b>
@@ -267,7 +267,7 @@ export function SlideCard({ m, point, feedback, onShow }: { m: MeetingPage; poin
 // ── Le téléphone : la visionneuse plein écran ────────────────────────────────
 // Glisser à gauche ou à droite, ou les deux boutons. La slide reste partagée :
 // avancer ici fait avancer la réunion.
-export function MobileViewer({ deck, titre: title, onGo, onClose }: { deck: SlideDeck; titre: string; onGo: (i: number) => void; onClose: () => void }) {
+export function MobileViewer({ deck, title, onGo, onClose }: { deck: SlideDeck; title: string; onGo: (i: number) => void; onClose: () => void }) {
   const i = deck.current_index;
   const departure = useRef<number | null>(null);
   useEffect(() => {
@@ -313,7 +313,7 @@ export function MobileViewer({ deck, titre: title, onGo, onClose }: { deck: Slid
   );
 }
 
-export function SlideButton({ direction: direction, onClick, disabled, large = true }: { direction: "avant" | "apres"; onClick: () => void; disabled?: boolean; large?: boolean }) {
+export function SlideButton({ direction, onClick, disabled, large = true }: { direction: "avant" | "apres"; onClick: () => void; disabled?: boolean; large?: boolean }) {
   return (
     <button
       type="button"

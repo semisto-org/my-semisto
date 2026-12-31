@@ -21,15 +21,15 @@ export function Ideas() {
     <AcademyFrame
       section="Idées"
       tab="ideas"
-      lentille={lens}
+      lens={lens}
       query={query}
       actions={(d) => (
-        <AppLink url={d.actions.nouvelle} className={createButtonClass} data-testid="nouvelle-idee">
+        <AppLink url={d.actions.news_item} className={createButtonClass} data-testid="nouvelle-idee">
           <span aria-hidden="true">+</span>Nouvelle idée
         </AppLink>
       )}
     >
-      {(d) => <Notebook d={d} chargement={query.isPlaceholderData} />}
+      {(d) => <Notebook d={d} loading={query.isPlaceholderData} />}
     </AcademyFrame>
   );
 }
@@ -80,17 +80,17 @@ export function highlight(text: string, words: string[]): ReactNode {
   return chunks;
 }
 
-function Notebook({ d, chargement: loading }: { d: IdeaData; chargement: boolean }) {
+function Notebook({ d, loading }: { d: IdeaData; loading: boolean }) {
   const [, setParams] = useSearchParams();
-  const f = d.filtres;
-  const filter = Boolean(f.q || f.categorie || f.tag);
+  const f = d.filters;
+  const filter = Boolean(f.q || f.category || f.tag);
   const bar = useRef<HTMLDivElement>(null);
   const [announcement, setAnnouncement] = useState("");
   const status = useRef<HTMLParagraphElement>(null);
   // Après une suppression : on attend le carnet relu pour y placer le focus.
-  const [after, setAfter] = useState<{ neighbourRecord: number | null; avant: IdeaData } | null>(null);
+  const [after, setAfter] = useState<{ neighbourRecord: number | null; before: IdeaData } | null>(null);
   useEffect(() => {
-    if (!after || d === after.avant) return;
+    if (!after || d === after.before) return;
     const target = after.neighbourRecord === null ? null : document.querySelector<HTMLElement>(`[data-idea="${after.neighbourRecord}"] h2`);
     (target ?? status.current)?.focus();
     setAfter(null);
@@ -117,8 +117,8 @@ function Notebook({ d, chargement: loading }: { d: IdeaData; chargement: boolean
               label="Filtrer par catégorie"
               testId="idees-categorie"
               className="w-full sm:w-60"
-              valeur={f.categorie ?? ""}
-              options={[{ valeur: "", libelle: "Toutes les catégories" }, ...f.categories.map((c) => ({ valeur: c, libelle: c }))]}
+              value={f.category ?? ""}
+              options={[{ value: "", label: "Toutes les catégories" }, ...f.categories.map((c) => ({ value: c, label: c }))]}
               onChoose={(v) => set("category", v)}
             />
           )}
@@ -127,8 +127,8 @@ function Notebook({ d, chargement: loading }: { d: IdeaData; chargement: boolean
               label="Filtrer par tag"
               testId="idees-tag"
               className="w-full sm:w-60"
-              valeur={f.tag ?? ""}
-              options={[{ valeur: "", libelle: "Tous les tags" }, ...f.tags.map((t) => ({ valeur: t, libelle: `#${t}` }))]}
+              value={f.tag ?? ""}
+              options={[{ value: "", label: "Tous les tags" }, ...f.tags.map((t) => ({ value: t, label: `#${t}` }))]}
               onChoose={(v) => set("tag", v)}
             />
           )}
@@ -149,24 +149,24 @@ function Notebook({ d, chargement: loading }: { d: IdeaData; chargement: boolean
 
       {/* Vides, les deux régions restent dans l'arbre d'accessibilité (sr-only, pas hidden) : leur premier message est annoncé. */}
       <p role="status" aria-busy={loading} className="m-0 text-sm text-texte-discret empty:sr-only" data-testid="idees-compte">
-        {filter ? account(d.idees.length, d.total) : ""}
+        {filter ? account(d.ideas.length, d.total) : ""}
       </p>
       <p ref={status} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-ton-succes focus:outline-none empty:sr-only" data-testid="idees-annonce">
         {announcement}
       </p>
 
-      {d.idees.length > 0 ? (
+      {d.ideas.length > 0 ? (
         <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3" data-testid="idees">
-          {d.idees.map((idea, i) => (
+          {d.ideas.map((idea, i) => (
             <Card
               key={idea.id}
-              idee={idea}
-              mots={d.mots}
-              activite={d.actions.activite}
+              idea={idea}
+              words={d.words}
+              activity={d.actions.activity}
               onDeleted={() => {
                 setAnnouncement("Idée supprimée.");
                 // Le focus va à l'idée suivante (sinon la précédente, sinon l'annonce).
-                setAfter({ neighbourRecord: (d.idees[i + 1] ?? d.idees[i - 1])?.id ?? null, avant: d });
+                setAfter({ neighbourRecord: (d.ideas[i + 1] ?? d.ideas[i - 1])?.id ?? null, before: d });
               }}
             />
           ))}
@@ -180,7 +180,7 @@ function Notebook({ d, chargement: loading }: { d: IdeaData; chargement: boolean
         <div className={`${cardClass} p-6`} data-testid="idees-vide">
           <h2 className="m-0 text-lg font-black text-encre">Aucune idée pour l'instant</h2>
           <p className="mb-4 mt-2 text-encre-douce">Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
-          <AppLink url={d.actions.nouvelle} className={createButtonClass}>
+          <AppLink url={d.actions.news_item} className={createButtonClass}>
             <span aria-hidden="true">+</span>Nouvelle idée
           </AppLink>
         </div>
@@ -218,7 +218,7 @@ function Search({ onSearch }: { onSearch: (q: string) => void }) {
   );
 }
 
-function Card({ idee: idea, mots: words, activite: activity, onDeleted }: { idee: Idea; mots: string[]; activite: string; onDeleted: () => void }) {
+function Card({ idea, words, activity, onDeleted }: { idea: Idea; words: string[]; activity: string; onDeleted: () => void }) {
   const [open, setOpen] = useState<"promouvoir" | "supprimer" | null>(null);
   const promoteBtn = useRef<HTMLButtonElement>(null);
   const deleteBtn = useRef<HTMLButtonElement>(null);
@@ -234,18 +234,18 @@ function Card({ idee: idea, mots: words, activite: activity, onDeleted }: { idee
     <li className={`${cardClass} flex flex-col p-4`} data-testid="idee" data-idea={idea.id}>
       <div className="flex items-start justify-between gap-2">
         <h2 tabIndex={-1} className="m-0 min-w-0 break-words text-lg font-bold text-encre focus:outline-none" data-testid="idee-titre">
-          {highlight(idea.titre, words)}
+          {highlight(idea.title, words)}
         </h2>
-        {idea.categorie && (
-          <Link to={filter("category", idea.categorie)} className={`${bullet} shrink-0`} data-testid="idee-categorie">
+        {idea.category && (
+          <Link to={filter("category", idea.category)} className={`${bullet} shrink-0`} data-testid="idee-categorie">
             <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune hover:bg-tuile-lavande">
               <span className="sr-only">Voir les idées </span>
-              {idea.categorie}
+              {idea.category}
             </span>
           </Link>
         )}
       </div>
-      {idea.apercu && <p className="m-0 mt-1 line-clamp-4 whitespace-pre-line break-words text-sm text-encre-douce">{highlight(idea.apercu, words)}</p>}
+      {idea.preview && <p className="m-0 mt-1 line-clamp-4 whitespace-pre-line break-words text-sm text-encre-douce">{highlight(idea.preview, words)}</p>}
       {idea.tags.length > 0 && (
         <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-1 p-0">
           {idea.tags.map((t) => (
@@ -271,8 +271,8 @@ function Card({ idee: idea, mots: words, activite: activity, onDeleted }: { idee
           En faire une activité
         </button>
         <span className="flex items-center gap-3">
-          <AppLink url={idea.modifier} className={`inline-flex min-h-11 items-center font-medium text-prune hover:underline ${focus}`}>
-            Modifier<span className="sr-only"> « {idea.titre} »</span>
+          <AppLink url={idea.edit} className={`inline-flex min-h-11 items-center font-medium text-prune hover:underline ${focus}`}>
+            Modifier<span className="sr-only"> « {idea.title} »</span>
           </AppLink>
           <button
             ref={deleteBtn}
@@ -282,14 +282,14 @@ function Card({ idee: idea, mots: words, activite: activity, onDeleted }: { idee
             className={`inline-flex min-h-11 items-center text-texte-discret hover:text-alerte ${focus}`}
             data-testid="idee-supprimer"
           >
-            Supprimer<span className="sr-only"> « {idea.titre} »</span>
+            Supprimer<span className="sr-only"> « {idea.title} »</span>
           </button>
         </span>
       </div>
-      {open === "promouvoir" && <Promote idee={idea} activite={activity} onClose={close} />}
+      {open === "promouvoir" && <Promote idea={idea} activity={activity} onClose={close} />}
       {open === "supprimer" && (
         <Delete
-          idee={idea}
+          idea={idea}
           onClose={close}
           onDeleted={() => {
             setOpen(null);
@@ -304,8 +304,8 @@ function Card({ idee: idea, mots: words, activite: activity, onDeleted }: { idee
 // v1 (2026-10-05) : la promotion passe par une modale qui confirme et laisse
 // corriger le nom ; l'activité créée s'ouvre ensuite sur sa page (v2), avec
 // l'annonce du flash v1.
-function Promote({ idee: idea, activite: activity, onClose }: { idee: Idea; activite: string; onClose: () => void }) {
-  const [name, setName] = useState(idea.titre);
+function Promote({ idea, activity, onClose }: { idea: Idea; activity: string; onClose: () => void }) {
+  const [name, setName] = useState(idea.title);
   const promote = usePromoteIdea();
   const navigate = useNavigate();
   const [empty, setEmpty] = useState(false);
@@ -318,17 +318,17 @@ function Promote({ idee: idea, activite: activity, onClose }: { idee: Idea; acti
       return;
     }
     promote.mutate(
-      { id: idea.id, nom: name.trim() },
+      { id: idea.id, name: name.trim() },
       {
         onSuccess: (r) =>
           navigate(activity.replace("{id}", String(r.activity_type.id)).replace(/^\/app/, ""), {
-            state: { annonce: `« ${r.activity_type.name} » est entrée au catalogue. Organise sa première session quand tu veux.` },
+            state: { announcement: `« ${r.activity_type.name} » est entrée au catalogue. Organise sa première session quand tu veux.` },
           }),
       },
     );
   };
   return (
-    <Dialog titre="En faire une activité" onClose={onClose}>
+    <Dialog title="En faire une activité" onClose={onClose}>
       <p className="m-0 text-sm text-encre-douce">L'idée quitte le carnet et entre au catalogue des activités. Tu pourras ensuite y organiser des sessions.</p>
       <form
         noValidate
@@ -376,11 +376,11 @@ function Promote({ idee: idea, activite: activity, onClose }: { idee: Idea; acti
   );
 }
 
-function Delete({ idee: idea, onClose, onDeleted }: { idee: Idea; onClose: () => void; onDeleted: () => void }) {
+function Delete({ idea, onClose, onDeleted }: { idea: Idea; onClose: () => void; onDeleted: () => void }) {
   const remove = useDeleteIdea();
   return (
-    <Dialog titre="Supprimer cette idée ?" onClose={onClose}>
-      <p className="m-0 break-words text-sm text-encre-douce">« {idea.titre} » quitte le carnet.</p>
+    <Dialog title="Supprimer cette idée ?" onClose={onClose}>
+      <p className="m-0 break-words text-sm text-encre-douce">« {idea.title} » quitte le carnet.</p>
       {remove.isError && (
         <p role="alert" className="m-0 text-sm font-semibold text-encre">
           {error(remove.error)}

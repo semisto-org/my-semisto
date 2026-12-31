@@ -116,7 +116,7 @@ module GoogleMeet
   # même fiche font UNE lecture chez Google toutes les 30 s, pas dix. Une
   # erreur se met en cache aussi — on ne martèle pas Google qui refuse.
   PRESENCE_TTL = 30.seconds
-  def presents(url)
+  def attendees(url)
     code = meeting_code(url)
     return nil if code.nil? || !Config.available?
 

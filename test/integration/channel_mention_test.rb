@@ -10,10 +10,10 @@ class ChannelMentionTest < ActionDispatch::IntegrationTest
     @other_one = users(:two)
     @third_one = User.create!(email_address: "troisieme@example.org", password: "secret-1234", first_name: "Tiers", last_name: "Membre")
     [ @me, @other_one, @third_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    @projet = Project.create!(hub: @hub, name: "Verger Dupont", kind: "circle", creator: @other_one)
-    [ @other_one, @me, @third_one ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    @channel = @projet.tools.find_by(kind: "campfire")&.root_recording ||
-             @projet.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger Dupont", kind: "circle", creator: @other_one)
+    [ @other_one, @me, @third_one ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    @channel = @project.tools.find_by(kind: "campfire")&.root_recording ||
+             @project.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     # Personne n'est abonné : seul @canal peut prévenir.
     @channel.subscriptions.delete_all
     @channel.recordable.update_column(:last_activity_at, 1.minute.ago) # pas de réveil (#795)

@@ -56,7 +56,7 @@ class MyActivityController < ApplicationController
   # MES événements, dans le hub courant, l'accès projet honoré : le périmètre
   # est écrit une fois (`MyActivity.evenements`), lu aussi par l'écran v2.
   def my_events(limit, cursor: false)
-    scope = MyActivity.evenements(Current.user, current_hub, q: @q)
+    scope = MyActivity.events(Current.user, current_hub, q: @q)
     # #802 — le curseur vient APRÈS les filtres : la suite d'un fil filtré doit
     # être la suite de CE fil-là.
     scope = after_event_cursor(scope) if cursor

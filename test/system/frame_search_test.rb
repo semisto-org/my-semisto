@@ -11,28 +11,28 @@ class FrameSearchTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: @user, hub: @hub) { |m| m.role = "member" }
   end
 
-  def panneau = "[data-testid=cadre] [data-testid=jump-menu-panel]"
+  def panel = "[data-testid=cadre] [data-testid=jump-menu-panel]"
 
   test "le panneau de recherche se ferme au clic ailleurs et à Échap, même après un retour arrière" do
     sign_in_as @user
     visit activity_feed_path
 
     find("[data-testid=cadre-recherche]").click
-    assert_selector panneau
+    assert_selector panel
     click_on_veil
-    assert_no_selector panneau
+    assert_no_selector panel
 
     find("[data-testid=cadre-recherche]").click
-    assert_selector panneau
+    assert_selector panel
     find("body").send_keys(:escape)
-    assert_no_selector panneau
+    assert_no_selector panel
 
     find("[data-testid=cadre-recherche]").click
-    within(panneau) { first("a[href]").click }
+    within(panel) { first("a[href]").click }
     assert_no_current_path activity_feed_path
     go_back
     assert_current_path activity_feed_path
-    assert_no_selector panneau
+    assert_no_selector panel
   end
 
   # 2026-10-28 (Michael) — « Quand on affiche le panneau de recherche, la page
@@ -44,11 +44,11 @@ class FrameSearchTest < ApplicationSystemTestCase
     visit activity_feed_path
 
     find("[data-testid=cadre-recherche]").click
-    assert_selector panneau
-    assert_equal true, evaluate_script(%(document.querySelector("#{panneau}").open))
+    assert_selector panel
+    assert_equal true, evaluate_script(%(document.querySelector("#{panel}").open))
     veil = evaluate_script(<<~JS)
       (() => {
-        const s = getComputedStyle(document.querySelector("#{panneau}"), "::backdrop")
+        const s = getComputedStyle(document.querySelector("#{panel}"), "::backdrop")
         return s.backdropFilter || s.webkitBackdropFilter
       })()
     JS
@@ -60,13 +60,13 @@ class FrameSearchTest < ApplicationSystemTestCase
     assert_equal true, evaluate_script(<<~JS)
       (() => {
         const el = document.elementFromPoint(5, window.innerHeight - 5)
-        return el === document.querySelector("#{panneau}")
+        return el === document.querySelector("#{panel}")
       })()
     JS
 
     click_on_veil
-    assert_no_selector panneau
-    assert_equal false, evaluate_script(%(document.querySelector("#{panneau}").open))
+    assert_no_selector panel
+    assert_equal false, evaluate_script(%(document.querySelector("#{panel}").open))
   end
 
   private

@@ -23,8 +23,8 @@ class LinkPreview::Fetcher
 
   # `charset` : celui que l'en-tête Content-Type annonce, ou nil. Le corps,
   # lui, reste des octets bruts — c'est au lecteur de le décoder.
-  AnswerItem = Data.define(:url, :content_type, :corps, :charset) do
-    def initialize(url:, content_type:, corps:, charset: nil) = super
+  AnswerItem = Data.define(:url, :content_type, :body, :charset) do
+    def initialize(url:, content_type:, body:, charset: nil) = super
   end
 
   OPENING = 3 # secondes
@@ -56,10 +56,10 @@ class LinkPreview::Fetcher
     @transport = transport || method(:request_query)
   end
 
-  def get(url, accepte:, max_bytes:)
+  def get(url, accepted:, max_bytes:)
     uri = URI.parse(url.to_s)
     (REDIRECTS + 1).times do
-      ip = verifier!(uri)
+      ip = check!(uri)
       status, headers, body = @transport.call(uri, ip, max_bytes)
       case status
       when 300..399
@@ -68,10 +68,10 @@ class LinkPreview::Fetcher
         uri = URI.join(uri.to_s, headers["location"].to_s)
       when 200..299
         type = headers["content-type"].to_s.split(";").first.to_s.strip.downcase
-        raise Refusal, "type #{type}" unless accepte.call(type)
+        raise Refusal, "type #{type}" unless accepted.call(type)
 
         charset = headers["content-type"].to_s[/charset\s*=\s*["']?([\w.:-]+)/i, 1]
-        return AnswerItem.new(url: uri.to_s, content_type: type, corps: body.to_s.byteslice(0, max_bytes), charset: charset)
+        return AnswerItem.new(url: uri.to_s, content_type: type, body: body.to_s.byteslice(0, max_bytes), charset: charset)
       else
         raise Refusal, "HTTP #{status}"
       end
@@ -84,7 +84,7 @@ class LinkPreview::Fetcher
 
   private
 
-  def verifier!(uri)
+  def check!(uri)
     raise Refusal, "schéma refusé" unless uri.is_a?(URI::HTTP) && uri.hostname.present?
     raise Refusal, "port refusé" unless [ 80, 443 ].include?(uri.port)
     raise Refusal, "nom d'hôte trop long" unless valid_dns_name?(uri.hostname)

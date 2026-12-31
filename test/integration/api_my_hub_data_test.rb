@@ -58,9 +58,9 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   test "la navigation : une section Données qui ouvre les trois écrans React" do
     get "#{BASE}/exports"
     assert_response :success
-    data = body_json.dig("hub_settings_exports", "navigation").find { |g| g["cle"] == "data" }
+    data = body_json.dig("hub_settings_exports", "navigation").find { |g| g["key"] == "data" }
     assert_equal({ "exports" => "/app/hub/settings/exports", "trash" => "/app/hub/settings/trash", "emails" => "/app/hub/settings/emails" },
-                 data["entrees"].to_h { |e| [ e["cle"], e["url"] ] })
+                 data["entries"].to_h { |e| [ e["key"], e["url"] ] })
   end
 
   test "lancer, suivre : un seul export en vol, le job en file, rien d'un autre hub" do
@@ -141,7 +141,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
 
     # Le jeton d'un AUTRE admin du hub ne m'ouvre rien.
     memberships(:two_wallonie).update!(role: "admin")
-    other_token = Api::V1::MyHubDataController.verifier.generate({ "e" => export.id, "u" => @member.id }, expires_in: 5.minutes, purpose: :archive)
+    other_token = Api::V1::MyHubDataController.check.generate({ "e" => export.id, "u" => @member.id }, expires_in: 5.minutes, purpose: :archive)
     get "#{BASE}/exports/#{export.id}/archive", params: { token: other_token }
     assert_response :forbidden
 
@@ -188,7 +188,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_equal "screen_only", body_json.dig("error", "code")
 
     # Même avec un jeton de lien valide pour cette personne et cet export.
-    token = Api::V1::MyHubDataController.verifier.generate({ "e" => export.id, "u" => @admin.id }, expires_in: 5.minutes, purpose: :archive)
+    token = Api::V1::MyHubDataController.check.generate({ "e" => export.id, "u" => @admin.id }, expires_in: 5.minutes, purpose: :archive)
     get "#{BASE}/exports/#{export.id}/archive", params: { token: token }, headers: bearer
     assert_response :forbidden
     assert_equal "screen_only", body_json.dig("error", "code")

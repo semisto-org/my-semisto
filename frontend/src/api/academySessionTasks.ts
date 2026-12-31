@@ -11,10 +11,10 @@ import { projectTodosetKey, type ProjectTasks } from "./projectTodoset";
 
 export type SessionTasks = ProjectTasks & {
   id: number;
-  entete: ApiSessionHeader;
+  header: ApiSessionHeader;
   can_write: boolean;
   can_enable: boolean;
-  personnes: { id: number; nom: string }[];
+  people: { id: number; name: string }[];
   tool_url: string | null;
 };
 
@@ -44,7 +44,7 @@ function useSessionAction<V, R = unknown>(sessionId: number, projectId: number |
 
 export function useAddSessionTask(sessionId: number, projectId: number | null) {
   return useSessionAction(sessionId, projectId, (t: { title: string; due_on?: string; assignee_ids?: number[] }) =>
-    api<{ tache: { id: number; title: string }; avertissement?: string }>(`/my/academy/sessions/${sessionId}/tasks`, { method: "POST", body: t }),
+    api<{ task: { id: number; title: string }; warning?: string }>(`/my/academy/sessions/${sessionId}/tasks`, { method: "POST", body: t }),
   );
 }
 

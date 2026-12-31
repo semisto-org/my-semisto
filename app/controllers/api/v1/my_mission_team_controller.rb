@@ -27,7 +27,7 @@ module Api
 
       include MyMissionsAccess
 
-      before_action :refuse_impersonation!, except: %i[show engagement]
+      before_action :refuse_impersonation!, except: %i[show commitment]
       before_action :load_mission
       before_action :require_mission_admin!, only: %i[assign unassign link_project]
       before_action :require_reviewer!, only: %i[clear_flag envelope]
@@ -45,45 +45,45 @@ module Api
       def assign
         member = Member.find_by(id: params[:member_id])
         return render_error("member_required", :unprocessable_content, message: I18n.t("missions.team.pick_someone")) unless member
-        assignment = equipe.assign(member)
+        assignment = team.assign(member)
         return render_refused(assignment) unless assignment.persisted?
         done(I18n.t("missions.team.assigned", name: member.display_name), status: :created)
       end
 
       def unassign
-        assignment = equipe.unassign(params[:assignment_id])
+        assignment = team.unassign(params[:assignment_id])
         return render_not_found unless assignment
         done(I18n.t("missions.team.unassigned", name: assignment.member.display_name))
       end
 
-      def engagement
+      def commitment
         assignment = @mission.assignment_of(@missions.member)
         return render_not_found unless assignment
-        render json: { engagement: commitment_json(assignment) }
+        render json: { commitment: commitment_json(assignment) }
       end
 
       def accept_commitment
         return render_not_found unless @mission.assignment_of(@missions.member)
-        unless ActiveModel::Type::Boolean.new.cast(params[:engagement])
+        unless ActiveModel::Type::Boolean.new.cast(params[:commitment])
           return render_error("engagement_required", :unprocessable_content, message: I18n.t("missions.engagement.tick_required"))
         end
-        equipe.accept_commitment
+        team.accept_commitment
         done(I18n.t("missions.engagement.welcome"))
       end
 
       def link_project
-        project = equipe.link_project(project_id: params[:project_id], create: ActiveModel::Type::Boolean.new.cast(params[:create]) == true)
+        project = team.link_project(project_id: params[:project_id], create: ActiveModel::Type::Boolean.new.cast(params[:create]) == true)
         return render_error("project_missing", :unprocessable_content, message: I18n.t("missions.team.project_missing")) unless project
         done(I18n.t("missions.team.project_linked", name: project.name))
       end
 
       def clear_flag
-        return render_not_found unless equipe.clear_flag(params[:flag_id])
+        return render_not_found unless team.clear_flag(params[:flag_id])
         done(I18n.t("missions.hours.cleared"))
       end
 
       def envelope
-        result = equipe.set_envelope(params[:hours_envelope], admin: admin?)
+        result = team.set_envelope(params[:hours_envelope], admin: admin?)
         if result == MissionTeam::ONLY_ENLARGE
           render_error("only_enlarge", :unprocessable_content, message: I18n.t("missions.hours.only_enlarge"))
         elsif result
@@ -95,9 +95,9 @@ module Api
 
       private
 
-      def equipe = @team ||= MissionTeam.new(@mission, @missions.member)
+      def team = @team ||= MissionTeam.new(@mission, @missions.member)
       def admin? = @missions.admin_of?(@mission)
-      def reviewer? = equipe.can_review_hours?(admin: admin?)
+      def reviewer? = team.can_review_hours?(admin: admin?)
 
       # Comme la v1 : une mission publique, ou de n'importe quel statut pour
       # l'admin de son hub ; les autres n'existent pas.
@@ -157,7 +157,7 @@ module Api
       # Les heures retenues par la nuit, et le temps prévu. `own` : la ligne est
       # celle de la personne qui lit, qui ne peut pas la valider.
       def hours_json
-        flags = equipe.pending_flags.includes(timesheet: { user: :member }).order(:worked_on)
+        flags = team.pending_flags.includes(timesheet: { user: :member }).order(:worked_on)
         {
           envelope: @mission.hours_envelope&.to_f,
           envelope_label: I18n.t(@mission.role? ? "missions.hours.envelope_label_month" : "missions.hours.envelope_label_total"),

@@ -104,9 +104,9 @@ export function ProjectPeople() {
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Projets", to: "/projects" },
-          ...(valid ? [{ libelle: d?.projet.name ?? "Le projet", to: `/projects/${projectId}` }] : []),
-          { libelle: "Personnes" },
+          { label: "Projets", to: "/projects" },
+          ...(valid ? [{ label: d?.project.name ?? "Le projet", to: `/projects/${projectId}` }] : []),
+          { label: "Personnes" },
         ]}
       />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
@@ -165,25 +165,25 @@ function Members({ d, announce }: Section) {
   const ids = useId();
   const navigate = useNavigate();
   const title = useRef<HTMLHeadingElement>(null);
-  const change = useChangeRole(d.projet.id, d.projet.hub_id);
-  const remove = useRemovePerson(d.projet.id, d.projet.hub_id);
-  const exit = useGroupExit(d.projet.id, d.projet.hub_id);
+  const change = useChangeRole(d.project.id, d.project.hub_id);
+  const remove = useRemovePerson(d.project.id, d.project.hub_id);
+  const exit = useGroupExit(d.project.id, d.project.hub_id);
   const [confirm, setConfirm] = useState<number | null>(null);
   // « Sortir la personne du groupe » (v1) : la confirmation porte sur (personne, groupe).
   const [confirmGroup, setConfirmGroup] = useState<{ userId: number; groupId: number } | null>(null);
   const [alert, setAlert, nAlert] = useAlert();
   // Le focus suit le geste, dans un effet à compteur : après un retrait, le
   // titre de la liste ; après une confirmation refermée, le bouton qui l'a ouverte.
-  const [target, setTarget] = useState<{ quoi: "titre" | number; n: number } | null>(null);
+  const [target, setTarget] = useState<{ what: "titre" | number; n: number } | null>(null);
   useEffect(() => {
     if (!target) return;
-    if (target.quoi === "titre") title.current?.focus();
-    else document.querySelector<HTMLButtonElement>(`[data-remove="${target.quoi}"]`)?.focus();
+    if (target.what === "titre") title.current?.focus();
+    else document.querySelector<HTMLButtonElement>(`[data-remove="${target.what}"]`)?.focus();
   }, [target]);
-  const aim = (what: "titre" | number) => setTarget((x) => ({ quoi: what, n: (x?.n ?? 0) + 1 }));
-  const [groupTarget, setGroupTarget] = useState<{ cle: string; n: number } | null>(null);
+  const aim = (what: "titre" | number) => setTarget((x) => ({ what: what, n: (x?.n ?? 0) + 1 }));
+  const [groupTarget, setGroupTarget] = useState<{ key: string; n: number } | null>(null);
   useEffect(() => {
-    if (groupTarget) document.querySelector<HTMLButtonElement>(`[data-leave="${groupTarget.cle}"]`)?.focus();
+    if (groupTarget) document.querySelector<HTMLButtonElement>(`[data-leave="${groupTarget.key}"]`)?.focus();
   }, [groupTarget]);
 
   const confirmOutput = (m: ProjectMember, g: { id: number; name: string }) => {
@@ -199,7 +199,7 @@ function Members({ d, announce }: Section) {
         },
         onError: (e) => {
           setConfirmGroup(null);
-          setGroupTarget((x) => ({ cle: `${m.id}-${g.id}`, n: (x?.n ?? 0) + 1 }));
+          setGroupTarget((x) => ({ key: `${m.id}-${g.id}`, n: (x?.n ?? 0) + 1 }));
           const reasons = refusalReasons(e);
           setAlert(
             reasons
@@ -231,8 +231,8 @@ function Members({ d, announce }: Section) {
     remove.mutate(m.id, {
       onSuccess: () => {
         setConfirm(null);
-        if (m.moi) {
-          navigate("/projects", { state: { annonce: `Tu as quitté « ${d.projet.name} ».` } });
+        if (m.me) {
+          navigate("/projects", { state: { announcement: `Tu as quitté « ${d.project.name} ».` } });
           return;
         }
         announce(`${m.name} est retiré·e du projet.`);
@@ -247,16 +247,16 @@ function Members({ d, announce }: Section) {
       <h2 ref={title} tabIndex={-1} id={`${ids}-titre`} className={`${cardTitleClass} focus:outline-none`}>
         Membres du projet
       </h2>
-      {d.membres.length === 0 ? (
+      {d.members.length === 0 ? (
         <p className="m-0 text-encre-douce">Personne n'est encore membre de ce projet.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
-          {d.membres.map((m) => {
+          {d.members.map((m) => {
             const canRemove = m.removal === null;
             const reason =
-              m.removal && m.removal !== "not_allowed" && m.removal !== "owner" && (m.moi || d.hub_admin) ? REASONS[m.removal](m.moi, m.groupes.map((g) => g.name)) : null;
+              m.removal && m.removal !== "not_allowed" && m.removal !== "owner" && (m.me || d.hub_admin) ? REASONS[m.removal](m.me, m.groups.map((g) => g.name)) : null;
             // Ni le·la propriétaire, ni soi-même : leur rôle se lit, il ne se change pas d'ici (v1).
-            const roleChoice = d.hub_admin && !m.creator && !m.moi;
+            const roleChoice = d.hub_admin && !m.creator && !m.me;
             return (
               <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -264,8 +264,8 @@ function Members({ d, announce }: Section) {
                     <Avatar name={m.name} size={36} />
                   </span>
                   <span className="min-w-0 flex-1 basis-40 font-bold text-encre [overflow-wrap:anywhere]">
-                    <PersonName id={m.id} name={m.name} hubId={d.projet.hub_id} className="inline-flex min-h-11 items-center text-encre" />
-                    {m.moi && <span className="font-normal text-texte-discret"> (toi)</span>}
+                    <PersonName id={m.id} name={m.name} hubId={d.project.hub_id} className="inline-flex min-h-11 items-center text-encre" />
+                    {m.me && <span className="font-normal text-texte-discret"> (toi)</span>}
                     {m.email && <span className="block text-sm font-normal text-encre-douce [overflow-wrap:anywhere]">{m.email}</span>}
                   </span>
                   <span className="flex flex-wrap gap-1.5">
@@ -276,23 +276,23 @@ function Members({ d, announce }: Section) {
                     {m.admin_hub && <span className={`${badgeClass} bg-encre-douce text-white`}>Admin du hub</span>}
                   </span>
                 </div>
-                {m.groupes.length > 0 && <p className={helpClass}>{REASONS.carried_by_groups(m.moi, m.groupes.map((g) => g.name))}</p>}
-                {d.hub_admin && m.groupes.length > 0 && (
+                {m.groups.length > 0 && <p className={helpClass}>{REASONS.carried_by_groups(m.me, m.groups.map((g) => g.name))}</p>}
+                {d.hub_admin && m.groups.length > 0 && (
                   <div className="flex flex-wrap items-start gap-2">
-                    {m.groupes.map((g) => {
+                    {m.groups.map((g) => {
                       const key = `${m.id}-${g.id}`;
                       const open = confirmGroup?.userId === m.id && confirmGroup.groupId === g.id;
                       return open ? (
                         <ConfirmationOnline
                           key={g.id}
-                          texte={`Sortir ${m.name} du groupe « ${g.name} » ? Cette personne perd l'accès aux projets qu'elle n'a que par ce groupe.`}
-                          libelle="Sortir du groupe"
+                          text={`Sortir ${m.name} du groupe « ${g.name} » ? Cette personne perd l'accès aux projets qu'elle n'a que par ce groupe.`}
+                          label="Sortir du groupe"
                           danger
-                          envoi={exit.isPending}
+                          sending={exit.isPending}
                           onConfirm={() => confirmOutput(m, g)}
                           onCancel={() => {
                             setConfirmGroup(null);
-                            setGroupTarget((x) => ({ cle: key, n: (x?.n ?? 0) + 1 }));
+                            setGroupTarget((x) => ({ key: key, n: (x?.n ?? 0) + 1 }));
                           }}
                           namedByQuestion
                         />
@@ -311,18 +311,18 @@ function Members({ d, announce }: Section) {
                     })}
                   </div>
                 )}
-                {(roleChoice || canRemove || reason || !m.moi) && (
+                {(roleChoice || canRemove || reason || !m.me) && (
                   <div className="flex flex-wrap items-center gap-2">
                     <PersonActions m={m} d={d} announce={announce} alert={setAlert} />
                     {roleChoice && (
                       <>
                         <SegmentedControl<ProjectRole>
                           label={`Rôle de ${m.name} dans le projet`}
-                          choix={[
-                            { valeur: "member", libelle: ROLES.member },
-                            { valeur: "admin", libelle: ROLES.admin },
+                          choice={[
+                            { value: "member", label: ROLES.member },
+                            { value: "admin", label: ROLES.admin },
                           ]}
-                          valeur={m.role}
+                          value={m.role}
                           onChange={(v) => !change.isPending && v !== m.role && changeRole(m, v)}
                         />
                       </>
@@ -334,7 +334,7 @@ function Members({ d, announce }: Section) {
                         onClick={() => setConfirm(m.id)}
                         className={`${buttonClass} bg-white text-alerte ring-2 ring-inset ring-alerte`}
                       >
-                        {m.moi ? "Quitter ce projet" : <span>Retirer<span className="sr-only"> {m.name}</span> du projet</span>}
+                        {m.me ? "Quitter ce projet" : <span>Retirer<span className="sr-only"> {m.name}</span> du projet</span>}
                       </button>
                     )}
                     {reason && <p className="m-0 text-sm text-encre-douce">{reason}</p>}
@@ -342,10 +342,10 @@ function Members({ d, announce }: Section) {
                 )}
                 {confirm === m.id && (
                   <ConfirmationOnline
-                    texte={m.moi ? "Te retirer de ce projet ?" : `Retirer ${m.name} de ce projet ? Cette personne n'y aura plus accès.`}
-                    libelle={m.moi ? "Me retirer" : "Retirer"}
+                    text={m.me ? "Te retirer de ce projet ?" : `Retirer ${m.name} de ce projet ? Cette personne n'y aura plus accès.`}
+                    label={m.me ? "Me retirer" : "Retirer"}
                     danger
-                    envoi={remove.isPending}
+                    sending={remove.isPending}
                     onConfirm={() => confirmRemoval(m)}
                     onCancel={() => {
                       setConfirm(null);
@@ -378,7 +378,7 @@ function Members({ d, announce }: Section) {
 
 // Mes notifications pour ce projet, comme le bouton de la v1 sur ma ligne.
 function MyNotifications({ d, announce }: Section) {
-  const toggle = useMyNotifications(d.projet.id, d.projet.hub_id);
+  const toggle = useMyNotifications(d.project.id, d.project.hub_id);
   const active = toggle.isPending && toggle.variables !== undefined ? toggle.variables : !!d.my_notifications;
   return (
     <section aria-labelledby="mes-notifications-titre" className={`${cardClass} flex flex-col gap-2`}>
@@ -419,7 +419,7 @@ function MyNotifications({ d, announce }: Section) {
 
 function Add({ d, announce }: Section) {
   const ids = useId();
-  const add = useAddPeople(d.projet.id, d.projet.hub_id, d.hub_admin);
+  const add = useAddPeople(d.project.id, d.project.hub_id, d.hub_admin);
   const [chosen, setChosen] = useState<number[]>([]);
   const [emails, setEmails] = useState("");
   const [role, setRole] = useState<"member" | "admin">("member");
@@ -458,7 +458,7 @@ function Add({ d, announce }: Section) {
           setEmails("");
           const sentence =
             r.added === 0 ? "Ces personnes font déjà partie du projet." : r.added === 1 ? "1 personne a été ajoutée au projet." : `${r.added} personnes ont été ajoutées au projet.`;
-          if (r.refusees.length > 0) setAlert(`Adresse invalide, ignorée : ${r.refusees.join(", ")}.`);
+          if (r.refused.length > 0) setAlert(`Adresse invalide, ignorée : ${r.refused.join(", ")}.`);
           announce(sentence);
         },
         onError: (e) => setAlert(refusal(e, "Les personnes n'ont pas pu être ajoutées. Ta saisie est gardée.")),
@@ -482,9 +482,9 @@ function Add({ d, announce }: Section) {
       >
         {d.candidates.length > 0 ? (
           <PeopleChoice
-            titre="Personnes du hub à ajouter"
+            title="Personnes du hub à ajouter"
             textHelp={d.hub_admin ? "Elles ont accès aussitôt et reçoivent un e-mail." : "Elles ont accès aussitôt."}
-            proposable={d.candidates.map((c) => ({ id: c.id, nom: c.name }))}
+            proposable={d.candidates.map((c) => ({ id: c.id, name: c.name }))}
             chosen={chosen}
             onChange={(x) => (setChosen(x), setError(null))}
           />
@@ -517,11 +517,11 @@ function Add({ d, announce }: Section) {
               </span>
               <SegmentedControl<"member" | "admin">
                 label="Rôle dans le hub d'un nouveau compte"
-                choix={[
-                  { valeur: "member", libelle: "Membre" },
-                  { valeur: "admin", libelle: "Admin" },
+                choice={[
+                  { value: "member", label: "Membre" },
+                  { value: "admin", label: "Admin" },
                 ]}
-                valeur={role}
+                value={role}
                 onChange={setRole}
               />
               <p className={helpClass}>Il ne change pas le rôle d'une personne déjà dans le hub.</p>

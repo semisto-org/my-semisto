@@ -15,7 +15,7 @@ namespace :users do
     task reprise: :environment do
       rows = UserNameBackfill.perform!
       puts UserNameBackfill.to_text(rows)
-      puts "\n#{rows.count { |l| l.etat == 'repris' }} compte(s) repris sur #{rows.size}."
+      puts "\n#{rows.count { |l| l.state == 'repris' }} compte(s) repris sur #{rows.size}."
     end
   end
 end

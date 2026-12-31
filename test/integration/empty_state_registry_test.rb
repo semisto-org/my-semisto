@@ -62,8 +62,8 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
   end
 
   # --- L'accueil, dernier exempté (H7, boucle accueil) ----------------------
@@ -74,7 +74,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # (home.empty_title / home.empty_body, CTA « Nouveau projet ») : le partiel
   # a des paramètres pour exactement ça.
   test "l'accueil sans projet rend l'état vide du registre, action comprise" do
-    @projet.update!(status: "trashed")
+    @project.update!(status: "trashed")
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -219,7 +219,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # Installe l'outil et rend le chemin de son écran. Les routes suivent toutes
   # `<kind>_path(recording_racine)` — même convention que ShellVisualParityTest.
   def tool_screen_path(kind)
-    tool = @projet.tools.find_by(kind: kind) || @projet.install_tool!(kind: kind, creator: @user)
+    tool = @project.tools.find_by(kind: kind) || @project.install_tool!(kind: kind, creator: @user)
     # `?ancienne=1` : la racine d'un outil est la page v1 que mesure cette sonde (l'outil a son écran React).
     send("#{kind}_path", tool.root_recording, ancienne: 1)
   end

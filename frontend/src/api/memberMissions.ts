@@ -30,8 +30,8 @@ export type Support = { count: number; label: string; voted: boolean; can_vote: 
 
 export type Idea = { id: number; title: string; by: string; category: Label | null; vote: Support };
 
-export type QuestNot = { cle: string; titre: string; help: string; fait: boolean; action: { libelle: string; lien: string } | null };
-export type Quest = { etat: "gagnee" } | { etat: "en_cours"; faits: number; total: number; pas: QuestNot[] };
+export type QuestNot = { key: string; title: string; help: string; done: boolean; action: { label: string; link: string } | null };
+export type Quest = { state: "gagnee" } | { state: "en_cours"; done: number; total: number; step: QuestNot[] };
 
 export type ThreadRow = { kind: string; before: string; mission: { id: number; title: string }; after: string; quote: string | null; date: string };
 
@@ -150,7 +150,7 @@ export function useMissionMember(id: string) {
   });
 }
 
-type Action = { geste: "interest"; note: string } | { geste: "withdraw" } | { geste: "vote" } | { geste: "unvote" };
+type Action = { gesture: "interest"; note: string } | { gesture: "withdraw" } | { gesture: "vote" } | { gesture: "unvote" };
 export type Answer = { mission: Mission; notice: string };
 
 // Les gestes du membre : la réponse est la mission relue, et la phrase de la v1.
@@ -158,9 +158,9 @@ export function useMissionAction(id: number) {
   const client = useQueryClient();
   return useMutation<Answer, Error, Action>({
     mutationFn: (g) => {
-      const path = g.geste === "interest" || g.geste === "withdraw" ? "interest" : "vote";
-      const method = g.geste === "interest" || g.geste === "vote" ? "POST" : "DELETE";
-      const body = g.geste === "interest" ? { note: g.note } : undefined;
+      const path = g.gesture === "interest" || g.gesture === "withdraw" ? "interest" : "vote";
+      const method = g.gesture === "interest" || g.gesture === "vote" ? "POST" : "DELETE";
+      const body = g.gesture === "interest" ? { note: g.note } : undefined;
       return api<{ member_mission: Mission; notice: string }>(`/my/missions/${id}/${path}`, { method, body }).then((r) => ({
         mission: r.member_mission,
         notice: r.notice,
@@ -178,16 +178,16 @@ export function useMissionAction(id: number) {
 // mercis, les badges, les écussons et les missions vécues. Page personnelle.
 
 export type Journey = {
-  niveau: { cle: string | null; nom: string; texte: string };
-  levels: { cle: string; nom: string; reached: boolean }[];
+  level: { key: string | null; name: string; text: string };
+  levels: { key: string; name: string; reached: boolean }[];
   upcoming: string | null;
-  compteur: { nombre: number; libelle: string; help: string };
-  semaine: { intent: string | null; monday_email: boolean };
-  mercis: { total: number; lignes: { texte: string; note: string | null }[] };
-  badges: { won: number; total: number; liste: { cle: string; nom: string; comment: string; won: boolean; le: string | null }[] };
-  crests: { mission_id: number; titre: string; alt: string; image: string }[];
-  missions: { id: number; titre: string; periode: string }[];
-  prive: string;
+  counter: { number: number; label: string; help: string };
+  week: { intent: string | null; monday_email: boolean };
+  mercis: { total: number; rows: { text: string; note: string | null }[] };
+  badges: { won: number; total: number; list: { key: string; name: string; comment: string; won: boolean; le: string | null }[] };
+  crests: { mission_id: number; title: string; alt: string; image: string }[];
+  missions: { id: number; title: string; period: string }[];
+  is_private: string;
 };
 
 const journeyKey = [...key, "journey"];
@@ -212,9 +212,9 @@ export function useMyWeek() {
 // et « Mon positionnement » (GET/PATCH /my/missions/positioning) ─────────────
 // app/models/mission_writing.rb : les choix et les phrases de la v1.
 
-export type Choice = { cle: string; libelle: string };
+export type Choice = { key: string; label: string };
 
-export type IdeaForm = { hubs: { id: number; nom: string }[]; chantiers: Choice[]; durations: Choice[]; intro: string };
+export type IdeaForm = { hubs: { id: number; name: string }[]; chantiers: Choice[]; durations: Choice[]; intro: string };
 
 export type IdeaToSend = { title: string; description: string; category: string | null; duration_kind: string; hub_id?: number };
 
@@ -228,7 +228,7 @@ export function useIdeaForm() {
 export function useProposeIdea() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: IdeaToSend) => api<{ id: number; lien: string; notice: string }>("/my/missions/proposals", { method: "POST", body: body }),
+    mutationFn: (body: IdeaToSend) => api<{ id: number; link: string; notice: string }>("/my/missions/proposals", { method: "POST", body: body }),
     onSuccess: () => void client.invalidateQueries({ queryKey: [...key, "list"] }),
   });
 }
@@ -252,7 +252,7 @@ export type Positioning = {
     | "path_label" | "chantiers_label" | "time_label" | "duration_label" | "chantiers_hint",
     string
   >;
-  choix: { paths: Choice[]; chantiers: Choice[]; times: Choice[]; durations: Choice[] };
+  choice: { paths: Choice[]; chantiers: Choice[]; times: Choice[]; durations: Choice[] };
 };
 
 export type PositioningToSend = Pick<Positioning, "path" | "chantiers" | "time" | "duration" | "location" | "profession" | "attracted" | "contributions" | "message" | "hero_alerts">;
@@ -272,7 +272,7 @@ export function useSavePositioning() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: PositioningToSend) =>
-      api<{ member_positioning: Positioning; notice: string; lien: string }>("/my/missions/positioning", { method: "PATCH", body: body }),
+      api<{ member_positioning: Positioning; notice: string; link: string }>("/my/missions/positioning", { method: "PATCH", body: body }),
     onSuccess: (r) => {
       client.setQueryData(positioningKey, r.member_positioning);
       void client.invalidateQueries({ queryKey: [...key, "list"] });

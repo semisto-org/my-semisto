@@ -22,14 +22,14 @@ class FirstNameLastNameTest < ApplicationSystemTestCase
     @hub = @me.memberships.order(:created_at, :id).first.hub
     @hub.memberships.find_or_create_by!(user: @coequipiere) { |m| m.role = "member" }
 
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle",
                               creator: @me, access: "all_access")
-    [ @me, @coequipiere ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    [ @me, @coequipiere ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
 
-    @todoset = @projet.install_tool!(kind: "todoset", creator: @me).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @me, parent: @todoset,
+    @todoset = @project.install_tool!(kind: "todoset", creator: @me).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @me, parent: @todoset,
                                 recordable: Todolist.new, title: "Taille d'hiver")
-    task = Recording.compose!(bucket: @projet, creator: @me, parent: @selected_list,
+    task = Recording.compose!(bucket: @project, creator: @me, parent: @selected_list,
                                recordable: Todo.new, title: "Tailler les pommiers")
     task.recordable.assignees << @coequipiere
 

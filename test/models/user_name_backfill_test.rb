@@ -21,7 +21,7 @@ class UserNameBackfillTest < ActiveSupport::TestCase
     )
   end
 
-  def compte!(email, former_name)
+  def account!(email, former_name)
     user = User.create!(email_address: email, password: "password-1063")
     set_former_name!(user, former_name)
     user
@@ -29,10 +29,10 @@ class UserNameBackfillTest < ActiveSupport::TestCase
 
   setup do
     # Les quatre cas que la stratégie de test de l'issue nomme.
-    @simple   = compte!("simple-1063@terranova.test", "Michael Brasseur")
-    @compose  = compte!("compose-1063@terranova.test", "Marie-Claire Van den Berg")
-    @without_space = compte!("nova-1063@terranova.test", "Nova")
-    @without_name = compte!("vide-1063@terranova.test", nil)
+    @simple   = account!("simple-1063@terranova.test", "Michael Brasseur")
+    @compose  = account!("compose-1063@terranova.test", "Marie-Claire Van den Berg")
+    @without_space = account!("nova-1063@terranova.test", "Nova")
+    @without_name = account!("vide-1063@terranova.test", nil)
     @mine = [ @simple, @compose, @without_space, @without_name ]
   end
 
@@ -83,16 +83,16 @@ class UserNameBackfillTest < ActiveSupport::TestCase
 
     michael = report.find { |l| l.email == @simple.email_address }
     assert_equal [ "Michael Brasseur", "Michael", "Brasseur", "repris" ],
-                 [ michael.ancien, michael.prenom, michael.nom, michael.etat ]
+                 [ michael.former, michael.first_name, michael.name, michael.state ]
 
     empty = report.find { |l| l.email == @without_name.email_address }
-    assert_equal "sans nom (rien à reprendre)", empty.etat
+    assert_equal "sans nom (rien à reprendre)", empty.state
   end
 
   test "le rapport signale ce qui est déjà posé plutôt que de le reprendre" do
     UserNameBackfill.perform!
     report = my_rows(UserNameBackfill.report)
-    assert_equal [ "déjà posé (intact)" ], report.map(&:etat).uniq - [ "sans nom (rien à reprendre)" ]
+    assert_equal [ "déjà posé (intact)" ], report.map(&:state).uniq - [ "sans nom (rien à reprendre)" ]
   end
 
   test "le rapport se rend en texte, une ligne par compte" do

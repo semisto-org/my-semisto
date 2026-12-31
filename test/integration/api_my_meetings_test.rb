@@ -16,14 +16,14 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     [ @organizer, @member ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @organizer).root_recording
     @type = @hub.meeting_types.create!(name: "Réunion d'équipe")
-    @previous_value = reunion("Réunion d'équipe : octobre", 30.days.ago)
-    @rec = reunion("Réunion d'équipe : novembre", 2.days.ago, location: "Salle du verger · https://meet.exemple.org/abc")
+    @previous_value = meeting("Réunion d'équipe : octobre", 30.days.ago)
+    @rec = meeting("Réunion d'équipe : novembre", 2.days.ago, location: "Salle du verger · https://meet.exemple.org/abc")
     @entry = @rec.recordable
     @entry.designate_organizers!([ @organizer.id ])
     @entry.designate_participants!([ @organizer.id, @member.id ])
   end
 
-  def reunion(title, at_time, **attrs)
+  def meeting(title, at_time, **attrs)
     Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule, title: title,
                        recordable: ScheduleEntry.new(starts_at: at_time.change(hour: 9), ends_at: at_time.change(hour: 11), meeting_type: @type, **attrs))
   end
@@ -430,8 +430,8 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "the agenda proposals: who proposes, who decides, where a postponement lands" do
     origin = { "Origin" => "http://www.example.com" }
-    following = reunion("Réunion d'équipe : décembre", 5.days.from_now)
-    the_following = reunion("Réunion d'équipe : janvier", 30.days.from_now)
+    following = meeting("Réunion d'équipe : décembre", 5.days.from_now)
+    the_following = meeting("Réunion d'équipe : janvier", 30.days.from_now)
     [ following, the_following ].each do |r|
       r.recordable.designate_organizers!([ @organizer.id ])
       r.recordable.designate_participants!([ @organizer.id, @member.id ])
@@ -489,7 +489,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   test "the Google Meet offer: to anyone who sees the event, only while it has no link and is neither cancelled nor ended" do
-    upcoming = reunion("Réunion d'équipe : décembre", 3.days.from_now, location: "Salle du verger")
+    upcoming = meeting("Réunion d'équipe : décembre", 3.days.from_now, location: "Salle du verger")
     assert_equal({ "available" => GoogleMeet::Config.available? }, read(upcoming.id)["meeting_link_offer"],
                  "a participant who is not an organizer is offered the button")
 
@@ -580,16 +580,16 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "« N en ligne »: read from Google only inside the window of a meeting with a Google Meet link" do
     meet = "https://meet.google.com/abc-defg-hij"
-    in_progress = reunion("Réunion d'équipe : décembre", Time.current, location: "Salle · #{meet}")
+    in_progress = meeting("Réunion d'équipe : décembre", Time.current, location: "Salle · #{meet}")
     in_progress.recordable.update!(starts_at: 10.minutes.ago, ends_at: 50.minutes.from_now)
     stub_singleton(GoogleMeet::Config, :available?, -> { true }) do
-      stub_singleton(GoogleMeet, :presents, ->(url) { url == meet ? 3 : nil }) do
+      stub_singleton(GoogleMeet, :attendees, ->(url) { url == meet ? 3 : nil }) do
         assert_equal true, read(in_progress.id)["meet_presence"]
         get "/api/v1/my/meetings/#{in_progress.id}/meet_presence"
         assert_response :success
         assert_equal({ "count" => 3 }, JSON.parse(response.body)["meet_presence"])
 
-        later = reunion("Réunion d'équipe : janvier", 20.days.from_now, location: "Salle · #{meet}")
+        later = meeting("Réunion d'équipe : janvier", 20.days.from_now, location: "Salle · #{meet}")
         assert_equal false, read(later.id)["meet_presence"]
         get "/api/v1/my/meetings/#{later.id}/meet_presence"
         assert_equal({ "count" => nil }, JSON.parse(response.body)["meet_presence"], "no reading at Google outside the window")
@@ -717,7 +717,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   test "next edition: an existing later edition is named instead of offering a duplicate, and nothing outside meeting mode" do
     @entry.update_columns(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 1.hour)
-    following = reunion("Réunion d'équipe : décembre", 9.days.from_now)
+    following = meeting("Réunion d'équipe : décembre", 9.days.from_now)
     no = read["next_edition"]
     assert_equal "/app/meetings/#{following.id}", no.dig("known", "url")
     assert_equal I18n.l(following.recordable.starts_at.to_date, format: :long_with_weekday), no.dig("known", "date_label")
@@ -873,9 +873,9 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   end
 
   # ISC-1457→1459 : « Heures pointées », en lecture, pour tout lecteur de la fiche.
-  def pointer!(person, entry: nil, jour: @entry.group_timesheet_day, hours: 2.5, **fields)
+  def pointer!(person, entry: nil, day: @entry.group_timesheet_day, hours: 2.5, **fields)
     Timesheet.compose_for!(project: @project, creator: person,
-                           sheet: Timesheet.new(user: person, worked_on: jour, hours: hours, schedule_entry: entry, **fields))
+                           sheet: Timesheet.new(user: person, worked_on: day, hours: hours, schedule_entry: entry, **fields))
   end
 
   test "heures pointees: a past event shows its attached lines apart from the presumed ones, to any reader who is not an organizer" do
@@ -959,7 +959,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   # ── « Cette réunion a eu lieu » (v1 `meeting_held`) ──────────────────────────
 
   test "the held gesture is offered to organizers on a past meeting nobody started, with the planned hours" do
-    past = reunion("Réunion d'équipe : septembre", 5.days.ago)
+    past = meeting("Réunion d'équipe : septembre", 5.days.ago)
     assert_nil read(past.id)["held_defaults"], "a plain member is not offered it"
     assert_equal false, read(past.id)["can_record_past_meeting"]
 
@@ -975,7 +975,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     past.recordable.update_columns(meeting_started_at: nil)
     past.recordable.update_columns(cancelled_at: Time.current)
     assert_equal false, read(past.id)["can_record_past_meeting"], "an event cancelled is not recorded as held"
-    future = reunion("Réunion d'équipe : demain", 2.days.from_now)
+    future = meeting("Réunion d'équipe : demain", 2.days.from_now)
     future.recordable.designate_organizers!([ @member.id ])
     assert_equal false, read(future.id)["can_record_past_meeting"]
   end

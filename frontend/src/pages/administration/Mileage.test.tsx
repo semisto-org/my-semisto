@@ -21,8 +21,8 @@ const LABELS: Record<string, string> = {
 };
 
 const STATUS = {
-  submitted: { cle: "submitted", libelle: "À valider" },
-  approved: { cle: "approved", libelle: "Approuvée" },
+  submitted: { key: "submitted", label: "À valider" },
+  approved: { key: "approved", label: "Approuvée" },
 };
 
 const row = (id: number, extra: Partial<KmNoteRow> = {}): KmNoteRow => ({
@@ -32,35 +32,35 @@ const row = (id: number, extra: Partial<KmNoteRow> = {}): KmNoteRow => ({
 });
 
 const LIST: MileageList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "mileage_claims", libelle: "Frais km", url: "/app/administration/mileage?fiscal_year=2026", badge: 1 }] }],
-    reglages: [],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [{ key: "pieces", label: "Pièces", entries: [{ key: "mileage_claims", label: "Frais km", url: "/app/administration/mileage?fiscal_year=2026", badge: 1 }] }],
+    settings: [],
   },
-  filtres: { status: null },
-  onglets: [
-    { cle: null, libelle: "Toutes", nombre: 2 },
-    { cle: "submitted", libelle: "À valider", nombre: 1 },
-    { cle: "approved", libelle: "Approuvée", nombre: 1 },
-    { cle: "paid", libelle: "Payée", nombre: 0 },
-    { cle: "rejected", libelle: "Refusée", nombre: 0 },
+  filters: { status: null },
+  tabs: [
+    { key: null, label: "Toutes", number: 2 },
+    { key: "submitted", label: "À valider", number: 1 },
+    { key: "approved", label: "Approuvée", number: 1 },
+    { key: "paid", label: "Payée", number: 0 },
+    { key: "rejected", label: "Refusée", number: 0 },
   ],
-  colonnes: {
+  columns: {
     table: "mileage_claims",
     order: ["reference", "requester", "period", "journey", "kilometers", "rate", "amount", "status", "expense", "created"],
     hidden: ["journey", "rate", "expense", "created"],
     required: ["reference"],
-    defaut: true,
+    default: true,
     labels: LABELS,
   },
-  lignes: [row(1), row(2, { status: STATUS.approved, kilometers: 120, amount_cents: 5_040, edit_fields: ["period", "journey", "kilometers"] })],
+  rows: [row(1), row(2, { status: STATUS.approved, kilometers: 120, amount_cents: 5_040, edit_fields: ["period", "journey", "kilometers"] })],
   total: 2,
-  plafond: 5000,
+  cap: 5000,
   truncated: false,
-  totaux: { amount: 9_051, kilometers: 215.5 },
+  totals: { amount: 9_051, kilometers: 215.5 },
   admin: true,
-  aucune: false,
+  none: false,
   review: "Le remboursement des kilomètres suit le circuit habituel.",
 };
 
@@ -68,13 +68,13 @@ const record = (extra: Partial<KmNoteRecord> = {}): KmNoteRecord => ({
   id: 1, reference: "KM-1", requester: "Tom Exemple", requester_display_name: "Tom Exemple", period: "01-03/2026", journey: "Ciney vers Namur\nNamur vers Ciney",
   kilometers: 95.5, rate_cents: 42, amount_cents: 4_011, status: "submitted", decision_reason: null, decided_at: null, decided_by_name: null,
   decided_by_system: false, paid_on: null, amount_locked: false, expense: null,
-  journal: [{ id: 7, action: "updated", libelle: "Modifiée", at_time: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changes: [{ champ: "Kilomètres", avant: "100", apres: "95,5" }], motif: null, documents: [] }],
+  journal: [{ id: 7, action: "updated", label: "Modifiée", at_time: "2026-11-21T10:15:00Z", who: "Léa Martin", source: "Écran", changes: [{ field: "Kilomètres", before: "100", after: "95,5" }], reason: null, documents: [] }],
   can: { edit: true, decide: true, pay: false, delete: true, edit_fields: ["period", "kilometers"] }, ...extra,
 });
 
 type Call = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], liste: list = LIST, note = record(), refus: refusal }: { grants?: string[]; liste?: MileageList; note?: KmNoteRecord; refus?: { code: string; messages?: string[] } } = {}) {
+function stub({ grants = ["administratio"], list = LIST, note = record(), refusal }: { grants?: string[]; list?: MileageList; note?: KmNoteRecord; refusal?: { code: string; messages?: string[] } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -85,7 +85,7 @@ function stub({ grants = ["administratio"], liste: list = LIST, note = record(),
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/columns/")) return ok({ colonnes: list.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ columns: list.columns });
       if (url.includes("/administratio/mileage_claims/") && method === "DELETE" && !refusal) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("/administratio/mileage_claims/") && method !== "GET") return refusal ? ok({ error: refusal }, 422) : ok({ mileage_claim: note });
       if (/\/administratio\/mileage_claims\/\d+/.test(url)) return ok({ mileage_claim: note });
@@ -134,7 +134,7 @@ describe("Administratif, Frais kilométriques", () => {
   });
 
   it("une note décidée ne se corrige pas sur place : la cellule figée dit pourquoi au survol", async () => {
-    stub({ liste: { ...LIST, lignes: [row(1, { edit_fields: [] }), row(2, { edit_fields: ["period"] })] } });
+    stub({ list: { ...LIST, rows: [row(1, { edit_fields: [] }), row(2, { edit_fields: ["period"] })] } });
     renderPage("/administration/mileage");
     await screen.findByTestId("tableau");
     const [decided, linked] = screen.getAllByTestId("rangee");
@@ -158,7 +158,7 @@ describe("Administratif, Frais kilométriques", () => {
   });
 
   it("une cellule refusée par le serveur garde le panneau ouvert et dit pourquoi", async () => {
-    stub({ refus: { code: "invalid", messages: ["Kilomètres ne se lisent pas (par exemple 95,5 : une décimale au plus)."] } });
+    stub({ refusal: { code: "invalid", messages: ["Kilomètres ne se lisent pas (par exemple 95,5 : une décimale au plus)."] } });
     renderPage("/administration/mileage");
     await screen.findByTestId("tableau");
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier kilomètres/ }));
@@ -245,7 +245,7 @@ describe("Administratif, Frais kilométriques", () => {
   });
 
   it("supprimer refusé par le serveur : le tiroir reste ouvert et dit pourquoi", async () => {
-    stub({ note: record({ status: "approved", can: { edit: false, decide: false, pay: false, delete: true, edit_fields: [] } }), refus: { code: "undeletable", messages: ["Une note liée à une dépense ne se supprime pas."] } });
+    stub({ note: record({ status: "approved", can: { edit: false, decide: false, pay: false, delete: true, edit_fields: [] } }), refusal: { code: "undeletable", messages: ["Une note liée à une dépense ne se supprime pas."] } });
     renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
@@ -333,7 +333,7 @@ describe("Administratif, Frais kilométriques", () => {
   });
 
   it("le paiement dans un exercice clôturé : le refus est dit en clair", async () => {
-    stub({ note: record({ status: "approved", can: { edit: true, decide: false, pay: true, delete: false, edit_fields: [] } }), refus: { code: "fiscal_year_closed" } });
+    stub({ note: record({ status: "approved", can: { edit: true, decide: false, pay: true, delete: false, edit_fields: [] } }), refusal: { code: "fiscal_year_closed" } });
     renderPage("/administration/mileage?record=1");
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Marquer payée" }));

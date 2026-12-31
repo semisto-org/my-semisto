@@ -11,9 +11,9 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
     @user.update!(full_name: "Michael Brasseur")
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle",
                               creator: @user, time_tracking_enabled: true)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
   end
 
   test "pointer depuis le panneau : il confirme, et il reste ouvert" do
@@ -74,7 +74,7 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
     other = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
                             creator: @user, time_tracking_enabled: true)
     other.project_memberships.find_or_create_by!(user: @user)
-    @projet.update!(time_tracking_enabled: false)
+    @project.update!(time_tracking_enabled: false)
     # Le projet se choisit dans un DOM rendu AVANT la coupure : c'est bien
     # le serveur qui refuse, pas la liste qui l'aurait déjà retiré.
     choose_drawer_project! "Verger de Yvoir"

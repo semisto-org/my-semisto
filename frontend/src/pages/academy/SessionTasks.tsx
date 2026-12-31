@@ -25,7 +25,7 @@ export function SessionTasks() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Tâches" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Tâches" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des tâches…
@@ -43,7 +43,7 @@ export function SessionTasks() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="tasks" />
+          <SessionHeader header={page.data.header} active="tasks" />
           <Tab d={page.data} sessionId={Number(id)} />
         </>
       )}
@@ -65,9 +65,9 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
     setAnnouncement("");
     timer.current = window.setTimeout(() => setAnnouncement(text), 50);
   };
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
   const alert = useRef<HTMLParagraphElement>(null);
-  const enable = useEnableTasks(sessionId, d.projet.id);
+  const enable = useEnableTasks(sessionId, d.project.id);
   // Après l'activation, le bouton disparaît : le focus va au titre une fois l'outil relu.
   const [aimTitle, setAimTitle] = useState(0);
   useEffect(() => {
@@ -77,9 +77,9 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
     if (error) alert.current?.focus();
   }, [error]);
 
-  const close = (renderFocus: boolean) => {
+  const close = (returnFocus: boolean) => {
     setOpen(false);
-    if (renderFocus) requestAnimationFrame(() => trigger.current?.focus());
+    if (returnFocus) requestAnimationFrame(() => trigger.current?.focus());
   };
 
   const canAdd = d.can_write && d.todoset !== null;
@@ -114,7 +114,7 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
       </p>
       {error && (
         <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-alerte focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
 
@@ -132,7 +132,7 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
       )}
 
       {d.todoset ? (
-        <TaskTool data={d} projetId={String(d.projet.id)} titre={title} niveau={3} />
+        <TaskTool data={d} projectId={String(d.project.id)} title={title} level={3} />
       ) : (
         <div className="flex flex-col items-start gap-3" data-testid="session-tasks-no-tool">
           <p className="m-0 w-full rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">La session n'a pas encore de liste de tâches.</p>
@@ -152,7 +152,7 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
                   },
                   onError: (e) =>
                     setError((x) => ({
-                      texte:
+                      text:
                         e instanceof ApiError && e.code === "read_only_project"
                           ? "Tu ne fais que lire cette session : les tâches ne s'activent pas d'ici."
                           : "Les tâches n'ont pas pu être activées. Réessaie dans un instant.",
@@ -173,12 +173,12 @@ function Tab({ d, sessionId }: { d: SessionTasks; sessionId: number }) {
 }
 
 function NewTask({ d, sessionId, onCancel, onAdded }: { d: SessionTasks; sessionId: number; onCancel: () => void; onAdded: (title: string, warning?: string) => void }) {
-  const add = useAddSessionTask(sessionId, d.projet.id);
+  const add = useAddSessionTask(sessionId, d.project.id);
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [forWhom, setFor] = useState("");
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
-  const report = (text: string) => setError((x) => ({ texte: text, n: (x?.n ?? 0) + 1 }));
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
+  const report = (text: string) => setError((x) => ({ text: text, n: (x?.n ?? 0) + 1 }));
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => field.current?.focus(), []);
@@ -196,7 +196,7 @@ function NewTask({ d, sessionId, onCancel, onAdded }: { d: SessionTasks; session
     add.mutate(
       { title: text, ...(dueDate ? { due_on: dueDate } : {}), ...(forWhom ? { assignee_ids: [Number(forWhom)] } : {}) },
       {
-        onSuccess: (r) => onAdded(text, r.avertissement),
+        onSuccess: (r) => onAdded(text, r.warning),
         onError: (x) => {
           report(
             x instanceof ApiError && x.code === "read_only_project"
@@ -252,16 +252,16 @@ function NewTask({ d, sessionId, onCancel, onAdded }: { d: SessionTasks; session
           Pour
           <select value={forWhom} onChange={(e) => setFor(e.target.value)} className={check}>
             <option value="">Personne</option>
-            {d.personnes.map((p) => (
+            {d.people.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nom}
+                {p.name}
               </option>
             ))}
           </select>
         </label>
         {error && (
           <p key={error.n} id="session-erreur-tache" role="alert" className="m-0 text-sm text-alerte sm:col-span-2 lg:col-span-4">
-            {error.texte}
+            {error.text}
           </p>
         )}
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4">

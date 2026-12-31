@@ -15,18 +15,18 @@ export type Result = {
   type: string;
   type_label: string;
   title: string;
-  annule: boolean;
+  canceled: boolean;
   contenant: string | null;
-  excerpt: { texte: string; found: boolean }[] | null;
-  projet: { id: number; name: string };
+  excerpt: { text: string; found: boolean }[] | null;
+  project: { id: number; name: string };
   author: string | null;
   date: string;
   // Les extras par type de la v1 (ISC-176).
-  evenement: { debut: string | null; all_day: boolean } | null;
-  tache: { faite: boolean; assigned: string[] } | null;
+  event: { start: string | null; all_day: boolean } | null;
+  task: { done: boolean; assigned: string[] } | null;
 };
 
-export type Segment = { texte: string; found: boolean };
+export type Segment = { text: string; found: boolean };
 
 // Une ligne de chat ou un message direct (hors des contenus : leur propre section).
 export type Conversation = {
@@ -35,65 +35,65 @@ export type Conversation = {
   excerpt: Segment[];
   author: string | null;
   date: string;
-  lieu: string;
+  location: string;
   // Le chemin de la Messagerie, ancre du message comprise (`/app/messaging/...`).
   url: string;
   hub_id: number;
 };
 
 export type FoundProject = { id: number; name: string; hub_id: number };
-export type FoundContact = { id: number; nom: string; email: string | null; hub_id: number };
+export type FoundContact = { id: number; name: string; email: string | null; hub_id: number };
 
 export type Search = {
   q: string;
-  outil: Tool | null;
-  tri: Sort;
-  periode: Period;
+  tool: Tool | null;
+  sort_order: Sort;
+  period: Period;
   // L'auteur retenu (id), ou null ; `ignored_person` : celui qu'on a demandé n'est pas dans ces hubs.
-  personne: number | null;
+  person: number | null;
   ignored_person: boolean;
   without_chats: boolean;
   archives: boolean;
   // Le hub retenu quand on cherche dans un seul.
   hub_id: number | null;
   // Les projets retenus par le filtre (ceux que je peux lire).
-  projets: { id: number; name: string }[];
+  projects: { id: number; name: string }[];
   hubs: { id: number; name: string }[];
-  outils: { key: Tool; label: string }[];
-  resultats: Result[];
+  tools: { key: Tool; label: string }[];
+  results: Result[];
   // Plus de résultats que le plafond (100) : on invite à préciser.
   truncated: boolean;
   found_projects: FoundProject[];
   conversations: Conversation[];
   contacts: FoundContact[];
-  facets: { personnes: { id: number; name: string }[]; projets: { id: number; name: string; hub_id: number }[] };
+  facets: { people: { id: number; name: string }[]; projects: { id: number; name: string; hub_id: number }[] };
 };
 
 export type Criteria = {
   q: string;
-  outil: Tool | null;
-  tri: Sort;
-  periode: Period;
+  tool: Tool | null;
+  sort_order: Sort;
+  period: Period;
   // Un id d'auteur, ou "".
-  personne: string;
+  person: string;
   sansChats: boolean;
   archives: boolean;
   // Des ids de projets.
-  projets: string[];
+  projects: string[];
   // Un id de hub, ou "" pour tous mes hubs.
   hub: string;
 };
 
 export function useSearch(c: Criteria) {
   return useQuery<Search>({
-    queryKey: ["my-search", c.q, c.outil, c.tri, c.periode, c.personne, c.sansChats, c.archives, c.projets, c.hub],
+    queryKey: ["my-search", c.q, c.tool, c.sort_order, c.period, c.person, c.sansChats, c.archives, c.projects, c.hub],
     queryFn: ({ signal }) => {
-      const p = new URLSearchParams({ q: c.q, sort: c.tri, period: c.periode });
-      if (c.outil) p.set("tool", c.outil);
-      if (c.personne) p.set("person", c.personne);
+      const p = new URLSearchParams({ q: c.q, sort: c.sort_order, period: c.period });
+      if (c.tool) p.set("tool", c.tool);
+      if (c.person) p.set("person", c.person);
       if (c.sansChats) p.set("without_chats", "1");
       if (c.archives) p.set("archived", "1");
-      if (c.projets.length > 0) p.set("projects", c.projets.join(","));
+      if (c.projects.length > 0) p.set("projects", c.projects.join(","));
       if (c.hub) p.set("hub_id", c.hub);
       return api<{ my_search: Search }>(`/my/search?${p}`, { signal }).then((r) => r.my_search);
     },

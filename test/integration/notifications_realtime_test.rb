@@ -21,11 +21,11 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
   # que pour la balise HTML, vérifiée séparément plus bas. `send` parce que
   # `stream_name_from` est privé : c'est le nom que Turbo utilise vraiment, et
   # le recopier à la main ferait passer le test le jour où Turbo le changerait.
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @user, @hub, :notifications ])
+  def flow = Turbo::StreamsChannel.send(:stream_name_from, [ @user, @hub, :notifications ])
   def signed_stream = Turbo::StreamsChannel.signed_stream_name([ @user, @hub, :notifications ])
 
   test "une notification créée pousse l'item ET le badge sur le flux de son destinataire" do
-    assert_broadcasts flux, 2 do
+    assert_broadcasts flow, 2 do
       Notification.create!(recipient: @user, actor: @other_one, recording: @recording, kind: "comment")
     end
   end
@@ -36,7 +36,7 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
   test "#794 — pendant « Chut… » rien ne se diffuse, mais la notification existe" do
     @user.silence_notifications!
 
-    assert_no_broadcasts flux do
+    assert_no_broadcasts flow do
       assert_difference -> { Notification.where(recipient: @user).count }, 1 do
         Notification.create!(recipient: @user, actor: @other_one, recording: @recording, kind: "comment")
       end
@@ -49,7 +49,7 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
     @user.silence_notifications!
     Notification.create!(recipient: @user, actor: @other_one, recording: @recording, kind: "comment")
 
-    assert_broadcasts flux, 2 do
+    assert_broadcasts flow, 2 do
       delete notifications_silence_path
     end
     assert_not @user.reload.notifications_silenced?
@@ -57,7 +57,7 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
 
   test "le flux est signé, donc nommé par le couple (utilisateur, hub)" do
     other_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @other_one, @hub, :notifications ])
-    assert_not_equal flux, other_stream, "deux personnes ne peuvent pas partager un flux"
+    assert_not_equal flow, other_stream, "deux personnes ne peuvent pas partager un flux"
 
     # Rien ne part chez l'autre quand la notification n'est pas pour lui.
     assert_no_broadcasts other_stream do
@@ -68,7 +68,7 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
   test "marquer lu retire la ligne et rafraîchit le badge" do
     notification = Notification.create!(recipient: @user, actor: @other_one, recording: @recording, kind: "comment")
 
-    assert_broadcasts flux, 2 do
+    assert_broadcasts flow, 2 do
       patch notification_path(notification), params: { read: "1" }
     end
     assert notification.reload.read?
@@ -79,14 +79,14 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
   test "« tout marquer lu » diffuse le badge ET la liste vidée malgré update_all" do
     3.times { Notification.create!(recipient: @user, actor: @other_one, recording: @recording, kind: "comment") }
 
-    assert_broadcasts flux, 2 do
+    assert_broadcasts flow, 2 do
       post read_all_notifications_path
     end
     assert_equal 0, Notification.where(recipient: @user, read_at: nil).count
   end
 
   test "une notification sans hub (recording absent) ne diffuse rien" do
-    assert_no_broadcasts flux do
+    assert_no_broadcasts flow do
       Notification.create!(recipient: @user, actor: @other_one, recording: nil, kind: "reminder")
     end
   end

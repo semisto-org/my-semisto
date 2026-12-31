@@ -3,5 +3,5 @@ fr:
     instant: "à l'instant"
     minutes: "il y a %{n} min"
     heures: "il y a %{n} h"
-    hier: "hier à %{heure}"
+    hier: "hier à %{hour}"
     a: "à"

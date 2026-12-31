@@ -14,12 +14,12 @@ const SHORT_NAMES = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", 
 // Beyond a weekly event (five dates in a month), the line counts its dates instead of listing them.
 const MAX_DATES = 5;
 
-type Row = { cle: string; e: Event; jours: [string, string][] };
+type Row = { key: string; e: Event; days: [string, string][] };
 
 function daysOf(e: Event): [string, string] {
-  const du = dayOf(e.starts_at);
-  const to = e.ends_at ? dayOf(e.ends_at) : du;
-  return [du, to < du ? du : to];
+  const from = dayOf(e.starts_at);
+  const to = e.ends_at ? dayOf(e.ends_at) : from;
+  return [from, to < from ? from : to];
 }
 
 // « 5 », « 11 au 19 », « 28 févr. au 3 mars » (an event spilling over a month names both months).
@@ -32,10 +32,10 @@ function date(iso: string, month: string, withMonth: boolean): string {
 export function dateLabel(days: [string, string][], month: string): string {
   if (days.length > MAX_DATES) return `${days.length} dates`;
   return days
-    .map(([du, to]) => {
-      if (du === to) return date(du, month, false);
-      const overflowed = du.slice(0, 7) !== month || to.slice(0, 7) !== month;
-      return `${date(du, month, overflowed)} au\u00a0${date(to, month, overflowed)}`;
+    .map(([from, to]) => {
+      if (from === to) return date(from, month, false);
+      const overflowed = from.slice(0, 7) !== month || to.slice(0, 7) !== month;
+      return `${date(from, month, overflowed)} au\u00a0${date(to, month, overflowed)}`;
     })
     .join(", ");
 }
@@ -49,15 +49,15 @@ export function monthRows(events: Event[], month: string, today: string): Row[] 
   const groups = new Map<string, Row>();
   const byDate = [...events].sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.id - b.id);
   for (const e of byDate) {
-    const [du, to] = daysOf(e);
-    const startedBefore = du < start && !month.endsWith("-01");
-    if (du > end || to < start || startedBefore) continue;
+    const [from, to] = daysOf(e);
+    const startedBefore = from < start && !month.endsWith("-01");
+    if (from > end || to < start || startedBefore) continue;
     const key = `${e.project_id}|${e.pole}|${e.title}|${e.cancelled ? "x" : ""}`;
     const row = groups.get(key);
     if (row) {
       if (daysOf(row.e)[1] < today && to >= today) row.e = e;
-      row.jours.push([du, to]);
-    } else groups.set(key, { cle: key, e, jours: [[du, to]] });
+      row.days.push([from, to]);
+    } else groups.set(key, { key: key, e, days: [[from, to]] });
   }
   // A Map keeps insertion order: the lines stay sorted by their first date.
   return [...groups.values()];
@@ -68,26 +68,26 @@ function monthHolidays(holidays: Leave[], month: string): Leave[] {
   const end = addDays(addMonth(start, 1), -1);
   const seen = new Set<string>();
   return holidays.filter((c) => {
-    const key = `${c.du}|${c.au}|${c.label ?? ""}`;
-    if (c.du > end || c.au < start || seen.has(key)) return false;
+    const key = `${c.from}|${c.until}|${c.label ?? ""}`;
+    if (c.from > end || c.until < start || seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 }
 
 export function Year({
-  annee: year,
+  year: year,
   data,
-  evenements: events,
+  events: events,
   today: today,
   hubName,
   currentMonth,
   onOpenMonth,
 }: {
-  annee: string;
+  year: string;
   // null while the year loads: the twelve months are already there, with pale bars instead of their lines.
   data: AgendaData | null;
-  evenements: Event[];
+  events: Event[];
   today: string;
   hubName: (id: number) => string | null;
   // Set on the current month's section, for the page to open the year there.
@@ -105,7 +105,7 @@ export function Year({
         {NAMES.map((name, i) => {
           const month = `${year}-${String(i + 1).padStart(2, "0")}`;
           const rows = monthRows(events, month, today);
-          const holidays = monthHolidays(data?.conges ?? [], month);
+          const holidays = monthHolidays(data?.holidays ?? [], month);
           const current = today.slice(0, 7) === month;
           return (
             <section key={month} ref={current ? currentMonth : undefined} aria-label={`${name} ${year}`} className="grid scroll-mt-6 gap-x-6 gap-y-2.5 border-t border-encre/10 py-4 first:border-t-0 md:grid-cols-[13rem_minmax(0,1fr)]">
@@ -122,8 +122,8 @@ export function Year({
                   {current && <span className="rounded-full bg-prune px-2 py-px text-pastille font-bold text-white">Ce mois-ci</span>}
                 </h2>
                 {holidays.map((c) => (
-                  <p key={`${c.du}${c.au}${c.label ?? ""}`} className="m-0 rounded-md bg-bande-conge px-2 py-1 text-xs text-encre-douce">
-                    {c.label ?? "Congé scolaire"} · <span className="whitespace-nowrap">{dateLabel([[c.du, c.au]], month)}</span>
+                  <p key={`${c.from}${c.until}${c.label ?? ""}`} className="m-0 rounded-md bg-bande-conge px-2 py-1 text-xs text-encre-douce">
+                    {c.label ?? "Congé scolaire"} · <span className="whitespace-nowrap">{dateLabel([[c.from, c.until]], month)}</span>
                   </p>
                 ))}
               </div>
@@ -140,13 +140,13 @@ export function Year({
                   {rows.map((l) => {
                     const clickable = l.e.openable || Boolean(l.e.website_url);
                     // A past event dims its dot only: DESIGN.md never dims text.
-                    const past = l.jours.every(([, to]) => to < today);
+                    const past = l.days.every(([, to]) => to < today);
                     const pole = poleOf(l.e);
                     const hub = hubName(l.e.hub_id);
                     return (
                       // The whole line is the link's target (44 px on a phone).
-                      <li key={l.cle} className="relative flex min-h-11 items-start gap-3 py-2.5 text-sm leading-snug md:min-h-0 md:py-1.5">
-                        <span className="w-[5.5rem] flex-none font-bold text-texte-discret tabular-nums md:w-32">{dateLabel(l.jours, month)}</span>
+                      <li key={l.key} className="relative flex min-h-11 items-start gap-3 py-2.5 text-sm leading-snug md:min-h-0 md:py-1.5">
+                        <span className="w-[5.5rem] flex-none font-bold text-texte-discret tabular-nums md:w-32">{dateLabel(l.days, month)}</span>
                         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 [overflow-wrap:anywhere]">
                           {/* The strike sits on the parent: `no-underline` on the link would cancel it. */}
                           <span className={`min-w-0 font-bold ${l.e.cancelled ? "line-through" : ""}`}>

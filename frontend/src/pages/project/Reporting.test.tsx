@@ -23,7 +23,7 @@ const ME = {
 };
 
 const REPORT: ProjectReporting = {
-  projet: {
+  project: {
     id: 7,
     name: "Forêt comestible d'Erpent",
     hub_id: 1,
@@ -33,23 +33,23 @@ const REPORT: ProjectReporting = {
     design: false,
     academy: false,
   },
-  onglets: { messages: true, taches: true, documents: false },
-  heures: { total: 9.5, in_package: 6, hors_forfait: 2, volunteers: 1.5 },
+  tabs: { messages: true, tasks: true, documents: false },
+  hours: { total: 9.5, in_package: 6, beyond_package: 2, volunteers: 1.5 },
   finances: { revenues_cents: 45_000, expenses_cents: 12_050 },
   academy: null,
   clockings: [
-    { id: 3, personne: "Léa Martin", date: "2026-12-02", description: null, heures: 1.5, nature: "benevole" },
-    { id: 2, personne: "Tom Exemple", date: "2026-11-28", description: "Taille", heures: 2, nature: "hors_forfait" },
-    { id: 1, personne: "Tom Exemple", date: "2026-11-02", description: null, heures: 6, nature: "facturable" },
+    { id: 3, person: "Léa Martin", date: "2026-12-02", description: null, hours: 1.5, nature: "benevole" },
+    { id: 2, person: "Tom Exemple", date: "2026-11-28", description: "Taille", hours: 2, nature: "hors_forfait" },
+    { id: 1, person: "Tom Exemple", date: "2026-11-02", description: null, hours: 6, nature: "facturable" },
   ],
   time_tracking: true,
 };
 
 // Le rapport d'un projet de design, réduit à l'essentiel : sans offre ni recette.
 const DESIGN: DesignReport = {
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, interne: false, can_write: false, entered_quote_cents: null },
-  argent: {
-    offre: null,
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, internal: false, can_write: false, entered_quote_cents: null },
+  money: {
+    offer: null,
     quote_cents: null,
     invoice_cents: 0,
     collected_cents: 0,
@@ -58,14 +58,14 @@ const DESIGN: DesignReport = {
     contribution_cents: 0,
     contribution_rate: 0,
     prestations_cents: 0,
-    alerte: null,
+    alert: null,
     expenses_cents: 0,
-    depenses: [],
+    expenses: [],
     base_margin_cents: 0,
     margin_cents: 0,
   },
-  temps: {
-    heures: { label: null, facturable: 0, hors_forfait: 0, semos: 0, total: 0 },
+  time: {
+    hours: { label: null, billable: 0, beyond_package: 0, semos: 0, total: 0 },
     planned_share: null,
     per_hour_cents: null,
     reference_rate_cents: 6_000,
@@ -174,7 +174,7 @@ describe("Reporting d'un projet", () => {
   });
 
   it("un projet de design : pas de tuiles de compta, son rapport (argent et temps) à la place", async () => {
-    const calls = stub({ ...REPORT, projet: { ...REPORT.projet, design: true }, finances: null });
+    const calls = stub({ ...REPORT, project: { ...REPORT.project, design: true }, finances: null });
     renderPage();
     expect(await screen.findByTestId("reporting-design-money")).toBeTruthy();
     expect(screen.getByTestId("reporting-design-time")).toBeTruthy();
@@ -195,7 +195,7 @@ describe("Reporting d'un projet", () => {
   it("une session Academy : inscrits, encaissé, adhésions et places par catégorie", async () => {
     stub({
       ...REPORT,
-      projet: { ...REPORT.projet, academy: true },
+      project: { ...REPORT.project, academy: true },
       academy: {
         participants: 12,
         collected_cents: 360_000,

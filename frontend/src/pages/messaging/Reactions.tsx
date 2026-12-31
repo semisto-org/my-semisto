@@ -15,14 +15,14 @@ const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 // `Boost::QUICK_MENU` de la v1 : les huit de la grille en tête du menu ···.
 export const REACTIONS_QUICK = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉"] as const;
 
-type Group = { emoji: string; noms: string[]; mine: boolean };
+type Group = { emoji: string; names: string[]; mine: boolean };
 
 export function groupReactions(m: Message): Group[] {
   const groups: Group[] = [];
   for (const b of m.boosts) {
-    let g = groups.find((x) => x.emoji === b.contenu);
-    if (!g) groups.push((g = { emoji: b.contenu, noms: [], mine: false }));
-    g.noms.push(b.mine ? "toi" : b.author.name);
+    let g = groups.find((x) => x.emoji === b.content);
+    if (!g) groups.push((g = { emoji: b.content, names: [], mine: false }));
+    g.names.push(b.mine ? "toi" : b.author.name);
     if (b.mine) g.mine = true;
   }
   return groups;
@@ -30,7 +30,7 @@ export function groupReactions(m: Message): Group[] {
 
 const list = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`);
 
-export function ReactionBadges({ m, ecriture: writing, react }: { m: Message; ecriture: boolean; react?: (emoji: string) => void }) {
+export function ReactionBadges({ m, writing, react }: { m: Message; writing: boolean; react?: (emoji: string) => void }) {
   const groups = groupReactions(m);
   const more = useRef<HTMLButtonElement>(null);
   const [choice, setChoice] = useState(false);
@@ -40,7 +40,7 @@ export function ReactionBadges({ m, ecriture: writing, react }: { m: Message; ec
   return (
     <ul aria-label="Réactions" className="m-0 mt-1 flex list-none flex-wrap items-center gap-1 p-0">
       {groups.map((g) => {
-        const who = `${g.noms.length} ${g.noms.length > 1 ? "réactions" : "réaction"} ${g.emoji} de ${list(g.noms)}`;
+        const who = `${g.names.length} ${g.names.length > 1 ? "réactions" : "réaction"} ${g.emoji} de ${list(g.names)}`;
         const habit = `inline-flex h-8 min-w-11 items-center justify-center gap-1 rounded-full border px-2 text-sm ${
           g.mine ? "border-prune/40 bg-tuile-lavande text-encre" : "border-encre/10 bg-white text-encre-douce"
         }`;
@@ -56,12 +56,12 @@ export function ReactionBadges({ m, ecriture: writing, react }: { m: Message; ec
                 className={`${habit} hover:border-prune/40 ${focus}`}
               >
                 <span aria-hidden="true" className="text-base leading-none">{g.emoji}</span>
-                <span aria-hidden="true" className="font-bold">{g.noms.length}</span>
+                <span aria-hidden="true" className="font-bold">{g.names.length}</span>
               </button>
             ) : (
               <span title={who} className={habit}>
                 <span aria-hidden="true" className="text-base leading-none">{g.emoji}</span>
-                <span aria-hidden="true" className="font-bold">{g.noms.length}</span>
+                <span aria-hidden="true" className="font-bold">{g.names.length}</span>
                 <span className="sr-only">{who}</span>
               </span>
             )}
@@ -106,7 +106,7 @@ const smallScreen = () => typeof window.matchMedia === "function" && window.matc
 
 // Le sélecteur complet d'une réaction, en portail, calé sur `ancre` ; une
 // feuille en bas de l'écran sur un téléphone.
-export function ReactionChoice({ anchor: anchor, onChoose, onClose }: { anchor: RefObject<HTMLElement | null>; onChoose: (emoji: string) => void; onClose: () => void }) {
+export function ReactionChoice({ anchor, onChoose, onClose }: { anchor: RefObject<HTMLElement | null>; onChoose: (emoji: string) => void; onClose: () => void }) {
   const [sheet] = useState(smallScreen);
   const keyboard = useKeyboardHeight();
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
@@ -155,7 +155,7 @@ export function ReactionChoice({ anchor: anchor, onChoose, onClose }: { anchor: 
         className={`z-50 border border-encre/10 bg-white p-1 shadow-lg ${sheet ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
         style={sheet ? { bottom: keyboard } : place}
       >
-        <EmojisGrid withoutKeyboard={sheet} palette={EMOJIS} colonnes={columns} onChoose={onChoose} onClose={onClose} libelle={(e) => `Réagir avec ${e}`} />
+        <EmojisGrid withoutKeyboard={sheet} palette={EMOJIS} columns={columns} onChoose={onChoose} onClose={onClose} label={(e) => `Réagir avec ${e}`} />
       </div>
     </>,
     document.body,

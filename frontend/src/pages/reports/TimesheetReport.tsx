@@ -20,9 +20,9 @@ export function TimesheetReport() {
   if (query.data) last.current = query.data;
   const d = query.data ?? last.current;
   // Le brouillon du formulaire, repris des valeurs que le serveur a retenues.
-  const [draft, setDraft] = useState<{ cle: string; from: string; to: string; person: string; project: string } | null>(null);
+  const [draft, setDraft] = useState<{ key: string; from: string; to: string; person: string; project: string } | null>(null);
   const key = d ? `${d.from}|${d.to}|${d.person_id}|${d.project_id}` : "";
-  const form = draft && draft.cle === key ? draft : d ? { cle: key, from: d.from, to: d.to, person: d.person_id ? String(d.person_id) : "", project: d.project_id ? String(d.project_id) : "" } : null;
+  const form = draft && draft.key === key ? draft : d ? { key: key, from: d.from, to: d.to, person: d.person_id ? String(d.person_id) : "", project: d.project_id ? String(d.project_id) : "" } : null;
   const set = (patch: Partial<NonNullable<typeof form>>) => form && setDraft({ ...form, ...patch });
 
   const show = (e: FormEvent) => {
@@ -37,9 +37,9 @@ export function TimesheetReport() {
   };
 
   return (
-    <ReportFrame section="figures" titre="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." pret={!!query.data} cle="timesheets" busy={query.isPlaceholderData}>
+    <ReportFrame section="figures" title="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." ready={!!query.data} itemKey="timesheets" busy={query.isPlaceholderData}>
       {!d || !form ? (
-        inFailure(query) ? <Failure quoi="ce rapport" query={query} testId="rapports-echec" /> : null
+        inFailure(query) ? <Failure what="ce rapport" query={query} testId="rapports-echec" /> : null
       ) : (
         <>
           <form onSubmit={show} className="flex flex-wrap items-end gap-3" aria-label="Filtres du rapport">
@@ -54,16 +54,16 @@ export function TimesheetReport() {
             <SearchableList
               label="Personne"
               visibleLabel="text-sm font-bold text-encre"
-              options={[{ valeur: "", libelle: "Toutes les personnes" }, ...d.people.map((p) => ({ valeur: String(p.id), libelle: p.display_name }))]}
-              valeur={form.person}
+              options={[{ value: "", label: "Toutes les personnes" }, ...d.people.map((p) => ({ value: String(p.id), label: p.display_name }))]}
+              value={form.person}
               onChoose={(v) => set({ person: v })}
               testId="timesheets-personne"
             />
             <SearchableList
               label="Projet"
               visibleLabel="text-sm font-bold text-encre"
-              options={[{ valeur: "", libelle: "Tous les projets" }, ...d.projects.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-              valeur={form.project}
+              options={[{ value: "", label: "Tous les projets" }, ...d.projects.map((p) => ({ value: String(p.id), label: p.name }))]}
+              value={form.project}
               onChoose={(v) => set({ project: v })}
               testId="timesheets-projet"
             />
@@ -72,12 +72,12 @@ export function TimesheetReport() {
             </button>
           </form>
           {inFailure(query) ? (
-            <Failure quoi="ce rapport" query={query} testId="rapports-echec" />
+            <Failure what="ce rapport" query={query} testId="rapports-echec" />
           ) : (
             <>
-              <RatioHours r={d.ratio} titre="Facturé et bénévole" testId="timesheets-ratio" />
-              <Table titre="Par personne" colonne="Personne" lignes={d.by_person} testId="timesheets-par-personne" />
-              <Table titre="Par projet" colonne="Projet" lignes={d.by_project} testId="timesheets-par-projet" />
+              <RatioHours r={d.ratio} title="Facturé et bénévole" testId="timesheets-ratio" />
+              <Table title="Par personne" column="Personne" rows={d.by_person} testId="timesheets-par-personne" />
+              <Table title="Par projet" column="Projet" rows={d.by_project} testId="timesheets-par-projet" />
             </>
           )}
         </>
@@ -86,7 +86,7 @@ export function TimesheetReport() {
   );
 }
 
-function Table({ titre: title, colonne: column, lignes: rows, testId }: { titre: string; colonne: string; lignes: TimesheetRow[]; testId: string }) {
+function Table({ title: title, column: column, rows: rows, testId }: { title: string; column: string; rows: TimesheetRow[]; testId: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
       <h2 className="m-0 text-lg font-black text-encre">{title}</h2>

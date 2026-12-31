@@ -13,53 +13,53 @@ class AcademyTypeSessionsResource
 
   root_key :academy_type_sessions
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs }
 
   attribute :type do |p|
     t = p.type
     {
       id: t.id,
-      nom: t.name,
-      couleur: t.color,
+      name: t.name,
+      color: t.color,
       # Des descriptions importées de l'ancienne app contiennent du HTML (v1 : strip_tags).
       description: ActionController::Base.helpers.strip_tags(t.description.to_s).squish,
       site_web: UrlWeb.sure(t.website_url), # un lien seulement vers une adresse http(s)
       notes_html: self.class.notes(t.notes),
-      etapes: p.etapes
+      steps: p.steps
     }
   end
 
   # Le prix TVAC du modèle de coûts, quand le type en a un (v1 : `cost_model.present?`).
-  attribute :modele_couts do |p|
+  attribute :cost_model do |p|
     { price_cents: (PriceEstimate.for_type(p.type).price_incl_vat_cents if p.type.cost_model.present?) }
   end
 
-  attribute :liens do |p|
+  attribute :links do |p|
     t = p.type
     {
       catalogue: "/app/academy/types",
-      fiche: "/app/academy/types/#{t.id}",
+      record_sheet: "/app/academy/types/#{t.id}",
       workflow: "/app/academy/types/#{t.id}/workflow",
       # Le calculateur du modèle de coûts a son écran v2 (comme sur la fiche).
-      modele_couts: "/app/academy/types/#{t.id}/costs",
+      cost_model: "/app/academy/types/#{t.id}/costs",
       organize: "/app/academy/sessions/new?type=#{t.id}"
     }
   end
 
-  attribute(:a_venir) { |p| p.accueil.a_venir.map { |s| AcademyActivitiesResource.session(p.accueil, s) } }
-  attribute(:passees) { |p| p.accueil.passees.map { |s| AcademyActivitiesResource.session(p.accueil, s) } }
+  attribute(:upcoming) { |p| p.accueil.upcoming.map { |s| AcademyActivitiesResource.session(p.accueil, s) } }
+  attribute(:past) { |p| p.accueil.past.map { |s| AcademyActivitiesResource.session(p.accueil, s) } }
 
   attribute :next_class_sessions do |p|
     p.accueil.next_class_sessions.map do |rec|
       entry = rec.recordable
       {
         id: rec.id,
-        titre: rec.title,
+        title: rec.title,
         session: rec.bucket.name,
         url: AcademyActivitiesResource.session_link(rec.bucket),
-        debut: entry.starts_at.iso8601,
-        journee: entry.all_day ? true : false
+        start: entry.starts_at.iso8601,
+        all_day: entry.all_day ? true : false
       }
     end
   end

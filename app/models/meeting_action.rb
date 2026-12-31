@@ -145,7 +145,7 @@ class MeetingAction < ApplicationRecord
 
   # « Abandonnée » : personne ne la fera. Sa tâche part à la corbeille (elle s'en
   # restaure), la ligne garde qui l'a décidé et quand.
-  def abandon!(by:)
+  def stopped!(by:)
     raise AlreadySettled unless outstanding?
 
     transaction do
@@ -257,7 +257,7 @@ class MeetingAction < ApplicationRecord
   def assignees
     return Array(owner) unless todo_recording
 
-    todo_recording.recordable.assignees.par_nom.to_a
+    todo_recording.recordable.assignees.by_name.to_a
   end
 
   def assignee_ids = assignees.map(&:id)

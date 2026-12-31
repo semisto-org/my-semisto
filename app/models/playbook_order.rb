@@ -1,7 +1,7 @@
 # Monter ou descendre un chapitre ou une page d'un cran : on renumérote la
 # liste entière (0, 1, 2…) pour qu'un ordre abîmé se répare au premier geste.
 module PlaybookOrder
-  def self.deplacer!(recordings, recording, direction)
+  def self.move!(recordings, recording, direction)
     list = recordings.to_a
     i = list.index { |r| r.id == recording.id } or return
     j = direction.to_s == "haut" ? i - 1 : i + 1

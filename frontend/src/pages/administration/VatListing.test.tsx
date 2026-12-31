@@ -16,9 +16,9 @@ const me = {
 };
 
 const LISTING: ListingClients = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  year: 2026, years: [2026, 2025], structure: { id: 1, nom: "Semisto ASBL" }, structure_id: 1, due_on: "2027-03-31", nihil: false,
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: { id: 1, name: "Semisto ASBL" }, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
+  year: 2026, years: [2026, 2025], structure: { id: 1, name: "Semisto ASBL" }, structure_id: 1, due_on: "2027-03-31", nihil: false,
   turnover_sum_cents: 120_000, vat_sum_cents: 25_200,
   clients: [{ vat_number: "BE0123456749", name: "Ferme Exemple", contact_id: 3, turnover_cents: 120_000, vat_cents: 25_200, revenue_ids: [1, 2] }],
   below_threshold: [{ vat_number: "BE0987654321", name: "Atelier Exemple", contact_id: 4, turnover_cents: 10_000, vat_cents: 2_100, revenue_ids: [5] }],
@@ -36,7 +36,7 @@ function stub(listing: ListingClients = LISTING) {
       if (url.endsWith("/me")) return ok(me);
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/vat/listing")) return ok({ tva_listing: listing });
+      if (url.includes("/my/administration/vat/listing")) return ok({ vat_listing: listing });
       return ok({});
     }),
   );
@@ -73,7 +73,7 @@ describe("Administratif, listing annuel des clients de TVA", () => {
   });
 
   it("le fichier Intervat n'est offert que lorsqu'il est prêt ; changer d'année relit le listing de cette année", async () => {
-    const urls = stub({ ...LISTING, ready: true, blockers: [], locks: [], fichier: "/api/v1/administratio/vat/listing/xml?structure_id=1&year=2026" });
+    const urls = stub({ ...LISTING, ready: true, blockers: [], locks: [], file: "/api/v1/administratio/vat/listing/xml?structure_id=1&year=2026" });
     renderPage("/administration/vat/listing?structure_id=1&year=2026");
     expect(await screen.findByRole("link", { name: "Télécharger le fichier Intervat" })).toHaveAttribute("href", "/api/v1/administratio/vat/listing/xml?structure_id=1&year=2026");
     expect(screen.queryByTestId("listing-blocages")).toBeNull();

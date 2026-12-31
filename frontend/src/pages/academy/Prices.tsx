@@ -63,7 +63,7 @@ export function Price() {
 
   return (
     <div className="flex max-w-page flex-col gap-6 pb-10">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Prix" parent={{ libelle: "Réglages", to: `/academy/sessions/${id}/settings` }} />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Prix" parent={{ label: "Réglages", to: `/academy/sessions/${id}/settings` }} />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du prix…
@@ -81,7 +81,7 @@ export function Price() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="reglages/prix" />
+          <SessionHeader header={page.data.header} active="reglages/prix" />
           <Content page={page.data} />
         </>
       )}
@@ -111,7 +111,7 @@ function Content({ page }: { page: PricePage }) {
   const confirm = (key: string, message: string) => {
     setDone(null);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setDone({ cle: key, message }), 50);
+    timer.current = setTimeout(() => setDone({ key: key, message }), 50);
   };
 
   const act: Act = (g, success, key, back, after) => {
@@ -126,44 +126,44 @@ function Content({ page }: { page: PricePage }) {
       },
       onError: (e) => {
         setDone(null);
-        setError({ cle: key, message: failureMessage(e) });
+        setError({ key: key, message: failureMessage(e) });
         const active = document.activeElement;
         if (!active || active === document.body || !active.isConnected) document.getElementById(back)?.focus();
       },
     });
   };
   const busy = action.isPending;
-  const echos = (key: string) => ({ refus: error?.cle === key ? error.message : null, ok: done?.cle === key ? done.message : "" });
+  const echos = (key: string) => ({ refusal: error?.key === key ? error.message : null, ok: done?.key === key ? done.message : "" });
 
   return (
     <section aria-label="Prix de la session" className="flex min-w-0 flex-col gap-6">
-      <PriceBlock page={page} busy={busy} agir={act} {...echos("prix")} />
-      <OtherBlock page={page} busy={busy} agir={act} echos={echos} />
-      <PackBlock page={page} busy={busy} agir={act} echos={echos} />
-      <CalculationBlock page={page} busy={busy} agir={act} echos={echos} />
+      <PriceBlock page={page} busy={busy} can_act={act} {...echos("prix")} />
+      <OtherBlock page={page} busy={busy} can_act={act} echos={echos} />
+      <PackBlock page={page} busy={busy} can_act={act} echos={echos} />
+      <CalculationBlock page={page} busy={busy} can_act={act} echos={echos} />
     </section>
   );
 }
 
-function PriceBlock({ page, busy, agir: act, refus: refusal, ok }: { page: PricePage; busy: boolean; agir: Act; refus: string | null; ok: string }) {
+function PriceBlock({ page, busy, can_act: act, refusal, ok }: { page: PricePage; busy: boolean; can_act: Act; refusal: string | null; ok: string }) {
   const [price, setPrice] = useState(toField(page.base?.price_cents ?? 0));
   const [deposit, setDeposit] = useState(toField(page.base?.deposit_cents ?? 0));
   // Une session neuve a une TVA de 0 : le champ le dit, et n'envoie jamais de vide.
-  const [vat, setVat] = useState(String(page.tva ?? 0).replace(".", ","));
-  const [label, setLabel] = useState(page.base?.libelle ?? "");
+  const [vat, setVat] = useState(String(page.vat ?? 0).replace(".", ","));
+  const [label, setLabel] = useState(page.base?.label ?? "");
   const [spread, setSpread] = useState(page.spread);
   // Le prix change ailleurs (« Appliquer ce prix » du calcul) : les champs
   // reprennent ce que le serveur sait, sinon « Enregistrer le prix » défairait
   // le prix appliqué. Seul un changement côté serveur les réécrit.
-  const server = `${page.base?.price_cents ?? 0}|${page.base?.deposit_cents ?? 0}|${page.tva ?? 0}|${page.base?.libelle ?? ""}|${page.spread}`;
+  const server = `${page.base?.price_cents ?? 0}|${page.base?.deposit_cents ?? 0}|${page.vat ?? 0}|${page.base?.label ?? ""}|${page.spread}`;
   const last = useRef(server);
   useEffect(() => {
     if (last.current === server) return;
     last.current = server;
     setPrice(toField(page.base?.price_cents ?? 0));
     setDeposit(toField(page.base?.deposit_cents ?? 0));
-    setVat(String(page.tva ?? 0).replace(".", ","));
-    setLabel(page.base?.libelle ?? "");
+    setVat(String(page.vat ?? 0).replace(".", ","));
+    setLabel(page.base?.label ?? "");
     setSpread(page.spread);
     setErrors({});
   }, [server, page]);
@@ -180,7 +180,7 @@ function PriceBlock({ page, busy, agir: act, refus: refusal, ok }: { page: Price
     setErrors(found);
     if (p === null || a === null || t === null) return;
     act(
-      { geste: "prix", fields: { price_euros: p, deposit_euros: a, vat_rate: t === "" ? "0" : t, price_label: label.trim(), installments_allowed: spread } },
+      { gesture: "prix", fields: { price_euros: p, deposit_euros: a, vat_rate: t === "" ? "0" : t, price_label: label.trim(), installments_allowed: spread } },
       UPDATED,
       "prix",
       "prix-base",
@@ -192,24 +192,24 @@ function PriceBlock({ page, busy, agir: act, refus: refusal, ok }: { page: Price
     if (errors[id]) setErrors(({ [id]: _, ...remainder }) => remainder);
   };
   return (
-    <Block id="prix-base" titre="Prix">
+    <Block id="prix-base" title="Prix">
       {!page.base && <p className="m-0 text-encre-douce">Pas encore de prix</p>}
       <form onSubmit={send} noValidate className="grid gap-3 sm:grid-cols-3">
-        <Field id="prix-prix" libelle="Prix (€)" inputMode="decimal" valeur={price} onChange={correct("prix-prix", setPrice)} erreur={errors["prix-prix"]} />
+        <Field id="prix-prix" label="Prix (€)" inputMode="decimal" value={price} onChange={correct("prix-prix", setPrice)} error={errors["prix-prix"]} />
         <Field
           id="prix-acompte"
-          libelle="Acompte (€)"
+          label="Acompte (€)"
           inputMode="decimal"
-          valeur={deposit}
+          value={deposit}
           onChange={correct("prix-acompte", setDeposit)}
-          erreur={errors["prix-acompte"]}
+          error={errors["prix-acompte"]}
           help="Vide = paiement intégral à l'inscription."
         />
-        <Field id="prix-tva" libelle="Taux de TVA (%)" inputMode="decimal" valeur={vat} onChange={correct("prix-tva", setVat)} erreur={errors["prix-tva"]} />
+        <Field id="prix-tva" label="Taux de TVA (%)" inputMode="decimal" value={vat} onChange={correct("prix-tva", setVat)} error={errors["prix-tva"]} />
         <Field
           id="prix-libelle"
-          libelle="Intitulé sur le formulaire d'inscription"
-          valeur={label}
+          label="Intitulé sur le formulaire d'inscription"
+          value={label}
           onChange={setLabel}
           placeholder={page.default_label}
           help="Ce que lit la personne qui s'inscrit, à côté du prix."
@@ -246,15 +246,15 @@ function PriceBlock({ page, busy, agir: act, refus: refusal, ok }: { page: Price
   );
 }
 
-function OtherBlock({ page, busy, agir: act, echos }: { page: PricePage; busy: boolean; agir: Act; echos: (key: string) => { refus: string | null; ok: string } }) {
+function OtherBlock({ page, busy, can_act: act, echos }: { page: PricePage; busy: boolean; can_act: Act; echos: (key: string) => { refusal: string | null; ok: string } }) {
   const [open, setOpen] = useState(false);
   const addition = echos("ajout");
   const deletion = echos("autres");
   return (
     <Block
       id="prix-autres"
-      titre="Autres tarifs"
-      enTete={
+      title="Autres tarifs"
+      header={
         page.base && (
           <button
             id="prix-ajouter"
@@ -271,14 +271,14 @@ function OtherBlock({ page, busy, agir: act, echos }: { page: PricePage; busy: b
     >
       <p className={helpClass}>Rarement utile : un tarif enfant, une bourse… Le quota limite les places à ce tarif.</p>
       <Done message={addition.ok || deletion.ok} />
-      <Refusal message={deletion.refus} />
+      <Refusal message={deletion.refusal} />
       {page.base && open && (
         <div id="prix-nouveau">
           <RateForm
             busy={busy}
             buttonLabel="Ajouter le tarif"
-            refus={addition.refus}
-            onSend={(fields) => act({ geste: "ajouter", fields: fields }, ADDED, "ajout", "prix-ajouter", () => setOpen(false))}
+            refusal={addition.refusal}
+            onSend={(fields) => act({ gesture: "ajouter", fields: fields }, ADDED, "ajout", "prix-ajouter", () => setOpen(false))}
             onCancel={() => {
               setOpen(false);
               document.getElementById("prix-ajouter")?.focus();
@@ -289,7 +289,7 @@ function OtherBlock({ page, busy, agir: act, echos }: { page: PricePage; busy: b
       {page.other_rates.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {page.other_rates.map((t) => (
-            <RateRow key={t.id} tarif={t} busy={busy} agir={act} echos={echos(`tarif-${t.id}`)} />
+            <RateRow key={t.id} rate={t} busy={busy} can_act={act} echos={echos(`tarif-${t.id}`)} />
           ))}
         </ul>
       )}
@@ -298,26 +298,26 @@ function OtherBlock({ page, busy, agir: act, echos }: { page: PricePage; busy: b
 }
 
 function RateForm({
-  tarif: rate,
+  rate,
   busy,
   buttonLabel,
-  refus: refusal,
+  refusal,
   ok = "",
   onSend,
   onCancel,
   afterButton,
 }: {
-  tarif?: OtherRate;
+  rate?: OtherRate;
   busy: boolean;
   buttonLabel: string;
-  refus: string | null;
+  refusal: string | null;
   ok?: string;
   onSend: (fields: RateFields) => void;
   onCancel?: () => void;
   afterButton?: ReactNode;
 }) {
   const ids = useId();
-  const [label, setLabel] = useState(rate?.libelle ?? "");
+  const [label, setLabel] = useState(rate?.label ?? "");
   const [price, setPrice] = useState(toField(rate?.price_cents ?? 0));
   const [deposit, setDeposit] = useState(toField(rate?.deposit_cents ?? 0));
   const [quota, setQuota] = useState(rate?.quota != null ? String(rate.quota) : "");
@@ -346,20 +346,20 @@ function RateForm({
     <form
       onSubmit={send}
       noValidate
-      aria-label={rate ? `Tarif ${rate.libelle}` : "Nouveau tarif"}
+      aria-label={rate ? `Tarif ${rate.label}` : "Nouveau tarif"}
       className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]"
     >
       <Field
         id={id("intitule")}
-        libelle="Intitulé"
-        valeur={label}
+        label="Intitulé"
+        value={label}
         onChange={correct(id("intitule"), setLabel)}
-        erreur={errors[id("intitule")]}
+        error={errors[id("intitule")]}
         placeholder={rate ? undefined : "ex. Enfant"}
       />
-      <Field id={id("prix")} libelle="Prix (€)" inputMode="decimal" valeur={price} onChange={correct(id("prix"), setPrice)} erreur={errors[id("prix")]} />
-      <Field id={id("acompte")} libelle="Acompte (€)" inputMode="decimal" valeur={deposit} onChange={correct(id("acompte"), setDeposit)} erreur={errors[id("acompte")]} />
-      <Field id={id("quota")} libelle="Places max." inputMode="numeric" valeur={quota} onChange={correct(id("quota"), setQuota)} erreur={errors[id("quota")]} placeholder="Illimité" />
+      <Field id={id("prix")} label="Prix (€)" inputMode="decimal" value={price} onChange={correct(id("prix"), setPrice)} error={errors[id("prix")]} />
+      <Field id={id("acompte")} label="Acompte (€)" inputMode="decimal" value={deposit} onChange={correct(id("acompte"), setDeposit)} error={errors[id("acompte")]} />
+      <Field id={id("quota")} label="Places max." inputMode="numeric" value={quota} onChange={correct(id("quota"), setQuota)} error={errors[id("quota")]} placeholder="Illimité" />
       <div className="flex flex-col gap-2 sm:col-span-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="submit" aria-disabled={busy} className={rate ? secondaryClass : mainClass}>
@@ -379,7 +379,7 @@ function RateForm({
   );
 }
 
-function RateRow({ tarif: rate, busy, agir: act, echos }: { tarif: OtherRate; busy: boolean; agir: Act; echos: { refus: string | null; ok: string } }) {
+function RateRow({ rate, busy, can_act: act, echos }: { rate: OtherRate; busy: boolean; can_act: Act; echos: { refusal: string | null; ok: string } }) {
   const [confirmed, setConfirmed] = useState(false);
   const question = useId();
   const trigger = `prix-supprimer-${rate.id}`;
@@ -389,9 +389,9 @@ function RateRow({ tarif: rate, busy, agir: act, echos }: { tarif: OtherRate; bu
     return () => cancelAnimationFrame(r);
   }, [confirmed, question]);
 
-  const remove = rate.suppression ? (
+  const remove = rate.deletion ? (
     <p className="m-0 text-sm text-texte-discret" data-testid="suppression-bloquee">
-      {rate.suppression}
+      {rate.deletion}
     </p>
   ) : (
     !confirmed && (
@@ -402,20 +402,20 @@ function RateRow({ tarif: rate, busy, agir: act, echos }: { tarif: OtherRate; bu
   );
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-encre/10 p-3" aria-label={rate.libelle}>
+    <li className="flex flex-col gap-3 rounded-xl border border-encre/10 p-3" aria-label={rate.label}>
       <RateForm
-        tarif={rate}
+        rate={rate}
         busy={busy}
         buttonLabel="Enregistrer"
-        refus={echos.refus}
+        refusal={echos.refusal}
         ok={echos.ok}
-        onSend={(fields) => act({ geste: "tarif", id: rate.id, fields: fields }, RATE_TO_DAY, `tarif-${rate.id}`, "prix-autres")}
+        onSend={(fields) => act({ gesture: "tarif", id: rate.id, fields: fields }, RATE_TO_DAY, `tarif-${rate.id}`, "prix-autres")}
         afterButton={remove}
       />
       {confirmed && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tuile-rose p-3">
           <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-alerte outline-none">
-            Supprimer le tarif « {rate.libelle} » ? Il ira dans la corbeille du projet.
+            Supprimer le tarif « {rate.label} » ? Il ira dans la corbeille du projet.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -423,8 +423,8 @@ function RateRow({ tarif: rate, busy, agir: act, echos }: { tarif: OtherRate; bu
               aria-disabled={busy}
               onClick={() =>
                 act(
-                  { geste: "supprimer", id: rate.id },
-                  (r) => (r as { message?: string }).message ?? `Tarif « ${rate.libelle} » supprimé.`,
+                  { gesture: "supprimer", id: rate.id },
+                  (r) => (r as { message?: string }).message ?? `Tarif « ${rate.label} » supprimé.`,
                   "autres",
                   "prix-autres",
                   () => setConfirmed(false),

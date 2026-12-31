@@ -17,62 +17,62 @@ class Administratio::HomeView
   HOME_V2 = "/app/administration".freeze
   TONES = { urgent: "urgent", a_faire: "a_faire", association: "association" }.freeze
 
-  attr_reader :hub, :user, :structure, :annee, :admin
+  attr_reader :hub, :user, :structure, :year, :admin
 
-  # `annee` : l'exercice choisi (nil = tous les exercices) ; `period_key` : le
+  # `year` : l'exercice choisi (nil = tous les exercices) ; `period_key` : le
   # trimestre en cours (« 2026-T4 ») quand on le demande, comme `period` en v1.
-  def initialize(hub:, user:, structure:, annee:, period_key: nil, today: Date.current)
-    @hub, @user, @structure, @annee, @today = hub, user, structure, annee, today
+  def initialize(hub:, user:, structure:, year:, period_key: nil, today: Date.current)
+    @hub, @user, @structure, @year, @today = hub, user, structure, year, today
     @admin = hub.memberships.exists?(user_id: user.id, role: "admin")
     set_period(period_key)
   end
 
   def as_json(*)
     {
-      contexte: contexte,
-      barre: barre,
-      periode: period_json,
-      indicateurs: indicateurs,
-      vide: !data?,
+      context: context,
+      bar: bar,
+      period: period_json,
+      indicators: indicators,
+      empty: !data?,
       on_hold: data? ? on_hold : nil,
-      a_traiter: data? ? a_traiter : nil,
-      echeances: data? ? echeances : [],
-      recentes: data? ? recentes : nil
+      to_process: data? ? to_process : nil,
+      due_dates: data? ? due_dates : [],
+      recent: data? ? recent : nil
     }
   end
 
   # La coquille seule (barre, structures, exercices), pour les autres écrans.
-  def cadre = { contexte: contexte, barre: barre }
+  def framed = { context: context, bar: bar }
 
   # Un écran de la lentille (v2 s'il est refait, v1 sinon), avec la structure
   # regardée et l'exercice : pour les liens que composent les autres vues.
-  def lien(path, **args) = v1(path, **args)
+  def link(path, **args) = v1(path, **args)
 
   # La plage de l'exercice choisi (nil : tous), la même règle que
   # `Administratio::FiscalYearScope#fiscal_year_period` : l'exercice propre de la
   # structure regardée quand il commence cette année-là, sinon l'année civile.
   def fiscal_year_period
-    return nil unless annee
+    return nil unless year
     @fiscal_year_period ||= begin
       own = structure && hub.fiscal_years.where(structure_id: structure.id)
-                               .where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
-      own ? own.range : Date.new(annee).all_year
+                               .where("EXTRACT(YEAR FROM starts_on) = ?", year).first
+      own ? own.range : Date.new(year).all_year
     end
   end
 
   # Les années proposées, de la première activité à l'année en cours (comme
   # `fiscal_year_years`), avec leur statut (clôturée quand TOUS ses exercices le sont).
-  def exercices
+  def fiscal_years
     first = [
       hub.fiscal_years.minimum(:starts_on),
       hub.expenses.minimum(Arel.sql("COALESCE(invoice_date, created_at::date)")),
       hub.revenues.minimum(Arel.sql("COALESCE(date, created_at::date)")),
       hub.transactions.minimum(:date)
     ].compact.map(&:year)
-    finish = [ @today.year, hub.fiscal_years.maximum(:starts_on)&.year, annee ].compact.max
-    start = [ first.min || finish, annee || finish ].min
+    finish = [ @today.year, hub.fiscal_years.maximum(:starts_on)&.year, year ].compact.max
+    start = [ first.min || finish, year || finish ].min
     statuses = fiscal_year_statuses
-    (start..finish).to_a.reverse.map { |a| { annee: a, cloture: statuses[a] == "closed" } }
+    (start..finish).to_a.reverse.map { |a| { year: a, closing: statuses[a] == "closed" } }
   end
 
   private
@@ -81,7 +81,7 @@ class Administratio::HomeView
 
   def set_period(key)
     @range = fiscal_year_period || today.all_year
-    @year = annee || today.year
+    @shown_year = year || today.year
     @current_quarter = VatReturn::Quarter.of(today)
     @current_quarter = nil unless @range.cover?(today)
     @quarter = @current_quarter if @current_quarter && VatReturn::Quarter.from_key(key) == @current_quarter
@@ -98,27 +98,27 @@ class Administratio::HomeView
 
   # ── Contexte et barre ────────────────────────────────────────────────────
 
-  def contexte
+  def context
     {
-      structures: hub.structures.ordered.map { |s| { id: s.id, nom: s.name } },
-      structure: structure && { id: structure.id, nom: structure.name },
-      exercice: annee,
-      exercices: exercices,
+      structures: hub.structures.ordered.map { |s| { id: s.id, name: s.name } },
+      structure: structure && { id: structure.id, name: structure.name },
+      fiscal_year: year,
+      fiscal_years: fiscal_years,
       admin: admin
     }
   end
 
-  def barre
+  def bar
     groups = [
       [ :argent, [ [ :transactions, :administratio_transactions_path ],
-                   [ :reconciliation, :administratio_reconciliation_path, :rapprocher ],
-                   [ :caisse, :administratio_caisse_path ] ] ],
-      [ :pieces, [ [ :expenses, :administratio_expenses_path, :a_payer ],
+                   [ :reconciliation, :administratio_reconciliation_path, :reconcile ],
+                   [ :caisse, :administratio_cash_register_path ] ] ],
+      [ :pieces, [ [ :expenses, :administratio_expenses_path, :to_pay ],
                    [ :revenues, :administratio_revenues_path ],
                    [ :sales_invoices, :administratio_sales_invoices_path ],
-                   [ :suppliers, :administratio_fournisseurs_path ],
+                   [ :suppliers, :administratio_suppliers_path ],
                    [ :peppol_invoices, :administratio_peppol_invoices_path, :peppol_a_traiter ],
-                   [ :mileage_claims, :administratio_mileage_claims_path, :km_a_valider ] ] ],
+                   [ :mileage_claims, :administratio_mileage_claims_path, :km_to_validate ] ] ],
       [ :comptoir, [ [ :products, :administratio_products_path ], [ :sales, :administratio_sales_path ] ] ],
       [ :association, [ [ :members, :administratio_members_path ],
                         [ :general_assemblies, :administratio_general_assemblies_path ],
@@ -132,18 +132,18 @@ class Administratio::HomeView
     ]
     counters = bar_counters
     {
-      accueil: { cle: "overview", libelle: t("barre.entrees.overview"),
+      home: { key: "overview", label: t("barre.entrees.overview"),
                  url: structure ? "#{HOME_V2}?structure_id=#{structure.id}" : HOME_V2 },
-      groupes: groups.map do |key, entries|
-        { cle: key.to_s, libelle: t("barre.groupes.#{key}"),
-          entrees: entries.map do |entry, path, badge|
+      groups: groups.map do |key, entries|
+        { key: key.to_s, label: t("barre.groupes.#{key}"),
+          entries: entries.map do |entry, path, badge|
             n = badge && counters[badge].to_i
-            { cle: entry.to_s, libelle: t("barre.entrees.#{entry}"), url: v1(path), badge: n&.positive? ? n : nil }
+            { key: entry.to_s, label: t("barre.entrees.#{entry}"), url: v1(path), badge: n&.positive? ? n : nil }
           end }
       end,
-      reglages: [ { cle: "structures", libelle: t("barre.entrees.structures"), url: v1(:administratio_structures_path) },
-                  { cle: "finance_categories", libelle: t("barre.entrees.finance_categories"), url: v1(:administratio_finance_categories_path) },
-                  { cle: "journal", libelle: t("barre.entrees.journal"), url: v1(:journal_v2) } ]
+      settings: [ { key: "structures", label: t("barre.entrees.structures"), url: v1(:administratio_structures_path) },
+                  { key: "finance_categories", label: t("barre.entrees.finance_categories"), url: v1(:administratio_finance_categories_path) },
+                  { key: "journal", label: t("barre.entrees.journal"), url: v1(:journal_v2) } ]
     }
   end
 
@@ -154,9 +154,9 @@ class Administratio::HomeView
     km = MileageClaim.visible_to(user, hub).where(status: "submitted")
     km = km.where(created_at: period.first.beginning_of_day..period.last.end_of_day) if period
     queries = {
-      rapprocher: period ? hub.transactions.to_reconcile.where(date: period) : hub.transactions.to_reconcile,
-      a_payer: hub.expenses.where(status: "ready_for_payment").for_period(period),
-      km_a_valider: km,
+      reconcile: period ? hub.transactions.to_reconcile.where(date: period) : hub.transactions.to_reconcile,
+      to_pay: hub.expenses.where(status: "ready_for_payment").for_period(period),
+      km_to_validate: km,
       peppol_a_traiter: hub.billit_invoices.cost.pending
     }
     queries.transform_values { |rel| rel.unscope(:order).count }
@@ -164,10 +164,10 @@ class Administratio::HomeView
 
   def period_json
     {
-      libelle: @quarter ? @quarter.label : t("accueil.periode.exercice", year: @year),
-      annee: @year,
-      trimestre: @current_quarter && { cle: @current_quarter.key, libelle: t("accueil.periode.trimestre") },
-      actif: @quarter ? "trimestre" : "exercice"
+      label: @quarter ? @quarter.label : t("accueil.periode.exercice", year: @shown_year),
+      year: @shown_year,
+      quarter: @current_quarter && { key: @current_quarter.key, label: t("accueil.periode.trimestre") },
+      active: @quarter ? "trimestre" : "exercice"
     }
   end
 
@@ -177,7 +177,7 @@ class Administratio::HomeView
   def revenues = @revenues ||= by_structure(hub.revenues)
   def by_structure(scope) = structure ? scope.where(structure_id: structure.id) : scope
 
-  def caisse
+  def cash_register
     return @cash_register if defined?(@cash_register)
     target = structure || Structure.default_for(hub)
     @cash_register = hub.cash_accounts.cash_registers.find_by(structure_id: target&.id)
@@ -185,14 +185,14 @@ class Administratio::HomeView
 
   def data?
     return @data if defined?(@data)
-    @data = expenses.exists? || revenues.exists? || (caisse.present? && caisse.transactions.exists?)
+    @data = expenses.exists? || revenues.exists? || (cash_register.present? && cash_register.transactions.exists?)
   end
 
   # `date_sql` est l'une des deux constantes de la v1 (jamais une saisie).
-  def dans(scope, date_sql, range) = scope.where(Arel.sql(date_sql).between(range.first..range.last))
-  def sum(scope, date_sql, range) = dans(scope, date_sql, range).sum(:total_incl_vat_cents)
+  def within(scope, date_sql, range) = scope.where(Arel.sql(date_sql).between(range.first..range.last))
+  def sum(scope, date_sql, range) = within(scope, date_sql, range).sum(:total_incl_vat_cents)
 
-  def indicateurs
+  def indicators
     home = service
     revenues_list = sum(revenues, REVENUE_DATE, @range)
     expenses_list = sum(expenses, EXPENSE_DATE, @range)
@@ -203,29 +203,29 @@ class Administratio::HomeView
     d_series = home.monthly_series(expenses, EXPENSE_DATE, @range)
     to = @range.last < today ? @range.last : nil
     {
-      compared_year: @year - 1,
-      recettes: { cents: revenues_list, ecart: ecart(sum(revenues, REVENUE_DATE, up_to), sum(revenues, REVENUE_DATE, before)), series: r_series },
-      depenses: { cents: expenses_list, ecart: ecart(sum(expenses, EXPENSE_DATE, up_to), sum(expenses, EXPENSE_DATE, before)), series: d_series },
-      resultat: { cents: revenues_list - expenses_list,
-                  shared_pot_cents: dans(revenues, REVENUE_DATE, @range).contributions_cents.to_i,
+      compared_year: @shown_year - 1,
+      revenues: { cents: revenues_list, gap: gap(sum(revenues, REVENUE_DATE, up_to), sum(revenues, REVENUE_DATE, before)), series: r_series },
+      expenses: { cents: expenses_list, gap: gap(sum(expenses, EXPENSE_DATE, up_to), sum(expenses, EXPENSE_DATE, before)), series: d_series },
+      result: { cents: revenues_list - expenses_list,
+                  shared_pot_cents: within(revenues, REVENUE_DATE, @range).contributions_cents.to_i,
                   series: r_series.zip(d_series).map { |r, d| r - d } },
-      caisse: {
-        cents: caisse ? (to ? caisse.transactions.where(date: ..to).sum(:amount_cents) : caisse.balance_cents) : 0,
-        au: to&.iso8601,
-        series: caisse ? home.monthly_balance(caisse, @range) : [],
-        url: v1(:administratio_caisse_path)
+      cash_register: {
+        cents: cash_register ? (to ? cash_register.transactions.where(date: ..to).sum(:amount_cents) : cash_register.balance_cents) : 0,
+        until: to&.iso8601,
+        series: cash_register ? home.monthly_balance(cash_register, @range) : [],
+        url: v1(:administratio_cash_register_path)
       }
     }
   end
 
   # Écart relatif en pour cent, arrondi ; nil sans base de comparaison.
-  def ecart(now, before)
+  def gap(now, before)
     return nil unless before.positive?
     ((now - before) * 100.0 / before).round
   end
 
   def service
-    @service ||= AdministratioHome.new(hub: hub, user: user, structure: structure, periode: fiscal_year_period)
+    @service ||= AdministratioHome.new(hub: hub, user: user, structure: structure, period: fiscal_year_period)
   end
 
   # ── L'argent en suspens ──────────────────────────────────────────────────
@@ -233,29 +233,29 @@ class Administratio::HomeView
   def on_hold
     pending = OutstandingPayments.new(hub: hub, structure: structure, today: today)
     {
-      a_payer: pending_block(pending.payables, :payables, v1(:administratio_expenses_path, status: "ready_for_payment")),
+      to_pay: pending_block(pending.payables, :payables, v1(:administratio_expenses_path, status: "ready_for_payment")),
       to_collect: pending_block(pending.receivables, :receivables, v1(:administratio_revenues_path, status: "confirmed"))
     }
   end
 
   def pending_block(summary, key, url_list)
     {
-      titre: t("accueil.outstanding.#{key}.title"),
-      vide: t("accueil.outstanding.#{key}.empty"),
+      title: t("accueil.outstanding.#{key}.title"),
+      empty: t("accueil.outstanding.#{key}.empty"),
       total_cents: summary.total_cents,
-      nombre: summary.count,
+      number: summary.count,
       being_processed: summary.status_counts["processing"].to_i,
-      en_retard: summary.overdue_count,
+      overdue: summary.overdue_count,
       overdue_cents: summary.overdue_cents,
       url: url_list,
-      autres: summary.more,
-      pieces: summary.shown.map do |item|
+      other: summary.more,
+      records: summary.shown.map do |item|
         {
           id: item.id,
-          libelle: item.party || item.label || t("accueil.outstanding.#{key}.unnamed"),
+          label: item.party || item.label || t("accueil.outstanding.#{key}.unnamed"),
           detail: item.party ? item.label : nil,
           being_processed: item.status == "processing",
-          echeance: item.due_on.iso8601,
+          due_date: item.due_on.iso8601,
           days_overdue: item.overdue?(today) ? item.days_late(today) : nil,
           amount_cents: item.amount_cents,
           url: item.kind == :expense ? v2_expense(item.id) : v2_revenue(item.id)
@@ -266,18 +266,18 @@ class Administratio::HomeView
 
   # ── À traiter et échéances ───────────────────────────────────────────────
 
-  def a_traiter
-    rows = service.a_traiter
+  def to_process
+    rows = service.to_process
     {
       total: service.to_process_total,
-      lignes: rows.map do |l|
+      rows: rows.map do |l|
         route, args = l.path_params
         {
-          cle: l.key.to_s,
-          libelle: t("accueil.a_traiter.lignes.#{l.key}"),
+          key: l.key.to_s,
+          label: t("accueil.a_traiter.lignes.#{l.key}"),
           hint: l.hint && t("accueil.a_traiter.hints.#{l.hint.first}", **l.hint.last),
-          ton: TONES.fetch(l.ton),
-          nombre: l.count,
+          tone: TONES.fetch(l.tone),
+          number: l.count,
           amount_cents: l.amount_cents.to_i.positive? ? l.amount_cents.to_i : nil,
           url: row_url(route, args)
         }
@@ -285,15 +285,15 @@ class Administratio::HomeView
     }
   end
 
-  def echeances
-    service.echeances(today: today).map do |e|
-      route, args = e.chemin
+  def due_dates
+    service.due_dates(today: today).map do |e|
+      route, args = e.path
       {
-        cle: e.key.to_s,
+        key: e.key.to_s,
         date: e.date.iso8601,
-        titre: e.key == :tva ? t("accueil.echeances.tva", quarter: e.titre) : (e.titre || t("accueil.echeances.ag")),
+        title: e.key == :tva ? t("accueil.echeances.tva", quarter: e.title) : (e.title || t("accueil.echeances.ag")),
         detail: e.detail.presence,
-        jours: (e.date - today).to_i,
+        days: (e.date - today).to_i,
         url: row_url(route, args)
       }
     end
@@ -301,25 +301,25 @@ class Administratio::HomeView
 
   # ── Pièces récentes ──────────────────────────────────────────────────────
 
-  def recentes
+  def recent
     {
-      recettes: {
+      revenues: {
         url: v1(:administratio_revenues_path),
-        pieces: revenues.for_period(fiscal_year_period).recent.limit(5).map do |r|
-          piece(r, r.date, r.category, v2_revenue(r.id))
+        records: revenues.for_period(fiscal_year_period).recent.limit(5).map do |r|
+          record(r, r.date, r.category, v2_revenue(r.id))
         end
       },
-      depenses: {
+      expenses: {
         url: v1(:administratio_expenses_path),
-        pieces: expenses.for_period(fiscal_year_period).recent.limit(5).map do |d|
-          piece(d, d.invoice_date, d.supplier, v2_expense(d.id))
+        records: expenses.for_period(fiscal_year_period).recent.limit(5).map do |d|
+          record(d, d.invoice_date, d.supplier, v2_expense(d.id))
         end
       }
     }
   end
 
-  def piece(p, date, detail, url)
-    { id: p.id, libelle: p.name.presence, date: date&.iso8601, detail: detail.presence, amount_cents: p.total_incl_vat_cents.to_i, url: url }
+  def record(p, date, detail, url)
+    { id: p.id, label: p.name.presence, date: date&.iso8601, detail: detail.presence, amount_cents: p.total_incl_vat_cents.to_i, url: url }
   end
 
   # ── Outils ───────────────────────────────────────────────────────────────
@@ -331,8 +331,8 @@ class Administratio::HomeView
   # Les écrans déjà refaits en React prennent la place de leur écran v1, avec
   # les mêmes paramètres.
   V2 = { administratio_expenses_path: "/app/administration/expenses", administratio_revenues_path: "/app/administration/revenues",
-         administratio_fournisseurs_path: "/app/administration/suppliers", administratio_mileage_claims_path: "/app/administration/mileage",
-         administratio_tva_path: "/app/administration/vat", administratio_caisse_path: "/app/administration/cash",
+         administratio_suppliers_path: "/app/administration/suppliers", administratio_mileage_claims_path: "/app/administration/mileage",
+         administratio_tva_path: "/app/administration/vat", administratio_cash_register_path: "/app/administration/cash",
          administratio_transactions_path: "/app/administration/transactions",
          administratio_reconciliation_path: "/app/administration/reconciliation",
          administratio_peppol_invoices_path: "/app/administration/peppol",
@@ -355,10 +355,10 @@ class Administratio::HomeView
          journal_v2: "/app/administration/journal" }.freeze
 
   def v1(path, **args)
-    year = annee || Administratio::FiscalYearScope::ALL
+    chosen_year = year || Administratio::FiscalYearScope::ALL
     scope = structure ? { structure_id: structure.id } : {}
-    return "#{V2[path]}?#{{ fiscal_year: year, **scope, **args }.to_query}" if V2.key?(path)
-    PATHS.public_send(path, { exercice: year, **scope, **args })
+    return "#{V2[path]}?#{{ fiscal_year: chosen_year, **scope, **args }.to_query}" if V2.key?(path)
+    PATHS.public_send(path, { exercice: chosen_year, **scope, **args })
   end
 
   # L'adresse d'une ligne « à traiter » ou d'une échéance. Un exercice précis

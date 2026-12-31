@@ -14,10 +14,10 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    @dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @folder = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                   recordable: Vault.new, title: "Devis")
   end
 
@@ -29,7 +29,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
     # La frame part VIDE, avec sa source en attente : elle se charge à la
     # première ouverture. Un `src` posé d'emblée chargerait les trois dossiers
     # d'un coffre à chaque affichage, sans que personne n'en ouvre un.
-    assert_select "[data-testid=vault-apercu-frame][data-src=?]", apercu_vault_path(@dossier), 1
+    assert_select "[data-testid=vault-apercu-frame][data-src=?]", apercu_vault_path(@folder), 1
     assert_select "[data-testid=vault-apercu-frame][src]", 0
   end
 
@@ -37,12 +37,12 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
     # Le sous-dossier est nommé pour passer APRÈS le document dans l'ordre
     # alphabétique : sinon le tri par titre suffirait et la règle « dossiers en
     # tête » ne serait pas prouvée.
-    Recording.compose!(bucket: @projet, creator: @user, parent: @dossier,
+    Recording.compose!(bucket: @project, creator: @user, parent: @folder,
                        recordable: Document.new, title: "Devis clôture")
-    Recording.compose!(bucket: @projet, creator: @user, parent: @dossier,
+    Recording.compose!(bucket: @project, creator: @user, parent: @folder,
                        recordable: Vault.new, title: "Zone humide")
 
-    get apercu_vault_path(@dossier)
+    get apercu_vault_path(@folder)
     assert_response :success
 
     assert_select "[data-testid=vault-apercu-item]", 2
@@ -52,17 +52,17 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   end
 
   test "un dossier vide le dit" do
-    get apercu_vault_path(@dossier)
+    get apercu_vault_path(@folder)
     assert_select "[data-testid=vault-apercu-empty]", 1
   end
 
   # Ce qui est à la corbeille n'est plus dans le dossier.
   test "l'aperçu ignore ce qui est à la corbeille" do
-    discarded = Recording.compose!(bucket: @projet, creator: @user, parent: @dossier,
+    discarded = Recording.compose!(bucket: @project, creator: @user, parent: @folder,
                               recordable: Document.new, title: "Ancien devis")
     discarded.trash!
 
-    get apercu_vault_path(@dossier)
+    get apercu_vault_path(@folder)
     assert_select "[data-testid=vault-apercu-item]", 0
   end
 
@@ -92,7 +92,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   # d'y entrer, ça évite d'avoir à le faire pour regarder.
   test "le nom du dossier mène toujours au dossier" do
     get vault_path(@vault, ancienne: 1)
-    assert_select "[data-testid=vault-item][data-kind=folder] summary a[href=?]", vault_path(@dossier, ancienne: 1), 1
+    assert_select "[data-testid=vault-item][data-kind=folder] summary a[href=?]", vault_path(@folder, ancienne: 1), 1
   end
 
   test "la bascule « garder les dossiers ouverts » est là, et sait où persister" do
@@ -108,7 +108,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   # Sans dossier, la bascule ne s'affiche pas : une case qui ne pourrait rien
   # ouvrir n'est pas un réglage, c'est du bruit.
   test "pas de dossier, pas de bascule" do
-    @dossier.trash!
+    @folder.trash!
 
     get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-keep-open]", 0

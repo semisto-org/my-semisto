@@ -5,14 +5,14 @@
 
     locals : comments (relation chargée) · post_url (cible du composeur)
              · recording (le porteur). %>
-<% porteur = local_assigns[:recording] %>
+<% holder = local_assigns[:recording] %>
 <%# ISC-1071 (#1170) — sur un projet lu sans en être membre : le fil se LIT
     entier, le composeur ne se rend pas, et le bloc d'abonnés non plus
     (s'abonner écrit sur le projet et fera sonner d'autres boîtes). %>
-<% lecture = read_only?(porteur) %>
+<% reading = read_only?(holder) %>
 <%# #651 — la section SŒUR du fil : ce qui LIE ce recording, juste avant la
     discussion (leur `thread--backlinks` vit dans la section discussion). %>
-<%= render "shared/recording_references", recording: porteur if porteur %>
+<%= render "shared/recording_references", recording: holder if holder %>
 <section class="mt-9 max-w-2xl border-t border-loam-200/70 pt-7" data-testid="recording-comments">
   <%# #739 — la ligne de commentaire est désormais ÉCRITE UNE FOIS
       (`shared/_comment_line`), partagée avec le fil des annotations : elle
@@ -23,14 +23,14 @@
   <% comments.each do |c| %>
     <%= render "shared/comment_line", comment: c %>
   <% end %>
-  <% unless lecture %>
+  <% unless reading %>
   <%= form_with url: post_url, class: "flex gap-3" do %>
     <%= render "shared/avatar", user: Current.user, size: "h-9 w-9 text-xs" %>
     <div class="min-w-0 flex-1 space-y-2">
       <%# L'éditeur partagé (mandat 2026-08-17) — son cadre remplace l'ancien
           habillage `rounded-xl border` local, même dessin, écrit une fois. %>
       <%= render "shared/rich_editor", name: "comment[body]", placeholder: t("ui.ajouter_votre_commentaire"),
-            mention_scope: porteur&.bucket_id %>
+            mention_scope: holder&.bucket_id %>
       <%= submit_tag t("ui.commenter"), class: "btn btn-primary btn-sm" %>
     </div>
   <% end %>
@@ -38,4 +38,4 @@
 </section>
 <%# #740 — le bloc d'abonnés vit SOUS le fil, comme chez eux : on lit la
     discussion, puis on décide qui la suit. %>
-<%= render "shared/subscription_block", recording: porteur if porteur && !lecture %>
+<%= render "shared/subscription_block", recording: holder if holder && !reading %>

@@ -14,7 +14,7 @@ const MEMBER = {
   me: {
     id: 7, session_kind: "member_only", name: "Camille Portail", first_name: "Camille", last_name: "Portail",
     email: "camille.portail@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" },
-    hubs: [], grants: [], espace_membre: true, asbl_member: true, trainer_space: true, experience_space: false,
+    hubs: [], grants: [], member_space: true, asbl_member: true, trainer_space: true, experience_space: false,
     superadmin: false, reports_preview: false, impersonation: null,
   },
 };
@@ -22,14 +22,14 @@ const TEAM = {
   me: {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
     current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
-    grants: ["academio", "administratio"], espace_membre: true, active_member: true,
+    grants: ["academio", "administratio"], member_space: true, active_member: true,
   },
 };
 
 const TEAM_MENUS = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Chiffres", "Contacts", "Recherche", "Mon compte", "Outils d'équipe", "Pour toi"];
 
 // The portal bar reads the Semos wallet for the avatar: answered at once, so no test waits on it.
-const WALLET = { my_semos: { etat: "portefeuille", today: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } };
+const WALLET = { my_semos: { state: "portefeuille", today: "2026-11-04", wallet_card: { balance_cents: 1200 }, activation: null } };
 
 function answer(me: unknown, calls: string[] = []) {
   return vi.fn().mockImplementation((url: string) => {
@@ -295,7 +295,7 @@ describe("la barre d'une session du portail", () => {
   });
 
   it("cache l'espace membre dans le rail d'équipe sans porte sur le portail", async () => {
-    vi.stubGlobal("fetch", answer({ me: { ...TEAM.me, espace_membre: false } }));
+    vi.stubGlobal("fetch", answer({ me: { ...TEAM.me, member_space: false } }));
     renderAt("/");
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0));
     for (const name of ["Mes activités", "Missions", "Carnets"]) expect(screen.queryByRole("link", { name: name }), name).toBeNull();

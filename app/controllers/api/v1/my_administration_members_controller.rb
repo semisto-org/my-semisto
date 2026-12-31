@@ -28,26 +28,26 @@ module Api
       # « Rendre principale » qui change son identifiant). Les adresses d'un
       # membre : admins du hub, et seulement pour un membre sans compte ; une
       # personne qui a un compte les gère elle-même dans « Mon compte ».
-      ADDRESS_ACTIONS = %i[ajouter_adresse retirer_adresse renvoyer_adresse adresse_principale].freeze
+      ADDRESS_ACTIONS = %i[add_address remove_address resend_address main_address].freeze
       before_action :require_api_admin!, only: ADDRESS_ACTIONS
       before_action :keep_personal_account, only: ADDRESS_ACTIONS
 
       def index
         structure = requested_structure
         view = ::Administratio::MembersView.new(hub: current_hub, user: Current.user, structure: structure,
-                                              type: params[:membership_type], cotisation: params[:fee_status])
-        render json: { administration_members: cadre(structure, requested_fiscal_year).merge(view.as_json) }
+                                              type: params[:membership_type], membership_fee: params[:fee_status])
+        render json: { administration_members: framed(structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       def show
-        render json: { membre: fiche }
+        render json: { member: record_sheet }
       end
 
-      # UNE cellule (v1 `champ`) : la date d'adhésion (ISO) ou le domicile ; un
+      # UNE cellule (v1 `field`) : la date d'adhésion (ISO) ou le domicile ; un
       # domicile sur plusieurs lignes se corrige dans le registre de la fiche.
-      def champ
+      def field
         field = params[:field].to_s
-        return refus(field, "Champ non modifiable") unless FIELDS.include?(field)
+        return refusal(field, "Champ non modifiable") unless FIELDS.include?(field)
         raw = params[:value].to_s.strip
         message =
           if field == "address"
@@ -60,37 +60,37 @@ module Api
             elsif !@enrollment.update(joined_on: date) then @enrollment.errors.messages_for(:joined_on).to_sentence.presence || @enrollment.errors.full_messages.to_sentence
             end
           end
-        return refus(field, "#{I18n.t("administratio.members.tableau.colonnes.#{field}")} : #{message}") if message
+        return refusal(field, "#{I18n.t("administratio.members.tableau.colonnes.#{field}")} : #{message}") if message
         @enrollment.reload
         account = User.exists?(member_id: @enrollment.member_id)
-        render json: { ligne: ::Administratio::MembersView.ligne(@enrollment, account) }
+        render json: { row: ::Administratio::MembersView.row(@enrollment, account) }
       end
 
       # Les adresses du membre (v1 `edit_emails`) : une secondaire ajoutée reçoit
       # un lien et ne sert qu'une fois confirmée depuis sa boîte.
-      def ajouter_adresse
+      def add_address
         address = @enrollment.member.secondary_emails.build(email: params[:email].to_s)
         return render_error("invalid", :unprocessable_content, messages: address.errors.full_messages, fields: { "email" => address.errors.full_messages }) unless address.save
         address.send_confirmation!
-        render json: { membre: fiche }, status: :created
+        render json: { member: record_sheet }, status: :created
       end
 
-      def retirer_adresse
+      def remove_address
         find_member_email(@enrollment.member).destroy!
-        render json: { membre: fiche }
+        render json: { member: record_sheet }
       end
 
-      def renvoyer_adresse
+      def resend_address
         address = find_member_email(@enrollment.member)
         address.send_confirmation! unless address.confirmed?
-        render json: { membre: fiche }
+        render json: { member: record_sheet }
       end
 
-      def adresse_principale
+      def main_address
         address = find_member_email(@enrollment.member)
         return render_error("not_confirmed", :unprocessable_content, messages: [ I18n.t("adresses_secondaires.flash.not_confirmed") ]) unless address.confirmed?
         address.make_primary!
-        render json: { membre: fiche }
+        render json: { member: record_sheet }
       end
 
       private
@@ -104,11 +104,11 @@ module Api
         @enrollment = current_hub.member_enrollments.includes(:membership_fees, :membership_type_changes, member: :secondary_emails).find(params[:id])
       end
 
-      def fiche = ::Administratio::MemberRecord.new(@enrollment.reload, admin: hub_admin?).as_json
+      def record_sheet = ::Administratio::MemberRecord.new(@enrollment.reload, admin: hub_admin?).as_json
 
       def hub_admin? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
 
-      def refus(field, message) = render_error("invalid", :unprocessable_content, field: field, messages: [ message ])
+      def refusal(field, message) = render_error("invalid", :unprocessable_content, field: field, messages: [ message ])
     end
   end
 end

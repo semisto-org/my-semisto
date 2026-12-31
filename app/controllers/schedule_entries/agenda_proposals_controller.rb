@@ -13,7 +13,7 @@ module ScheduleEntries
 
     rescue_from AgendaProposal::NotProposer, AgendaProposal::NotOrganizer,
                 AgendaProposal::NotAuthor, AgendaItem::NotOrganizer, with: :refuse
-    rescue_from AgendaProposal::EventCancelled, AgendaProposal::Closed, with: :annulee
+    rescue_from AgendaProposal::EventCancelled, AgendaProposal::Closed, with: :canceled
     rescue_from ScheduleEntry::NotAMeeting, with: :not_a_meeting
 
     def create
@@ -46,7 +46,7 @@ module ScheduleEntries
       target = @proposal.postpone!(Current.user)
       render turbo_stream: [ stream_section, stream_review(t("agenda_proposals.report_fait", title: target.recording&.title)) ]
     rescue AgendaProposal::NoNextMeeting => e
-      render turbo_stream: stream_review(e.message, alerte: true), status: :unprocessable_content
+      render turbo_stream: stream_review(e.message, alert: true), status: :unprocessable_content
     end
 
     # La MODALE de confirmation — règle Michael : toute destruction se confirme.
@@ -79,7 +79,7 @@ module ScheduleEntries
     end
 
     def refuse = head(:forbidden)
-    def annulee = head(:conflict)
+    def canceled = head(:conflict)
     def not_a_meeting = head(:unprocessable_content)
 
     def modal_id = ActionView::RecordIdentifier.dom_id(@entry, :proposal_modal)
@@ -108,9 +108,9 @@ module ScheduleEntries
 
     # L'avis qui remplace la modale une fois le geste fait (ou refusé) : il se
     # lit, puis s'efface seul — un refus reste plus longtemps qu'une réussite.
-    def stream_review(message, alerte: false)
+    def stream_review(message, alert: false)
       turbo_stream.update(modal_id, partial: "schedule_entries/agenda_proposals/avis",
-                                     locals: { message: message, alerte: alerte })
+                                     locals: { message: message, alert: alert })
     end
   end
 end

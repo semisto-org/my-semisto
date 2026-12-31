@@ -24,12 +24,12 @@ const me = (grants: string[]) => ({
 
 export const record = (id: number, name: string, remainder: Partial<MergeRecord> = {}): MergeRecord => ({
   id,
-  nom: name,
-  initiales: name.slice(0, 2).toUpperCase(),
+  name: name,
+  initials: name.slice(0, 2).toUpperCase(),
   organisation: false,
   email: null,
-  telephone: null,
-  tva: null,
+  phone: null,
+  vat: null,
   created_on: "2026-03-14",
   url: `/contacto/contacts/${id}`,
   gate: [],
@@ -39,38 +39,38 @@ export const record = (id: number, name: string, remainder: Partial<MergeRecord>
 
 export const groups = (): Duplicates => ({
   total: 1,
-  groupes: [
+  groups: [
     {
-      cle: "groupe-5",
+      key: "groupe-5",
       type: "person",
       reasons: [
-        { cle: "email", libelle: "même adresse" },
-        { cle: "nom", libelle: "même nom" },
+        { key: "email", label: "même adresse" },
+        { key: "nom", label: "même nom" },
       ],
       proposed_id: 6,
-      fiches: [
+      records: [
         record(5, "Alice EXEMPLE", { email: "alice@exemple.org" }),
-        record(6, "Alice EXEMPLE", { email: "alice@exemple.org", telephone: "+32 470 00 00 01", gate: ["2 inscriptions"], weight: 2 }),
+        record(6, "Alice EXEMPLE", { email: "alice@exemple.org", phone: "+32 470 00 00 01", gate: ["2 inscriptions"], weight: 2 }),
         record(7, "EXEMPLE Alice"),
       ],
     },
   ],
 });
 
-type Call = { url: string; method: string; corps: unknown };
+type Call = { url: string; method: string; body: unknown };
 
 export function stub({
   grants = ["contacto"],
-  fusion: merge = 200,
+  merging: merge = 200,
   comparison,
-}: { grants?: string[]; fusion?: number; comparison?: (p: URLSearchParams) => Comparison | number } = {}) {
+}: { grants?: string[]; merging?: number; comparison?: (p: URLSearchParams) => Comparison | number } = {}) {
   const calls: Call[] = [];
   let merged = false;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
-      calls.push({ url, method, corps: init?.body ? JSON.parse(String(init.body)) : null });
+      calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : null });
       const ok = (body: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(body), { status: s }));
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
@@ -80,15 +80,15 @@ export function stub({
         if (merge === 422) return ok({ error: { code: "merge_refused", message: "les deux contacts doivent être du même type" } }, 422);
         if (merge !== 200) return ok({ error: { code: "unknown" } }, merge);
         merged = true;
-        const body = JSON.parse(String(init!.body)) as { garder_id: number; absorber_ids: number[] };
-        const n = body.absorber_ids.length;
+        const body = JSON.parse(String(init!.body)) as { keep_id: number; absorbed_ids: number[] };
+        const n = body.absorbed_ids.length;
         return ok({
           message: n > 1 ? `${n} fiches fusionnées dans « Alice EXEMPLE ».` : "1 fiche fusionnée dans « Alice EXEMPLE »." ,
           absorbed: [],
-          kept: record(body.garder_id, "Alice EXEMPLE", { gate: ["3 inscriptions"] }),
+          kept: record(body.keep_id, "Alice EXEMPLE", { gate: ["3 inscriptions"] }),
         });
       }
-      if (url.includes("/my/contacts/duplicates")) return ok({ contacts_duplicates: merged ? { total: 0, groupes: [] } : groups() });
+      if (url.includes("/my/contacts/duplicates")) return ok({ contacts_duplicates: merged ? { total: 0, groups: [] } : groups() });
       if (url.includes("/my/contacts/merge") && comparison) {
         const r = comparison(new URL(url, "http://x").searchParams);
         return typeof r === "number" ? ok({ error: { code: "not_found" } }, r) : ok({ contacts_merge: r });

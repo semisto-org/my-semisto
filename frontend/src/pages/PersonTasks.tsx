@@ -28,7 +28,7 @@ export function PersonTasks() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: title }]} />
+      <Breadcrumb items={[{ label: title }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
         {title}
       </h1>
@@ -46,7 +46,7 @@ export function PersonTasks() {
       )}
 
       {initialFailure(query) ? (
-        <Failure quoi="ces tâches" query={query} testId="taches-personne-echec" />
+        <Failure what="ces tâches" query={query} testId="taches-personne-echec" />
       ) : query.isPending ? null : items.length === 0 ? (
         <p className="m-0 rounded-2xl bg-white p-5 text-encre-douce ring-1 ring-inset ring-encre/10" data-testid="taches-personne-vide">
           {who?.me ? "Rien ne t'est assigné en ce moment." : `Rien n'est assigné à ${who?.display_name ?? "cette personne"} en ce moment.`}

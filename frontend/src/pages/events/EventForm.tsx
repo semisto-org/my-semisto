@@ -141,7 +141,7 @@ export function EventForm({
   submitLabel: string;
   submitting: boolean;
   // `tour` keys the alert: the same refusal said again is announced again.
-  error: { texte: string; tour: number } | null;
+  error: { text: string; tour: number } | null;
   cancelTo: string;
   onCancel?: () => void;
   onSubmit: (s: Submit) => void;
@@ -195,7 +195,7 @@ export function EventForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-  const proposable = useMemo(() => facilitators.map((f) => ({ id: f.id, nom: f.name })), [facilitators]);
+  const proposable = useMemo(() => facilitators.map((f) => ({ id: f.id, name: f.name })), [facilitators]);
   // The logistics belong to an Academy activity: the chosen calendar decides.
   const academy = targets.find((t) => t.value === target)?.academy === true;
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -318,7 +318,7 @@ export function EventForm({
     onSubmit({ fields, target, scope });
   };
 
-  const choice = people.map((p) => ({ id: p.id, libelle: p.name }));
+  const choice = people.map((p) => ({ id: p.id, label: p.name }));
 
   return (
     <form onSubmit={send} noValidate className="flex max-w-xl flex-col gap-5" data-testid="event-form">
@@ -327,8 +327,8 @@ export function EventForm({
         <SearchableList
           label={targetLabel}
           visibleLabel={labelClass}
-          options={targets.map((t) => ({ valeur: t.value, libelle: t.pole ? `${t.label} (${t.pole})` : t.label }))}
-          valeur={target}
+          options={targets.map((t) => ({ value: t.value, label: t.pole ? `${t.label} (${t.pole})` : t.label }))}
+          value={target}
           onChoose={setTarget}
           testId="event-target"
         />
@@ -363,8 +363,8 @@ export function EventForm({
         <SearchableList
           label="Pôle (facultatif)"
           visibleLabel={labelClass}
-          options={[{ valeur: "", libelle: "Transversal" }, ...poles.map((p) => ({ valeur: p.value, libelle: p.label }))]}
-          valeur={pole}
+          options={[{ value: "", label: "Transversal" }, ...poles.map((p) => ({ value: p.value, label: p.label }))]}
+          value={pole}
           onChoose={setPole}
           testId="event-pole"
         />
@@ -471,7 +471,7 @@ export function EventForm({
       {isNew && recurrences && (
         <Repetition
           open={repeatOpen}
-          ouvrir={() => {
+          open_action={() => {
             setRepeatOpen(true);
             if (!interval) setInterval("1");
             if (!monthday) setMonthday(String(Number(start.date.slice(8, 10)) || 1));
@@ -540,8 +540,8 @@ export function EventForm({
           <SearchableList
             label="Type de réunion"
             visibleLabel={labelClass}
-            options={[{ valeur: "", libelle: "Aucun type" }, ...meetingTypes.map((t) => ({ valeur: String(t.id), libelle: t.name }))]}
-            valeur={meetingType}
+            options={[{ value: "", label: "Aucun type" }, ...meetingTypes.map((t) => ({ value: String(t.id), label: t.name }))]}
+            value={meetingType}
             onChoose={setMeetingType}
           />
           <p className="m-0 text-sm text-texte-discret">
@@ -563,17 +563,17 @@ export function EventForm({
       {people.length > 0 && (
         <>
           <MultipleSearchField
-            libelle="Qui organise ?"
+            label="Qui organise ?"
             options={choice}
-            valeurs={organizers}
+            field_values={organizers}
             onChange={chooseOrganizers}
             placeholder="Ajouter des organisateurs…"
             testid="event-organizers"
           />
           <MultipleSearchField
-            libelle="Participants"
+            label="Participants"
             options={choice}
-            valeurs={participants}
+            field_values={participants}
             onChange={setParticipants}
             placeholder="Ajouter des participants…"
             testid="event-participants"
@@ -604,7 +604,7 @@ export function EventForm({
             </div>
             <Rich
               id={`${id}-deroule`}
-              libelle="Déroulé de la journée"
+              label="Déroulé de la journée"
               textHelp="Heure par heure : accueil, ateliers, pauses, repas, clôture."
               initial={logistics.day_program ?? ""}
               editable={dayProgramEditable}
@@ -614,7 +614,7 @@ export function EventForm({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Rich
                 id={`${id}-hebergement`}
-                libelle="Hébergement"
+                label="Hébergement"
                 initial={logistics.accommodation_info}
                 editable={accommodationEditable}
                 moreOptions={oldVersionUrl ?? ""}
@@ -622,7 +622,7 @@ export function EventForm({
               />
               <Rich
                 id={`${id}-repas`}
-                libelle="Repas"
+                label="Repas"
                 initial={logistics.meals_info}
                 editable={mealsEditable}
                 moreOptions={oldVersionUrl ?? ""}
@@ -648,7 +648,7 @@ export function EventForm({
               </span>
             </div>
             <PeopleChoice
-              titre="Animateurs de la session"
+              title="Animateurs de la session"
               textHelp="Les contacts du Réseau Academy qui animent cette séance."
               proposable={proposable}
               chosen={facilitatorIds}
@@ -678,7 +678,7 @@ export function EventForm({
 
       {error && (
         <p key={error.tour} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur" data-testid="event-error">
-          {error.texte}
+          {error.text}
         </p>
       )}
 
@@ -711,7 +711,7 @@ export function EventForm({
 
 function Repetition({
   open: isOpen,
-  ouvrir: open,
+  open_action: open,
   withdraw,
   chipRef,
   selectRef,
@@ -728,7 +728,7 @@ function Repetition({
   setUntil,
 }: {
   open: boolean;
-  ouvrir: () => void;
+  open_action: () => void;
   withdraw: () => void;
   chipRef: React.RefObject<HTMLButtonElement | null>;
   selectRef: React.RefObject<HTMLSelectElement | null>;

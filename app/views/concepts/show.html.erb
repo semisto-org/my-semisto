@@ -92,10 +92,10 @@
             « Passer » — était donc celui que le modèle refuse (`actually_moves`),
             et le designer récoltait « Ce passage de phase est impossible » pour
             avoir suivi la pente de l'écran. On ne passe pas là où l'on est. %>
-        <% ouvertes = Project::DESIGN_PHASES - [ @design.design_phase ] %>
+        <% opened = Project::DESIGN_PHASES - [ @design.design_phase ] %>
         <% following = Project::DESIGN_PHASES[(Project::DESIGN_PHASES.index(@design.design_phase) || -1) + 1] %>
         <%= select_tag "phase_transition[to_phase]",
-              options_for_select(ouvertes.map { |p| [ Project.design_phase_label(p), p ] }, following || ouvertes.first),
+              options_for_select(opened.map { |p| [ Project.design_phase_label(p), p ] }, following || opened.first),
               class: "max-w-full rounded-lg border border-loam-200 px-2 py-1.5 text-sm font-semibold text-loam-700", data: { testid: "phase-select" } %>
       </label>
       <%# `basis-full` sous lg : partagée avec le select et le bouton sur une seule

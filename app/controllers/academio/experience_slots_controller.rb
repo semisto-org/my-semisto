@@ -59,7 +59,7 @@ module Academio
 
     private
 
-    def new_slot = ::Academio::ExperienceCalendar.new(hub: current_hub).modele
+    def new_slot = ::Academio::ExperienceCalendar.new(hub: current_hub).template
 
     def slot_params
       params.require(:experience_slot).permit(*ExperienceSlot::EDITABLE_ATTRIBUTES)

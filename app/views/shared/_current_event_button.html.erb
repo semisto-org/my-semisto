@@ -28,13 +28,13 @@
   <% actuelle = fenetres.find { |f| f.opens_at <= now && now < f.closes_at } %>
   <div class="tn-current-event-dock" data-controller="current-event" data-testid="current-event-dock">
     <% fenetres.each do |pane| %>
-      <% etat = now < pane.starts_at ? "soon" : "live" %>
+      <% state = now < pane.starts_at ? "soon" : "live" %>
       <%= link_to schedule_entry_path(pane.recording_id),
             class: "tn-current-event link-plain inline-flex max-w-full items-center gap-2 rounded-full py-1 pl-3 pr-3.5 font-semibold",
             hidden: pane != actuelle,
-            aria: { label: t("current_event.aria_label_#{etat}", title: pane.title) },
+            aria: { label: t("current_event.aria_label_#{state}", title: pane.title) },
             data: { current_event_target: "event",
-                    state: etat,
+                    state: state,
                     starts_at: pane.starts_at.iso8601,
                     opens_at: pane.opens_at.iso8601,
                     closes_at: pane.closes_at.iso8601,

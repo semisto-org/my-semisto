@@ -172,9 +172,9 @@ function Page() {
           </p>
         </div>
       ) : initialFailure(list) ? (
-        <Failure quoi="ce qui est à compléter" query={list} />
+        <Failure what="ce qui est à compléter" query={list} />
       ) : !d ? (
-        <Skeleton lignes={6} label="Chargement de ce qui est à compléter" />
+        <Skeleton rows={6} label="Chargement de ce qui est à compléter" />
       ) : (
         <>
           <CoverageCard c={d.coverage} />

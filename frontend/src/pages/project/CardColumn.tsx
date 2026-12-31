@@ -41,16 +41,16 @@ export function CardColumn() {
   }, [data, notFound]);
 
   const f = withoutAccents(filter.trim());
-  const cards = useMemo(() => (data?.colonne.cartes ?? []).filter((c) => !f || withoutAccents(c.title).includes(f)), [data, f]);
+  const cards = useMemo(() => (data?.column.cards ?? []).filter((c) => !f || withoutAccents(c.title).includes(f)), [data, f]);
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={data ? `/projects/${id}/card-tables/${data.tableau.id}` : `/projects/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+        <Link to={data ? `/projects/${id}/card-tables/${data.table.id}` : `/projects/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          {data ? data.tableau.title : "Projet"}
+          {data ? data.table.title : "Projet"}
         </Link>
-        {data && <span className="text-encre-douce">{data.projet.name}</span>}
+        {data && <span className="text-encre-douce">{data.project.name}</span>}
       </nav>
       <p role="status" className="sr-only">
         {announcement}
@@ -64,12 +64,12 @@ export function CardColumn() {
         </>
       ) : data ? (
         <>
-          <h1 ref={title} tabIndex={-1} className={`m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black focus:outline-none ${data.colonne.kind === "done" ? "text-ton-succes" : "text-encre"}`}>
-            {data.colonne.name}
+          <h1 ref={title} tabIndex={-1} className={`m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black focus:outline-none ${data.column.kind === "done" ? "text-ton-succes" : "text-encre"}`}>
+            {data.column.name}
           </h1>
           <div className="flex flex-wrap items-end gap-3">
-            {data.projet.writable && data.colonne.kind !== "done" && (
-              <Link to={`/projects/${id}/card-tables/${data.tableau.id}/cards/new?column=${data.colonne.id}`} className={mainClass}>
+            {data.project.writable && data.column.kind !== "done" && (
+              <Link to={`/projects/${id}/card-tables/${data.table.id}/cards/new?column=${data.column.id}`} className={mainClass}>
                 Ajouter une carte
               </Link>
             )}
@@ -86,21 +86,21 @@ export function CardColumn() {
             </h2>
             {cards.length === 0 ? (
               <p className="m-0 px-4 py-10 text-center text-encre-douce">{filter ? "Aucune carte ne correspond." : "Rien ici, pour l'instant."}</p>
-            ) : data.colonne.kind === "done" ? (
+            ) : data.column.kind === "done" ? (
               groups(cards).map(([date, list]) => (
                 <div key={date}>
                   <h3 className="m-0 border-b border-encre/7 bg-fond-vide px-4 py-1.5 text-center text-xs font-semibold uppercase tracking-[0.12em] text-encre-douce">{day(date)}</h3>
-                  <Rows projetId={id} cartes={list} date={data.date} finished />
+                  <Rows projectId={id} cards={list} date={data.date} finished />
                 </div>
               ))
             ) : (
-              <Rows projetId={id} cartes={cards} date={data.date} finished={false} />
+              <Rows projectId={id} cards={cards} date={data.date} finished={false} />
             )}
           </section>
-          <Thread data={data} projetId={id} announce={announce} texte={text} setText={setText} />
+          <Thread data={data} projectId={id} announce={announce} text={text} setText={setText} />
         </>
       ) : initialFailure(query) ? (
-        <Failure quoi="la colonne" query={query} />
+        <Failure what="la colonne" query={query} />
       ) : (
         <p role="status" className="text-texte-discret">
           Chargement de la colonne…
@@ -123,7 +123,7 @@ function groups(cards: SummaryCard[]): [string, SummaryCard[]][] {
   return [...by.entries()].map(([j, l]) => [j ? `${j}T12:00:00Z` : "", l]);
 }
 
-function Rows({ projetId: projectId, cartes: cards, date, finished }: { projetId: string; cartes: SummaryCard[]; date: string; finished: boolean }) {
+function Rows({ projectId, cards, date, finished }: { projectId: string; cards: SummaryCard[]; date: string; finished: boolean }) {
   return (
     <ul className="m-0 list-none divide-y divide-encre/7 p-0">
       {cards.map((c) => (
@@ -145,26 +145,26 @@ function Rows({ projetId: projectId, cartes: cards, date, finished }: { projetId
               )}
             </p>
           </div>
-          <Assigned personnes={c.assignees} />
+          <Assigned people={c.assignees} />
         </li>
       ))}
     </ul>
   );
 }
 
-function Thread({ data, projetId: projectId, announce, texte: text, setText }: { data: NonNullable<ReturnType<typeof useColumnPage>["data"]>; projetId: string; announce: (t: string) => void; texte: string; setText: (t: string) => void }) {
+function Thread({ data, projectId, announce, text, setText }: { data: NonNullable<ReturnType<typeof useColumnPage>["data"]>; projectId: string; announce: (t: string) => void; text: string; setText: (t: string) => void }) {
   const target: Target = {
     ...data,
-    genre: "colonne",
-    recordingId: data.colonne.id,
-    cles: [columnKey(projectId, data.colonne.id), tableKey(projectId, data.tableau.id)],
+    kind: "colonne",
+    recordingId: data.column.id,
+    keys: [columnKey(projectId, data.column.id), tableKey(projectId, data.table.id)],
   };
   return (
     <section aria-label="Discussion de la colonne" className="flex flex-col gap-4">
-      <Subscribers cible={target} announce={announce} />
+      <Subscribers target={target} announce={announce} />
       {/* Le signet et « Copier le lien » de la barre de la v1 (le reste, selon ce que le serveur offre pour une colonne). */}
-      <ItemActions recordingId={data.colonne.id} hubId={data.projet.hub_id} announce={announce} nom="cette colonne" />
-      <Comments cible={target} announce={announce} texte={text} setText={setText} />
+      <ItemActions recordingId={data.column.id} hubId={data.project.hub_id} announce={announce} name="cette colonne" />
+      <Comments target={target} announce={announce} text={text} setText={setText} />
     </section>
   );
 }

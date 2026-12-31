@@ -56,7 +56,7 @@ class ReportsController < ApplicationController
   def timesheets
     @to = parse_date(params[:to]) || Date.current
     @from = parse_date(params[:from]) || (@to - 30)
-    @people = current_hub.users.where(kind: "human").par_nom.order(:email_address)
+    @people = current_hub.users.where(kind: "human").by_name.order(:email_address)
     @projects = current_hub.projects.active.includes(:pole).order(:name)
     @person = @people.find_by(id: params[:person_id])
     @project = @projects.find_by(id: params[:project_id])

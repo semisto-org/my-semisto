@@ -29,7 +29,7 @@ module ScheduleEntries
       action = @entry.meeting_actions.new(action_params.merge(created_by: Current.user, target_project_id: target))
       action.position = (@entry.meeting_actions.maximum(:position) || -1) + 1
       if action.save
-        replay_list(formulaire: MeetingAction.new)
+        replay_list(form: MeetingAction.new)
       else
         replay_form(action, status: :unprocessable_content)
       end
@@ -203,16 +203,16 @@ module ScheduleEntries
     # à neuf après une création réussie. Les AUTRES viewers reçoivent la même
     # liste par la diffusion du modèle. `update` et pas `replace` : le partial
     # ne ré-émet pas le div porteur de l'id (leçon T2, mesurée au navigateur).
-    def replay_list(formulaire: nil)
+    def replay_list(form: nil)
       streams = [ turbo_stream.update(
         ActionView::RecordIdentifier.dom_id(@entry, :meeting_actions_stream),
         partial: "schedule_entries/meeting_actions/stream", locals: { entry: @entry }
       ) ]
-      if formulaire
+      if form
         streams << turbo_stream.replace(
           ActionView::RecordIdentifier.dom_id(@entry, :meeting_actions_form),
           partial: "schedule_entries/meeting_actions/form",
-          locals: { entry: @entry, recording: @recording, action_item: formulaire }
+          locals: { entry: @entry, recording: @recording, action_item: form }
         )
       end
       render turbo_stream: streams

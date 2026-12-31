@@ -24,16 +24,16 @@ module Api
 
         render json: { my_welcome: {
           person: { id: user.id, name: user.full_name, first_name: user.display_name.to_s.split(/[\s@]+/).first.presence },
-          projects: projects.map { |p| projet(p) },
+          projects: projects.map { |p| project(p) },
           nova: nova(projects.size),
-          tools: outils(showcase),
+          tools: tools(showcase),
           meeting_types: Current.hub.meeting_types.order(:name).limit(6).map { |t| { id: t.id, name: t.name } }
         } }
       end
 
       private
 
-      def projet(project)
+      def project(project)
         pole = project.pole
         { id: project.id, name: project.name,
           pole: pole && { label: pole.label, color: DashboardHelper::POLE_HEX[pole.canonical_key] || "#5b5781" } }
@@ -48,7 +48,7 @@ module Api
 
       # Le dock d'un VRAI projet de la personne, avec les noms que le hub a
       # choisis et sans les outils qu'il a éteints.
-      def outils(project)
+      def tools(project)
         return { project: nil, items: [] } unless project
 
         items = project.tools.select { |t| t.shown?(Current.hub) }.sort_by { |t| [ t.position || 0, t.id ] }

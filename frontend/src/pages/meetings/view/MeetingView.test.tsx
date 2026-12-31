@@ -9,7 +9,7 @@ import { answerEmptyTableOfContents } from "../../../test/emptyTableOfContents";
 // pdf.js ne tourne pas sous jsdom : le rendu et le compte des pages sont simulés.
 vi.mock("./pdf", () => ({
   countPages: vi.fn().mockResolvedValue(3),
-  drawPage: vi.fn().mockResolvedValue({ largeur: 160, hauteur: 90 }),
+  drawPage: vi.fn().mockResolvedValue({ largeur: 160, height: 90 }),
   openPdf: vi.fn(),
 }));
 vi.mock("../../../api/directUpload", async (original) => ({

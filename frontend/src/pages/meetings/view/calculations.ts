@@ -53,7 +53,7 @@ export function meetingEnd(m: Pick<MeetingPage, "starts_at" | "planned_minutes">
 // cours (zéro s'il déborde : on finira au plus tôt maintenant) + les durées de
 // tout ce qui n'est pas terminé après lui. `decalage` compare à la fin de
 // l'événement (en minutes, positif = en retard).
-export function plannedEnd(m: Pick<MeetingPage, "agenda" | "starts_at" | "planned_minutes">, now: number): { fin: Date; offset: number | null } | null {
+export function plannedEnd(m: Pick<MeetingPage, "agenda" | "starts_at" | "planned_minutes">, now: number): { finish: Date; offset: number | null } | null {
   const current = m.agenda.find((p) => p.state === "current");
   if (!current?.current_since) return null;
   let minutes = 0;
@@ -65,18 +65,18 @@ export function plannedEnd(m: Pick<MeetingPage, "agenda" | "starts_at" | "planne
   for (const p of after) if (!finished(p)) minutes += p.duration_minutes ?? 0;
   const end = new Date(now + Math.round(minutes) * 60_000);
   const planned = meetingEnd(m);
-  return { fin: end, offset: planned ? Math.round((end.getTime() - planned.getTime()) / 60_000) : null };
+  return { finish: end, offset: planned ? Math.round((end.getTime() - planned.getTime()) / 60_000) : null };
 }
 
 // Le budget de temps : un segment par ligne, au prorata de sa durée.
-export type Segment = { id: number; weight: number; ton: "fait" | "courant" | "pause" | "avenir" };
+export type Segment = { id: number; weight: number; tone: "done" | "current" | "pause" | "upcoming" };
 export function budget(agenda: AgendaPoint[]): Segment[] {
   return agenda
     .filter((p) => (p.duration_minutes ?? 0) > 0)
     .map((p) => ({
       id: p.id,
       weight: p.duration_minutes ?? 0,
-      ton: finished(p) ? "fait" : p.state === "current" ? "courant" : p.kind === "pause" ? "pause" : "avenir",
+      tone: finished(p) ? "done" : p.state === "current" ? "current" : p.kind === "pause" ? "pause" : "upcoming",
     }));
 }
 

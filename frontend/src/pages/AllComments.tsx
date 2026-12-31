@@ -28,14 +28,14 @@ export function CommentRow({
   announce: (text: string) => void;
   afterTrash: () => void;
 }) {
-  const c = item.commentaire;
+  const c = item.comment;
   if (!c) return null;
   const author = c.author?.name ?? "Quelqu'un";
   const target = item.holder ?? item.type_label;
   // Le lien copié mène au fil du commentaire, pas à « Tout » : l'ancre du fil React
   // est `#comment-<id>`, celle de la v1 `#comment_<id>` (`comment_anchor`).
   const origin = window.location.origin;
-  const permalink = "app" in item.lien ? `${origin}/app${item.lien.app}#comment-${c.id}` : `${origin}${item.lien.v1}#comment_${c.id}`;
+  const permalink = "app" in item.link ? `${origin}/app${item.link.app}#comment-${c.id}` : `${origin}${item.link.v1}#comment_${c.id}`;
   return (
     <CommentCard
       c={c}
@@ -48,7 +48,7 @@ export function CommentRow({
           {c.nature === "reply" && <span className="ml-2 rounded bg-tuile-ble px-1.5 py-0.5 font-bold text-ton-attention">Envoyé par e-mail</span>}
           <span className="ml-2" data-testid="tout-provenance">
             {item.project.name} ·{" "}
-            <AppLink lien={item.lien} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+            <AppLink link={item.link} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Voir « {target} »
             </AppLink>
           </span>
@@ -58,14 +58,14 @@ export function CommentRow({
       extra={
         <>
           {c.voice_note && <VoiceNoteReader note={c.voice_note} />}
-          {c.pieces.length > 0 && (
+          {c.records.length > 0 && (
             <ul aria-label="Fichiers joints" className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0" data-testid="comment-attachments">
-              {c.pieces.map((p) => (
+              {c.records.map((p) => (
                 <li key={p.url}>
-                  <a href={p.url} download={p.nom} className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-encre/10 px-3 text-sm font-bold text-encre-douce no-underline hover:border-prune/40 ${focus}`}>
+                  <a href={p.url} download={p.name} className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-encre/10 px-3 text-sm font-bold text-encre-douce no-underline hover:border-prune/40 ${focus}`}>
                     <span aria-hidden="true">📎</span>
-                    <span className="min-w-0 truncate">{p.nom}</span>
-                    <span className="flex-none text-xs font-normal text-texte-discret">· {size(p.taille)}</span>
+                    <span className="min-w-0 truncate">{p.name}</span>
+                    <span className="flex-none text-xs font-normal text-texte-discret">· {size(p.size)}</span>
                     <span className="sr-only">, télécharger</span>
                   </a>
                 </li>

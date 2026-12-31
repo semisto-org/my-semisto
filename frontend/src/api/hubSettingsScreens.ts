@@ -7,41 +7,41 @@ import { api } from "./client";
 // autres par /my/hub/settings (lentilles, avatar, lien de connexion). Admins du
 // hub seulement. Les types suivent les entrées OpenAPI.
 
-export type SettingsEntry = { cle: string; libelle: string; url: string };
-export type SettingsGroup = { cle: string; libelle: string; entrees: SettingsEntry[] };
-export type SettingsFrame = { hub: { id: number; nom: string }; navigation: SettingsGroup[] };
+export type SettingsEntry = { key: string; label: string; url: string };
+export type SettingsGroup = { key: string; label: string; entries: SettingsEntry[] };
+export type SettingsFrame = { hub: { id: number; name: string }; navigation: SettingsGroup[] };
 
 export type Person = {
   membership_id: number;
   user_id: number;
-  nom: string;
+  name: string;
   email: string;
   role: "admin" | "member";
   // C0: « Ses projets » (own) or « Tous les projets » (all).
   projects_access: ProjectsAccess;
   only_admin: boolean;
-  moi: boolean;
+  me: boolean;
   avatar_url: string | null;
-  vu: string;
+  seen: string;
   lenses: string[];
 };
 
 export type ProjectsAccess = "own" | "all";
-export type Lens = { cle: string; libelle: string };
-export type Project = { id: number; nom: string };
+export type Lens = { key: string; label: string };
+export type Project = { id: number; name: string };
 // L'étape « dans quels projets ? » : `couleur` = le #hex du pôle du projet (la pastille de la v1).
-export type AllocatableProject = Project & { couleur: string };
+export type AllocatableProject = Project & { color: string };
 
 export type PeopleSettings = SettingsFrame & {
-  personnes: Person[];
+  people: Person[];
   lenses: Lens[];
-  projets: AllocatableProject[];
+  projects: AllocatableProject[];
   quiet_period: boolean;
 };
 
-export type ShortPerson = { user_id: number; nom: string; email: string };
-export type Group = { id: number; nom: string; handle: string; membres: ShortPerson[]; projets: Project[] };
-export type GroupSettings = SettingsFrame & { groupes: Group[]; personnes: ShortPerson[] };
+export type ShortPerson = { user_id: number; name: string; email: string };
+export type Group = { id: number; name: string; handle: string; members: ShortPerson[]; projects: Project[] };
+export type GroupSettings = SettingsFrame & { groups: Group[]; people: ShortPerson[] };
 
 const KEY = ["hub-reglages"] as const;
 
@@ -83,9 +83,9 @@ export const useSetProjectsAccess = () =>
 export const useRemovePerson = () => useWriting<number, unknown>((id) => api(`/hub_settings/people/${id}`, { method: "DELETE" }));
 
 export const useToggleLens = () =>
-  useWriting<{ id: number; lentille: string; accorder: boolean }, unknown>(({ id, lentille: lens, accorder: grant }) =>
+  useWriting<{ id: number; lens: string; grant: boolean }, unknown>(({ id, lens, grant }) =>
     grant
-      ? api(`/my/hub/settings/people/${id}/lenses`, { method: "POST", body: { lentille: lens } })
+      ? api(`/my/hub/settings/people/${id}/lenses`, { method: "POST", body: { lens: lens } })
       : api(`/my/hub/settings/people/${id}/lenses/${encodeURIComponent(lens)}`, { method: "DELETE" }),
   );
 
@@ -130,35 +130,35 @@ export const useRemoveMember = () =>
 // Lectures sous /my/hub/settings ; écritures par l'API existante.
 
 export type Rule = { id: number; rate: number; pole_rate: number; starting_on: string; retirable: boolean };
-export type Pole = { id: number; cle: string | null; libelle: string; actif: boolean; rules: Rule[] };
+export type Pole = { id: number; key: string | null; label: string; active: boolean; rules: Rule[] };
 export type PoleSettings = SettingsFrame & { poles: Pole[] };
 
 export type Tool = {
-  cle: string;
-  nom: string;
+  key: string;
+  name: string;
   default_name: string;
   custom_name: string | null;
   togglable: boolean;
-  actif: boolean;
-  projets: number | null;
+  active: boolean;
+  projects: number | null;
   consequence: string | null;
 };
-export type ToolSettings = SettingsFrame & { outils: Tool[] };
+export type ToolSettings = SettingsFrame & { tools: Tool[] };
 
 export type Category = { emoji: string | null; name: string };
 export type CategorySettings = SettingsFrame & { categories: Category[]; personnalisees: boolean; origin: Category[] };
 
-export type UsefulLink = { id: number; libelle: string; url: string; interne: boolean };
+export type UsefulLink = { id: number; label: string; url: string; internal: boolean };
 export type MeetingType = {
   id: number;
-  nom: string;
+  name: string;
   description: string;
   topics_call: boolean;
   organizers_reminder: boolean;
   tasks_reminder: boolean;
   meetings: number;
   page: string;
-  liens: UsefulLink[];
+  links: UsefulLink[];
 };
 export type MeetingTypeSettings = SettingsFrame & { types: MeetingType[] };
 
@@ -172,11 +172,11 @@ function reading<T>(screen: string, key: string, enabled: boolean) {
 
 // Les catégories des dépenses et des recettes (v1 `/hub_settings/finance_categories`).
 export type CategorySide = "expense" | "revenue" | "both";
-export type FinancialCategory = { id: number; libelle: string; cote: CategorySide; actif: boolean };
+export type FinancialCategory = { id: number; label: string; side: CategorySide; active: boolean };
 export type FinancialCategorySettings = SettingsFrame & { categories: FinancialCategory[]; sides: CategorySide[] };
 
 export const useFinancialCategorySettings = (enabled = true) =>
-  useQuery(reading<FinancialCategorySettings>("finance-categories", "hub_reglages_categories_financieres", enabled));
+  useQuery(reading<FinancialCategorySettings>("finance-categories", "hub_settings_financial_categories", enabled));
 export const useCreateFinancialCategory = () =>
   useWriting<{ label: string; kind: CategorySide }, unknown>((v) => api("/hub_settings/finance_categories", { method: "POST", body: v }));
 export const useEditFinancialCategory = () =>
@@ -184,10 +184,10 @@ export const useEditFinancialCategory = () =>
     api(`/hub_settings/finance_categories/${id}`, { method: "PATCH", body: v }),
   );
 
-export const usePoleSettings = (enabled = true) => useQuery(reading<PoleSettings>("poles", "hub_reglages_poles", enabled));
-export const useToolSettings = (enabled = true) => useQuery(reading<ToolSettings>("tools", "hub_reglages_outils", enabled));
-export const useCategorySettings = (enabled = true) => useQuery(reading<CategorySettings>("message-categories", "hub_reglages_categories", enabled));
-export const useMeetingTypeSettings = (enabled = true) => useQuery(reading<MeetingTypeSettings>("meeting-types", "hub_reglages_types_reunion", enabled));
+export const usePoleSettings = (enabled = true) => useQuery(reading<PoleSettings>("poles", "hub_settings_poles", enabled));
+export const useToolSettings = (enabled = true) => useQuery(reading<ToolSettings>("tools", "hub_settings_tools", enabled));
+export const useCategorySettings = (enabled = true) => useQuery(reading<CategorySettings>("message-categories", "hub_settings_categories", enabled));
+export const useMeetingTypeSettings = (enabled = true) => useQuery(reading<MeetingTypeSettings>("meeting-types", "hub_settings_meeting_types", enabled));
 
 export const useCreatePole = () => useWriting<string, unknown>((label) => api("/hub_settings/poles", { method: "POST", body: { label } }));
 export const useEditPole = () =>
@@ -200,9 +200,9 @@ export const useRemoveRule = () =>
   useWriting<{ poleId: number; id: number }, unknown>(({ poleId, id }) => api(`/hub_settings/poles/${poleId}/contribution_rules/${id}`, { method: "DELETE" }));
 
 export const useNameTool = () =>
-  useWriting<{ cle: string; name: string }, unknown>(({ cle: key, name }) => api(`/hub_settings/tools/${encodeURIComponent(key)}`, { method: "PATCH", body: { name } }));
+  useWriting<{ key: string; name: string }, unknown>(({ key, name }) => api(`/hub_settings/tools/${encodeURIComponent(key)}`, { method: "PATCH", body: { name } }));
 export const useToggleTool = () =>
-  useWriting<{ cle: string; enabled: boolean }, unknown>(({ cle: key, enabled }) =>
+  useWriting<{ key: string; enabled: boolean }, unknown>(({ key, enabled }) =>
     api(`/hub_settings/tools/${encodeURIComponent(key)}/toggle`, { method: "PATCH", body: { enabled } }),
   );
 
@@ -234,32 +234,32 @@ export const useMoveLink = () =>
 // C6 (partie B) : Projets du hub, Modèles de projet, Modèles de liste.
 // C0: « Admin du projet » (admin) or « Membre » (member).
 export type ProjectRole = "admin" | "member";
-export type ProjectMember = { id: number; nom: string; role: ProjectRole };
+export type ProjectMember = { id: number; name: string; role: ProjectRole };
 export type HubProject = {
   id: number;
-  nom: string;
+  name: string;
   page: string;
   settings_url: string;
   pole: string | null;
-  acces: "all_access" | "invite_only";
-  membres: ProjectMember[];
+  access: "all_access" | "invite_only";
+  members: ProjectMember[];
   nova_watch: boolean;
   time_tracking: boolean;
   featured: boolean | null;
   archivable: boolean;
 };
-export type ArchiveProject = { id: number; nom: string; page: string; pole: string | null };
-export type ProjectSettings = SettingsFrame & { ouverts: HubProject[]; invitation: HubProject[]; archives: ArchiveProject[] };
+export type ArchiveProject = { id: number; name: string; page: string; pole: string | null };
+export type ProjectSettings = SettingsFrame & { opened: HubProject[]; invitation: HubProject[]; archives: ArchiveProject[] };
 
-export type ProjectTemplate = { id: number; nom: string; page: string; outils: string[] };
-export type TemplateSettings = SettingsFrame & { modeles: ProjectTemplate[]; archives: ProjectTemplate[] };
+export type ProjectTemplate = { id: number; name: string; page: string; tools: string[] };
+export type TemplateSettings = SettingsFrame & { templates: ProjectTemplate[]; archives: ProjectTemplate[] };
 
-export type ListTemplate = { id: number; nom: string; description: string; taches: number; lignes: string };
-export type ListTemplateSettings = SettingsFrame & { modeles: ListTemplate[] };
+export type ListTemplate = { id: number; name: string; description: string; tasks: number; rows: string };
+export type ListTemplateSettings = SettingsFrame & { templates: ListTemplate[] };
 
-export const useProjectSettings = (enabled = true) => useQuery(reading<ProjectSettings>("projects", "hub_reglages_projets", enabled));
-export const useTemplateSettings = (enabled = true) => useQuery(reading<TemplateSettings>("templates", "hub_reglages_modeles", enabled));
-export const useListTemplateSettings = (enabled = true) => useQuery(reading<ListTemplateSettings>("list-templates", "hub_reglages_modeles_listes", enabled));
+export const useProjectSettings = (enabled = true) => useQuery(reading<ProjectSettings>("projects", "hub_settings_projects", enabled));
+export const useTemplateSettings = (enabled = true) => useQuery(reading<TemplateSettings>("templates", "hub_settings_templates", enabled));
+export const useListTemplateSettings = (enabled = true) => useQuery(reading<ListTemplateSettings>("list-templates", "hub_settings_list_templates", enabled));
 
 export type ProjectSetting = { access?: "all_access" | "invite_only"; time_tracking_enabled?: boolean; featured?: boolean; nova_watch?: boolean };
 // C0: a member's role in a project of the hub.
@@ -305,7 +305,7 @@ export const useAddListToTemplate = () =>
     api(`/todosets/${todosetId}/todolists`, { method: "POST", body: { title } }),
   );
 export const useAddTaskToTemplate = () =>
-  useWriting<{ listeId: number; title: string }, unknown>(({ listeId: listId, title }) => api(`/todolists/${listId}/todos`, { method: "POST", body: { title } }));
+  useWriting<{ listId: number; title: string }, unknown>(({ listId, title }) => api(`/todolists/${listId}/todos`, { method: "POST", body: { title } }));
 
 export const useDuplicateTemplate = () =>
   useWriting<number, { template: { id: number } }>((id) => api(`/hub_settings/templates/${id}/duplicate`, { method: "POST" }));
@@ -390,7 +390,7 @@ export type SemosOutletFields = {
 };
 
 export const useSemosOutletsSettings = (enabled = true) =>
-  useQuery(reading<SemosOutletsSettings>("semos-outlets", "hub_reglages_semos_outlets", enabled));
+  useQuery(reading<SemosOutletsSettings>("semos-outlets", "hub_settings_semos_outlets", enabled));
 export const useCreateSemosOutlet = () =>
   useWriting<SemosOutletFields & { pole_id: number }, { semos_outlet: { id: number } }>((semos_outlet) =>
     api("/hub_settings/semos_outlets", { method: "POST", body: { semos_outlet } }),
@@ -415,7 +415,7 @@ export type MarketplaceSettings = SettingsFrame & {
   pending_rewards_label: string | null;
 };
 export const useMarketplaceSettings = (enabled = true) =>
-  useQuery(reading<MarketplaceSettings>("marketplace", "hub_reglages_marketplace", enabled));
+  useQuery(reading<MarketplaceSettings>("marketplace", "hub_settings_marketplace", enabled));
 export const useUpdateMarketplace = () =>
   useWriting<{ moderator_ids: number[]; monthly_reward_cap: string }, unknown>((body) =>
     api("/hub_settings/marketplace", { method: "PATCH", body }),
@@ -443,13 +443,13 @@ export type NotebooksSettings = SettingsFrame & {
   candidates: MemberCandidate[];
   open_requests: number;
   proposals: Notebook[];
-  carnets: Notebook[];
+  notebooks: Notebook[];
   declined: Notebook[];
 };
 export type NotebookFields = { title: string; description: string; author_ids: number[]; pdf?: string; published?: boolean };
 export type NotebookReader = { member_id: number; name: string; opens: number; last_read_at: string };
 
-export const useNotebooksSettings = (enabled = true) => useQuery(reading<NotebooksSettings>("notebooks", "hub_reglages_notebooks", enabled));
+export const useNotebooksSettings = (enabled = true) => useQuery(reading<NotebooksSettings>("notebooks", "hub_settings_notebooks", enabled));
 export function useNotebookReaders(id: number, enabled: boolean) {
   return useQuery({
     queryKey: [...KEY, "notebooks", id, "readers"],
@@ -469,7 +469,7 @@ export const useDeleteNotebook = () => useWriting<number, unknown>((id) => api(`
 
 export type NotebookTeamSettings = SettingsFrame & { candidates: MemberCandidate[]; reviewer_ids: number[]; designer_ids: number[] };
 export const useNotebookTeamSettings = (enabled = true) =>
-  useQuery(reading<NotebookTeamSettings>("notebook-team", "hub_reglages_notebook_team", enabled));
+  useQuery(reading<NotebookTeamSettings>("notebook-team", "hub_settings_notebook_team", enabled));
 export const useUpdateNotebookTeam = () =>
   useWriting<{ reviewer_ids: number[]; designer_ids: number[] }, unknown>((body) => api("/hub_settings/notebook_team", { method: "PATCH", body }));
 
@@ -477,10 +477,10 @@ export type NotebookRequest = { id: number; title: string; votes: number; votes_
 export type NotebookRequestsSettings = SettingsFrame & {
   open: NotebookRequest[];
   resolved: { id: number; title: string; state_label: string }[];
-  published_carnets: { id: number; title: string }[];
+  published_notebooks: { id: number; title: string }[];
 };
 export const useNotebookRequestsSettings = (enabled = true) =>
-  useQuery(reading<NotebookRequestsSettings>("notebook-requests", "hub_reglages_notebook_requests", enabled));
+  useQuery(reading<NotebookRequestsSettings>("notebook-requests", "hub_settings_notebook_requests", enabled));
 export const useNotebookRequestAction = () =>
   useWriting<{ id: number; action: "fulfill" | "close" | "reopen" | "delete"; carnet_id?: number }, unknown>(({ id, action, carnet_id: notebook_id }) =>
     action === "delete"

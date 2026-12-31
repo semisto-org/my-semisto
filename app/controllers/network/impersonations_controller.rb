@@ -37,7 +37,7 @@ class Network::ImpersonationsController < InterfaceController
 
     # Les trois refus (soi-même, compte non humain, sans adhésion dans ce hub)
     # sont écrits une fois, sur le modèle : l'API de l'app passe par le même.
-    if (refusal = ImpersonationSession.refus(superadmin: Current.user, target: target, hub: hub))
+    if (refusal = ImpersonationSession.refusal(superadmin: Current.user, target: target, hub: hub))
       redirect_to network_impersonations_path, alert: t("network.impersonation.#{refusal}") and return
     end
 

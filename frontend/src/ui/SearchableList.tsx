@@ -9,7 +9,7 @@ import { Fragment, useId, useMemo, useRef, useState, type KeyboardEvent, type Re
 // / « Passées »). Ils ne sont pas sélectionnables et restent visibles tant que
 // le groupe a au moins une option filtrée.
 
-export type Option = { valeur: string; libelle: string; groupe?: string };
+export type Option = { value: string; label: string; group?: string };
 
 const withoutAccents = (text: string) =>
   text
@@ -20,7 +20,7 @@ const withoutAccents = (text: string) =>
 export function SearchableList({
   label: label,
   options,
-  valeur: value,
+  value: value,
   onChoose,
   testId,
   className = "",
@@ -33,7 +33,7 @@ export function SearchableList({
   label: string;
   // La première option est celle de « tout » (valeur vide).
   options: Option[];
-  valeur: string;
+  value: string;
   onChoose: (value: string) => void;
   testId?: string;
   className?: string;
@@ -52,7 +52,7 @@ export function SearchableList({
   const id = useId();
   const fieldId = inputId ?? `${id}-champ`;
   const list = `${id}-liste`;
-  const chosen = options.find((o) => o.valeur === value) ?? options[0];
+  const chosen = options.find((o) => o.value === value) ?? options[0];
   const [isOpen, setOpen] = useState(false);
   const [text, setText] = useState<string | null>(null);
   const [active, setActive] = useState(0);
@@ -61,7 +61,7 @@ export function SearchableList({
   const filtered = useMemo(() => {
     if (text === null || text.trim() === "") return options;
     const searched = withoutAccents(text.trim());
-    return options.filter((o) => withoutAccents(o.libelle).includes(searched));
+    return options.filter((o) => withoutAccents(o.label).includes(searched));
   }, [options, text]);
 
   const close = () => {
@@ -70,11 +70,11 @@ export function SearchableList({
   };
   const choose = (o: Option) => {
     close();
-    if (o.valeur !== value) onChoose(o.valeur);
+    if (o.value !== value) onChoose(o.value);
   };
   const open = () => {
     setOpen(true);
-    const i = filtered.findIndex((o) => o.valeur === value);
+    const i = filtered.findIndex((o) => o.value === value);
     setActive(i < 0 ? 0 : i);
   };
 
@@ -120,7 +120,7 @@ export function SearchableList({
         aria-activedescendant={isActive}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        value={text ?? chosen?.libelle ?? ""}
+        value={text ?? chosen?.label ?? ""}
         onChange={(e) => {
           setText(e.target.value);
           setOpen(true);
@@ -151,18 +151,18 @@ export function SearchableList({
       >
         {renderGroups(filtered, (o, i) => (
           <li
-            key={o.valeur || "tout"}
+            key={o.value || "tout"}
             id={`${id}-${i}`}
             role="option"
-            aria-selected={o.valeur === value}
+            aria-selected={o.value === value}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choose(o)}
             onMouseEnter={() => setActive(i)}
             className={`flex min-h-11 cursor-pointer items-center rounded-ligne px-2.5 text-bouton text-encre md:min-h-9 ${i === active ? "bg-survol-liste shadow-[inset_3px_0_0_var(--color-prune)]" : ""} ${
-              i === active || o.valeur === value ? "font-bold" : ""
+              i === active || o.value === value ? "font-bold" : ""
             }`}
           >
-            {o.libelle}
+            {o.label}
           </li>
         ), id)}
         {filtered.length === 0 && <li role="option" aria-disabled="true" aria-selected={false} className="flex min-h-11 items-center px-2.5 text-bouton text-texte-discret">Aucun résultat</li>}
@@ -172,26 +172,26 @@ export function SearchableList({
 }
 
 function renderGroups(options: Option[], option: (o: Option, i: number) => ReactNode, id: string): ReactNode {
-  const withGroups = options.some((o) => o.groupe);
+  const withGroups = options.some((o) => o.group);
   if (!withGroups) return options.map((o, i) => option(o, i));
 
-  const blocks: { titre: string | null; debut: number; items: Option[] }[] = [];
+  const blocks: { title: string | null; start: number; items: Option[] }[] = [];
   for (let i = 0; i < options.length; i++) {
     const o = options[i]!;
-    const title = o.groupe ?? null;
+    const title = o.group ?? null;
     const last = blocks[blocks.length - 1];
-    if (last && last.titre === title) last.items.push(o);
-    else blocks.push({ titre: title, debut: i, items: [o] });
+    if (last && last.title === title) last.items.push(o);
+    else blocks.push({ title: title, start: i, items: [o] });
   }
 
   return blocks.map((b, n) => {
-    const body = b.items.map((o, k) => option(o, b.debut + k));
-    if (!b.titre) return <Fragment key={`seul-${n}`}>{body}</Fragment>;
+    const body = b.items.map((o, k) => option(o, b.start + k));
+    if (!b.title) return <Fragment key={`seul-${n}`}>{body}</Fragment>;
     const titleId = `${id}-g${n}`;
     return (
-      <li key={b.titre} role="group" aria-labelledby={titleId} className="m-0 list-none p-0">
+      <li key={b.title} role="group" aria-labelledby={titleId} className="m-0 list-none p-0">
         <span id={titleId} role="presentation" className="block px-2.5 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-texte-discret">
-          {b.titre}
+          {b.title}
         </span>
         <ul role="presentation" className="m-0 list-none p-0">
           {body}

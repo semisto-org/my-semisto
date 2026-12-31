@@ -65,7 +65,7 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
     assert_response :success
     body = response.parsed_body["volunteers"]
     assert_equal 2, body["rows"].size
-    assert_equal 2_000, body.dig("bareme", "max_cumulated_km")
+    assert_equal 2_000, body.dig("fee_scale", "max_cumulated_km")
     assert(body["rows"].any? { |r| r["over_km"] })
   end
 

@@ -12,7 +12,7 @@ class MessageAudience
   class UnknownGroup < StandardError; end
 
   # Les groupes demandés, tous du hub, ou `UnknownGroup`.
-  def self.groupes(hub, group_ids)
+  def self.groups(hub, group_ids)
     ids = Array(group_ids).compact_blank.map(&:to_i).uniq
     return [] if ids.empty?
 
@@ -23,7 +23,7 @@ class MessageAudience
   end
 
   # Les personnes que ces groupes touchent (membres actifs), auteur compris.
-  def self.destinataires(hub, groups, author:)
+  def self.recipients(hub, groups, author:)
     active = LibraryAccess.active_members(hub)
     return active if groups.empty?
 

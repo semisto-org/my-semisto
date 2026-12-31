@@ -389,7 +389,7 @@ describe("Mon engagement", () => {
 
   it("la case est requise ; accepter envoie l'engagement et dit la phrase de la v1", async () => {
     const calls = stub((url, method) => {
-      if (url === "/api/v1/my/missions/7/engagement" && method === "GET") return { body: { engagement: COMMITMENT } };
+      if (url === "/api/v1/my/missions/7/engagement" && method === "GET") return { body: { commitment: COMMITMENT } };
       if (url === "/api/v1/my/missions/7/engagement" && method === "POST") return { body: { member_mission: MISSION, mission_team: TEAM, notice: "Bienvenue parmi les Heroes." } };
       return undefined;
     });
@@ -403,7 +403,7 @@ describe("Mon engagement", () => {
 
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "J'accepte et je deviens Hero" }));
-    await waitFor(() => expect(calls).toContainEqual({ url: "/api/v1/my/missions/7/engagement", method: "POST", body: { engagement: true } }));
+    await waitFor(() => expect(calls).toContainEqual({ url: "/api/v1/my/missions/7/engagement", method: "POST", body: { commitment: true } }));
     expect(await screen.findByTestId("mission-engagement-done")).toHaveTextContent("Bienvenue parmi les Heroes.");
   });
 
@@ -415,7 +415,7 @@ describe("Mon engagement", () => {
         accepted = true;
         return { body: { member_mission: MISSION, mission_team: TEAM, notice: "Bienvenue parmi les Heroes." } };
       }
-      return { body: { engagement: accepted ? { ...COMMITMENT, state: "active", accepted: "Engagement accepté le 9 décembre 2026." } : COMMITMENT } };
+      return { body: { commitment: accepted ? { ...COMMITMENT, state: "active", accepted: "Engagement accepté le 9 décembre 2026." } : COMMITMENT } };
     });
     renderPage("/member/missions/7/engagement");
     fireEvent.click(await screen.findByRole("checkbox"));
@@ -430,7 +430,7 @@ describe("Mon engagement", () => {
   });
 
   it("l'alerte de la case est reliée à la case par aria-describedby", async () => {
-    stub((url) => (url === "/api/v1/my/missions/7/engagement" ? { body: { engagement: COMMITMENT } } : undefined));
+    stub((url) => (url === "/api/v1/my/missions/7/engagement" ? { body: { commitment: COMMITMENT } } : undefined));
     renderPage("/member/missions/7/engagement");
     fireEvent.click(await screen.findByRole("button", { name: "J'accepte et je deviens Hero" }));
     await screen.findByRole("alert");
@@ -438,7 +438,7 @@ describe("Mon engagement", () => {
   });
 
   it("une fois accepté, la note se relit sans formulaire", async () => {
-    stub((url) => (url === "/api/v1/my/missions/7/engagement" ? { body: { engagement: { ...COMMITMENT, state: "active", accepted: "Engagement accepté le 5 novembre 2026." } } } : undefined));
+    stub((url) => (url === "/api/v1/my/missions/7/engagement" ? { body: { commitment: { ...COMMITMENT, state: "active", accepted: "Engagement accepté le 5 novembre 2026." } } } : undefined));
     renderPage("/member/missions/7/engagement");
     expect(await screen.findByTestId("mission-engagement-done")).toHaveTextContent("Engagement accepté");
     expect(screen.queryByRole("checkbox")).toBeNull();

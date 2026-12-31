@@ -54,7 +54,7 @@ const plural = (n: number, a: string, several: string) => `${n} ${n > 1 ? severa
 
 // Le formulaire ouvert : une étape existante, ou une neuve au bout d'une phase.
 // `apres` : l'étape d'avant, quand la neuve s'insère entre deux étapes (le « + » de la toile v1).
-type Open = { id: number } | { phase: string; apres?: number };
+type Open = { id: number } | { phase: string; after?: number };
 
 // Les boutons qu'on retrouve après un geste, par clé : « modifier-12 »,
 // « haut-12 », « ajouter-before », « interrupteur-balance »…
@@ -113,42 +113,42 @@ export function TypeWorkflow() {
   const refuse = lens === false || (workflow.error instanceof ApiError && workflow.error.status === 403);
   const absent = !Number.isInteger(id) || (workflow.error instanceof ApiError && workflow.error.status === 404);
   const w = workflow.data;
-  const total = w ? w.phases.reduce((n, p) => n + p.etapes.length, 0) : 0;
+  const total = w ? w.phases.reduce((n, p) => n + p.steps.length, 0) : 0;
 
   return (
     <div className="flex max-w-page flex-col gap-6">
       <Ariane
         breadcrumbs={[
-          { libelle: "Academy", to: "/academy" },
-          { libelle: "Types d'activité", to: "/academy/types" },
-          ...(w ? [{ libelle: w.type.nom, to: `/academy/types/${w.type.id}` }] : []),
-          { libelle: "Workflow" },
+          { label: "Academy", to: "/academy" },
+          { label: "Types d'activité", to: "/academy/types" },
+          ...(w ? [{ label: w.type.name, to: `/academy/types/${w.type.id}` }] : []),
+          { label: "Workflow" },
         ]}
       />
       {refuse ? (
         <BookedAccess />
       ) : absent ? (
-        <NotFound retour="/academy/types" />
+        <NotFound return_to="/academy/types" />
       ) : workflow.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du workflow…
         </p>
       ) : workflow.isError || !w ? (
-        <LoadingError quoi="le workflow" retry={() => void workflow.refetch()} />
+        <LoadingError what="le workflow" retry={() => void workflow.refetch()} />
       ) : (
         <>
           <header className="flex min-w-0 max-w-3xl flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
               <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
-                <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: w.type.couleur }} />
-                <span className="break-words">{w.type.nom}</span>
+                <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: w.type.color }} />
+                <span className="break-words">{w.type.name}</span>
               </p>
               <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
                 Workflow
               </h1>
               <p className="m-0 text-encre-douce">{total === 0 ? "Aucune étape" : plural(total, "étape", "étapes")}</p>
             </div>
-            {total > 0 && <ViewChoice vue={view} change={(v) => changeView(v)} />}
+            {total > 0 && <ViewChoice view={view} change={(v) => changeView(v)} />}
           </header>
 
           <p role="status" className="m-0 font-bold text-encre">
@@ -173,15 +173,15 @@ export function TypeWorkflow() {
               <ol className="m-0 flex max-w-3xl list-none flex-col gap-4 p-0" aria-label="Phases du workflow">
                 {w.phases.map((p, i) => (
                   <Phase
-                    key={p.cle}
+                    key={p.key}
                     phase={p}
-                    numero={i + 1}
+                    number={i + 1}
                     workflow={w}
-                    ouvert={isOpen}
-                    ouvrir={setOpen}
+                    opened={isOpen}
+                    open_action={setOpen}
                     announce={setAnnouncement}
                     focus={focusOn}
-                    cible={target}
+                    target={target}
                   />
                 ))}
               </ol>
@@ -215,10 +215,10 @@ function Fill({
     if (fill.isPending) return;
     setError("");
     fill.mutate(
-      { depuis: from },
+      { since: from },
       {
         onSuccess: () => {
-          const name = workflow.copy_from.find((s) => s.id === from)?.nom;
+          const name = workflow.copy_from.find((s) => s.id === from)?.name;
           announce(from === null ? "Le workflow conseillé est en place. Ajuste-le étape par étape." : `Le workflow de « ${name} » a été copié.`);
           focusOn("titre");
         },
@@ -256,8 +256,8 @@ function Fill({
               visibleLabel={labelClass}
               inputId="copier-depuis"
               className="min-w-56"
-              options={workflow.copy_from.map((s) => ({ valeur: String(s.id), libelle: s.nom }))}
-              valeur={source}
+              options={workflow.copy_from.map((s) => ({ value: String(s.id), label: s.name }))}
+              value={source}
               onChoose={setSource}
             />
             <button type="button" onClick={() => launch(Number(source))} aria-disabled={fill.isPending || undefined} className={smallButtonClass}>
@@ -277,20 +277,20 @@ function Fill({
 
 type PropsPhase = {
   phase: PhaseWorkflow;
-  numero: number;
+  number: number;
   workflow: WorkflowOfType;
-  ouvert: Open | null;
-  ouvrir: (o: Open | null) => void;
+  opened: Open | null;
+  open_action: (o: Open | null) => void;
   announce: (s: string) => void;
   focus: Focus;
-  cible: (key: string) => (el: HTMLElement | null) => void;
+  target: (key: string) => (el: HTMLElement | null) => void;
 };
 
-function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, announce, focus: focusOn, cible: target }: PropsPhase) {
-  const n = phase.etapes.length;
+function Phase({ phase, number: number, workflow, opened: isOpen, open_action: open, announce, focus: focusOn, target: target }: PropsPhase) {
+  const n = phase.steps.length;
   const move = useMoveStep(workflow.type.id);
-  const newHere = isOpen !== null && "phase" in isOpen && isOpen.phase === phase.cle && isOpen.apres === undefined;
-  const afterOpen = isOpen !== null && "phase" in isOpen && isOpen.phase === phase.cle ? isOpen.apres : undefined;
+  const newHere = isOpen !== null && "phase" in isOpen && isOpen.phase === phase.key && isOpen.after === undefined;
+  const afterOpen = isOpen !== null && "phase" in isOpen && isOpen.phase === phase.key ? isOpen.after : undefined;
 
   const shift = (step: StepType, direction: "up" | "down", blocked: boolean) => {
     if (blocked || move.isPending) return;
@@ -298,7 +298,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
       { id: step.id, direction: direction },
       {
         onSuccess: () => {
-          announce(`« ${step.titre} » ${direction === "up" ? "monte" : "descend"} d'un cran.`);
+          announce(`« ${step.title} » ${direction === "up" ? "monte" : "descend"} d'un cran.`);
           focusOn(`${direction === "up" ? "haut" : "bas"}-${step.id}`);
         },
         onError: () => announce("L'étape n'a pas bougé. Réessaie."),
@@ -307,22 +307,22 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
   };
 
   return (
-    <li data-testid={`phase-${phase.cle}`} className={`${cardClass} p-4 sm:p-5`}>
-      <section aria-labelledby={`phase-${phase.cle}-titre`}>
+    <li data-testid={`phase-${phase.key}`} className={`${cardClass} p-4 sm:p-5`}>
+      <section aria-labelledby={`phase-${phase.key}-titre`}>
         <div className="flex flex-wrap items-start gap-3">
           <span aria-hidden="true" className="grid h-7 w-7 flex-none place-items-center rounded-full bg-encre text-sm font-bold text-white">
             {number}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id={`phase-${phase.cle}-titre`} className="m-0 text-lg font-black text-encre">
-              {phase.libelle}
+            <h2 id={`phase-${phase.key}-titre`} className="m-0 text-lg font-black text-encre">
+              {phase.label}
             </h2>
             <p className="m-0 text-sm text-texte-discret">{uppercase(phase.hint)}</p>
           </div>
           <span className="text-sm text-texte-discret">{n === 0 ? "aucune étape" : plural(n, "étape", "étapes")}</span>
         </div>
 
-        {phase.cle === "publish" && (
+        {phase.key === "publish" && (
           <div className="mt-3 rounded-xl border border-ton-succes/20 bg-tuile-pousse px-3.5 py-3 text-sm text-ton-succes">
             <p className="m-0 font-bold">Prête à publier</p>
             <p className="m-0">Une session ne se publie que si ses animateur·rices, ses lieux, les dates de ses séances et ses prix sont renseignés.</p>
@@ -330,14 +330,14 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
         )}
 
         <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-          {phase.etapes.map((e, i) => (
+          {phase.steps.map((e, i) => (
             <Fragment key={e.id}>
               {isOpen && "id" in isOpen && isOpen.id === e.id ? (
                 <li>
                   <StepForm
                     workflow={workflow}
-                    etape={e}
-                    phase={phase.cle}
+                    step={e}
+                    phase={phase.key}
                     close={(key) => {
                       open(null);
                       focusOn(key ?? `modifier-${e.id}`);
@@ -347,22 +347,22 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
                 </li>
               ) : (
                 <Step
-                  etape={e}
-                  premier={i === 0}
+                  step={e}
+                  leading={i === 0}
                   latest={i === n - 1}
                   busy={move.isPending}
-                  modifier={() => open({ id: e.id })}
+                  edit={() => open({ id: e.id })}
                   move={shift}
-                  cible={target}
+                  target={target}
                 />
               )}
               {afterOpen === e.id ? (
                 <li>
                   <StepForm
                     workflow={workflow}
-                    etape={null}
-                    phase={phase.cle}
-                    apres={e.id}
+                    step={null}
+                    phase={phase.key}
+                    after={e.id}
                     close={(key) => {
                       open(null);
                       focusOn(key ?? `inserer-${e.id}`);
@@ -375,8 +375,8 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
                   <button
                     ref={target(`inserer-${e.id}`)}
                     type="button"
-                    onClick={() => open({ phase: phase.cle, apres: e.id })}
-                    aria-label={`Insérer une étape ici, après « ${e.titre} »`}
+                    onClick={() => open({ phase: phase.key, after: e.id })}
+                    aria-label={`Insérer une étape ici, après « ${e.title} »`}
                     className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-bold text-texte-discret hover:text-encre ${focus}`}
                   >
                     <span aria-hidden="true">+</span> Insérer une étape ici
@@ -386,7 +386,7 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
             </Fragment>
           ))}
           {phase.already_in_place.map((d) => (
-            <Automatic key={d.cle} typeId={workflow.type.id} email={d} announce={announce} cible={target} />
+            <Automatic key={d.key} typeId={workflow.type.id} email={d} announce={announce} target={target} />
           ))}
         </ul>
 
@@ -394,21 +394,21 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
           <div className="mt-2">
             <StepForm
               workflow={workflow}
-              etape={null}
-              phase={phase.cle}
+              step={null}
+              phase={phase.key}
               close={(key) => {
                 open(null);
-                focusOn(key ?? `ajouter-${phase.cle}`);
+                focusOn(key ?? `ajouter-${phase.key}`);
               }}
               announce={announce}
             />
           </div>
         ) : (
           <button
-            ref={target(`ajouter-${phase.cle}`)}
+            ref={target(`ajouter-${phase.key}`)}
             type="button"
-            onClick={() => open({ phase: phase.cle })}
-            aria-label={`Ajouter une étape à la phase ${phase.libelle}`}
+            onClick={() => open({ phase: phase.key })}
+            aria-label={`Ajouter une étape à la phase ${phase.label}`}
             className={`${smallButtonClass} mt-2 w-full border-dashed text-encre-douce`}
           >
             + Ajouter une étape
@@ -420,21 +420,21 @@ function Phase({ phase, numero: number, workflow, ouvert: isOpen, ouvrir: open, 
 }
 
 type StepProps = {
-  etape: StepType;
-  premier: boolean;
+  step: StepType;
+  leading: boolean;
   latest: boolean;
   busy: boolean;
-  modifier: () => void;
+  edit: () => void;
   move: (e: StepType, direction: "up" | "down", blocked: boolean) => void;
-  cible: (key: string) => (el: HTMLElement | null) => void;
+  target: (key: string) => (el: HTMLElement | null) => void;
 };
 
-function Step({ etape: step, premier: first, latest: last, busy, modifier: edit, move: shift, cible: target }: StepProps) {
+function Step({ step: step, leading: first, latest: last, busy, edit: edit, move: shift, target: target }: StepProps) {
   const unknowns = [...new Set(step.actions.flatMap((a) => a.unknown_variables))];
   return (
     <li data-testid="etape" className="rounded-xl border border-encre/10 p-3">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <h3 className="m-0 min-w-0 flex-1 break-words pt-2 text-base font-bold text-encre">{step.titre}</h3>
+        <h3 className="m-0 min-w-0 flex-1 break-words pt-2 text-base font-bold text-encre">{step.title}</h3>
         <span className="mt-2 flex-none rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-bold tabular-nums text-encre">
           {step.moment}
         </span>
@@ -443,9 +443,9 @@ function Step({ etape: step, premier: first, latest: last, busy, modifier: edit,
       {step.actions.length > 0 && (
         <ul className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
           {step.actions.map((a) => (
-            <li key={a.id} className={`inline-flex max-w-full items-center gap-1 break-words rounded-md px-1.5 py-0.5 text-xs ${BULLETS[a.genre] ?? BULLETS.task}`}>
+            <li key={a.id} className={`inline-flex max-w-full items-center gap-1 break-words rounded-md px-1.5 py-0.5 text-xs ${BULLETS[a.kind] ?? BULLETS.task}`}>
               <span className="font-bold">{a.kind_label}</span>
-              <span>· {a.titre}</span>
+              <span>· {a.title}</span>
             </li>
           ))}
         </ul>
@@ -456,7 +456,7 @@ function Step({ etape: step, premier: first, latest: last, busy, modifier: edit,
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
-        <button ref={target(`modifier-${step.id}`)} type="button" onClick={edit} aria-label={`Modifier « ${step.titre} »`} className={smallButtonClass}>
+        <button ref={target(`modifier-${step.id}`)} type="button" onClick={edit} aria-label={`Modifier « ${step.title} »`} className={smallButtonClass}>
           Modifier
         </button>
         <button
@@ -464,7 +464,7 @@ function Step({ etape: step, premier: first, latest: last, busy, modifier: edit,
           type="button"
           onClick={() => shift(step, "up", first)}
           aria-disabled={first || busy || undefined}
-          aria-label={`Monter « ${step.titre} »`}
+          aria-label={`Monter « ${step.title} »`}
           className={smallButtonClass}
         >
           <span aria-hidden="true">↑</span>
@@ -474,7 +474,7 @@ function Step({ etape: step, premier: first, latest: last, busy, modifier: edit,
           type="button"
           onClick={() => shift(step, "down", last)}
           aria-disabled={last || busy || undefined}
-          aria-label={`Descendre « ${step.titre} »`}
+          aria-label={`Descendre « ${step.title} »`}
           className={smallButtonClass}
         >
           <span aria-hidden="true">↓</span>
@@ -488,47 +488,47 @@ function Automatic({
   typeId,
   email,
   announce,
-  cible: target,
+  target: target,
 }: {
   typeId: number;
   email: AlreadyInPlace;
   announce: (s: string) => void;
-  cible: (key: string) => (el: HTMLElement | null) => void;
+  target: (key: string) => (el: HTMLElement | null) => void;
 }) {
   const toggle = useAlreadyEmailInPlace(typeId);
   return (
-    <li data-testid={`automatique-${email.cle}`} className={`rounded-xl border border-dashed border-encre/25 p-3 ${email.actif ? "" : "bg-fond-vide"}`}>
+    <li data-testid={`automatique-${email.key}`} className={`rounded-xl border border-dashed border-encre/25 p-3 ${email.active ? "" : "bg-fond-vide"}`}>
       <p className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">Déjà en place</p>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <p className="m-0 min-w-0 flex-1 font-bold text-encre">{email.libelle}</p>
+        <p className="m-0 min-w-0 flex-1 font-bold text-encre">{email.label}</p>
         <span className="flex-none rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-bold tabular-nums text-encre">{email.moment}</span>
       </div>
-      <p className="m-0 mt-1 text-sm text-encre-douce">{email.texte}</p>
-      {email.replaced && email.actif && (
+      <p className="m-0 mt-1 text-sm text-encre-douce">{email.text}</p>
+      {email.replaced && email.active && (
         <p className="m-0 mt-1 text-sm text-ton-attention">
           Se tait dans les sessions dont le workflow est lancé : l'email d'infos pratiques ci-dessus le remplace.
         </p>
       )}
       <button
-        ref={target(`interrupteur-${email.cle}`)}
+        ref={target(`interrupteur-${email.key}`)}
         type="button"
-        aria-pressed={email.actif}
+        aria-pressed={email.active}
         aria-disabled={toggle.isPending || undefined}
         onClick={() => {
           if (toggle.isPending) return;
           toggle.mutate(
-            { cle: email.cle, actif: !email.actif },
+            { key: email.key, active: !email.active },
             {
-              onSuccess: () => announce(`« ${email.libelle} » est ${email.actif ? "désactivé" : "activé"} pour ce type.`),
+              onSuccess: () => announce(`« ${email.label} » est ${email.active ? "désactivé" : "activé"} pour ce type.`),
               onError: () => announce("Le réglage n'a pas changé. Réessaie."),
             },
           );
         }}
         className={`${smallButtonClass} mt-2 gap-1.5`}
       >
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${email.actif ? "bg-vert-action" : "bg-piste-switch"}`} />
-        <span className={email.actif ? "text-ton-succes" : "text-encre-douce"}>{email.actif ? "Activé" : "Désactivé"}</span>
-        <span className="sr-only">{`, ${email.libelle}`}</span>
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${email.active ? "bg-vert-action" : "bg-piste-switch"}`} />
+        <span className={email.active ? "text-ton-succes" : "text-encre-douce"}>{email.active ? "Activé" : "Désactivé"}</span>
+        <span className="sr-only">{`, ${email.label}`}</span>
       </button>
     </li>
   );
@@ -537,21 +537,21 @@ function Automatic({
 // ── Le formulaire d'une étape ───────────────────────────────────────────────
 
 type InputAction = {
-  cle: number;
+  key: number;
   id?: number;
   removed: boolean;
-  genre: Kind;
-  titre: string;
+  kind: Kind;
+  title: string;
   role: string;
-  echeance: string;
+  due_date: string;
   check: string;
-  destinataires: string[];
-  objet: string;
+  recipients: string[];
+  subject: string;
   message: string;
   // Un message que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : lu ici, laissé tel quel.
   frozenMessage: boolean;
-  envoi: string;
-  rattrapage: boolean;
+  sending: string;
+  catch_up: boolean;
   duration: string;
 };
 
@@ -559,77 +559,77 @@ let counter = 0;
 const newKey = () => ++counter;
 
 const emptyAction = (kind: Kind): InputAction => ({
-  cle: newKey(),
+  key: newKey(),
   removed: false,
-  genre: kind,
-  titre: "",
+  kind: kind,
+  title: "",
   role: "",
-  echeance: "",
+  due_date: "",
   check: "",
-  destinataires: kind === "email" ? ["participants"] : [],
-  objet: "",
+  recipients: kind === "email" ? ["participants"] : [],
+  subject: "",
   message: "",
   frozenMessage: false,
-  envoi: "auto",
-  rattrapage: false,
+  sending: "auto",
+  catch_up: false,
   duration: kind === "event" ? "60" : "",
 });
 
 const fromApi = (a: ActionWorkflow): InputAction => ({
-  cle: newKey(),
+  key: newKey(),
   id: a.id,
   removed: false,
-  genre: a.genre,
-  titre: a.titre,
+  kind: a.kind,
+  title: a.title,
   role: a.role ?? "",
-  echeance: a.due_in_days === null ? "" : String(a.due_in_days),
+  due_date: a.due_in_days === null ? "" : String(a.due_in_days),
   check: a.check ?? "",
-  destinataires: a.destinataires,
-  objet: a.objet,
+  recipients: a.recipients,
+  subject: a.subject,
   message: a.message_source_html ?? a.message,
   frozenMessage: a.message_editable === undefined ? !keepableBody(a.message) : !a.message_editable,
-  envoi: a.envoi || "auto",
-  rattrapage: a.rattrapage,
+  sending: a.sending || "auto",
+  catch_up: a.catch_up,
   duration: a.duration_minutes === null ? "" : String(a.duration_minutes),
 });
 
 const numberValue = (s: string) => (s.trim() === "" ? null : Number(s));
 
 function toApi(a: InputAction, position: number): WrittenAction {
-  if (a.removed) return { id: a.id, _destroy: true, kind: a.genre, position, title: a.titre };
-  const shared = { ...(a.id ? { id: a.id } : {}), kind: a.genre, position, title: a.titre };
-  if (a.genre === "task") return { ...shared, assignee_role: a.role, due_offset_days: numberValue(a.echeance), auto_check: a.check };
-  if (a.genre === "email")
+  if (a.removed) return { id: a.id, _destroy: true, kind: a.kind, position, title: a.title };
+  const shared = { ...(a.id ? { id: a.id } : {}), kind: a.kind, position, title: a.title };
+  if (a.kind === "task") return { ...shared, assignee_role: a.role, due_offset_days: numberValue(a.due_date), auto_check: a.check };
+  if (a.kind === "email")
     return {
       ...shared,
-      recipients: a.destinataires,
-      subject: a.objet,
+      recipients: a.recipients,
+      subject: a.subject,
       ...(a.frozenMessage ? {} : { body: a.message }),
-      send_mode: a.envoi,
-      catch_up: a.rattrapage,
+      send_mode: a.sending,
+      catch_up: a.catch_up,
     };
   return { ...shared, duration_minutes: numberValue(a.duration) };
 }
 
 type FormProps = {
   workflow: WorkflowOfType;
-  etape: StepType | null;
+  step: StepType | null;
   phase: string;
   // L'étape d'avant, quand la neuve s'insère juste après elle.
-  apres?: number;
+  after?: number;
   close: (focusKey?: string) => void;
   announce: (s: string) => void;
 };
 
-function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, close: close, announce }: FormProps) {
+function StepForm({ workflow, step: step, phase: phaseDeparture, after: after, close: close, announce }: FormProps) {
   const o = workflow.options;
   const typeId = workflow.type.id;
-  const [title, setTitle] = useState(step?.titre ?? "");
+  const [title, setTitle] = useState(step?.title ?? "");
   const [phase, setPhase] = useState(step?.phase ?? phaseDeparture);
   const [days, setDays] = useState(String(Math.abs(step?.offset ?? 0)));
   const [direction, setDirection] = useState((step?.offset ?? 0) < 0 ? "before" : "after");
   const [anchor, setAnchor] = useState(step?.anchor ?? o.anchors_by_phase[phaseDeparture] ?? "created");
-  const [hour, setHour] = useState(step?.heure ?? "09:00");
+  const [hour, setHour] = useState(step?.hour ?? "09:00");
   const [actions, setActions] = useState<InputAction[]>(() => (step ? step.actions.map(fromApi) : [emptyAction("task")]));
   const [errors, setErrors] = useState<string[]>([]);
   const [titleError, setTitleError] = useState(false);
@@ -647,7 +647,7 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
     titleField.current?.focus();
   }, []);
 
-  const update = (key: number, fields: Partial<InputAction>) => setActions((list) => list.map((a) => (a.cle === key ? { ...a, ...fields } : a)));
+  const update = (key: number, fields: Partial<InputAction>) => setActions((list) => list.map((a) => (a.key === key ? { ...a, ...fields } : a)));
   const visible = actions.filter((a) => !a.removed);
 
   const send = (ev: FormEvent) => {
@@ -664,7 +664,7 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
     save.mutate(
       {
         id: step?.id ?? null,
-        etape: {
+        step: {
           title: title,
           phase,
           anchor: anchor,
@@ -703,14 +703,14 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
     window.requestAnimationFrame(() => zoneActions.current?.querySelector<HTMLElement>("[data-action]:last-of-type input")?.focus());
   };
 
-  const kindName = (g: Kind) => o.kinds.find((x) => x.cle === g)?.libelle ?? g;
-  const visibleByKey = new Map(visible.map((a, i) => [a.cle, i + 1]));
+  const kindName = (g: Kind) => o.kinds.find((x) => x.key === g)?.label ?? g;
+  const visibleByKey = new Map(visible.map((a, i) => [a.key, i + 1]));
 
   return (
     <form
       onSubmit={send}
       noValidate
-      aria-label={step ? `Étape « ${step.titre} »` : "Nouvelle étape"}
+      aria-label={step ? `Étape « ${step.title} »` : "Nouvelle étape"}
       className="flex flex-col gap-4 rounded-xl border-2 border-prune bg-white p-3 sm:p-4"
     >
       <h3 className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">{step ? "Étape" : "Nouvelle étape"}</h3>
@@ -739,8 +739,8 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
       <Field id={`${prefix}-phase`} label="Phase">
         <select id={`${prefix}-phase`} value={phase} onChange={(e) => setPhase(e.target.value)} className={fieldClass}>
           {o.phases.map((p) => (
-            <option key={p.cle} value={p.cle}>
-              {p.libelle}
+            <option key={p.key} value={p.key}>
+              {p.label}
             </option>
           ))}
         </select>
@@ -777,8 +777,8 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
         <Field id={`${prefix}-ancre`} label="Repère">
           <select id={`${prefix}-ancre`} value={anchor} onChange={(e) => setAnchor(e.target.value)} className={fieldClass}>
             {o.anchors.map((a) => (
-              <option key={a.cle} value={a.cle}>
-                {a.libelle}
+              <option key={a.key} value={a.key}>
+                {a.label}
               </option>
             ))}
           </select>
@@ -792,17 +792,17 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
         <div ref={zoneActions} className="flex flex-col gap-3">
           {visible.map((a) => (
             <ActionBlock
-              key={a.cle}
+              key={a.key}
               action={a}
-              numero={visibleByKey.get(a.cle)!}
-              kindName={kindName(a.genre)}
-              prefix={`${prefix}-action-${a.cle}`}
+              number={visibleByKey.get(a.key)!}
+              kindName={kindName(a.kind)}
+              prefix={`${prefix}-action-${a.key}`}
               workflow={workflow}
-              update={(fields) => update(a.cle, fields)}
-              retirer={() => {
-                if (a.id) update(a.cle, { removed: true });
-                else setActions((list) => list.filter((x) => x.cle !== a.cle));
-                setRemoval(a.genre === "task" ? "Tâche retirée." : a.genre === "email" ? "Email retiré." : "Événement retiré.");
+              update={(fields) => update(a.key, fields)}
+              remove={() => {
+                if (a.id) update(a.key, { removed: true });
+                else setActions((list) => list.filter((x) => x.key !== a.key));
+                setRemoval(a.kind === "task" ? "Tâche retirée." : a.kind === "email" ? "Email retiré." : "Événement retiré.");
                 taskAddition.current?.focus();
               }}
             />
@@ -814,16 +814,16 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
         <div className="flex flex-wrap gap-2">
           {o.kinds.map((g) => (
             <button
-              key={g.cle}
-              ref={g.cle === "task" ? taskAddition : undefined}
+              key={g.key}
+              ref={g.key === "task" ? taskAddition : undefined}
               type="button"
               onClick={() => {
                 setRemoval("");
-                add(g.cle as Kind);
+                add(g.key as Kind);
               }}
               className={`${smallButtonClass} border-dashed`}
             >
-              + {g.libelle}
+              + {g.label}
             </button>
           ))}
         </div>
@@ -864,7 +864,7 @@ function StepForm({ workflow, etape: step, phase: phaseDeparture, apres: after, 
       {step && confirm && (
         <section aria-labelledby={`${prefix}-confirmer`} className="rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <h4 id={`${prefix}-confirmer`} ref={confirmationTitle} tabIndex={-1} className="m-0 break-words text-base font-black text-encre focus:outline-none">
-            Supprimer « {step.titre} » ?
+            Supprimer « {step.title} » ?
           </h4>
           <p className="mb-3 mt-1 text-encre">
             {step.actions.length === 0
@@ -917,39 +917,39 @@ function Field({ id, label, hint: index, children }: { id: string; label: string
 
 type PropsAction = {
   action: InputAction;
-  numero: number;
+  number: number;
   kindName: string;
   prefix: string;
   workflow: WorkflowOfType;
   update: (fields: Partial<InputAction>) => void;
-  retirer: () => void;
+  remove: () => void;
 };
 
-function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, update, retirer: remove }: PropsAction) {
+function ActionBlock({ action: a, number: number, kindName, prefix, workflow, update, remove: remove }: PropsAction) {
   const o = workflow.options;
-  const unknowns = a.genre === "email" ? [...new Set(quotedVariable(`${a.objet} ${a.message}`).filter((v) => !o.variables.includes(v)))] : [];
-  const titleLabel = a.genre === "task" ? "Tâche à faire" : a.genre === "email" ? "Nom de l'email" : "Titre de l'événement";
+  const unknowns = a.kind === "email" ? [...new Set(quotedVariable(`${a.subject} ${a.message}`).filter((v) => !o.variables.includes(v)))] : [];
+  const titleLabel = a.kind === "task" ? "Tâche à faire" : a.kind === "email" ? "Nom de l'email" : "Titre de l'événement";
   return (
     <div data-action className="flex flex-col gap-3 rounded-xl border border-encre/10 p-3" aria-label={`${kindName} ${number}`} role="group">
       <div className="flex items-center gap-2">
-        <span className={`rounded-md px-2 py-0.5 text-sm font-bold ${BULLETS[a.genre]}`}>{kindName}</span>
+        <span className={`rounded-md px-2 py-0.5 text-sm font-bold ${BULLETS[a.kind]}`}>{kindName}</span>
         <span className="flex-1" />
-        <button type="button" onClick={remove} aria-label={`Retirer : ${kindName.toLowerCase()} ${a.titre.trim() || number}`} className={smallButtonClass}>
+        <button type="button" onClick={remove} aria-label={`Retirer : ${kindName.toLowerCase()} ${a.title.trim() || number}`} className={smallButtonClass}>
           Retirer
         </button>
       </div>
       <Field id={`${prefix}-titre`} label={titleLabel}>
-        <input id={`${prefix}-titre`} value={a.titre} onChange={(e) => update({ titre: e.target.value })} className={fieldClass} />
+        <input id={`${prefix}-titre`} value={a.title} onChange={(e) => update({ title: e.target.value })} className={fieldClass} />
       </Field>
 
-      {a.genre === "task" && (
+      {a.kind === "task" && (
         <>
           <Field id={`${prefix}-role`} label="Assignée à">
             <select id={`${prefix}-role`} value={a.role} onChange={(e) => update({ role: e.target.value })} className={fieldClass}>
               <option value="">Personne en particulier</option>
               {o.roles.map((r) => (
-                <option key={r.cle} value={r.cle}>
-                  {r.libelle}
+                <option key={r.key} value={r.key}>
+                  {r.label}
                 </option>
               ))}
             </select>
@@ -961,8 +961,8 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
               inputMode="numeric"
               min={0}
               max={365}
-              value={a.echeance}
-              onChange={(e) => update({ echeance: e.target.value })}
+              value={a.due_date}
+              onChange={(e) => update({ due_date: e.target.value })}
               aria-describedby={`${prefix}-echeance-aide`}
               className={fieldClass}
             />
@@ -977,8 +977,8 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
             >
               <option value="">Jamais : on la coche à la main</option>
               {o.checks.map((v) => (
-                <option key={v.cle} value={v.cle}>
-                  {v.libelle}
+                <option key={v.key} value={v.key}>
+                  {v.label}
                 </option>
               ))}
             </select>
@@ -986,28 +986,28 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
         </>
       )}
 
-      {a.genre === "email" && (
+      {a.kind === "email" && (
         <>
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
             <legend className={`${labelClass} mb-1 p-0`}>Destinataires</legend>
             <div className="flex flex-wrap gap-x-5">
-              {o.destinataires.map((d) => (
-                <label key={d.cle} htmlFor={`${prefix}-dest-${d.cle}`} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+              {o.recipients.map((d) => (
+                <label key={d.key} htmlFor={`${prefix}-dest-${d.key}`} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
                   <input
-                    id={`${prefix}-dest-${d.cle}`}
+                    id={`${prefix}-dest-${d.key}`}
                     type="checkbox"
-                    checked={a.destinataires.includes(d.cle)}
-                    onChange={(e) => update({ destinataires: e.target.checked ? [...a.destinataires, d.cle] : a.destinataires.filter((x) => x !== d.cle) })}
+                    checked={a.recipients.includes(d.key)}
+                    onChange={(e) => update({ recipients: e.target.checked ? [...a.recipients, d.key] : a.recipients.filter((x) => x !== d.key) })}
                     className={`h-5 w-5 flex-none accent-prune ${focus}`}
                   />
-                  {d.libelle}
+                  {d.label}
                 </label>
               ))}
             </div>
           </fieldset>
           <p className={helpClass}>Envoyé depuis formations@semisto.org. Les réponses y arrivent.</p>
           <Field id={`${prefix}-objet`} label="Objet">
-            <input id={`${prefix}-objet`} value={a.objet} onChange={(e) => update({ objet: e.target.value })} className={fieldClass} />
+            <input id={`${prefix}-objet`} value={a.subject} onChange={(e) => update({ subject: e.target.value })} className={fieldClass} />
           </Field>
           <div className="flex flex-col gap-1">
             <span id={`${prefix}-message-label`} className={labelClass}>
@@ -1044,10 +1044,10 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
             {unknowns.length > 0 ? `Variable inconnue : ${unknowns.map((v) => `{${v}}`).join(", ")}. Elle partirait telle quelle dans l'email.` : ""}
           </p>
           <Field id={`${prefix}-envoi`} label="Envoi">
-            <select id={`${prefix}-envoi`} value={a.envoi} onChange={(e) => update({ envoi: e.target.value })} className={fieldClass}>
+            <select id={`${prefix}-envoi`} value={a.sending} onChange={(e) => update({ sending: e.target.value })} className={fieldClass}>
               {o.sendings.map((m) => (
-                <option key={m.cle} value={m.cle}>
-                  {m.libelle}
+                <option key={m.key} value={m.key}>
+                  {m.label}
                 </option>
               ))}
             </select>
@@ -1056,8 +1056,8 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
             <input
               id={`${prefix}-rattrapage`}
               type="checkbox"
-              checked={a.rattrapage}
-              onChange={(e) => update({ rattrapage: e.target.checked })}
+              checked={a.catch_up}
+              onChange={(e) => update({ catch_up: e.target.checked })}
               className={`h-5 w-5 flex-none accent-prune ${focus}`}
             />
             L'envoyer aussi aux inscrit·es arrivé·es après l'envoi
@@ -1065,7 +1065,7 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
         </>
       )}
 
-      {a.genre === "event" && (
+      {a.kind === "event" && (
         <>
           <Field id={`${prefix}-duree`} label="Durée (minutes)">
             <input
@@ -1090,7 +1090,7 @@ function ActionBlock({ action: a, numero: number, kindName, prefix, workflow, up
 // ── Qui fait quoi ───────────────────────────────────────────────────────────
 
 function Roles({ workflow, announce }: { workflow: WorkflowOfType; announce: (s: string) => void }) {
-  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(workflow.roles.map((r) => [r.cle, r.chosen ? String(r.chosen) : ""])));
+  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(workflow.roles.map((r) => [r.key, r.chosen ? String(r.chosen) : ""])));
   const [error, setError] = useState("");
   const save = useRolesWorkflow(workflow.type.id);
   const send = (e: FormEvent) => {
@@ -1115,13 +1115,13 @@ function Roles({ workflow, announce }: { workflow: WorkflowOfType; announce: (s:
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {workflow.roles.map((r) => (
             <SearchableList
-              key={r.cle}
-              label={r.libelle}
+              key={r.key}
+              label={r.label}
               visibleLabel={labelClass}
-              inputId={`role-${r.cle}`}
-              options={[{ valeur: "", libelle: r.vide }, ...workflow.personnes.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
-              valeur={choice[r.cle] ?? ""}
-              onChoose={(v) => setChoice({ ...choice, [r.cle]: v })}
+              inputId={`role-${r.key}`}
+              options={[{ value: "", label: r.empty }, ...workflow.people.map((p) => ({ value: String(p.id), label: p.name }))]}
+              value={choice[r.key] ?? ""}
+              onChoose={(v) => setChoice({ ...choice, [r.key]: v })}
             />
           ))}
         </div>

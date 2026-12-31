@@ -30,7 +30,7 @@ export function TypeSessions() {
   // là, le focus au titre, puis l'état effacé pour qu'un retour ne la redise pas.
   const location = useLocation();
   const navigate = useNavigate();
-  const announcement = (location.state as { annonce?: string } | null)?.annonce;
+  const announcement = (location.state as { announcement?: string } | null)?.announcement;
   const [says, setSays] = useState("");
   const ready = page.data !== undefined;
   useEffect(() => {
@@ -47,9 +47,9 @@ export function TypeSessions() {
     <div className="flex max-w-page flex-col gap-6">
       <Ariane
         breadcrumbs={[
-          { libelle: "Academy", to: "/academy" },
-          { libelle: "Types d'activité", to: "/academy/types" },
-          { libelle: page.data?.type.nom ?? "Type d'activité" },
+          { label: "Academy", to: "/academy" },
+          { label: "Types d'activité", to: "/academy/types" },
+          { label: page.data?.type.name ?? "Type d'activité" },
         ]}
       />
       <p role="status" className="sr-only">
@@ -58,23 +58,23 @@ export function TypeSessions() {
       {refuse ? (
         <BookedAccess />
       ) : absent ? (
-        <NotFound retour="/academy/types" />
+        <NotFound return_to="/academy/types" />
       ) : page.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du type d'activité…
         </p>
       ) : page.isError ? (
-        <LoadingError quoi="le type d'activité" retry={() => void page.refetch()} />
+        <LoadingError what="le type d'activité" retry={() => void page.refetch()} />
       ) : (
-        <Content page={page.data} titre={title} />
+        <Content page={page.data} title={title} />
       )}
     </div>
   );
 }
 
-function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTMLHeadingElement | null> }) {
+function Content({ page, title: title }: { page: PageType; title: RefObject<HTMLHeadingElement | null> }) {
   const t = page.type;
-  const price = euros(page.modele_couts.price_cents);
+  const price = euros(page.cost_model.price_cents);
   return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -85,12 +85,12 @@ function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTML
             className="m-0 flex items-center gap-3 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none"
            
           >
-            <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: t.couleur }} />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{t.nom}</span>
+            <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: t.color }} />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t.name}</span>
           </h1>
           {t.description && <p className="m-0 max-w-2xl text-encre-douce [overflow-wrap:anywhere]">{t.description}</p>}
         </div>
-        <AppLink url={page.liens.organize} className={createButtonClass}>
+        <AppLink url={page.links.organize} className={createButtonClass}>
           <span aria-hidden="true">+</span>Organiser une session
         </AppLink>
       </header>
@@ -105,17 +105,17 @@ function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTML
           </li>
         )}
         <li>
-          <AppLink url={`${page.liens.fiche}?return_to=activity`} className={linkClass}>
+          <AppLink url={`${page.links.record_sheet}?return_to=activity`} className={linkClass}>
             Modifier la fiche
           </AppLink>
         </li>
         <li>
-          <AppLink url={page.liens.workflow} className={linkClass}>
-            {t.etapes > 0 ? `Workflow, ${t.etapes} étape${t.etapes > 1 ? "s" : ""}` : "Workflow à définir"}
+          <AppLink url={page.links.workflow} className={linkClass}>
+            {t.steps > 0 ? `Workflow, ${t.steps} étape${t.steps > 1 ? "s" : ""}` : "Workflow à définir"}
           </AppLink>
         </li>
         <li>
-          <AppLink url={page.liens.modele_couts} className={linkClass}>
+          <AppLink url={page.links.cost_model} className={linkClass}>
             {/* Un seul enfant : dans un lien inline-flex, chaque enfant devient
                 un bloc, et le nom accessible gagnait une espace avant la virgule. */}
             <span>
@@ -126,7 +126,7 @@ function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTML
         </li>
       </ul>
 
-      <AcademyTabs onglets={page.onglets} under={page.sous_onglets} />
+      <AcademyTabs tabs={page.tabs} under={page.subtabs} />
 
       <div className="grid items-start gap-8 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
@@ -149,7 +149,7 @@ function Content({ page, titre: title }: { page: PageType; titre: RefObject<HTML
 }
 
 function Sessions({ page }: { page: PageType }) {
-  const { a_venir: upcoming, passees: past } = page;
+  const { upcoming: upcoming, past: past } = page;
   if (upcoming.length === 0 && past.length === 0) {
     return (
       <section aria-labelledby="sessions-titre" className={`${cardClass} flex flex-col items-start gap-3 p-6`}>
@@ -157,7 +157,7 @@ function Sessions({ page }: { page: PageType }) {
           Aucune session pour l'instant
         </h2>
         <p className="m-0 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
-        <AppLink url={page.liens.organize} className={createButtonClass}>
+        <AppLink url={page.links.organize} className={createButtonClass}>
           <span aria-hidden="true">+</span>Organiser une session
         </AppLink>
       </section>
@@ -203,12 +203,12 @@ function Next({ class_sessions: classSessions }: { class_sessions: NextClassSess
           <li key={s.id}>
             <AppLink url={s.url} data-testid="prochaine" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-encre no-underline hover:bg-survol-liste ${focus}`}>
               <span className="min-w-0">
-                <span className="block text-sm font-bold [overflow-wrap:anywhere]">{s.titre}</span>
+                <span className="block text-sm font-bold [overflow-wrap:anywhere]">{s.title}</span>
                 <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{s.session}</span>
               </span>
               <span className="flex-none rounded-lg bg-fond-vide px-2 py-1 text-center ring-1 ring-inset ring-encre/10">
-                <span className="block text-xs font-bold text-prune">{shortDay(s.debut)}</span>
-                {!s.journee && <span className="block text-xs text-texte-discret">{hour(s.debut)}</span>}
+                <span className="block text-xs font-bold text-prune">{shortDay(s.start)}</span>
+                {!s.all_day && <span className="block text-xs text-texte-discret">{hour(s.start)}</span>}
               </span>
             </AppLink>
           </li>

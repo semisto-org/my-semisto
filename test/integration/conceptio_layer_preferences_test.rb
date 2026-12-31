@@ -259,7 +259,7 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
 
     hide!(waspa: { "chimeres" => { "hidden" => true } },
              geo: { "soils" => { "v" => 540 }, "licorne" => { "v" => 50 } },
-             sketch: { "color" => "javascript:alert(1)", "size" => 9_000, "eyes" => { "moi" => 0 } })
+             sketch: { "color" => "javascript:alert(1)", "size" => 9_000, "eyes" => { "me" => 0 } })
 
     rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
     assert_equal({ "soils" => { "v" => 100 } }, rows["geo"],

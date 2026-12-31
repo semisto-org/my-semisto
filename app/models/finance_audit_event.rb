@@ -53,7 +53,7 @@ class FinanceAuditEvent < ApplicationRecord
       .or(notes.where(auditable_id: deleted))
   end
 
-  # Écrit une ligne pour `piece`. Appelé DANS la transaction du geste : si le
+  # Écrit une ligne pour `record`. Appelé DANS la transaction du geste : si le
   # geste échoue, la ligne disparaît avec lui ; si la ligne ne peut pas s'écrire,
   # le geste échoue — une pièce ne bouge jamais sans laisser de trace.
   def self.record!(record, action, changeset: {}, snapshot: nil, reason: nil, actor_name: nil)

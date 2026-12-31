@@ -15,14 +15,14 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @project = projet!(name: "Verger de Yvoir")
-    @without_tracking = projet!(name: "Chantier sans suivi", time_tracking: false)
+    @project = project!(name: "Verger de Yvoir")
+    @without_tracking = project!(name: "Chantier sans suivi", time_tracking: false)
   end
 
-  def projet!(name:, hub: @hub, time_tracking: true, membre: @user, kind: "circle")
+  def project!(name:, hub: @hub, time_tracking: true, member: @user, kind: "circle")
     p = Project.create!(hub: hub, name: name, kind: kind, creator: @user,
                         time_tracking_enabled: time_tracking)
-    p.project_memberships.find_or_create_by!(user: membre) if membre
+    p.project_memberships.find_or_create_by!(user: member) if member
     p
   end
 
@@ -377,7 +377,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet d'un autre hub est un 404, pas une ligne" do
-    elsewhere = projet!(name: "Bosc Català", hub: @other_hub)
+    elsewhere = project!(name: "Bosc Català", hub: @other_hub)
 
     assert_no_difference -> { Timesheet.count } do
       post my_timesheets_entry_path,
@@ -458,9 +458,9 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   # position changeait à chaque pointage. Le sélecteur a maintenant une
   # recherche : retrouver un projet ne dépend plus de deviner sa place.
   test "les projets sont groupés par type, alphabétiques dans chaque groupe" do
-    zebre  = projet!(name: "Zèbre")
-    abeille = projet!(name: "Abeille")
-    training = projet!(name: "Cursus 2026", kind: "academy")
+    zebre  = project!(name: "Zèbre")
+    abeille = project!(name: "Abeille")
+    training = project!(name: "Cursus 2026", kind: "academy")
 
     get my_timesheets_tray_path
 
@@ -482,7 +482,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   # `Project.accessible_to` ne regarde pas le statut : un projet archivé restait
   # proposé à la saisie. Pointer des heures sur un chantier rangé n'a aucun sens.
   test "un projet ARCHIVÉ n'est pas proposé, et un id forcé ne crée rien" do
-    range = projet!(name: "Chantier rangé")
+    range = project!(name: "Chantier rangé")
     range.update!(status: "archived")
 
     get my_timesheets_tray_path
@@ -497,7 +497,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet à la CORBEILLE n'est pas proposé non plus" do
-    discarded = projet!(name: "Chantier jeté")
+    discarded = project!(name: "Chantier jeté")
     discarded.update!(status: "trashed")
 
     get my_timesheets_tray_path
@@ -571,7 +571,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   # premier n'est pas « le bon », c'est juste le premier : des heures partaient
   # sur un projet que personne n'avait choisi.
   test "le panneau ne présélectionne aucun projet : une invite, et le champ est requis" do
-    projet!(name: "Abeille") # alphabétiquement premier : c'est LUI qui était présélectionné
+    project!(name: "Abeille") # alphabétiquement premier : c'est LUI qui était présélectionné
 
     get my_timesheets_tray_path
 
@@ -621,7 +621,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   # Et la saisie survit AUSSI aux refus qui venaient avant elle (projet archivé,
   # sans suivi) : elle est construite avant les gardes, maintenant.
   test "un refus pour projet archivé garde les heures tapées" do
-    range = projet!(name: "Chantier rangé")
+    range = project!(name: "Chantier rangé")
     range.update!(status: "archived")
 
     post my_timesheets_entry_path,

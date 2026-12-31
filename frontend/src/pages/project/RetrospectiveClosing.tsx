@@ -318,8 +318,8 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
             <SearchableList
               label="Responsable"
               inputId="retro-action-assignee"
-              options={[{ valeur: "", libelle: "Personne" }, ...data.members.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
-              valeur={assigned}
+              options={[{ value: "", label: "Personne" }, ...data.members.map((m) => ({ value: String(m.id), label: m.name }))]}
+              value={assigned}
               onChoose={(v) => {
                 setAssigned(v);
                 setForeign(0);
@@ -393,7 +393,7 @@ export function Follow({ data, autosave, feedback }: Props) {
       {
         onSuccess: (x) =>
           navigate(retrosPath(data.project.id, boardId, `/${x.recording.id}`), {
-            state: { annonce: "Rétro de suivi créée, avec la même trame." },
+            state: { announcement: "Rétro de suivi créée, avec la même trame." },
           }),
         onError: (e) => feedback.refuse(actionRefusal(e, r.max_actions, "La rétro de suivi n'a pas pu être créée. Réessaie dans un instant.")),
       },

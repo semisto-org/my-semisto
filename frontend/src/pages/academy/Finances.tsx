@@ -42,7 +42,7 @@ export function Finances() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Bilan" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Bilan" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du bilan…
@@ -60,7 +60,7 @@ export function Finances() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="finances" />
+          <SessionHeader header={page.data.header} active="finances" />
           <Summary page={page.data} />
         </>
       )}
@@ -100,13 +100,13 @@ function Summary({ page }: { page: PageFinances }) {
       ) : (
         <>
           <dl className="m-0 grid gap-px overflow-hidden rounded-2xl border border-encre/10 bg-encre/7 sm:grid-cols-2 lg:grid-cols-4" data-testid="bilan-resume">
-            <Figure libelle="Encaissé" montant={s.collected_excl_vat_cents}>
+            <Figure label="Encaissé" amount={s.collected_excl_vat_cents}>
               {s.collected_cents !== s.collected_excl_vat_cents && <span className="block text-sm text-texte-discret">{euros(s.collected_cents)} TVA comprise</span>}
               {s.pending_cents > 0 && <span className="block text-sm text-ton-attention">+ {euros(s.pending_cents)} TVAC en attente</span>}
             </Figure>
-            <Figure libelle="Autres recettes" montant={s.other_revenue_excl_vat_cents} />
-            <Figure libelle="Dépenses" montant={s.expenses_cents} />
-            <Figure libelle="Solde net" montant={s.net_cents} tint={balanceTint(s.net_cents)} />
+            <Figure label="Autres recettes" amount={s.other_revenue_excl_vat_cents} />
+            <Figure label="Dépenses" amount={s.expenses_cents} />
+            <Figure label="Solde net" amount={s.net_cents} tint={balanceTint(s.net_cents)} />
           </dl>
 
           {page.contribution && <Closing listId={page.id} c={page.contribution} announce={setAnnouncement} />}
@@ -135,7 +135,7 @@ function Summary({ page }: { page: PageFinances }) {
             </section>
           )}
 
-          <Table titre="Inscriptions" id="bilan-inscriptions" nombre={page.registrations.length} vide="Aucune inscription payante pour l'instant.">
+          <Table title="Inscriptions" id="bilan-inscriptions" number={page.registrations.length} empty="Aucune inscription payante pour l'instant.">
             {page.registrations.length > 0 && (
               <table className="min-w-full border-collapse text-[15px]">
                 <caption className="sr-only">Inscriptions, TVA comprise, les impayés en tête</caption>
@@ -189,7 +189,7 @@ function Summary({ page }: { page: PageFinances }) {
             )}
           </Table>
 
-          <Table titre="Autres recettes" id="bilan-recettes" nombre={page.revenues.length} vide="Aucune autre recette rattachée à cette formation.">
+          <Table title="Autres recettes" id="bilan-recettes" number={page.revenues.length} empty="Aucune autre recette rattachée à cette formation.">
             {page.revenues.length > 0 && (
               <table className="min-w-full border-collapse text-[15px]">
                 <caption className="sr-only">Autres recettes, la part hors TVA affectée à cette formation</caption>
@@ -221,7 +221,7 @@ function Summary({ page }: { page: PageFinances }) {
             )}
           </Table>
 
-          <Table titre="Dépenses" id="bilan-depenses" nombre={page.expenses.length} vide="Aucune dépense rattachée à cette formation." action={expenseLink}>
+          <Table title="Dépenses" id="bilan-depenses" number={page.expenses.length} empty="Aucune dépense rattachée à cette formation." action={expenseLink}>
             {page.expenses.length > 0 && (
               <table className="min-w-full border-collapse text-[15px]">
                 <caption className="sr-only">Dépenses, la part hors TVA affectée à cette formation</caption>
@@ -270,7 +270,7 @@ function Summary({ page }: { page: PageFinances }) {
   );
 }
 
-function Figure({ libelle: label, montant: amount, tint = "text-encre", children }: { libelle: string; montant: number; tint?: string; children?: ReactNode }) {
+function Figure({ label: label, amount: amount, tint = "text-encre", children }: { label: string; amount: number; tint?: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-1 bg-white px-5 py-4">
       <dt className={smallTitleClass}>{label}</dt>
@@ -282,7 +282,7 @@ function Figure({ libelle: label, montant: amount, tint = "text-encre", children
 
 // Un tableau qui défile DANS son cadre (la page ne défile jamais de côté),
 // atteignable au clavier, avec son titre et son nombre de lignes.
-function Table({ titre: title, id, nombre: number, vide: empty, action, children }: { titre: string; id: string; nombre: number; vide: string; action?: ReactNode; children: ReactNode }) {
+function Table({ title: title, id, number: number, empty: empty, action, children }: { title: string; id: string; number: number; empty: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby={`${id}-titre`} className="flex flex-col gap-3" data-testid={id}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -306,18 +306,18 @@ function Table({ titre: title, id, nombre: number, vide: empty, action, children
 function Closing({ listId, c, announce }: { listId: number; c: Contribution; announce: (t: string) => void }) {
   const { close, reopen } = useClosing(listId);
   const [open, setOpen] = useState<"close" | "reopen" | null>(null);
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   // Le focus part après le rendu qui a changé le bouton : le titre après un geste réussi, l'alerte après un refus,
   // le bouton qui l'avait ouverte quand on annule la confirmation.
-  type Target = "titre" | "alerte" | "ouvreur";
-  const [aim, setAim] = useState<{ cible: Target; n: number } | null>(null);
+  type Target = "title" | "alert" | "opener";
+  const [aim, setAim] = useState<{ target: Target; n: number } | null>(null);
   useEffect(() => {
-    if (aim) ({ titre: title.current, alerte: alert.current, ouvreur: opener.current ?? title.current })[aim.cible]?.focus();
+    if (aim) ({ title: title.current, alert: alert.current, opener: opener.current ?? title.current })[aim.target]?.focus();
   }, [aim]);
-  const focusOn = (target: Target) => setAim((v) => ({ cible: target, n: (v?.n ?? 0) + 1 }));
+  const focusOn = (target: Target) => setAim((v) => ({ target: target, n: (v?.n ?? 0) + 1 }));
   const inProgress = close.isPending || reopen.isPending;
   const closed = c.status === "closed";
   const experience = c.kind === "experience" ? c.experience : undefined;
@@ -327,8 +327,8 @@ function Closing({ listId, c, announce }: { listId: number; c: Contribution; ann
 
   const refusal = (x: unknown) => {
     setOpen(null);
-    setError((e) => ({ texte: closingErrorText(x), n: (e?.n ?? 0) + 1 }));
-    focusOn("alerte");
+    setError((e) => ({ text: closingErrorText(x), n: (e?.n ?? 0) + 1 }));
+    focusOn("alert");
   };
 
   const closeYear = () => {
@@ -339,7 +339,7 @@ function Closing({ listId, c, announce }: { listId: number; c: Contribution; ann
         setOpen(null);
         setError(null);
         announce("Bilan clôturé : la contribution est comptée dans les pots.");
-        focusOn("titre");
+        focusOn("title");
       },
       onError: refusal,
     });
@@ -352,7 +352,7 @@ function Closing({ listId, c, announce }: { listId: number; c: Contribution; ann
         setOpen(null);
         setError(null);
         announce("Bilan rouvert : la contribution sort des pots jusqu'à la prochaine clôture.");
-        focusOn("titre");
+        focusOn("title");
       },
       onError: refusal,
     });
@@ -384,9 +384,9 @@ function Closing({ listId, c, announce }: { listId: number; c: Contribution; ann
             {pole.rate_percent} % du bénéfice net au pot commun de Semisto, {pole.pole_rate_percent} % au {poleName}.
           </p>
           <dl className="m-0 grid gap-px overflow-hidden rounded-xl border border-encre/10 bg-encre/7 sm:grid-cols-3">
-            <Figure libelle="Bénéfice net" montant={c.net_cents} tint={balanceTint(c.net_cents)} />
-            <Figure libelle={`Pot commun (${pole.rate_percent} %)`} montant={pole.common_pot_cents} />
-            <Figure libelle={`Pot ${pole.label} (${pole.pole_rate_percent} %)`} montant={pole.pole_pot_cents} tint={balanceTint(pole.pole_pot_cents)} />
+            <Figure label="Bénéfice net" amount={c.net_cents} tint={balanceTint(c.net_cents)} />
+            <Figure label={`Pot commun (${pole.rate_percent} %)`} amount={pole.common_pot_cents} />
+            <Figure label={`Pot ${pole.label} (${pole.pole_rate_percent} %)`} amount={pole.pole_pot_cents} tint={balanceTint(pole.pole_pot_cents)} />
           </dl>
           {c.net_cents < 0 && <p className="m-0 text-sm text-encre-douce">Pas de bénéfice : rien au pot commun, la perte reste à charge du {poleName}.</p>}
         </>
@@ -440,33 +440,33 @@ function Closing({ listId, c, announce }: { listId: number; c: Contribution; ann
 
       {error && (
         <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
-          {error.texte}
+          {error.text}
         </p>
       )}
 
       {open === "close" ? (
         <ConfirmationOnline
           testId="confirmer-cloture"
-          envoi={close.isPending}
-          libelle="Clôturer le bilan"
-          texte={closingText}
+          sending={close.isPending}
+          label="Clôturer le bilan"
+          text={closingText}
           onConfirm={closeYear}
           onCancel={() => {
             setOpen(null);
-            focusOn("ouvreur");
+            focusOn("opener");
           }}
         />
       ) : open === "reopen" ? (
         <ConfirmationOnline
           testId="confirmer-reouverture"
           danger
-          envoi={reopen.isPending}
-          libelle="Rouvrir le bilan"
-          texte="Rouvrir annule la clôture : les montants redeviennent une estimation et sortent des pots. Continuer ?"
+          sending={reopen.isPending}
+          label="Rouvrir le bilan"
+          text="Rouvrir annule la clôture : les montants redeviennent une estimation et sortent des pots. Continuer ?"
           onConfirm={reopenIt}
           onCancel={() => {
             setOpen(null);
-            focusOn("ouvreur");
+            focusOn("opener");
           }}
         />
       ) : c.can_close && c.figures ? (

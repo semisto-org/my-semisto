@@ -11,10 +11,10 @@
 class InvitationMailer < ApplicationMailer
   # `note` — le mot d'accompagnement facultatif de la personne qui invite. C'est
   # lui qui fait la différence entre un email système et un email de quelqu'un.
-  def invite(user, hub, invite, note = nil)
+  def invite(user, hub, invitee, note = nil)
     @user = user
     @hub = hub
-    @invite = invite
+    @invitee = invitee
     @note = note.presence
     # Le lien de connexion est le MÊME mécanisme que le reset (jeton signé,
     # `PasswordsController`) : on ne réinvente pas un second chemin

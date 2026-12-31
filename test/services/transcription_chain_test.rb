@@ -152,9 +152,9 @@ class TranscriptionChainTest < ActiveSupport::TestCase
       report = Transcription::Chain.report
       assert_equal 7, report.size
       assert_equal %i[ffmpeg whisper_cli whisper_model python segmentation_model
-                      embedding_model diarize_script], report.map { |e| e[:cle] }
+                      embedding_model diarize_script], report.map { |e| e[:key] }
 
-      whisper = report.find { |e| e[:cle] == :whisper_cli }
+      whisper = report.find { |e| e[:key] == :whisper_cli }
       assert whisper[:present], "il EST là — c'est tout le sujet"
       assert_not whisper[:started]
       assert_includes whisper[:message], "libwhisper.so.1"

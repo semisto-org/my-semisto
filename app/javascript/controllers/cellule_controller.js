@@ -125,12 +125,12 @@ export default class extends Controller {
   // stockée déjà choisie. `select-search` s'y connecte et s'ouvre tout seul.
   poserGabarit() {
     if (!this.hasGabaritTarget || this.gabaritTarget.childElementCount) return
-    const gabarit = document.getElementById(this.gabaritTarget.dataset.gabarit)
+    const gabarit = document.getElementById(this.gabaritTarget.dataset.template)
     if (!gabarit) return
     const copie = gabarit.content.cloneNode(true)
     const select = copie.querySelector("select")
     if (select) {
-      const valeur = this.gabaritTarget.dataset.valeur || ""
+      const valeur = this.gabaritTarget.dataset.value || ""
       Array.from(select.options).forEach((o) => { o.defaultSelected = o.value === valeur })
       select.value = valeur
     }

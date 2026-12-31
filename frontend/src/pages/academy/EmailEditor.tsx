@@ -41,7 +41,7 @@ export function WriteEmail() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} parent={{ libelle: "E-mails", to: `/academy/sessions/${id}/emails` }} page="Écrire aux participant·es" />
+      <SessionThread id={id} name={page.data?.header.session.name} parent={{ label: "E-mails", to: `/academy/sessions/${id}/emails` }} page="Écrire aux participant·es" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
@@ -61,7 +61,7 @@ export function WriteEmail() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="emails" />
+          <SessionHeader header={page.data.header} active="emails" />
           <p role="status" className={page.isPlaceholderData ? "m-0 text-texte-discret" : "sr-only"}>
             {page.isPlaceholderData ? "Chargement de l'e-mail repris…" : ""}
           </p>
@@ -90,7 +90,7 @@ export function WriteEmail() {
   );
 }
 
-type Error = { texte: string; cible: "alerte" | "destinataires" | "objet" | "message" | "fichiers"; n: number };
+type Error = { text: string; target: "alerte" | "destinataires" | "objet" | "message" | "fichiers"; n: number };
 
 function Form({ f, sessionId, distribute: distribute, aimToMount }: { f: MessageForm; sessionId: number; distribute: (from: string) => void; aimToMount: boolean }) {
   const ids = useId();
@@ -125,17 +125,17 @@ function Form({ f, sessionId, distribute: distribute, aimToMount }: { f: Message
   // Le focus suit l'erreur, une fois l'alerte posée dans le DOM.
   useEffect(() => {
     if (!error) return;
-    if (error.cible === "objet") objectRef.current?.focus();
-    else if (error.cible === "message") editor.current?.focus();
-    else if (error.cible === "destinataires") (firstRecipient.current ?? alert.current)?.focus();
-    else if (error.cible === "fichiers") fileChoice.current?.focus();
+    if (error.target === "objet") objectRef.current?.focus();
+    else if (error.target === "message") editor.current?.focus();
+    else if (error.target === "destinataires") (firstRecipient.current ?? alert.current)?.focus();
+    else if (error.target === "fichiers") fileChoice.current?.focus();
     else alert.current?.focus();
   }, [error]);
-  const say = (text: string, target: Error["cible"] = "alerte") => setError((x) => ({ texte: text, cible: target, n: (x?.n ?? 0) + 1 }));
+  const say = (text: string, target: Error["target"] = "alerte") => setError((x) => ({ text: text, target: target, n: (x?.n ?? 0) + 1 }));
   // Le champ fautif le dit, et nomme l'alerte qui explique pourquoi.
   const errorId = `${ids}-erreur`;
-  const faulty = (target: Error["cible"]) => error?.cible === target;
-  const described = (target: Error["cible"], other?: string) => [other, faulty(target) ? errorId : null].filter(Boolean).join(" ") || undefined;
+  const faulty = (target: Error["target"]) => error?.target === target;
+  const described = (target: Error["target"], other?: string) => [other, faulty(target) ? errorId : null].filter(Boolean).join(" ") || undefined;
 
   const attachable = f.candidates.filter((c) => c.email);
   const visible = searched.trim() ? f.candidates.filter((c) => withoutAccents(`${c.name ?? ""} ${c.email ?? ""}`).includes(withoutAccents(searched.trim()))) : f.candidates;
@@ -186,7 +186,7 @@ function Form({ f, sessionId, distribute: distribute, aimToMount }: { f: Message
         ...(f.source ? { source_message_id: f.source.id } : {}),
         carried_file_ids: [...resumed],
       });
-      navigate(`/academy/sessions/${sessionId}/messages/${r.message.id}`, { state: { envoye: true } });
+      navigate(`/academy/sessions/${sessionId}/messages/${r.message.id}`, { state: { sent: true } });
     } catch (x) {
       setSending(false);
       const code = x instanceof ApiError ? x.code : null;
@@ -235,11 +235,11 @@ function Form({ f, sessionId, distribute: distribute, aimToMount }: { f: Message
               <SearchableList
                 label="Repartir d'un e-mail déjà envoyé"
                 options={[
-                  { valeur: "", libelle: "Aucun, partir d'une page blanche" },
-                  ...(f.source ? [{ valeur: String(f.source.id), libelle: f.source.subject }] : []),
-                  ...f.reusable.map((r) => ({ valeur: String(r.id), libelle: r.label })),
+                  { value: "", label: "Aucun, partir d'une page blanche" },
+                  ...(f.source ? [{ value: String(f.source.id), label: f.source.subject }] : []),
+                  ...f.reusable.map((r) => ({ value: String(r.id), label: r.label })),
                 ]}
-                valeur={f.source ? String(f.source.id) : ""}
+                value={f.source ? String(f.source.id) : ""}
                 onChoose={distribute}
                 testId="message-reuse-select"
               />
@@ -255,7 +255,7 @@ function Form({ f, sessionId, distribute: distribute, aimToMount }: { f: Message
 
       {error && (
         <p key={error.n} id={errorId} ref={alert} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur focus:outline-none" data-testid="ecrire-erreur">
-          {error.texte}
+          {error.text}
         </p>
       )}
 

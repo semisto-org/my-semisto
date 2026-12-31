@@ -13,7 +13,7 @@ export type ComposerOpening = {
   hubId: number | null;
   targetProjectId: string | null;
   nextFrom: string | null;
-  retour: string | null;
+  return_to: string | null;
   origin: HTMLElement | null;
 };
 
@@ -32,13 +32,13 @@ export function NewEventPanel({
   const navigate = useNavigate();
   const composer = useEventComposerNew(opening.hubId, opening.date, opening.targetProjectId, opening.nextFrom);
   const cancel = () => {
-    const back = boundBack(opening.retour);
+    const back = boundBack(opening.return_to);
     if (back && !back.startsWith("/calendar")) void navigate(back);
     else onClose();
   };
 
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={() => (opening.origin?.isConnected ? opening.origin : null)}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={() => (opening.origin?.isConnected ? opening.origin : null)}>
       <article className="flex min-h-full flex-col gap-5 p-6" data-testid="panneau-nouvel-evenement">
         <header className="flex items-start gap-3">
           <h2 id={titleId} tabIndex={-1} className="m-0 flex-1 text-h2 font-black text-encre outline-none">
@@ -60,7 +60,7 @@ export function NewEventPanel({
             key={composer.data.hub.id}
             c={composer.data}
             onHubChange={(id) => onHubChange(Number(id))}
-            retour={boundBack(opening.retour) ?? "/agenda"}
+            return_to={boundBack(opening.return_to) ?? "/agenda"}
             onSuccess={onCreated}
             onCancel={cancel}
           />

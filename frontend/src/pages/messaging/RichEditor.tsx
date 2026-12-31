@@ -36,7 +36,7 @@ export type EditorHandle = {
   focus: () => void;
   empty: () => void;
   // Put back what was written (a message taken back).
-  remettre: (html: string) => void;
+  put_back: (html: string) => void;
   html: () => string;
   // Insérer du texte là où était le curseur (le sélecteur d'emoji).
   insert: (text: string) => void;
@@ -70,7 +70,7 @@ type Props = {
   onEscape?: () => boolean;
   // Flèche haut dans un champ vide (modifier sa dernière ligne) ; vrai s'il a servi.
   onTopArrow?: () => boolean;
-  mentionnables?: Mentionable[];
+  mentionables?: Mentionable[];
   loadMentionables?: () => void;
   // Les emojis « comme sur Slack » : « :nom » propose, « :nom: » remplace.
   emojis?: boolean;
@@ -85,7 +85,7 @@ type Props = {
   // du texte repris s'affichent toujours, avec « Retirer ».
   upload?: (file: File) => Promise<string>;
   // The height of the writing area (classes); a composer stays small by default.
-  hauteur?: string;
+  height?: string;
   // Bold and italic only (the member bio, as the v1 reduced editor): no
   // headings, link or blocks in the bar, and Ctrl/Cmd + K does nothing.
   minimal?: boolean;
@@ -114,25 +114,25 @@ type Props = {
   withoutCode?: boolean;
 };
 
-type Command = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icon: string };
+type Command = { key: string; label: string; cmd: string; value?: string; state?: string; icon: string };
 const STYLES: Command[] = [
-  { cle: "gras", libelle: "Gras", cmd: "bold", etat: "bold", icon: "G" },
-  { cle: "italique", libelle: "Italique", cmd: "italic", etat: "italic", icon: "I" },
-  { cle: "barre", libelle: "Barré", cmd: "strikeThrough", etat: "strikeThrough", icon: "S" },
-  { cle: "souligne", libelle: "Souligné", cmd: "underline", etat: "underline", icon: "U" },
+  { key: "gras", label: "Gras", cmd: "bold", state: "bold", icon: "G" },
+  { key: "italique", label: "Italique", cmd: "italic", state: "italic", icon: "I" },
+  { key: "barre", label: "Barré", cmd: "strikeThrough", state: "strikeThrough", icon: "S" },
+  { key: "souligne", label: "Souligné", cmd: "underline", state: "underline", icon: "U" },
 ];
 const TITLES: Command[] = [
-  { cle: "paragraphe", libelle: "Paragraphe", cmd: "formatBlock", valeur: "p", icon: "" },
-  { cle: "grand", libelle: "Grand titre", cmd: "formatBlock", valeur: "h2", icon: "" },
-  { cle: "moyen", libelle: "Titre moyen", cmd: "formatBlock", valeur: "h3", icon: "" },
-  { cle: "petit", libelle: "Petit titre", cmd: "formatBlock", valeur: "h4", icon: "" },
-  { cle: "effacer", libelle: "Effacer la mise en forme", cmd: "removeFormat", icon: "" },
+  { key: "paragraphe", label: "Paragraphe", cmd: "formatBlock", value: "p", icon: "" },
+  { key: "grand", label: "Grand titre", cmd: "formatBlock", value: "h2", icon: "" },
+  { key: "moyen", label: "Titre moyen", cmd: "formatBlock", value: "h3", icon: "" },
+  { key: "petit", label: "Petit titre", cmd: "formatBlock", value: "h4", icon: "" },
+  { key: "effacer", label: "Effacer la mise en forme", cmd: "removeFormat", icon: "" },
 ];
 const BLOCKS: Command[] = [
-  { cle: "citer", libelle: "Citer", cmd: "formatBlock", valeur: "blockquote", icon: "❝" },
-  { cle: "code", libelle: "Code", cmd: "formatBlock", valeur: "pre", icon: "</>" },
-  { cle: "puces", libelle: "Liste à puces", cmd: "insertUnorderedList", etat: "insertUnorderedList", icon: "•" },
-  { cle: "numeros", libelle: "Liste numérotée", cmd: "insertOrderedList", etat: "insertOrderedList", icon: "1." },
+  { key: "citer", label: "Citer", cmd: "formatBlock", value: "blockquote", icon: "❝" },
+  { key: "code", label: "Code", cmd: "formatBlock", value: "pre", icon: "</>" },
+  { key: "puces", label: "Liste à puces", cmd: "insertUnorderedList", state: "insertUnorderedList", icon: "•" },
+  { key: "numeros", label: "Liste numérotée", cmd: "insertOrderedList", state: "insertOrderedList", icon: "1." },
 ];
 // Conversation toolbar reads B I U S, like a writing bar, without changing the
 // v1 order used by notes and the « A » toggle.
@@ -154,7 +154,7 @@ const normalizeLink = (url: string) => {
 };
 
 export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntry, onEscape, onTopArrow, mentionnables: mentionables, loadMentionables, emojis = false, withoutBar, onFiles, upload, hauteur: height, minimal = false, advance = false, full = false, fixedBar = false, withoutCode = false, conversation = false, lightMarks = false, withClient = false, footer },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntry, onEscape, onTopArrow, mentionables, loadMentionables, emojis = false, withoutBar, onFiles, upload, height, minimal = false, advance = false, full = false, fixedBar = false, withoutCode = false, conversation = false, lightMarks = false, withClient = false, footer },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -163,7 +163,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
   const analyserMention = useRef<() => void>(() => {});
   const [empty, setEmpty] = useState(() => emptyBody(initial));
   // Les envois en cours (leurs noms), ce qui a échoué, et ce que le lecteur d'écran doit dire.
-  const [sendings, setSendings] = useState<{ cle: number; nom: string }[]>([]);
+  const [sendings, setSendings] = useState<{ key: number; name: string }[]>([]);
   const [failures, setFailures] = useState<string[]>([]);
   const [says, setSays] = useState("");
   const nSendings = useRef(0);
@@ -176,19 +176,19 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
   const onTopBar = fixedBar || !full || conversation;
   const barTool = fixedBar ? fixedToolClass : `${toolClass}${conversation ? " shrink-0" : ""}`;
   const panelMenu = onTopBar ? "absolute left-0 top-full z-30 mt-1" : "absolute bottom-full left-0 z-30 mb-1";
-  const blocks = withoutCode ? BLOCKS.filter((c) => c.cle !== "code") : BLOCKS;
-  const stylesBase = minimal ? STYLES.filter((c) => c.cle === "gras" || c.cle === "italique") : lightMarks ? STYLES.filter((c) => c.cle !== "souligne") : STYLES;
+  const blocks = withoutCode ? BLOCKS.filter((c) => c.key !== "code") : BLOCKS;
+  const stylesBase = minimal ? STYLES.filter((c) => c.key === "gras" || c.key === "italique") : lightMarks ? STYLES.filter((c) => c.key !== "souligne") : STYLES;
   const byKey = (source: Command[], order: string[]) => order.flatMap((key) => {
-    const c = source.find((x) => x.cle === key);
+    const c = source.find((x) => x.key === key);
     return c ? [c] : [];
   });
   const stylesPosters = conversation && !minimal ? byKey(stylesBase, CONVERSATION_STYLE_ORDER) : stylesBase;
   const posterBlocks = conversation ? byKey(blocks, CONVERSATION_BLOCK_ORDER) : blocks;
   const [titles, setTitles] = useState(false);
-  const [linkTo, setLink] = useState<{ url: string; erreur: boolean } | null>(null);
+  const [linkTo, setLink] = useState<{ url: string; error: boolean } | null>(null);
   const [states, setStates] = useState<Record<string, boolean>>({});
   // Là où est le curseur d'une note : dans un tableau, sur une case, sur du surlignage.
-  const [venue, setVenue] = useState({ tableau: false, tache: false, highlighted: false });
+  const [venue, setVenue] = useState({ table: false, task: false, highlighted: false });
   const [query, setQuery] = useState<string | null>(null);
   const [emojiQuery, setEmojiQuery] = useState<string | null>(null);
   const [tableEmojis, setTableEmojis] = useState<Emoji[] | null>(emojisCharges);
@@ -249,7 +249,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
       files.map(async (file) => {
         const key = ++counter.current;
         nSendings.current += 1;
-        setSendings((e) => [...e, { cle: key, nom: file.name }]);
+        setSendings((e) => [...e, { key: key, name: file.name }]);
         try {
           const signedId = await upload(file);
           insertRecord(file, signedId);
@@ -259,7 +259,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
           setFailures((e) => [...e, too ? `« ${file.name} » est trop lourd (100 Mo au plus).` : `« ${file.name} » n'a pas pu être envoyé. Réessaie.`]);
         } finally {
           nSendings.current -= 1;
-          setSendings((e) => e.filter((x) => x.cle !== key));
+          setSendings((e) => e.filter((x) => x.key !== key));
         }
       }),
     );
@@ -319,7 +319,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
         setQuery(null);
         setEmojiQuery(null);
       },
-      remettre: (html) => {
+      put_back: (html) => {
         if (!zone.current) return;
         zone.current.innerHTML = html;
         setEmpty(!html);
@@ -345,11 +345,11 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
       selection.current = sel.getRangeAt(0).cloneRange();
       if (advance) {
         const either = (s: string) => Boolean(around(selection.current, s));
-        setVenue({ tableau: either("td, th"), tache: either("li[role=checkbox]"), highlighted: either(HIGHLIGHT) });
+        setVenue({ table: either("td, th"), task: either("li[role=checkbox]"), highlighted: either(HIGHLIGHT) });
       }
       if (typeof document.queryCommandState === "function") {
         const e: Record<string, boolean> = {};
-        for (const c of [...STYLES, ...BLOCKS]) if (c.etat) e[c.cle] = safeState(c.etat);
+        for (const c of [...STYLES, ...BLOCKS]) if (c.state) e[c.key] = safeState(c.state);
         setStates(e);
       }
     };
@@ -523,7 +523,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
       if (list && zone.current?.contains(list)) runCommand(list.tagName === "OL" ? "insertOrderedList" : "insertUnorderedList");
     }
     const place = /^insert(Un)?orderedList$/i.test(c.cmd) ? charactersBeforeCursor() : null;
-    runCommand(c.cmd, c.valeur);
+    runCommand(c.cmd, c.value);
     if (place !== null) setCursorAfter(place);
     report();
   };
@@ -587,7 +587,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
   const proposals =
     query === null
       ? []
-      : (mentionables ?? []).filter((p) => fold(`${p.cherche} ${p.nom}`).includes(fold(query))).slice(0, MAX_PROPOSALS);
+      : (mentionables ?? []).filter((p) => fold(`${p.searched} ${p.name}`).includes(fold(query))).slice(0, MAX_PROPOSALS);
   const open = query !== null && proposals.length > 0;
   const emojiProposals = !open && emojiQuery !== null && tableEmojis ? searchEmojis(tableEmojis, emojiQuery) : [];
   const openEmoji = emojiProposals.length > 0;
@@ -597,7 +597,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
   // La liste s'ouvre là où il y a de la place, bornée à ce que l'écran visible
   // (clavier ouvert compris, d'où `visualViewport`) laisse au-dessus ou
   // au-dessous du champ ; l'option active reste toujours à l'écran.
-  const [place, setPlace] = useState<{ above: boolean; hauteur: number }>({ above: true, hauteur: 288 });
+  const [place, setPlace] = useState<{ above: boolean; height: number }>({ above: true, height: 288 });
   useLayoutEffect(() => {
     if (!openList) return;
     const measure = () => {
@@ -616,7 +616,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
       const onTop = r.top - top - 8;
       const below = bottom - r.bottom - 8;
       const above = onTop >= below || onTop >= 288;
-      setPlace({ above: above, hauteur: Math.max(44, Math.min(288, above ? onTop : below)) });
+      setPlace({ above: above, height: Math.max(44, Math.min(288, above ? onTop : below)) });
     };
     measure();
     const vv = window.visualViewport;
@@ -641,7 +641,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
     if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
     else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight)
       list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
-  }, [openList, isActive, listId, nOptions, place.hauteur]);
+  }, [openList, isActive, listId, nOptions, place.height]);
 
   const choose = (p: Mentionable) => {
     const sel = document.getSelection();
@@ -775,13 +775,13 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
   const linkButton = useRef<HTMLButtonElement>(null);
   const titleAnchor = useRef<HTMLButtonElement>(null);
   const scrollBar = useRef<HTMLDivElement>(null);
-  const [anchors, setAnchors] = useState<{ titles: CSSProperties; lien: CSSProperties } | null>(null);
+  const [anchors, setAnchors] = useState<{ titles: CSSProperties; link: CSSProperties } | null>(null);
   const [barContinuation, setBarContinuation] = useState(false);
   const openLink = () => {
     const sel = document.getSelection();
     if (sel && sel.rangeCount > 0 && zone.current?.contains(sel.anchorNode)) selection.current = sel.getRangeAt(0).cloneRange();
     setBar(true);
-    setLink({ url: "", erreur: false });
+    setLink({ url: "", error: false });
   };
   useEffect(() => {
     if (linkTo && document.activeElement !== linkField.current) linkField.current?.focus({ preventScroll: true });
@@ -799,7 +799,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
       const top = below >= height + 8 || below >= b.top ? b.bottom + 4 : Math.max(8, b.top - height - 4);
       return { position: "fixed", top, left, width: width, zIndex: 50 };
     };
-    const align = () => setAnchors({ titles: box(titleAnchor.current, 224, 248), lien: box(linkButton.current, 288, 220) });
+    const align = () => setAnchors({ titles: box(titleAnchor.current, 224, 248), link: box(linkButton.current, 288, 220) });
     align();
     window.addEventListener("resize", align);
     window.addEventListener("scroll", align, true);
@@ -842,7 +842,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
   };
   const link = () => {
     const url = normalizeLink(linkTo?.url ?? "");
-    if (!url) return setLink((l) => l && { ...l, erreur: true });
+    if (!url) return setLink((l) => l && { ...l, error: true });
     setLink(null);
     restore();
     if (selection.current && !selection.current.collapsed) runCommand("createLink", url);
@@ -870,18 +870,18 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
 
   const button = (c: Command, first = false) => (
     <button
-      key={c.cle}
+      key={c.key}
       type="button"
       data-tool
       tabIndex={first ? 0 : -1}
-      aria-label={c.libelle}
-      title={c.libelle}
-      aria-pressed={c.etat ? Boolean(states[c.cle]) : undefined}
+      aria-label={c.label}
+      title={c.label}
+      aria-pressed={c.state ? Boolean(states[c.key]) : undefined}
       onMouseDown={keepSelection}
       onClick={() => applyMark(c)}
-      className={`${barTool} ${c.cle === "gras" ? "font-bold" : c.cle === "italique" ? "italic" : c.cle === "barre" ? "line-through" : c.cle === "souligne" ? "underline" : ""}`}
+      className={`${barTool} ${c.key === "gras" ? "font-bold" : c.key === "italique" ? "italic" : c.key === "barre" ? "line-through" : c.key === "souligne" ? "underline" : ""}`}
     >
-      <span aria-hidden="true">{conversation ? (CONVERSATION_GLYPHS[c.cle] ?? c.icon) : c.icon}</span>
+      <span aria-hidden="true">{conversation ? (CONVERSATION_GLYPHS[c.key] ?? c.icon) : c.icon}</span>
     </button>
   );
 
@@ -1021,7 +1021,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
               >
                 {TITLES.map((c) => (
                   <button
-                    key={c.cle}
+                    key={c.key}
                     type="button"
                     role="menuitem"
                     onMouseDown={keepSelection}
@@ -1031,7 +1031,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
                     }}
                     className={`flex min-h-11 items-center px-4 text-left text-[15px] hover:bg-survol-liste ${focus}`}
                   >
-                    {c.libelle}
+                    {c.label}
                   </button>
                 ))}
               </span>
@@ -1073,7 +1073,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
                     closeLink();
                   }
                 }}
-                style={floating ? (anchors?.lien ?? { position: "fixed", visibility: "hidden" }) : undefined}
+                style={floating ? (anchors?.link ?? { position: "fixed", visibility: "hidden" }) : undefined}
                 className={`${floating ? "flex w-72 max-w-[calc(100vw-1rem)]" : `${panelMenu} flex w-full max-w-72`} flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3 shadow-lg`}
               >
                 <label className="flex flex-col gap-1 text-sm font-bold text-encre">
@@ -1082,8 +1082,8 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
                     ref={linkField}
                     type="url"
                     value={linkTo.url}
-                    aria-invalid={linkTo.erreur || undefined}
-                    onChange={(e) => setLink({ url: e.target.value, erreur: false })}
+                    aria-invalid={linkTo.error || undefined}
+                    onChange={(e) => setLink({ url: e.target.value, error: false })}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
@@ -1093,7 +1093,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
                     className={`min-h-11 rounded-lg border border-filet-champ px-3 text-[15px] font-normal ${focus}`}
                   />
                 </label>
-                {linkTo.erreur && (
+                {linkTo.error && (
                   <span role="alert" className="text-sm font-bold text-alerte">
                     Cette adresse n'est pas un lien web.
                   </span>
@@ -1115,12 +1115,12 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
           {advance && (
             <>
               {noteTool("taches", "Liste de tâches", "☑", taskList)}
-              {noteTool("cocher", "Cocher ou décocher la tâche", "✓", check, undefined, !venue.tache)}
+              {noteTool("cocher", "Cocher ou décocher la tâche", "✓", check, undefined, !venue.task)}
               {noteTool("surligner", "Surligner", "▰", highlight, venue.highlighted)}
               {noteTool("tableau", "Insérer un tableau", "▦", insertTable)}
-              {noteTool("ligne", "Ajouter une ligne au tableau", "↧", rowInMore, undefined, !venue.tableau)}
-              {noteTool("colonne", "Ajouter une colonne au tableau", "↦", columnInMore, undefined, !venue.tableau)}
-              {noteTool("retirer-tableau", "Retirer le tableau", "⌫", removeTable, undefined, !venue.tableau)}
+              {noteTool("ligne", "Ajouter une ligne au tableau", "↧", rowInMore, undefined, !venue.table)}
+              {noteTool("colonne", "Ajouter une colonne au tableau", "↦", columnInMore, undefined, !venue.table)}
+              {noteTool("retirer-tableau", "Retirer le tableau", "⌫", removeTable, undefined, !venue.table)}
             </>
           )}
           </>)}
@@ -1208,12 +1208,12 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
               id={listId}
               role="listbox"
               aria-label="Personnes à citer"
-              style={{ maxHeight: place.hauteur }}
+              style={{ maxHeight: place.height }}
               className={`absolute left-0 z-30 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-encre/10 bg-white p-1 shadow-lg ${place.above ? "bottom-full mb-1" : "top-full mt-1"}`}
             >
               {proposals.map((p, i) => (
                 <li
-                  key={`${p.genre}-${p.insert}`}
+                  key={`${p.kind}-${p.insert}`}
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={i === isActive}
@@ -1223,8 +1223,8 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
                   }}
                   className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-[15px] text-encre aria-selected:bg-tuile-lavande"
                 >
-                  <span className="min-w-0 truncate font-bold">{p.nom}</span>
-                  {p.nombre !== null && <span className="flex-none text-sm text-texte-discret">({p.nombre})</span>}
+                  <span className="min-w-0 truncate font-bold">{p.name}</span>
+                  {p.number !== null && <span className="flex-none text-sm text-texte-discret">({p.number})</span>}
                   {p.label && <span className="flex-none text-sm italic text-texte-discret">{p.label}</span>}
                 </li>
               ))}
@@ -1235,12 +1235,12 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
               id={listId}
               role="listbox"
               aria-label="Emojis proposés"
-              style={{ maxHeight: place.hauteur }}
+              style={{ maxHeight: place.height }}
               className={`absolute left-0 z-30 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-encre/10 bg-white p-1 shadow-lg ${place.above ? "bottom-full mb-1" : "top-full mt-1"}`}
             >
               {emojiProposals.map((p, i) => (
                 <li
-                  key={p.nom}
+                  key={p.name}
                   id={`${listId}-${i}`}
                   role="option"
                   aria-selected={i === isActive}
@@ -1251,7 +1251,7 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
                   className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-[15px] text-encre aria-selected:bg-tuile-lavande"
                 >
                   <span aria-hidden="true" className="flex-none text-xl leading-none">{p.car}</span>
-                  <span className="min-w-0 truncate">:{p.nom}:</span>
+                  <span className="min-w-0 truncate">:{p.name}:</span>
                 </li>
               ))}
             </ul>
@@ -1275,8 +1275,8 @@ export const RichEditor = forwardRef<EditorHandle, Props>(function RichEditor(
         </div>
       )}
       {sendings.map((e) => (
-        <p key={e.cle} className="m-0 text-sm text-encre-douce">
-          Envoi de « {e.nom} »…
+        <p key={e.key} className="m-0 text-sm text-encre-douce">
+          Envoi de « {e.name} »…
         </p>
       ))}
       {failures.map((t) => (
@@ -1299,7 +1299,7 @@ function safeState(cmd: string) {
 // Long-form notes and descriptions: same chrome as meeting « Mes notes »
 // (fixed toolbar, checklists/tables, no Code block). Conversation composers
 // use `conversation`; other chat fields keep the « A » toggle or `withoutBar`.
-type PropsDocument = Omit<Props, "avance" | "barreFixe" | "sansCode" | "minimal" | "sansBarre">;
+type PropsDocument = Omit<Props, "advance" | "barreFixe" | "sansCode" | "minimal" | "sansBarre">;
 
 export const DocumentEditor = forwardRef<EditorHandle, PropsDocument>(function DocumentEditor(props, ref) {
   return <RichEditor ref={ref} {...props} advance fixedBar withoutCode />;

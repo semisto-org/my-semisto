@@ -36,13 +36,13 @@ export type RecordingReaders = {
 // Un endroit qui lie cet élément (« Référencé dans »), déjà filtré par le serveur sur
 // les projets que la personne peut voir ; `id` est l'élément à ouvrir (la chose
 // commentée quand c'est un commentaire qui cite).
-export type RecordingReference = { id: number; titre: string; genre: string; projet: string };
+export type RecordingReference = { id: number; title: string; kind: string; project: string };
 
 export type RecordingThread = {
-  commentaires: RecordingComment[];
+  comments: RecordingComment[];
   boosts: { id: number; content: string; author: Person | null; mine?: boolean }[];
   subscribers: Person[];
-  abonne: boolean;
+  subscriber: boolean;
   references?: RecordingReference[];
 };
 

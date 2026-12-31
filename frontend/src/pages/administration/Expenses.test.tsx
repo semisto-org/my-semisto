@@ -22,11 +22,11 @@ const LABELS: Record<string, string> = {
 };
 
 const rowOf = (id: number, name: string, extra: Partial<ExpenseRow> = {}): ExpenseRow => ({
-  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" }, species: false,
-  name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_rate: false, cloture: null,
-  status: { cle: "ready_for_payment", libelle: "À payer" }, payment_date: null, payment_type: "Virement",
-  piece: { etat: "manquant", nombre: 0, url: null }, reconciliations: 0, comptes: [], total_incl_vat: 10_600,
-  valeurs: {
+  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { name: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" }, species: false,
+  name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_rate: false, closing: null,
+  status: { key: "ready_for_payment", label: "À payer" }, payment_date: null, payment_type: "Virement",
+  record: { state: "manquant", number: 0, url: null }, reconciliations: 0, accounts: [], total_incl_vat: 10_600,
+  field_values: {
     name, category: "Plants", invoice_date: "2026-11-20", payment_date: null, supplier_contact_id: "3", pole_ids: [], project_id: null, several_projects: false,
     amount_excl_vat: "100,00", total_incl_vat: "106,00", vat_rate: "6", status: "ready_for_payment", payment_type: "bank_transfer",
   },
@@ -34,91 +34,91 @@ const rowOf = (id: number, name: string, extra: Partial<ExpenseRow> = {}): Expen
 });
 
 const LIST: ExpenseList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "expenses", libelle: "Dépenses", url: "/app/administration/expenses?fiscal_year=2026", badge: 1 }] }],
-    reglages: [],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [{ key: "pieces", label: "Pièces", entries: [{ key: "expenses", label: "Dépenses", url: "/app/administration/expenses?fiscal_year=2026", badge: 1 }] }],
+    settings: [],
   },
-  filtres: {
-    status: null, q: null, quarter: null, pole_id: null, project_id: null, projet: null, montant_min: null, montant_max: null, justificatif: null, sans_justificatif: 1, actifs: false,
-    options: { quarters: [{ cle: "2026-T4", libelle: "T4 2026" }], poles: [{ cle: "aucun", libelle: "Sans pôle" }], allocated_projects: false },
+  filters: {
+    status: null, q: null, quarter: null, pole_id: null, project_id: null, project: null, min_amount: null, max_amount: null, receipt: null, without_receipt: 1, active: false,
+    options: { quarters: [{ key: "2026-T4", label: "T4 2026" }], poles: [{ key: "aucun", label: "Sans pôle" }], allocated_projects: false },
   },
-  onglets: [
-    { cle: null, libelle: "Tous", nombre: 2 },
-    { cle: "ready_for_payment", libelle: "À payer", nombre: 1 },
-    { cle: "processing", libelle: "En traitement", nombre: 0 },
-    { cle: "planned", libelle: "Planifiées", nombre: 0 },
-    { cle: "paid", libelle: "Payées", nombre: 1 },
+  tabs: [
+    { key: null, label: "Tous", number: 2 },
+    { key: "ready_for_payment", label: "À payer", number: 1 },
+    { key: "processing", label: "En traitement", number: 0 },
+    { key: "planned", label: "Planifiées", number: 0 },
+    { key: "paid", label: "Payées", number: 1 },
   ],
-  colonnes: {
+  columns: {
     table: "expenses",
     order: ["date", "number", "allocation", "supplier", "name", "category", "poles", "project", "amount_excl_vat", "vat_rate", "status", "payment_date", "payment_type", "piece", "total_incl_vat"],
     hidden: ["allocation", "amount_excl_vat", "payment_type"],
     required: ["name"],
-    defaut: true,
+    default: true,
     labels: LABELS,
   },
-  lignes: [
+  rows: [
     rowOf(1, "Plants de haie"),
-    rowOf(2, "Papeterie", { status: { cle: "paid", libelle: "Payée" }, piece: { etat: "present", nombre: 2, url: "/rails/active_storage/blobs/x/f.pdf" }, reconciliations: 1, supplier: null, species: true }),
+    rowOf(2, "Papeterie", { status: { key: "paid", label: "Payée" }, record: { state: "present", number: 2, url: "/rails/active_storage/blobs/x/f.pdf" }, reconciliations: 1, supplier: null, species: true }),
   ],
   total: 2,
-  plafond: 5000,
+  cap: 5000,
   truncated: false,
-  totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
-  aucune: false,
+  totals: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
+  none: false,
   peppol_a_traiter: 0,
-  liens: { nouvelle: "/app/administration/expenses?record=new", peppol: "/app/administration/peppol" },
+  links: { news_item: "/app/administration/expenses?record=new", peppol: "/app/administration/peppol" },
 };
 import { findDialog } from "../../test/waitFor";
 
 const RECORD: ExpenseRecord = {
-  id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" },
-  species: false, libelle: "Plants de haie", ttc_cents: 10_600, ht_cents: 10_000, vat_cents: 600, rate: "6 %", lignes: [], invoice_date: "2026-11-20", payment_date: null,
-  categorie: "Plants", poles: [], structure: null, ventilation: [{ projet: "Forêt comestible d'Erpent", amount_cents: 10_000 }], justificatifs: [], receipt_required: true,
-  mouvements: [], settled: false, comptes: [], locked: false, suppression: { possible: true, reason_required: true, refus: null },
+  id: 1, number: "D-2026-1", status: { key: "ready_for_payment", label: "À payer" }, supplier: { name: "Pépinière Exemple", url: "/app/administration/suppliers?contact=3" },
+  species: false, label: "Plants de haie", ttc_cents: 10_600, ht_cents: 10_000, vat_cents: 600, rate: "6 %", rows: [], invoice_date: "2026-11-20", payment_date: null,
+  category: "Plants", poles: [], structure: null, allocation: [{ project: "Forêt comestible d'Erpent", amount_cents: 10_000 }], receipts: [], receipt_required: true,
+  transactions: [], settled: false, accounts: [], locked: false, deletion: { possible: true, reason_required: true, refusal: null },
   journal: [
-    { id: 7, action: "updated", libelle: "Modifiée", at_time: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changes: [{ champ: "Montant HT", avant: "90,00 €", apres: "100,00 €" }], motif: null, documents: [] },
+    { id: 7, action: "updated", label: "Modifiée", at_time: "2026-11-21T10:15:00Z", who: "Léa Martin", source: "Écran", changes: [{ field: "Montant HT", before: "90,00 €", after: "100,00 €" }], reason: null, documents: [] },
   ],
-  liens: { page: "/administratio/expenses/1", modifier: "/administratio/expenses/1/edit", duplicate: "/administratio/expenses/new?duplicate=1" },
+  links: { page: "/administratio/expenses/1", edit: "/administratio/expenses/1/edit", duplicate: "/administratio/expenses/new?duplicate=1" },
 };
 
 const CONTACTS = [
-  { cle: "3", libelle: "Ferme Exemple" },
-  { cle: "5", libelle: "Pépinière Exemple" },
+  { key: "3", label: "Ferme Exemple" },
+  { key: "5", label: "Pépinière Exemple" },
 ];
 const PROJECTS = [
-  { libelle: "Design", options: [{ cle: "9", libelle: "Jardin Exemple" }] },
-  { libelle: "Standard", options: [{ cle: "10", libelle: "Forêt comestible d'Erpent" }] },
+  { label: "Design", options: [{ key: "9", label: "Jardin Exemple" }] },
+  { label: "Standard", options: [{ key: "10", label: "Forêt comestible d'Erpent" }] },
 ];
 
 type Call = { url: string; method: string; body?: string };
 
 const FORM: ExpenseForm = {
-  valeurs: {
+  field_values: {
     id: null, name: "", structure_id: "1", status: "processing", supplier: "", supplier_contact_id: "", supplier_contact: null, vat_included: false, amount_euros: "", vat_rate: "21",
     billing_zone: "belgium", eu_vat_rate: "", supply_nature: "goods", expense_type: "services_and_goods", category: "", pole_ids: [], payment_type: "bank_transfer",
-    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", notes_html: "", lines: [], allocations: [], justificatifs: [], locked: false,
+    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", notes_html: "", lines: [], allocations: [], receipts: [], locked: false,
   },
   options: {
-    structures: [{ cle: "1", libelle: "Semisto ASBL" }],
+    structures: [{ key: "1", label: "Semisto ASBL" }],
     statuses: [
-      { cle: "processing", libelle: "En traitement" },
-      { cle: "ready_for_payment", libelle: "À payer" },
-      { cle: "paid", libelle: "Payée" },
+      { key: "processing", label: "En traitement" },
+      { key: "ready_for_payment", label: "À payer" },
+      { key: "paid", label: "Payée" },
     ],
     rate: [
-      { cle: "6", libelle: "6 %" },
-      { cle: "21", libelle: "21 %" },
+      { key: "6", label: "6 %" },
+      { key: "21", label: "21 %" },
     ],
-    zones: [{ cle: "belgium", libelle: "Belgique" }],
-    reverse_charge_rate: [{ cle: "", libelle: "Aucun" }],
-    kinds: [{ cle: "goods", libelle: "Biens" }],
-    types: [{ cle: "services_and_goods", libelle: "Services et biens" }],
-    paiements: [{ cle: "bank_transfer", libelle: "Virement" }],
+    zones: [{ key: "belgium", label: "Belgique" }],
+    reverse_charge_rate: [{ key: "", label: "Aucun" }],
+    kinds: [{ key: "goods", label: "Biens" }],
+    types: [{ key: "services_and_goods", label: "Services et biens" }],
+    payments: [{ key: "bank_transfer", label: "Virement" }],
     categories: ["Plants", "Outils"],
-    poles: [{ cle: "4", libelle: "Pépinière", couleur: "#88aa44" }],
+    poles: [{ key: "4", label: "Pépinière", color: "#88aa44" }],
   },
 };
 
@@ -126,15 +126,15 @@ type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined
 
 function stub({
   grants = ["administratio"],
-  liste: list = LIST,
+  list = LIST,
   pendingRecord = false,
-  fiche: record = RECORD,
-  write: write,
+  record_sheet: record = RECORD,
+  write,
   listAfter,
   retained = {},
   formValues = {},
-  fiches: records,
-}: { formValues?: Partial<ExpenseForm["valeurs"]>; fiches?: Record<number, ExpenseRecord>; retained?: Record<string, string>; grants?: string[]; liste?: ExpenseList; pendingRecord?: boolean; fiche?: ExpenseRecord; write?: Writing; listAfter?: ExpenseList } = {}) {
+  records,
+}: { formValues?: Partial<ExpenseForm["field_values"]>; records?: Record<number, ExpenseRecord>; retained?: Record<string, string>; grants?: string[]; list?: ExpenseList; pendingRecord?: boolean; record_sheet?: ExpenseRecord; write?: Writing; listAfter?: ExpenseList } = {}) {
   const calls: Call[] = [];
   // Après une écriture, la liste relue peut changer (une pièce quitte le filtre).
   let written = false;
@@ -151,22 +151,22 @@ function stub({
         const r = write(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administration/filters/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retained });
+      if (url.includes("/my/administration/filters/")) return ok({ filters: init?.method === "PUT" ? JSON.parse(init.body as string).filters : retained });
       if (url.includes("/my/administration/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
-        return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
+        return ok({ contacts: CONTACTS.filter((c) => c.label.toLowerCase().includes(q.toLowerCase())) });
       }
-      if (url.includes("/my/administration/projects?")) return ok({ groupes: PROJECTS });
+      if (url.includes("/my/administration/projects?")) return ok({ groups: PROJECTS });
       if (url.includes("/my/administration/expenses/form")) {
         const id = new URL(url, "http://x").searchParams.get("id");
-        return ok({ formulaire: id ? { ...FORM, valeurs: { ...FORM.valeurs, id: Number(id), name: "Plants de haie", amount_euros: "100,00", ...formValues } } : FORM });
+        return ok({ form: id ? { ...FORM, field_values: { ...FORM.field_values, id: Number(id), name: "Plants de haie", amount_euros: "100,00", ...formValues } } : FORM });
       }
       if (url.includes("/my/administration/columns/")) {
         const body = init?.body ? JSON.parse(init.body as string) : null;
-        return ok({ colonnes: body ? { ...list.colonnes, order: body.order, hidden: body.hidden, defaut: false } : list.colonnes });
+        return ok({ columns: body ? { ...list.columns, order: body.order, hidden: body.hidden, default: false } : list.columns });
       }
-      if (/\/my\/administration\/expenses\/\d+/.test(url)) return pendingRecord ? new Promise(() => {}) : ok({ depense: records?.[Number(url.match(/expenses\/(\d+)/)![1])] ?? record });
-      if (url.includes("/my/administration/expenses")) return ok({ administratif_depenses: written && listAfter ? listAfter : list });
+      if (/\/my\/administration\/expenses\/\d+/.test(url)) return pendingRecord ? new Promise(() => {}) : ok({ expense: records?.[Number(url.match(/expenses\/(\d+)/)![1])] ?? record });
+      if (url.includes("/my/administration/expenses")) return ok({ administration_expenses: written && listAfter ? listAfter : list });
       return ok({});
     }),
   );
@@ -270,12 +270,12 @@ describe("Administratif, Dépenses", () => {
     const record = {
       ...RECORD,
       receipt_required: false,
-      justificatifs: [
-        { id: 5, nom: "facture.pdf", url: "/rails/active_storage/blobs/a/facture.pdf", type: "application/pdf" },
-        { id: 6, nom: "photo.png", url: "/rails/active_storage/blobs/b/photo.png", type: "image/png" },
+      receipts: [
+        { id: 5, name: "facture.pdf", url: "/rails/active_storage/blobs/a/facture.pdf", type: "application/pdf" },
+        { id: 6, name: "photo.png", url: "/rails/active_storage/blobs/b/photo.png", type: "image/png" },
       ],
     };
-    stub({ fiche: record });
+    stub({ record_sheet: record });
     renderPage("/administration/expenses?record=1");
     const viewer = await screen.findByTestId("visionneuse");
     expect(within(viewer).getByTitle("facture.pdf")).toHaveAttribute("src", "/rails/active_storage/blobs/a/facture.pdf");
@@ -348,8 +348,8 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("le pied nomme sa rangée sans effacer le total de la première colonne", async () => {
-    const columns = { ...LIST.colonnes, order: ["total_incl_vat", ...LIST.colonnes.order.filter((c) => c !== "total_incl_vat")] };
-    stub({ liste: { ...LIST, colonnes: columns } });
+    const columns = { ...LIST.columns, order: ["total_incl_vat", ...LIST.columns.order.filter((c) => c !== "total_incl_vat")] };
+    stub({ list: { ...LIST, columns: columns } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const head = within(screen.getByTestId("pied")).getByRole("rowheader");
@@ -371,9 +371,9 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("chaque rangée s'ouvre par l'icône en tête ; les comptes rapprochés se lisent par leur logo et leur nom", async () => {
-    const stripe = { id: 5, nom: "Stripe", logo: "stripe", background: "#635bff", letters: null };
-    const cashRegister = { id: 6, nom: "Caisse", logo: "caisse", background: null, letters: null };
-    stub({ liste: { ...LIST, lignes: [rowOf(1, "Plants de haie", { reconciliations: 2, comptes: [stripe, cashRegister] })] } });
+    const stripe = { id: 5, name: "Stripe", logo: "stripe", background: "#635bff", letters: null };
+    const cashRegister = { id: 6, name: "Caisse", logo: "caisse", background: null, letters: null };
+    stub({ list: { ...LIST, rows: [rowOf(1, "Plants de haie", { reconciliations: 2, accounts: [stripe, cashRegister] })] } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toHaveAttribute("href", "/administration/expenses?record=1");
@@ -385,7 +385,7 @@ describe("Administratif, Dépenses", () => {
 
   it("une dépense d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
     const free = ["status", "payment_date", "payment_type", "project_id", "pole_id"];
-    stub({ liste: { ...LIST, lignes: [rowOf(1, "Plants de haie", { cloture: { exercice: "2025", free: free } })] } });
+    stub({ list: { ...LIST, rows: [rowOf(1, "Plants de haie", { closing: { fiscal_year: "2025", free: free } })] } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const row = screen.getAllByTestId("rangee")[0]!;
@@ -403,7 +403,7 @@ describe("Administratif, Dépenses", () => {
         if (!url.endsWith("/field")) return undefined;
         const body = JSON.parse(init.body as string);
         fields.push(body);
-        return Promise.resolve(new Response(JSON.stringify({ ligne: rowOf(1, "Plants de haie", { category: body.value, status: { cle: "paid", libelle: "Payée" } }) })));
+        return Promise.resolve(new Response(JSON.stringify({ row: rowOf(1, "Plants de haie", { category: body.value, status: { key: "paid", label: "Payée" } }) })));
       },
     });
     renderPage("/administration/expenses");
@@ -460,12 +460,12 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("Nouvelle dépense : le formulaire dans le tiroir, le montant avec ses milliers, puis la fiche", async () => {
-    const sendings: { url: string; corps: Record<string, unknown> }[] = [];
+    const sendings: { url: string; body: Record<string, unknown> }[] = [];
     stub({
       write: (url, init) => {
         if (!/\/my\/administration\/expenses$/.test(url)) return undefined;
-        sendings.push({ url, corps: JSON.parse(init.body as string) });
-        return Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }));
+        sendings.push({ url, body: JSON.parse(init.body as string) });
+        return Promise.resolve(new Response(JSON.stringify({ expense: { ...RECORD, id: 42, label: "Godets" } }), { status: 201 }));
       },
     });
     const router = renderPage("/administration/expenses");
@@ -481,7 +481,7 @@ describe("Administratif, Dépenses", () => {
     fireEvent.click(within(form).getByRole("radio", { name: "TVA comprise" }));
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(sendings).toHaveLength(1));
-    expect(sendings[0]!.corps).toMatchObject({ name: "Godets", amount_euros: "12.345,67", vat_included: true, vat_rate: "21" });
+    expect(sendings[0]!.body).toMatchObject({ name: "Godets", amount_euros: "12.345,67", vat_included: true, vat_rate: "21" });
     await waitFor(() => expect(router.state.location.search).toBe("?record=42"));
     expect(await screen.findByTestId("fiche-depense")).toBeInTheDocument();
     expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense « Godets » créée.");
@@ -491,7 +491,7 @@ describe("Administratif, Dépenses", () => {
     const calls = stub({
       write: (url, init) =>
         init.method === "POST" && /\/my\/administration\/expenses$/.test(url)
-          ? Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }))
+          ? Promise.resolve(new Response(JSON.stringify({ expense: { ...RECORD, id: 42, label: "Godets" } }), { status: 201 }))
           : undefined,
     });
     const router = renderPage("/administration/expenses?record=new&from=5");
@@ -507,7 +507,7 @@ describe("Administratif, Dépenses", () => {
     expect(JSON.parse(reconciled.body!)).toEqual({ document_type: "Expense", document_id: 42 });
     await waitFor(() => expect(router.state.location.pathname).toBe("/administration/reconciliation"));
     // L'annonce voyage avec la navigation : le Rapprochement la dit, la région live de la page quittée n'existe plus.
-    expect((router.state.location.state as { annonce?: string }).annonce).toBe("Dépense « Godets » créée et rapprochée du mouvement.");
+    expect((router.state.location.state as { announcement?: string }).announcement).toBe("Dépense « Godets » créée et rapprochée du mouvement.");
   });
 
   it("Créer la dépense depuis un mouvement : le retour reprend les filtres du Rapprochement (retour=), jamais une adresse externe", async () => {
@@ -515,7 +515,7 @@ describe("Administratif, Dépenses", () => {
       const calls = stub({
         write: (url, init) =>
           init.method === "POST" && /\/my\/administration\/expenses$/.test(url)
-            ? Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }))
+            ? Promise.resolve(new Response(JSON.stringify({ expense: { ...RECORD, id: 42, label: "Godets" } }), { status: 201 }))
             : undefined,
       });
       const router = renderPage(`/administration/expenses?record=new&from=5&return_to=${encodeURIComponent(back)}`);
@@ -535,7 +535,7 @@ describe("Administratif, Dépenses", () => {
   it("Créer la dépense depuis un mouvement : si le rapprochement est refusé, la dépense existe et on l'ouvre avec le message", async () => {
     const calls = stub({
       write: (url, init) => {
-        if (init.method === "POST" && /\/my\/administration\/expenses$/.test(url)) return Promise.resolve(new Response(JSON.stringify({ depense: { ...RECORD, id: 42, libelle: "Godets" } }), { status: 201 }));
+        if (init.method === "POST" && /\/my\/administration\/expenses$/.test(url)) return Promise.resolve(new Response(JSON.stringify({ expense: { ...RECORD, id: 42, label: "Godets" } }), { status: 201 }));
         if (init.method === "POST" && url.endsWith("/reconcile")) return Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Ce mouvement est déjà rapproché."] } }), { status: 422 }));
         return undefined;
       },
@@ -582,7 +582,7 @@ describe("Administratif, Dépenses", () => {
       write: (url, init) => {
         if (init.method !== "PATCH" || !/expenses\/1$/.test(url)) return undefined;
         sendings.push(JSON.parse(init.body as string));
-        return Promise.resolve(new Response(JSON.stringify({ depense: RECORD })));
+        return Promise.resolve(new Response(JSON.stringify({ expense: RECORD })));
       },
     });
     renderPage("/administration/expenses?record=1&mode=edit");
@@ -627,7 +627,7 @@ describe("Administratif, Dépenses", () => {
       write: (url, init) => {
         if (!url.endsWith("/field")) return undefined;
         fields.push(JSON.parse(init.body as string));
-        return Promise.resolve(new Response(JSON.stringify({ ligne: rowOf(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) })));
+        return Promise.resolve(new Response(JSON.stringify({ row: rowOf(1, "Plants de haie", { status: { key: "paid", label: "Payée" } }) })));
       },
     });
     renderPage("/administration/expenses");
@@ -656,12 +656,12 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("une pièce qui quitte le filtre après une cellule : le focus va à la rangée voisine, et c'est dit", async () => {
-    const filter = { ...LIST, filtres: { ...LIST.filtres, status: "ready_for_payment" }, lignes: [rowOf(1, "Plants de haie"), rowOf(3, "Graines")], total: 2 };
+    const filter = { ...LIST, filters: { ...LIST.filters, status: "ready_for_payment" }, rows: [rowOf(1, "Plants de haie"), rowOf(3, "Graines")], total: 2 };
     stub({
-      liste: filter,
-      listAfter: { ...filter, lignes: [rowOf(3, "Graines")], total: 1 },
+      list: filter,
+      listAfter: { ...filter, rows: [rowOf(3, "Graines")], total: 1 },
       write: (url) =>
-        url.endsWith("/field") ? Promise.resolve(new Response(JSON.stringify({ ligne: rowOf(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) }))) : undefined,
+        url.endsWith("/field") ? Promise.resolve(new Response(JSON.stringify({ row: rowOf(1, "Plants de haie", { status: { key: "paid", label: "Payée" } }) }))) : undefined,
     });
     renderPage("/administration/expenses?status=ready_for_payment");
     await screen.findByTestId("tableau");
@@ -676,8 +676,8 @@ describe("Administratif, Dépenses", () => {
 
   it("Supprimer : le focus va à la rangée voisine ; sans motif à donner, à « Supprimer définitivement »", async () => {
     stub({
-      fiche: { ...RECORD, suppression: { possible: true, reason_required: false, refus: null } },
-      listAfter: { ...LIST, lignes: [LIST.lignes[1]!], total: 1 },
+      record_sheet: { ...RECORD, deletion: { possible: true, reason_required: false, refusal: null } },
+      listAfter: { ...LIST, rows: [LIST.rows[1]!], total: 1 },
       write: (url, init) => (init.method === "DELETE" && /expenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
     });
     renderPage("/administration/expenses?record=1");
@@ -711,7 +711,7 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("une pièce rapprochée ne se supprime pas, et la fiche le dit", async () => {
-    stub({ fiche: { ...RECORD, suppression: { possible: false, reason_required: true, refus: "rapprochee" } } });
+    stub({ record_sheet: { ...RECORD, deletion: { possible: false, reason_required: true, refusal: "rapprochee" } } });
     renderPage("/administration/expenses?record=1");
     const record = await screen.findByTestId("fiche-depense");
     expect(within(record).queryByRole("button", { name: "Supprimer la dépense" })).toBeNull();
@@ -719,19 +719,19 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("au-delà du plafond, la liste le dit ; une liste vide le dit aussi", async () => {
-    stub({ liste: { ...LIST, truncated: true, total: 6200 } });
+    stub({ list: { ...LIST, truncated: true, total: 6200 } });
     renderPage("/administration/expenses");
     expect(await screen.findByTestId("plafond")).toHaveTextContent(/5\s000 dépenses les plus récentes sont affichées, sur 6\s200/);
     cleanup();
     vi.unstubAllGlobals();
-    stub({ liste: { ...LIST, lignes: [], total: 0, filtres: { ...LIST.filtres, actifs: true } } });
+    stub({ list: { ...LIST, rows: [], total: 0, filters: { ...LIST.filters, active: true } } });
     renderPage("/administration/expenses?q=zzz");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucune dépense ne correspond à ces filtres.");
   });
 
   it("une longue liste ne dessine que les rangées à l'écran, et dit leur place", async () => {
     const rows = Array.from({ length: 600 }, (_, i) => rowOf(i + 1, `Pièce ${i + 1}`));
-    stub({ liste: { ...LIST, lignes: rows, total: 600 } });
+    stub({ list: { ...LIST, rows: rows, total: 600 } });
     renderPage("/administration/expenses");
     await screen.findByTestId("tableau");
     const lines = screen.getAllByTestId("rangee");
@@ -749,7 +749,7 @@ describe("Administratif, Dépenses", () => {
 
   it("arrivée depuis un autre écran (Peppol, « Créer la dépense ») : son message est dit, une fois la liste là", async () => {
     stub();
-    renderPage({ pathname: "/administration/expenses", state: { annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." } });
+    renderPage({ pathname: "/administration/expenses", state: { announcement: "Dépense créée depuis la facture. Complète le pôle et la catégorie." } });
     await screen.findByTestId("tableau");
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense créée depuis la facture. Complète le pôle et la catégorie."));
   });
@@ -770,7 +770,7 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("J pendant une confirmation de suppression : la confirmation disparaît, aucune autre pièce n'est supprimée", async () => {
-    const calls = stub({ fiches: { 1: RECORD, 2: { ...RECORD, id: 2, libelle: "Papeterie", numero: "D-2026-2" } } });
+    const calls = stub({ records: { 1: RECORD, 2: { ...RECORD, id: 2, label: "Papeterie", number: "D-2026-2" } } });
     const router = renderPage("/administration/expenses?record=1");
     await screen.findByTestId("fiche-depense");
     // Les deux fiches sont en cache : passer de l'une à l'autre est immédiat.
@@ -812,8 +812,8 @@ describe("Administratif, Dépenses", () => {
   });
 
   it("le menu Exercice propose les années, garde la recherche et lâche les filtres de période", async () => {
-    const list = { ...LIST, contexte: { ...LIST.contexte, exercices: [{ annee: 2026, cloture: false }, { annee: 2025, cloture: true }] } };
-    stub({ liste: list });
+    const list = { ...LIST, context: { ...LIST.context, fiscal_years: [{ year: 2026, closing: false }, { year: 2025, closing: true }] } };
+    stub({ list: list });
     renderPage("/administration/expenses?fiscal_year=2026&q=terreau&quarter=2026-T1&record=1");
     await screen.findByTestId("tableau");
     const menu = screen.getByTestId("exercice");
@@ -828,7 +828,7 @@ describe("Administratif, Dépenses", () => {
   });
 
   describe("les filtres retenus d'une visite à l'autre (mémoire partagée avec la v1)", () => {
-    const sentFilters = (calls: Call[]) => calls.filter((a) => a.method === "PUT" && a.url.endsWith("/filters/expenses")).map((a) => JSON.parse(a.body!).filtres);
+    const sentFilters = (calls: Call[]) => calls.filter((a) => a.method === "PUT" && a.url.endsWith("/filters/expenses")).map((a) => JSON.parse(a.body!).filters);
 
     it("une adresse nue rétablit les filtres retenus, la liste est lue avec eux", async () => {
       const calls = stub({ retained: { q: "terreau", status: "paid" } });
@@ -868,7 +868,7 @@ describe("Administratif, Dépenses", () => {
         write: (url, init) => {
           if (url.includes("/filters/") && init.method === "PUT") {
             for (const c of Object.keys(memory)) delete memory[c];
-            Object.assign(memory, JSON.parse(init.body as string).filtres);
+            Object.assign(memory, JSON.parse(init.body as string).filters);
           }
           return undefined;
         },
@@ -904,8 +904,8 @@ describe("Administratif, Dépenses", () => {
     });
 
     it("l'onglet Tous sans autre filtre dit « aucun » ; « Réinitialiser » aussi et oublie les filtres", async () => {
-      const filtered = { ...LIST, filtres: { ...LIST.filtres, q: "terreau", status: "paid", actifs: true } };
-      const calls = stub({ liste: filtered });
+      const filtered = { ...LIST, filters: { ...LIST.filters, q: "terreau", status: "paid", active: true } };
+      const calls = stub({ list: filtered });
       const router = renderPage("/administration/expenses?status=paid");
       await screen.findByTestId("tableau");
       fireEvent.click(screen.getByRole("link", { name: /Tous 2/ }));

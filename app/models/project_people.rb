@@ -20,18 +20,18 @@
 #   · qui n'est pas admin du hub lit à qui demander (#1283), sans Nova.
 # Nova n'est jamais listée : elle est membre de tout projet.
 class ProjectPeople
-  attr_reader :user, :projet, :hub
+  attr_reader :user, :project, :hub
 
   def initialize(user, project)
     @user = user
-    @projet = project
+    @project = project
     @hub = project.hub
   end
 
   def as_json(*)
     {
-      projet: { id: projet.id, name: projet.name, hub_id: projet.hub_id, access: projet.access, hq: projet.hq? },
-      membres: membres,
+      project: { id: project.id, name: project.name, hub_id: project.hub_id, access: project.access, hq: project.hq? },
+      members: members,
       my_notifications: memberships.find { |a| a.user_id == user.id }&.notify,
       can_add: can_add?,
       hub_admin: hub_admin?,
@@ -51,16 +51,16 @@ class ProjectPeople
 
   def hub_admin? = @hub_admin ||= Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
 
-  def can_change_access? = hub_admin? && !projet.hq?
+  def can_change_access? = hub_admin? && !project.hq?
 
   def muted = @muted ||= user.muted_user_ids.to_set
 
-  def can_add? = !projet.read_only_for?(user)
+  def can_add? = !project.read_only_for?(user)
 
-  def memberships = @memberships ||= projet.project_memberships.includes(:user).to_a
+  def memberships = @memberships ||= project.project_memberships.includes(:user).to_a
 
-  def membres
-    linked = projet.project_groups.pluck(:group_id).to_set
+  def members
+    linked = project.project_groups.pluck(:group_id).to_set
     groups = hub.groups.where(id: linked).preload(:users).to_a
     admins_hub = hub.memberships.where(role: "admin").pluck(:user_id).to_set
     memberships.map(&:user).select(&:human?).sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.map do |u|
@@ -68,13 +68,13 @@ class ProjectPeople
       holders = groups.select { |g| g.users.any? { |m| m.id == u.id } }.sort_by(&:name)
       me = u.id == user.id
       {
-        id: u.id, name: u.full_name, email: u.email_address, role: pm.role, creator: projet.creator_id == u.id, moi: me,
+        id: u.id, name: u.full_name, email: u.email_address, role: pm.role, creator: project.creator_id == u.id, me: me,
         admin_hub: admins_hub.include?(u.id),
         # Ma sourdine sur cette personne (« Shhh », v1 `mutes`) ; jamais sur moi.
-        sourdine: !me && muted.include?(u.id),
+        mute: !me && muted.include?(u.id),
         # Les groupes liés qui portent l'accès : l'admin du hub sort la personne
         # de l'un d'eux (DELETE /hub_settings/groups/{id}/members/{user_id}).
-        groupes: holders.map { |g| { id: g.id, name: g.name } },
+        groups: holders.map { |g| { id: g.id, name: g.name } },
         # Pourquoi le retrait n'est pas possible, s'il ne l'est pas (nil sinon).
         removal: removal_reason(u, me, holders)
       }
@@ -85,15 +85,15 @@ class ProjectPeople
   # de la v1 : lié ou non, et « combien de ses personnes sont ici PAR ce groupe »
   # (les appartenances dérivées, pas celles invitées en propre).
   def hub_groups
-    linked = projet.project_groups.pluck(:group_id).to_set
-    derived = projet.project_memberships.derived.pluck(:user_id).to_set
+    linked = project.project_groups.pluck(:group_id).to_set
+    derived = project.project_memberships.derived.pluck(:user_id).to_set
     of_the_hub = hub.memberships.pluck(:user_id).to_set
     hub.groups.order(:name).preload(:users).map do |g|
       humans = g.users.select { |u| u.human? && of_the_hub.include?(u.id) }
       {
         id: g.id, name: g.name, handle: g.handle, linked: linked.include?(g.id),
-        membres: humans.size, drifted_here: humans.count { |u| derived.include?(u.id) },
-        apercu: humans.sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.first(6).map(&:full_name)
+        members: humans.size, drifted_here: humans.count { |u| derived.include?(u.id) },
+        preview: humans.sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.first(6).map(&:full_name)
       }
     end
   end
@@ -101,20 +101,20 @@ class ProjectPeople
   def removal_reason(person, me, holders)
     return "not_allowed" unless me || hub_admin?
     # v1 : le·la propriétaire ne se voit jamais proposer « Retirer » par un autre.
-    return "owner" if !me && projet.creator_id == person.id
-    return "last_member" if projet.last_human_member?(person)
-    return "last_project_admin" if projet.last_human_admin?(person)
+    return "owner" if !me && project.creator_id == person.id
+    return "last_member" if project.last_human_member?(person)
+    return "last_project_admin" if project.last_human_admin?(person)
     return "carried_by_groups" if holders.any?
 
     nil
   end
 
   def candidates
-    hub.users.where.not(id: projet.member_ids).where(kind: "human").par_nom.map { |u| { id: u.id, name: u.full_name } }
+    hub.users.where.not(id: project.member_ids).where(kind: "human").by_name.map { |u| { id: u.id, name: u.full_name } }
   end
 
   def hub_admins
-    hub.users.where(kind: "human").where(id: hub.memberships.where(role: "admin").select(:user_id)).par_nom
+    hub.users.where(kind: "human").where(id: hub.memberships.where(role: "admin").select(:user_id)).by_name
        .map { |u| { id: u.id, name: u.full_name } }
   end
 end

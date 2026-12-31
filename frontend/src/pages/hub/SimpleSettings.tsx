@@ -67,7 +67,7 @@ function Screen({ title, navKey, children }: { title: string; navKey: string; ch
   const admin = useHubAdmin();
   const query = useSimpleSettings(admin === true);
   return (
-    <SettingsFrame titre={title} screen={navKey} admin={admin} query={query}>
+    <SettingsFrame title={title} screen={navKey} admin={admin} query={query}>
       {children}
     </SettingsFrame>
   );

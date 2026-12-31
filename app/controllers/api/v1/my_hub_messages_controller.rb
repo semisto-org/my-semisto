@@ -38,10 +38,10 @@ module Api
       def new
         categories = MySemisto::MonthlyNews.proposed(CollectiveMessages.categories(library), Current.user)
         render json: { hub_message_composer: {
-          projet: CollectiveMessages.project_json(library, Current.user),
+          project: CollectiveMessages.project_json(library, Current.user),
           board: { id: board.id, title: board.title },
-          categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.categorie?(c) } },
-          groupes: CollectiveMessages.hub_groups(current_hub, Current.user),
+          categories: categories.map { |c| { id: c.id, label: c.label, news: MySemisto::MonthlyNews.category?(c) } },
+          groups: CollectiveMessages.hub_groups(current_hub, Current.user),
           active_members: LibraryAccess.active_members(current_hub).count
         } }
       end
@@ -51,12 +51,12 @@ module Api
         return render_error("impersonation_refused", :forbidden) if impersonating?
         return render_error("title_required", :unprocessable_content, field: "title") if params[:title].blank?
 
-        groups = MessageAudience.groupes(current_hub, params[:group_ids])
+        groups = MessageAudience.groups(current_hub, params[:group_ids])
         category = MessageCategory.where(bucket: library, id: params[:category_id]).first
-        return render_news_must_be_public if groups.any? && MySemisto::MonthlyNews.categorie?(category)
+        return render_news_must_be_public if groups.any? && MySemisto::MonthlyNews.category?(category)
 
         body = RichBodyWithAttachments.resolve(params[:body].to_s, user: Current.user, hub: current_hub)
-        audience = MessageAudience.destinataires(current_hub, groups, author: Current.user).pluck(:id)
+        audience = MessageAudience.recipients(current_hub, groups, author: Current.user).pluck(:id)
         recording = ApplicationRecord.transaction do
           Message.post!(board, creator: Current.user, title: params[:title], body: body,
                                category_id: category&.id, notify: "selected", notify_user_ids: audience) do |rec|
@@ -93,10 +93,10 @@ module Api
                                                         existing: RichBodyWithAttachments.sgids_of(message.recordable.body))
         end
         attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
-        groups = params.key?(:group_ids) ? MessageAudience.groupes(current_hub, params[:group_ids]) : nil
+        groups = params.key?(:group_ids) ? MessageAudience.groups(current_hub, params[:group_ids]) : nil
         final_category = attrs.key?(:message_category_id) ? MessageCategory.where(bucket: library, id: attrs[:message_category_id]).first : message.recordable.message_category
         restricted = groups ? groups.any? : MessageGroupGrant.exists?(recording_id: message.id)
-        return render_news_must_be_public if restricted && MySemisto::MonthlyNews.categorie?(final_category)
+        return render_news_must_be_public if restricted && MySemisto::MonthlyNews.category?(final_category)
 
         won = []
         ApplicationRecord.transaction do

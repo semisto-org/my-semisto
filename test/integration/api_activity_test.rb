@@ -50,6 +50,6 @@ class ApiActivityTest < ActionDispatch::IntegrationTest
     assert_response :success
     out = JSON.parse(response.body)
     assert_operator out["counts"]["Message"].to_i, :>=, 1
-    assert(out["recents"].any? { |r| r["title"] == "Né ce soir" })
+    assert(out["recent"].any? { |r| r["title"] == "Né ce soir" })
   end
 end

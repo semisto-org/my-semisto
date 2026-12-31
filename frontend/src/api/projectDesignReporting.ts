@@ -5,7 +5,7 @@ import { api } from "./client";
 // design (app/models/project_design_report.rb, chiffres de
 // Financio::ProjectReport, ceux de l'écran v1). Montants HT, en centimes.
 
-export type Breakdown = { label: string | null; facturable: number; hors_forfait: number; semos: number; total: number };
+export type Breakdown = { label: string | null; billable: number; beyond_package: number; semos: number; total: number };
 
 export type AcceptedOffer = {
   source: "designer" | "terranova" | "manual";
@@ -18,9 +18,9 @@ export type AcceptedOffer = {
 };
 
 export type DesignReport = {
-  projet: { id: number; name: string; hub_id: number; interne: boolean; can_write: boolean; entered_quote_cents: number | null };
-  argent: {
-    offre: AcceptedOffer | null;
+  project: { id: number; name: string; hub_id: number; internal: boolean; can_write: boolean; entered_quote_cents: number | null };
+  money: {
+    offer: AcceptedOffer | null;
     quote_cents: number | null;
     invoice_cents: number;
     collected_cents: number;
@@ -29,14 +29,14 @@ export type DesignReport = {
     contribution_cents: number;
     contribution_rate: number | null;
     prestations_cents: number;
-    alerte: { niveau: "watch" | "loss"; pourcentage: number; expenses_cents: number; quote_cents: number } | null;
+    alert: { level: "watch" | "loss"; percentage: number; expenses_cents: number; quote_cents: number } | null;
     expenses_cents: number;
-    depenses: { id: number; nom: string | null; fournisseur: string | null; date: string | null; note: string | null; amount_cents: number }[];
+    expenses: { id: number; name: string | null; supplier: string | null; date: string | null; note: string | null; amount_cents: number }[];
     base_margin_cents: number | null;
     margin_cents: number | null; // null : ni devis ni recette rattachée
   };
-  temps: {
-    heures: Breakdown;
+  time: {
+    hours: Breakdown;
     planned_share: number | null;
     per_hour_cents: number | null;
     reference_rate_cents: number | null;

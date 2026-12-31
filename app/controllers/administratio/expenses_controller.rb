@@ -5,7 +5,7 @@ class Administratio::ExpensesController < Administratio::BaseController
   include Administratio::InlineEditing
   include Administratio::DrawerEditing
   include Administratio::ToReact
-  before_action :set_expense, only: %i[show edit update destroy remove_document champ]
+  before_action :set_expense, only: %i[show edit update destroy remove_document field]
   before_action :set_referentials, only: %i[new create edit update]
 
   # La liste est en React (`/app/administration/expenses`, API `my/administration/expenses`) :
@@ -127,7 +127,7 @@ class Administratio::ExpensesController < Administratio::BaseController
 
   # Retour post-création (page TVA) — chemins internes uniquement.
   def safe_return_to
-    InternalPath.sur(params[:return_to])
+    InternalPath.on_dark(params[:return_to])
   end
 
   def set_referentials

@@ -22,9 +22,9 @@
 #     tâches, il est assigné). Borné aux membres de mes hubs ; il remplace « moi » ;
 #   · `q` : le titre contient ; `project_ids` et `starred` : les projets que je
 #     peux lire, jamais un autre ;
-#   · `a_venir` : cette semaine, la suivante, puis quatre plus tard, à partir
+#   · `upcoming` : cette semaine, la suivante, puis quatre plus tard, à partir
 #     d'AUJOURD'HUI et sous les mêmes filtres, sans les annulés ;
-#   · `abonnements` : le flux iCal de chaque hub, filtres compris (le jeton est
+#   · `subscriptions` : le flux iCal de chaque hub, filtres compris (le jeton est
 #     celui que l'écran v1 montrait déjà). Le jeton est permanent : il n'est rendu
 #     qu'à la session de l'écran, jamais à un jeton Bearer, et jamais pour un hub
 #     dont la personne filtrée n'est pas membre (le flux ignorerait le filtre).
@@ -39,11 +39,11 @@ class PersonalAgenda
   NEAR_UPCOMING = 40 # plafond de sûreté : quinze jours d'événements, jamais tout le hub
   UPCOMING_LATER = 4
 
-  attr_reader :user, :debut, :fin, :scope, :show
+  attr_reader :user, :start, :finish, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "all", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, with_subscriptions: false, visio_notes: false, annee: false, mail_hubs: [])
+  def initialize(user, start:, finish:, scope: "all", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, with_subscriptions: false, visio_notes: false, year: false, mail_hubs: [])
     @user = user
-    @annee = annee ? true : false
+    @year = year ? true : false
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
     @with_subscriptions = with_subscriptions
     # The notes of an event (where a video link may live) are read on the meeting
@@ -51,13 +51,13 @@ class PersonalAgenda
     @visio_notes = visio_notes
     # The hubs whose mail the reader may open: the meetings accepted there stand here too.
     @mail_hubs = mail_hubs
-    @debut = debut
-    @fin = [ fin, debut + (@annee ? MAX_DAYS_PER_YEAR : MAX_DAYS) ].min
+    @start = start
+    @finish = [ finish, start + (@year ? MAX_DAYS_PER_YEAR : MAX_DAYS) ].min
     # Default without a remembered preference: events and dated tasks together (Agenda bascule).
     # The year view always reads events only.
-    @show = @annee ? "events" : (SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events_tasks"))
+    @show = @year ? "events" : (SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events_tasks"))
     # Une personne choisie remplace « moi » : un seul filtre, deux portes (v1 #821).
-    @person_id = person_id.presence && personnes.map(&:id).include?(person_id.to_i) ? person_id.to_i : nil
+    @person_id = person_id.presence && people.map(&:id).include?(person_id.to_i) ? person_id.to_i : nil
     @scope = @person_id ? "all" : (SCOPES.include?(scope) ? scope : "all")
     @q = q.to_s.strip.first(100)
     @requested_projects = Array(project_ids).map(&:to_i).presence
@@ -65,8 +65,8 @@ class PersonalAgenda
   end
 
   # Les gens de mes hubs : les seuls qu'on peut regarder.
-  def personnes
-    @people ||= User.where(id: Membership.where(hub_id: hubs.map(&:id)).select(:user_id)).par_nom.to_a
+  def people
+    @people ||= User.where(id: Membership.where(hub_id: hubs.map(&:id)).select(:user_id)).by_name.to_a
   end
 
   def person_filter_id = @person_id || (user.id if @scope == "mine")
@@ -77,91 +77,91 @@ class PersonalAgenda
   end
 
   def as_json(*)
-    evenements
-    taches
-    a_venir
+    events
+    tasks
+    upcoming
     {
-      debut: debut.iso8601, fin: fin.iso8601, scope: scope, show: show, date: Date.current.iso8601, annee: @annee,
-      person_id: @person_id, q: @q.presence, favoris: @starred,
+      start: start.iso8601, finish: finish.iso8601, scope: scope, show: show, date: Date.current.iso8601, year: @year,
+      person_id: @person_id, q: @q.presence, favorites: @starred,
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
-      poles: poles, evenements: evenements, taches: taches, conges: conges,
+      poles: poles, events: events, tasks: tasks, holidays: holidays,
       # The year view does not show birthdays: a whole year of them is not sent for nothing.
-      birthdays: (@annee ? [] : birthdays),
+      birthdays: (@year ? [] : birthdays),
       invitations: invitations, upcoming_invitations: upcoming_invitations,
-      total: total, a_venir: a_venir, abonnements: (@with_subscriptions ? abonnements : [])
+      total: total, upcoming: upcoming, subscriptions: (@with_subscriptions ? subscriptions : [])
     }
   end
 
   # Les filtres à proposer : les gens de mes hubs et les projets que je lis (un
   # seul appel, indépendant de la période).
-  def filtres
+  def filters
     {
-      personnes: personnes.map { |u| { id: u.id, name: u.display_name } },
-      projets: hubs.flat_map { |hub| readable_projects(hub).includes(:pole).order(:name).map { |p| filter_project(p, hub) } }
+      people: people.map { |u| { id: u.id, name: u.display_name } },
+      projects: hubs.flat_map { |hub| readable_projects(hub).includes(:pole).order(:name).map { |p| filter_project(p, hub) } }
                    .uniq { _1[:id] }
     }
   end
 
-  def evenements
+  def events
     @events ||= show == "tasks" ? [] : hubs.flat_map { |hub| events_of(hub) }
                                                 .uniq { _1[:id] }
                                                 .sort_by { |e| [ e[:starts_at], e[:id] ] }
   end
 
   # Les tâches datées de la période (couche optionnelle).
-  def taches
+  def tasks
     @tasks ||= show == "events" ? [] : hubs.flat_map { |hub| tasks_of(hub) }.uniq { _1[:id] }.sort_by { |t| [ t[:due_on], t[:id] ] }
   end
 
   # Les événements de la période si AUCUN filtre ne les retirait (ni personne,
   # ni recherche, ni projets, ni « moi ») : de quoi dire combien la vue en cache.
   def total
-    return evenements.size unless server_filters?
+    return events.size unless server_filters?
 
-    @total ||= hubs.flat_map { |hub| period_events(hub, readable_projects(hub), filtre: false).pluck("recordings.id") }.uniq.size
+    @total ||= hubs.flat_map { |hub| period_events(hub, readable_projects(hub), filter: false).pluck("recordings.id") }.uniq.size
   end
 
   # The meetings accepted from an email (`MailAgenda`). Neither in the overview of a
   # year, nor when the screen asks for a project or for someone else.
-  def invitations = invitations_shown? ? mail_agenda.between(debut, fin) : []
+  def invitations = invitations_shown? ? mail_agenda.between(start, finish) : []
 
   def upcoming_invitations
     today = Date.current
     next_week = today.end_of_week(:monday) + 7
-    groups = { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }
+    groups = { this_week: [], next_week: [], later: [] }
     return groups unless invitations_shown?
 
     mail_agenda.between(today, next_week).each do |i|
       day = [ Date.iso8601(i[:starts_at][0, 10]), today ].max
-      groups[day <= next_week - 7 ? :cette_semaine : :semaine_prochaine] << i.merge(jour: day.iso8601)
+      groups[day <= next_week - 7 ? :this_week : :next_week] << i.merge(day: day.iso8601)
     end
     later = mail_agenda.between(next_week + 1, today + 1.year, most: UPCOMING_LATER * 4).reject { |i| i[:starts_at][0, 10] <= next_week.iso8601 }
-    groups.merge(plus_tard: later.first(UPCOMING_LATER).map { |i| i.merge(jour: i[:starts_at][0, 10]) })
+    groups.merge(later: later.first(UPCOMING_LATER).map { |i| i.merge(day: i[:starts_at][0, 10]) })
   end
 
   # « À venir » : à partir d'aujourd'hui, sous les mêmes filtres que l'écran.
-  def a_venir
+  def upcoming
     @upcoming ||= begin
       today = Date.current
       week_end = today.end_of_week(:monday)
       next_end = week_end + 7
-      groups = { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }
+      groups = { this_week: [], next_week: [], later: [] }
       if show != "tasks"
         near, late = [], []
         hubs.each do |hub|
           coordination = Project.accessible_to(user, hub).pluck(:id).to_set
           base = base_events(hub, selection(hub), pane: today..next_end).where("se.cancelled_at IS NULL")
-          near += base.reorder("se.starts_at ASC", "recordings.id ASC").limit(NEAR_UPCOMING).map { evenement(_1, hub, coordination) }
+          near += base.reorder("se.starts_at ASC", "recordings.id ASC").limit(NEAR_UPCOMING).map { event(_1, hub, coordination) }
           far = base_events(hub, selection(hub), pane: (next_end + 1)..(today + 1.year)).where("se.cancelled_at IS NULL")
                    .where("se.starts_at > ?", next_end.end_of_day)
-          late += far.reorder("se.starts_at ASC", "recordings.id ASC").limit(UPCOMING_LATER).map { evenement(_1, hub, coordination) }
+          late += far.reorder("se.starts_at ASC", "recordings.id ASC").limit(UPCOMING_LATER).map { event(_1, hub, coordination) }
         end
         order = ->(e) { [ e[:starts_at], e[:id] ] }
         near.uniq { _1[:id] }.sort_by(&order).first(NEAR_UPCOMING).each do |e|
           day = [ Date.iso8601(e[:starts_at][0, 10]), today ].max
-          groups[day <= week_end ? :cette_semaine : :semaine_prochaine] << e.merge(jour: day.iso8601)
+          groups[day <= week_end ? :this_week : :next_week] << e.merge(day: day.iso8601)
         end
-        late.uniq { _1[:id] }.sort_by(&order).first(UPCOMING_LATER).each { |e| groups[:plus_tard] << e.merge(jour: e[:starts_at][0, 10]) }
+        late.uniq { _1[:id] }.sort_by(&order).first(UPCOMING_LATER).each { |e| groups[:later] << e.merge(day: e[:starts_at][0, 10]) }
       end
       groups
     end
@@ -176,11 +176,11 @@ class PersonalAgenda
 
     today = Date.current
     coordination = Project.accessible_to(user, hub).pluck(:id).to_set
-    base_events(hub, readable_projects(hub), pane: today..(today + 1.year), filtre: false)
+    base_events(hub, readable_projects(hub), pane: today..(today + 1.year), filter: false)
       .where("se.cancelled_at IS NULL")
       .reorder("se.starts_at ASC", "recordings.id ASC").limit(limit)
       .map do |r|
-        event = evenement(r, hub, coordination)
+        event = event(r, hub, coordination)
         event.merge(pole: (event[:pole] == CROSS_CUTTING ? nil : @labels[event[:pole]].slice(:key, :label)))
       end
   end
@@ -188,7 +188,7 @@ class PersonalAgenda
   # Le flux iCal de chaque hub, sous les filtres de l'écran. `poles` dit, pour
   # chaque clé de pastille, l'identifiant du pôle chez CE hub (le flux le lit tel
   # quel) : l'écran y ajoute les pastilles allumées.
-  def abonnements
+  def subscriptions
     @subscriptions ||= begin
       token = user.signed_id(purpose: :calendar_feed)
       hubs.filter_map do |hub|
@@ -209,7 +209,7 @@ class PersonalAgenda
 
   # The link to join: the location's, or the notes' when the reader may read
   # them (`ScheduleEntry#meeting_url`), and only while it can still be joined.
-  def lien_visio(entry)
+  def video_link(entry)
     return nil if entry.cancelled? || entry.meeting_ended?
 
     @visio_notes ? entry.meeting_url : entry.location.to_s[%r{https?://[^\s]+}]
@@ -222,7 +222,7 @@ class PersonalAgenda
   private
 
   def invitations_shown?
-    !@annee && show != "tasks" && @requested_projects.nil? && !@starred && [ nil, user.id ].include?(person_filter_id)
+    !@year && show != "tasks" && @requested_projects.nil? && !@starred && [ nil, user.id ].include?(person_filter_id)
   end
 
   def mail_agenda = @mail_agenda ||= MailAgenda.new(user, @mail_hubs, query: @q, mine: person_filter_id.present?)
@@ -242,10 +242,10 @@ class PersonalAgenda
   def filter_project(project, hub)
     { id: project.id, name: project.name, hub_id: hubs.any? { _1.id == project.hub_id } ? project.hub_id : hub.id,
       pole: pole_key(project.pole, hub), archived: project.archived?,
-      favori: favoris.include?(project.id) }
+      favorite: favorites.include?(project.id) }
   end
 
-  def favoris
+  def favorites
     @favorites ||= ProjectMembership.where(user: user, starred: true).pluck(:project_id).to_set
   end
 
@@ -253,18 +253,18 @@ class PersonalAgenda
     hub.poles.where(enabled: true).to_h { |pole| [ pole.canonical_key.presence || "pole-#{pole.id}", pole.id.to_s ] }.merge(CROSS_CUTTING => "none")
   end
 
-  # Les événements du hub : `filtre: false` les lit sans personne, recherche ni
+  # Les événements du hub : `filter: false` les lit sans personne, recherche ni
   # « moi » (le compte de ce que la vue cache).
-  def base_events(hub, projects, pane: debut..fin, filtre: true)
+  def base_events(hub, projects, pane: start..finish, filter: true)
     rel = Recording.on_hub_calendar_for(user, hub).active.not_in_cancelled_activity
                    .where(recordable_type: "ScheduleEntry", bucket_id: projects.select(:id))
                    .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
                    .where("se.starts_at IS NOT NULL")
                    .where("se.recurrence_role != 'series'")
-                   .where("se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut",
-                          fin: pane.last.end_of_day, debut: pane.first.beginning_of_day)
+                   .where("se.starts_at <= :finish AND COALESCE(se.ends_at, se.starts_at) >= :start",
+                          finish: pane.last.end_of_day, start: pane.first.beginning_of_day)
                    .preload(bucket: [ :pole, :training_type ], recordable: [ :pole, :organizers, :participants, :rich_text_notes ])
-    return rel unless filtre
+    return rel unless filter
 
     if person_filter_id
       rel = rel.where(
@@ -279,14 +279,14 @@ class PersonalAgenda
 
   def events_of(hub)
     coordination = Project.accessible_to(user, hub).pluck(:id).to_set
-    period_events(hub, selection(hub)).map { |r| evenement(r, hub, coordination) }
+    period_events(hub, selection(hub)).map { |r| event(r, hub, coordination) }
   end
 
   # The events of the displayed period, read by both the list and `total`: what the filters hide is their
   # difference, so the year's own rule must apply to the two alike.
-  def period_events(hub, projects, filtre: true)
-    rel = base_events(hub, projects, filtre: filtre)
-    @annee ? year_highlights(rel) : rel
+  def period_events(hub, projects, filter: true)
+    rel = base_events(hub, projects, filter: filter)
+    @year ? year_highlights(rel) : rel
   end
 
   # The year leaves out what comes back every month or more often: it would drown the highlights. A yearly
@@ -309,7 +309,7 @@ class PersonalAgenda
     rel = Recording.visible_to(user, hub).active
                    .where(recordable_type: "Todo", bucket_id: ids)
                    .joins("JOIN todos t ON t.id = recordings.recordable_id")
-                   .where("t.due_on BETWEEN ? AND ?", debut, fin).where("t.completed = ?", false)
+                   .where("t.due_on BETWEEN ? AND ?", start, finish).where("t.completed = ?", false)
                    .preload(bucket: :pole)
     rel = rel.where("EXISTS (SELECT 1 FROM todo_assignments ta WHERE ta.todo_id = t.id AND ta.user_id = ?)", person_filter_id) if person_filter_id
     rel = rel.where("recordings.title ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(@q)}%") if @q.present?
@@ -321,7 +321,7 @@ class PersonalAgenda
     end.select { _1[:due_on] }
   end
 
-  def evenement(recording, hub, coordination)
+  def event(recording, hub, coordination)
     e = recording.recordable
     project = recording.bucket
     workable = coordination.include?(project.id) || !project.academy?
@@ -345,8 +345,8 @@ class PersonalAgenda
       # Les visages de la vignette : organisateurs d'abord, puis participants, sans doublon. Un événement sans
       # organisateur montre quand même qui vient (Michael, 2026-12-16).
       people: (organizers | e.participants.to_a).map(&:display_name),
-      en_cours: e.ongoing?,
-      # Started and not finished (`meeting_running?`). Distinct from `en_cours`,
+      in_progress: e.ongoing?,
+      # Started and not finished (`meeting_running?`). Distinct from `in_progress`,
       # which is the clock window and is never true for an all-day event: a
       # meeting started before its planned days still reads as live.
       in_progress_meeting: e.meeting_running? && !e.cancelled?,
@@ -360,7 +360,7 @@ class PersonalAgenda
       # The video link of the meeting page (`MeetingPageResource#video_url`): only
       # while the meeting can still be joined, and only for an event whose page
       # the reader may open. Read in the notes only for a projecto reader.
-      video_url: (lien_visio(e) if workable)
+      video_url: (video_link(e) if workable)
     }
   end
 
@@ -384,8 +384,8 @@ class PersonalAgenda
   # Les pastilles présentes dans la période, dans l'ordre canonique, puis
   # « Transversal ».
   def poles
-    evenements
-    taches
+    events
+    tasks
     # Une pastille par pôle des projets que je lis (comme la v1), même sans événement
     # dans la période : son compteur dit zéro, et on peut l'allumer ou l'éteindre.
     hubs.each { |hub| readable_projects(hub).includes(:pole).each { pole_key(_1.pole, hub) } }
@@ -394,16 +394,16 @@ class PersonalAgenda
     keys.sort_by { |k| order.index(k) || order.size }.map { @labels[_1] }
   end
 
-  def conges
+  def holidays
     hubs.flat_map do |hub|
-      days = hub.training_holidays.where(date: debut..fin).to_a
-      TrainingHoliday.ranges(days).map { |du, to, label| { hub_id: hub.id, du: du.iso8601, au: to.iso8601, label: label } }
+      days = hub.training_holidays.where(date: start..finish).to_a
+      TrainingHoliday.ranges(days).map { |du, to, label| { hub_id: hub.id, from: du.iso8601, until: to.iso8601, label: label } }
     end
   end
 
   def birthdays
     people = User.where(id: Membership.where(hub_id: hubs.map(&:id)).select(:user_id)).where(kind: "human")
-    User.birthdays_by_day(people, debut..fin).flat_map do |day, people_list|
+    User.birthdays_by_day(people, start..finish).flat_map do |day, people_list|
       people_list.map { |p| { date: day.iso8601, name: p.display_name } }
     end.sort_by { _1[:date] }
   end

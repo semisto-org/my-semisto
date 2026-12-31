@@ -4,7 +4,7 @@
 #
 # 2026-11-01 (Michael) : la liste est un tableau « façon Airtable », comme les
 # Recettes et Dépenses (#1791) : colonnes choisies par personne, édition en
-# ligne (`champ`), totaux des entrées et sorties en pied, sans pagination ; un
+# ligne (`field`), totaux des entrées et sorties en pied, sans pagination ; un
 # mouvement s'ouvre ET se modifie dans le panneau latéral (`show`).
 class Administratio::TransactionsController < Administratio::BaseController
   include Administratio::InlineEditing
@@ -13,7 +13,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   # Les onglets de la liste : le rapprochement de chaque mouvement.
   TABS = %w[to_reconcile reconciled ignored cash].freeze
 
-  before_action :set_transaction, only: %i[show champ edit update destroy reconcile unreconcile ignore restore reconcile_panel reconcile_km reconcile_inscription]
+  before_action :set_transaction, only: %i[show field edit update destroy reconcile unreconcile ignore restore reconcile_panel reconcile_km reconcile_registration]
 
   # Modale de rapprochement in-situ (page TVA) : chargée dans la turbo-frame
   # `reconcile_modal`, elle montre le même volet que l'écran Rapprochement — les
@@ -21,7 +21,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   # écarter — sans quitter l'écran appelant.
   def reconcile_panel
     engine = Transaction::ProposalsList.new(current_hub, [ @transaction ])
-    @proposals = engine.pour(@transaction)
+    @proposals = engine.for_record(@transaction)
     @obvious = engine.evidente(@transaction)
     render layout: false
   end
@@ -41,7 +41,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   #
   # 2026-12-04 — ou une inscription avec un solde dû (`participant_id`) : le
   # paiement du montant reçu est posé puis encaissé.
-  def reconcile_inscription
+  def reconcile_registration
     if params[:participant_id].present?
       participant = Participant.find(params[:participant_id])
       return head :not_found unless participant.bucket&.hub_id == current_hub.id
@@ -62,7 +62,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   # EST son formulaire). Compte et mouvement ouvert sont ceux du hub. Le panneau (Turbo Frame) reste servi.
   def index
     redirects_to_react(cash_account_id: resolved_hub_id(current_hub.cash_accounts, params[:cash_account_id]),
-                        status: chaine(params[:status]).presence_in(TABS), q: chaine(params[:q]).to_s.strip.first(200).presence,
+                        status: chain(params[:status]).presence_in(TABS), q: chain(params[:q]).to_s.strip.first(200).presence,
                         record: resolved_hub_id(current_hub.transactions, params[:piece]),
                         fiscal_year: fiscal_year_year || Administratio::FiscalYearScope::ALL)
   end
@@ -105,7 +105,7 @@ class Administratio::TransactionsController < Administratio::BaseController
       end
     end
     @transaction.update!(attributes)
-    return render_drawer(enregistre: true) if params[:tiroir].present?
+    return render_drawer(saved: true) if params[:tiroir].present?
     redirect_to administratio_transactions_path, notice: t("flash.administratio_transactions.updated")
   rescue ActiveRecord::RecordInvalid => e
     return render_drawer(status: :unprocessable_entity) if params[:tiroir].present?
@@ -159,11 +159,11 @@ class Administratio::TransactionsController < Administratio::BaseController
 
   # Le panneau après « Enregistrer » : la rangée du tableau suit, et le panneau
   # se redessine (enregistré, ou les erreurs à leur place).
-  def render_drawer(status: :ok, enregistre: false)
+  def render_drawer(status: :ok, saved: false)
     @accounts = current_hub.cash_accounts.ordered
-    stream = [ turbo_stream.replace("document_modal", template: "administratio/transactions/show", locals: { enregistre: enregistre }) ]
-    if enregistre
-      stream << turbo_stream.replace(helpers.dom_id(@transaction, :rangee), partial: "rangee", locals: row_locals(@transaction.reload).merge(courante: true))
+    stream = [ turbo_stream.replace("document_modal", template: "administratio/transactions/show", locals: { saved: saved }) ]
+    if saved
+      stream << turbo_stream.replace(helpers.dom_id(@transaction, :rangee), partial: "rangee", locals: row_locals(@transaction.reload).merge(current: true))
       stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre"))
     end
     render turbo_stream: stream, status: status

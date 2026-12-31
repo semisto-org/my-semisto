@@ -22,9 +22,9 @@ export function NewType() {
     <div className="flex max-w-page flex-col gap-6">
       <Ariane
         breadcrumbs={[
-          { libelle: "Academy", to: "/academy" },
-          { libelle: "Types d'activité", to: "/academy/types" },
-          { libelle: "Ajouter un type d'activité" },
+          { label: "Academy", to: "/academy" },
+          { label: "Types d'activité", to: "/academy/types" },
+          { label: "Ajouter un type d'activité" },
         ]}
       />
       <h1 className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight">
@@ -37,12 +37,12 @@ export function NewType() {
           Chargement du formulaire…
         </p>
       ) : fresh.isError ? (
-        <LoadingError quoi="le formulaire" retry={() => void fresh.refetch()} />
+        <LoadingError what="le formulaire" retry={() => void fresh.refetch()} />
       ) : (
         <Form
-          fiche={{ ...fresh.data, liens: {} }}
+          record_sheet={{ ...fresh.data, links: {} }}
           onCreated={(id) =>
-            navigate(fresh.data.liens.activite.replace(":id", String(id)).replace(/^\/app/, ""), { state: { annonce: "Type d'activité ajouté." } })
+            navigate(fresh.data.links.activity.replace(":id", String(id)).replace(/^\/app/, ""), { state: { announcement: "Type d'activité ajouté." } })
           }
         />
       )}

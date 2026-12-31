@@ -11,10 +11,10 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: @me, hub: @hub) { |m| m.role = "member" }
   end
 
-  def nouvelle(title, body, categorie: "Nouvelles du mois", hub: @hub)
+  def news_item(title, body, category: "Nouvelles du mois", hub: @hub)
     qg = hub.ensure_hq!(@me)
     board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @me)).root_recording
-    cat = MessageCategory.find_by(bucket: qg, name: categorie) || MessageCategory.append(qg, { name: categorie }, by: MessageCategory::SYSTEME)
+    cat = MessageCategory.find_by(bucket: qg, name: category) || MessageCategory.append(qg, { name: category }, by: MessageCategory::SYSTEME)
     rec = Recording.compose!(bucket: qg, creator: @me, parent: board, recordable: Message.new(body: body), title: title)
     rec.recordable.categorize!(cat)
     rec
@@ -23,7 +23,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
   def body = JSON.parse(response.body)
 
   test "the whole message, as the screen writes it; the member home leads to its v2 page" do
-    long = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
+    long = news_item("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
     sign_in_as @me
     get "/api/v1/my/news/#{long.id}"
     assert_response :success
@@ -38,9 +38,9 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
 
   test "another hub's news, another category, a trashed message: 404" do
     elsewhere = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-api-news", currency: "EUR")
-    outside = nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
-    other = nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
-    discarded = nouvelle("Septembre", "<p>Récolte.</p>")
+    outside = news_item("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
+    other = news_item("Ordre du jour du CA", "<p>Interne.</p>", category: "Annonce")
+    discarded = news_item("Septembre", "<p>Récolte.</p>")
     discarded.update!(status: "trashed")
     sign_in_as @me
     [ outside, other, discarded ].each do |rec|
@@ -51,7 +51,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
   end
 
   test "a token needs the member-space scope; 401 without a session" do
-    rec = nouvelle("Octobre en forêt", "<p>Court.</p>")
+    rec = news_item("Octobre en forêt", "<p>Court.</p>")
     get "/api/v1/my/news/#{rec.id}"
     assert_response :unauthorized
     token = ApiToken.create!(user: @me, hub: @hub, name: "essai", scopes: [ "financio" ])

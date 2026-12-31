@@ -22,35 +22,35 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
     list = project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
     category = Recording.compose!(bucket: project, creator: @user, parent: list,
                                    recordable: ParticipantCategory.new(label: rate, price_cents: 10_000), title: rate)
-    { projet: project, liste: list, categorie: category }
+    { project: project, list: list, category: category }
   end
 
   # ── 1. Le tarif d'une inscription est un tarif de SA session, dès la création ──
 
   test "1. compose! sous la liste : le tarif d'une autre session est refusé" do
     assert_raises(ActiveRecord::RecordInvalid) do
-      Recording.compose!(bucket: @session[:projet], creator: @user, parent: @session[:liste], title: "Alice",
-                         recordable: Participant.new(contact: @contact, participant_category: @other_one[:categorie].recordable,
+      Recording.compose!(bucket: @session[:project], creator: @user, parent: @session[:list], title: "Alice",
+                         recordable: Participant.new(contact: @contact, participant_category: @other_one[:category].recordable,
                                                      status: "registered", source: "manual"))
     end
-    ok = Recording.compose!(bucket: @session[:projet], creator: @user, parent: @session[:liste], title: "Alice",
-                            recordable: Participant.new(contact: @contact, participant_category: @session[:categorie].recordable,
+    ok = Recording.compose!(bucket: @session[:project], creator: @user, parent: @session[:list], title: "Alice",
+                            recordable: Participant.new(contact: @contact, participant_category: @session[:category].recordable,
                                                         status: "registered", source: "manual"))
-    assert_equal @session[:categorie].recordable, ok.recordable.participant_category
+    assert_equal @session[:category].recordable, ok.recordable.participant_category
   end
 
   test "1. API spine (POST /recordings) : le tarif d'une autre session est refusé" do
     assert_no_difference -> { Participant.count } do
       post "/api/v1/recordings", headers: @auth, as: :json, params: {
-        project_id: @session[:projet].id, parent_id: @session[:liste].id, type: "Participant",
-        contact_id: @contact.id, participant_category_id: @other_one[:categorie].recordable_id
+        project_id: @session[:project].id, parent_id: @session[:list].id, type: "Participant",
+        contact_id: @contact.id, participant_category_id: @other_one[:category].recordable_id
       }
     end
     assert_response :unprocessable_entity
 
     post "/api/v1/recordings", headers: @auth, as: :json, params: {
-      project_id: @session[:projet].id, parent_id: @session[:liste].id, type: "Participant",
-      contact_id: @contact.id, participant_category_id: @session[:categorie].recordable_id
+      project_id: @session[:project].id, parent_id: @session[:list].id, type: "Participant",
+      contact_id: @contact.id, participant_category_id: @session[:category].recordable_id
     }
     assert_response :created
   end
@@ -58,15 +58,15 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
   test "1. API inscription (POST /registrations) : le tarif d'une autre session est refusé" do
     assert_no_difference -> { Participant.count } do
       post "/api/v1/registrations", headers: @auth, as: :json, params: {
-        participant_list_id: @session[:liste].id,
-        registration: { first_name: "Inès", last_name: "Exemple", email: "ines@exemple.org", participant_category_id: @other_one[:categorie].id }
+        participant_list_id: @session[:list].id,
+        registration: { first_name: "Inès", last_name: "Exemple", email: "ines@exemple.org", participant_category_id: @other_one[:category].id }
       }
     end
     assert_response :unprocessable_entity
 
     post "/api/v1/registrations", headers: @auth, as: :json, params: {
-      participant_list_id: @session[:liste].id,
-      registration: { first_name: "Inès", last_name: "Exemple", email: "ines@exemple.org", participant_category_id: @session[:categorie].id }
+      participant_list_id: @session[:list].id,
+      registration: { first_name: "Inès", last_name: "Exemple", email: "ines@exemple.org", participant_category_id: @session[:category].id }
     }
     assert_response :created
   end
@@ -180,13 +180,13 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
                                         actions_attributes: [ { kind: "email", title: "Rappel", recipients: [ "participants" ], subject: "À demain", body: TRAP } ])
     get "/api/v1/my/academy/types/#{type.id}/workflow", headers: @auth
     assert_response :success
-    phase = JSON.parse(response.body)["academy_workflow"]["phases"].find { |p| p["cle"] == step.phase }
-    refute_trap phase["etapes"].first["actions"].first["message"]
+    phase = JSON.parse(response.body)["academy_workflow"]["phases"].find { |p| p["key"] == step.phase }
+    refute_trap phase["steps"].first["actions"].first["message"]
   end
 
   test "8. API v2 fiche d'un contact : le LinkedIn ne sort que s'il est http(s)" do
-    Recording.compose!(bucket: @session[:projet], creator: @user, parent: @session[:liste], title: "Alice",
-                       recordable: Participant.new(contact: @contact, participant_category: @session[:categorie].recordable,
+    Recording.compose!(bucket: @session[:project], creator: @user, parent: @session[:list], title: "Alice",
+                       recordable: Participant.new(contact: @contact, participant_category: @session[:category].recordable,
                                                    status: "registered", source: "manual"))
     @contact.update_columns(linkedin_url: "javascript:alert(1)")
     get "/api/v1/my/academy/contacts/#{@contact.id}", headers: @auth
@@ -217,7 +217,7 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
   # ── 7. Animateur·rices et accès accordés d'une session : contacts du hub ──
 
   test "7. API PATCH /projects/:id/training : un contact d'un autre hub, 422 et rien d'écrit" do
-    project = @session[:projet]
+    project = @session[:project]
     %i[facilitator_ids access_contact_ids].each do |field|
       patch "/api/v1/projects/#{project.id}/training", headers: @auth, as: :json, params: { field => [ @contact.id, @elsewhere.id ] }
       assert_response :unprocessable_entity, field
@@ -232,7 +232,7 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
   test "7. v1 réglages de la session : un contact d'un autre hub n'est pas enregistré" do
     sign_in_as @user
     post switch_hub_path(@hub)
-    project = @session[:projet]
+    project = @session[:project]
     patch project_training_path(project), params: { project: { access_contact_ids: [ @contact.id, @elsewhere.id ], facilitator_ids: [ @elsewhere.id ] } }
     assert_response :redirect
     assert_empty project.reload.access_contact_ids
@@ -242,7 +242,7 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
   test "7. portail : un contact d'un autre hub resté en base n'ouvre pas l'activité" do
     member = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
     @elsewhere.update!(member: member)
-    project = @session[:projet]
+    project = @session[:project]
     project.update_columns(access_contact_ids: [ @elsewhere.id ], facilitator_ids: [ @elsewhere.id ])
 
     access = MySemisto::AccessibleActivities.for(member)
@@ -281,7 +281,7 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
     gone = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Parti")
     new = @hub.contacts.create!(kind: "person", first_name: "Nina", last_name: "Nouvelle")
     type = @hub.training_types.create!(name: "Stage", trainer_ids: [ gone.id ])
-    project = @session[:projet]
+    project = @session[:project]
     project.update!(facilitator_ids: [ gone.id ], access_contact_ids: [ gone.id ])
     gone.destroy!
 
@@ -292,29 +292,29 @@ class AcademioHardeningTest < ActionDispatch::IntegrationTest
 
     # Les écrans reçoivent la liste filtrée : ce qu'ils renvoient reste valide.
     get "/api/v1/my/academy/types/#{type.id}", headers: @auth
-    assert_equal [ new.id ], JSON.parse(response.body).values.first["formateurs"]
-    get "/api/v1/my/academy/sessions/#{@session[:liste].id}/settings", headers: @auth
+    assert_equal [ new.id ], JSON.parse(response.body).values.first["trainers"]
+    get "/api/v1/my/academy/sessions/#{@session[:list].id}/settings", headers: @auth
     assert_response :success
-    settings = JSON.parse(response.body)["academy_session_reglages"]
+    settings = JSON.parse(response.body)["academy_session_settings"]
     fields = settings.values.find { |v| v.is_a?(Hash) && v.key?("facilitator_ids") }
     assert_equal [ new.id ], fields["facilitator_ids"]
     assert_equal [ new.id ], fields["access_contact_ids"]
   end
 
   test "9. séance : un animateur d'un autre hub n'a aucun droit, et ne s'ajoute pas" do
-    schedule = @session[:projet].schedule_root!(creator: @user)
+    schedule = @session[:project].schedule_root!(creator: @user)
     assert_raises(ActiveRecord::RecordInvalid) do
-      Recording.compose!(bucket: @session[:projet], creator: @user, parent: schedule, title: "Jour 1",
+      Recording.compose!(bucket: @session[:project], creator: @user, parent: schedule, title: "Jour 1",
                          recordable: ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours, facilitator_ids: [ @elsewhere.id ]))
     end
 
-    class_session = Recording.compose!(bucket: @session[:projet], creator: @user, parent: schedule, title: "Jour 1",
+    class_session = Recording.compose!(bucket: @session[:project], creator: @user, parent: schedule, title: "Jour 1",
                                 recordable: ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours, facilitator_ids: [ @contact.id ]))
     class_session.recordable.update_columns(facilitator_ids: [ @elsewhere.id ]) # ligne ancienne
 
     member = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
     @elsewhere.update!(member: member)
-    assert_not_includes MySemisto::TrainerActivities.for(member).project_ids, @session[:projet].id
-    assert_not_includes MySemisto::AccessibleActivities.for(member).send(:project_ids), @session[:projet].id
+    assert_not_includes MySemisto::TrainerActivities.for(member).project_ids, @session[:project].id
+    assert_not_includes MySemisto::AccessibleActivities.for(member).send(:project_ids), @session[:project].id
   end
 end

@@ -107,20 +107,20 @@ class FloatingPanelsTest < ApplicationSystemTestCase
     lost = r["recu"].reject { |_, point| point["dedans"] }
     assert lost.empty?,
       "à #{width} px, #{lost.size} des #{r['recu'].size} points sondés du panneau ne reçoivent " \
-      "pas le clic : #{lost.map { |name, p| "#{name} (#{p['x']}, #{p['y']}) → « #{p['quoi']} »" }.join(' · ')} " \
+      "pas le clic : #{lost.map { |name, p| "#{name} (#{p['x']}, #{p['y']}) → « #{p['what']} »" }.join(' · ')} " \
       "— panneau #{r['haut']}→#{r['bas']} (#{r['hauteur']} px), conteneur à défilement " \
       "#{r['coupeHaut']}→#{r['coupeBas']}"
 
     assert r["haut"] >= 0,
       "à #{width} px, le panneau sort de l'écran par le haut : haut = #{r['haut']} px (hauteur #{r['hauteur']})"
-    assert r["bas"] <= r["vue"]["hauteur"],
+    assert r["bas"] <= r["view"]["hauteur"],
       "à #{width} px, le panneau sort de l'écran par le bas : bas à #{r['bas']} px " \
-      "pour une fenêtre de #{r['vue']['hauteur']} px (hauteur du panneau #{r['hauteur']})"
+      "pour une fenêtre de #{r['view']['hauteur']} px (hauteur du panneau #{r['hauteur']})"
     assert r["gauche"] >= 0,
       "à #{width} px, le panneau sort de l'écran par la gauche : gauche = #{r['gauche']} px"
-    assert r["droite"] <= r["vue"]["largeur"],
+    assert r["droite"] <= r["view"]["largeur"],
       "à #{width} px, le panneau sort de l'écran par la droite : bord droit à #{r['droite']} px " \
-      "pour un viewport de #{r['vue']['largeur']} px"
+      "pour un viewport de #{r['view']['largeur']} px"
   end
 
   test "#1281 — le panneau des abonnés se referme au clic ailleurs dans la page" do
@@ -282,8 +282,8 @@ class FloatingPanelsTest < ApplicationSystemTestCase
         }
       })(arguments[0])
     JS
-    assert set["bas"] <= set["vue"],
-      "le menu Auteur déborde de la fenêtre (#{set['haut']}→#{set['bas']} pour #{set['vue']} px) : " \
+    assert set["bas"] <= set["view"],
+      "le menu Auteur déborde de la fenêtre (#{set['haut']}→#{set['bas']} pour #{set['view']} px) : " \
       "ce banc ne mesure plus le cas « il a la place »"
     assert_equal "", set["enLigne"],
       "le contrôleur a posé des styles en ligne sur un panneau qui tenait déjà : #{set['enLigne']}"

@@ -13,11 +13,11 @@
         inputmode: "decimal", class: "input w-full tabular-nums", data: { testid: "fiscality-mileage-rate" } %>
   <p class="mt-1 text-xs text-loam-400"><%= t("ui.fiscality_mileage_hint") %></p>
   <%# Priorité 8 — le plafond légal en vigueur (barème des volontaires). %>
-  <% plafond = VolunteeringScale.car_km %>
-  <% if plafond %>
+  <% cap = VolunteeringScale.car_km %>
+  <% if cap %>
     <% above = VolunteeringScale.rate_above?(current_hub.mileage_rate_cents) %>
     <p class="mt-1 text-xs <%= above ? "font-semibold text-danger-700" : "text-loam-500" %>" data-testid="fiscality-mileage-ceiling">
-      <%= t(above ? "ui.fiscality_mileage_over" : "ui.fiscality_mileage_ceiling", amount: number_with_precision(plafond, precision: 4, separator: ",")) %>
+      <%= t(above ? "ui.fiscality_mileage_over" : "ui.fiscality_mileage_ceiling", amount: number_with_precision(cap, precision: 4, separator: ",")) %>
     </p>
   <% end %>
 

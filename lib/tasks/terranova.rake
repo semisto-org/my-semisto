@@ -22,8 +22,8 @@ namespace :nova do
   desc "Sème les savoirs GLOBAUX de Nova (idempotent) — « Comment fonctionne Terranova »"
   task seed_skills: :environment do
     NovaSeedSkills.seed!.each do |r|
-      state = { cree: "créé", mis_a_jour: "mis à jour", inchange: "inchangé" }.fetch(r.etat)
-      puts "#{state} — « #{r.skill.title} » (##{r.skill.id}, #{r.skill.corps.length} caractères, global)"
+      state = { created: "créé", updated: "mis à jour", unchanged: "inchangé" }.fetch(r.state)
+      puts "#{state} — « #{r.skill.title} » (##{r.skill.id}, #{r.skill.plain_body.length} caractères, global)"
     end
   end
 end

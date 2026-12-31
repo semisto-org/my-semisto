@@ -12,11 +12,11 @@
 class ProjectDocument
   include RecordingThread
 
-  attr_reader :user, :projet, :hub, :document
+  attr_reader :user, :project, :hub, :document
 
   def initialize(user, project, hub, document_id)
     @user = user
-    @projet = project
+    @project = project
     @hub = hub
     @document = Recording.where(bucket: project, recordable_type: "Document").where.not(status: "trashed")
                          .includes(:creator, recordable: :rich_text_body).find(document_id)
@@ -24,25 +24,25 @@ class ProjectDocument
   end
 
   def as_json(*)
-    writable = projet.writable_by?(user)
+    writable = project.writable_by?(user)
     doc = document.recordable
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived", writable: writable
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        archived: project.status == "archived", writable: writable
       },
-      dossier: { id: dossier.id, title: dossier.title },
+      folder: { id: folder.id, title: folder.title },
       document: {
         id: document.id,
         title: document.title,
         status: document.status,
-        author: personne(document.creator),
+        author: person(document.creator),
         created_at: document.created_at.iso8601,
         body_html: html(doc.body, "h1" => "h2"),
         voice_note: RecordingThread.voice_note(doc.voice_note)
       },
       versions: versions,
-      **fil(document, user),
+      **thread(document, user),
       edit: (writable ? { body_editable: body_editable?, body_source_html: (html_source_with_attachments(doc.body) if body_editable?) } : nil)
     }
   end
@@ -52,7 +52,7 @@ class ProjectDocument
 
   private
 
-  def dossier = @dossier ||= Recording.find(document.parent_id)
+  def folder = @folder ||= Recording.find(document.parent_id)
 
   # L'historique de la v1 : chaque version d'avant une correction, la plus
   # récente d'abord, son corps assaini comme à l'écran (`sanitize`).
@@ -60,7 +60,7 @@ class ProjectDocument
     document.recordable.document_versions.includes(:author).order(created_at: :desc).map do |v|
       {
         id: v.id,
-        author: personne(v.author),
+        author: person(v.author),
         created_at: v.created_at.iso8601,
         body_html: ActionController::Base.helpers.sanitize(v.body.to_s)
       }

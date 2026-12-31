@@ -25,12 +25,12 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     @entry = finished_meeting!("CA de rentrée")
   end
 
-  def finished_meeting!(title, debut: 7.days.ago.change(hour: 9, min: 30))
+  def finished_meeting!(title, start: 7.days.ago.change(hour: 9, min: 30))
     rec = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
-                             recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 150.minutes),
+                             recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 150.minutes),
                              title: title)
     entry = rec.recordable
-    entry.update!(meeting_started_at: debut, meeting_ended_at: debut + 150.minutes)
+    entry.update!(meeting_started_at: start, meeting_ended_at: start + 150.minutes)
     entry.designate_organizers!([ @organizer.id ])
     entry.designate_participants!([ @organizer.id, @guest.id, @third_party.id ])
     entry
@@ -42,7 +42,7 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
                                                 hours: 2.5, description: note, schedule_entry: entry))
   end
 
-  def lignes = Timesheet.joins(:recording).where(recordings: { bucket_id: @project.id })
+  def rows = Timesheet.joins(:recording).where(recordings: { bucket_id: @project.id })
 
   # ── ISC-1448 — la colonne ───────────────────────────────────────────────────
 
@@ -88,7 +88,7 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     @entry.compose_group_timesheets!(by: @organizer, hours: 2.5, description: "CA de rentrée",
                                      people: [ { user_id: @organizer.id, kilometers: 2 },
                                                { user_id: @guest.id, kilometers: 2 } ])
-    guest_row = lignes.find_by(user_id: @guest.id)
+    guest_row = rows.find_by(user_id: @guest.id)
 
     summary = @entry.update_group_timesheets!(by: @organizer, hours: 3, description: "CA de rentrée — corrigé",
                                             people: [ { user_id: @organizer.id, kilometers: 0 },
@@ -100,13 +100,13 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     assert_equal guest_row.recording, summary[:trashed].first
     assert_equal "trashed", guest_row.recording.reload.status
 
-    corrected = lignes.find_by(user_id: @organizer.id)
+    corrected = rows.find_by(user_id: @organizer.id)
     assert_equal 3.0, corrected.hours.to_f
     assert_equal 0, corrected.kilometers
     assert_equal "CA de rentrée — corrigé", corrected.description
     assert_equal "#{@organizer.display_name} · 3.0 h", corrected.recording.title
 
-    added = lignes.find_by(user_id: @third_party.id)
+    added = rows.find_by(user_id: @third_party.id)
     assert_equal 42, added.kilometers
     assert_not added.billable?
     assert_equal @entry.id, added.schedule_entry_id
@@ -129,8 +129,8 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
       @entry.update_group_timesheets!(by: @organizer, hours: 3,
                                       people: [ { user_id: @organizer.id }, { user_id: @guest.id, kilometers: -1 } ])
     end
-    assert_equal [ 2.5, 2.5 ], lignes.map { |l| l.hours.to_f }, "rien n'a bougé, pas même la première"
-    assert_equal [ "active", "active" ], lignes.map { |l| l.recording.status }
+    assert_equal [ 2.5, 2.5 ], rows.map { |l| l.hours.to_f }, "rien n'a bougé, pas même la première"
+    assert_equal [ "active", "active" ], rows.map { |l| l.recording.status }
   end
 
   test "ISC-1449 — les gardes sont celles du pointage : qui, quand, suivi du temps — même par la console" do
@@ -151,7 +151,7 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     assert_raises(ScheduleEntry::MeetingStateError) do
       @entry.update_group_timesheets!(by: @organizer, hours: 3, people: [ { user_id: @organizer.id } ])
     end
-    assert_equal 2.5, lignes.sole.hours.to_f, "aucun refus n'a écrit"
+    assert_equal 2.5, rows.sole.hours.to_f, "aucun refus n'a écrit"
   end
 
   test "ISC-1449 — les personnes proposées incluent celles qui ont déjà une ligne, même désinvitées" do

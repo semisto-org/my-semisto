@@ -8,7 +8,7 @@ class ContactDuplicatesTest < ActiveSupport::TestCase
   end
 
   def group_of(contact)
-    ContactDuplicates.of_the_hub(@hub).find { |g| g.fiches.map { |f| f.contact.id }.include?(contact.id) }
+    ContactDuplicates.of_the_hub(@hub).find { |g| g.records.map { |f| f.contact.id }.include?(contact.id) }
   end
 
   test "même nom, casse, accents et ordre ignorés" do
@@ -17,7 +17,7 @@ class ContactDuplicatesTest < ActiveSupport::TestCase
     reversed = @hub.contacts.create!(kind: "person", first_name: "Lambôt", last_name: "Lydie")
 
     group = group_of(former)
-    assert_equal [ former.id, stripe.id, reversed.id ].sort, group.fiches.map { |f| f.contact.id }.sort
+    assert_equal [ former.id, stripe.id, reversed.id ].sort, group.records.map { |f| f.contact.id }.sort
     assert_equal [ :nom ], group.reasons
   end
 
@@ -32,7 +32,7 @@ class ContactDuplicatesTest < ActiveSupport::TestCase
     a = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Goethals", phone: "0475/12.34.56")
     b = @hub.contacts.create!(kind: "person", first_name: "P.", last_name: "G", phone: "+32 475 12 34 56")
 
-    assert_equal [ a.id, b.id ].sort, group_of(a).fiches.map { |f| f.contact.id }.sort
+    assert_equal [ a.id, b.id ].sort, group_of(a).records.map { |f| f.contact.id }.sort
     assert_equal [ :telephone ], group_of(a).reasons
   end
 
@@ -41,10 +41,10 @@ class ContactDuplicatesTest < ActiveSupport::TestCase
     b = @hub.contacts.create!(kind: "organisation", organisation_name: "natagora")
     c = @hub.contacts.create!(kind: "organisation", organisation_name: "Nat. (siège)", vat_number: "BE0790.631.657")
     @hub.contacts.create!(kind: "organisation", organisation_name: "Autre", vat_number: "BE 0790 631 657").tap do |d|
-      assert_equal [ c.id, d.id ].sort, group_of(c).fiches.map { |f| f.contact.id }.sort
+      assert_equal [ c.id, d.id ].sort, group_of(c).records.map { |f| f.contact.id }.sort
     end
 
-    assert_equal [ a.id, b.id ].sort, group_of(a).fiches.map { |f| f.contact.id }.sort
+    assert_equal [ a.id, b.id ].sort, group_of(a).records.map { |f| f.contact.id }.sort
   end
 
   test "une personne et une organisation ne se rapprochent jamais" do
@@ -62,7 +62,7 @@ class ContactDuplicatesTest < ActiveSupport::TestCase
     group = group_of(empty)
     assert_equal registered.id, group.to_keep.contact.id
     assert_equal [ empty.id ], group.to_absorb.map { |f| f.contact.id }
-    assert_equal 1, group.to_keep.liens[:inscriptions]
+    assert_equal 1, group.to_keep.links[:registrations]
   end
 
   test "un autre hub n'est jamais regardé" do

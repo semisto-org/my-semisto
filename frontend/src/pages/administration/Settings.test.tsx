@@ -22,14 +22,14 @@ const me = (grants: string[]) => ({
 });
 
 const FRAME = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [],
-    reglages: [
-      { cle: "structures", libelle: "Réglages", url: "/app/administration/structures?fiscal_year=2026" },
-      { cle: "finance_categories", libelle: "Catégories", url: "/app/administration/categories?fiscal_year=2026" },
-      { cle: "journal", libelle: "Journal des pièces", url: "/app/administration/journal?fiscal_year=2026" },
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [],
+    settings: [
+      { key: "structures", label: "Réglages", url: "/app/administration/structures?fiscal_year=2026" },
+      { key: "finance_categories", label: "Catégories", url: "/app/administration/categories?fiscal_year=2026" },
+      { key: "journal", label: "Journal des pièces", url: "/app/administration/journal?fiscal_year=2026" },
     ],
   },
 };
@@ -42,7 +42,7 @@ const STRUCTURES: StructureView = {
       name: "Semisto ASBL",
       default: true,
       enterprise_number: "0123.456.789",
-      vat_regime: { cle: "normal", libelle: "Assujettie (normal)" },
+      vat_regime: { key: "normal", label: "Assujettie (normal)" },
       address: null,
       email: "compta@exemple.org",
       phone: null,
@@ -51,9 +51,9 @@ const STRUCTURES: StructureView = {
       terms_url: null,
       next_invoice_number: 12,
       recommand_company_id: null,
-      depenses: 3,
-      recettes: 1,
-      manquant: ["l'adresse", "l'IBAN"],
+      expenses: 3,
+      revenues: 1,
+      missing: ["l'adresse", "l'IBAN"],
       deletable: false,
     },
     {
@@ -61,7 +61,7 @@ const STRUCTURES: StructureView = {
       name: "Asso Exemple",
       default: false,
       enterprise_number: null,
-      vat_regime: { cle: "franchise", libelle: "Franchise de la taxe" },
+      vat_regime: { key: "franchise", label: "Franchise de la taxe" },
       address: "Rue Exemple 1\n5000 Namur",
       email: "asso@exemple.org",
       phone: null,
@@ -70,57 +70,57 @@ const STRUCTURES: StructureView = {
       terms_url: null,
       next_invoice_number: 1,
       recommand_company_id: null,
-      depenses: 0,
-      recettes: 0,
-      manquant: ["le n° d'entreprise"],
+      expenses: 0,
+      revenues: 0,
+      missing: ["le n° d'entreprise"],
       deletable: true,
     },
   ],
   regimes: [
-    { cle: "normal", libelle: "Assujettie (normal)" },
-    { cle: "franchise", libelle: "Franchise de la taxe" },
+    { key: "normal", label: "Assujettie (normal)" },
+    { key: "franchise", label: "Franchise de la taxe" },
   ],
-  liens: { invoice_messages: "/app/administration/invoice-templates" },
+  links: { invoice_messages: "/app/administration/invoice-templates" },
 };
 
 const cat = (id: number, label: string, extra = {}) => ({
   id,
   label,
-  kind: { cle: "expense", libelle: "Dépenses" },
+  kind: { key: "expense", label: "Dépenses" },
   enabled: true,
   system: false,
-  depenses: 0,
-  recettes: 0,
-  premier: false,
+  expenses: 0,
+  revenues: 0,
+  leading: false,
   latest: false,
   ...extra,
 });
 
 const CATEGORIES: CategoryView = {
   ...FRAME,
-  actives: [cat(10, "Plants", { premier: true, depenses: 4 }), cat(11, "Frais kilométriques", { system: true, latest: true })],
-  archivees: [cat(12, "Ancienne", { enabled: false, premier: true, latest: true })],
-  outside_list: [{ libelle: "Divers atelier", depenses: 2, recettes: 0, cote: "expense" }],
+  active: [cat(10, "Plants", { leading: true, expenses: 4 }), cat(11, "Frais kilométriques", { system: true, latest: true })],
+  archived: [cat(12, "Ancienne", { enabled: false, leading: true, latest: true })],
+  outside_list: [{ label: "Divers atelier", expenses: 2, revenues: 0, side: "expense" }],
   sides: [
-    { cle: "expense", libelle: "Dépenses" },
-    { cle: "revenue", libelle: "Recettes" },
-    { cle: "both", libelle: "Dépenses et recettes" },
+    { key: "expense", label: "Dépenses" },
+    { key: "revenue", label: "Recettes" },
+    { key: "both", label: "Dépenses et recettes" },
   ],
 };
 
 const CODA: CodaView = {
   ...FRAME,
-  comptes: [{ id: 5, nom: "Banque Exemple", iban: null }],
+  accounts: [{ id: 5, name: "Banque Exemple", iban: null }],
   imports: [
     {
       id: 30,
       at_time: "2026-11-02T10:00:00+01:00",
-      compte: "Banque Exemple",
-      fichier: "extrait.cod",
-      periode: { du: "2026-10-01", au: "2026-10-31" },
-      resultat: "2 créés · 0 reconnu · 0 déjà là",
-      controle: { etat: "ok", gap_cents: 0, ledger_cents: 10_750 },
-      par: "Léa Martin",
+      account: "Banque Exemple",
+      file: "extrait.cod",
+      period: { from: "2026-10-01", until: "2026-10-31" },
+      result: "2 créés · 0 reconnu · 0 déjà là",
+      check: { state: "ok", gap_cents: 0, ledger_cents: 10_750 },
+      by: "Léa Martin",
       defait: false,
     },
   ],
@@ -129,17 +129,17 @@ const CODA: CodaView = {
 const RECORD = {
   ...CODA.imports[0],
   balances: { former_on: "2026-10-01", former_cents: 0, new_on: "2026-10-31", new_cents: 10_750 },
-  cree: 2,
-  bloquants: 0,
+  created: 2,
+  blocking: 0,
   file_url: "/rails/active_storage/blobs/x/extrait.cod",
-  mouvements: [
+  transactions: [
     {
       id: 70,
       date: "2026-10-02",
       amount_cents: 15_000,
-      contrepartie: "JEANNE EXEMPLE",
+      counterpart: "JEANNE EXEMPLE",
       memo: null,
-      cree: true,
+      created: true,
       reconciled: false,
       dismissed: false,
       url: "/app/administration/transactions?record=70",
@@ -148,61 +148,61 @@ const RECORD = {
 };
 
 const PREVIEW = {
-  compte: { id: 5, nom: "Banque Exemple" },
+  account: { id: 5, name: "Banque Exemple" },
   iban: "BE26112233445529",
   iban_set: true,
-  periode: { du: "2026-10-01", au: "2026-10-31" },
+  period: { from: "2026-10-01", until: "2026-10-31" },
   balances: { former_cents: 0, new_cents: 10_750 },
-  comptes: { create: 2, adopt: 0, skip: 0, ignored: 0 },
-  mouvements: [
-    { date: "2026-10-02", amount_cents: 15_000, contrepartie: "JEANNE EXEMPLE", memo: null, action: "create", libelle: "Créé" },
-    { date: "2026-10-06", amount_cents: -4_250, contrepartie: "PEPINIERE EXEMPLE", memo: "Facture F-118", action: "create", libelle: "Créé" },
+  accounts: { create: 2, adopt: 0, skip: 0, ignored: 0 },
+  transactions: [
+    { date: "2026-10-02", amount_cents: 15_000, counterpart: "JEANNE EXEMPLE", memo: null, action: "create", label: "Créé" },
+    { date: "2026-10-06", amount_cents: -4_250, counterpart: "PEPINIERE EXEMPLE", memo: "Facture F-118", action: "create", label: "Créé" },
   ],
 };
 
 const JOURNAL: JournalView = {
   ...FRAME,
-  filtres: { type: null, geste: null, du: null, au: null },
+  filters: { type: null, gesture: null, from: null, until: null },
   options: {
     types: [
-      { cle: "Expense", libelle: "Dépense" },
-      { cle: "Revenue", libelle: "Recette" },
+      { key: "Expense", label: "Dépense" },
+      { key: "Revenue", label: "Recette" },
     ],
-    gestes: [
-      { cle: "created", libelle: "Création" },
-      { cle: "updated", libelle: "Modification" },
+    gestures: [
+      { key: "created", label: "Création" },
+      { key: "updated", label: "Modification" },
     ],
   },
-  chaine: { intacte: true, first_broken: null },
+  chain: { intacte: true, first_broken: null },
   total: 150,
   page: { offset: 0, per_page: 100, previous: null, following: 100 },
-  evenements: [
+  events: [
     {
       id: 1,
       sequence: 150,
       action: "updated",
-      libelle: "Modification",
+      label: "Modification",
       at_time: "2026-11-03T09:30:00+01:00",
-      qui: "Léa Martin",
+      who: "Léa Martin",
       source: "écran",
-      piece: { type: "Expense", type_label: "Dépense", reference: "D-2026-0042", id: 42, url: "/app/administration/expenses?record=42" },
+      record: { type: "Expense", type_label: "Dépense", reference: "D-2026-0042", id: 42, url: "/app/administration/expenses?record=42" },
       structure: "Semisto ASBL",
-      changes: [{ champ: "Montant HTVA", avant: "100,00 €", apres: "120,00 €" }],
-      motif: null,
+      changes: [{ field: "Montant HTVA", before: "100,00 €", after: "120,00 €" }],
+      reason: null,
       documents: [],
     },
     {
       id: 2,
       sequence: 149,
       action: "deleted",
-      libelle: "Suppression",
+      label: "Suppression",
       at_time: "2026-11-02T09:30:00+01:00",
-      qui: "Système",
+      who: "Système",
       source: "automatique",
-      piece: { type: "Transaction", type_label: "Mouvement", reference: null, id: 9, url: null },
+      record: { type: "Transaction", type_label: "Mouvement", reference: null, id: 9, url: null },
       structure: null,
       changes: [],
-      motif: "Annulation de l'import CODA n° 3",
+      reason: "Annulation de l'import CODA n° 3",
       documents: [],
     },
   ],
@@ -210,7 +210,7 @@ const JOURNAL: JournalView = {
 
 type Call = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], refus: refusal }: { grants?: string[]; refus?: { status?: number; error: Record<string, unknown> } } = {}) {
+function stub({ grants = ["administratio"], refusal }: { grants?: string[]; refusal?: { status?: number; error: Record<string, unknown> } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -222,7 +222,7 @@ function stub({ grants = ["administratio"], refus: refusal }: { grants?: string[
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (method !== "GET" && refusal) return ok({ error: refusal.error }, refusal.status ?? 422);
-      if (url.includes("/my/administration/coda/preview")) return ok({ apercu: PREVIEW });
+      if (url.includes("/my/administration/coda/preview")) return ok({ preview: PREVIEW });
       if (method === "POST" && url.endsWith("/my/administration/coda")) return ok({ import_id: 30, message: "Extrait importé : 2 mouvements créés." }, 201);
       if (method === "DELETE" && url.includes("/my/administration/coda/")) return ok({ message: "Import défait : ses mouvements sont retirés du grand livre." });
       if (url.includes("/my/administration/coda/30")) return ok({ import: RECORD });
@@ -236,7 +236,7 @@ function stub({ grants = ["administratio"], refus: refusal }: { grants?: string[
       if (url.includes("/my/administration/categories") && method === "GET") return ok({ administration_categories: CATEGORIES });
       if (url.includes("/move")) return ok({ moved: true, message: "« Frais kilométriques » monte d'un cran." });
       if (url.includes("/my/administration/categories"))
-        return ok({ message: "Catégorie mise à jour. 4 pièces ont suivi.", resultat: "deleted", category_id: 13 });
+        return ok({ message: "Catégorie mise à jour. 4 pièces ont suivi.", result: "deleted", category_id: 13 });
       if (url.includes("/my/administration/journal")) return ok({ administration_journal: JOURNAL });
       return ok({});
     }),
@@ -296,7 +296,7 @@ describe("Administratif, Réglages", () => {
 
   it("structures : un refus par champ prend le focus et se lit", async () => {
     stub({
-      refus: {
+      refusal: {
         error: { code: "invalid", messages: ["Le nom doit être rempli(e)"], fields: { terms_url: ["L'adresse des conditions générales n'est pas valide"] } },
       },
     });
@@ -395,7 +395,7 @@ describe("Administratif, Réglages", () => {
   });
 
   it("CODA : sans fichier, le champ le dit ; un extrait refusé aussi", async () => {
-    stub({ refus: { error: { code: "coda_refused", messages: ["Ce fichier n'est pas un extrait CODA lisible (en-tête)."] } } });
+    stub({ refusal: { error: { code: "coda_refused", messages: ["Ce fichier n'est pas un extrait CODA lisible (en-tête)."] } } });
     renderPage("/administration/coda");
     fireEvent.click(await screen.findByRole("button", { name: "Voir l'aperçu" }));
     const field = screen.getByTestId("fichier");

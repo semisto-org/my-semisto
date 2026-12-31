@@ -7,7 +7,7 @@ module Api
       # que l'écran) : un id forgé d'ailleurs ne désigne rien et ne s'écrit pas.
       class InvitationAssignmentsController < BaseController
         def create
-          users = HubInvitation.membres(current_hub, params.require(:user_ids))
+          users = HubInvitation.members(current_hub, params.require(:user_ids))
           return render_error("users_not_in_hub", :unprocessable_content) if users.empty?
 
           projects = HubInvitation.allocate!(hub: current_hub, users: users, project_ids: params.require(:project_ids))

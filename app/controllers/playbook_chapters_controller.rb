@@ -23,7 +23,7 @@ class PlaybookChaptersController < ApplicationController
     return if params[:ancienne].blank? && RichEditor.readable_back_with_attachments?(@chapter.recordable.description) && redirects_to_react(id: @chapter.id)
 
     load_table_of_contents
-    @members = current_hub.users.where(kind: "human").par_nom.to_a
+    @members = current_hub.users.where(kind: "human").by_name.to_a
   end
 
   def update
@@ -36,9 +36,9 @@ class PlaybookChaptersController < ApplicationController
   end
 
   # Monter ou descendre un chapitre d'un cran.
-  def deplacer
+  def move
     chapter = playbook_chapter!(params[:id])
-    PlaybookOrder.deplacer!(Playbook.chapters(current_hub).to_a, chapter, params[:direction])
+    PlaybookOrder.move!(Playbook.chapters(current_hub).to_a, chapter, params[:direction])
     redirect_back fallback_location: playbook_path
   end
 end

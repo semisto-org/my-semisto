@@ -29,10 +29,10 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   # Une réunion de 2 h 30 (150 min), la semaine dernière, déjà terminée.
   def composer_meeting(starts_at: 7.days.ago.change(hour: 9, min: 30), ends_at: 7.days.ago.change(hour: 12, min: 0),
-                       all_day: false, titre: "Semisto Day — automne", ended: true)
+                       all_day: false, title: "Semisto Day — automne", ended: true)
     rec = Recording.compose!(bucket: @project, creator: @organizer, parent: @schedule,
                              recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at, all_day: all_day),
-                             title: titre)
+                             title: title)
     rec.recordable.update!(meeting_started_at: starts_at, meeting_ended_at: ends_at) if ended
     rec
   end
@@ -141,7 +141,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "journée entière : la durée reste vide, on n'invente rien" do
     rec = composer_meeting(starts_at: 6.days.ago.change(hour: 0), ends_at: 6.days.ago.change(hour: 23, min: 59),
-                           all_day: true, titre: "Semisto Day — journée")
+                           all_day: true, title: "Semisto Day — journée")
     rec.recordable.designate_organizers!([ @organizer.id ])
     assert_nil rec.recordable.group_timesheet_hours
 
@@ -278,7 +278,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "une réunion à 23 h à Bruxelles se pointe le bon jour, pas le lendemain UTC" do
     start = ActiveSupport::TimeZone["Europe/Brussels"].parse(4.days.ago.strftime("%Y-%m-%d 23:00"))
-    rec = composer_meeting(starts_at: start, ends_at: start + 1.hour, titre: "Veillée")
+    rec = composer_meeting(starts_at: start, ends_at: start + 1.hour, title: "Veillée")
     entry = rec.recordable
     entry.designate_organizers!([ @organizer.id ])
     entry.designate_participants!([ @guest.id ])

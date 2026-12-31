@@ -31,9 +31,9 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
   test "chaque module a son échéance : deux suites de journées, deux infos pratiques" do
     step = step!("Infos pratiques", anchor: "each_block", offset: -7, at: "09:00")
     email!(step, "Infos pratiques", recipients: %w[participants])
-    seance!(Date.new(2027, 3, 6))
-    seance!(Date.new(2027, 3, 7))
-    seance!(Date.new(2027, 5, 15))
+    class_session!(Date.new(2027, 3, 6))
+    class_session!(Date.new(2027, 3, 7))
+    class_session!(Date.new(2027, 5, 15))
     start!
 
     runs = @activity.workflow_runs.order(:due_at)
@@ -43,7 +43,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
 
   test "une séance déplacée recale l'échéance au lieu d'en créer une seconde" do
     email!(step!("Rappel", anchor: "first_day", offset: -2), "Rappel")
-    class_session = seance!(Date.new(2027, 3, 6))
+    class_session = class_session!(Date.new(2027, 3, 6))
     start!
     run = @activity.workflow_runs.sole
 
@@ -117,7 +117,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
   test "un événement se pose dans le calendrier du QG Academy, jamais dans la session" do
     step = step!("Logistique", anchor: "each_block", offset: -2, at: "14:00")
     step.actions.create!(kind: "event", title: "Charger le matériel", duration_minutes: 90)
-    seance!(Date.new(2027, 3, 6))
+    class_session!(Date.new(2027, 3, 6))
     start!
 
     run = @activity.workflow_runs.sole
@@ -136,7 +136,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     step = step!("Infos pratiques", anchor: "first_day", offset: -7)
     email!(step, "Infos pratiques · {session}", body: "<p>Bonjour {prenom}, rendez-vous le {date_debut} à {heure_debut}, {lieu}.</p>",
                  recipients: %w[participants coordination], catch_up: true)
-    seance!(Date.current + 10)
+    class_session!(Date.current + 10)
     ada = register!("Ada", "ada@example.com")
     start!
     run = @activity.workflow_runs.sole
@@ -170,7 +170,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
   test "une variable sans valeur retient l'email et crée une tâche qui dit quoi compléter" do
     step = step!("Infos pratiques", anchor: "first_day", offset: -7)
     email!(step, "Infos", body: "<p>On se retrouve à {lieu}.</p>")
-    seance!(Date.current + 10)
+    class_session!(Date.current + 10)
     register!("Ada", "ada@example.com")
     start!
     run = @activity.workflow_runs.sole
@@ -192,7 +192,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
   test "un email à relire attend « Envoyer », avec une tâche ; l'onglet le montre et l'envoie" do
     step = step!("Équipe", anchor: "first_day", offset: -7)
     email!(step, "Détails pour l'équipe", recipients: %w[coordination], send_mode: "review")
-    seance!(Date.current + 10)
+    class_session!(Date.current + 10)
     start!
     run = @activity.workflow_runs.sole
     travel_to(run.due_at + 1.minute) do
@@ -208,7 +208,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
 
   test "un email dont la date était passée au lancement ne part jamais" do
     email!(step!("Infos", anchor: "first_day", offset: -7), "Infos")
-    seance!(Date.current + 2)
+    class_session!(Date.current + 2)
     register!("Ada", "ada@example.com")
     assert_no_emails { start! }
     assert @activity.workflow_runs.sole.missed?
@@ -231,7 +231,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     assert_nil @activity.reload.workflow_published_at, "sans lieu, dates ni prix, on ne publie pas"
 
     run = @activity.workflow_runs.joins(:step).find_by(workflow_steps: { anchor: "last_day" }, kind: "task")
-    seance!(Date.current + 30)
+    class_session!(Date.current + 30)
     Academio::WorkflowPlanner.sync!(@activity)
     before = run.reload.due_at
     patch shift_participant_list_workflow_run_path(@list, run, days: 1)
@@ -254,7 +254,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
 
     facilitator = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Formatrice", email: "lea@example.com")
     @activity.update!(facilitator_ids: [ facilitator.id ], training_location: @location)
-    seance!(Date.current + 30)
+    class_session!(Date.current + 30)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
                        recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 120_00), title: "Plein tarif")
     post publish_participant_list_workflow_path(@list)
@@ -298,7 +298,7 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
                          send_mode: send_mode, catch_up: catch_up)
   end
 
-  def seance!(date)
+  def class_session!(date)
     Recording.compose!(bucket: @activity, creator: @user, parent: @activity.schedule_root!(creator: @user),
                        recordable: ScheduleEntry.new(starts_at: Time.zone.local(date.year, date.month, date.day, 9),
                                                      ends_at: Time.zone.local(date.year, date.month, date.day, 17)),

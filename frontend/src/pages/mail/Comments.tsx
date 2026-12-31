@@ -88,7 +88,7 @@ export function Comment({ comment: c, place, overview, plain = false }: { commen
         )}
         {doing === "remove" && (
           <div className="mt-2">
-            <ConfirmationOnline texte="Supprimer ce commentaire ?" libelle="Supprimer" danger namedByQuestion envoi={remove.isPending} onConfirm={() => remove.mutate(c.id)} onCancel={stop} />
+            <ConfirmationOnline text="Supprimer ce commentaire ?" label="Supprimer" danger namedByQuestion sending={remove.isPending} onConfirm={() => remove.mutate(c.id)} onCancel={stop} />
           </div>
         )}
         {problem && <p role="alert" className="m-0 mt-1 text-secondaire font-bold text-alerte">{refusal(problem)}</p>}

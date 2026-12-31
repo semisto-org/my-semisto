@@ -15,23 +15,23 @@ import { consumer } from "../../lib/cable";
 // refuse l'abonnement, et s'arrête de nouveau à la reconnexion.
 
 type Signal =
-  | { type: "message"; quoi: "cree" | "modifie" | "retire"; id: number; root_id: number | null; dans_le_flux?: boolean }
+  | { type: "message"; what: "cree" | "modifie" | "retire"; id: number; root_id: number | null; in_flow?: boolean }
   | { type: "colonne" }
   | { type: "map"; id: number }
-  | { type: "ecrit"; lieu: Venue; id: number; qui: { id: number; name: string } };
+  | { type: "ecrit"; location: Venue; id: number; who: { id: number; name: string } };
 
 // v1 : l'indicateur « … écrit » reste allumé 6 s après le dernier signal.
 export const WRITTEN_DURING = 6_000;
 
 // Qui écrit, par conversation : `canal-40` → personne → échéance.
-const typing = new Map<string, Map<number, { nom: string; jusqua: number }>>();
+const typing = new Map<string, Map<number, { name: string; jusqua: number }>>();
 const writtenListeners = new Set<() => void>();
 const snapshots = new Map<string, string[]>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function names(key: string): string[] {
   const currentNow = Date.now();
-  const active = [...(typing.get(key)?.values() ?? [])].filter((e) => e.jusqua > currentNow).map((e) => e.nom);
+  const active = [...(typing.get(key)?.values() ?? [])].filter((e) => e.jusqua > currentNow).map((e) => e.name);
   const before = snapshots.get(key);
   if (before && before.length === active.length && before.every((n, i) => n === active[i])) return before;
   snapshots.set(key, active);
@@ -56,7 +56,7 @@ function notify() {
 export function noteWriting(venue: Venue, id: number, who: { id: number; name: string }) {
   const key = `${venue}-${id}`;
   const people = typing.get(key) ?? new Map();
-  people.set(who.id, { nom: who.name, jusqua: Date.now() + WRITTEN_DURING });
+  people.set(who.id, { name: who.name, jusqua: Date.now() + WRITTEN_DURING });
   typing.set(key, people);
   notify();
 }
@@ -68,7 +68,7 @@ const EVERYWHERE = "*";
 function everywhereNames(): string[] {
   const currentNow = Date.now();
   const active = new Map<number, string>();
-  for (const people of typing.values()) for (const [who, e] of people) if (e.jusqua > currentNow) active.set(who, e.nom);
+  for (const people of typing.values()) for (const [who, e] of people) if (e.jusqua > currentNow) active.set(who, e.name);
   const list = [...active.values()];
   const before = snapshots.get(EVERYWHERE);
   if (before && before.length === list.length && before.every((n, i) => n === list[i])) return before;
@@ -141,15 +141,15 @@ function useAnnouncementOf(people: string[]): string {
 // L'abonnement de la Messagerie : la colonne de ce hub, et la conversation
 // ouverte s'il y en a une. `hubId` : le hub réel (pas `null`) ; `hubKey` : celui
 // des clés de cache (`null` = le hub de la session).
-export function useActualTime(hubId: number | null | undefined, hubKey: number | null, open: { lieu: Venue; id: number } | null) {
+export function useActualTime(hubId: number | null | undefined, hubKey: number | null, open: { location: Venue; id: number } | null) {
   const client = useQueryClient();
   // La conversation que le serveur dit introuvable (404 : quittée, archivée,
   // illisible) : plus d'abonnement à son flux, la colonne seule reste suivie.
   const [lost, setLost] = useState<string | null>(null);
-  const openKey = open ? `${open.lieu}-${open.id}` : null;
+  const openKey = open ? `${open.location}-${open.id}` : null;
   useEffect(() => {
     if (!open) return;
-    const key = [...messagingKey(hubKey), "fil", open.lieu, open.id];
+    const key = [...messagingKey(hubKey), "fil", open.location, open.id];
     const see = () => {
       const q = client.getQueryCache().find({ queryKey: key, exact: true });
       if (q?.state.error instanceof ApiError && q.state.error.status === 404) setLost(openKey);
@@ -158,7 +158,7 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
     return client.getQueryCache().subscribe(see);
   }, [client, hubKey, openKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const followed = open && lost !== openKey ? open : null;
-  const venue = followed?.lieu ?? null;
+  const venue = followed?.location ?? null;
   const id = followed?.id ?? null;
 
   useEffect(() => {
@@ -166,7 +166,7 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
     if (!c || !hubId) return;
     const base = messagingKey(hubKey);
     const identifier: Record<string, unknown> = { channel: "MessagingChannel", hub_id: hubId };
-    if (venue && id) Object.assign(identifier, { lieu: venue, id });
+    if (venue && id) Object.assign(identifier, { location: venue, id });
 
     const subscription = c.subscribe(identifier, {
       connecte: () => {
@@ -174,9 +174,9 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
         // Ce qui a pu arriver pendant la coupure (ou avant l'abonnement).
         void client.invalidateQueries({ queryKey: base });
       },
-      deconnecte: () => setInDirect(false),
+      disconnected: () => setInDirect(false),
       refuse: () => setInDirect(false),
-      recu: (data) => {
+      received: (data) => {
         const s = data as Signal;
         // Onglet caché : marquer à relire sans relire. Le retour au premier
         // plan relit (TanStack Query, `refetchOnWindowFocus`), et c'est là,
@@ -186,7 +186,7 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
         if (s.type === "message" && venue && id) {
           mark([...base, "fil", venue, id]);
           if (s.root_id) mark([...base, "fils"]);
-          if (s.quoi !== "cree") mark([...base, "gardes"]);
+          if (s.what !== "cree") mark([...base, "gardes"]);
         } else if (s.type === "colonne") {
           mark([...base, "sommaire"]);
           mark([...base, "fils"]);
@@ -194,7 +194,7 @@ export function useActualTime(hubId: number | null | undefined, hubKey: number |
           mark([...base, "maps", "list"]);
           mark([...base, "maps", "discussion", s.id]);
         } else if (s.type === "ecrit") {
-          noteWriting(s.lieu, s.id, s.qui);
+          noteWriting(s.location, s.id, s.who);
         }
       },
     });

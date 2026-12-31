@@ -19,8 +19,8 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
   setup do
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)
-    @member = membre!("camille.envoi@exemple.org", "Camille Envoi")
-    @other_one = membre!("lea.envoi@exemple.org", "Léa Envoi")
+    @member = member!("camille.envoi@exemple.org", "Camille Envoi")
+    @other_one = member!("lea.envoi@exemple.org", "Léa Envoi")
   end
 
   teardown do
@@ -28,7 +28,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
     MySemisto::AuthThrottle.reset!
   end
 
-  def membre!(email, name)
+  def member!(email, name)
     m = Member.create!(email: email, name: name, locale: "fr", portal_enabled: true)
     MemberEnrollment.create!(member: m, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
     m
@@ -137,8 +137,8 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
   end
 
   # Un formateur « portail seul » : une fiche membre liée par son contact, aucun `User`.
-  def activity_he_trains(member = @member, nom: "Taille douce")
-    activity = Project.create!(hub: @hub, name: nom, kind: "academy", creator: users(:one), academy_status: "confirmed",
+  def activity_he_trains(member = @member, name: "Taille douce")
+    activity = Project.create!(hub: @hub, name: name, kind: "academy", creator: users(:one), academy_status: "confirmed",
                                starts_on: Date.new(2027, 1, 20), ends_on: Date.new(2027, 1, 20))
     contact = Contact.create!(hub: @hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: member.email, member: member)
     activity.update!(facilitator_ids: [ contact.id ])
@@ -177,7 +177,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/activities/#{activity.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGIN
     assert_response :not_found, "l'autre membre ne forme pas non plus cette activité"
 
-    activity_he_trains(@other_one, nom: "Celle de Léa").then do |a_lea|
+    activity_he_trains(@other_one, name: "Celle de Léa").then do |a_lea|
       post "/api/v1/my/activities/#{a_lea.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGIN
       assert_response :unprocessable_content
       assert_equal "invalid_signed_id", code, "le blob d'un autre membre ne s'attache pas, même à sa propre activité"
@@ -290,7 +290,7 @@ class ApiDirectUploadsMemberTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", code
 
     # Un autre membre, même graphiste, ne peut pas réclamer le blob de celui-ci.
-    third_party = membre!("noa.envoi@exemple.org", "Noa Envoi")
+    third_party = member!("noa.envoi@exemple.org", "Noa Envoi")
     CarnetTeamMember.assign!(@hub, :designer, [ @member.id, third_party.id ])
     enter(third_party)
     patch "/api/v1/my/notebooks/workshop/#{notebook.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGIN

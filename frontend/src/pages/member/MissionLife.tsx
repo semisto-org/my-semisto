@@ -37,10 +37,10 @@ export function useLifeAnnouncement() {
 
 export function AnnouncementZone({ m, children }: { m: Mission; children: ReactNode }) {
   const [announcement, announce] = useAnnouncer();
-  const [target, setTarget] = useState<{ id: string; depuis: Mission } | null>(null);
-  const aim = (id: string) => setTarget({ id, depuis: m });
+  const [target, setTarget] = useState<{ id: string; since: Mission } | null>(null);
+  const aim = (id: string) => setTarget({ id, since: m });
   useEffect(() => {
-    if (!target || target.depuis === m) return;
+    if (!target || target.since === m) return;
     (document.getElementById(target.id) ?? document.getElementById("mission-titre"))?.focus();
     setTarget(null);
   }, [target, m]);
@@ -58,8 +58,8 @@ export function AnnouncementZone({ m, children }: { m: Mission; children: ReactN
 function useLife(m: Mission) {
   const action = useLifeAction(m.id);
   const { announce, aim } = useContext(Announcement);
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
-  const launch = (g: LifeAction, defaultValue: string, { apres: after, onRefusal, onSuccess }: { apres?: string; onRefusal?: () => void; onSuccess?: () => void } = {}) => {
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
+  const launch = (g: LifeAction, defaultValue: string, { after: after, onRefusal, onSuccess }: { after?: string; onRefusal?: () => void; onSuccess?: () => void } = {}) => {
     if (action.isPending) return;
     setRefusal(null);
     action.mutate(g, {
@@ -69,19 +69,19 @@ function useLife(m: Mission) {
         if (after) aim(after);
       },
       onError: (e) => {
-        setRefusal((r) => ({ texte: refusalOf(e, defaultValue), n: (r?.n ?? 0) + 1 }));
+        setRefusal((r) => ({ text: refusalOf(e, defaultValue), n: (r?.n ?? 0) + 1 }));
         onRefusal?.();
       },
     });
   };
-  return { geste: action, refus: refusal, launch, clear: () => setRefusal(null) };
+  return { gesture: action, refusal: refusal, launch, clear: () => setRefusal(null) };
 }
 
-function Back({ refus: refusal, id }: { refus: { texte: string; n: number } | null; id: string }) {
+function Back({ refusal: refusal, id }: { refusal: { text: string; n: number } | null; id: string }) {
   if (!refusal) return null;
   return (
     <p key={refusal.n} role="alert" id={id} className="m-0 text-sm font-bold text-alerte" data-testid="vie-refus">
-      {refusal.texte}
+      {refusal.text}
     </p>
   );
 }
@@ -108,13 +108,13 @@ export function HeroLife({ m, a }: { m: Mission; a: NonNullable<Mission["assignm
   }, [confirm]);
   if (!a.active) return null;
   const errorId = `${ids}-erreur`;
-  const refuse = life.refus ? errorId : undefined;
+  const refuse = life.refusal ? errorId : undefined;
 
   const pause = (e: FormEvent) => {
     e.preventDefault();
     setPauseRefused(false);
-    life.launch({ geste: "pause", until: day }, "Ta pause n'a pas pu être enregistrée.", {
-      apres: "mission-resume",
+    life.launch({ gesture: "pause", until: day }, "Ta pause n'a pas pu être enregistrée.", {
+      after: "mission-resume",
       onRefusal: () => {
         setPauseRefused(true);
         dayField.current?.focus();
@@ -124,7 +124,7 @@ export function HeroLife({ m, a }: { m: Mission; a: NonNullable<Mission["assignm
 
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-encre/7 pt-4" data-testid="mission-vie-gestes">
-      <Back refus={life.refus} id={errorId} />
+      <Back refusal={life.refusal} id={errorId} />
       {a.renewal_due && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-encre" data-testid="mission-renewal">
           <p className="m-0 min-w-48 flex-1">
@@ -134,8 +134,8 @@ export function HeroLife({ m, a }: { m: Mission; a: NonNullable<Mission["assignm
             id="mission-renew"
             type="button"
             disabled={!a.can_act}
-            aria-disabled={life.geste.isPending || undefined}
-            onClick={() => setPauseRefused(false) ?? life.launch({ geste: "renouveler" }, "Ton renouvellement n'a pas pu être enregistré.", { apres: "mission-vie-titre" })}
+            aria-disabled={life.gesture.isPending || undefined}
+            onClick={() => setPauseRefused(false) ?? life.launch({ gesture: "renouveler" }, "Ton renouvellement n'a pas pu être enregistré.", { after: "mission-vie-titre" })}
             className={`${darkPillClass} disabled:opacity-60`}
             data-testid="mission-renew"
           >
@@ -150,8 +150,8 @@ export function HeroLife({ m, a }: { m: Mission; a: NonNullable<Mission["assignm
             id="mission-resume"
             type="button"
             disabled={!a.can_act}
-            aria-disabled={life.geste.isPending || undefined}
-            onClick={() => setPauseRefused(false) ?? life.launch({ geste: "reprendre" }, "Ton retour n'a pas pu être enregistré.", { apres: "mission-vie-titre" })}
+            aria-disabled={life.gesture.isPending || undefined}
+            onClick={() => setPauseRefused(false) ?? life.launch({ gesture: "reprendre" }, "Ton retour n'a pas pu être enregistré.", { after: "mission-vie-titre" })}
             className={`${lightPillClass} disabled:opacity-60`}
             data-testid="mission-resume"
           >
@@ -183,13 +183,13 @@ export function HeroLife({ m, a }: { m: Mission; a: NonNullable<Mission["assignm
                   min={a.pause_min}
                   max={a.pause_max}
                   onChange={(e) => setDay(e.target.value)}
-                  aria-invalid={pauseRefused && life.refus ? true : undefined}
+                  aria-invalid={pauseRefused && life.refusal ? true : undefined}
                   aria-describedby={refuse}
                   className={fieldClass}
                   data-testid="mission-pause-until"
                 />
               </label>
-              <button type="submit" disabled={!a.can_act} aria-disabled={life.geste.isPending || undefined} className={`${darkPillClass} disabled:opacity-60`} data-testid="mission-pause-submit">
+              <button type="submit" disabled={!a.can_act} aria-disabled={life.gesture.isPending || undefined} className={`${darkPillClass} disabled:opacity-60`} data-testid="mission-pause-submit">
                 Je fais une pause
               </button>
             </form>
@@ -216,11 +216,11 @@ export function HeroLife({ m, a }: { m: Mission; a: NonNullable<Mission["assignm
           <div className="mt-2">
             {confirm ? (
               <ConfirmationOnline
-                texte="Passer le relais sur cette mission ?"
-                libelle="Je passe le relais"
+                text="Passer le relais sur cette mission ?"
+                label="Je passe le relais"
                 danger
-                envoi={life.geste.isPending}
-                onConfirm={() => setPauseRefused(false) ?? life.launch({ geste: "relais", note }, "Ton relais n'a pas pu être enregistré.", { apres: "mission-titre", onRefusal: () => setConfirm(false) })}
+                sending={life.gesture.isPending}
+                onConfirm={() => setPauseRefused(false) ?? life.launch({ gesture: "relais", note }, "Ton relais n'a pas pu être enregistré.", { after: "mission-titre", onRefusal: () => setConfirm(false) })}
                 onCancel={() => {
                   relayBack.current = true;
                   setConfirm(false);
@@ -255,15 +255,15 @@ export function WriteANew({ m }: { m: Mission }) {
   const [file, setFile] = useState<File | null>(null);
   const [photoField, setPhotoField] = useState(0);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ champ: "corps" | "photo"; texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ field: "corps" | "photo"; text: string; n: number } | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!error) return;
-    if (error.champ === "photo") photoRef.current?.focus();
+    if (error.field === "photo") photoRef.current?.focus();
     else editor.current?.focus();
   }, [error]);
   if (!u.can_post) return null;
-  const refuse = (field: "corps" | "photo", text: string) => setError((e) => ({ champ: field, texte: text, n: (e?.n ?? 0) + 1 }));
+  const refuse = (field: "corps" | "photo", text: string) => setError((e) => ({ field: field, text: text, n: (e?.n ?? 0) + 1 }));
 
   const choose = (f: File | null) => {
     setError(null);
@@ -283,7 +283,7 @@ export function WriteANew({ m }: { m: Mission }) {
   const publish = async (e: FormEvent) => {
     e.preventDefault();
     if (!u.can_act) return;
-    if (sending || life.geste.isPending) return;
+    if (sending || life.gesture.isPending) return;
     setError(null);
     const html = editor.current?.html() ?? "";
     if (!textOf(html)) return refuse("corps", "Écris un mot avant de publier.");
@@ -299,8 +299,8 @@ export function WriteANew({ m }: { m: Mission }) {
       setSending(false);
     }
     // Une nouvelle publiée vide le formulaire ; un refus garde le texte.
-    life.launch({ geste: "nouvelle", body: html, photo }, "Ta nouvelle n'a pas pu être publiée. Ton texte est gardé : réessaie.", {
-      apres: `${ids}-titre`,
+    life.launch({ gesture: "nouvelle", body: html, photo }, "Ta nouvelle n'a pas pu être publiée. Ton texte est gardé : réessaie.", {
+      after: `${ids}-titre`,
       onSuccess: () => {
         editor.current?.empty();
         setFile(null);
@@ -319,8 +319,8 @@ export function WriteANew({ m }: { m: Mission }) {
           Tu regardes My Semisto à la place d'un membre : publier une nouvelle est un geste du membre.
         </p>
       )}
-      <Back refus={life.refus} id={`${ids}-refus`} />
-      <Body ids={ids} editor={editor} initial="" libelle="Tes nouvelles" erreur={error?.champ === "corps" ? error.texte : undefined} cle={error?.n ?? 0} />
+      <Back refusal={life.refusal} id={`${ids}-refus`} />
+      <Body ids={ids} editor={editor} initial="" label="Tes nouvelles" error={error?.field === "corps" ? error.text : undefined} itemKey={error?.n ?? 0} />
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-photo`} className="text-sm font-bold text-encre">
           Une photo (facultatif)
@@ -333,18 +333,18 @@ export function WriteANew({ m }: { m: Mission }) {
           disabled={!u.can_act}
           accept={u.photo_types.join(",")}
           onChange={(e) => choose(e.target.files?.[0] ?? null)}
-          aria-invalid={error?.champ === "photo" ? true : undefined}
-          aria-describedby={error?.champ === "photo" ? `${ids}-photo-erreur` : undefined}
+          aria-invalid={error?.field === "photo" ? true : undefined}
+          aria-describedby={error?.field === "photo" ? `${ids}-photo-erreur` : undefined}
           className="min-h-11 text-sm"
           data-testid="mission-update-photo"
         />
-        {error?.champ === "photo" && (
+        {error?.field === "photo" && (
           <p key={error.n} id={`${ids}-photo-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
-            {error.texte}
+            {error.text}
           </p>
         )}
       </div>
-      <button type="submit" disabled={!u.can_act} aria-disabled={sending || life.geste.isPending || undefined} className={`${darkPillClass} self-start disabled:opacity-60 aria-disabled:opacity-60`} data-testid="mission-update-submit">
+      <button type="submit" disabled={!u.can_act} aria-disabled={sending || life.gesture.isPending || undefined} className={`${darkPillClass} self-start disabled:opacity-60 aria-disabled:opacity-60`} data-testid="mission-update-submit">
         {sending ? "Envoi de la photo…" : "Publier"}
       </button>
     </form>
@@ -365,11 +365,11 @@ export function DeleteANew({ m, id }: { m: Mission; id: number }) {
     <div className="mt-2 flex flex-col items-start gap-1">
       {confirm ? (
         <ConfirmationOnline
-          texte="Supprimer cette nouvelle ?"
-          libelle="Supprimer la nouvelle"
+          text="Supprimer cette nouvelle ?"
+          label="Supprimer la nouvelle"
           danger
-          envoi={life.geste.isPending}
-          onConfirm={() => life.launch({ geste: "supprimer_nouvelle", id }, "Cette nouvelle n'a pas pu être supprimée.", { apres: "mission-titre", onRefusal: () => setConfirm(false) })}
+          sending={life.gesture.isPending}
+          onConfirm={() => life.launch({ gesture: "supprimer_nouvelle", id }, "Cette nouvelle n'a pas pu être supprimée.", { after: "mission-titre", onRefusal: () => setConfirm(false) })}
           onCancel={() => {
             back.current = true;
             setConfirm(false);
@@ -381,9 +381,9 @@ export function DeleteANew({ m, id }: { m: Mission; id: number }) {
           Supprimer
         </button>
       )}
-      {life.refus && (
-        <p key={life.refus.n} role="alert" className="m-0 text-xs font-bold text-alerte">
-          {life.refus.texte}
+      {life.refusal && (
+        <p key={life.refusal.n} role="alert" className="m-0 text-xs font-bold text-alerte">
+          {life.refusal.text}
         </p>
       )}
     </div>
@@ -406,10 +406,10 @@ export function Complete({ m }: { m: Mission }) {
     <div className="flex flex-col gap-2" data-testid="mission-accomplir">
       {confirm ? (
         <ConfirmationOnline
-          texte="Déclarer la mission accomplie ? Chaque Hero reçoit un merci."
-          libelle="Mission accomplie"
-          envoi={life.geste.isPending}
-          onConfirm={() => life.launch({ geste: "accomplir" }, "La mission n'a pas pu être déclarée accomplie.", { apres: "mission-titre", onRefusal: () => setConfirm(false) })}
+          text="Déclarer la mission accomplie ? Chaque Hero reçoit un merci."
+          label="Mission accomplie"
+          sending={life.gesture.isPending}
+          onConfirm={() => life.launch({ gesture: "accomplir" }, "La mission n'a pas pu être déclarée accomplie.", { after: "mission-titre", onRefusal: () => setConfirm(false) })}
           onCancel={() => {
             back.current = true;
             setConfirm(false);
@@ -421,7 +421,7 @@ export function Complete({ m }: { m: Mission }) {
           Mission accomplie
         </button>
       )}
-      <Back refus={life.refus} id="mission-accomplir-refus" />
+      <Back refusal={life.refusal} id="mission-accomplir-refus" />
     </div>
   );
 }
@@ -480,20 +480,20 @@ export function Crest({ m }: { m: Mission }) {
           {c.configured ? (
             <button
               type="button"
-              onClick={() => life.launch({ geste: "ecusson" }, "L'écusson n'a pas pu être lancé.", { apres: "mission-crest-pending" })}
-              aria-disabled={life.geste.isPending || undefined}
+              onClick={() => life.launch({ gesture: "ecusson" }, "L'écusson n'a pas pu être lancé.", { after: "mission-crest-pending" })}
+              aria-disabled={life.gesture.isPending || undefined}
               id="mission-crest-generer"
               className={`${lightPillClass} mt-3 w-full justify-center`}
               data-testid="mission-crest-generate"
             >
-              {life.geste.isPending ? "Envoi…" : c.attached ? "Refaire l'écusson" : "Générer l'écusson"}
+              {life.gesture.isPending ? "Envoi…" : c.attached ? "Refaire l'écusson" : "Générer l'écusson"}
             </button>
           ) : (
             <p className="m-0 mt-3 text-xs text-encre-douce" data-testid="mission-crest-no-key">
               La génération d'écussons attend sa clé : MAGNIFIC_API_KEY, à poser dans Coolify.
             </p>
           )}
-          <Back refus={life.refus} id="mission-crest-refus" />
+          <Back refusal={life.refusal} id="mission-crest-refus" />
         </>
       )}
     </div>
@@ -511,7 +511,7 @@ export function HeroActions({ m, h }: { m: Mission; h: NonNullable<Mission["team
   );
 }
 
-function Panel({ resume: title, testId, children, ouvert: open, onToggle, label }: { resume: string; testId: string; label?: string; children: ReactNode; ouvert?: boolean; onToggle?: (open: boolean) => void }) {
+function Panel({ digest: title, testId, children, opened: open, onToggle, label }: { digest: string; testId: string; label?: string; children: ReactNode; opened?: boolean; onToggle?: (open: boolean) => void }) {
   return (
     <details className="max-w-full" data-testid={testId} open={open}>
       <summary
@@ -545,8 +545,8 @@ function Thank({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["heroes"]
       noteField.current?.focus();
       return;
     }
-    life.launch({ geste: "remercier", toMemberId: h.id, note }, "Ton merci n'a pas pu être envoyé.", {
-      apres: "mission-titre",
+    life.launch({ gesture: "remercier", toMemberId: h.id, note }, "Ton merci n'a pas pu être envoyé.", {
+      after: "mission-titre",
       onRefusal: () => noteField.current?.focus(),
       onSuccess: () => {
         setNote("");
@@ -555,7 +555,7 @@ function Thank({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["heroes"]
     });
   };
   return (
-    <Panel resume={h.thank_label} testId="mission-thank" ouvert={open} onToggle={setOpen}>
+    <Panel digest={h.thank_label} testId="mission-thank" opened={open} onToggle={setOpen}>
       <form onSubmit={send} noValidate className="mt-1 flex flex-col gap-2">
         <label htmlFor={`${ids}-note`} className="text-xs font-semibold text-encre-douce">
           Un petit mot (facultatif)
@@ -569,13 +569,13 @@ function Thank({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["heroes"]
           onChange={(e) => setNote(e.target.value)}
           placeholder="Ex. Merci pour l'accueil de samedi !"
           aria-invalid={too || undefined}
-          aria-describedby={[`${ids}-compte`, life.refus ? `${ids}-refus` : null].filter(Boolean).join(" ")}
+          aria-describedby={[`${ids}-compte`, life.refusal ? `${ids}-refus` : null].filter(Boolean).join(" ")}
           className={fieldClass}
           data-testid="mission-thank-note"
         />
         <p id={`${ids}-compte`} className={`m-0 text-xs ${too ? "font-bold text-alerte" : "text-texte-discret"}`}>{note.length} / 280 caractères</p>
-        <Back refus={life.refus} id={`${ids}-refus`} />
-        <button type="submit" aria-disabled={life.geste.isPending || undefined} className={`${darkPillClass} self-start aria-disabled:opacity-60`} data-testid="mission-thank-submit">
+        <Back refusal={life.refusal} id={`${ids}-refus`} />
+        <button type="submit" aria-disabled={life.gesture.isPending || undefined} className={`${darkPillClass} self-start aria-disabled:opacity-60`} data-testid="mission-thank-submit">
           Dire merci
         </button>
       </form>
@@ -596,21 +596,21 @@ function Remove({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["heroes"
     button.current?.focus();
   }, [confirm]);
   return (
-    <Panel resume="Retirer de la mission" testId="mission-remove" label={`Retirer ${h.name} de la mission`}>
+    <Panel digest="Retirer de la mission" testId="mission-remove" label={`Retirer ${h.name} de la mission`}>
       <div className="mt-1 flex flex-col gap-2">
         <label htmlFor={`${ids}-motif`} className="text-xs font-semibold text-encre-douce">
           Le motif (privé)
         </label>
         <textarea id={`${ids}-motif`} rows={2} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} className={`${fieldClass} py-2`} data-testid="mission-remove-reason" />
         <p className="m-0 text-xs text-texte-discret">Le motif reste entre admins. En public, la personne « a passé le relais ».</p>
-        <Back refus={life.refus} id={`${ids}-refus`} />
+        <Back refusal={life.refusal} id={`${ids}-refus`} />
         {confirm ? (
           <ConfirmationOnline
-            texte={`Retirer ${h.name} de la mission ?`}
-            libelle="Retirer"
+            text={`Retirer ${h.name} de la mission ?`}
+            label="Retirer"
             danger
-            envoi={life.geste.isPending}
-            onConfirm={() => life.launch({ geste: "retirer", assignmentId: h.assignment_id, reason: reason }, "Ce Hero n'a pas pu être retiré.", { apres: "mission-titre", onRefusal: () => setConfirm(false) })}
+            sending={life.gesture.isPending}
+            onConfirm={() => life.launch({ gesture: "retirer", assignmentId: h.assignment_id, reason: reason }, "Ce Hero n'a pas pu être retiré.", { after: "mission-titre", onRefusal: () => setConfirm(false) })}
             onCancel={() => {
               back.current = true;
               setConfirm(false);

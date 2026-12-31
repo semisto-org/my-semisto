@@ -16,8 +16,8 @@ const me = (grants: string[]) => ({
 });
 
 const COSTS: TypeCosts = {
-  type: { id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", url: "/app/academy/types/4" },
-  calcul: {
+  type: { id: 4, name: "Concevoir sa forêt comestible", color: "#22C55E", url: "/app/academy/types/4" },
+  calculation: {
     estimation: {
       lines: [
         { kind: "trainer", label: "Animation", per: "session", quantity: "2", unit_cents: 40000 },
@@ -33,14 +33,14 @@ const COSTS: TypeCosts = {
     source: "Pré-rempli depuis le modèle de coûts de « Concevoir sa forêt comestible ». Rien n'est enregistré tant que tu n'enregistres pas.",
     distribute: false,
     shared_pot_rate: null,
-    kinds: { trainer: { libelle: "Animation", unit: "jours" }, meals: { libelle: "Repas", unit: "repas" }, other: { libelle: "Autre coût", unit: "×" } },
+    kinds: { trainer: { label: "Animation", unit: "jours" }, meals: { label: "Repas", unit: "repas" }, other: { label: "Autre coût", unit: "×" } },
   },
-  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", activite: "/app/academy/types/4/sessions" },
+  links: { catalogue: "/app/academy/types", record_sheet: "/app/academy/types/4", activity: "/app/academy/types/4/sessions" },
 };
 
-type Writing = { methode: string; url: string; corps: unknown };
+type Writing = { methode: string; url: string; body: unknown };
 
-function stub({ grants = ["academio"], statut: status = 200, ecriture: writing = [{}, 200] as [unknown, number] } = {}) {
+function stub({ grants = ["academio"], status = 200, writing = [{}, 200] as [unknown, number] } = {}) {
   const writings: Writing[] = [];
   vi.stubGlobal(
     "fetch",
@@ -50,11 +50,11 @@ function stub({ grants = ["academio"], statut: status = 200, ecriture: writing =
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (init?.method && init.method !== "GET") {
-        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), corps: init.body ? JSON.parse(String(init.body)) : null });
+        writings.push({ methode: init.method, url: url.replace(/^\/api\/v1/, ""), body: init.body ? JSON.parse(String(init.body)) : null });
         return ok(writing[0], writing[1]);
       }
       if (status !== 200) return ok({ error: { code: status === 403 ? "insufficient_scope" : "not_found" } }, status);
-      if (url.endsWith("/my/academy/types/4/costs")) return ok({ academy_type_couts: COSTS });
+      if (url.endsWith("/my/academy/types/4/costs")) return ok({ academy_type_costs: COSTS });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -112,7 +112,7 @@ describe("Academy, le modèle de coûts d'un type d'activité", () => {
         {
           methode: "PATCH",
           url: "/academio/types/4/cost_model",
-          corps: {
+          body: {
             participants: "10",
             margin_percent: "22.5",
             practiced_price_euros: "170",
@@ -141,7 +141,7 @@ describe("Academy, le modèle de coûts d'un type d'activité", () => {
   });
 
   it("un refus du serveur se lit près du bouton", async () => {
-    stub({ ecriture: [{ error: { code: "invalid", messages: ["Marge invalide"] } }, 422] });
+    stub({ writing: [{ error: { code: "invalid", messages: ["Marge invalide"] } }, 422] });
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Modèle de coûts" });
     const b = block();
@@ -154,7 +154,7 @@ describe("Academy, le modèle de coûts d'un type d'activité", () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
     cleanup();
-    stub({ statut: 404 });
+    stub({ status: 404 });
     renderPage();
     expect(await screen.findByRole("heading", { name: "Type d'activité introuvable" })).toBeInTheDocument();
   });

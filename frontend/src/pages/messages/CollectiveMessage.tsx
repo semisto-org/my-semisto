@@ -51,7 +51,7 @@ export function CollectiveMessage() {
   useEffect(() => {
     if (!data || mark.current === data.message.id) return;
     mark.current = data.message.id;
-    markRead.mutate({ id: data.message.id, hubId: data.projet.hub_id });
+    markRead.mutate({ id: data.message.id, hubId: data.project.hub_id });
   }, [data, markRead]);
 
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
@@ -89,7 +89,7 @@ export function CollectiveMessage() {
           </p>
         </>
       ) : data ? (
-        <Page data={data} titre={title} announce={announce} texte={text} setText={setText} />
+        <Page data={data} title={title} announce={announce} text={text} setText={setText} />
       ) : query.isError ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]">
@@ -111,16 +111,16 @@ export function CollectiveMessage() {
   );
 }
 
-type PropsPage = { data: Data; titre: React.RefObject<HTMLHeadingElement | null>; announce: Announce; texte: string; setText: (t: string) => void };
+type PropsPage = { data: Data; title: React.RefObject<HTMLHeadingElement | null>; announce: Announce; text: string; setText: (t: string) => void };
 
-function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
+function Page({ data, title, announce, text, setText }: PropsPage) {
   const { message } = data;
   const author = message.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
-    genre: "message",
+    kind: "message",
     recordingId: message.id,
-    cles: [hubMessagesKey, hubMessageKey(message.id)],
+    keys: [hubMessagesKey, hubMessageKey(message.id)],
   };
   return (
     <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
@@ -154,30 +154,30 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
           )}
         </article>
 
-        <Comments cible={target} announce={announce} texte={text} setText={setText} compact />
+        <Comments target={target} announce={announce} text={text} setText={setText} compact />
       </div>
 
       <aside aria-label="À propos de ce message" className="flex w-full flex-col gap-4 lg:sticky lg:top-6 lg:w-[300px] lg:flex-none">
-        {message.groupes.length > 0 && (
+        {message.groups.length > 0 && (
           <div role="note" className={`flex gap-2.5 px-4 py-3.5 ${calloutClass}`}>
             <span className="mt-0.5 flex-none text-encre-douce">
               <Icon name="cadenas" size={18} />
             </span>
             <p className="m-0 text-sm leading-normal text-encre-douce [overflow-wrap:anywhere]">
-              <span className="font-bold text-encre">Réservé {message.groupes.length > 1 ? "aux groupes" : "au groupe"} {message.groupes.map((g) => g.name).join(", ")}.</span>{" "}
-              Seuls {message.groupes.length > 1 ? "leurs" : "ses"} membres le lisent.
+              <span className="font-bold text-encre">Réservé {message.groups.length > 1 ? "aux groupes" : "au groupe"} {message.groups.map((g) => g.name).join(", ")}.</span>{" "}
+              Seuls {message.groups.length > 1 ? "leurs" : "ses"} membres le lisent.
             </p>
           </div>
         )}
 
         <div className={`flex flex-col gap-3.5 p-4 ${calloutClass}`}>
-          <ReadBy lecteurs={data.lecteurs} />
-          <Follow cible={target} announce={announce} />
+          <ReadBy readers={data.readers} />
+          <Follow target={target} announce={announce} />
         </div>
 
         <div className={`flex flex-col p-1.5 ${calloutClass}`}>
           <Actions data={data} announce={announce} />
-          <ItemActions recordingId={message.id} hubId={data.projet.hub_id} announce={announce} nom="ce message" colonne />
+          <ItemActions recordingId={message.id} hubId={data.project.hub_id} announce={announce} name="ce message" column />
         </div>
       </aside>
     </div>
@@ -188,9 +188,9 @@ const calloutClass = "rounded-2xl bg-white ring-1 ring-inset ring-encre/10";
 const onTitleClass = "m-0 text-[12px] font-black uppercase tracking-[.1em] text-texte-discret";
 
 // « Lu par 3 sur 4 » : les visages de qui l'a vu, et le détail en dépliant.
-function ReadBy({ lecteurs: readers }: { lecteurs: RecordingReaders | undefined }) {
+function ReadBy({ readers }: { readers: RecordingReaders | undefined }) {
   if (!readers || (readers.seen.length === 0 && readers.not_seen.length === 0)) return null;
-  const { seen: seen, not_seen: notSeen } = readers;
+  const { seen, not_seen: notSeen } = readers;
   const total = seen.length + notSeen.length;
   return (
     <section aria-labelledby="t-lu-par" data-testid="lecteurs" className="flex flex-col gap-2 border-b border-encre/10 pb-3.5">
@@ -225,8 +225,8 @@ function ReadBy({ lecteurs: readers }: { lecteurs: RecordingReaders | undefined 
 }
 
 // « Abonnés » : qui est prévenu à chaque commentaire, et le bouton pour suivre.
-function Follow({ cible: target, announce }: { cible: Target; announce: Announce }) {
-  const follow = useFollowRecording(target.recordingId, target.cles);
+function Follow({ target, announce }: { target: Target; announce: Announce }) {
+  const follow = useFollowRecording(target.recordingId, target.keys);
   const [error, setError] = useState<string | null>(null);
   const names = target.subscribers.map((a) => a.name);
   const sentence =
@@ -241,28 +241,28 @@ function Follow({ cible: target, announce }: { cible: Target; announce: Announce
         Abonnés
       </h2>
       <p className="m-0 text-sm leading-normal text-encre-douce [overflow-wrap:anywhere]">{sentence}</p>
-      {target.projet.writable && (
+      {target.project.writable && (
         <button
           type="button"
           data-follow
-          aria-pressed={target.abonne}
+          aria-pressed={target.subscriber}
           aria-disabled={follow.isPending || undefined}
           onClick={() => {
             if (follow.isPending) return;
             setError(null);
-            const wanted = !target.abonne;
+            const wanted = !target.subscriber;
             follow.mutate(
-              { hubId: target.projet.hub_id, suivre: wanted },
+              { hubId: target.project.hub_id, suivre: wanted },
               {
                 onSuccess: () => announce(wanted ? "Tu suis ce message." : "Tu ne suis plus ce message."),
                 onError: () => setError("Le changement n'a pas pu être enregistré."),
               },
             );
           }}
-          className={`${buttonClass} self-start ${target.abonne ? "bg-white text-encre ring-1 ring-inset ring-encre/15" : "bg-encre text-white"} aria-disabled:opacity-60 print:hidden`}
+          className={`${buttonClass} self-start ${target.subscriber ? "bg-white text-encre ring-1 ring-inset ring-encre/15" : "bg-encre text-white"} aria-disabled:opacity-60 print:hidden`}
         >
-          <Icon name={target.abonne ? "mute" : "bell"} size={16} />
-          {target.abonne ? "Ne plus suivre" : "Suivre ce message"}
+          <Icon name={target.subscriber ? "mute" : "bell"} size={16} />
+          {target.subscriber ? "Ne plus suivre" : "Suivre ce message"}
         </button>
       )}
       {error && (
@@ -277,7 +277,7 @@ function Follow({ cible: target, announce }: { cible: Target; announce: Announce
 const PIN_CAP = "Dix messages épinglés au maximum : désépingle d'abord.";
 
 function Actions({ data, announce }: { data: Data; announce: Announce }) {
-  const { message, projet: project, admin } = data;
+  const { message, project, admin } = data;
   const client = useQueryClient();
   const pin = usePinInCollective(message.id);
   const archiveIt = useMutation({

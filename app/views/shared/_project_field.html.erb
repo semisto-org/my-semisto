@@ -76,26 +76,26 @@
 <% control_class = local_assigns.fetch(:control_class, "select-sm") %>
 <% panel_width = local_assigns.fetch(:panel_width, "min-w-56") %>
 <% leading_options = Array(local_assigns[:leading_options]) %>
-<% cle_tri = ->(texte) { I18n.transliterate(texte.to_s).downcase } %>
+<% cle_tri = ->(text) { I18n.transliterate(text.to_s).downcase } %>
 <% if local_assigns[:group_by].to_s == "kind" %>
   <%# Un `<optgroup>` par type de projet, libellé FR (`enums.project_kind`). %>
   <% avec_groupes = liste_projets.any? %>
-  <% groupes = liste_projets.group_by(&:kind)
+  <% groups = liste_projets.group_by(&:kind)
                             .map { |kind, l| [ enum_label(:project_kind, kind), l.sort_by { |p| cle_tri.(p.name) } ] }
-                            .sort_by { |titre, _| cle_tri.(titre) } %>
+                            .sort_by { |title, _| cle_tri.(title) } %>
 <% else %>
   <%# Le groupement : un `<optgroup>` par pôle, « Sans pôle » en dernier. Aucun
       `<optgroup>` si AUCUN projet n'a de pôle — un groupe unique intitulé « Sans
       pôle » serait du mobilier. %>
-  <% par_pole = liste_projets.group_by(&:pole) %>
-  <% avec_groupes = par_pole.keys.compact.any? %>
-  <% groupes = par_pole.sort_by { |pole, _| [ pole ? 0 : 1, cle_tri.(pole&.label) ] }
+  <% by_pole = liste_projets.group_by(&:pole) %>
+  <% avec_groupes = by_pole.keys.compact.any? %>
+  <% groups = by_pole.sort_by { |pole, _| [ pole ? 0 : 1, cle_tri.(pole&.label) ] }
                        .map { |pole, l| [ pole&.label || t("ui.pf_no_pole"), l.sort_by { |p| cle_tri.(p.name) } ] } %>
 <% end %>
 <% chosen = liste_projets.find { |p| p.id.to_s == selected } %>
-<% option_de = ->(projet) {
-     tag.option(projet.name, value: projet.id, selected: projet.id.to_s == selected,
-                data: { color: pole_color(projet) })
+<% option_de = ->(project) {
+     tag.option(project.name, value: project.id, selected: project.id.to_s == selected,
+                data: { color: pole_color(project) })
    } %>
 <div class="relative <%= width %>" data-controller="select-search" data-testid="<%= testid %>-field" <%= tag.attributes(data: { select_search_open_on_connect_value: (local_assigns[:open_on_connect] ? "true" : nil) }) %>>
   <% if local_assigns[:label].present? %>
@@ -110,15 +110,15 @@
     <% if blank_label.present? %>
       <%= tag.option(blank_label, value: "", selected: selected.blank?) %>
     <% end %>
-    <% leading_options.each do |libelle, valeur| %>
-      <%= tag.option(libelle, value: valeur, selected: valeur.to_s == selected) %>
+    <% leading_options.each do |label, value| %>
+      <%= tag.option(label, value: value, selected: value.to_s == selected) %>
     <% end %>
     <% if avec_groupes %>
-      <% groupes.each do |titre, projets_du_pole| %>
-        <%= tag.optgroup(label: titre) { safe_join(projets_du_pole.map(&option_de)) } %>
+      <% groups.each do |title, projets_du_pole| %>
+        <%= tag.optgroup(label: title) { safe_join(projets_du_pole.map(&option_de)) } %>
       <% end %>
     <% else %>
-      <%= safe_join(groupes.flat_map(&:last).map(&option_de)) %>
+      <%= safe_join(groups.flat_map(&:last).map(&option_de)) %>
     <% end %>
   <% end %>
 

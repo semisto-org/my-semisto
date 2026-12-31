@@ -259,7 +259,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       post switch_hub_path(@hub)
     end
 
-    def resultats(q = nil)
+    def results(q = nil)
       get api_v1_network_impersonations_path(q: q)
       assert_response :success
       response.parsed_body["impersonations"]
@@ -273,11 +273,11 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "sans recherche, aucune ligne de candidat n'est rendue" do
-      assert_equal [], resultats["results"]
+      assert_equal [], results["results"]
     end
 
     test "la recherche « delv » retourne Camille Delvaux, avec son hub, son rôle et « Entrer »" do
-      rows = resultats("delv")["results"]
+      rows = results("delv")["results"]
       assert_equal 1, rows.size
       assert_equal({ "user_id" => @camille.id, "name" => "Camille Delvaux", "display_name" => @camille.display_name,
                      "email" => "camille@example.com", "hub" => { "id" => @hub.id, "name" => @hub.name },
@@ -285,13 +285,13 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "la recherche trouve aussi par e-mail" do
-      assert_equal 1, resultats("camille@example")["results"].size
+      assert_equal 1, results("camille@example")["results"].size
     end
 
     test "une ligne PAR HUB : la même personne membre de deux hubs donne deux lignes" do
       Membership.create!(user: @camille, hub: @other_hub, role: "admin")
 
-      rows = resultats("delv")["results"]
+      rows = results("delv")["results"]
       assert_equal 2, rows.size
       assert_equal %w[admin member], rows.map { |l| l["role"] }.sort
       assert_equal [ @other_hub.id, @hub.id ].sort, rows.map { |l| l.dig("hub", "id") }.sort
@@ -303,12 +303,12 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       nova.update!(first_name: "Camille") # même motif, mais kind: "ai"
       Membership.find_or_create_by!(user: nova, hub: @hub) { |m| m.role = "member" }
 
-      rows = resultats("camille")["results"]
+      rows = results("camille")["results"]
       assert_equal [ @camille.id ], rows.map { |l| l["user_id"] }, "seule Camille Delvaux est proposable"
     end
 
     test "une recherche sans résultat le dit, et ne rend aucun bouton d'entrée" do
-      r = resultats("zzzzzz")
+      r = results("zzzzzz")
       assert_equal [], r["results"]
       assert_equal false, r["truncated"]
     end
@@ -321,7 +321,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
         Membership.create!(user: u, hub: @hub, role: "member")
       end
 
-      r = resultats("delvaux")
+      r = results("delvaux")
       assert_equal cap, r["results"].size
       assert_equal true, r["truncated"]
       assert_equal cap, r["results_max"]

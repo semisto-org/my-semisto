@@ -61,38 +61,38 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
 
     @user.memberships.update_all(role: "member")
     n = read
-    assert_equal [ "Creuser une mare", "La greffe pas à pas" ], n["carnets"].map { _1["titre"] }
-    first, second = n["carnets"]
+    assert_equal [ "Creuser une mare", "La greffe pas à pas" ], n["notebooks"].map { _1["title"] }
+    first, second = n["notebooks"]
     assert_nil first["authors"]
     assert_equal "Par Patrick Essai", second["authors"]
-    assert_equal "En ligne depuis le 23 octobre 2026", second["en_ligne"]
+    assert_equal "En ligne depuis le 23 octobre 2026", second["online"]
     assert_includes second["description_html"], "Pas à pas, au printemps."
     assert_equal registry.id, second["id"]
     assert_equal ponds.id, first["id"]
     assert_equal 0, n["open_requests"]
     assert_not n["manage"], "pas admin"
 
-    p = n["propositions"].sole
+    p = n["proposals"].sole
     assert_equal proposal.id, p["id"]
-    assert_equal "topic_approved", p["etape"]
-    assert_match(/\ASujet validé le 24 octobre 2026[[:space:]]! Écris ton carnet/, p["etat"])
-    assert_equal [ "Sujet", "Document", "Mise en forme", "En ligne" ], p["etapes"]
+    assert_equal "topic_approved", p["step"]
+    assert_match(/\ASujet validé le 24 octobre 2026[[:space:]]! Écris ton carnet/, p["state"])
+    assert_equal [ "Sujet", "Document", "Mise en forme", "En ligne" ], p["steps"]
     assert_equal 1, p["reached"]
-    assert p["retirer"], "un sujet validé se retire encore"
-    assert_equal({ "bouton" => "Envoyer mon document", "help" => I18n.t("carnets.proposals.manuscript_hint"),
-                   "accept" => Carnet::Editorial::MANUSCRIPT_ACCEPT }, p["envoi"])
-    assert_equal [ { "id" => @hub.id, "nom" => @hub.name } ], n["hubs"].select { _1["id"] == @hub.id }
+    assert p["remove"], "un sujet validé se retire encore"
+    assert_equal({ "button" => "Envoyer mon document", "help" => I18n.t("carnets.proposals.manuscript_hint"),
+                   "accept" => Carnet::Editorial::MANUSCRIPT_ACCEPT }, p["sending"])
+    assert_equal [ { "id" => @hub.id, "name" => @hub.name } ], n["hubs"].select { _1["id"] == @hub.id }
   end
 
   test "la liseuse compte une lecture ; un brouillon ou un autre hub répond 404" do
     registry = carnet!("La greffe pas à pas")
     assert_difference -> { registry.reads.count }, 1 do
       c = read("/api/v1/my/notebooks/#{registry.id}")
-      assert_equal "La greffe pas à pas", c["titre"]
+      assert_equal "La greffe pas à pas", c["title"]
       assert_equal "/my/notebooks/#{registry.id}/read", c["document_url"]
       # Sans portefeuille Semos : le pied le dit.
-      assert_equal "sans_portefeuille", c.dig("merci", "etat")
-      assert_equal "Pour remercier Patrick en Semos, active d'abord ton portefeuille.", c.dig("merci", "texte")
+      assert_equal "sans_portefeuille", c.dig("thanks", "state")
+      assert_equal "Pour remercier Patrick en Semos, active d'abord ton portefeuille.", c.dig("thanks", "text")
     end
 
     draft = carnet!("Un brouillon", publish: false)
@@ -108,18 +108,18 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
   test "remercier Patrick : 0,1 Semos part une fois, puis le pied dit merci ; la seconde fois 422" do
     semos!
     registry = carnet!("La greffe pas à pas")
-    thanks = read("/api/v1/my/notebooks/#{registry.id}")["merci"]
-    assert_equal "ouvert", thanks["etat"]
-    assert_equal "Remercier Patrick", thanks["bouton"]
+    thanks = read("/api/v1/my/notebooks/#{registry.id}")["thanks"]
+    assert_equal "ouvert", thanks["state"]
+    assert_equal "Remercier Patrick", thanks["button"]
     assert_match(/\AEnvoyer 0,1 Semos à Patrick pour ce carnet[[:space:]]\?\z/, thanks["confirm"])
 
     before = SemosAccount.wallet_of(@patrick).balance_cents
     post "/api/v1/my/notebooks/#{registry.id}/thank", headers: ORIGIN
     assert_response :success
     assert_equal I18n.t("carnets.thanks.flash.sent"), body["message"]
-    assert_equal "fait", body.dig("notebook", "merci", "etat")
-    assert_match(/\ATu as remercié Patrick \(0,1 Semos\)\. Merci[[:space:]]!\z/, body.dig("notebook", "merci", "texte"))
-    assert_equal "1 merci reçu", body.dig("notebook", "merci", "compte")
+    assert_equal "fait", body.dig("notebook", "thanks", "state")
+    assert_match(/\ATu as remercié Patrick \(0,1 Semos\)\. Merci[[:space:]]!\z/, body.dig("notebook", "thanks", "text"))
+    assert_equal "1 merci reçu", body.dig("notebook", "thanks", "account")
     assert_equal before + 10, SemosAccount.wallet_of(@patrick).reload.balance_cents
 
     assert_no_difference -> { SemosEntry.count } do
@@ -146,7 +146,7 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
   test "l'auteur qui lit son propre carnet n'a rien à remercier, ni compteur à voir" do
     registry = carnet!("La greffe pas à pas", authors: [ @member ])
     CarnetThank.create!(carnet: registry, member: @patrick, amount_cents: 10)
-    assert_equal({ "etat" => "sans_auteur", "compte" => nil }, read("/api/v1/my/notebooks/#{registry.id}")["merci"])
+    assert_equal({ "state" => "sans_auteur", "account" => nil }, read("/api/v1/my/notebooks/#{registry.id}")["thanks"])
   end
 
   test "en prise d'identité : la lecture ne compte pas, le merci est refusé, pas de « Gérer »" do

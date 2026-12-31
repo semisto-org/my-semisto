@@ -30,8 +30,8 @@ const FORM: SemosTransferForm = {
 };
 
 const WALLET: MySemos = {
-  etat: "portefeuille", today: "2026-10-20", activation: null,
-  portefeuille: {
+  state: "portefeuille", today: "2026-10-20", activation: null,
+  wallet_card: {
     status: "active", balance_cents: 123200, floor_cents: -500, pending_hours_cents: 0, held_hours_cents: 0,
     pending_client_share_cents: 0, next_demurrage: null, recognized_history: null, new_charter: null,
   },
@@ -62,7 +62,7 @@ function stub({ form = { status: 200, body: { my_semos_transfer: structuredClone
         return reply(folded ? (folded.shift() ?? SENT) : (send as Reply));
       }
       if (url.includes("/my/semos/transfer")) return reply(form);
-      if (url.includes("/my/semos/wallet/entries")) return reply({ status: 200, body: { my_semos_entries: { lignes: [], total: 0, limit: 200, offset: 0 } } });
+      if (url.includes("/my/semos/wallet/entries")) return reply({ status: 200, body: { my_semos_entries: { rows: [], total: 0, limit: 200, offset: 0 } } });
       if (url.includes("/my/semos/wallet")) return reply({ status: 200, body: { my_semos: structuredClone(WALLET) } });
       return reply({ status: 404, body: { error: { code: "not_found" } } });
     }),

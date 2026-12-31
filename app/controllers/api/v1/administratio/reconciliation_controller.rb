@@ -21,13 +21,13 @@ module Api
         def show
           view = params[:view].presence_in(VIEWS) || "to_process"
           transactions = current_hub.transactions
-          transactions = transactions.where(date: Date.new(annee).all_year) if annee
+          transactions = transactions.where(date: Date.new(year).all_year) if year
           base = transactions.to_reconcile
           months = base.distinct.pluck(Arel.sql("date_trunc('month', date)::date")).compact.sort.reverse
           @closings = closed_fiscal_years
 
           body = {
-            view: view, year: annee,
+            view: view, year: year,
             counts: { to_process: base.count, ignored: transactions.ignored_manual.count,
                       reconciled: transactions.where.not(reconciled_document_id: nil).count },
             total_open_cents: base.sum("ABS(amount_cents)").to_i,
@@ -40,10 +40,10 @@ module Api
             case view
             when "to_process" then file(filter(base, months))
             when "ignored"
-              page_of(filter(transactions.ignored_manual, months).recent.includes(:cash_account)) { ligne(_1) }
+              page_of(filter(transactions.ignored_manual, months).recent.includes(:cash_account)) { row(_1) }
             when "reconciled"
               page_of(filter(transactions.where.not(reconciled_document_id: nil), months).recent
-                        .includes(:cash_account, :reconciled_document)) { ligne(_1).merge(reconciled_document: piece(_1)) }
+                        .includes(:cash_account, :reconciled_document)) { row(_1).merge(reconciled_document: record(_1)) }
             end
           )
           render json: body
@@ -55,7 +55,7 @@ module Api
         def search
           tx = current_hub.transactions.find(params.require(:transaction_id))
           q = params[:q].to_s.strip
-          results = q.present? ? ::Transaction::RecordSearch.new(current_hub, tx, q).resultats : []
+          results = q.present? ? ::Transaction::RecordSearch.new(current_hub, tx, q).results : []
           # Une pièce négative (note de crédit) attend le sens contraire : son
           # bouton répondrait 422 direction_mismatch, on ne la propose pas.
           results = results.reject { _1.record.total_incl_vat_cents.to_i.negative? }
@@ -63,9 +63,9 @@ module Api
             transaction_id: tx.id, q: q,
             results: results.map do |r|
               {
-                kind: r.kind, id: r.record.id, title: r.titre, date: r.date&.iso8601, days_apart: r.gap_days,
-                counterparty: r.tiers, status: r.statut, amount_cents: r.amount_cents, amount_gap_cents: r.gap_cents,
-                settled: r.solde?, url: record_link(r.record),
+                kind: r.kind, id: r.record.id, title: r.title, date: r.date&.iso8601, days_apart: r.gap_days,
+                counterparty: r.party, status: r.status, amount_cents: r.amount_cents, amount_gap_cents: r.gap_cents,
+                settled: r.balance?, url: record_link(r.record),
                 action: { method: "POST", path: "/administratio/transactions/#{tx.id}/reconcile",
                           params: { document_type: r.document_type, document_id: r.record.id } }
               }
@@ -88,26 +88,26 @@ module Api
 
         private
 
-        def annee
+        def year
           a = params[:year].to_i
           a if a.between?(2000, 2100)
         end
 
-        def compte = (@account ||= params[:account_id].presence && current_hub.cash_accounts.find_by(id: params[:account_id]))
+        def account = (@account ||= params[:account_id].presence && current_hub.cash_accounts.find_by(id: params[:account_id]))
         def direction = params[:direction].presence_in(%w[in out])
-        def recherche = params[:q].to_s.strip.presence
-        def mois(months) = months.detect { _1.strftime("%Y-%m") == params[:month] }
-        def active_filter?(months) = [ recherche, compte, direction, mois(months) ].any?
+        def search_query = params[:q].to_s.strip.presence
+        def month(months) = months.detect { _1.strftime("%Y-%m") == params[:month] }
+        def active_filter?(months) = [ search_query, account, direction, month(months) ].any?
 
         # Les filtres de l'écran : compte, sens, mois, recherche (contrepartie, communication).
         def filter(scope, months)
-          scope = scope.where(cash_account_id: compte.id) if compte
+          scope = scope.where(cash_account_id: account.id) if account
           scope = (direction == "in" ? scope.credits : scope.debits) if direction
-          if (m = mois(months))
+          if (m = month(months))
             scope = scope.where(date: m..m.end_of_month)
           end
-          if recherche
-            scope = scope.where("counterpart ILIKE :q OR memo ILIKE :q", q: "%#{ActiveRecord::Base.sanitize_sql_like(recherche)}%")
+          if search_query
+            scope = scope.where("counterpart ILIKE :q OR memo ILIKE :q", q: "%#{ActiveRecord::Base.sanitize_sql_like(search_query)}%")
           end
           scope
         end
@@ -135,7 +135,7 @@ module Api
             movements: scope.limit(PER_PAGE).offset((page - 1) * PER_PAGE).map(&) }
         end
 
-        def ligne(tx)
+        def row(tx)
           TransactionResource.new(tx).to_h.merge(
             direction: tx.direction,
             cash_account: tx.cash_account && { id: tx.cash_account.id, name: tx.cash_account.name, kind: tx.cash_account.kind },
@@ -146,18 +146,18 @@ module Api
         # L'indice de la file v1 (`reconciliation_index`) : sûr, N pistes,
         # seulement des faibles, aucune.
         def to_process_row(tx, engine)
-          proposals = engine.pour(tx)
+          proposals = engine.for_record(tx)
           obvious = engine.evidente(tx)
-          tracks = proposals.reject(&:faible?).size
-          level = if obvious&.sur? then "sur"
+          tracks = proposals.reject(&:weak?).size
+          level = if obvious&.on_dark? then "sur"
           elsif tracks.positive? then "piste"
           elsif proposals.any? then "faible"
           else "aucune"
           end
-          ligne(tx).merge(
+          row(tx).merge(
             ready: obvious.present?, hint: { level: level, leads: tracks },
             create_document: tx.debit? ? "expense" : "revenue",
-            propositions: proposals.map { |p| proposal_json(tx, p, obvious) }
+            proposals: proposals.map { |p| proposal_json(tx, p, obvious) }
           )
         end
 
@@ -169,16 +169,16 @@ module Api
           else { document_type: p.document_type, document_id: p.record.id }
           end
           {
-            kind: p.kind, id: p.record.id, title: p.titre, date: p.date&.iso8601, days_apart: p.gap_days,
-            counterparty: p.tiers, reference: p.reference, status: p.statut,
+            kind: p.kind, id: p.record.id, title: p.title, date: p.date&.iso8601, days_apart: p.gap_days,
+            counterparty: p.party, reference: p.reference, status: p.status,
             amount_cents: p.amount_cents, amount_gap_cents: p.gap_cents,
-            level: p.niveau, score: p.score, reasons: p.reasons, warnings: p.alerts,
-            obvious: obvious&.cle == p.cle, url: (p.kind == :inscription ? ::Administratio::ReactLinks.inscription(p.record) : (record_link(p.record) if p.document?)),
+            level: p.level, score: p.score, reasons: p.reasons, warnings: p.alerts,
+            obvious: obvious&.key == p.key, url: (p.kind == :inscription ? ::Administratio::ReactLinks.registration(p.record) : (record_link(p.record) if p.document?)),
             action: { method: "POST", path: "/administratio/transactions/#{tx.id}/#{ACTIONS.fetch(p.kind)}", params: parameters }
           }
         end
 
-        def piece(tx)
+        def record(tx)
           doc = tx.reconciled_document
           doc && { type: tx.reconciled_document_type, id: doc.id, name: doc.try(:name), url: record_link(doc) }
         end

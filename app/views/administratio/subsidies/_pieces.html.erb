@@ -7,28 +7,28 @@
 <section id="<%= kind %>">
   <%= render "shared/section_header", label: t("administratio.subsidies.#{kind}.title"), icon: (revenue ? "arrow-right" : "file-text") %>
   <p class="mb-3 max-w-3xl text-sm text-loam-500"><%= t("administratio.subsidies.#{kind}.hint") %></p>
-  <% if pieces.empty? %>
+  <% if records.empty? %>
     <p class="text-sm text-loam-500" data-testid="subsidy-<%= kind %>-empty"><%= t("administratio.subsidies.#{kind}.empty") %></p>
   <% else %>
     <ul class="divide-y divide-loam-100 rounded-2xl border border-loam-200/70 bg-white" data-testid="subsidy-<%= kind %>">
-      <% pieces.each do |piece| %>
+      <% records.each do |record| %>
         <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm" data-testid="subsidy-piece">
           <span class="min-w-0">
-            <span class="mr-2 tabular-nums text-loam-500"><%= l(date_of.(piece)) %></span>
-            <%= link_to piece.name.presence || piece.piece_reference, (revenue ? administratio_revenue_path(piece) : administratio_expense_path(piece)), class: "font-medium text-loam-800 hover:underline" %>
-            <span class="ml-1 text-xs text-loam-400"><%= piece.piece_reference %></span>
-            <% if revenue && !piece.received? %>
+            <span class="mr-2 tabular-nums text-loam-500"><%= l(date_of.(record)) %></span>
+            <%= link_to record.name.presence || record.piece_reference, (revenue ? administratio_revenue_path(record) : administratio_expense_path(record)), class: "font-medium text-loam-800 hover:underline" %>
+            <span class="ml-1 text-xs text-loam-400"><%= record.piece_reference %></span>
+            <% if revenue && !record.received? %>
               <span class="ml-1 rounded-full bg-humus-100 px-2 py-0.5 text-xs font-semibold text-humus-700"><%= t("administratio.subsidies.revenues.announced") %></span>
             <% end %>
-            <% if revenue && piece.legal_rubric != "subsides" %>
+            <% if revenue && record.legal_rubric != "subsides" %>
               <span class="ml-1 text-xs text-danger-700" data-testid="subsidy-rubric-warning"><%= t("administratio.subsidies.revenues.rubric_warning") %></span>
             <% end %>
           </span>
           <span class="flex items-center gap-3">
-            <span class="tabular-nums text-loam-900"><%= eur_cents(amount_of.(piece)) %></span>
-            <%= button_to unlink_administratio_subsidy_path(subsidy), method: :delete, params: { kind: kind, piece_id: piece.id },
+            <span class="tabular-nums text-loam-900"><%= eur_cents(amount_of.(record)) %></span>
+            <%= button_to unlink_administratio_subsidy_path(subsidy), method: :delete, params: { kind: kind, piece_id: record.id },
                   class: "text-loam-400 transition hover:text-danger-500", title: t("administratio.subsidies.unlink"),
-                  form: { data: { turbo_confirm: t("administratio.subsidies.unlink_confirm", name: piece.name.presence || piece.piece_reference) } },
+                  form: { data: { turbo_confirm: t("administratio.subsidies.unlink_confirm", name: record.name.presence || record.piece_reference) } },
                   data: { testid: "subsidy-unlink" } do %>
               <%= dash_icon("x", size: 14) %>
             <% end %>
@@ -44,14 +44,14 @@
       <%= form_with url: link_administratio_subsidy_path(subsidy), method: :post, class: "mt-2" do %>
         <%= hidden_field_tag :kind, kind %>
         <div class="max-h-80 overflow-y-auto rounded-2xl border border-loam-200/70 bg-white">
-          <% candidates.each do |piece| %>
+          <% candidates.each do |record| %>
             <label class="flex cursor-pointer items-center gap-3 border-b border-loam-100 px-4 py-2 text-sm last:border-0 hover:bg-loam-50">
-              <%= check_box_tag "ids[]", piece.id, false, id: nil, class: "checkbox" %>
-              <span class="w-20 flex-none tabular-nums text-loam-500"><%= l(date_of.(piece)) %></span>
-              <span class="min-w-0 flex-1 truncate text-loam-800"><%= piece.name.presence || piece.piece_reference %>
-                <span class="text-xs text-loam-400"><%= [ piece.category.presence, (t("administratio.subsidies.revenues.rubric") if revenue && piece.legal_rubric == "subsides") ].compact.join(" · ") %></span>
+              <%= check_box_tag "ids[]", record.id, false, id: nil, class: "checkbox" %>
+              <span class="w-20 flex-none tabular-nums text-loam-500"><%= l(date_of.(record)) %></span>
+              <span class="min-w-0 flex-1 truncate text-loam-800"><%= record.name.presence || record.piece_reference %>
+                <span class="text-xs text-loam-400"><%= [ record.category.presence, (t("administratio.subsidies.revenues.rubric") if revenue && record.legal_rubric == "subsides") ].compact.join(" · ") %></span>
               </span>
-              <span class="flex-none tabular-nums text-loam-900"><%= eur_cents(amount_of.(piece)) %></span>
+              <span class="flex-none tabular-nums text-loam-900"><%= eur_cents(amount_of.(record)) %></span>
             </label>
           <% end %>
         </div>

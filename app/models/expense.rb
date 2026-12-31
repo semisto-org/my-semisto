@@ -141,7 +141,7 @@ class Expense < ApplicationRecord
   scope :with_status, ->(s) { where(status: s) if s.present? }
   # Justificatif (2026-10-21) : une dépense en attend TOUJOURS un, dès qu'elle est
   # entrée dans les comptes (numérotée) — une dépense planifiée, pas encore.
-  scope :sans_justificatif, -> { numbered.where.missing(:documents_attachments) }
+  scope :without_receipt, -> { numbered.where.missing(:documents_attachments) }
   # ISC-1546 — les dépenses prévues que `user` peut RETIRER : les siennes, tant
   # qu'elles sont encore « prévues » (passées en traitement, elles appartiennent
   # aux comptes). Partagé par Finances et l'API (parité 2026-10-05).

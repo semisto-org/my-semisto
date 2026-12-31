@@ -77,7 +77,7 @@ class MeetingMinutesJob < ApplicationJob
     sources = material.sources
 
     reply = NovaBrain.respond(
-      prompt: MeetingMinutes.prompt(material, template&.corps),
+      prompt: MeetingMinutes.prompt(material, template&.body),
       context: "", hub: hub, project: recording.bucket,
       actor: User.nova, triggered_by: requester,
       max_tokens: MAX_TOKENS, effort: EFFORT, read_timeout: NovaBrain::DRAFTING_READ_TIMEOUT

@@ -20,13 +20,13 @@ const ME = {
 const JULIE = { id: 2, name: "Julie Exemple" };
 const TABLE_OF_CONTENTS: TableOfContents = {
   hub: { id: 1, name: "Semisto Wallonie" },
-  non_lus: [],
-  favoris: [],
+  unread: [],
+  favorites: [],
   qg: null,
-  sections: [{ cle: "x", titre: null, couleur: null, canaux: [{ lieu: "canal", id: 40, nom: "Verger d'Erpent", projet_id: 4, non_lus: 0, sourdine: false }] }],
+  sections: [{ key: "x", title: null, color: null, channels: [{ location: "canal", id: 40, name: "Verger d'Erpent", project_id: 4, unread: 0, mute: false }] }],
   directs: [
-    { lieu: "direct", id: 9, nom: "Julie Exemple", groupe: false, participants: [JULIE], non_lus: 0, sourdine: false },
-    { lieu: "direct", id: 10, nom: "Équipe verger", groupe: true, participants: [JULIE, { id: 3, name: "Marc Exemple" }], non_lus: 0, sourdine: true },
+    { location: "direct", id: 9, name: "Julie Exemple", group: false, participants: [JULIE], unread: 0, mute: false },
+    { location: "direct", id: 10, name: "Équipe verger", group: true, participants: [JULIE, { id: 3, name: "Marc Exemple" }], unread: 0, mute: true },
   ],
   no_channel: false,
   no_direct_message: false,
@@ -34,14 +34,14 @@ const TABLE_OF_CONTENTS: TableOfContents = {
   unread_threads: null,
 };
 const PEOPLE = [
-  { id: 2, name: "Julie Exemple", en_ligne: true },
-  { id: 3, name: "Marc Exemple", en_ligne: false },
-  { id: 4, name: "Élodie Exemple", en_ligne: false },
+  { id: 2, name: "Julie Exemple", online: true },
+  { id: 3, name: "Marc Exemple", online: false },
+  { id: 4, name: "Élodie Exemple", online: false },
 ];
 const conversation = (venue: "canal" | "direct", id: number, extra: Partial<Pane["conversation"]> = {}): Pane => ({
   conversation: {
-    lieu: venue, id, nom: venue === "canal" ? "Verger d'Erpent" : "Équipe verger", projet: venue === "canal" ? { id: 4, name: "Verger d'Erpent" } : null,
-    archive: false, read_only: false, sourdine: false, ...extra,
+    location: venue, id, name: venue === "canal" ? "Verger d'Erpent" : "Équipe verger", project: venue === "canal" ? { id: 4, name: "Verger d'Erpent" } : null,
+    archive: false, read_only: false, mute: false, ...extra,
   },
   messages: [],
   older: false,
@@ -51,7 +51,7 @@ const conversation = (venue: "canal" | "direct", id: number, extra: Partial<Pane
 const flat = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined };
 
-function stub({ enLigne: online = [] as number[], refus: refusal = false, personnesEnEchec: peopleInFailure = false } = {}) {
+function stub({ online = [] as number[], refusal = false, failedPeople = false } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -62,20 +62,20 @@ function stub({ enLigne: online = [] as number[], refus: refusal = false, person
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       const empty = () => Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(TABLE_OF_CONTENTS) });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: structuredClone(TABLE_OF_CONTENTS) });
       if (url.endsWith("/read") || url.endsWith("/mute") || url.endsWith("/favorite") || url.endsWith("/membership")) return empty();
-      if (url.endsWith("/presence")) return ok({ en_ligne: online.filter((id) => (body?.ids as number[]).includes(id)) });
-      if (url.includes("/my/messaging/people") && peopleInFailure) return ok({ error: { code: "forbidden" } }, 403);
+      if (url.endsWith("/presence")) return ok({ online: online.filter((id) => (body?.ids as number[]).includes(id)) });
+      if (url.includes("/my/messaging/people") && failedPeople) return ok({ error: { code: "forbidden" } }, 403);
       if (url.includes("/my/messaging/people")) {
         // Le serveur filtre par `q`, accents et casse ignorés.
         const q = flat(new URL(url, "http://exemple.org").searchParams.get("q") ?? "");
-        return ok({ personnes: PEOPLE.filter((p) => flat(p.name).includes(q)) });
+        return ok({ people: PEOPLE.filter((p) => flat(p.name).includes(q)) });
       }
       if (url.endsWith("/my/messaging/pings") && method === "POST")
-        return refusal ? ok({ error: { code: "users_not_pingable" } }, 403) : ok({ conversation: { lieu: "direct", id: 9 } }, 201);
+        return refusal ? ok({ error: { code: "users_not_pingable" } }, 403) : ok({ conversation: { location: "direct", id: 9 } }, 201);
       if (url.endsWith("/name") || url.endsWith("/members")) return ok({ ping: {} });
-      if (url.includes("/my/messaging/pings/10")) return ok(conversation("direct", 10, { groupe: true, group_name: "Équipe verger", participants: TABLE_OF_CONTENTS.directs[1]!.participants, sourdine: true }));
-      if (url.includes("/my/messaging/pings/9")) return ok(conversation("direct", 9, { nom: "Julie Exemple", groupe: false, group_name: "", participants: [{ ...JULIE, en_ligne: false }] }));
+      if (url.includes("/my/messaging/pings/10")) return ok(conversation("direct", 10, { group: true, group_name: "Équipe verger", participants: TABLE_OF_CONTENTS.directs[1]!.participants, mute: true }));
+      if (url.includes("/my/messaging/pings/9")) return ok(conversation("direct", 9, { name: "Julie Exemple", group: false, group_name: "", participants: [{ ...JULIE, online: false }] }));
       if (url.includes("/my/messaging/channels/41")) return ok(conversation("canal", 41, { archive: true, read_only: true }));
       return ok(conversation("canal", 40));
     }),
@@ -165,7 +165,7 @@ describe("Messagerie : gérer ses conversations", () => {
   });
 
   it("au doigt, le dialogue s'ouvre sur son titre (pas de clavier d'emblée) ; une liste en échec le dit en alerte", async () => {
-    stub({ personnesEnEchec: true });
+    stub({ failedPeople: true });
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} }));
     renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau message direct" }));
@@ -175,7 +175,7 @@ describe("Messagerie : gérer ses conversations", () => {
   });
 
   it("nouveau message direct : sans personne, rien ne part ; un refus le dit ; Échap rend le focus", async () => {
-    const calls = stub({ refus: true });
+    const calls = stub({ refusal: true });
     renderPage("/messaging");
     const open = await screen.findByRole("button", { name: "Nouveau message direct" });
     open.focus();
@@ -304,15 +304,15 @@ describe("Messagerie : gérer ses conversations", () => {
     // Déjà favori : l'étoile est pleine et retire.
     vi.unstubAllGlobals();
     const calls2 = stub();
-    const before = TABLE_OF_CONTENTS.favoris;
-    TABLE_OF_CONTENTS.favoris = [{ ...TABLE_OF_CONTENTS.directs[0]!, favori: true }, { lieu: "canal", id: 42, nom: "Pépinière", projet_id: 6, non_lus: 0, sourdine: false, favori: true }];
+    const before = TABLE_OF_CONTENTS.favorites;
+    TABLE_OF_CONTENTS.favorites = [{ ...TABLE_OF_CONTENTS.directs[0]!, favorite: true }, { location: "canal", id: 42, name: "Pépinière", project_id: 6, unread: 0, mute: false, favorite: true }];
     try {
       renderPage("/messaging/channel/40");
       const nav = await screen.findByRole("navigation", { name: "Conversations" });
       const favorites = await within(nav).findByRole("region", { name: /Favoris/ });
       expect(within(favorites).getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringContaining("Julie Exemple"), expect.stringContaining("Pépinière")]);
     } finally {
-      TABLE_OF_CONTENTS.favoris = before;
+      TABLE_OF_CONTENTS.favorites = before;
     }
     expect(calls2.length).toBeGreaterThan(0);
     cleanup();
@@ -323,7 +323,7 @@ describe("Messagerie : gérer ses conversations", () => {
   });
 
   it("la pastille « En ligne » : dans la colonne pour un message direct à deux, et dans l'en-tête", async () => {
-    const calls = stub({ enLigne: [2] });
+    const calls = stub({ online: [2] });
     renderPage("/messaging/direct/9");
     const nav = await screen.findByRole("navigation", { name: "Conversations" });
     await waitFor(() => expect(within(nav).getByRole("link", { name: /Julie Exemple.*\(en ligne\)/ })).toBeInTheDocument());

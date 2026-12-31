@@ -42,19 +42,19 @@ module Api
       # ── Structures ───────────────────────────────────────────────────────
 
       def structures
-        render json: { administration_structures: screen.merge(vue.structures(current_hub)) }
+        render json: { administration_structures: screen.merge(view.structures(current_hub)) }
       end
 
       def create_structure
         s = current_hub.structures.new(structure_params.slice(:name, :enterprise_number, :vat_regime))
         s.position = current_hub.structures.count
-        return refus(s) unless s.save
+        return refusal(s) unless s.save
         render json: { structure_id: s.id, message: I18n.t("flash.administratio_structures.created") }, status: :created
       end
 
       def edit_structure
         s = current_hub.structures.find(params[:id])
-        return refus(s) unless s.update(structure_params)
+        return refusal(s) unless s.update(structure_params)
         render json: { structure_id: s.id, message: I18n.t("flash.administratio_structures.updated") }
       end
 
@@ -71,7 +71,7 @@ module Api
       # ── Catégories ───────────────────────────────────────────────────────
 
       def categories
-        render json: { administration_categories: screen.merge(vue.categories(current_hub)) }
+        render json: { administration_categories: screen.merge(view.categories(current_hub)) }
       end
 
       def create_category
@@ -79,30 +79,30 @@ module Api
         render json: { category_id: c.id, message: I18n.t("flash.finance_categories.added") },
                status: :created
       rescue ActiveRecord::RecordInvalid => e
-        refus(e.record)
+        refusal(e.record)
       end
 
       def edit_category
-        c = categorie
+        c = category
         attrs = params.permit(:label, :kind, :enabled).to_h
         outcome = c.modify!(attrs)
         key = attrs.key?("enabled") && !attrs.key?("label") ? (c.enabled? ? "restored" : "archived") : "updated"
-        render json: { message: vue.category_message(outcome, key) }
+        render json: { message: view.category_message(outcome, key) }
       rescue ActiveRecord::RecordInvalid => e
-        refus(e.record)
+        refusal(e.record)
       end
 
       def delete_category
-        c = categorie
+        c = category
         replacement = current_hub.finance_categories.find(params[:replace_with]) if params[:replace_with].present?
         outcome = c.remove!(replacement: replacement)
-        render json: { resultat: outcome.result.to_s, message: vue.category_message(outcome, outcome.result.to_s) }
+        render json: { result: outcome.result.to_s, message: view.category_message(outcome, outcome.result.to_s) }
       rescue ActiveRecord::RecordInvalid => e
-        refus(e.record)
+        refusal(e.record)
       end
 
       def move_category
-        c = categorie
+        c = category
         direction = params[:direction].to_s
         return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif_reglages.categories.sens_inconnu") ]) unless DIRECTIONS.include?(direction)
         moved = c.move!(direction)
@@ -120,24 +120,24 @@ module Api
           return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif_reglages.categories.pas_hors_liste", label: source) ])
         end
         outcome = FinanceCategory.reassign_records!(current_hub, from: source, to: target.label)
-        render json: { message: vue.category_message(outcome, "merged", label: target.label) }
+        render json: { message: view.category_message(outcome, "merged", label: target.label) }
       end
 
       # ── Import CODA ──────────────────────────────────────────────────────
 
       def coda
-        render json: { administration_coda: screen.merge(vue.coda(current_hub)) }
+        render json: { administration_coda: screen.merge(view.coda(current_hub)) }
       end
 
       def coda_import
-        render json: { import: vue.import_record(current_hub.coda_imports.includes(:cash_account, :imported_by).find(params[:id])) }
+        render json: { import: view.import_record(current_hub.coda_imports.includes(:cash_account, :imported_by).find(params[:id])) }
       end
 
       def coda_preview
         account, text = excerpt
         return unless account
 
-        render json: { apercu: vue.apercu(CodaImport.plan(account, text), account) }
+        render json: { preview: view.preview(CodaImport.plan(account, text), account) }
       end
 
       def run_coda_import
@@ -156,16 +156,16 @@ module Api
       # ── Journal des pièces ───────────────────────────────────────────────
 
       def journal
-        render json: { administration_journal: screen.merge(vue.journal(current_hub, Current.user, params)) }
+        render json: { administration_journal: screen.merge(view.journal(current_hub, Current.user, params)) }
       end
 
       private
 
-      def vue = ::Administratio::SettingsView
+      def view = ::Administratio::SettingsView
 
-      def screen = cadre(requested_structure, requested_fiscal_year)
+      def screen = framed(requested_structure, requested_fiscal_year)
 
-      def categorie = current_hub.finance_categories.find(params[:id])
+      def category = current_hub.finance_categories.find(params[:id])
 
       def structure_params
         attrs = params.permit(*STRUCTURE_FIELDS).to_h.symbolize_keys
@@ -177,7 +177,7 @@ module Api
 
       # Le compte bancaire du hub et le texte de l'extrait, ou la réponse d'erreur.
       def excerpt
-        account = vue.bank_accounts(current_hub).find(params.require(:cash_account_id))
+        account = view.bank_accounts(current_hub).find(params.require(:cash_account_id))
         text = params[:content].to_s
         if text.blank?
           render_error("no_file", :unprocessable_content, messages: [ I18n.t("administratio.coda_imports.err.no_file") ])
@@ -190,7 +190,7 @@ module Api
         [ account, CodaImport.text_from(text) ]
       end
 
-      def refus(record)
+      def refusal(record)
         render_error("invalid", :unprocessable_content, messages: record.errors.full_messages,
                                                         fields: record.errors.to_hash(true).transform_keys(&:to_s))
       end

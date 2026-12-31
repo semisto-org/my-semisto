@@ -19,7 +19,7 @@ type Props = {
   hubId: number;
   writable: boolean;
   // « e-mail », « rétrospective » : le nom de l'élément dans les phrases.
-  genre: string;
+  kind: string;
   feminine: boolean;
   // null : l'élément ne reste pas lisible une fois archivé (on le quitte).
   archive: boolean | null;
@@ -33,7 +33,7 @@ type Props = {
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-export function ArchiveAndTrash({ recordingId, hubId, writable, genre: kind, feminine, archive, page, lists: lists, output, announce }: Props) {
+export function ArchiveAndTrash({ recordingId, hubId, writable, kind: kind, feminine, archive, page, lists: lists, output, announce }: Props) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
@@ -68,7 +68,7 @@ export function ArchiveAndTrash({ recordingId, hubId, writable, genre: kind, fem
     archiveIt.mutate(wanted, {
       onSuccess: () => {
         const sentence = `${cap(kind)} ${wanted ? agreement("archivé") : agreement("restauré")}.`;
-        if (wanted && leave) navigate(output, { state: { annonce: sentence } });
+        if (wanted && leave) navigate(output, { state: { announcement: sentence } });
         else announce(sentence);
       },
       onError: (e) => setError(refusal(e, `${cap(current)} n'a pas pu être ${wanted ? agreement("archivé") : agreement("restauré")}.`)),
@@ -97,14 +97,14 @@ export function ArchiveAndTrash({ recordingId, hubId, writable, genre: kind, fem
       </ul>
       {confirm && (
         <ConfirmationOnline
-          texte={`Mettre ${current} à la corbeille ?`}
-          libelle={`Mettre ${current} à la corbeille`}
+          text={`Mettre ${current} à la corbeille ?`}
+          label={`Mettre ${current} à la corbeille`}
           namedByQuestion
           danger
-          envoi={discard.isPending}
+          sending={discard.isPending}
           onConfirm={() =>
             discard.mutate(undefined, {
-              onSuccess: () => navigate(output, { state: { annonce: `${cap(kind)} ${agreement("mis")} à la corbeille.` } }),
+              onSuccess: () => navigate(output, { state: { announcement: `${cap(kind)} ${agreement("mis")} à la corbeille.` } }),
               onError: (e) => {
                 setConfirm(false);
                 setError(refusal(e, `${cap(current)} n'a pas pu être ${agreement("mis")} à la corbeille.`));

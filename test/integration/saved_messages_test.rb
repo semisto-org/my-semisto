@@ -11,10 +11,10 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two)
     [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    @projet.project_memberships.create!(user: @other_one)
-    @channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    @project.project_memberships.create!(user: @other_one)
+    @channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
     @row = @channel.recordable.lines.create!(creator: @other_one, body: "Peux-tu commander les poiriers avant vendredi ?")
     @ping = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
     @direct = @ping.ping_messages.create!(creator: @other_one, body: "Envoie-moi le devis de Erpent")
@@ -69,7 +69,7 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
   test "le lien du rappel rouvre le message dans la Messagerie React" do
     guard = SavedMessage.keep!(@me, @hub, @row)
     get saved_message_path(guard)
-    assert_redirected_to MessagingHub::Links.salon(@channel, message: @row.id)
+    assert_redirected_to MessagingHub::Links.room(@channel, message: @row.id)
 
     direct_guard = SavedMessage.keep!(@me, @hub, @direct)
     get saved_message_path(direct_guard)
@@ -79,14 +79,14 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
   test "une réponse restée dans son fil rouvre le fil de sa racine" do
     answer = @channel.recordable.lines.create!(creator: @other_one, body: "Oui, jeudi", thread_parent: @row, also_in_channel: false)
     get saved_message_path(SavedMessage.keep!(@me, @hub, answer))
-    assert_redirected_to MessagingHub::Links.fil("channel", @channel, @row.id)
+    assert_redirected_to MessagingHub::Links.thread("channel", @channel, @row.id)
   end
 
   test "le lien d'un salon devenu inaccessible, ou d'une marque d'autrui, ne montre rien" do
     guard = SavedMessage.keep!(@me, @hub, @row)
     @channel.trash!
     get saved_message_path(guard)
-    assert_redirected_to MessagingHub::Links.gardes
+    assert_redirected_to MessagingHub::Links.saved_items
 
     sign_in_as @other_one
     post switch_hub_path(@hub)

@@ -16,10 +16,10 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 
 const HOME: AcademyHome = {
-  onglets: [
+  tabs: [
     tab("activities", "Activités", "/app/academy"),
     tab("tasks", "Tâches", "/academio/tasks"),
     tab("contacts", "Annuaire", "/academio/participants"),
@@ -28,60 +28,60 @@ const HOME: AcademyHome = {
     tab("documents", "Documents", "/academio/documents"),
     tab("settings", "Réglages", "/app/academy/settings/promo-codes"),
   ],
-  sous_onglets: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/academio/types"), tab("experience", "Experience", "/academio/experience")],
+  subtabs: [tab("activities", "Prochainement", "/app/academy"), tab("types", "Types d'activité", "/academio/types"), tab("experience", "Experience", "/academio/experience")],
   actions: { add_activity: "/app/academy/sessions/new", add_type: "/app/academy/types/new" },
-  a_venir: [
+  upcoming: [
     {
-      id: 10, nom: "Taille productive des fruitiers", url: "/app/academy/sessions/3", type: { id: 1, nom: "Taille" }, couleur: "#EF4444",
-      du: "2027-01-15", au: "2027-01-16", statut: "confirmed", annulee: false, lieu: "Les 4 Sources · Jardins d'ici", inscrits: 14, capacity: 16,
-      workflow: { etat: "en_cours", phase: "before", phase_label: "Avant", prochaine: { titre: "Envoyer le programme", echeance: "2027-01-08" }, a_traiter: 2 },
+      id: 10, name: "Taille productive des fruitiers", url: "/app/academy/sessions/3", type: { id: 1, name: "Taille" }, color: "#EF4444",
+      from: "2027-01-15", until: "2027-01-16", status: "confirmed", canceled: false, location: "Les 4 Sources · Jardins d'ici", registrants: 14, capacity: 16,
+      workflow: { state: "en_cours", phase: "before", phase_label: "Avant", next_one: { title: "Envoyer le programme", due_date: "2027-01-08" }, to_process: 2 },
     },
     {
-      id: 11, nom: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", type: null, couleur: "#5b5781",
-      du: null, au: null, statut: "planned", annulee: false, lieu: null, inscrits: 3, capacity: null,
-      workflow: { etat: "a_lancer", phase: null, phase_label: null, prochaine: null, a_traiter: 0 },
-    },
-  ],
-  passees: [
-    {
-      id: 9, nom: "Visite de la forêt comestible d'Erpent", url: "/app/academy/sessions/2", type: null, couleur: "#5b5781",
-      du: "2026-10-03", au: "2026-10-03", statut: "done", annulee: false, lieu: "Erpent", inscrits: 20, capacity: 20, workflow: null,
+      id: 11, name: "Concevoir sa forêt comestible", url: "/app/academy/sessions/4", type: null, color: "#5b5781",
+      from: null, until: null, status: "planned", canceled: false, location: null, registrants: 3, capacity: null,
+      workflow: { state: "a_lancer", phase: null, phase_label: null, next_one: null, to_process: 0 },
     },
   ],
-  cette_semaine: {
+  past: [
+    {
+      id: 9, name: "Visite de la forêt comestible d'Erpent", url: "/app/academy/sessions/2", type: null, color: "#5b5781",
+      from: "2026-10-03", until: "2026-10-03", status: "done", canceled: false, location: "Erpent", registrants: 20, capacity: 20, workflow: null,
+    },
+  ],
+  this_week: {
     total: 2,
-    echeances: [
-      { id: 5, titre: "Relire l'email de bienvenue", genre: "email", kind_label: "Email", echeance: "2027-01-08", en_retard: true, statut: "planned", status_label: null, session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
-      { id: 6, titre: "Infos pratiques", genre: "email", kind_label: "Email", echeance: "2027-01-09", en_retard: false, statut: "review", status_label: "À relire", session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
+    due_dates: [
+      { id: 5, title: "Relire l'email de bienvenue", kind: "email", kind_label: "Email", due_date: "2027-01-08", overdue: true, status: "planned", status_label: null, session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
+      { id: 6, title: "Infos pratiques", kind: "email", kind_label: "Email", due_date: "2027-01-09", overdue: false, status: "review", status_label: "À relire", session: "Taille productive des fruitiers", url: "/participant_lists/3/workflow" },
     ],
   },
   overdue_due_dates: [
     {
-      id: 77, nom: "Bruno EXEMPLE", session: "Focus sur mon jardin-forêt", couleur: "#5b5781",
+      id: 77, name: "Bruno EXEMPLE", session: "Focus sur mon jardin-forêt", color: "#5b5781",
       url: "/app/academy/sessions/4?collect=77",
-      retard: { overdue_cents: 40000, echeances: 1, depuis: "2026-12-01", jours: 15, follow_ups: 2, last_follow_up: "2026-12-11", next_follow_up: "2026-12-18", reminder_off: false },
+      delay: { overdue_cents: 40000, due_dates: 1, since: "2026-12-01", days: 15, follow_ups: 2, last_follow_up: "2026-12-11", next_follow_up: "2026-12-18", reminder_off: false },
     },
   ],
-  frise: {
-    debut: "2027-01", fin: "2027-10-31", previous: "2026-10", following: "2027-04",
-    mois: ["2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01", "2027-06-01", "2027-07-01", "2027-08-01", "2027-09-01", "2027-10-01"],
+  timeline: {
+    start: "2027-01", finish: "2027-10-31", previous: "2026-10", following: "2027-04",
+    month: ["2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01", "2027-06-01", "2027-07-01", "2027-08-01", "2027-09-01", "2027-10-01"],
     phases: [],
-    lignes: [
+    rows: [
       {
-        nom: "Taille", url: "/app/academy/types/1/sessions", couleur: "#EF4444",
+        name: "Taille", url: "/app/academy/types/1/sessions", color: "#EF4444",
         class_sessions: [{
-          id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/app/academy/sessions/3", couleur: "#EF4444",
-          du: "2027-01-15", au: "2027-01-15", debut: "2027-01-15T08:00:00Z", fin: "2027-01-15T16:00:00Z", journee: false,
-          session_from: null, session_to: null, lieu: "Les 4 Sources", animateurs: ["Fanny Exemple"], inscrits: 14, capacity: 16,
+          id: 70, session_id: 10, session: "Taille productive des fruitiers", type: "Taille", url: "/app/academy/sessions/3", color: "#EF4444",
+          from: "2027-01-15", until: "2027-01-15", start: "2027-01-15T08:00:00Z", finish: "2027-01-15T16:00:00Z", all_day: false,
+          session_from: null, session_to: null, location: "Les 4 Sources", facilitators: ["Fanny Exemple"], registrants: 14, capacity: 16,
           workflow: null, conflicts: [],
         }],
       },
     ],
-    conges: [{ du: "2027-02-15", au: "2027-02-19", libelle: "Carnaval" }],
+    holidays: [{ from: "2027-02-15", until: "2027-02-19", label: "Carnaval" }],
   },
 };
 
-function stub({ grants = ["academio"], accueil: home = HOME, statut: status = 200 }: { grants?: string[]; accueil?: AcademyHome; statut?: number } = {}) {
+function stub({ grants = ["academio"], home = HOME, status = 200 }: { grants?: string[]; home?: AcademyHome; status?: number } = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -233,8 +233,8 @@ describe("Academy, Activités", () => {
 
   it("la frise : un vrai conflit (même lieu) apparaît sous la frise", async () => {
     const home = structuredClone(HOME);
-    home.frise.lignes[0]!.class_sessions[0]!.conflicts = ["Même lieu que Greffe"];
-    stub({ accueil: home });
+    home.timeline.rows[0]!.class_sessions[0]!.conflicts = ["Même lieu que Greffe"];
+    stub({ home: home });
     renderPage("/academy");
     const classSession = await screen.findByTestId("frise-seance");
     expect(classSession).toHaveAttribute("data-conflict", "true");
@@ -255,7 +255,7 @@ describe("Academy, Activités", () => {
   });
 
   it("aucune session : le dit, et propose d'en ajouter une", async () => {
-    stub({ accueil: { ...HOME, a_venir: [], passees: [], cette_semaine: { total: 0, echeances: [] }, frise: { ...HOME.frise, lignes: [] } } });
+    stub({ home: { ...HOME, upcoming: [], past: [], this_week: { total: 0, due_dates: [] }, timeline: { ...HOME.timeline, rows: [] } } });
     renderPage("/academy");
     expect(await screen.findByRole("heading", { name: "Aucune session pour l'instant" })).toBeInTheDocument();
     expect(screen.getByText("Aucune séance sur ces dix mois.")).toBeInTheDocument();
@@ -283,7 +283,7 @@ describe("Academy, Activités", () => {
   });
 
   it("le serveur refuse (403) : l'accès est dit réservé", async () => {
-    stub({ statut: 403 });
+    stub({ status: 403 });
     renderPage("/academy");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });

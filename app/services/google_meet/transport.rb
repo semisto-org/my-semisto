@@ -46,7 +46,7 @@ module GoogleMeet
       answer = http.request(query)
       # Le message d'erreur ne reprend JAMAIS la requête : celle de l'échange
       # de jeton porte le secret client et le jeton de rafraîchissement.
-      raise ApiError.new(detail(answer), code: refus(answer)) unless answer.is_a?(Net::HTTPSuccess)
+      raise ApiError.new(detail(answer), code: refusal(answer)) unless answer.is_a?(Net::HTTPSuccess)
 
       JSON.parse(answer.body.to_s)
     rescue JSON::ParserError
@@ -72,7 +72,7 @@ module GoogleMeet
     # `PERMISSION_DENIED` / `ACCESS_TOKEN_SCOPE_INSUFFICIENT` côté API. C'est
     # lui, et pas le texte anglais, qui permet au client de traduire le refus en
     # geste à refaire.
-    def refus(answer)
+    def refusal(answer)
       body = JSON.parse(answer.body.to_s)
       return body["error"] if body["error"].is_a?(String)
 

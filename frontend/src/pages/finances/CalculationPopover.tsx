@@ -29,14 +29,14 @@ function placeEvent(anchor: DOMRect, width: number, height: number, align: "left
 }
 
 export function PopoverCalculation({
-  calcul: calculation,
+  calculation: calculation,
   value,
   align = "right",
   quiet = false,
   className = "",
   testId,
 }: {
-  calcul: Calculation | null;
+  calculation: Calculation | null;
   value: string;
   align?: "left" | "right";
   // A big figure: the dotted line only shows on hover and focus.

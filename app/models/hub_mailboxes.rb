@@ -26,6 +26,6 @@ class HubMailboxes
   private
 
   def people
-    User.where(id: InterfaceGrant.for_interface("mail").where(hub: @hub).select(:user_id)).par_nom.map { |u| { id: u.id, name: u.display_name } }
+    User.where(id: InterfaceGrant.for_interface("mail").where(hub: @hub).select(:user_id)).by_name.map { |u| { id: u.id, name: u.display_name } }
   end
 end

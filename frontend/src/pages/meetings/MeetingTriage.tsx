@@ -199,8 +199,8 @@ function Row({ m, t, answer, mark, feedback }: { m: MeetingPage; t: OpenTask; an
             className="flex-1"
             inputId={`triage-person-${t.id}`}
             label={`Confier « ${t.body} » à`}
-            options={[{ valeur: "", libelle: "Choisir une personne" }, ...m.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-            valeur=""
+            options={[{ value: "", label: "Choisir une personne" }, ...m.people.map((p) => ({ value: String(p.id), label: p.name }))]}
+            value=""
             onChoose={hand}
           />
           <button

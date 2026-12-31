@@ -9,10 +9,10 @@ class EventRecordV2Test < ApplicationSystemTestCase
   setup do
     @me = users(:one)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Chantiers de la forêt comestible", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @me, parent: agenda, title: "Chantier participatif",
+    @project = Project.create!(hub: @hub, name: "Chantiers de la forêt comestible", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @event = Recording.compose!(bucket: @project, creator: @me, parent: agenda, title: "Chantier participatif",
                                 recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9), location: "Le verger"))
   end
 
@@ -33,7 +33,7 @@ class EventRecordV2Test < ApplicationSystemTestCase
     visit "/app/events/#{@event.id}"
     assert_selector "[data-testid=event-registrations]", text: "Inscriptions ouvertes", wait: SERVER_WAIT
     js_click("[data-testid=event-page-create]")
-    assert_current_path %r{/app/projects/#{@projet.id}/documents/document/\d+/edit}, wait: SERVER_WAIT
+    assert_current_path %r{/app/projects/#{@project.id}/documents/document/\d+/edit}, wait: SERVER_WAIT
     assert @event.recordable.reload.page?, "la page de l'événement existe"
   end
 

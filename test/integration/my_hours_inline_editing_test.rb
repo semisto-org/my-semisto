@@ -9,25 +9,25 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Jardin d'Erpent", kind: "design", creator: users(:one),
+    @project = Project.create!(hub: @hub, name: "Jardin d'Erpent", kind: "design", creator: users(:one),
                               time_tracking_enabled: true)
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @row = heure(hours: 3, billable: true, worked_on: Date.new(2026, 10, 2))
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @row = hour(hours: 3, billable: true, worked_on: Date.new(2026, 10, 2))
   end
 
-  def heure(hours:, billable:, worked_on: Date.current, user: @user, beyond_package: false)
-    Recording.compose!(bucket: @projet, creator: user, parent: nil, title: "temps",
+  def hour(hours:, billable:, worked_on: Date.current, user: @user, beyond_package: false)
+    Recording.compose!(bucket: @project, creator: user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: user, hours: hours, billable: billable,
                                                  beyond_package: beyond_package, worked_on: worked_on))
   end
 
-  def champ(recording, field, value)
+  def field(recording, field, value)
     patch champ_my_timesheet_path(recording), params: { field: field, value: value, preset: "all" }, as: :turbo_stream
   end
 
   test "la liste se range par mois, avec le sous-total du mois" do
-    heure(hours: 1.5, billable: false, worked_on: Date.new(2026, 10, 20))
-    heure(hours: 4, billable: true, worked_on: Date.new(2026, 9, 12))
+    hour(hours: 1.5, billable: false, worked_on: Date.new(2026, 10, 20))
+    hour(hours: 4, billable: true, worked_on: Date.new(2026, 9, 12))
 
     get my_timesheets_path(ancienne: 1, preset: "all")
     assert_select "[data-testid=mes-heures-mois]", 2
@@ -63,7 +63,7 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "les heures s'éditent en ligne, virgule comprise, et le résumé suit" do
-    champ(@row, "hours", "4,5")
+    field(@row, "hours", "4,5")
     assert_response :success
     assert_in_delta 4.5, @row.recordable.reload.hours.to_f
     assert_match "4.5 h", @row.reload.title
@@ -73,21 +73,21 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "la nature s'écrit en trois valeurs" do
-    champ(@row, "nature", "hors_forfait")
+    field(@row, "nature", "hors_forfait")
     sheet = @row.recordable.reload
     assert sheet.billable? && sheet.beyond_package?
 
-    champ(@row, "nature", "benevole")
+    field(@row, "nature", "benevole")
     sheet.reload
     assert_not sheet.billable?
     assert_not sheet.beyond_package?
   end
 
   test "date, note, phase et kilomètres" do
-    champ(@row, "worked_on", "2026-09-30")
-    champ(@row, "description", "Relevé de terrain")
-    champ(@row, "phase", "Design")
-    champ(@row, "kilometers", "42")
+    field(@row, "worked_on", "2026-09-30")
+    field(@row, "description", "Relevé de terrain")
+    field(@row, "phase", "Design")
+    field(@row, "kilometers", "42")
     sheet = @row.recordable.reload
     assert_equal Date.new(2026, 9, 30), sheet.worked_on
     assert_equal "Relevé de terrain", sheet.description
@@ -96,21 +96,21 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
   end
 
   test "une valeur refusée revient en 422, avec son message, sans rien écrire" do
-    champ(@row, "hours", "0")
+    field(@row, "hours", "0")
     assert_response :unprocessable_entity
     assert_match "Heures : doit être supérieur à 0", response.body
     assert_in_delta 3, @row.recordable.reload.hours.to_f
   end
 
   test "le projet et les champs hors liste ne s'éditent pas d'ici" do
-    champ(@row, "user_id", users(:one).id)
+    field(@row, "user_id", users(:one).id)
     assert_response :unprocessable_entity
     assert_equal @user.id, @row.recordable.reload.user_id
   end
 
   test "les heures d'un autre ne s'éditent pas" do
-    other = heure(hours: 2, billable: true, user: users(:one))
-    champ(other, "hours", "9")
+    other = hour(hours: 2, billable: true, user: users(:one))
+    field(other, "hours", "9")
     assert_response :not_found
     assert_in_delta 2, other.recordable.reload.hours.to_f
   end
@@ -124,7 +124,7 @@ class MyHoursInlineEditingTest < ActionDispatch::IntegrationTest
     get my_timesheets_path(ancienne: 1, preset: "all")
     assert_select "[data-testid=timesheet-cell-km][data-locked=true]"
 
-    champ(@row, "kilometers", "99")
+    field(@row, "kilometers", "99")
     assert_equal 12, sheet.reload.kilometers
   end
 end

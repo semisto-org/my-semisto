@@ -27,13 +27,13 @@ export type Task = {
   // Les pastilles de la v1 : les personnes assignées (le prénom en `short`).
   assignees?: RowPerson[];
   // Une carte : pas de case, sa colonne dit où elle est (« Table de cartes : <colonne> »).
-  carte?: boolean;
-  colonne?: string | null;
+  card?: boolean;
+  column?: string | null;
   // Le pôle du projet (la pastille colorée) et le contenant de la ligne (sa liste, ou le tableau d'une carte).
   pole?: RowPole | null;
-  lieu?: { id: number; title: string | null; url: string | null } | null;
+  location?: { id: number; title: string | null; url: string | null } | null;
   // Sa page React quand elle en a une (chemin de l'app).
-  lien?: string | null;
+  link?: string | null;
 };
 
 export type RowPerson = { id: number; name: string; short: string };
@@ -66,10 +66,10 @@ export type DetailedReminder = {
 
 export type HubRef = { id: number; name: string };
 
-export type Open = { date: string; hubs: HubRef[]; taches: Task[]; reminders: Reminder[] };
-export type Finished = { hubs: HubRef[]; taches: Task[]; reminders: Reminder[] };
-export type EntrustedGroup = { person: { id: number; name: string }; taches: Task[] };
-export type Entrusted = { date: string; hubs: HubRef[]; groupes: EntrustedGroup[]; terminees: EntrustedGroup[] };
+export type Open = { date: string; hubs: HubRef[]; tasks: Task[]; reminders: Reminder[] };
+export type Finished = { hubs: HubRef[]; tasks: Task[]; reminders: Reminder[] };
+export type EntrustedGroup = { person: { id: number; name: string }; tasks: Task[] };
+export type Entrusted = { date: string; hubs: HubRef[]; groups: EntrustedGroup[]; completed: EntrustedGroup[] };
 
 const base = ["my-tasks"] as const;
 
@@ -109,8 +109,8 @@ function useAction<V, R = unknown>(call: (v: V) => Promise<R>) {
 }
 
 export function useCheck() {
-  return useAction((t: { id: number; hubId: number | null; fait: boolean }) =>
-    api(`/recordings/${t.id}`, { method: "PATCH", body: { completed: t.fait }, hubId: t.hubId }),
+  return useAction((t: { id: number; hubId: number | null; done: boolean }) =>
+    api(`/recordings/${t.id}`, { method: "PATCH", body: { completed: t.done }, hubId: t.hubId }),
   );
 }
 
@@ -121,8 +121,8 @@ export function useMyDay() {
 }
 
 export function useCheckReminder() {
-  return useAction((r: { id: number; hubId: number; fait: boolean }) =>
-    api(`/my/reminders/${r.id}`, { method: "PATCH", body: { personal_reminder: { completed: r.fait } }, hubId: r.hubId }),
+  return useAction((r: { id: number; hubId: number; done: boolean }) =>
+    api(`/my/reminders/${r.id}`, { method: "PATCH", body: { personal_reminder: { completed: r.done } }, hubId: r.hubId }),
   );
 }
 

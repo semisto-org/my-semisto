@@ -872,7 +872,7 @@ fr:
         constraints: Le passage du tracteur, la vue depuis la cuisine…
         wishlist: Un cerisier, des framboises, de la menthe…
     nursery:
-      votre_commande: "Ta commande %{statut}."
+      votre_commande: "Ta commande %{status}."
       ok: "OK"
       title: Pépinière
       subtitle: "Le catalogue des pépinières Semisto : plants comestibles à réserver, retrait sur place."

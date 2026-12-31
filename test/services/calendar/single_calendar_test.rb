@@ -17,13 +17,13 @@ class Calendar::SingleCalendarTest < ActiveSupport::TestCase
     @off = @hub.poles.create!(label: "Ancien pôle", enabled: false)
   end
 
-  def projet(name, **attrs)
+  def project(name, **attrs)
     p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @admin, **attrs)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @admin)
     p
   end
 
-  def evenement(project, title, **attrs)
+  def event(project, title, **attrs)
     Recording.compose!(bucket: project, creator: @admin, parent: project.schedule_root!(creator: @admin), title: title,
                        recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 12, 20, 9), **attrs))
   end
@@ -31,13 +31,13 @@ class Calendar::SingleCalendarTest < ActiveSupport::TestCase
   def service = Calendar::SingleCalendar.new(hub: @hub, actor: @admin)
 
   test "réunit les événements des projets dans le QG, avec le pôle de leur ancien projet" do
-    orchard = projet("Verger", pole: @pole)
-    range = projet("Rangé", pole: @off, status: "archived")
-    single = evenement(orchard, "Taille")
-    already = evenement(orchard, "Déjà colorée", pole: @hub.poles.create!(label: "Academy", enabled: true))
-    archive = evenement(range, "Ancien chantier")
+    orchard = project("Verger", pole: @pole)
+    range = project("Rangé", pole: @off, status: "archived")
+    single = event(orchard, "Taille")
+    already = event(orchard, "Déjà colorée", pole: @hub.poles.create!(label: "Academy", enabled: true))
+    archive = event(range, "Ancien chantier")
 
-    r = service.deplacer!
+    r = service.move!
     qg = @hub.hq_project
 
     [ single, already, archive ].each { |rec| assert_equal qg.id, rec.reload.bucket_id, rec.title }
@@ -50,13 +50,13 @@ class Calendar::SingleCalendarTest < ActiveSupport::TestCase
   end
 
   test "une série part avec toutes ses occurrences, qui restent attachées et reçoivent le pôle" do
-    orchard = projet("Verger", pole: @pole)
-    rule = evenement(orchard, "Les midis", recurrence: "weekly", recurrence_role: "series")
+    orchard = project("Verger", pole: @pole)
+    rule = event(orchard, "Les midis", recurrence: "weekly", recurrence_role: "series")
     RecurrenceExpander.expand!(rule.recordable, until_date: Date.new(2027, 1, 31))
     occurrences = rule.recordable.series_instances.reload.to_a
     assert occurrences.size >= 3
 
-    service.deplacer!
+    service.move!
     qg = @hub.hq_project
 
     assert_equal qg.id, rule.reload.bucket_id
@@ -69,18 +69,18 @@ class Calendar::SingleCalendarTest < ActiveSupport::TestCase
   end
 
   test "restent en place : séances Academy, modèles, projet à la corbeille, événement jeté" do
-    session = projet("Session taille", kind: "academy")
-    template = projet("Modèle", is_template: true)
-    discarded = projet("Jeté")
-    orchard = projet("Verger")
-    class_session = evenement(session, "Jour 1")
-    example = evenement(template, "Exemple")
-    in_trash = evenement(discarded, "Oublié")
+    session = project("Session taille", kind: "academy")
+    template = project("Modèle", is_template: true)
+    discarded = project("Jeté")
+    orchard = project("Verger")
+    class_session = event(session, "Jour 1")
+    example = event(template, "Exemple")
+    in_trash = event(discarded, "Oublié")
     discarded.trash!
-    the_in_trash = evenement(orchard, "Supprimé")
+    the_in_trash = event(orchard, "Supprimé")
     the_in_trash.trash!
 
-    service.deplacer!
+    service.move!
 
     assert_equal session.id, class_session.reload.bucket_id
     assert_equal template.id, example.reload.bucket_id
@@ -89,9 +89,9 @@ class Calendar::SingleCalendarTest < ActiveSupport::TestCase
   end
 
   test "l'aperçu compte par projet, sans rien toucher" do
-    orchard = projet("Verger")
-    2.times { |i| evenement(orchard, "E#{i}") }
-    assert_equal [ [ orchard, 2 ] ], service.apercu
+    orchard = project("Verger")
+    2.times { |i| event(orchard, "E#{i}") }
+    assert_equal [ [ orchard, 2 ] ], service.preview
     assert_equal orchard.id, orchard.recordings.where(recordable_type: "ScheduleEntry").first.bucket_id
   end
 end

@@ -3,7 +3,7 @@ module HubSettings
   # on choisit de QUI, puis on voit COMBIEN avant de valider.
   class ReassignmentsController < BaseController
     def new
-      @people = current_hub.users.par_nom
+      @people = current_hub.users.by_name
       @projects = current_hub.projects.active.where(is_template: false).includes(:pole).order(:name)
       @person = @people.find_by(id: params[:person_id])
       @project = @projects.find_by(id: params[:project_id])
@@ -13,7 +13,7 @@ module HubSettings
     end
 
     def create
-      @people = current_hub.users.par_nom
+      @people = current_hub.users.by_name
       @projects = current_hub.projects.active.where(is_template: false).includes(:pole).order(:name)
       @person = @people.find_by(id: params[:person_id])
       @project = @projects.find_by(id: params[:project_id])

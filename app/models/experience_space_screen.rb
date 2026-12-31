@@ -42,7 +42,7 @@ class ExperienceSpaceScreen
     {
       subtitle: t("subtitle"),
       sections: [ [ :upcoming, upcoming ], [ :past, past ] ].reject { |_, list| list.empty? }.map do |key, list|
-        { key: key.to_s, label: t("sections.#{key}"), sessions: list.map { |p| carte(p, key == :upcoming && !p.cancelled? ? counts[p.project_id].to_i : nil) } }
+        { key: key.to_s, label: t("sections.#{key}"), sessions: list.map { |p| card(p, key == :upcoming && !p.cancelled? ? counts[p.project_id].to_i : nil) } }
       end,
       pending_label: t("sections.pending"),
       pending: pending.map do |p|
@@ -64,7 +64,7 @@ class ExperienceSpaceScreen
 
   def t(key, **) = I18n.t("my_semisto.experience.#{key}", **)
 
-  def carte(proposal, count)
+  def card(proposal, count)
     slot = proposal.experience_slot
     {
       id: proposal.project_id,

@@ -76,21 +76,21 @@ module Financio
       late = treasury.late_receivables
       {
         available: { label: t("#{H}.kpi.available"), value: eur(treasury.available_cents), sub: t("#{H}.kpi.available_sub"),
-                     calcul: calculation_json(calculations.calcul_disponible(treasury)) },
+                     calculation: calculation_json(calculations.available_calculation(treasury)) },
         autonomy: { label: t("#{H}.kpi.autonomy"), value: autonomy ? t("#{H}.kpi.months", n: financio_decimal(autonomy)) : "–",
-                    sub: t("#{H}.kpi.autonomy_sub", safety: safety), calcul: (calculation_json(calculations.calcul_autonomie(treasury)) if autonomy) },
+                    sub: t("#{H}.kpi.autonomy_sub", safety: safety), calculation: (calculation_json(calculations.autonomy_calculation(treasury)) if autonomy) },
         result: { label: t("#{H}.kpi.result", year: year), value: eur(result, signed: true), negative: result.negative?,
                   sub: t("#{H}.kpi.result_sub", revenues: eur(overview.revenues_cents), expenses: eur(overview.expenses_cents)),
-                  calcul: calculation_result_json },
+                  calculation: calculation_result_json },
         to_collect: { label: t("#{H}.kpi.to_collect"), value: eur(treasury.receivables_cents), late: late.any?,
                       sub: late.any? ? t("#{H}.kpi.late", amount: eur(late.sum(&:amount_cents))) : t("#{H}.kpi.no_late"),
-                      calcul: calculation_json(calculations.calcul_encours(treasury, :receivables)) }
+                      calculation: calculation_json(calculations.outstanding_calculation(treasury, :receivables)) }
       }
     end
 
     # The ledger only opens on this year and the last one: an older result has no link.
     def calculation_result_json
-      json = calculation_json(calculations.calcul_resultat(overview))
+      json = calculation_json(calculations.result_calculation(overview))
       return json unless past?
 
       url = "#{V2[:ledger]}?#{{ structure_id: structure_param, period: "last_year" }.to_query}"

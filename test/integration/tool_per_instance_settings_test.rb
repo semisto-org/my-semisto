@@ -158,11 +158,11 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     end
 
     json = ProjectSettings.new(@user, @project).as_json
-    assert_not json[:outils].any? { |o| o[:id].in?([ channel.id, agenda.id ]) }, "ils ne sont pas des onglets"
+    assert_not json[:tools].any? { |o| o[:id].in?([ channel.id, agenda.id ]) }, "ils ne sont pas des onglets"
     outside = json[:tools_outside_tabs].index_by { |o| o[:id] }
-    assert_equal %w[auto_subscribe], outside.fetch(channel.id)[:reglages].map { |r| r[:cle] }
-    assert_equal %w[show_dated_todos], outside.fetch(agenda.id)[:reglages].map { |r| r[:cle] }
-    assert_equal true, outside.fetch(channel.id)[:reglages].first[:actif]
+    assert_equal %w[auto_subscribe], outside.fetch(channel.id)[:settings].map { |r| r[:key] }
+    assert_equal %w[show_dated_todos], outside.fetch(agenda.id)[:settings].map { |r| r[:key] }
+    assert_equal true, outside.fetch(channel.id)[:settings].first[:active]
   end
 
   test "la page v1 des réglages d'un outil reste servie sur ?ancienne=1 et dans un cadre Turbo" do
@@ -191,7 +191,7 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
     get edit_project_tool_path(@project, board)
     assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{board.id}"
-    assert_empty ProjectSettings.new(@user, @project).as_json[:outils].find { _1[:id] == board.id }[:reglages]
+    assert_empty ProjectSettings.new(@user, @project).as_json[:tools].find { _1[:id] == board.id }[:settings]
   end
 
   # ── L'API dit ce que l'écran dit ───────────────────────────────────────────

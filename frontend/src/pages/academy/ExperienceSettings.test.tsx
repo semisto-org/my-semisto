@@ -16,12 +16,12 @@ const me = (grants: string[]) => ({
   },
 });
 
-const o = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const o = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 
 const PANES = {
-  onglets: [o("activities", "Activités", "/app/academy")],
-  sous_onglets: [o("experience", "Experience", "/app/academy/experience")],
-  volets: [
+  tabs: [o("activities", "Activités", "/app/academy")],
+  subtabs: [o("experience", "Experience", "/app/academy/experience")],
+  panes: [
     o("dates", "Dates", "/app/academy/experience"),
     o("trainers", "Formateur·rices", "/app/academy/experience/trainers"),
     o("agreement", "Convention", "/app/academy/experience/convention"),
@@ -31,17 +31,17 @@ const PANES = {
 };
 
 const trainer = (id: number, name: string, x: Partial<Trainer> = {}): Trainer => ({
-  id, nom: name, email: `${name.split(" ")[0]!.toLowerCase()}@exemple.org`, adhesion: { cle: "none", libelle: "Pas encore membre" },
-  propositions: 0, proposals_label: null, invitation_sent_on: null, lien: `https://exemple.org/experience/jeton-${id}`, ...x,
+  id, name: name, email: `${name.split(" ")[0]!.toLowerCase()}@exemple.org`, membership: { key: "none", label: "Pas encore membre" },
+  proposals: 0, proposals_label: null, invitation_sent_on: null, link: `https://exemple.org/experience/jeton-${id}`, ...x,
 });
 
 type State = {
-  formateurs: TrainerPage;
-  convention: AgreementPage;
-  repartition: BreakdownPage;
-  reponses?: Record<string, [unknown, number]>;
+  trainers: TrainerPage;
+  agreement: AgreementPage;
+  breakdown: BreakdownPage;
+  replies?: Record<string, [unknown, number]>;
   // Ce que devient la page après une écriture réussie.
-  apres?: (url: string, state: State) => void;
+  after?: (url: string, state: State) => void;
 };
 
 type Call = { url: string; method: string; body?: unknown };
@@ -58,14 +58,14 @@ function stub(state: State, { grants = ["academio"] }: { grants?: string[] } = {
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      const planned = state.reponses?.[`${method} ${url}`];
+      const planned = state.replies?.[`${method} ${url}`];
       if (planned) {
-        if (planned[1] < 300) state.apres?.(url, state);
+        if (planned[1] < 300) state.after?.(url, state);
         return ok(planned[0], planned[1]);
       }
-      if (url === "/api/v1/my/academy/experience/trainers") return ok({ academy_experience_formateurs: state.formateurs });
-      if (url === "/api/v1/my/academy/experience/convention") return ok({ academy_experience_convention: state.convention });
-      if (url === "/api/v1/my/academy/experience/share-rules") return ok({ academy_experience_repartition: state.repartition });
+      if (url === "/api/v1/my/academy/experience/trainers") return ok({ academy_experience_trainers: state.trainers });
+      if (url === "/api/v1/my/academy/experience/convention") return ok({ academy_experience_agreement: state.agreement });
+      if (url === "/api/v1/my/academy/experience/share-rules") return ok({ academy_experience_breakdown: state.breakdown });
       return ok({});
     }),
   );
@@ -74,30 +74,30 @@ function stub(state: State, { grants = ["academio"] }: { grants?: string[] } = {
 
 function baseState(x: Partial<State> = {}): State {
   return {
-    formateurs: {
+    trainers: {
       ...PANES,
-      formateurs: [
+      trainers: [
         trainer(5, "Alix EXEMPLE", { email: null }),
         trainer(6, "Zoé EXEMPLE", {
-          adhesion: { cle: "member", libelle: "Membre de l'ASBL" }, propositions: 2, proposals_label: "2 propositions",
+          membership: { key: "member", label: "Membre de l'ASBL" }, proposals: 2, proposals_label: "2 propositions",
           invitation_sent_on: "2026-10-01",
         }),
       ],
-      candidates: [{ id: 40, nom: "Basile EXEMPLE" }, { id: 41, nom: "Chloé EXEMPLE" }],
+      candidates: [{ id: 40, name: "Basile EXEMPLE" }, { id: 41, name: "Chloé EXEMPLE" }],
       public_link: "https://exemple.org/semisto-experience/hub",
     },
-    convention: {
+    agreement: {
       ...PANES,
-      in_force: { version: 2, depuis: "2026-10-09", body_html: "<p>Article 2</p>" },
-      versions: [{ version: 2, date: "2026-10-09", par: null }, { version: 1, date: "2026-10-07", par: "Léa Martin" }],
+      in_force: { version: 2, since: "2026-10-09", body_html: "<p>Article 2</p>" },
+      versions: [{ version: 2, date: "2026-10-09", by: null }, { version: 1, date: "2026-10-07", by: "Léa Martin" }],
     },
-    repartition: {
+    breakdown: {
       ...PANES,
-      in_force: { libelle: "70 / 20 / 10", depuis: "2026-01-01", pot: "Jardin pédagogique" },
-      modele: { depuis: "2026-10-07", formateur: 70, pole: 20, projet: 10, pot_id: 8 },
-      projets: [{ id: 8, nom: "Jardin pédagogique" }, { id: 9, nom: "Verger partagé" }],
+      in_force: { label: "70 / 20 / 10", since: "2026-01-01", pot: "Jardin pédagogique" },
+      template: { since: "2026-10-07", trainer: 70, pole: 20, project: 10, pot_id: 8 },
+      projects: [{ id: 8, name: "Jardin pédagogique" }, { id: 9, name: "Verger partagé" }],
       without_pot: "sans projet",
-      historique: [{ id: 3, libelle: "70 / 20 / 10", depuis: "2026-01-01", pot: "Jardin pédagogique" }],
+      history: [{ id: 3, label: "70 / 20 / 10", since: "2026-01-01", pot: "Jardin pédagogique" }],
     },
     ...x,
   };
@@ -155,9 +155,9 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("inviter depuis l'annuaire : le panneau prend le focus, le choix ne part qu'au bouton, puis annonce et focus sur la ligne", async () => {
     const state = baseState({
-      reponses: { "POST /api/v1/academio/experience_trainers": [{ experience_trainer: { id: 7, name: "Chloé EXEMPLE", email: "chloe@exemple.org" } }, 201] },
-      apres: (_url, e) => {
-        e.formateurs = { ...e.formateurs, formateurs: [...e.formateurs.formateurs, trainer(7, "Chloé EXEMPLE")], candidates: [{ id: 40, nom: "Basile EXEMPLE" }] };
+      replies: { "POST /api/v1/academio/experience_trainers": [{ experience_trainer: { id: 7, name: "Chloé EXEMPLE", email: "chloe@exemple.org" } }, 201] },
+      after: (_url, e) => {
+        e.trainers = { ...e.trainers, trainers: [...e.trainers.trainers, trainer(7, "Chloé EXEMPLE")], candidates: [{ id: 40, name: "Basile EXEMPLE" }] };
       },
     });
     const calls = stub(state);
@@ -178,7 +178,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("une personne nouvelle : un champ requis vide reçoit le focus, un refus s'affiche dans son formulaire, Annuler rend le focus", async () => {
     const state = baseState({
-      reponses: { "POST /api/v1/academio/experience_trainers": [{ error: { code: "invalid", messages: ["Email n'est pas valide"] } }, 422] },
+      replies: { "POST /api/v1/academio/experience_trainers": [{ error: { code: "invalid", messages: ["Email n'est pas valide"] } }, 422] },
     });
     const calls = stub(state);
     renderPage("/academy/experience/trainers");
@@ -200,14 +200,14 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
   });
 
   it("envoyer le lien par email l'annonce ; un refus s'affiche sur la ligne", async () => {
-    const calls = stub(baseState({ reponses: { "POST /api/v1/academio/experience_trainers/6/send_invitation": [{ experience_trainer: { id: 6 } }, 200] } }));
+    const calls = stub(baseState({ replies: { "POST /api/v1/academio/experience_trainers/6/send_invitation": [{ experience_trainer: { id: 6 } }, 200] } }));
     renderPage("/academy/experience/trainers");
     fireEvent.click(await screen.findByRole("button", { name: "Envoyer par email à Zoé EXEMPLE" }));
     expect(await screen.findByText("Lien envoyé à zoé@exemple.org.")).toBe(announcement());
     expect(calls.filter((a) => a.method === "POST")).toHaveLength(1);
     cleanup();
     vi.unstubAllGlobals();
-    stub(baseState({ reponses: { "POST /api/v1/academio/experience_trainers/6/send_invitation": [{ error: { code: "trainer_without_email" } }, 422] } }));
+    stub(baseState({ replies: { "POST /api/v1/academio/experience_trainers/6/send_invitation": [{ error: { code: "trainer_without_email" } }, 422] } }));
     renderPage("/academy/experience/trainers");
     fireEvent.click(await screen.findByRole("button", { name: "Envoyer par email à Zoé EXEMPLE" }));
     const row = screen.getByRole("heading", { name: "Zoé EXEMPLE" }).closest("li")!;
@@ -216,9 +216,9 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
 
   it("un nouveau lien se confirme : Annuler rend le focus, confirmer annonce et pose le focus sur le lien", async () => {
     const state = baseState({
-      reponses: { "POST /api/v1/academio/experience_trainers/6/regenerate_link": [{ experience_trainer: { id: 6 } }, 200] },
-      apres: (_url, e) => {
-        e.formateurs = { ...e.formateurs, formateurs: e.formateurs.formateurs.map((f) => (f.id === 6 ? { ...f, lien: "https://exemple.org/experience/neuf" } : f)) };
+      replies: { "POST /api/v1/academio/experience_trainers/6/regenerate_link": [{ experience_trainer: { id: 6 } }, 200] },
+      after: (_url, e) => {
+        e.trainers = { ...e.trainers, trainers: e.trainers.trainers.map((f) => (f.id === 6 ? { ...f, link: "https://exemple.org/experience/neuf" } : f)) };
       },
     });
     const calls = stub(state);
@@ -247,7 +247,7 @@ describe("Academy, Semisto Experience : formateur·rices", () => {
   });
 
   it("sans formateur·rice : l'état vide ouvre le panneau", async () => {
-    stub(baseState({ formateurs: { ...PANES, formateurs: [], candidates: [], public_link: "https://exemple.org/semisto-experience/hub" } }));
+    stub(baseState({ trainers: { ...PANES, trainers: [], candidates: [], public_link: "https://exemple.org/semisto-experience/hub" } }));
     renderPage("/academy/experience/trainers");
     const empty = await screen.findByRole("region", { name: "Aucun·e formateur·rice invité·e" });
     fireEvent.click(within(empty).getByRole("button", { name: "Inviter un·e formateur·rice" }));
@@ -281,9 +281,9 @@ describe("Academy, Semisto Experience : convention", () => {
 
   it("publier se confirme, annonce la version et pose le focus sur la version en vigueur", async () => {
     const state = baseState({
-      reponses: { "POST /api/v1/academio/experience_agreements": [{ experience_agreement: { version: 3 } }, 201] },
-      apres: (_url, e) => {
-        e.convention = { ...e.convention, in_force: { version: 3, depuis: "2026-10-10", body_html: "<p>Article 3</p>" } };
+      replies: { "POST /api/v1/academio/experience_agreements": [{ experience_agreement: { version: 3 } }, 201] },
+      after: (_url, e) => {
+        e.agreement = { ...e.agreement, in_force: { version: 3, since: "2026-10-10", body_html: "<p>Article 3</p>" } };
       },
     });
     const calls = stub(state);
@@ -303,7 +303,7 @@ describe("Academy, Semisto Experience : convention", () => {
   });
 
   it("une convention vide ne se publie pas : le message, et le focus dans l'éditeur", async () => {
-    const calls = stub(baseState({ convention: { ...PANES, in_force: null, versions: [] } }));
+    const calls = stub(baseState({ agreement: { ...PANES, in_force: null, versions: [] } }));
     renderPage("/academy/experience/convention");
     expect(await screen.findByText("Aucune convention publiée : les formateur·rices ne peuvent pas encore proposer.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Publier une nouvelle version" }));
@@ -338,7 +338,7 @@ describe("Academy, Semisto Experience : répartition", () => {
   it("un champ vide reçoit le focus ; le refus du serveur s'affiche dans la confirmation", async () => {
     const calls = stub(
       baseState({
-        reponses: { "POST /api/v1/academio/experience_share_rules": [{ error: { code: "invalid", messages: ["Le total des parts doit faire 100 %"] } }, 422] },
+        replies: { "POST /api/v1/academio/experience_share_rules": [{ error: { code: "invalid", messages: ["Le total des parts doit faire 100 %"] } }, 422] },
       }),
     );
     renderPage("/academy/experience/share-rules");
@@ -364,11 +364,11 @@ describe("Academy, Semisto Experience : répartition", () => {
 
   it("publier sans pot : annonce la répartition et pose le focus sur l'historique", async () => {
     const state = baseState({
-      reponses: {
+      replies: {
         "POST /api/v1/academio/experience_share_rules": [{ experience_share_rule: { trainer_percent: 50, pole_percent: 30, project_percent: 20 } }, 201],
       },
-      apres: (_url, e) => {
-        e.repartition = { ...e.repartition, historique: [{ id: 4, libelle: "50 / 30 / 20", depuis: "2027-01-01", pot: null }, ...e.repartition.historique] };
+      after: (_url, e) => {
+        e.breakdown = { ...e.breakdown, history: [{ id: 4, label: "50 / 30 / 20", since: "2027-01-01", pot: null }, ...e.breakdown.history] };
       },
     });
     const calls = stub(state);

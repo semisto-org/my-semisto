@@ -15,35 +15,35 @@ const me = (grants: string[]) => ({
   },
 });
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url });
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url });
 
 const PAGE: GiftVouchers = {
-  onglets: [tab("activities", "Activités", "/app/academy"), tab("settings", "Réglages", "/app/academy/settings/promo-codes")],
-  sous_onglets: [tab("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), tab("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
+  tabs: [tab("activities", "Activités", "/app/academy"), tab("settings", "Réglages", "/app/academy/settings/promo-codes")],
+  subtabs: [tab("promo_codes", "Codes promo", "/app/academy/settings/promo-codes"), tab("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
   public_link: "https://my.exemple.org/gift-vouchers/wallonie",
-  activity_types: [{ id: 5, nom: "Semisto Experience" }, { id: 6, nom: "Immersion jardin-forêt" }],
+  activity_types: [{ id: 5, name: "Semisto Experience" }, { id: 6, name: "Immersion jardin-forêt" }],
   vat_rate: ["0", "6", "21"],
-  types: [{ id: 1, nom: "Semisto Experience", description: "", activity_type_id: 5, activity_type: "Semisto Experience", price_cents: 5000, duo_price_cents: 9000, vat_rate: "21", duo: true, actif: true, position: 0 }],
-  totaux: { sold: 2, amount_cents: 15000, places: 3, used_seats: 1 },
-  bons: [
-    { id: 10, code: "CADEAU-AAAA-BBBB", type: "Semisto Experience", places: 2, used_seats: 0, amount_cents: 10000, etat: "scheduled", state_label: "Payé, envoi programmé",
-      purchaser: "Léa Fictive", buyer_email: "lea@exemple.org", beneficiary: "Tom", beneficiary_email: "tom@exemple.org", envoi: "scheduled",
+  types: [{ id: 1, name: "Semisto Experience", description: "", activity_type_id: 5, activity_type: "Semisto Experience", price_cents: 5000, duo_price_cents: 9000, vat_rate: "21", duo: true, active: true, position: 0 }],
+  totals: { sold: 2, amount_cents: 15000, places: 3, used_seats: 1 },
+  vouchers: [
+    { id: 10, code: "CADEAU-AAAA-BBBB", type: "Semisto Experience", places: 2, used_seats: 0, amount_cents: 10000, state: "scheduled", state_label: "Payé, envoi programmé",
+      purchaser: "Léa Fictive", buyer_email: "lea@exemple.org", beneficiary: "Tom", beneficiary_email: "tom@exemple.org", sending: "scheduled",
       sending_on: "2026-12-24T08:00:00+01:00", delivered_on: null, expires_on: null, bought_on: "2026-12-09T15:00:00+01:00", order_id: null },
-    { id: 11, code: "CADEAU-CCCC-DDDD", type: "Semisto Experience", places: 1, used_seats: 1, amount_cents: 5000, etat: "used", state_label: "Utilisé",
-      purchaser: "Max Fictif", buyer_email: "max@exemple.org", beneficiary: "Zoé", beneficiary_email: null, envoi: "buyer",
+    { id: 11, code: "CADEAU-CCCC-DDDD", type: "Semisto Experience", places: 1, used_seats: 1, amount_cents: 5000, state: "used", state_label: "Utilisé",
+      purchaser: "Max Fictif", buyer_email: "max@exemple.org", beneficiary: "Zoé", beneficiary_email: null, sending: "buyer",
       sending_on: null, delivered_on: "2026-12-01T10:00:00+01:00", expires_on: "2027-12-01", bought_on: "2026-12-01T10:00:00+01:00", order_id: null },
-    { id: 12, code: "CADEAU-EEEE-FFFF", type: "Semisto Experience", places: 1, used_seats: 0, amount_cents: 4500, etat: "pending", state_label: "En attente de paiement",
-      purchaser: "Fictive SRL", buyer_email: "lina@exemple.org", beneficiary: "", beneficiary_email: null, envoi: "buyer",
+    { id: 12, code: "CADEAU-EEEE-FFFF", type: "Semisto Experience", places: 1, used_seats: 0, amount_cents: 4500, state: "pending", state_label: "En attente de paiement",
+      purchaser: "Fictive SRL", buyer_email: "lina@exemple.org", beneficiary: "", beneficiary_email: null, sending: "buyer",
       sending_on: null, delivered_on: null, expires_on: null, bought_on: "2026-12-15T10:00:00+01:00", order_id: 7 },
   ],
   companies_link: "https://my.exemple.org/gift-vouchers/wallonie/business",
-  discount: { seuil: 10, pourcentage: 10 },
-  commandes: [
-    { id: 7, company: "Fictive SRL", vat_number: null, contact: "Lina Fictive", contact_email: "lina@exemple.org", bons: 10, amount_cents: 45000,
-      discount_percent: 10, etat: "ordered", state_label: "Commandée, facture à émettre", facture: { id: 3, numero: null, sent: false },
+  discount: { threshold: 10, percentage: 10 },
+  orders: [
+    { id: 7, company: "Fictive SRL", vat_number: null, contact: "Lina Fictive", contact_email: "lina@exemple.org", vouchers: 10, amount_cents: 45000,
+      discount_percent: 10, state: "ordered", state_label: "Commandée, facture à émettre", invoice: { id: 3, number: null, sent: false },
       invoice_error: "Le compte IBAN de la structure manque.", ordered_on: "2026-12-15T10:00:00+01:00", paid_on: null,
       tracked_link: "https://my.exemple.org/gift-vouchers/orders/abc", logo: null,
-      lignes: [{ type: "Semisto Experience", places: 1, quantite: 10, price_cents: 4500 }] },
+      rows: [{ type: "Semisto Experience", places: 1, quantity: 10, price_cents: 4500 }] },
   ],
 };
 
@@ -63,8 +63,8 @@ function stub(grants = ["academio"]) {
       if (url.includes("/my/academy/gift-vouchers")) return ok({ academy_gift_vouchers: PAGE });
       if (url.includes("/academio/gift_voucher_kinds")) return ok({ gift_voucher_kind: {} }, 201);
       if (url.includes("/academio/gift_vouchers/10/deliver")) return ok({ gift_voucher: {} });
-      if (url.includes("/academio/gift_voucher_settings")) return ok({ discount: { seuil: 20, pourcentage: 15 } });
-      if (url.includes("/academio/gift_voucher_orders/7/invoice")) return ok({ commande: {} });
+      if (url.includes("/academio/gift_voucher_settings")) return ok({ discount: { threshold: 20, percentage: 15 } });
+      if (url.includes("/academio/gift_voucher_orders/7/invoice")) return ok({ order: {} });
       return ok({});
     }),
   );

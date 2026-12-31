@@ -101,7 +101,7 @@ class MyTasksController < ApplicationController
     list = TaskMove.new(user: Current.user, hub: current_hub).move_todo!(recording, params[:destination])
     return_after_move(t("my_tasks.move.done", place: TaskMove.label_for(list)), todo_path(recording))
   rescue TaskMove::Refused, Project::ReadOnlyAccess, ArgumentError
-    return_after_move(t("my_tasks.move.refused"), nil, refus: true)
+    return_after_move(t("my_tasks.move.refused"), nil, refusal: true)
   end
 
   private
@@ -109,8 +109,8 @@ class MyTasksController < ApplicationController
   # Le filtre de la page v1, tel que l'écran React le lit : un texte court, ou rien (jamais un tableau forgé).
   def carried_filter = (params[:q].is_a?(String) ? params[:q].strip.first(100).presence : nil)
 
-  def return_after_move(text, path, refus: false)
-    flash[:task_moved] = { "text" => text, "path" => path, "refused" => refus }.compact
+  def return_after_move(text, path, refusal: false)
+    flash[:task_moved] = { "text" => text, "path" => path, "refused" => refusal }.compact
     return redirect_to my_tasks_popup_path(popup_return) if params[:popup].present?
 
     redirect_to my_tasks_path(popup_return.except(:tab))
@@ -240,7 +240,7 @@ class MyTasksController < ApplicationController
 
   def subgroup(recording)
     if recording.recordable_type == "Card"
-      t("ui.my_tasks_card_table", colonne: recording.recordable.column&.display_name.to_s)
+      t("ui.my_tasks_card_table", column: recording.recordable.column&.display_name.to_s)
     else
       recording.ancestor_todolist&.title.presence || t("ui.my_tasks_sans_liste")
     end

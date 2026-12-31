@@ -10,10 +10,10 @@ class DiscussionThreadsTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two)
     [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    @projet.project_memberships.create!(user: @other_one)
-    @channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    @project.project_memberships.create!(user: @other_one)
+    @channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
     @rows = @channel.recordable.lines
     @root = @rows.create!(creator: @other_one, body: "On plante quand les poiriers ?")
     sign_in_as @me
@@ -24,7 +24,7 @@ class DiscussionThreadsTest < ActionDispatch::IntegrationTest
     CampfireRead.touch_read(user: @other_one, campfire: @channel.recordable) # @autre a lu le salon
     third_party = User.create!(email_address: "tiers-fil@terranova.test", password: "password-tiers-1234", full_name: "Tiers")
     Membership.create!(user: third_party, hub: @hub, role: "member")
-    @projet.project_memberships.create!(user: third_party)
+    @project.project_memberships.create!(user: third_party)
     @channel.subscriptions.find_or_create_by!(user: third_party)
 
     @rows.create!(creator: @me, body: "Dans le fil seulement", thread_parent: @root, also_in_channel: false)

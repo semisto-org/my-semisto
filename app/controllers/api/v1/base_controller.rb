@@ -69,21 +69,21 @@ module Api
       # `notes_not_editable`), au lieu d'écrire un corps abîmé. Un jeton Bearer écrit
       # le HTML qu'il veut, en connaissance de cause.
       class ReadOnlyBody < StandardError
-        attr_reader :code, :champ
+        attr_reader :code, :field
 
         def initialize(code, field)
           @code = code
-          @champ = field
+          @field = field
           super(code)
         end
       end
       rescue_from ReadOnlyBody do |e|
-        render_error(e.code, :unprocessable_content, field: e.champ)
+        render_error(e.code, :unprocessable_content, field: e.field)
       end
 
       private
 
-      # Lève `ReadOnlyBody` quand `champ` est envoyé par l'écran alors que le
+      # Lève `ReadOnlyBody` quand `field` est envoyé par l'écran alors que le
       # corps actuel (`rich_text`) n'est pas relisible par l'éditeur.
       def require_readable_body!(code, field, sent, rich_text)
         return unless sent && @current_api_token.is_a?(SessionApiToken)

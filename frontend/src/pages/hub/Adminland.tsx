@@ -16,11 +16,11 @@ export function Adminland() {
   const admin = useHubAdmin();
   const query = useAdminland(admin === true);
   return (
-    <SettingsFrame titre="Adminland" screen="adminland" admin={admin} query={query}>
+    <SettingsFrame title="Adminland" screen="adminland" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">
-            L'administration de {d.hub.nom} : ce qui concerne le hub entier ou le réseau. Le détail des réglages se trouve dans les réglages du hub.
+            L'administration de {d.hub.name} : ce qui concerne le hub entier ou le réseau. Le détail des réglages se trouve dans les réglages du hub.
           </p>
           <p className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-encre" data-testid="adminland-chiffres">
             <span>

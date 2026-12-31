@@ -20,7 +20,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     Membership.create!(user: @absorbed, hub: @hub, role: "member")
   end
 
-  def corps = response.parsed_body
+  def body = response.parsed_body
   def screen = { "Origin" => "http://www.example.com" }
 
   def fusionner(**extra)
@@ -30,11 +30,11 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
   test "la liste ne cherche rien sans motif, puis trouve les humains du hub par nom ou e-mail" do
     get PATH
     assert_response :success
-    assert_equal [], corps.dig("people_merges", "results")
+    assert_equal [], body.dig("people_merges", "results")
 
     get PATH, params: { q: "doublon" }
     assert_response :success
-    row = corps.dig("people_merges", "results").sole
+    row = body.dig("people_merges", "results").sole
     assert_equal @absorbed.id, row["id"]
     assert_equal [ { "id" => @hub.id, "name" => @hub.name } ], row["hubs"]
     assert_equal false, row["out_of_reach"]
@@ -46,15 +46,15 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     Membership.create!(user: @absorbed, hub: @other_hub, role: "member")
 
     get PATH, params: { q: "Camille" }
-    ids = corps.dig("people_merges", "results").map { |r| r["id"] }
+    ids = body.dig("people_merges", "results").map { |r| r["id"] }
     assert_includes ids, @absorbed.id
     assert_not_includes ids, foreign.id
-    row = corps.dig("people_merges", "results").find { |r| r["id"] == @absorbed.id }
+    row = body.dig("people_merges", "results").find { |r| r["id"] == @absorbed.id }
     assert_equal [ @hub.id ], row["hubs"].map { |h| h["id"] }, "l'autre hub n'est pas nommé"
     assert row["out_of_reach"], "mais le compte est signalé hors de portée d'un admin de hub"
 
     get PATH, params: { ids: "#{@survivor.id},#{foreign.id}" }
-    assert_equal [ @survivor.id ], corps.dig("people_merges", "results").map { |r| r["id"] }
+    assert_equal [ @survivor.id ], body.dig("people_merges", "results").map { |r| r["id"] }
   end
 
   test "sans être admin du hub, 403 ; sans connexion, 401" do
@@ -74,17 +74,17 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner(dry_run: true)
     end
     assert_response :success
-    assert_equal @survivor.id, corps.dig("survivor", "id")
-    assert_equal @absorbed.id, corps.dig("absorbed", "id")
-    assert_equal @absorbed.email_address, corps.dig("absorbed", "alias_email")
-    assert corps["preview"].present?
+    assert_equal @survivor.id, body.dig("survivor", "id")
+    assert_equal @absorbed.id, body.dig("absorbed", "id")
+    assert_equal @absorbed.email_address, body.dig("absorbed", "alias_email")
+    assert body["preview"].present?
   end
 
   test "deux fois le même compte : 422 same_person avec son message" do
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: @survivor.id }, as: :json, headers: screen
     assert_response :unprocessable_content
-    assert_equal "same_person", corps.dig("error", "code")
-    assert corps.dig("error", "message").present?
+    assert_equal "same_person", body.dig("error", "code")
+    assert body.dig("error", "message").present?
   end
 
   test "un compte d'un autre hub exige un superadmin : 403 needs_superadmin avec son message, rien n'est fusionné" do
@@ -93,8 +93,8 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner
     end
     assert_response :forbidden
-    assert_equal "needs_superadmin", corps.dig("error", "code")
-    assert corps.dig("error", "message").present?
+    assert_equal "needs_superadmin", body.dig("error", "code")
+    assert body.dig("error", "message").present?
   end
 
   test "un compte d'un autre hub, ou inconnu, est un 404" do
@@ -112,8 +112,8 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner
     end
     assert_response :success
-    assert_equal true, corps["merged"]
-    assert corps["message"].present?
+    assert_equal true, body["merged"]
+    assert body["message"].present?
     assert_nil User.find_by(id: absorbed_id)
   end
 
@@ -128,14 +128,14 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
       fusionner
     end
     assert_response :forbidden
-    assert_equal "impersonation_refused", corps.dig("error", "code")
+    assert_equal "impersonation_refused", body.dig("error", "code")
   end
 
   test "Changer de hub : le choix pose le hub de la session, seulement pour un hub dont on est membre" do
     Membership.find_or_create_by!(user: @admin, hub: @other_hub) { |m| m.role = "member" }
     put "/api/v1/my/current_hub", params: { hub_id: @other_hub.id }, as: :json, headers: screen
     assert_response :success
-    assert_equal({ "id" => @other_hub.id, "name" => @other_hub.name }, corps["current_hub"])
+    assert_equal({ "id" => @other_hub.id, "name" => @other_hub.name }, body["current_hub"])
     get "/api/v1/my/hub/settings/finance-categories"
     assert_response :success, "le hub de la session a changé : les écrans de hub lisent le nouveau"
   end
@@ -144,7 +144,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     Membership.where(user: @admin, hub: @other_hub).delete_all
     put "/api/v1/my/current_hub", params: { hub_id: @other_hub.id }, as: :json, headers: screen
     assert_response :not_found
-    assert_equal "not_a_member", corps.dig("error", "code")
+    assert_equal "not_a_member", body.dig("error", "code")
     get "/api/v1/my/hub/settings/finance-categories"
     assert_response :success
   end
@@ -154,7 +154,7 @@ class ApiAdminlandPeopleMergesTest < ActionDispatch::IntegrationTest
     sign_out
     put "/api/v1/my/current_hub", params: { hub_id: @hub.id }, as: :json, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
-    assert_equal "screen_only", corps.dig("error", "code")
+    assert_equal "screen_only", body.dig("error", "code")
   end
 
   test "Changer de hub : sans connexion, 401" do

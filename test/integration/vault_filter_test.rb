@@ -17,21 +17,21 @@ class VaultFilterTest < ActionDispatch::IntegrationTest
     @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
-  def document(title, corps: "<div>texte</div>")
+  def document(title, body: "<div>texte</div>")
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                              recordable: Document.new, title: title)
-    rec.recordable.update!(body: corps)
+    rec.recordable.update!(body: body)
     rec
   end
 
-  def lien(title, url: "https://exemple.test/x")
+  def link(title, url: "https://exemple.test/x")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                        recordable: CloudLink.new(url: url, service: "other"), title: title)
   end
 
   test "le filtre réduit le coffre au titre cherché" do
     document("Plan de plantation 2026")
-    lien("Tableur de suivi des arrosages")
+    link("Tableur de suivi des arrosages")
 
     get vault_path(@vault, q: "plantation", ancienne: 1)
 
@@ -47,8 +47,8 @@ class VaultFilterTest < ActionDispatch::IntegrationTest
   end
 
   test "le filtre atteint le CORPS d'un document, pas seulement son titre" do
-    document("Note de chantier", corps: "<div>Commande de paillage chez Bruns</div>")
-    document("Autre note", corps: "<div>Rien à voir</div>")
+    document("Note de chantier", body: "<div>Commande de paillage chez Bruns</div>")
+    document("Autre note", body: "<div>Rien à voir</div>")
 
     get vault_path(@vault, q: "paillage", ancienne: 1)
 

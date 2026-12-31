@@ -15,25 +15,25 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
     Membership.find_or_create_by!(user: @member, hub: @hub).update_column(:role, "member")
 
-    @projet = Project.create!(hub: @hub, name: "Pépinière du Nord", kind: "circle", creator: @admin,
+    @project = Project.create!(hub: @hub, name: "Pépinière du Nord", kind: "circle", creator: @admin,
                               access: "invite_only")
-    @projet.project_memberships.find_or_create_by!(user: @admin)
-    @projet.project_memberships.find_or_create_by!(user: @member)
+    @project.project_memberships.find_or_create_by!(user: @admin)
+    @project.project_memberships.find_or_create_by!(user: @member)
 
-    @auth = jeton(@admin)
-    @auth_member = jeton(@member)
+    @auth = token(@admin)
+    @auth_member = token(@member)
   end
 
   # ── Les gestes d'un projet ───────────────────────────────────────────────
 
   test "star / unstar posent l'épingle personnelle ; un projet d'un autre hub est un 404" do
-    patch "/api/v1/projects/#{@projet.id}/star", headers: @auth_member
+    patch "/api/v1/projects/#{@project.id}/star", headers: @auth_member
     assert_response :success
-    assert @projet.project_memberships.find_by(user: @member).starred
+    assert @project.project_memberships.find_by(user: @member).starred
 
-    delete "/api/v1/projects/#{@projet.id}/star", headers: @auth_member
+    delete "/api/v1/projects/#{@project.id}/star", headers: @auth_member
     assert_response :success
-    assert_not @projet.project_memberships.find_by(user: @member).starred
+    assert_not @project.project_memberships.find_by(user: @member).starred
 
     elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @admin)
     patch "/api/v1/projects/#{elsewhere.id}/star", headers: @auth
@@ -42,24 +42,24 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
 
   test "filing range dans un dossier du hub, jamais dans celui d'un autre hub" do
     folder = @hub.folders.create!(name: "Chantiers")
-    patch "/api/v1/projects/#{@projet.id}/filing", params: { folder_id: folder.id }, headers: @auth
+    patch "/api/v1/projects/#{@project.id}/filing", params: { folder_id: folder.id }, headers: @auth
     assert_response :success
-    assert_equal folder.id, @projet.reload.folder_id
+    assert_equal folder.id, @project.reload.folder_id
 
     foreign = @other_hub.folders.create!(name: "Ailleurs")
-    patch "/api/v1/projects/#{@projet.id}/filing", params: { folder_id: foreign.id }, headers: @auth
+    patch "/api/v1/projects/#{@project.id}/filing", params: { folder_id: foreign.id }, headers: @auth
     assert_response :not_found
-    assert_equal folder.id, @projet.reload.folder_id
+    assert_equal folder.id, @project.reload.folder_id
   end
 
   test "filing est ouvert à tout membre qui voit le projet (pas au folder_id d'un admin) : ranger puis sortir, en JSON" do
     folder = @hub.folders.create!(name: "Chantiers")
-    patch "/api/v1/projects/#{@projet.id}/filing", params: { folder_id: folder.id }, as: :json, headers: @auth_member
+    patch "/api/v1/projects/#{@project.id}/filing", params: { folder_id: folder.id }, as: :json, headers: @auth_member
     assert_response :success
-    assert_equal folder.id, @projet.reload.folder_id
-    patch "/api/v1/projects/#{@projet.id}/filing", params: { folder_id: "" }, as: :json, headers: @auth_member
+    assert_equal folder.id, @project.reload.folder_id
+    patch "/api/v1/projects/#{@project.id}/filing", params: { folder_id: "" }, as: :json, headers: @auth_member
     assert_response :success
-    assert_nil @projet.reload.folder_id
+    assert_nil @project.reload.folder_id
   end
 
   test "filing : un projet sur invitation dont on n'est pas membre est un 404 pour un simple membre du hub" do
@@ -72,13 +72,13 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "trash est un geste d'admin, et le QG ne se jette pas" do
-    post "/api/v1/projects/#{@projet.id}/trash", headers: @auth_member
+    post "/api/v1/projects/#{@project.id}/trash", headers: @auth_member
     assert_response :forbidden
-    assert_equal "active", @projet.reload.status
+    assert_equal "active", @project.reload.status
 
-    post "/api/v1/projects/#{@projet.id}/trash", headers: @auth
+    post "/api/v1/projects/#{@project.id}/trash", headers: @auth
     assert_response :no_content
-    assert_equal "trashed", @projet.reload.status
+    assert_equal "trashed", @project.reload.status
 
     qg = @hub.ensure_hq!(@admin)
     post "/api/v1/projects/#{qg.id}/trash", headers: @auth
@@ -88,37 +88,37 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
 
   test "template COPIE le projet en modèle ; from_template l'instancie ; un modèle inconnu est un 404" do
     assert_difference -> { Project.where(is_template: true).count }, 1 do
-      post "/api/v1/projects/#{@projet.id}/template", headers: @auth
+      post "/api/v1/projects/#{@project.id}/template", headers: @auth
     end
     assert_response :created
     template = Project.find(json.dig("project", "id"))
     assert template.is_template
-    assert_not @projet.reload.is_template
+    assert_not @project.reload.is_template
 
     post "/api/v1/projects/from_template", params: { template_id: template.id, name: "Nouveau verger" }, headers: @auth
     assert_response :created
     assert_equal "Nouveau verger", Project.find(json.dig("project", "id")).name
 
-    post "/api/v1/projects/from_template", params: { template_id: @projet.id }, headers: @auth
+    post "/api/v1/projects/from_template", params: { template_id: @project.id }, headers: @auth
     assert_response :not_found
   end
 
   test "chat allume (crée « Général ») puis éteint le Chat du projet ; un simple membre est refusé" do
-    assert_not @projet.chat_enabled?
-    patch "/api/v1/projects/#{@projet.id}/chat", params: { enabled: true }, headers: @auth_member
+    assert_not @project.chat_enabled?
+    patch "/api/v1/projects/#{@project.id}/chat", params: { enabled: true }, headers: @auth_member
     assert_response :forbidden
     assert_equal "project_admins_only", code
-    assert_not @projet.reload.chat_enabled?
+    assert_not @project.reload.chat_enabled?
 
-    patch "/api/v1/projects/#{@projet.id}/chat", params: { enabled: true }, headers: @auth
+    patch "/api/v1/projects/#{@project.id}/chat", params: { enabled: true }, headers: @auth
     assert_response :success
-    assert @projet.reload.chat_enabled?
-    assert_equal 1, @projet.salons.size
+    assert @project.reload.chat_enabled?
+    assert_equal 1, @project.rooms.size
 
-    patch "/api/v1/projects/#{@projet.id}/chat", params: { enabled: false }, headers: @auth
+    patch "/api/v1/projects/#{@project.id}/chat", params: { enabled: false }, headers: @auth
     assert_response :success
-    assert_not @projet.reload.chat_enabled?
-    assert_equal 1, @projet.salons.size, "éteindre ne détruit aucun salon"
+    assert_not @project.reload.chat_enabled?
+    assert_equal 1, @project.rooms.size, "éteindre ne détruit aucun salon"
 
     elsewhere = Project.create!(hub: @other_hub, name: "Huerta", kind: "circle", creator: @admin, access: "invite_only")
     patch "/api/v1/projects/#{elsewhere.id}/chat", params: { enabled: true }, headers: @auth
@@ -127,16 +127,16 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
 
   # C0 (#122) : l'image est un réglage, réservé à l'« Admin du projet ».
   test "remove_icon retire l'image ; un projet invite_only dont on n'est pas est un 404" do
-    @projet.icon.attach(io: StringIO.new("png"), filename: "icone.png", content_type: "image/png")
-    delete "/api/v1/projects/#{@projet.id}/icon", headers: @auth_member
+    @project.icon.attach(io: StringIO.new("png"), filename: "icone.png", content_type: "image/png")
+    delete "/api/v1/projects/#{@project.id}/icon", headers: @auth_member
     assert_response :forbidden
     assert_equal "project_admins_only", code
-    assert @projet.reload.icon.attached?
+    assert @project.reload.icon.attached?
 
-    @projet.project_memberships.find_by(user: @member).update!(role: "admin")
-    delete "/api/v1/projects/#{@projet.id}/icon", headers: @auth_member
+    @project.project_memberships.find_by(user: @member).update!(role: "admin")
+    delete "/api/v1/projects/#{@project.id}/icon", headers: @auth_member
     assert_response :success
-    assert_not @projet.reload.icon.attached?
+    assert_not @project.reload.icon.attached?
 
     private = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: @admin, access: "invite_only")
     private.project_memberships.find_or_create_by!(user: @admin)
@@ -145,35 +145,35 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "PATCH /projects/{id} écrit les dates et trace le renommage ; access est un geste de l'écran" do
-    patch "/api/v1/projects/#{@projet.id}", params: { access: "all_access" }, headers: @auth
+    patch "/api/v1/projects/#{@project.id}", params: { access: "all_access" }, headers: @auth
     assert_response :forbidden
     assert_equal "screen_only", code
-    assert_not_equal "all_access", @projet.reload.access
+    assert_not_equal "all_access", @project.reload.access
 
-    patch "/api/v1/projects/#{@projet.id}", params: { name: "Pépinière du Sud",
+    patch "/api/v1/projects/#{@project.id}", params: { name: "Pépinière du Sud",
                                                       starts_on: "2026-11-01", ends_on: "" }, headers: @auth
     assert_response :success
-    @projet.reload
-    assert_equal Date.new(2026, 11, 1), @projet.starts_on
-    assert_nil @projet.ends_on
-    assert Event.exists?(bucket: @projet, action: "project_renamed"), "le renommage laisse sa trace"
+    @project.reload
+    assert_equal Date.new(2026, 11, 1), @project.starts_on
+    assert_nil @project.ends_on
+    assert Event.exists?(bucket: @project, action: "project_renamed"), "le renommage laisse sa trace"
 
-    patch "/api/v1/projects/#{@projet.id}", params: { featured: true }, headers: @auth_member
+    patch "/api/v1/projects/#{@project.id}", params: { featured: true }, headers: @auth_member
     assert_response :forbidden
   end
 
   # C0 (#122) : la veille de Nova est un réglage du projet, ouvert à son
   # « Admin du projet » ; un « Membre » est refusé.
   test "PATCH /projects/{id} active la veille de Nova, ouverte à un admin du projet" do
-    patch "/api/v1/projects/#{@projet.id}", params: { nova_watch: true }, headers: @auth_member
+    patch "/api/v1/projects/#{@project.id}", params: { nova_watch: true }, headers: @auth_member
     assert_response :forbidden
     assert_equal "project_admins_only", code
-    assert_not @projet.reload.nova_watch
+    assert_not @project.reload.nova_watch
 
-    @projet.project_memberships.find_by(user: @member).update!(role: "admin")
-    patch "/api/v1/projects/#{@projet.id}", params: { nova_watch: true }, headers: @auth_member
+    @project.project_memberships.find_by(user: @member).update!(role: "admin")
+    patch "/api/v1/projects/#{@project.id}", params: { nova_watch: true }, headers: @auth_member
     assert_response :success
-    assert @projet.reload.nova_watch
+    assert @project.reload.nova_watch
     assert_equal true, JSON.parse(response.body).dig("project", "nova_watch")
   end
 
@@ -184,28 +184,28 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
                             first_name: "Nina", last_name: "Nouvelle")
     Membership.create!(user: new, hub: @hub, role: "member")
 
-    post "/api/v1/projects/#{@projet.id}/invitations", params: { user_ids: [ new.id ] }, headers: @auth
+    post "/api/v1/projects/#{@project.id}/invitations", params: { user_ids: [ new.id ] }, headers: @auth
     assert_response :created
-    assert @projet.project_memberships.exists?(user: new)
+    assert @project.project_memberships.exists?(user: new)
 
-    post "/api/v1/projects/#{@projet.id}/invitations", params: { emails: [ "x@exemple.be" ] }, headers: @auth_member
+    post "/api/v1/projects/#{@project.id}/invitations", params: { emails: [ "x@exemple.be" ] }, headers: @auth_member
     assert_response :forbidden
   end
 
   test "role pose le rôle HUB d'une personne du projet ; refusé à un simple membre" do
-    patch "/api/v1/projects/#{@projet.id}/people/#{@member.id}/role", params: { role: "admin" }, headers: @auth
+    patch "/api/v1/projects/#{@project.id}/people/#{@member.id}/role", params: { role: "admin" }, headers: @auth
     assert_response :success
     assert Membership.find_by(user: @member, hub: @hub).admin?
 
     Membership.find_by(user: @member, hub: @hub).update_column(:role, "member")
-    patch "/api/v1/projects/#{@projet.id}/people/#{@admin.id}/role", params: { role: "member" }, headers: @auth_member
+    patch "/api/v1/projects/#{@project.id}/people/#{@admin.id}/role", params: { role: "member" }, headers: @auth_member
     assert_response :forbidden
   end
 
   test "notifications coupe MES notifications ; un non-membre du projet est refusé" do
-    patch "/api/v1/projects/#{@projet.id}/notifications", params: { notify: false }, headers: @auth_member
+    patch "/api/v1/projects/#{@project.id}/notifications", params: { notify: false }, headers: @auth_member
     assert_response :success
-    assert_not @projet.project_memberships.find_by(user: @member).notify
+    assert_not @project.project_memberships.find_by(user: @member).notify
 
     open = Project.create!(hub: @hub, name: "Ouvert", kind: "circle", creator: @admin, access: "all_access")
     patch "/api/v1/projects/#{open.id}/notifications", params: { notify: false }, headers: @auth_member
@@ -214,11 +214,11 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "hub_groups crée un groupe du hub (admin) ; refusé à un simple membre" do
-    post "/api/v1/projects/#{@projet.id}/hub_groups", params: { name: "Équipe verger" }, headers: @auth
+    post "/api/v1/projects/#{@project.id}/hub_groups", params: { name: "Équipe verger" }, headers: @auth
     assert_response :created
     assert @hub.groups.exists?(name: "Équipe verger")
 
-    post "/api/v1/projects/#{@projet.id}/hub_groups", params: { name: "Autre" }, headers: @auth_member
+    post "/api/v1/projects/#{@project.id}/hub_groups", params: { name: "Autre" }, headers: @auth_member
     assert_response :forbidden
     assert_not @hub.groups.exists?(name: "Autre")
   end
@@ -226,32 +226,32 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   # ── Le dock d'outils ──────────────────────────────────────────────────────
 
   test "tools : régler, réagencer, retirer un lien externe ; un outil non vide ne se retire pas" do
-    link = @projet.install_tool!(kind: "external_link", creator: @admin, name: "Drive", url: "https://exemple.be")
+    link = @project.install_tool!(kind: "external_link", creator: @admin, name: "Drive", url: "https://exemple.be")
     # C0 (#122) : régler le dock est un réglage, réservé à l'« Admin du projet » ;
     # réagencer reste ouvert à tout membre.
-    patch "/api/v1/projects/#{@projet.id}/tools/#{link.id}", params: { name: "Drive partagé" }, headers: @auth_member
+    patch "/api/v1/projects/#{@project.id}/tools/#{link.id}", params: { name: "Drive partagé" }, headers: @auth_member
     assert_response :forbidden
     assert_equal "project_admins_only", code
     assert_equal "Drive", link.reload.name
 
-    @projet.project_memberships.find_by(user: @member).update!(role: "admin")
-    patch "/api/v1/projects/#{@projet.id}/tools/#{link.id}", params: { name: "Drive partagé" }, headers: @auth_member
+    @project.project_memberships.find_by(user: @member).update!(role: "admin")
+    patch "/api/v1/projects/#{@project.id}/tools/#{link.id}", params: { name: "Drive partagé" }, headers: @auth_member
     assert_response :success
     assert_equal "Drive partagé", link.reload.name
 
-    patch "/api/v1/projects/#{@projet.id}/tools/reorder",
+    patch "/api/v1/projects/#{@project.id}/tools/reorder",
           params: { order: [ { id: link.id, column: 1, position: 3 } ] }, headers: @auth_member
     assert_response :no_content
 
-    todos = @projet.install_tool!(kind: "todoset", creator: @admin)
-    list = Recording.compose!(bucket: @projet, creator: @admin, parent: todos.root_recording,
+    todos = @project.install_tool!(kind: "todoset", creator: @admin)
+    list = Recording.compose!(bucket: @project, creator: @admin, parent: todos.root_recording,
                                recordable: Todolist.new, title: "Semis")
     assert list.persisted?
-    delete "/api/v1/projects/#{@projet.id}/tools/#{todos.id}", headers: @auth_member
+    delete "/api/v1/projects/#{@project.id}/tools/#{todos.id}", headers: @auth_member
     assert_response :unprocessable_content
     assert_equal "tool_not_empty", code
 
-    delete "/api/v1/projects/#{@projet.id}/tools/#{link.id}", headers: @auth_member
+    delete "/api/v1/projects/#{@project.id}/tools/#{link.id}", headers: @auth_member
     assert_response :no_content
     assert_not Tool.exists?(link.id)
   end
@@ -304,7 +304,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "node_key_unknown", code
 
-    patch "/api/v1/projects/#{design.id}/follow_up", params: { design_planted_on: "2026-11-15" }, headers: jeton(coordinator)
+    patch "/api/v1/projects/#{design.id}/follow_up", params: { design_planted_on: "2026-11-15" }, headers: token(coordinator)
     assert_response :forbidden
     assert_equal "coordination_read_only", code
     assert_nil design.reload.design_planted_on
@@ -371,7 +371,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
 
   test "worksite_photos : sans plan, 404 ; la coordinatrice non-membre est refusée" do
     design = create_design
-    patch "/api/v1/projects/#{design.id}/worksite_photos", params: { dx_m: 1 }, headers: jeton(coordinator)
+    patch "/api/v1/projects/#{design.id}/worksite_photos", params: { dx_m: 1 }, headers: token(coordinator)
     assert_response :forbidden
 
     design.tools.where(kind: "plan").destroy_all
@@ -411,7 +411,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 9, row.recordable.reload.quantity
 
-    patch "/api/v1/conception/sketch_layers/#{layer.id}", params: { name: "Non" }, headers: jeton(coordinator)
+    patch "/api/v1/conception/sketch_layers/#{layer.id}", params: { name: "Non" }, headers: token(coordinator)
     assert_response :forbidden
     assert_equal "coordination_read_only", code
   end
@@ -455,7 +455,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     assert_equal "insufficient_scope", code
 
     InterfaceGrant.find_or_create_by!(user: @admin, hub: @hub, interface: "conceptio")
-    auth = jeton(@admin, scopes: %w[projecto conceptio])
+    auth = token(@admin, scopes: %w[projecto conceptio])
     patch "/api/v1/conceptio/settings", params: { section: "nulle_part" }, headers: auth
     assert_response :unprocessable_content
     assert_equal "section_unknown", code
@@ -523,7 +523,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "salon : booster une ligne et retirer SON boost seulement" do
-    channel = @projet.install_tool!(kind: "campfire", creator: @admin).root_recording
+    channel = @project.install_tool!(kind: "campfire", creator: @admin).root_recording
     row = channel.recordable.lines.create!(creator: @admin, body: "Bonjour")
 
     post "/api/v1/recordings/#{channel.id}/lines/#{row.id}/boost", params: { content: "🌱" }, headers: @auth_member
@@ -540,7 +540,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "bots de salon : créer, mettre en pause, régénérer, supprimer ; un salon invisible est un 404" do
-    channel = @projet.install_tool!(kind: "campfire", creator: @admin).root_recording
+    channel = @project.install_tool!(kind: "campfire", creator: @admin).root_recording
     post "/api/v1/recordings/#{channel.id}/chatbots", params: { name: "Météo", service: "api" }, headers: @auth_member
     assert_response :created
     bot = Chatbot.find(json.dig("chatbot", "id"))
@@ -569,10 +569,10 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   # ── Calendrier et pointages ──────────────────────────────────────────────
 
   test "calendar/events pose l'événement dans l'Agenda du hub (calendrier unique) ; une cible hors liste se nomme" do
-    @projet.install_tool!(kind: "schedule", creator: @admin)
+    @project.install_tool!(kind: "schedule", creator: @admin)
     assert_difference -> { ScheduleEntry.count }, 1 do
       post "/api/v1/calendar/events",
-           params: { target_project_id: @projet.id, event: { title: "Plantation", starts_at: "2026-11-20T09:00" } },
+           params: { target_project_id: @project.id, event: { title: "Plantation", starts_at: "2026-11-20T09:00" } },
            headers: @auth_member
     end
     assert_response :created
@@ -587,8 +587,8 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "timesheets : pointer ses heures, corriger SA ligne ; projet sans suivi du temps refusé" do
-    @projet.update!(time_tracking_enabled: true)
-    post "/api/v1/timesheets", params: { project_id: @projet.id, worked_on: "2026-10-01", hours: 3,
+    @project.update!(time_tracking_enabled: true)
+    post "/api/v1/timesheets", params: { project_id: @project.id, worked_on: "2026-10-01", hours: 3,
                                          description: "Taille" }, headers: @auth_member
     assert_response :created
     row = Recording.find(json.dig("recording", "id"))
@@ -599,7 +599,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     get "/api/v1/timesheets/#{row.id}", headers: @auth_member
     assert_response :success
     read = json["timesheet"]
-    assert_equal [ row.id, @projet.id, "2026-10-01", 3.0, "billable", "Plantation", "Taille", false, true ],
+    assert_equal [ row.id, @project.id, "2026-10-01", 3.0, "billable", "Plantation", "Taille", false, true ],
                  [ read["id"], read.dig("project", "id"), read["worked_on"], read["hours"], read["nature"], read["phase"],
                    read["description"], read["kilometers_locked"], read["trashable"] ]
     get "/api/v1/timesheets/#{row.id}", headers: @auth
@@ -613,8 +613,8 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     patch "/api/v1/timesheets/#{row.id}", params: { hours: 9 }, headers: @auth
     assert_response :not_found
 
-    @projet.update!(time_tracking_enabled: false)
-    post "/api/v1/timesheets", params: { project_id: @projet.id, worked_on: "2026-10-01", hours: 1 }, headers: @auth_member
+    @project.update!(time_tracking_enabled: false)
+    post "/api/v1/timesheets", params: { project_id: @project.id, worked_on: "2026-10-01", hours: 1 }, headers: @auth_member
     assert_response :unprocessable_content
     assert_equal "time_tracking_disabled", code
   end
@@ -623,7 +623,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
 
   test "contacto : créer avec étiquettes, corriger, supprimer ; sans grant, refusé" do
     InterfaceGrant.find_or_create_by!(user: @member, hub: @hub, interface: "contacto")
-    auth = jeton(@member, scopes: %w[projecto contacto])
+    auth = token(@member, scopes: %w[projecto contacto])
 
     post "/api/v1/contacto/contacts", params: { contact: { kind: "person", first_name: "Léa", last_name: "Lierre",
                                                            tag_list: "pépinière, client" } }, headers: auth
@@ -646,7 +646,7 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
 
   test "contacto : lire les fiches, en retrouver une par e-mail, et lister les doublons" do
     InterfaceGrant.find_or_create_by!(user: @member, hub: @hub, interface: "contacto")
-    auth = jeton(@member, scopes: %w[contacto])
+    auth = token(@member, scopes: %w[contacto])
     former = Contact.create!(hub: @hub, kind: "person", first_name: "Lydie", last_name: "Lambot")
     stripe = Contact.create!(hub: @hub, kind: "person", first_name: "Lydie", last_name: "LAMBOT", email: "lc@example.org")
     elsewhere = Contact.create!(hub: @other_hub, kind: "person", first_name: "Lydie", last_name: "Lambot")
@@ -662,8 +662,8 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/contacto/contacts/duplicates", headers: auth
     assert_response :success
-    group = json["groupes"].find { |g| g["fiches"].any? { |f| f["id"] == former.id } }
-    assert_equal [ former.id, stripe.id ], group["fiches"].map { |f| f["id"] }
+    group = json["groups"].find { |g| g["records"].any? { |f| f["id"] == former.id } }
+    assert_equal [ former.id, stripe.id ], group["records"].map { |f| f["id"] }
     assert_equal [ "nom" ], group["reasons"]
 
     get "/api/v1/contacto/contacts/duplicates", headers: @auth_member
@@ -675,17 +675,17 @@ class ApiParityProjectsTest < ActionDispatch::IntegrationTest
     InterfaceGrant.find_or_create_by!(user: @admin, hub: @hub, interface: "contacto")
     contact = Contact.create!(hub: @hub, kind: "person", first_name: "Sam", last_name: "Sans", email: nil)
 
-    post "/api/v1/contacto/contacts/#{contact.id}/portal_access", headers: jeton(@member, scopes: %w[contacto])
+    post "/api/v1/contacto/contacts/#{contact.id}/portal_access", headers: token(@member, scopes: %w[contacto])
     assert_response :forbidden
 
-    post "/api/v1/contacto/contacts/#{contact.id}/portal_access", headers: jeton(@admin, scopes: %w[contacto])
+    post "/api/v1/contacto/contacts/#{contact.id}/portal_access", headers: token(@admin, scopes: %w[contacto])
     assert_response :unprocessable_content
     assert_equal "email_required", code
   end
 
   private
 
-  def jeton(user, scopes: %w[projecto])
+  def token(user, scopes: %w[projecto])
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "t-#{user.id}-#{SecureRandom.hex(3)}",
                                                      scopes: scopes).raw_token}" }
   end

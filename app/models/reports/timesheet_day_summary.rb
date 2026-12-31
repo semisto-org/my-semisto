@@ -28,7 +28,7 @@ module Reports
     # Une personne et ses heures sur une journée.
     Row = Struct.new(:user, :hours, keyword_init: true)
     # Une journée : ses lignes (décroissant par heures) et son total.
-    DayView = Struct.new(:date, :lignes, :total, keyword_init: true)
+    DayView = Struct.new(:date, :rows, :total, keyword_init: true)
 
     # `from` / `to` bornent la fenêtre de la TRANCHE de fil qu'on est en train de
     # rendre ; `nil` des deux côtés veut dire « sans borne » (première tranche
@@ -63,7 +63,7 @@ module Reports
           rows
         end
         rows_by_day.each_with_object({}) do |(day, rows), acc|
-          acc[day] = DayView.new(date: day, lignes: rows, total: rows.sum(&:hours))
+          acc[day] = DayView.new(date: day, rows: rows, total: rows.sum(&:hours))
         end
       end
     end

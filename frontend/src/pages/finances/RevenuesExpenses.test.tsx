@@ -38,9 +38,9 @@ const PERIODS: FinancesLedger["periods"] = {
 const LEDGER: FinancesLedger = {
   frame: FRAME, title: "Recettes et dépenses", subtitle: "Hors TVA.", periods: PERIODS,
   totals: [
-    { key: "revenues", label: "Recettes", value: "14 200 €", negative: false, sub: "+12 % par rapport à 12 680 €", calcul: calculation("Recettes", "14 200 €") },
-    { key: "expenses", label: "Dépenses", value: "3 950 €", negative: false, sub: "Rien à comparer", calcul: calculation("Dépenses", "3 950 €") },
-    { key: "result", label: "Résultat", value: "−250 €", negative: true, sub: "+800 € l'an dernier", calcul: calculation("Résultat", "−250 €") },
+    { key: "revenues", label: "Recettes", value: "14 200 €", negative: false, sub: "+12 % par rapport à 12 680 €", calculation: calculation("Recettes", "14 200 €") },
+    { key: "expenses", label: "Dépenses", value: "3 950 €", negative: false, sub: "Rien à comparer", calculation: calculation("Dépenses", "3 950 €") },
+    { key: "result", label: "Résultat", value: "−250 €", negative: true, sub: "+800 € l'an dernier", calculation: calculation("Résultat", "−250 €") },
   ],
   hundred: [
     { key: "revenues", title: "Pour 100 € reçus", empty: "Rien.", parts: [{ label: "Design", share: 65, unclassified: false }, { label: "Non classé", share: 35, unclassified: true }] },
@@ -50,7 +50,7 @@ const LEDGER: FinancesLedger = {
     {
       key: "expenses", title: "Où va l'argent", previous: "même période l'an dernier", all_records: "Toutes les pièces",
       all_records_url: "/app/finances/records?kind=expenses&period=ytd&structure_id=1", coverage: "12 % des dépenses de la période n'ont pas de catégorie.",
-      items: [{ label: "Plants", unclassified: false, url: "/app/finances/records?category=Plants&kind=expenses&period=ytd&structure_id=1", delta: "+20 %", delta_tone: "bad", value: "1 850 €", calcul: calculation("Plants", "1 850 €"), bar: 100, previous_bar: 80 }],
+      items: [{ label: "Plants", unclassified: false, url: "/app/finances/records?category=Plants&kind=expenses&period=ytd&structure_id=1", delta: "+20 %", delta_tone: "bad", value: "1 850 €", calculation: calculation("Plants", "1 850 €"), bar: 100, previous_bar: 80 }],
     },
   ],
   team: {
@@ -60,7 +60,7 @@ const LEDGER: FinancesLedger = {
   },
 };
 
-const record = (id: number, name: string): FinancesRecords["pieces"][number] => ({
+const record = (id: number, name: string): FinancesRecords["records"][number] => ({
   id, date: "5 nov.", name, who: "Fournisseur Exemple", poles: "Design Lab", category: "Plants", amount: "100 €",
   document: id === 1 ? { label: "Ouvrir", url: "/rails/active_storage/blobs/x/facture.pdf" } : null, missing: id === 1 ? null : "Manquant",
 });
@@ -82,7 +82,7 @@ const pageRecords = (search: URLSearchParams): FinancesRecords => {
     summary: filter ? "1 pièce · 100 €" : `31 pièces · 3 100 €`,
     columns: { date: "Date", label: "Libellé", who: "Fournisseur", pole: "Pôle", category: "Catégorie", amount: "Montant HT", document: "Justificatif" },
     empty: "Rien à montrer sur cette période.",
-    pieces: filter ? [record(1, "Plants")] : page === 1 ? [record(1, "Plants"), record(2, "Assurance")] : [record(31, "Dernière")],
+    records: filter ? [record(1, "Plants")] : page === 1 ? [record(1, "Plants"), record(2, "Assurance")] : [record(31, "Dernière")],
     pagination: { label: "Pages", page, pages: filter ? 1 : 2, text: `Page ${page} sur ${filter ? 1 : 2}` },
   };
 };

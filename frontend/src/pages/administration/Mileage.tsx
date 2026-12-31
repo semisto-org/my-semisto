@@ -82,14 +82,14 @@ export function Mileage() {
   const record = Number(params.get("record")) || null;
   const [announcement, setAnnouncement] = useState("");
   // La cellule ouverte : période, trajet ou kilomètres, comme le tableau v1.
-  const [editing, setEditing] = useState<{ id: number; champ: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: number; field: string } | null>(null);
   // Après une suppression, le focus va à la rangée voisine (sinon au titre).
   const backAfter = useRef<number | null | undefined>(undefined);
   const cell: Cells = {
     edition: editing,
-    ouvrir: (id, field) => setEditing({ id, champ: field }),
+    open_action: (id, field) => setEditing({ id, field: field }),
     close: () => setEditing(null),
-    enregistrer: async (n, field, column, value) => {
+    save: async (n, field, column, value) => {
       setAnnouncement("");
       await correctCell(n.id, field, String(value));
       await Promise.all([
@@ -101,15 +101,15 @@ export function Mileage() {
   };
 
   const setColumns = (c: Columns) =>
-    client.setQueriesData<MileageList>({ queryKey: ["administratif", "frais-km"] }, (d) => (d ? { ...d, colonnes: c } : d));
+    client.setQueriesData<MileageList>({ queryKey: ["administratif", "frais-km"] }, (d) => (d ? { ...d, columns: c } : d));
 
   return (
     <AdministrationFrame
-      titre="Frais kilométriques"
+      title="Frais kilométriques"
       screen="mileage_claims"
-      lentille={lens}
+      lens={lens}
       query={query}
-      subtitle={(l) => [l.admin ? "Toutes les notes du hub" : "Tes notes", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
+      subtitle={(l) => [l.admin ? "Toutes les notes du hub" : "Tes notes", l.context.fiscal_year ? `Exercice ${l.context.fiscal_year}` : "Tous les exercices"].join(" · ")}
     >
       {(l) => (
         <div className="flex min-w-0 flex-col gap-4" aria-busy={query.isPlaceholderData || undefined}>
@@ -120,31 +120,31 @@ export function Mileage() {
             {announcement}
           </p>
           <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">{l.review}</p>
-          <Tabs liste={l} />
-          {l.lignes.length === 0 ? (
+          <Tabs list={l} />
+          {l.rows.length === 0 ? (
             <div className={`${cardClass} p-6`} data-testid="liste-vide">
-              {l.aucune ? (
+              {l.none ? (
                 <>
                   <h2 className="m-0 text-xl font-black text-encre">Aucune note de frais</h2>
                   <p className="mb-0 mt-2 text-encre-douce">Aucune note de frais kilométrique dans My Semisto : le remboursement suit le circuit habituel.</p>
                 </>
               ) : (
-                <p className="m-0 text-encre-douce">{l.filtres.status ? "Aucune note avec ce statut sur l'exercice." : "Aucune note sur l'exercice."}</p>
+                <p className="m-0 text-encre-douce">{l.filters.status ? "Aucune note avec ce statut sur l'exercice." : "Aucune note sur l'exercice."}</p>
               )}
             </div>
           ) : (
             <>
               {l.truncated && (
                 <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
-                  Les {l.plafond.toLocaleString("fr-BE")} notes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
+                  Les {l.cap.toLocaleString("fr-BE")} notes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
                 </p>
               )}
               <Table<KmNoteRow>
-                legende="Notes de frais kilométriques"
-                colonnes={l.colonnes}
+                caption="Notes de frais kilométriques"
+                columns={l.columns}
                 definitions={definitions(l, params, cell)}
-                lignes={l.lignes}
-                cle={(n) => n.id}
+                rows={l.rows}
+                itemKey={(n) => n.id}
                 current={record}
                 labelFooter={`Total · ${l.total === 1 ? "1 note" : `${l.total.toLocaleString("fr-BE")} notes`}`}
                 onColumns={setColumns}
@@ -155,14 +155,14 @@ export function Mileage() {
           {record !== null && (
             <NoteDrawer
               id={record}
-              titre={l.lignes.find((n) => n.id === record)?.reference ?? null}
+              title={l.rows.find((n) => n.id === record)?.reference ?? null}
               initialAction={params.get("intent")}
               onUsedAction={() => navigate(withIt(params, {}), { replace: true })}
               onClose={() => navigate(withIt(params, { record: null }), { replace: true })}
               onDeleted={(id, reference) => {
-                backAfter.current = neighbourRecord(l.lignes, id);
+                backAfter.current = neighbourRecord(l.rows, id);
                 client.setQueriesData<MileageList>({ queryKey: ["administratif", "frais-km"] }, (x) =>
-                  x ? { ...x, lignes: x.lignes.filter((r) => r.id !== id) } : x,
+                  x ? { ...x, rows: x.rows.filter((r) => r.id !== id) } : x,
                 );
                 client.removeQueries({ queryKey: ["administratif", "note-km", id] });
                 void client.invalidateQueries({ queryKey: ["administratif", "frais-km"] });
@@ -170,7 +170,7 @@ export function Mileage() {
                 setAnnouncement(`Note ${reference} supprimée.`);
                 navigate(withIt(params, { record: null }), { replace: true });
               }}
-              retour={() => {
+              return_to={() => {
                 const target = backAfter.current;
                 if (target === undefined) return null;
                 backAfter.current = undefined;
@@ -193,27 +193,27 @@ function neighbourRecord(rows: KmNoteRow[], id: number): number | null {
 
 // Le lien d'ouverture d'une rangée, sinon le titre de l'écran.
 function rowLink(id: number | null): HTMLElement | null {
-  const link = id === null ? null : document.querySelector<HTMLElement>(`tr[data-cle="${id}"] [data-opens-drawer]`);
+  const link = id === null ? null : document.querySelector<HTMLElement>(`tr[data-key="${id}"] [data-opens-drawer]`);
   return link ?? document.querySelector<HTMLElement>("main h1");
 }
 
-function Tabs({ liste: list }: { liste: MileageList }) {
+function Tabs({ list }: { list: MileageList }) {
   const [params] = useSearchParams();
   return (
     <nav aria-label="Statut des notes" className="-mx-1 overflow-x-auto px-1">
       <ul className="m-0 flex list-none gap-1 p-0">
-        {list.onglets.map((o) => {
-          const current = (o.cle ?? null) === (list.filtres.status ?? null);
+        {list.tabs.map((o) => {
+          const current = (o.key ?? null) === (list.filters.status ?? null);
           return (
-            <li key={o.cle ?? "toutes"} className="flex-none">
+            <li key={o.key ?? "toutes"} className="flex-none">
               <Link
-                to={withIt(params, { status: o.cle, record: null })}
+                to={withIt(params, { status: o.key, record: null })}
                 aria-current={current ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   current ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
-                {o.libelle} <span className={`text-xs tabular-nums ${current ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
+                {o.label} <span className={`text-xs tabular-nums ${current ? "text-white/80" : "text-texte-discret"}`}>{o.number}</span>
               </Link>
             </li>
           );
@@ -223,15 +223,15 @@ function Tabs({ liste: list }: { liste: MileageList }) {
   );
 }
 
-function Status({ cle: key, libelle: label }: { cle: string; libelle?: string }) {
+function Status({ itemKey: key, label }: { itemKey: string; label?: string }) {
   return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUSES[key] ?? STATUSES.submitted}`}>{label ?? STATUS_LABELS[key] ?? key}</span>;
 }
 
 type Cells = {
-  edition: { id: number; champ: string } | null;
-  ouvrir: (id: number, field: string) => void;
+  edition: { id: number; field: string } | null;
+  open_action: (id: number, field: string) => void;
   close: () => void;
-  enregistrer: (n: KmNoteRow, field: string, column: string, value: Value) => Promise<unknown>;
+  save: (n: KmNoteRow, field: string, column: string, value: Value) => Promise<unknown>;
 };
 
 const FROZEN = "Note déjà décidée : seul un admin la corrige";
@@ -243,17 +243,17 @@ function definitions(list: MileageList, params: URLSearchParams, cell: Cells): R
   // La cellule figée dit pourquoi au survol (comme la v1) : note décidée, ou kilomètres d'une note liée à sa dépense.
   const editable = (field: string, display: (n: KmNoteRow) => ReactNode, value: (n: KmNoteRow) => string, editor: Editor, frozen?: (n: KmNoteRow) => string) => (n: KmNoteRow) => {
     if (!n.edit_fields.includes(field)) return frozen ? <span title={frozen(n)}>{display(n)}</span> : display(n);
-    const column = list.colonnes.labels[field] ?? field;
+    const column = list.columns.labels[field] ?? field;
     return (
       <EditableCell
-        colonne={column}
+        column={column}
         display={display(n)}
-        valeur={value(n)}
+        value={value(n)}
         editor={editor}
-        ouvert={cell.edition?.id === n.id && cell.edition.champ === field}
-        onOpen={() => cell.ouvrir(n.id, field)}
+        opened={cell.edition?.id === n.id && cell.edition.field === field}
+        onOpen={() => cell.open_action(n.id, field)}
         onClose={cell.close}
-        onSave={(v) => cell.enregistrer(n, field, column, v)}
+        onSave={(v) => cell.save(n, field, column, v)}
       />
     );
   };
@@ -277,11 +277,11 @@ function definitions(list: MileageList, params: URLSearchParams, cell: Cells): R
     kilometers: {
       right: true,
       render: editable("kilometers", (n) => km(n.kilometers), (n) => String(n.kilometers).replace(".", ","), { type: "montant" }, (n) => (n.edit_fields.includes("period") ? KM_LINKED : FROZEN)),
-      total: km(list.totaux.kilometers),
+      total: km(list.totals.kilometers),
     },
     rate: { right: true, render: (n) => rate(n.rate_cents) },
-    amount: { right: true, render: (n) => <span className="font-bold text-encre">{euros(n.amount_cents)}</span>, total: euros(list.totaux.amount) },
-    status: { render: (n) => <Status cle={n.status.cle} libelle={n.status.libelle} /> },
+    amount: { right: true, render: (n) => <span className="font-bold text-encre">{euros(n.amount_cents)}</span>, total: euros(list.totals.amount) },
+    status: { render: (n) => <Status itemKey={n.status.key} label={n.status.label} /> },
     expense: { render: (n) => n.expense?.name ?? null },
     created: { render: (n) => day(n.created) },
   };
@@ -291,25 +291,25 @@ function definitions(list: MileageList, params: URLSearchParams, cell: Cells): R
 
 function NoteDrawer({
   id,
-  titre: title,
+  title,
   initialAction,
   onUsedAction,
   onClose,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   id: number;
-  titre: string | null;
+  title: string | null;
   initialAction: string | null;
   onUsedAction: () => void;
   onClose: () => void;
   onDeleted: (id: number, reference: string) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const query = useNoteKm(id);
   const titleId = useId();
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       {query.data ? (
         <RecordView note={query.data} titleId={titleId} initialAction={initialAction} onUsedAction={onUsedAction} onClose={onClose} onDeleted={onDeleted} />
       ) : (
@@ -440,7 +440,7 @@ function RecordView({
     <article className="flex flex-col" data-testid="fiche-note-km">
       <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-          <Status cle={note.status} />
+          <Status itemKey={note.status} />
           <span>{note.requester_display_name}</span>
           <span className="ml-auto">
             <Close onClose={onClose} />
@@ -529,12 +529,12 @@ function RecordView({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {gesture === "reject" && (
-          <RefusalForm envoi={sending} onCancel={() => close("reject")} onSend={(reason) => act("reject", () => refuse(note.id, reason), "Note refusée.", "La note n'a pas pu être refusée. Réessaie.")} />
+          <RefusalForm sending={sending} onCancel={() => close("reject")} onSend={(reason) => act("reject", () => refuse(note.id, reason), "Note refusée.", "La note n'a pas pu être refusée. Réessaie.")} />
         )}
         {gesture === "pay" && (
           <PaymentForm
             note={note}
-            envoi={sending}
+            sending={sending}
             errorId={error ? `${titleId}-erreur` : null}
             onCancel={() => close("pay")}
             onSend={(date) => act("pay", () => pay(note.id, date), "Note payée : la dépense de remboursement est enregistrée.", "Le paiement n'a pas pu être enregistré. Réessaie.")}
@@ -543,7 +543,7 @@ function RecordView({
         {gesture === "delete" && (
           <DeletionForm
             note={note}
-            envoi={sending}
+            sending={sending}
             onCancel={() => close("delete")}
             onSend={async (reason) => {
               if (sending) return;
@@ -562,7 +562,7 @@ function RecordView({
         {gesture === "correct" && (
           <FormCorrection
             note={note}
-            envoi={sending}
+            sending={sending}
             onCancel={() => close("correct")}
             onSend={(fields) => act("correct", () => correct(note.id, fields), "Note corrigée.", "La correction n'a pas pu être enregistrée. Réessaie.")}
           />
@@ -620,7 +620,7 @@ function RecordView({
 const fieldClass = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const labelClass = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 
-function Buttons({ envoi: sending, libelle: label, onCancel }: { envoi: boolean; libelle: string; onCancel: () => void }) {
+function Buttons({ sending, label, onCancel }: { sending: boolean; label: string; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       <button type="submit" aria-disabled={sending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
@@ -633,7 +633,7 @@ function Buttons({ envoi: sending, libelle: label, onCancel }: { envoi: boolean;
   );
 }
 
-function Form({ titre: title, onSubmit, children }: { titre: string; onSubmit: (e: FormEvent) => void; children: ReactNode }) {
+function Form({ title, onSubmit, children }: { title: string; onSubmit: (e: FormEvent) => void; children: ReactNode }) {
   const ref = useRef<HTMLFormElement>(null);
   // Le formulaire ouvert reçoit le focus sur son premier champ, sinon sur
   // son bouton d'envoi (une simple confirmation).
@@ -646,11 +646,11 @@ function Form({ titre: title, onSubmit, children }: { titre: string; onSubmit: (
   );
 }
 
-function RefusalForm({ envoi: sending, onCancel, onSend }: { envoi: boolean; onCancel: () => void; onSend: (reason: string) => Promise<boolean> }) {
+function RefusalForm({ sending, onCancel, onSend }: { sending: boolean; onCancel: () => void; onSend: (reason: string) => Promise<boolean> }) {
   const [reason, setReason] = useState("");
   return (
     <Form
-      titre="Refuser la note"
+      title="Refuser la note"
       onSubmit={(e) => {
         e.preventDefault();
         void onSend(reason.trim());
@@ -660,20 +660,20 @@ function RefusalForm({ envoi: sending, onCancel, onSend }: { envoi: boolean; onC
         Motif du refus (optionnel)
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className={`${fieldClass} py-2`} />
       </label>
-      <Buttons envoi={sending} libelle="Refuser la note" onCancel={onCancel} />
+      <Buttons sending={sending} label="Refuser la note" onCancel={onCancel} />
     </Form>
   );
 }
 
 function PaymentForm({
   note,
-  envoi: sending,
+  sending,
   errorId,
   onCancel,
   onSend,
 }: {
   note: KmNoteRecord;
-  envoi: boolean;
+  sending: boolean;
   // Le paiement refusé (exercice clôturé, date invalide) : la date est en cause.
   errorId: string | null;
   onCancel: () => void;
@@ -682,7 +682,7 @@ function PaymentForm({
   const [date, setDate] = useState(today);
   return (
     <Form
-      titre="Marquer la note payée"
+      title="Marquer la note payée"
       onSubmit={(e) => {
         e.preventDefault();
         void onSend(date);
@@ -703,7 +703,7 @@ function PaymentForm({
           className={fieldClass}
         />
       </label>
-      <Buttons envoi={sending} libelle="Confirmer le paiement" onCancel={onCancel} />
+      <Buttons sending={sending} label="Confirmer le paiement" onCancel={onCancel} />
     </Form>
   );
 }
@@ -713,12 +713,12 @@ function PaymentForm({
 // admin la supprime avec un motif exigé, gardé au journal des pièces.
 function DeletionForm({
   note,
-  envoi: sending,
+  sending,
   onCancel,
   onSend,
 }: {
   note: KmNoteRecord;
-  envoi: boolean;
+  sending: boolean;
   onCancel: () => void;
   onSend: (reason: string) => Promise<void>;
 }) {
@@ -729,7 +729,7 @@ function DeletionForm({
   const reasonField = useRef<HTMLTextAreaElement>(null);
   return (
     <Form
-      titre={requiredReason ? "Supprimer la note" : "Retirer la note"}
+      title={requiredReason ? "Supprimer la note" : "Retirer la note"}
       onSubmit={(e) => {
         e.preventDefault();
         if (requiredReason && !reason.trim()) {
@@ -765,7 +765,7 @@ function DeletionForm({
       ) : (
         <p className="m-0 text-sm text-encre-douce">Retirer cette note de frais ? Elle n'a pas encore été validée.</p>
       )}
-      <Buttons envoi={sending} libelle={requiredReason ? "Supprimer définitivement" : "Retirer la note"} onCancel={onCancel} />
+      <Buttons sending={sending} label={requiredReason ? "Supprimer définitivement" : "Retirer la note"} onCancel={onCancel} />
     </Form>
   );
 }
@@ -776,12 +776,12 @@ function DeletionForm({
 // pas est signalée avant l'envoi, et le serveur la refuserait de toute façon.
 function FormCorrection({
   note,
-  envoi: sending,
+  sending,
   onCancel,
   onSend,
 }: {
   note: KmNoteRecord;
-  envoi: boolean;
+  sending: boolean;
   onCancel: () => void;
   onSend: (fields: { period?: string; journey?: string; kilometers?: string; rate_euros?: string }) => Promise<boolean>;
 }) {
@@ -828,7 +828,7 @@ function FormCorrection({
   const described = (key: "period" | "kilometers" | "rate") => (errors[key] ? `${id}-${key}-erreur` : undefined);
 
   return (
-    <Form titre="Corriger la note" onSubmit={send}>
+    <Form title="Corriger la note" onSubmit={send}>
       <label className={labelClass}>
         Période
         <input ref={refs.period} value={v.period} onChange={(e) => setV({ ...v, period: e.target.value })} aria-invalid={!!errors.period} aria-describedby={described("period")} className={fieldClass} />
@@ -873,7 +873,7 @@ function FormCorrection({
         </div>
       )}
       <p className="m-0 text-xs text-texte-discret">Le montant se recalcule tout seul : kilomètres × tarif.</p>
-      <Buttons envoi={sending} libelle="Enregistrer" onCancel={onCancel} />
+      <Buttons sending={sending} label="Enregistrer" onCancel={onCancel} />
     </Form>
   );
 }

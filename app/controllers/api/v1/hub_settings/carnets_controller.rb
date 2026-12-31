@@ -14,7 +14,7 @@ module Api
         def index
           notebooks = current_hub.carnets.recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
           stats = Carnet.read_stats(notebooks)
-          render json: { carnets: notebooks.map { notebook_json(_1, stats: stats[_1.id]) } }
+          render json: { notebooks: notebooks.map { notebook_json(_1, stats: stats[_1.id]) } }
         end
 
         def show

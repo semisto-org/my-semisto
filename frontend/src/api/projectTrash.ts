@@ -13,8 +13,8 @@ export type DiscardedItem = { id: number; title: string; kind: string; trashed_a
 export type ArchiveItem = { id: number; title: string; kind: string; archived_at: string | null; with_parent: string | null };
 type Project = { id: number; name: string; hub_id: number };
 
-export type ProjectTrash = { projet: Project; retention_days: number; truncated: boolean; elements: DiscardedItem[] };
-export type ProjectArchives = { projet: Project; truncated: boolean; elements: ArchiveItem[] };
+export type ProjectTrash = { project: Project; retention_days: number; truncated: boolean; elements: DiscardedItem[] };
+export type ProjectArchives = { project: Project; truncated: boolean; elements: ArchiveItem[] };
 
 export function useProjectTrash(id: number) {
   return useQuery<ProjectTrash>({
@@ -47,14 +47,14 @@ export function useRestore(id: number, hubId: number) {
   });
 }
 
-export type ProjectRow = { id: number; name: string; dossier: string | null; pole_color: string; can_unarchive: boolean };
+export type ProjectRow = { id: number; name: string; folder: string | null; pole_color: string; can_unarchive: boolean };
 export type ArchivedProjects = {
   hub: { id: number; name: string };
-  dossier: { id: number; name: string } | null;
+  folder: { id: number; name: string } | null;
   hub_admin: boolean;
   trash_days: number;
   archives: ProjectRow[];
-  corbeille: (ProjectRow & { trashed_at: string | null })[];
+  trash: (ProjectRow & { trashed_at: string | null })[];
 };
 
 // `hubId` : le hub dont on veut les archives (X-Hub-Id), sinon le hub courant.

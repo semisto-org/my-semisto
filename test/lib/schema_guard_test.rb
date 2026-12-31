@@ -25,12 +25,12 @@ class SchemaGuardTest < ActiveSupport::TestCase
   test "un dump depuis la base partagée perd les quatre objets google_* et la garde les nomme" do
     dump = dump_from_diverging_database(@schema_main)
 
-    lost = SchemaGuard.unexplained(avant: @schema_main, apres: dump, migrations: "")
+    lost = SchemaGuard.unexplained(before: @schema_main, after: dump, migrations: "")
 
     assert_equal 4, lost.size, "attendu 4 objets perdus, obtenu :\n#{lost.map(&:to_s).join("\n")}"
     assert_equal GOOGLE_COLUMNS.sort,
-                 lost.select { |o| o.sorte == :colonne }.map(&:nom).sort
-    assert_equal [ INDEX_GOOGLE ], lost.select { |o| o.sorte == :index }.map(&:nom)
+                 lost.select { |o| o.kind == :column }.map(&:name).sort
+    assert_equal [ INDEX_GOOGLE ], lost.select { |o| o.kind == :index }.map(&:name)
     assert lost.all? { |o| o.table == "schedule_entries" }
 
     message = SchemaGuard.message(lost, ref_base: "abc123def456")
@@ -46,8 +46,8 @@ class SchemaGuardTest < ActiveSupport::TestCase
     dump = dump_from_diverging_database(@schema_main)
 
     assert_includes dump, "beyond_package", "le décor doit bien porter la colonne en vol"
-    lost = SchemaGuard.unexplained(avant: @schema_main, apres: dump, migrations: "")
-    assert_empty lost.select { |o| o.nom == "beyond_package" }
+    lost = SchemaGuard.unexplained(before: @schema_main, after: dump, migrations: "")
+    assert_empty lost.select { |o| o.name == "beyond_package" }
   end
 
   # ── Le vert : une suppression que la branche assume ───────────────────────
@@ -64,7 +64,7 @@ class SchemaGuardTest < ActiveSupport::TestCase
       end
     RUBY
 
-    lost = SchemaGuard.unexplained(avant: @schema_main, apres: dump, migrations: migration)
+    lost = SchemaGuard.unexplained(before: @schema_main, after: dump, migrations: migration)
 
     assert_empty lost.map(&:to_s),
                  "l'index tombe AVEC sa colonne : aucune migration ne le nomme jamais"
@@ -75,15 +75,15 @@ class SchemaGuardTest < ActiveSupport::TestCase
     assert_not_includes dump, %(create_table "active_storage_variant_records")
 
     reach = "drop_table :active_storage_variant_records"
-    assert_empty SchemaGuard.unexplained(avant: @schema_main, apres: dump, migrations: reach)
-    assert_not_empty SchemaGuard.unexplained(avant: @schema_main, apres: dump, migrations: "")
+    assert_empty SchemaGuard.unexplained(before: @schema_main, after: dump, migrations: reach)
+    assert_not_empty SchemaGuard.unexplained(before: @schema_main, after: dump, migrations: "")
   end
 
   test "une migration qui parle d'une AUTRE colonne de la table n'explique rien" do
     dump = without_google_columns(@schema_main)
     migration = "add_column :schedule_entries, :meeting_room, :string"
 
-    lost = SchemaGuard.unexplained(avant: @schema_main, apres: dump, migrations: migration)
+    lost = SchemaGuard.unexplained(before: @schema_main, after: dump, migrations: migration)
 
     assert_equal 4, lost.size
   end
@@ -101,16 +101,16 @@ class SchemaGuardTest < ActiveSupport::TestCase
   test "le schéma du dépôt se lit entièrement" do
     objects = SchemaGuard.objects(@schema_main)
 
-    tables = objects.values.select { |o| o.sorte == :table }
-    columns = objects.values.select { |o| o.sorte == :colonne }
-    index = objects.values.select { |o| o.sorte == :index }
+    tables = objects.values.select { |o| o.kind == :table }
+    columns = objects.values.select { |o| o.kind == :column }
+    index = objects.values.select { |o| o.kind == :index }
 
     assert_equal @schema_main.scan(/^  create_table "/).size, tables.size
     assert_equal @schema_main.scan(/^    t\.index \[/).size, index.size
     assert_operator columns.size, :>, 1_000, "le schéma est illisible — la garde mesurerait le vide"
 
-    google = objects.values.select { |o| o.table == "schedule_entries" && o.nom.include?("google") }
-    assert_equal %w[colonne colonne colonne index], google.map { |o| o.sorte.to_s }.sort,
+    google = objects.values.select { |o| o.table == "schedule_entries" && o.name.include?("google") }
+    assert_equal %w[column column column index], google.map { |o| o.kind.to_s }.sort,
                  "les 3 colonnes google_* et leur index partiel doivent être vus"
   end
 
@@ -126,8 +126,8 @@ class SchemaGuardTest < ActiveSupport::TestCase
 
     objects = SchemaGuard.objects(source)
 
-    assert_equal %w[colonne index table].sort, objects.values.map { |o| o.sorte.to_s }.sort
-    assert_equal [ "hub_id" ], objects.values.select { |o| o.sorte == :index }.first.colonnes
+    assert_equal %w[column index table].sort, objects.values.map { |o| o.kind.to_s }.sort
+    assert_equal [ "hub_id" ], objects.values.select { |o| o.kind == :index }.first.columns
   end
 
   # ── L'accès à git, sur le dépôt réel ──────────────────────────────────────
@@ -142,7 +142,7 @@ class SchemaGuardTest < ActiveSupport::TestCase
 
   test "une référence de base illisible rend un verdict nul plutôt qu'un faux verdict" do
     with_env("TN_SCHEMA_REF_BASE" => "refs/heads/n-existe-pas-#{SecureRandom.hex(4)}") do
-      assert_nil SchemaGuard.verdict(racine: Rails.root.to_s)
+      assert_nil SchemaGuard.verdict(root: Rails.root.to_s)
     end
   end
 

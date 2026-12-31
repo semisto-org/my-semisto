@@ -37,7 +37,7 @@ describe("PoleChip", () => {
 
 describe("AgendaEvent", () => {
   it("pose teinte, contour et texte du pôle sur une carte arrondie sans contour périphérique", () => {
-    render(<AgendaEvent titre="Atelier" heure="10:00" pole="academy" label="Atelier, 10:00" href="/open/recording/1" />);
+    render(<AgendaEvent heading="Atelier" hour="10:00" pole="academy" label="Atelier, 10:00" href="/open/recording/1" />);
     const block = screen.getByRole("link", { name: "Atelier, 10:00" });
     expect(block).toHaveClass("agenda-evenement", "rounded-md");
     expect(block.getAttribute("style")).toContain("var(--color-pole-academy-teinte)");
@@ -48,14 +48,14 @@ describe("AgendaEvent", () => {
   });
 
   it("montre un cercle vert qui pulse quand l'événement est en cours", () => {
-    render(<AgendaEvent titre="Réunion" heure="10:00" pole="asso" label="Réunion, 10:00, en cours" href="/open/recording/2" ongoing />);
+    render(<AgendaEvent heading="Réunion" hour="10:00" pole="asso" label="Réunion, 10:00, en cours" href="/open/recording/2" ongoing />);
     const block = screen.getByRole("link", { name: "Réunion, 10:00, en cours" });
     expect(block).toHaveAttribute("data-ongoing", "true");
     expect(block.querySelector("[data-testid=agenda-en-cours]")).toHaveClass("agenda-en-cours-point");
   });
 
   it("une réunion démarrée montre le cercle sans l'anneau de la fenêtre horaire", () => {
-    render(<AgendaEvent titre="Test" pole="asso" taille="compact" inProgressMeeting label="Test, réunion en cours" href="/open/recording/8" />);
+    render(<AgendaEvent heading="Test" pole="asso" size="compact" inProgressMeeting label="Test, réunion en cours" href="/open/recording/8" />);
     const block = screen.getByRole("link", { name: "Test, réunion en cours" });
     expect(block).not.toHaveAttribute("data-ongoing");
     expect(block).toHaveAttribute("data-ongoing-meeting", "true");
@@ -63,7 +63,7 @@ describe("AgendaEvent", () => {
   });
 
   it("une réunion annulée ne montre pas le cercle", () => {
-    render(<AgendaEvent titre="Test" pole="asso" inProgressMeeting cancelled label="Annulé : Test" />);
+    render(<AgendaEvent heading="Test" pole="asso" inProgressMeeting cancelled label="Annulé : Test" />);
     expect(screen.getByRole("group", { name: "Annulé : Test" }).querySelector("[data-testid=agenda-en-cours]")).toBeNull();
   });
 });

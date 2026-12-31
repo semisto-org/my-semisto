@@ -21,7 +21,7 @@ const animationRowClass = `grid min-h-11 grid-cols-[auto_minmax(0,1fr)] gap-x-4 
 
 export function RoleBlocks() {
   const me = useMe();
-  const trainer = me.data?.espace_membre === true && me.data.trainer_space === true;
+  const trainer = me.data?.member_space === true && me.data.trainer_space === true;
   const space = useTrainerSpace(trainer);
   const upcoming = (space.data?.sections.find((s) => s.key === "upcoming")?.activities ?? []).slice(0, ANIMATIONS_MAX);
   const notStillMember = isSingleMemberSession(me.data) && me.data?.asbl_member === false;
@@ -29,13 +29,13 @@ export function RoleBlocks() {
   if (upcoming.length === 0 && !notStillMember) return null;
   return (
     <div className={`grid grid-cols-1 gap-5 ${upcoming.length > 0 && notStillMember ? "lg:grid-cols-2" : ""}`}>
-      {upcoming.length > 0 && <YouAnimesSoon activites={upcoming} />}
+      {upcoming.length > 0 && <YouAnimesSoon activities={upcoming} />}
       {notStillMember && <JoinAdventure />}
     </div>
   );
 }
 
-function YouAnimesSoon({ activites: activities }: { activites: TrainerCard[] }) {
+function YouAnimesSoon({ activities: activities }: { activities: TrainerCard[] }) {
   return (
     <Card aria-labelledby="t-animes">
       <div className={headClass}>

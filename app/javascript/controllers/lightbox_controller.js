@@ -66,7 +66,7 @@ export default class extends Controller {
     this.completerGalerie()
     this.setGalerie(true)
     const cle = event.currentTarget.dataset.lightboxCle
-    const from = this.vignetteTargets.findIndex((v) => v.dataset.cle === cle)
+    const from = this.vignetteTargets.findIndex((v) => v.dataset.key === cle)
     this.showVignette(from >= 0 ? from : 0)
     this.reveal()
   }
@@ -79,7 +79,7 @@ export default class extends Controller {
   // rendue avec la page : elle y entre, au bout, dans l'ordre de lecture.
   completerGalerie() {
     if (!this.hasModeleTarget) return
-    const connues = new Set(this.vignetteTargets.map((v) => v.dataset.cle))
+    const connues = new Set(this.vignetteTargets.map((v) => v.dataset.key))
     const photos = this.reverseValue ? [...this.photoTargets].reverse() : this.photoTargets
     photos.forEach((photo) => {
       const { lightboxCle: cle, lightboxUrl: url, lightboxTitle: title, lightboxDownload: download } = photo.dataset

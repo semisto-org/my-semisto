@@ -6,31 +6,31 @@ import type { AdministrationHome, Columns } from "./administration";
 // la lentille `administratio`. Les montants sont en cents, au cent près de la
 // v1 (`VatReturn`). Les types suivent l'entrée OpenAPI de la même route.
 
-export type Choice = { valeur: string; libelle: string };
+export type Choice = { value: string; label: string };
 
-export type Missing = { cle: string; niveau: "bloque" | "a_verifier"; libelle: string; help: string; fields: string[] };
+export type Missing = { key: string; level: "bloque" | "a_verifier"; label: string; help: string; fields: string[] };
 
-export type Document = { id: number; nom: string; url: string };
+export type Document = { id: number; name: string; url: string };
 
 type SharedRecord = {
   id: number;
   date: string | null;
-  libelle: string;
-  contrepartie: string | null;
+  label: string;
+  counterpart: string | null;
   vat_number: string | null;
-  rate: { valeur: string; libelle: string; multi: boolean };
-  categorie: string | null;
-  statut: string;
+  rate: { value: string; label: string; multi: boolean };
+  category: string | null;
+  status: string;
   status_label: string;
   documents: Document[];
   receipt_required: boolean;
   origine_interne: string | null;
   internal_origin_label: string | null;
   ht: number;
-  tva: number;
+  vat: number;
   ttc: number;
-  numero: string | null;
-  manques: Missing[];
+  number: string | null;
+  missing: Missing[];
   locked: boolean;
   // Les champs que la cellule laisse corriger (liste blanche, verrou d'exercice).
   fields: string[];
@@ -38,7 +38,7 @@ type SharedRecord = {
 };
 
 export type ExpenseRecord = SharedRecord & {
-  sorte: "depense";
+  kind: "depense";
   zone: string;
   zone_label: string;
   nature: string | null;
@@ -46,78 +46,78 @@ export type ExpenseRecord = SharedRecord & {
   autoliquidation: string | null;
   type: string;
   type_label: string;
-  poles: { id: number; libelle: string }[];
+  poles: { id: number; label: string }[];
   vat_reverse_charged: number;
 };
 
 export type RevenueRecord = SharedRecord & {
-  sorte: "recette" | "shop";
+  kind: "recette" | "shop";
   section: string | null;
   section_label: string | null;
-  pole: { id: number; libelle: string } | null;
+  pole: { id: number; label: string } | null;
 };
 
 export type RecordItem = ExpenseRecord | RevenueRecord;
 
-export type Grid = { code: string; libelle: string; montant: number; total: boolean };
+export type Grid = { code: string; label: string; amount: number; total: boolean };
 
 export type CheckItem = {
-  sorte: "depense" | "recette" | "mouvement";
+  kind: "depense" | "recette" | "mouvement";
   id: number;
-  libelle: string;
-  montant: number;
+  label: string;
+  amount: number;
   url: string;
   date?: string | null;
-  compte?: string | null;
+  account?: string | null;
   memo?: string | null;
 };
 
-export type Vat = Pick<AdministrationHome, "contexte" | "barre"> & {
+export type Vat = Pick<AdministrationHome, "context" | "bar"> & {
   subtitle: string;
-  filtres: {
-    structures: { id: number; nom: string }[];
+  filters: {
+    structures: { id: number; name: string }[];
     structure_id: number | null;
-    exercice: number | null;
-    exercices: { annee: number; cloture: boolean }[];
-    quarters: { cle: string; libelle: string }[];
-    trimestre: { cle: string; libelle: string; debut: string; fin: string; echeance: string };
+    fiscal_year: number | null;
+    fiscal_years: { year: number; closing: boolean }[];
+    quarters: { key: string; label: string }[];
+    quarter: { key: string; label: string; start: string; finish: string; due_date: string };
   };
-  franchise: { titre: string; help: string } | null;
-  verrou: { exercice: string; message: string } | null;
-  synthese: {
-    recettes_ht: number;
+  franchise: { title: string; help: string } | null;
+  lock: { fiscal_year: string; message: string } | null;
+  summary: {
+    revenues_excl_vat: number;
     revenues_incl_vat: number;
-    depenses_ht: number;
+    expenses_excl_vat: number;
     expenses_incl_vat: number;
     result_excl_vat: number;
-    solde: number;
+    balance: number;
     direction: "a_payer" | "a_recuperer";
     balance_label: string;
-    verdict: { texte: string; compte: string | null } | null;
+    verdict: { text: string; account: string | null } | null;
   };
   completeness: {
-    prete: boolean;
+    ready: boolean;
     message: string | null;
-    controles: { cle: string; libelle: string; nombre: number; elements: CheckItem[]; autres: number }[];
+    checks: { key: string; label: string; number: number; elements: CheckItem[]; other: number }[];
   };
   grids: {
-    sorties: Grid[];
-    entrees: Grid[];
-    out_of_scope: { libelle: string; montant: number };
+    exits: Grid[];
+    entries: Grid[];
+    out_of_scope: { label: string; amount: number };
     balances: Grid[];
     note: string;
   } | null;
-  ventilation: {
-    lignes: { rate: string; libelle: string; depenses_ht: number; depenses_tva: number; recettes_ht: number; revenues_vat: number }[];
-    total: { depenses_ht: number; depenses_tva: number; recettes_ht: number; revenues_vat: number };
-    vide: string | null;
+  allocation: {
+    rows: { rate: string; label: string; expenses_excl_vat: number; expenses_vat: number; revenues_excl_vat: number; revenues_vat: number }[];
+    total: { expenses_excl_vat: number; expenses_vat: number; revenues_excl_vat: number; revenues_vat: number };
+    empty: string | null;
   };
-  depot: {
-    echeance: string;
+  upload: {
+    due_date: string;
     past_due_date: boolean;
-    regularisations: {
-      lignes: { id: number; grille: string; libelle: string; montant: number; motif: string }[];
-      grids: { code: string; libelle: string }[];
+    adjustments: {
+      rows: { id: number; grid: string; label: string; amount: number; reason: string }[];
+      grids: { code: string; label: string }[];
       editable: boolean;
     };
     declaration: {
@@ -128,20 +128,20 @@ export type Vat = Pick<AdministrationHome, "contexte" | "barre"> & {
       restitution_requested: boolean;
       notes: string | null;
       due_on: string;
-      en_retard: boolean;
-      a_payer: boolean;
+      overdue: boolean;
+      to_pay: boolean;
       paid: boolean;
-      ecarts: { code: string; libelle: string; depose: number; computed: number }[];
+      gaps: { code: string; label: string; filed: number; computed: number }[];
     } | null;
-    intervat: { pret: boolean; manques: string[]; url: string };
+    intervat: { ready: boolean; missing: string[]; url: string };
   } | null;
-  pieces: {
+  records: {
     tab: "expenses" | "revenues" | "shop";
     to_fix: boolean;
-    colonnes: Columns;
-    onglets: { cle: "expenses" | "revenues" | "shop"; libelle: string; nombre: number; to_fix: number }[];
-    lignes: RecordItem[];
-    vide: string | null;
+    columns: Columns;
+    tabs: { key: "expenses" | "revenues" | "shop"; label: string; number: number; to_fix: number }[];
+    rows: RecordItem[];
+    empty: string | null;
   };
   options: {
     expense_rate: Choice[];
@@ -154,15 +154,15 @@ export type Vat = Pick<AdministrationHome, "contexte" | "barre"> & {
     expense_statuses: Choice[];
     revenue_statuses: Choice[];
     sections: Choice[];
-    poles: { id: number; libelle: string }[];
+    poles: { id: number; label: string }[];
     expense_categories: string[];
     revenue_categories: string[];
     contacts: string[];
   };
-  gestes: { correct_records: boolean; submit: boolean };
+  gestures: { correct_records: boolean; submit: boolean };
   // intervat : avec restitution=1 quand le dépôt inscrit l'a demandée ; intervat_restitution :
   // avant le dépôt, le même fichier qui demande la restitution d'un crédit (null sans crédit).
-  liens: { depenses: string; recettes: string; listing: string; intervat: string; intervat_refund: string | null; structures: string };
+  links: { expenses: string; revenues: string; listing: string; intervat: string; intervat_refund: string | null; structures: string };
 };
 
 // L'adresse de l'écran garde les noms de la v1 (`quarter`, comme les liens de
@@ -188,7 +188,7 @@ export function useVat(params: URLSearchParams, active: boolean) {
   const path = vatQuery(params);
   return useQuery<Vat>({
     queryKey: ["administratif", "tva", path],
-    queryFn: ({ signal }) => api<{ tva: Vat }>(path, { signal }).then((r) => r.tva),
+    queryFn: ({ signal }) => api<{ vat: Vat }>(path, { signal }).then((r) => r.vat),
     enabled: active,
     placeholderData: keepPreviousData,
   });
@@ -196,11 +196,11 @@ export function useVat(params: URLSearchParams, active: boolean) {
 
 // Un champ d'une pièce (PATCH) : la réponse rend la page recalculée.
 export function correctRecord(path: string, record: RecordItem, field: string, value: string | string[]) {
-  const kind = record.sorte === "depense" ? "expense" : "revenue";
+  const kind = record.kind === "depense" ? "expense" : "revenue";
   const filters = Object.fromEntries(new URLSearchParams(path.split("?")[1] ?? ""));
-  return api<{ piece: RecordItem; tva: Omit<Vat, "contexte" | "barre">; message: string }>(`/my/administration/vat/records/${kind}/${record.id}`, {
+  return api<{ record: RecordItem; vat: Omit<Vat, "context" | "bar">; message: string }>(`/my/administration/vat/records/${kind}/${record.id}`, {
     method: "PATCH",
-    body: { ...filters, champ: field, valeur: value },
+    body: { ...filters, field: field, value: value },
   });
 }
 
@@ -230,10 +230,10 @@ export function removeAdjustment(id: number) {
 
 export type ClientListing = { vat_number: string; name: string; contact_id: number | null; turnover_cents: number; vat_cents: number; revenue_ids: number[] };
 
-export type ListingClients = Pick<AdministrationHome, "contexte" | "barre"> & {
+export type ListingClients = Pick<AdministrationHome, "context" | "bar"> & {
   year: number;
   years: number[];
-  structure: { id: number; nom: string } | null;
+  structure: { id: number; name: string } | null;
   structure_id: number | null;
   due_on: string;
   nihil: boolean;
@@ -247,7 +247,7 @@ export type ListingClients = Pick<AdministrationHome, "contexte" | "barre"> & {
   // Pourquoi le fichier n'est pas prêt, en français ; « néant » n'est pas une panne.
   locks: string[];
   // Le fichier XML pour Intervat (un fichier rendu par l'API), seulement s'il est prêt.
-  fichier?: string;
+  file?: string;
 };
 
 // L'adresse de l'écran dit `structure_id` et `annee` ; l'API lit les mêmes noms.
@@ -260,7 +260,7 @@ export function useListingVat(params: URLSearchParams, active: boolean) {
   const q = p.toString();
   return useQuery<ListingClients>({
     queryKey: ["administratif", "tva-listing", q],
-    queryFn: ({ signal }) => api<{ tva_listing: ListingClients }>(`/my/administration/vat/listing${q ? `?${q}` : ""}`, { signal }).then((r) => r.tva_listing),
+    queryFn: ({ signal }) => api<{ vat_listing: ListingClients }>(`/my/administration/vat/listing${q ? `?${q}` : ""}`, { signal }).then((r) => r.vat_listing),
     enabled: active,
     placeholderData: keepPreviousData,
   });

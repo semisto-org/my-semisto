@@ -16,11 +16,11 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     @bank = @hub.cash_accounts.create!(name: "Compte courant", kind: "bank", structure: @structure)
   end
 
-  def mouvement(euros, direction, date: Date.new(2026, 3, 10), counterpart: "Pépinière Exemple", compte: @bank, **attrs)
-    compte.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: counterpart, **attrs)
+  def transaction(euros, direction, date: Date.new(2026, 3, 10), counterpart: "Pépinière Exemple", account: @bank, **attrs)
+    account.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: counterpart, **attrs)
   end
 
-  def depense(name, euros, date: Date.new(2026, 3, 8), supplier: "Pépinière Exemple", hub: @hub)
+  def expense(name, euros, date: Date.new(2026, 3, 8), supplier: "Pépinière Exemple", hub: @hub)
     hub.expenses.create!(name: name, supplier: supplier, amount_excl_vat_euros: euros, vat_rate: "exempt",
                          status: "planned", payment_type: "bank_transfer", invoice_date: date,
                          structure: hub == @hub ? @structure : Structure.default_for(hub))
@@ -29,7 +29,7 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
   def body = response.parsed_body
   def code = body.dig("error", "code")
   def file = body["movements"].index_by { _1["id"] }
-  def geste(tx, path, verb = :post, **params)
+  def gesture(tx, path, verb = :post, **params)
     send(verb, "/api/v1/administratio/transactions/#{tx.id}/#{path}", params: params, headers: @auth, as: :json)
   end
 
@@ -47,13 +47,13 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
   end
 
   test "la file : compteurs, mois, les évidents d'abord, chaque mouvement avec ses propositions et son indice" do
-    record = depense("Plants pour la forêt comestible", "42")
-    obvious = mouvement("42", "out", date: Date.new(2026, 3, 9))
-    without_track = mouvement("3,17", "out", date: Date.new(2026, 4, 2), counterpart: "Frais bancaires")
-    mouvement("5", "out", status: "ignored")
-    reconciled = mouvement("8", "in")
+    record = expense("Plants pour la forêt comestible", "42")
+    obvious = transaction("42", "out", date: Date.new(2026, 3, 9))
+    without_track = transaction("3,17", "out", date: Date.new(2026, 4, 2), counterpart: "Frais bancaires")
+    transaction("5", "out", status: "ignored")
+    reconciled = transaction("8", "in")
     reconciled.reconcile_with!(@hub.revenues.create!(name: "Vente au marché", vat_rate: "exempt", amount_excl_vat_cents: 800, status: "confirmed"))
-    mouvement("1", "in", compte: CashAccount.cash_register_for(@other_hub))
+    transaction("1", "in", account: CashAccount.cash_register_for(@other_hub))
 
     get "/api/v1/administratio/reconciliation", params: { year: 2026 }, headers: @auth
     assert_response :success
@@ -66,13 +66,13 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     row = file[obvious.id]
     assert_equal [ true, { "level" => "sur", "leads" => 1 }, "expense" ], row.values_at("ready", "hint", "create_document")
     assert_equal({ "id" => @bank.id, "name" => "Compte courant", "kind" => "bank" }, row["cash_account"])
-    proposal = row["propositions"].sole
+    proposal = row["proposals"].sole
     assert_equal [ "expense", record.id, true, 0 ], proposal.values_at("kind", "id", "obvious", "amount_gap_cents")
     assert_equal "/app/administration/expenses?record=#{record.id}", proposal["url"]
     assert_equal({ "method" => "POST", "path" => "/administratio/transactions/#{obvious.id}/reconcile",
                    "params" => { "document_type" => "Expense", "document_id" => record.id } }, proposal["action"])
 
-    assert_equal [ false, { "level" => "aucune", "leads" => 0 }, [] ], file[without_track.id].values_at("ready", "hint", "propositions")
+    assert_equal [ false, { "level" => "aucune", "leads" => 0 }, [] ], file[without_track.id].values_at("ready", "hint", "proposals")
 
     # Le geste de la proposition, tel quel, rapproche ; la file se vide d'autant.
     post "/api/v1#{proposal.dig('action', 'path')}", params: proposal.dig("action", "params"), headers: @auth, as: :json
@@ -90,11 +90,11 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
       ActiveSupport::Notifications.unsubscribe(subscriber)
       n
     end
-    2.times { |i| depense("Pièce #{i}", (10 + i).to_s) && mouvement((10 + i).to_s, "out") }
+    2.times { |i| expense("Pièce #{i}", (10 + i).to_s) && transaction((10 + i).to_s, "out") }
     before = count.call
-    6.times { |i| depense("Autre #{i}", (20 + i).to_s) && mouvement((20 + i).to_s, "out") }
+    6.times { |i| expense("Autre #{i}", (20 + i).to_s) && transaction((20 + i).to_s, "out") }
     assert_equal before, count.call
-    assert_equal 8, body["movements"].count { _1["propositions"].any? }
+    assert_equal 8, body["movements"].count { _1["proposals"].any? }
   end
 
   test "la réponse porte les comptes du hub, pour le filtre de compte" do
@@ -108,9 +108,9 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
 
   test "les filtres de l'écran : compte, sens, mois, recherche" do
     cash_register = CashAccount.cash_register_for(@hub, structure: @structure)
-    entry = mouvement("10", "in", counterpart: "Client Exemple", date: Date.new(2026, 2, 3))
-    output = mouvement("4", "out", memo: "Facture 2026-17")
-    in_cash_register = mouvement("2", "out", compte: cash_register)
+    entry = transaction("10", "in", counterpart: "Client Exemple", date: Date.new(2026, 2, 3))
+    output = transaction("4", "out", memo: "Facture 2026-17")
+    in_cash_register = transaction("2", "out", account: cash_register)
 
     filter = ->(**p) { get("/api/v1/administratio/reconciliation", params: p, headers: @auth) && body["movements"].pluck("id").sort }
     assert_equal [ entry.id ], filter.(direction: "in")
@@ -123,10 +123,10 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
 
   test "les vues écartés et rapprochés : 50 par page, la pièce et son lien" do
     name = "Achat de plants pour la forêt comestible du verger nord"
-    record = depense(name, "5")
-    tx = mouvement("5", "out")
+    record = expense(name, "5")
+    tx = transaction("5", "out")
     tx.reconcile_with!(record)
-    dismissed = mouvement("1", "out", status: "ignored")
+    dismissed = transaction("1", "out", status: "ignored")
 
     get "/api/v1/administratio/reconciliation", params: { view: "reconciled" }, headers: @auth
     assert_equal({ "type" => "Expense", "id" => record.id, "name" => name,
@@ -139,9 +139,9 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
   end
 
   test "chercher une autre pièce : tous montants, dans le hub seulement" do
-    tx = mouvement("100", "out")
-    near = depense("Grillage pour la forêt comestible", "60", supplier: "Clôtures Exemple")
-    depense("Grillage d'ailleurs", "100", supplier: "Clôtures Exemple", hub: @other_hub)
+    tx = transaction("100", "out")
+    near = expense("Grillage pour la forêt comestible", "60", supplier: "Clôtures Exemple")
+    expense("Grillage d'ailleurs", "100", supplier: "Clôtures Exemple", hub: @other_hub)
 
     get "/api/v1/administratio/reconciliation/search", params: { transaction_id: tx.id, q: "Grillage" }, headers: @auth
     assert_response :success
@@ -149,52 +149,52 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     assert_equal [ "expense", near.id, 4_000, false ], result.values_at("kind", "id", "amount_gap_cents", "settled").then { [ _1, _2, _3.abs, _4 ] }
     assert_equal({ "document_type" => "Expense", "document_id" => near.id }, result.dig("action", "params"))
 
-    elsewhere = mouvement("1", "out", compte: CashAccount.cash_register_for(@other_hub))
+    elsewhere = transaction("1", "out", account: CashAccount.cash_register_for(@other_hub))
     get "/api/v1/administratio/reconciliation/search", params: { transaction_id: elsewhere.id, q: "Grillage" }, headers: @auth
     assert_response :not_found
   end
 
   test "les gestes refusent sous un code nommé ce que l'écran n'offre pas" do
-    record = depense("Plants", "5")
-    other = depense("Autres plants", "5")
-    tx = mouvement("5", "out")
+    record = expense("Plants", "5")
+    other = expense("Autres plants", "5")
+    tx = transaction("5", "out")
 
-    geste(tx, "restore")
+    gesture(tx, "restore")
     assert_equal "movement_not_ignored", code
-    geste(tx, "reconcile", :delete)
+    gesture(tx, "reconcile", :delete)
     assert_equal "movement_not_reconciled", code
-    geste(tx, "reconcile", document_type: "Expense", document_id: depense("Ailleurs", "5", hub: @other_hub).id)
+    gesture(tx, "reconcile", document_type: "Expense", document_id: expense("Ailleurs", "5", hub: @other_hub).id)
     assert_equal "document_not_found", code
 
-    geste(tx, "reconcile", document_type: "Expense", document_id: record.id)
+    gesture(tx, "reconcile", document_type: "Expense", document_id: record.id)
     assert_response :success
-    geste(tx, "ignore")
+    gesture(tx, "ignore")
     assert_equal "movement_reconciled", code
-    geste(tx, "reconcile", document_type: "Expense", document_id: other.id)
+    gesture(tx, "reconcile", document_type: "Expense", document_id: other.id)
     assert_equal "movement_reconciled", code
     assert_equal record, tx.reload.reconciled_document
 
-    second = mouvement("5", "out")
-    geste(second, "reconcile", document_type: "Expense", document_id: record.id)
+    second = transaction("5", "out")
+    gesture(second, "reconcile", document_type: "Expense", document_id: record.id)
     assert_equal [ "document_already_reconciled", tx.id ], [ code, body.dig("error", "transaction_id") ]
 
-    record_not = mouvement("7", "out", source: "cash_expense")
-    geste(record_not, "ignore")
+    record_not = transaction("7", "out", source: "cash_expense")
+    gesture(record_not, "ignore")
     assert_equal "cash_piece_movement", code
-    geste(record_not, "reconcile", document_type: "Expense", document_id: other.id)
+    gesture(record_not, "reconcile", document_type: "Expense", document_id: other.id)
     assert_equal "cash_piece_movement", code
     assert_equal "unmatched", record_not.reload.status
   end
 
   test "le verrou d'exercice : payer une pièce dans un exercice clôturé est refusé sous fiscal_year_closed, rien ne bouge" do
-    record = depense("Plants de 2025", "9", date: Date.new(2025, 11, 20))
-    tx = mouvement("9", "out", date: Date.new(2025, 12, 2))
+    record = expense("Plants de 2025", "9", date: Date.new(2025, 11, 20))
+    tx = transaction("9", "out", date: Date.new(2025, 12, 2))
     close_2025
 
     get "/api/v1/administratio/reconciliation", params: { year: 2025 }, headers: @auth
     assert file[tx.id]["fiscal_locked"]
 
-    geste(tx, "reconcile", document_type: "Expense", document_id: record.id)
+    gesture(tx, "reconcile", document_type: "Expense", document_id: record.id)
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", code
     assert_nil tx.reload.reconciled_document_id
@@ -210,82 +210,82 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     assert_match(/movement_not_ignored/, paths.dig("/administratio/transactions/{id}/restore", "post", "summary"))
   end
 
-  def declaration(balance_cents, trimestre: 1)
-    @hub.vat_declarations.create!(structure: @structure, year: 2026, quarter: trimestre, filed_on: Date.new(2026, 4, 15), balance_cents: balance_cents)
+  def declaration(balance_cents, quarter: 1)
+    @hub.vat_declarations.create!(structure: @structure, year: 2026, quarter: quarter, filed_on: Date.new(2026, 4, 15), balance_cents: balance_cents)
   end
 
   test "un rapprochement à contre-sens est refusé : direction_mismatch, rien ne bouge" do
-    entry = mouvement("5", "in")
-    output = mouvement("5", "out")
-    record = depense("Plants", "5")
+    entry = transaction("5", "in")
+    output = transaction("5", "out")
+    record = expense("Plants", "5")
     revenue = @hub.revenues.create!(name: "Vente au marché", vat_rate: "exempt", amount_excl_vat_cents: 500, status: "confirmed")
     to_pay = declaration(500)
-    to_refund = declaration(-500, trimestre: 2)
+    to_refund = declaration(-500, quarter: 2)
 
     [ [ entry, "Expense", record ], [ output, "Revenue", revenue ],
       [ entry, "VatDeclaration", to_pay ], [ output, "VatDeclaration", to_refund ] ].each do |tx, type, doc|
-      geste(tx, "reconcile", document_type: type, document_id: doc.id)
+      gesture(tx, "reconcile", document_type: type, document_id: doc.id)
       assert_response :unprocessable_content
       assert_equal "direction_mismatch", code, "#{type} sur un mouvement #{tx.direction}"
       assert_nil tx.reload.reconciled_document_id
     end
     assert_equal [ "planned", "confirmed", nil, nil ], [ record.reload.status, revenue.reload.status, to_pay.reload.paid_on, to_refund.reload.paid_on ]
 
-    geste(output, "reconcile", document_type: "VatDeclaration", document_id: to_pay.id)
+    gesture(output, "reconcile", document_type: "VatDeclaration", document_id: to_pay.id)
     assert_response :success, "une TVA à payer sort"
-    geste(entry, "reconcile", document_type: "VatDeclaration", document_id: to_refund.id)
+    gesture(entry, "reconcile", document_type: "VatDeclaration", document_id: to_refund.id)
     assert_response :success, "un remboursement de TVA entre"
   end
 
   test "défaire le dernier rapprochement rouvre la pièce payée par ce mouvement" do
-    record = depense("Plants", "5")
-    tx = mouvement("5", "out")
-    geste(tx, "reconcile", document_type: "Expense", document_id: record.id)
+    record = expense("Plants", "5")
+    tx = transaction("5", "out")
+    gesture(tx, "reconcile", document_type: "Expense", document_id: record.id)
     assert_equal [ "paid", tx.date ], record.reload.values_at(:status, :payment_date)
-    geste(tx, "reconcile", :delete)
+    gesture(tx, "reconcile", :delete)
     assert_response :success
     assert_equal [ "ready_for_payment", nil ], record.reload.values_at(:status, :payment_date)
 
     revenue = @hub.revenues.create!(name: "Vente au marché", vat_rate: "exempt", amount_excl_vat_cents: 800, status: "confirmed")
-    entry = mouvement("8", "in")
-    geste(entry, "reconcile", document_type: "Revenue", document_id: revenue.id)
+    entry = transaction("8", "in")
+    gesture(entry, "reconcile", document_type: "Revenue", document_id: revenue.id)
     assert_equal "received", revenue.reload.status
-    geste(entry, "reconcile", :delete)
+    gesture(entry, "reconcile", :delete)
     assert_equal [ "confirmed", nil ], revenue.reload.values_at(:status, :received_at)
 
     vat = declaration(300)
-    output = mouvement("3", "out")
-    geste(output, "reconcile", document_type: "VatDeclaration", document_id: vat.id)
+    output = transaction("3", "out")
+    gesture(output, "reconcile", document_type: "VatDeclaration", document_id: vat.id)
     assert_equal output.date, vat.reload.paid_on
-    geste(output, "reconcile", :delete)
+    gesture(output, "reconcile", :delete)
     assert_nil vat.reload.paid_on
   end
 
   test "la pièce reste soldée tant qu'un autre mouvement la règle, ou quand son paiement n'est pas celui du mouvement" do
-    record = depense("Plants en deux fois", "10")
-    first = mouvement("5", "out", date: Date.new(2026, 3, 9))
-    second = mouvement("5", "out", date: Date.new(2026, 3, 20))
-    geste(first, "reconcile", document_type: "Expense", document_id: record.id, partial: true)
-    geste(second, "reconcile", document_type: "Expense", document_id: record.id, partial: true)
-    geste(second, "reconcile", :delete)
+    record = expense("Plants en deux fois", "10")
+    first = transaction("5", "out", date: Date.new(2026, 3, 9))
+    second = transaction("5", "out", date: Date.new(2026, 3, 20))
+    gesture(first, "reconcile", document_type: "Expense", document_id: record.id, partial: true)
+    gesture(second, "reconcile", document_type: "Expense", document_id: record.id, partial: true)
+    gesture(second, "reconcile", :delete)
     assert_equal [ "paid", first.date ], record.reload.values_at(:status, :payment_date), "le premier virement la solde encore"
 
-    already_paid = depense("Payée en main propre", "4")
+    already_paid = expense("Payée en main propre", "4")
     already_paid.update!(status: "paid", payment_date: Date.new(2026, 3, 1))
-    tx = mouvement("4", "out")
-    geste(tx, "reconcile", document_type: "Expense", document_id: already_paid.id)
-    geste(tx, "reconcile", :delete)
+    tx = transaction("4", "out")
+    gesture(tx, "reconcile", document_type: "Expense", document_id: already_paid.id)
+    gesture(tx, "reconcile", :delete)
     assert_equal [ "paid", Date.new(2026, 3, 1) ], already_paid.reload.values_at(:status, :payment_date), "son paiement n'était pas ce mouvement"
   end
 
   test "défaire un rapprochement payé dans un exercice clôturé est refusé : fiscal_year_closed, rien ne bouge" do
-    record = depense("Plants de 2025", "9", date: Date.new(2025, 11, 20))
-    tx = mouvement("9", "out", date: Date.new(2025, 12, 2))
-    geste(tx, "reconcile", document_type: "Expense", document_id: record.id)
+    record = expense("Plants de 2025", "9", date: Date.new(2025, 11, 20))
+    tx = transaction("9", "out", date: Date.new(2025, 12, 2))
+    gesture(tx, "reconcile", document_type: "Expense", document_id: record.id)
     assert_response :success
     close_2025
 
-    geste(tx, "reconcile", :delete)
+    gesture(tx, "reconcile", :delete)
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", code
     assert_equal record, tx.reload.reconciled_document
@@ -308,11 +308,11 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     claim.update!(status: "approved", decided_by: @user)
     tx = @bank.transactions.create!(date: Date.current, amount_cents: -claim.amount_cents, counterpart: "Remboursement km",
                                       source: "manual", status: "unmatched", currency: "EUR")
-    geste(tx, "reconcile_km", claim_id: claim.id)
+    gesture(tx, "reconcile_km", claim_id: claim.id)
     assert_response :success
     expense = claim.reload.expense
 
-    geste(tx, "reconcile", :delete)
+    gesture(tx, "reconcile", :delete)
     assert_response :success
     assert_equal [ nil, "unmatched" ], tx.reload.values_at(:reconciled_document_id, :status)
     assert claim.reload.paid?
@@ -323,11 +323,11 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     payment = registration_payment(17_000)
     tx = @bank.transactions.create!(date: Date.current, amount_cents: 17_000, counterpart: "ODILE EXEMPLE",
                                       source: "manual", status: "unmatched", currency: "EUR")
-    geste(tx, "reconcile_inscription", payment_id: payment.id)
+    gesture(tx, "reconcile_inscription", payment_id: payment.id)
     assert_response :success
     revenue = tx.reload.reconciled_document
 
-    geste(tx, "reconcile", :delete)
+    gesture(tx, "reconcile", :delete)
     assert_response :success
     assert_nil tx.reload.reconciled_document_id
     assert payment.reload.paid?
@@ -339,16 +339,16 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     output = @bank.transactions.create!(date: Date.current, amount_cents: -5_000, counterpart: "ODILE EXEMPLE",
                                           source: "manual", status: "unmatched", currency: "EUR")
     assert_no_difference "Revenue.count" do
-      geste(output, "reconcile_inscription", payment_id: payment.id)
+      gesture(output, "reconcile_inscription", payment_id: payment.id)
     end
     assert_equal "direction_mismatch", code
     assert_equal "pending", payment.reload.status
   end
 
   test "la recherche ne propose pas une pièce de signe contraire" do
-    tx = mouvement("50", "out")
-    positive = depense("Grillage pour la forêt comestible", "50", supplier: "Clôtures Exemple")
-    negative = depense("Grillage remboursé", "50", supplier: "Clôtures Exemple")
+    tx = transaction("50", "out")
+    positive = expense("Grillage pour la forêt comestible", "50", supplier: "Clôtures Exemple")
+    negative = expense("Grillage remboursé", "50", supplier: "Clôtures Exemple")
     negative.update_columns(total_incl_vat_cents: -5_000, amount_excl_vat_cents: -5_000)
 
     get "/api/v1/administratio/reconciliation/search", params: { transaction_id: tx.id, q: "Grillage" }, headers: @auth
@@ -358,13 +358,13 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
   # Un virement direct « <Nom> - Focus mars 2027 » : pas de Payment en attente,
   # mais l'inscription qui doit le solde est proposée, avec le lien vers sa fiche,
   # et le geste pose le paiement puis l'encaisse.
-  def due_registration(hub: @hub, prenom: "Lina", nom: "Delcourt")
+  def due_registration(hub: @hub, first_name: "Lina", name: "Delcourt")
     type = hub.training_types.create!(name: "Focus #{SecureRandom.hex(2)}", color: "#22C55E")
     act = hub.projects.create!(name: "Focus sur mon jardin-forêt 03/2027", kind: "academy", creator: @user,
                                status: "active", registration_mode: "open", training_type: type)
     list = act.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
     rate = ParticipantCategory.add_to!(list, creator: @user, attributes: { label: "Tarif", price_euros: "980" }).recordable
-    contact = hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom, email: "#{prenom.downcase}@exemple.org")
+    contact = hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, email: "#{first_name.downcase}@exemple.org")
     participant = Recording.compose!(bucket: act, creator: @user, parent: list,
       recordable: Participant.new(contact: contact, status: "registered", source: "form", participant_category: rate)).recordable
     participant.payments.create!(amount_cents: 20_000, status: "paid", kind: "deposit")
@@ -373,11 +373,11 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
 
   test "un virement direct pour une inscription : proposée dans la file, puis encaissée" do
     lina = due_registration
-    tx = mouvement("780", "in", date: Date.new(2026, 11, 3), counterpart: "LINA DELCOURT", memo: "lina delcourt-Focus mars 2027")
+    tx = transaction("780", "in", date: Date.new(2026, 11, 3), counterpart: "LINA DELCOURT", memo: "lina delcourt-Focus mars 2027")
 
     get "/api/v1/administratio/reconciliation", params: { year: 2026 }, headers: @auth
     assert_response :success
-    proposal = file.fetch(tx.id)["propositions"].sole
+    proposal = file.fetch(tx.id)["proposals"].sole
     assert_equal "inscription", proposal["kind"]
     assert_equal "sur", proposal["level"]
     assert proposal["obvious"]
@@ -385,7 +385,7 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/app/projects/\d+/participants/\d+/registrations/#{lina.recording.id}\z}, proposal["url"]
 
     assert_difference -> { Payment.count } => 1, -> { Revenue.count } => 1 do
-      geste(tx, "reconcile_inscription", participant_id: lina.id)
+      gesture(tx, "reconcile_inscription", participant_id: lina.id)
     end
     assert_response :success
     assert tx.reload.reconciled?
@@ -394,27 +394,27 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
 
   test "l'inscription d'un autre hub est introuvable" do
     elsewhere = due_registration(hub: @other_hub)
-    tx = mouvement("780", "in", counterpart: "LINA DELCOURT")
+    tx = transaction("780", "in", counterpart: "LINA DELCOURT")
     assert_no_difference -> { Payment.count } do
-      geste(tx, "reconcile_inscription", participant_id: elsewhere.id)
+      gesture(tx, "reconcile_inscription", participant_id: elsewhere.id)
     end
     assert_response :not_found
   end
 
   test "sharing a transfer among registrations: the list, then the gesture" do
     lina = due_registration
-    tx = mouvement("500", "in", counterpart: "LINA DELCOURT", memo: "Focus")
+    tx = transaction("500", "in", counterpart: "LINA DELCOURT", memo: "Focus")
     get "/api/v1/administratio/reconciliation/registrations", params: { transaction_id: tx.id }, headers: @auth
     assert_response :success
     row = body["sessions"].first["registrations"].sole
     assert_equal [ lina.id, 78_000, true ], row.values_at("participant_id", "due_cents", "named")
 
-    geste(tx, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 40_000 } ])
+    gesture(tx, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 40_000 } ])
     assert_response :unprocessable_content
     assert_match "exactement le montant", body.dig("error", "messages").join
     refute tx.reload.reconciled?
 
-    geste(tx, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 50_000 } ])
+    gesture(tx, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 50_000 } ])
     assert_response :success
     assert tx.reload.reconciled?
     assert_equal 70_000, lina.reload.paid_cents
@@ -422,17 +422,17 @@ class ApiAdministratioReconciliationTest < ActionDispatch::IntegrationTest
 
   test "sharing refuses another hub's registration, an outgoing movement, and lists nothing for it" do
     elsewhere = due_registration(hub: @other_hub)
-    tx = mouvement("780", "in", counterpart: "LINA DELCOURT")
+    tx = transaction("780", "in", counterpart: "LINA DELCOURT")
     get "/api/v1/administratio/reconciliation/registrations", params: { transaction_id: tx.id }, headers: @auth
     refute_includes body["sessions"].flat_map { _1["registrations"] }.pluck("participant_id"), elsewhere.id
-    geste(tx, "reconcile_registrations", registrations: [ { participant_id: elsewhere.id, amount_cents: 78_000 } ])
+    gesture(tx, "reconcile_registrations", registrations: [ { participant_id: elsewhere.id, amount_cents: 78_000 } ])
     assert_response :not_found
 
     lina = due_registration
-    out = mouvement("780", "out")
+    out = transaction("780", "out")
     get "/api/v1/administratio/reconciliation/registrations", params: { transaction_id: out.id }, headers: @auth
     assert_empty body["sessions"]
-    geste(out, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 78_000 } ])
+    gesture(out, "reconcile_registrations", registrations: [ { participant_id: lina.id, amount_cents: 78_000 } ])
     assert_equal "direction_mismatch", code
   end
 end

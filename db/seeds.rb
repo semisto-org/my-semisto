@@ -59,19 +59,19 @@ countdown = -> { sown_types.transform_values(&:count) }
 
 # Un recordable n'est posé que s'il n'existe pas déjà sous ce titre, dans ce
 # projet, pour ce type — la clé d'idempotence du contenu (patron `Demo::Seeder`).
-set = lambda do |project, creator, type:, titre:, parent: nil, &block|
-  project.recordings.find_by(recordable_type: type, title: titre) ||
-    Recording.compose!(bucket: project, creator: creator, parent: parent, title: titre, recordable: block.call)
+set = lambda do |project, creator, type:, title:, parent: nil, &block|
+  project.recordings.find_by(recordable_type: type, title: title) ||
+    Recording.compose!(bucket: project, creator: creator, parent: parent, title: title, recordable: block.call)
 end
 
 # Le garde porte sur CHAQUE étape et non sur le bloc entier : un projet créé à
 # moitié (interruption, ancien seed cassé) se répare au passage suivant au lieu
 # de rester bancal pour toujours.
-startup_project = lambda do |hub_project, admin_project, nom:, kind:, outils:|
-  project = hub_project.projects.find_by(name: nom) ||
-           Project.create!(hub: hub_project, name: nom, kind: kind, creator: admin_project)
+startup_project = lambda do |hub_project, admin_project, name:, kind:, tools:|
+  project = hub_project.projects.find_by(name: name) ||
+           Project.create!(hub: hub_project, name: name, kind: kind, creator: admin_project)
   project.project_memberships.find_or_create_by!(user: admin_project)
-  outils.each do |kind_tool, name_tool|
+  tools.each do |kind_tool, name_tool|
     next if project.tools.exists?(kind: kind_tool)
     project.install_tool!(kind: kind_tool, name: name_tool, creator: admin_project)
   end
@@ -101,11 +101,11 @@ Membership.find_or_create_by!(user: User.nova, hub: hub) { |m| m.role = "member"
 
 hub.ensure_default_poles!
 
-circle = startup_project.call(hub, admin, nom: "Cercle interne", kind: "circle", outils: [
+circle = startup_project.call(hub, admin, name: "Cercle interne", kind: "circle", tools: [
   [ "message_board", "Annonces" ], [ "todoset", "Tâches" ], [ "campfire", "Chat" ]
 ])
 
-startup_project.call(hub, admin, nom: "Jardin-forêt démo", kind: "design", outils: [
+startup_project.call(hub, admin, name: "Jardin-forêt démo", kind: "design", tools: [
   [ "palette", "Palette végétale" ], [ "plan", "Plan" ], [ "reporting", "Reporting" ]
 ])
 
@@ -145,20 +145,20 @@ if Rails.env.local?
   end
 
   announcements = circle.tools.find_by(kind: "message_board").root_recording
-  set.call(circle, admin, type: "Message", titre: "Bienvenue dans le cercle interne", parent: announcements) do
+  set.call(circle, admin, type: "Message", title: "Bienvenue dans le cercle interne", parent: announcements) do
     Message.new(body: "<div>Ce projet est le point de rendez-vous du hub : les annonces qui concernent " \
                       "tout le monde, les tâches transverses et le salon de discussion. " \
                       "Chaque outil s'ajoute ou se retire depuis le menu du projet.</div>")
   end
 
   todoset = circle.tools.find_by(kind: "todoset").root_recording
-  list = set.call(circle, admin, type: "Todolist", titre: "Prise en main", parent: todoset) { Todolist.new }
+  list = set.call(circle, admin, type: "Todolist", title: "Prise en main", parent: todoset) { Todolist.new }
   [
     [ "Poser son mot de passe et compléter son profil", Date.current + 3, false ],
     [ "Faire le tour des outils du Cercle interne", Date.current + 7, false ],
     [ "Créer son premier projet", Date.current - 2, true ]
   ].each_with_index do |(title, due_date, done), i|
-    task = set.call(circle, admin, type: "Todo", titre: title, parent: list) do
+    task = set.call(circle, admin, type: "Todo", title: title, parent: list) do
       Todo.new(due_on: due_date, completed: done, completed_at: done ? due_date.to_time : nil,
                completer: done ? admin : nil)
     end

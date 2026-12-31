@@ -11,7 +11,7 @@ module InternalPath
   module_function
 
   # Le chemin s'il est sûr, sinon nil (l'appelant retombe sur sa liste).
-  def sur(value)
+  def on_dark(value)
     path = value.to_s
     return unless path.start_with?("/") && !path.start_with?("//")
     return if path.match?(FORBIDDEN)

@@ -218,12 +218,12 @@ class SearchWebTest < ActionDispatch::IntegrationTest
 
   # --- #801 : la recherche atteint le chat et les pings -----------------------
 
-  def salon(project = @project, nom: "Chat")
-    project.install_tool!(kind: "campfire", name: nom, creator: @user).root_recording
+  def room(project = @project, name: "Chat")
+    project.install_tool!(kind: "campfire", name: name, creator: @user).root_recording
   end
 
   test "#801 — une ligne de chat est trouvée, avec extrait, auteur, date et lien-ancre" do
-    chat = salon
+    chat = room
     row = chat.recordable.lines.create!(creator: @user, body: "On décide le sarrasin en deuxième rotation")
 
     get search_path(ancienne: 1, q: "sarrasin")
@@ -233,13 +233,13 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     # Le lien mène à LA LIGNE, pas au salon en général : une conversation de six
     # mois sans ancre, c'est un résultat qu'il faut re-chercher à la main.
     assert_select "[data-testid=search-conversation-result][href=?]",
-      MessagingHub::Links.salon(chat, message: row.id)
+      MessagingHub::Links.room(chat, message: row.id)
     assert_select "[data-testid=search-conversation-excerpt]", /sarrasin/i
     assert_match @user.display_name, response.body
   end
 
   test "#801 — le corps RICHE d'une ligne est trouvé lui aussi" do
-    chat = salon
+    chat = room
     chat.recordable.lines.create!(creator: @user, rich_body: "<div>Le paillage de <em>miscanthus</em> arrive jeudi</div>")
 
     get search_path(ancienne: 1, q: "miscanthus")
@@ -248,7 +248,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — la recherche est insensible aux accents, comme partout" do
-    chat = salon
+    chat = room
     chat.recordable.lines.create!(creator: @user, body: "On replante le sureau à l'entrée du verger")
 
     get search_path(ancienne: 1, q: "entree")
@@ -257,7 +257,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — un non-membre du projet ne voit PAS la ligne de chat" do
-    chat = salon
+    chat = room
     chat.recordable.lines.create!(creator: @user, body: "sarrasin2027 est le mot de passe du wifi")
 
     outside = User.create!(email_address: "dehors-801@terranova.test", full_name: "Dora Dehors",
@@ -319,7 +319,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — « masquer les chats et les pings » exclut ces résultats" do
-    chat = salon
+    chat = room
     chat.recordable.lines.create!(creator: @user, body: "Rendez-vous au sarrasin")
 
     get search_path(ancienne: 1, q: "sarrasin")
@@ -332,7 +332,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — la facette « Chats » garde les conversations, les autres les écartent" do
-    chat = salon
+    chat = room
     chat.recordable.lines.create!(creator: @user, body: "Rendez-vous au sarrasin")
 
     get search_path(ancienne: 1, q: "sarrasin", tool: "chats")
@@ -345,7 +345,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   test "#801 — le filtre par auteur s'applique aussi aux conversations" do
     other = users(:two)
     @project.project_memberships.find_or_create_by!(user: other)
-    chat = salon
+    chat = room
     chat.recordable.lines.create!(creator: other, body: "Le sarrasin arrive jeudi")
 
     get search_path(ancienne: 1, q: "sarrasin", person_id: other.id)
@@ -360,7 +360,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
     conversation = PingConversation.one_on_one(hub: @hub, users: [ @user, other ])
     conversation.ping_messages.create!(creator: other, body: "Ping sur le sarrasin")
-    chat = salon
+    chat = room
     chat.recordable.lines.create!(creator: @user, body: "Chat sur le sarrasin")
 
     get search_path(ancienne: 1, q: "sarrasin")

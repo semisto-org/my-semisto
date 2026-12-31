@@ -46,7 +46,7 @@ describe("champsPourLaSerie", () => {
 
   it("« et les suivants » ne change pas de jour : refusé, avec l'issue", () => {
     expect(fieldsForSeries(fields("2026-11-19T09:00", "2026-11-19T10:30"), "following", OCCURRENCE, SERIES)).toEqual({
-      erreur: MOVE_NEXT,
+      error: MOVE_NEXT,
     });
   });
 

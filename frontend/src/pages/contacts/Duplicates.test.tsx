@@ -60,7 +60,7 @@ describe("Contacts, les doublons", () => {
     const post = calls.filter((a) => a.method === "POST");
     expect(post).toHaveLength(1);
     expect(post[0]!.url).toBe("/api/v1/my/contacts/merge");
-    expect(post[0]!.corps).toEqual({ garder_id: 5, absorber_ids: [6] });
+    expect(post[0]!.body).toEqual({ keep_id: 5, absorbed_ids: [6] });
     expect(await screen.findByText("Aucune fiche ne ressemble à une autre dans ce hub.")).toBeInTheDocument();
   });
 
@@ -80,7 +80,7 @@ describe("Contacts, les doublons", () => {
   });
 
   it("une fusion refusée par le serveur : le message dit pourquoi, le groupe reste", async () => {
-    stub({ fusion: 422 });
+    stub({ merging: 422 });
     renderPage("/contacts/duplicates");
     fireEvent.click(await screen.findByTestId("groupe-fusionner"));
     fireEvent.click(await screen.findByTestId("confirmer-groupe-5-oui"));

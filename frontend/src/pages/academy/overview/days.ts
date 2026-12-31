@@ -10,10 +10,10 @@ export function longDay(iso: string, today: string = dayOf(new Date())): string 
 const clock = (iso: string) => hour(iso).replace(/^0/, "").replace(/[:h]00$/, "h").replace(":", "h");
 
 // When a séance takes place, besides its date tile: its hours, or its range of days.
-export function classSessionTime(s: { debut: string; fin: string | null; journee: boolean }): string | null {
-  const from = dayOf(s.debut);
-  const to = s.fin ? dayOf(s.fin) : from;
+export function classSessionTime(s: { start: string; finish: string | null; all_day: boolean }): string | null {
+  const from = dayOf(s.start);
+  const to = s.finish ? dayOf(s.finish) : from;
   if (to > from) return shortRange(from, to);
-  if (s.journee) return "Toute la journée";
-  return s.fin ? `${clock(s.debut)} à ${clock(s.fin)}` : clock(s.debut);
+  if (s.all_day) return "Toute la journée";
+  return s.finish ? `${clock(s.start)} à ${clock(s.finish)}` : clock(s.start);
 }

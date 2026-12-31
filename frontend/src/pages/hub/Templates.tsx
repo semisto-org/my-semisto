@@ -29,10 +29,10 @@ export function Templates() {
   const [filter, setFilter] = useState("");
 
   return (
-    <SettingsFrame titre="Modèles de projet" screen="modeles" admin={admin} query={query}>
+    <SettingsFrame title="Modèles de projet" screen="modeles" admin={admin} query={query}>
       {(d) => {
         const q = withoutAccents(filter.trim());
-        const templates = q ? d.modeles.filter((m) => withoutAccents(m.nom).includes(q)) : d.modeles;
+        const templates = q ? d.templates.filter((m) => withoutAccents(m.name).includes(q)) : d.templates;
         return (
           <>
             <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -42,7 +42,7 @@ export function Templates() {
             <NewTemplate announce={setAnnouncement} />
             <section aria-labelledby="modeles-liste" className="flex flex-col gap-3">
               <h2 id="modeles-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
-                Modèles actifs <span className="font-normal text-texte-discret">({d.modeles.length})</span>
+                Modèles actifs <span className="font-normal text-texte-discret">({d.templates.length})</span>
               </h2>
               <div className="flex max-w-md flex-col gap-1">
                 <label htmlFor="modeles-filtre" className={labelClass}>
@@ -50,7 +50,7 @@ export function Templates() {
                 </label>
                 <input id="modeles-filtre" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} className={fieldClass} />
               </div>
-              {d.modeles.length === 0 ? (
+              {d.templates.length === 0 ? (
                 <p className={`${cardClass} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun modèle pour l'instant. Crée le premier.</p>
               ) : templates.length === 0 ? (
                 <p role="status" className="m-0 text-sm text-texte-discret">
@@ -59,7 +59,7 @@ export function Templates() {
               ) : (
                 <ul className="m-0 grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
                   {templates.map((m, i) => (
-                    <TemplateCard key={m.id} modele={m} neighbour={templates[i + 1] ?? templates[i - 1]} announce={setAnnouncement} />
+                    <TemplateCard key={m.id} template={m} neighbour={templates[i + 1] ?? templates[i - 1]} announce={setAnnouncement} />
                   ))}
                 </ul>
               )}
@@ -128,7 +128,7 @@ function NewTemplate({ announce }: { announce: (t: string) => void }) {
   );
 }
 
-function TemplateCard({ modele: template, neighbour, announce }: { modele: ProjectTemplate; neighbour?: ProjectTemplate; announce: (t: string) => void }) {
+function TemplateCard({ template, neighbour, announce }: { template: ProjectTemplate; neighbour?: ProjectTemplate; announce: (t: string) => void }) {
   const rename = useRenameTemplate();
   const duplicate = useDuplicateTemplate();
   const archiveIt = useArchiveTemplate();
@@ -136,7 +136,7 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
   const launch = useProjectFromTemplate();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"lecture" | "renommer" | "archiver" | "jeter">("lecture");
-  const [name, setName] = useState(template.nom);
+  const [name, setName] = useState(template.name);
   const [projectName, setProjectName] = useState("");
   const question = useRef<HTMLParagraphElement>(null);
   const idT = `modele-${template.id}-titre`;
@@ -147,8 +147,8 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
     if (mode === "archiver" || mode === "jeter") question.current?.focus();
   }, [mode, nameId]);
 
-  const renderFocus = useFocusAfter();
-  const back = (what: string) => renderFocus(`modele-${template.id}-${what}`);
+  const returnFocus = useFocusAfter();
+  const back = (what: string) => returnFocus(`modele-${template.id}-${what}`);
   const afterDeparture = () =>
     requestAnimationFrame(() => ((neighbour && document.getElementById(`modele-${neighbour.id}-titre`)) ?? document.getElementById("modeles-liste"))?.focus());
 
@@ -181,7 +181,7 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
     announce("");
     duplicate.mutateAsync(template.id).then(
       (r) => {
-        announce(`Modèle « ${template.nom} » dupliqué.`);
+        announce(`Modèle « ${template.name} » dupliqué.`);
         requestAnimationFrame(() => document.getElementById(`modele-${r.template.id}-titre`)?.focus());
       },
       (x) => refusal.set(`Pas dupliqué : ${reason(x, "réessaie.")}`),
@@ -196,7 +196,7 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
     const archive = mode === "archiver";
     action.mutateAsync(template.id).then(
       () => {
-        announce(archive ? `Modèle « ${template.nom} » archivé.` : `Modèle « ${template.nom} » mis à la corbeille. Il se restaure depuis la corbeille du hub.`);
+        announce(archive ? `Modèle « ${template.name} » archivé.` : `Modèle « ${template.name} » mis à la corbeille. Il se restaure depuis la corbeille du hub.`);
         afterDeparture();
       },
       (x) => {
@@ -225,14 +225,14 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
       <div className="flex flex-col gap-1">
         <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold focus:outline-none">
           <AppLink url={template.page} className={`inline-flex min-h-11 min-w-11 items-center text-encre underline ${focus}`}>
-            {template.nom}
+            {template.name}
           </AppLink>
         </h3>
-        {template.outils.length > 0 && <p className="m-0 text-sm text-texte-discret">Outils : {template.outils.join(", ")}</p>}
+        {template.tools.length > 0 && <p className="m-0 text-sm text-texte-discret">Outils : {template.tools.join(", ")}</p>}
       </div>
 
       {mode === "renommer" ? (
-        <form onSubmit={sendName} noValidate aria-label={`Renommer ${template.nom}`} className="flex flex-wrap items-end gap-2">
+        <form onSubmit={sendName} noValidate aria-label={`Renommer ${template.name}`} className="flex flex-wrap items-end gap-2">
           <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
             <label htmlFor={nameId} className={labelClass}>
               Nouveau nom
@@ -255,7 +255,7 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
             type="button"
             onClick={() => {
               refusal.set(null);
-              setName(template.nom);
+              setName(template.name);
               setMode("lecture");
               back("renommer");
             }}
@@ -266,28 +266,28 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
-          <button id={`modele-${template.id}-renommer`} type="button" onClick={() => setMode("renommer")} aria-label={`Renommer ${template.nom}`} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}>
+          <button id={`modele-${template.id}-renommer`} type="button" onClick={() => setMode("renommer")} aria-label={`Renommer ${template.name}`} className={`${buttonClass} px-3 text-prune hover:bg-survol-liste`}>
             Renommer
           </button>
           <button
             type="button"
             onClick={launchDuplication}
             aria-disabled={duplicate.isPending || undefined}
-            aria-label={`Dupliquer ${template.nom}`}
+            aria-label={`Dupliquer ${template.name}`}
             className={`${buttonClass} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
           >
             {duplicate.isPending ? "Duplication…" : "Dupliquer"}
           </button>
           {mode === "lecture" && (
             <>
-              <button id={`modele-${template.id}-archiver`} type="button" onClick={() => setMode("archiver")} aria-label={`Archiver ${template.nom}`} className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}>
+              <button id={`modele-${template.id}-archiver`} type="button" onClick={() => setMode("archiver")} aria-label={`Archiver ${template.name}`} className={`${buttonClass} px-3 text-encre-douce hover:bg-survol-liste`}>
                 Archiver
               </button>
               <button
                 id={`modele-${template.id}-jeter`}
                 type="button"
                 onClick={() => setMode("jeter")}
-                aria-label={`Mettre ${template.nom} à la corbeille`}
+                aria-label={`Mettre ${template.name} à la corbeille`}
                 className={`${buttonClass} px-3 text-alerte hover:bg-tuile-rose`}
               >
                 Mettre à la corbeille
@@ -326,7 +326,7 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
         </div>
       )}
 
-      <form onSubmit={createProject} noValidate aria-label={`Lancer un projet depuis ${template.nom}`} className="mt-auto flex flex-wrap items-end gap-2 border-t border-encre/10 pt-3">
+      <form onSubmit={createProject} noValidate aria-label={`Lancer un projet depuis ${template.name}`} className="mt-auto flex flex-wrap items-end gap-2 border-t border-encre/10 pt-3">
         <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
           <label htmlFor={`modele-${template.id}-projet`} className={labelClass}>
             Nom du nouveau projet
@@ -335,7 +335,7 @@ function TemplateCard({ modele: template, neighbour, announce }: { modele: Proje
             id={`modele-${template.id}-projet`}
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
-            placeholder={`${template.nom} (copie)`}
+            placeholder={`${template.name} (copie)`}
             className={fieldClass}
           />
         </div>
@@ -362,7 +362,7 @@ function Archives({ archives, announce }: { archives: ProjectTemplate[]; announc
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {archives.map((m, i) => (
-            <ArchiveRow key={m.id} modele={m} neighbour={archives[i + 1] ?? archives[i - 1]} announce={announce} />
+            <ArchiveRow key={m.id} template={m} neighbour={archives[i + 1] ?? archives[i - 1]} announce={announce} />
           ))}
         </ul>
       )}
@@ -370,7 +370,7 @@ function Archives({ archives, announce }: { archives: ProjectTemplate[]; announc
   );
 }
 
-function ArchiveRow({ modele: template, neighbour, announce }: { modele: ProjectTemplate; neighbour?: ProjectTemplate; announce: (t: string) => void }) {
+function ArchiveRow({ template, neighbour, announce }: { template: ProjectTemplate; neighbour?: ProjectTemplate; announce: (t: string) => void }) {
   const restore = useRestoreTemplate();
   const refusal = useRefusal(`archive-${template.id}-erreur`);
   const launch = () => {
@@ -379,7 +379,7 @@ function ArchiveRow({ modele: template, neighbour, announce }: { modele: Project
     announce("");
     restore.mutateAsync(template.id).then(
       () => {
-        announce(`Modèle « ${template.nom} » restauré.`);
+        announce(`Modèle « ${template.name} » restauré.`);
         requestAnimationFrame(() =>
           (document.getElementById(`modele-${template.id}-titre`) ?? (neighbour && document.getElementById(`archive-${neighbour.id}-restaurer`)) ?? document.getElementById("modeles-archives"))?.focus(),
         );
@@ -390,13 +390,13 @@ function ArchiveRow({ modele: template, neighbour, announce }: { modele: Project
   return (
     <li className={`${cardClass} flex flex-col gap-2 px-4 py-2`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 break-words text-encre">{template.nom}</span>
+        <span className="min-w-0 break-words text-encre">{template.name}</span>
         <button
           id={`archive-${template.id}-restaurer`}
           type="button"
           onClick={launch}
           aria-disabled={restore.isPending || undefined}
-          aria-label={`Restaurer ${template.nom}`}
+          aria-label={`Restaurer ${template.name}`}
           className={`${buttonClass} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {restore.isPending ? "Envoi…" : "Restaurer"}

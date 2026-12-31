@@ -39,8 +39,8 @@ class PersonalNotifications
   def as_json(*)
     {
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
-      is_yours: lignes(yours_scope),
-      has_news: lignes(new_scope)
+      is_yours: rows(yours_scope),
+      has_news: rows(new_scope)
     }
   end
 
@@ -52,7 +52,7 @@ class PersonalNotifications
   # MES notifications, dans CE hub (plus celles sans hub, comme `in_hub`).
   MAX_HISTORY = 100
 
-  def historique(hub)
+  def history(hub)
     base = Notification.where(recipient: user).in_hub(hub).outside_messaging.with_mail_of(user, mail: @mail)
                        .includes(:actor, mail_conversation: :mailbox, mail_review: :mailbox, recording: [ :bucket, :recordable ]).recent
     {
@@ -105,13 +105,13 @@ class PersonalNotifications
     end.uniq
   end
 
-  def lignes(scope)
+  def rows(scope)
     notifs = scope.includes(:actor, mail_conversation: :mailbox, mail_review: :mailbox, recording: [ :bucket, :recordable ]).recent.limit(500).to_a
-    notifs.group_by { |n| n.recording_id || (n.mail_conversation_id && "mail#{n.mail_conversation_id}") || (n.mail_review_id && "review#{n.mail_review_id}") || "n#{n.id}" }.values.first(MAX_ROWS).map { |batch| ligne(batch) }
+    notifs.group_by { |n| n.recording_id || (n.mail_conversation_id && "mail#{n.mail_conversation_id}") || (n.mail_review_id && "review#{n.mail_review_id}") || "n#{n.id}" }.values.first(MAX_ROWS).map { |batch| row(batch) }
   end
 
   # `lot` : les notifications d'un même fil, la plus récente d'abord.
-  def ligne(batch)
+  def row(batch)
     n = batch.first
     recording = n.recording
     project = recording&.bucket
@@ -148,7 +148,7 @@ class PersonalNotifications
   # notification) et ce qu'il faut pour agir dessus : son id, lue ou non, son
   # groupe (le projet, comme « Nouveautés pour toi » en v1).
   def history_row(n)
-    ligne([ n ]).merge(id: n.id, lue: n.read?, groupe: n.group_key, arretable: n.recording_id.present?,
+    row([ n ]).merge(id: n.id, read: n.read?, group: n.group_key, arretable: n.recording_id.present?,
                        hint: hint(n), brief: brief(n))
   end
 

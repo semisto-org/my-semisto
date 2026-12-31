@@ -20,7 +20,7 @@ describe("carnet des pages visitées", () => {
     rememberVisit(1, "/projects/5", "Verger", 1);
     expect(recentVisits(2, "/")).toEqual([]);
     expect(recentVisits(undefined, "/")).toEqual([]);
-    window.localStorage.setItem("my-semisto:visites:4", JSON.stringify([{ chemin: "/projects/5", titre: "Verger", quand: 1 }]));
+    window.localStorage.setItem("my-semisto:visites:4", JSON.stringify([{ path: "/projects/5", title: "Verger", quand: 1 }]));
     expect(readVisits(4)).toEqual([{ path: "/projects/5", title: "Verger", at: 1 }]);
     window.localStorage.setItem("my-semisto:visites:3", "{pas du json");
     expect(readVisits(3)).toEqual([]);

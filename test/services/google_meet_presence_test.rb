@@ -51,13 +51,13 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
     with_env(CREDENTIALS) do
       error = ->(_code) { raise GoogleMeet::ApiError.new("403 nope", code: "PERMISSION_DENIED") }
       stub_singleton_instance(GoogleMeet::Client, :participants_en_ligne, error) do
-        assert_nil GoogleMeet.presents("https://meet.google.com/abc-defg-hij")
+        assert_nil GoogleMeet.attendees("https://meet.google.com/abc-defg-hij")
       end
     end
     with_env(CREDENTIALS.keys.index_with { nil }) do
-      assert_nil GoogleMeet.presents("https://meet.google.com/abc-defg-hij")
+      assert_nil GoogleMeet.attendees("https://meet.google.com/abc-defg-hij")
     end
-    assert_nil GoogleMeet.presents("https://zoom.us/j/1")
+    assert_nil GoogleMeet.attendees("https://zoom.us/j/1")
   end
 
   test "le créneau : 15 min avant, pendant, 30 min après ; jamais annulé ni terminé ni hors Meet" do

@@ -16,18 +16,18 @@ const ME = {
   },
 };
 
-const tab = (key: string, label: string, url: string) => ({ cle: key, libelle: label, url, compte: null, balance_cents: null });
-const HEADER: MessageForm["entete"] = {
+const tab = (key: string, label: string, url: string) => ({ key: key, label: label, url, account: null, balance_cents: null });
+const HEADER: MessageForm["header"] = {
   session: {
-    projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" }, type: null,
-    du: "2027-01-09", au: "2027-01-10", lieu: "Les 4 Sources", animateurs: [], annulee: false, day_of: null,
+    project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" }, type: null,
+    from: "2027-01-09", until: "2027-01-10", location: "Les 4 Sources", facilitators: [], canceled: false, day_of: null,
   },
-  onglets: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("emails", "E-mails", "/app/academy/sessions/4/emails")],
-  reglages: "/app/academy/sessions/4/settings",
+  tabs: [tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"), tab("emails", "E-mails", "/app/academy/sessions/4/emails")],
+  settings: "/app/academy/sessions/4/settings",
 };
 
 const FORM: MessageForm = {
-  id: 4, entete: HEADER, emails_url: "/app/academy/sessions/4/emails",
+  id: 4, header: HEADER, emails_url: "/app/academy/sessions/4/emails",
   channel: "Part de l'app au nom de formations@semisto.org, avec formations@ en copie.",
   candidates: [
     { registration_id: 101, name: "Ada EXEMPLE", email: "ada@exemple.org", checked: true },
@@ -61,14 +61,14 @@ const SOURCE: MessageForm = {
 };
 
 const MESSAGE: PageMessage = {
-  id: 71, entete: HEADER, emails_url: "/app/academy/sessions/4/emails", can_retry: false,
+  id: 71, header: HEADER, emails_url: "/app/academy/sessions/4/emails", can_retry: false,
   subject: "Infos pratiques", status: "sending", status_label: "En cours d'envoi", by: "Écrit par Léa Martin", error: null,
   from: "Semisto Academy <formations@>", mode: "En Cci", cc: [], files: [], body_html: "<p>Bottes.</p>", delivered: [], excluded: [],
 };
 
-type Writing = { url: string; corps: Record<string, unknown> };
+type Writing = { url: string; body: Record<string, unknown> };
 
-function stub({ form = FORM, envoi: sending = [{ message: { id: 71 } }, 201] as [unknown, number], statutForm: statusForm = 200 } = {}) {
+function stub({ form = FORM, sending = [{ message: { id: 71 } }, 201] as [unknown, number], statusForm = 200 } = {}) {
   const writings: Writing[] = [];
   vi.stubGlobal(
     "fetch",
@@ -79,7 +79,7 @@ function stub({ form = FORM, envoi: sending = [{ message: { id: 71 } }, 201] as 
       if (tableOfContents) return tableOfContents;
       const path = url.replace(/^\/api\/v1/, "");
       if (init?.method === "POST") {
-        writings.push({ url: path, corps: JSON.parse(String(init.body)) });
+        writings.push({ url: path, body: JSON.parse(String(init.body)) });
         return ok(sending[0], sending[1]);
       }
       if (path === "/my/academy/sessions/4/messages/new") return statusForm === 200 ? ok({ academy_session_message_form: form }) : ok({ error: { code: "read_only_project" } }, statusForm);
@@ -147,7 +147,7 @@ describe("Academy, écrire aux participant·es", () => {
     expect(writings).toEqual([
       {
         url: "/participant_lists/4/messages",
-        corps: {
+        body: {
           subject: "Infos pratiques", body: "<p>Prends tes bottes.</p>", recipients_mode: "visible", participant_ids: [101, 102],
           cc_facilitators: false, files: [], document_ids: [300], carried_file_ids: [],
         },
@@ -212,7 +212,7 @@ describe("Academy, écrire aux participant·es", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(writings).toHaveLength(1));
-    expect(writings[0]!.corps).toMatchObject({ source_message_id: 60, carried_file_ids: [900], body: "<p>Rendez-vous à la ferme.</p>" });
+    expect(writings[0]!.body).toMatchObject({ source_message_id: 60, carried_file_ids: [900], body: "<p>Rendez-vous à la ferme.</p>" });
   });
 
   it("the reuse list shows the email reused, and « Aucun » goes back to a blank page", async () => {
@@ -229,7 +229,7 @@ describe("Academy, écrire aux participant·es", () => {
   });
 
   it("a refusal from the server is said in an alert that takes the focus; the button can be pressed again", async () => {
-    stub({ envoi: [{ error: { code: "invalid", messages: ["Pièces jointes trop lourdes."] } }, 422] });
+    stub({ sending: [{ error: { code: "invalid", messages: ["Pièces jointes trop lourdes."] } }, 422] });
     renderPage();
     await screen.findByTestId("message-form");
     fireEvent.change(screen.getByRole("textbox", { name: "Objet" }), { target: { value: "Infos" } });
@@ -241,7 +241,7 @@ describe("Academy, écrire aux participant·es", () => {
   });
 
   it("who only reads the session gets no form", async () => {
-    stub({ statutForm: 403 });
+    stub({ statusForm: 403 });
     renderPage();
     expect(await screen.findByText("Tu ne fais que lire cette session : tu ne peux pas y écrire aux participant·es.")).toBeInTheDocument();
     expect(screen.queryByTestId("message-form")).not.toBeInTheDocument();

@@ -15,7 +15,7 @@ class SchemaDoesNotRegressTest < ActiveSupport::TestCase
     # force la référence si l'on veut la comparer à autre chose.
     skip "aucune branche de base lisible (origin/main, main)" if base.nil?
 
-    verdict = SchemaGuard.verdict(racine: Rails.root.to_s)
+    verdict = SchemaGuard.verdict(root: Rails.root.to_s)
     assert_nil verdict, verdict.to_s
   end
 end

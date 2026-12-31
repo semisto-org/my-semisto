@@ -27,7 +27,7 @@ const ROW: SubsidyRow = {
   reference: "SPW/2026/1",
   project: { id: 3, name: "Forêt comestible de Ciney" },
   pole: null,
-  status: { cle: "granted", libelle: "Accordé" },
+  status: { key: "granted", label: "Accordé" },
   granted_cents: 500_000,
   received_cents: 300_000,
   to_receive_cents: 200_000,
@@ -35,22 +35,22 @@ const ROW: SubsidyRow = {
   to_justify_cents: 380_000,
   decided_on: "2026-01-10",
   report_due_on: "2027-03-31",
-  report: { etat: "later", libelle: "Justification pour le 31/03/2027" },
+  report: { state: "later", label: "Justification pour le 31/03/2027" },
 };
 import { findDialog } from "../../test/waitFor";
 
 const LIST: SubsidyList = {
-  contexte: {
-    structures: [{ id: 1, nom: "Semisto ASBL" }],
-    structure: { id: 1, nom: "Semisto ASBL" },
-    exercice: 2026,
-    exercices: [{ annee: 2026, cloture: false }],
+  context: {
+    structures: [{ id: 1, name: "Semisto ASBL" }],
+    structure: { id: 1, name: "Semisto ASBL" },
+    fiscal_year: 2026,
+    fiscal_years: [{ year: 2026, closing: false }],
     admin: false,
   },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
   subtitle: "Semisto ASBL · accordés, reçus, à recevoir et à justifier",
-  en_cours: { granted_cents: 500_000, received_cents: 300_000, to_receive_cents: 200_000 },
-  colonnes: {
+  in_progress: { granted_cents: 500_000, received_cents: 300_000, to_receive_cents: 200_000 },
+  columns: {
     table: "subsidies",
     order: [
       "title",
@@ -69,7 +69,7 @@ const LIST: SubsidyList = {
     ],
     hidden: ["reference", "pole", "to_justify", "decided_on"],
     required: ["title"],
-    defaut: true,
+    default: true,
     labels: {
       title: "Subside",
       funder: "Bailleur",
@@ -86,13 +86,13 @@ const LIST: SubsidyList = {
       report: "Rapport",
     },
   },
-  lignes: [
+  rows: [
     ROW,
     {
       ...ROW,
       id: 8,
       title: "Mares",
-      status: { cle: "requested", libelle: "Demandé" },
+      status: { key: "requested", label: "Demandé" },
       granted_cents: 100_000,
       received_cents: 0,
       to_receive_cents: 0,
@@ -101,24 +101,24 @@ const LIST: SubsidyList = {
       report: null,
     },
   ],
-  totaux: { nombre: 2, granted_cents: 600_000, received_cents: 300_000, to_receive_cents: 200_000, justified_cents: 120_000, to_justify_cents: 480_000 },
+  totals: { number: 2, granted_cents: 600_000, received_cents: 300_000, to_receive_cents: 200_000, justified_cents: 120_000, to_justify_cents: 480_000 },
   options: {
-    structures: [{ id: 1, nom: "Semisto ASBL" }],
+    structures: [{ id: 1, name: "Semisto ASBL" }],
     statuses: [
-      { cle: "requested", libelle: "Demandé" },
-      { cle: "granted", libelle: "Accordé" },
-      { cle: "refused", libelle: "Refusé" },
-      { cle: "closed", libelle: "Clôturé" },
+      { key: "requested", label: "Demandé" },
+      { key: "granted", label: "Accordé" },
+      { key: "refused", label: "Refusé" },
+      { key: "closed", label: "Clôturé" },
     ],
-    poles: [{ cle: "4", libelle: "Design" }],
+    poles: [{ key: "4", label: "Design" }],
   },
-  vide: null,
+  empty: null,
   help: "Subsides accordés uniquement (ni demandés, ni refusés, ni clôturés).",
 };
 
 const RECORD: SubsidyRecord = {
   ...ROW,
-  structure: { id: 1, nom: "Semisto ASBL" },
+  structure: { id: 1, name: "Semisto ASBL" },
   funder_id: null,
   funder_name: "SPW",
   project_id: 3,
@@ -129,28 +129,28 @@ const RECORD: SubsidyRecord = {
   reported_on: null,
   notes: "Plants et clôtures",
   installments: [
-    { id: 21, nom: "Tranche SPW", reference: "R-21", date: "2026-02-01", amount_cents: 300_000, categorie: null, received: true, subsidies_section: true },
-    { id: 22, nom: "Solde annoncé", reference: "R-22", date: "2026-06-01", amount_cents: 50_000, categorie: null, received: false, subsidies_section: false },
+    { id: 21, name: "Tranche SPW", reference: "R-21", date: "2026-02-01", amount_cents: 300_000, category: null, received: true, subsidies_section: true },
+    { id: 22, name: "Solde annoncé", reference: "R-22", date: "2026-06-01", amount_cents: 50_000, category: null, received: false, subsidies_section: false },
   ],
-  expenses: [{ id: 31, nom: "Plants subsidiés", reference: "D-31", date: "2026-01-15", amount_cents: 120_000, categorie: "Plants" }],
+  expenses: [{ id: 31, name: "Plants subsidiés", reference: "D-31", date: "2026-01-15", amount_cents: 120_000, category: "Plants" }],
   candidates: {
     installments: [],
     expenses: [
-      { id: 32, nom: "Clôture", reference: "D-32", date: "2026-03-02", amount_cents: 40_000, categorie: "Matériel" },
-      { id: 33, nom: "Paillage", reference: "D-33", date: "2026-03-09", amount_cents: 10_000, categorie: null },
+      { id: 32, name: "Clôture", reference: "D-32", date: "2026-03-02", amount_cents: 40_000, category: "Matériel" },
+      { id: 33, name: "Paillage", reference: "D-33", date: "2026-03-09", amount_cents: 10_000, category: null },
     ],
   },
 };
 
 type Call = { url: string; method: string; body?: string };
-type Answer = { status: number; corps: unknown };
+type Answer = { status: number; body: unknown };
 
 function stub({
   grants = ["administratio"],
-  liste: list = LIST,
-  fiche: record = RECORD,
-  ecriture: writing = [],
-}: { grants?: string[]; liste?: SubsidyList; fiche?: SubsidyRecord; ecriture?: Answer[] } = {}) {
+  list = LIST,
+  record_sheet: record = RECORD,
+  writing = [],
+}: { grants?: string[]; list?: SubsidyList; record_sheet?: SubsidyRecord; writing?: Answer[] } = {}) {
   const calls: Call[] = [];
   const file = [...writing];
   vi.stubGlobal(
@@ -163,10 +163,10 @@ function stub({
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (method !== "GET") {
-        const r = file.shift() ?? { status: 200, corps: { subside: record, message: "Fait." } };
-        return ok(r.corps, r.status);
+        const r = file.shift() ?? { status: 200, body: { subsidy: record, message: "Fait." } };
+        return ok(r.body, r.status);
       }
-      if (/\/my\/administration\/subsidies\/\d+/.test(url)) return ok({ subside: record });
+      if (/\/my\/administration\/subsidies\/\d+/.test(url)) return ok({ subsidy: record });
       if (url.includes("/my/administration/subsidies")) return ok({ administration_subsidies: list });
       return ok({});
     }),
@@ -226,7 +226,7 @@ describe("Administratif, Subsides", () => {
   });
 
   it("le montant accordé se corrige sur place, tel qu'on l'a tapé, et c'est annoncé", async () => {
-    const calls = stub({ ecriture: [{ status: 200, corps: { ligne: { ...ROW, granted_cents: 600_000 } } }] });
+    const calls = stub({ writing: [{ status: 200, body: { row: { ...ROW, granted_cents: 600_000 } } }] });
     renderPage("/administration/subsidies");
     await screen.findByTestId("tableau");
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier accordé/i }));
@@ -260,7 +260,7 @@ describe("Administratif, Subsides", () => {
   });
 
   it("détacher : une confirmation dont le bouton prend le focus ; Annuler rend le focus ; détachée, c'est annoncé", async () => {
-    const calls = stub({ ecriture: [{ status: 200, corps: { subside: { ...RECORD, expenses: [] }, message: "Pièce détachée du subside." } }] });
+    const calls = stub({ writing: [{ status: 200, body: { subsidy: { ...RECORD, expenses: [] }, message: "Pièce détachée du subside." } }] });
     const { drawer } = await openRecord();
     const expenses = within(drawer).getByTestId("pieces-expenses");
     fireEvent.click(within(expenses).getByRole("button", { name: "Détacher « Plants subsidiés » du subside" }));
@@ -276,7 +276,7 @@ describe("Administratif, Subsides", () => {
   });
 
   it("relier des dépenses : la première case prend le focus ; rien de coché, refusé ; reliées, c'est annoncé", async () => {
-    const calls = stub({ ecriture: [{ status: 200, corps: { subside: RECORD, message: "1 pièce reliée au subside.", refus: [] } }] });
+    const calls = stub({ writing: [{ status: 200, body: { subsidy: RECORD, message: "1 pièce reliée au subside.", refusal: [] } }] });
     const { drawer } = await openRecord();
     const expenses = within(drawer).getByTestId("pieces-expenses");
     fireEvent.click(within(expenses).getByRole("button", { name: "Relier des dépenses" }));
@@ -289,15 +289,15 @@ describe("Administratif, Subsides", () => {
     fireEvent.click(within(expenses).getByRole("checkbox", { name: /Paillage/ }));
     fireEvent.click(within(expenses).getByRole("button", { name: "Relier au subside" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("1 pièce reliée au subside."));
-    expect(body(writings(calls)[0]!)).toEqual({ sorte: "expenses", ids: [33] });
+    expect(body(writings(calls)[0]!)).toEqual({ kind: "expenses", ids: [33] });
   });
 
   it("relier en partie : ce qui a abouti reste annoncé, le refus se lit dans l'alerte", async () => {
     stub({
-      ecriture: [
+      writing: [
         {
           status: 200,
-          corps: { subside: RECORD, message: "1 pièce reliée au subside.", refus: [{ nom: "Clôture", messages: ["Pièce d'une autre structure."] }] },
+          body: { subsidy: RECORD, message: "1 pièce reliée au subside.", refusal: [{ name: "Clôture", messages: ["Pièce d'une autre structure."] }] },
         },
       ],
     });
@@ -316,9 +316,9 @@ describe("Administratif, Subsides", () => {
   it("nouveau subside : sans intitulé, refusé sur le champ ; montant illisible, refusé sur le montant ; enregistré, la fiche s'ouvre", async () => {
     const unreadable = "Le montant accordé ne se lit pas comme un montant (par exemple 1 234,56).";
     const calls = stub({
-      ecriture: [
-        { status: 422, corps: { error: { code: "invalid", messages: [unreadable], fields: { granted_euros: [unreadable] } } } },
-        { status: 201, corps: { subside: RECORD, message: "Subside enregistré." } },
+      writing: [
+        { status: 422, body: { error: { code: "invalid", messages: [unreadable], fields: { granted_euros: [unreadable] } } } },
+        { status: 201, body: { subsidy: RECORD, message: "Subside enregistré." } },
       ],
     });
     const router = renderPage("/administration/subsidies?record=new");
@@ -348,7 +348,7 @@ describe("Administratif, Subsides", () => {
   });
 
   it("modifier depuis la fiche : le formulaire prérempli, un PATCH", async () => {
-    const calls = stub({ ecriture: [{ status: 200, corps: { subside: RECORD, message: "Subside mis à jour." } }] });
+    const calls = stub({ writing: [{ status: 200, body: { subsidy: RECORD, message: "Subside mis à jour." } }] });
     const { router, drawer } = await openRecord();
     fireEvent.click(within(drawer).getByRole("button", { name: "Modifier" }));
     await waitFor(() => expect(router.state.location.search).toBe("?record=7&mode=edit"));
@@ -363,7 +363,7 @@ describe("Administratif, Subsides", () => {
   });
 
   it("supprimer : la confirmation dit ce que deviennent les pièces ; supprimé, le tiroir se ferme", async () => {
-    const calls = stub({ ecriture: [{ status: 200, corps: { message: "Subside supprimé : ses pièces restent en compta." } }] });
+    const calls = stub({ writing: [{ status: 200, body: { message: "Subside supprimé : ses pièces restent en compta." } }] });
     const { router, drawer } = await openRecord();
     fireEvent.click(within(drawer).getByRole("button", { name: "Supprimer le subside" }));
     expect(within(drawer).getByText("Supprimer ce subside ? Les 3 pièces reliées restent en compta, sans subside.")).toBeInTheDocument();

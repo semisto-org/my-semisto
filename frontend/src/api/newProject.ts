@@ -12,9 +12,9 @@ export type NewProjectForm = {
   types: { value: string; label: string }[];
   default_type: string;
   types_with_timesheets: string[];
-  outils: { kind: string; label: string }[];
+  tools: { kind: string; label: string }[];
   always_tools: string[];
-  modeles: { id: number; name: string }[];
+  templates: { id: number; name: string }[];
 };
 
 export type CreatedProject = { project: { id: number; name: string } };

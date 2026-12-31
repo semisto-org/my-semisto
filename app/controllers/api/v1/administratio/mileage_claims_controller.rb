@@ -38,7 +38,7 @@ module Api
         # `all=true` : tout le filtre, comme le tableau v2 sans pagination ; au
         # delà, `capped` le dit. Les totaux portent toujours sur tout le filtre.
         CAP = 5_000
-        class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
+        class_attribute :cap, default: CAP # abaissé par un test, jamais ailleurs
         # Les cellules modifiables du tableau v1 (`INLINE_FIELDS`).
         FIELDS = ::Administratio::MileageClaimsController::INLINE_FIELDS
 
@@ -58,15 +58,15 @@ module Api
           scope = visible.with_status(params[:status])
           rows = scope.recent.includes(:user, :expense)
           all = ActiveModel::Type::Boolean.new.cast(params[:all])
-          rows = all ? rows.limit(plafond) : rows.offset(offset).limit(limit)
+          rows = all ? rows.limit(cap) : rows.offset(offset).limit(limit)
           total = scope.count
           admin = admin? # une fois par requête, pas une fois par ligne
 
           render json: {
             mileage_claims: rows.map { |claim| row_json(claim, admin) },
             year: year, counts_by_status: MileageClaim::STATUSES.index_with(0).merge(visible.group(:status).count),
-            totals: { count: total, amount_cents: scope.sum(:amount_cents), kilometers: nombre(scope.sum(:kilometers)) },
-            cap: (plafond if all), capped: (total > plafond if all)
+            totals: { count: total, amount_cents: scope.sum(:amount_cents), kilometers: number(scope.sum(:kilometers)) },
+            cap: (cap if all), capped: (total > cap if all)
           }.compact
         end
 
@@ -155,7 +155,7 @@ module Api
           a if a.between?(2000, 2100)
         end
 
-        def nombre(decimal)
+        def number(decimal)
           d = decimal.to_d
           d.frac.zero? ? d.to_i : d.to_f
         end
@@ -190,7 +190,7 @@ module Api
               decided_by_system: claim.decided_at.present? && claim.decided_by_id.nil?,
               amount_locked: claim.amount_locked?,
               # Le journal de la note (v1 `_piece_journal` de sa fiche) : chaque geste, qui, quand, ce qui a changé.
-              journal: ::Administratio::RecordJournal.lignes(claim),
+              journal: ::Administratio::RecordJournal.rows(claim),
               expense: claim.expense && { id: claim.expense.id, name: claim.expense.name,
                                           total_incl_vat_cents: claim.expense.total_incl_vat_cents, status: claim.expense.status },
               can: { edit: claim.editable_by?(me, hub_admin: admin), decide: claim.decidable_by?(me),

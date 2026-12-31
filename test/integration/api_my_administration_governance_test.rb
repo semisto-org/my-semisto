@@ -20,7 +20,7 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
   end
 
   def admin! = Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
-  def membre! = Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
+  def member! = Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
 
   def televerse(name)
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4 exemple"), filename: name, content_type: "application/pdf",
@@ -43,20 +43,20 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     get AG
     assert_response :success
     body = response.parsed_body["administration_assemblies"]
-    assert_equal following.id, body.dig("prochaine", "id")
-    assert_equal 12, body.dig("prochaine", "jours")
-    ids = body["lignes"].map { _1["id"] }
+    assert_equal following.id, body.dig("next_one", "id")
+    assert_equal 12, body.dig("next_one", "days")
+    ids = body["rows"].map { _1["id"] }
     assert_equal [ distant.id, past.id, former.id ], ids & [ distant.id, past.id, former.id ]
     assert_not_includes ids, following.id
-    assert_equal "AG ordinaire de printemps", body["lignes"].find { _1["id"] == past.id }["title"]
-    entries = body.dig("barre", "groupes").flat_map { _1["entrees"] }
-    assert_match %r{\A/app/administration/assemblies\?}, entries.find { _1["cle"] == "general_assemblies" }["url"]
-    assert_match %r{\A/app/administration/governance\?}, entries.find { _1["cle"] == "governance" }["url"]
+    assert_equal "AG ordinaire de printemps", body["rows"].find { _1["id"] == past.id }["title"]
+    entries = body.dig("bar", "groups").flat_map { _1["entries"] }
+    assert_match %r{\A/app/administration/assemblies\?}, entries.find { _1["key"] == "general_assemblies" }["url"]
+    assert_match %r{\A/app/administration/governance\?}, entries.find { _1["key"] == "governance" }["url"]
   end
 
   test "les AG : la structure choisie filtre la liste et la prochaine, une structure d'un autre hub ne filtre rien, l'état vide le dit" do
     get AG
-    assert_equal true, response.parsed_body.dig("administration_assemblies", "aucune")
+    assert_equal true, response.parsed_body.dig("administration_assemblies", "none")
     other = structures(:yggdrasil)
     at_us = @hub.general_assemblies.create!(held_on: Date.current - 30, title: "AG Semisto", structure: @structure)
     at_other = @hub.general_assemblies.create!(held_on: Date.current + 20, title: "AG Yggdrasil", structure: other)
@@ -65,24 +65,24 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
 
     get AG
     body = response.parsed_body["administration_assemblies"]
-    assert_equal false, body["aucune"]
-    assert_equal at_other.id, body.dig("prochaine", "id")
-    assert_equal other.name, body.dig("prochaine", "structure", "nom"), "la structure de chaque AG est dite (le badge)"
-    assert_includes body["lignes"].map { _1["id"] }, at_us.id
-    assert_not_includes body["lignes"].map { _1["id"] }, other_hub.id
+    assert_equal false, body["none"]
+    assert_equal at_other.id, body.dig("next_one", "id")
+    assert_equal other.name, body.dig("next_one", "structure", "name"), "la structure de chaque AG est dite (le badge)"
+    assert_includes body["rows"].map { _1["id"] }, at_us.id
+    assert_not_includes body["rows"].map { _1["id"] }, other_hub.id
 
     get AG, params: { structure_id: other.id }
     body = response.parsed_body["administration_assemblies"]
-    assert_equal at_other.id, body.dig("prochaine", "id")
-    assert_empty body["lignes"].map { _1["id"] } & [ at_us.id ]
+    assert_equal at_other.id, body.dig("next_one", "id")
+    assert_empty body["rows"].map { _1["id"] } & [ at_us.id ]
 
     get AG, params: { structure_id: @structure.id }
     body = response.parsed_body["administration_assemblies"]
-    assert_nil body["prochaine"]
-    assert_equal [ at_us.id ], body["lignes"].map { _1["id"] }
+    assert_nil body["next_one"]
+    assert_equal [ at_us.id ], body["rows"].map { _1["id"] }
 
     get AG, params: { structure_id: elsewhere.id }
-    assert_includes response.parsed_body.dig("administration_assemblies", "lignes").map { _1["id"] }, at_us.id, "une structure d'ailleurs ne filtre rien"
+    assert_includes response.parsed_body.dig("administration_assemblies", "rows").map { _1["id"] }, at_us.id, "une structure d'ailleurs ne filtre rien"
   end
 
   test "les documents : ajoutés par signed_id à la création et à la modification, sans remplacer, retirés un par un" do
@@ -98,9 +98,9 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     assert_equal %w[convocation.pdf pv.pdf], ag.reload.documents.map { _1.filename.to_s }.sort
 
     get AG
-    row = response.parsed_body.dig("administration_assemblies", "prochaine")
-    row = response.parsed_body.dig("administration_assemblies", "lignes").find { _1["id"] == ag.id } if row&.dig("id") != ag.id
-    assert_equal %w[convocation.pdf pv.pdf], row["documents"].map { _1["nom"] }.sort
+    row = response.parsed_body.dig("administration_assemblies", "next_one")
+    row = response.parsed_body.dig("administration_assemblies", "rows").find { _1["id"] == ag.id } if row&.dig("id") != ag.id
+    assert_equal %w[convocation.pdf pv.pdf], row["documents"].map { _1["name"] }.sort
     assert(row["documents"].all? { _1["url"].start_with?("/rails/active_storage/") })
 
     foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "autre.pdf", content_type: "application/pdf").signed_id
@@ -115,8 +115,8 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     year = @structure.fiscal_years.order(:starts_on).first
     year.update_columns(approved_by_assembly_id: ag.id)
     get AG
-    row = response.parsed_body.dig("administration_assemblies", "lignes").find { _1["id"] == ag.id }
-    assert_match(/a approuvé les comptes/, row["suppression"])
+    row = response.parsed_body.dig("administration_assemblies", "rows").find { _1["id"] == ag.id }
+    assert_match(/a approuvé les comptes/, row["deletion"])
     delete "/api/v1/administratio/general_assemblies/#{ag.id}", as: :json, headers: SAME_ORIGIN
     assert_response :unprocessable_content
     assert GeneralAssembly.exists?(ag.id)
@@ -133,21 +133,21 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     g = response.parsed_body["administration_governance"]
     assert_equal @structure.id, g.dig("structure", "id")
     assert g["admin"]
-    in_office = g.dig("conseil", "in_office").sole
+    in_office = g.dig("board", "in_office").sole
     assert_equal m.id, in_office["id"]
-    assert_equal %w[to_publish expiring], in_office["alerts"].map { _1["cle"] }
-    assert_equal [ "Ancien Exemple" ], g.dig("conseil", "finished").map { _1["full_name"] }
-    assert_equal "never", g.dig("ubo", "statut")
-    assert_match %r{/administratio/governance/registry\?structure_id=#{@structure.id}}, g.dig("registre", "pdf")
-    assert_includes g.dig("options", "roles").map { _1["cle"] }, "tresorier"
+    assert_equal %w[to_publish expiring], in_office["alerts"].map { _1["key"] }
+    assert_equal [ "Ancien Exemple" ], g.dig("board", "finished").map { _1["full_name"] }
+    assert_equal "never", g.dig("ubo", "status")
+    assert_match %r{/administratio/governance/registry\?structure_id=#{@structure.id}}, g.dig("register", "pdf")
+    assert_includes g.dig("options", "roles").map { _1["key"] }, "tresorier"
 
     # Un mandat clos garde sa trace : il passe dans l'historique.
     patch "/api/v1/administratio/mandates/#{m.id}", params: { ended_on: Date.current.iso8601 }, as: :json, headers: SAME_ORIGIN
     assert_response :success
     get GOUV
     g = response.parsed_body["administration_governance"]
-    assert_empty g.dig("conseil", "in_office")
-    assert_includes g.dig("conseil", "finished").map { _1["full_name"] }, "Maëlle Exemple"
+    assert_empty g.dig("board", "in_office")
+    assert_includes g.dig("board", "finished").map { _1["full_name"] }, "Maëlle Exemple"
   end
 
   test "l'UBO : un admin inscrit la confirmation datée ; un membre lit sans pouvoir écrire" do
@@ -162,9 +162,9 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     post "#{GOUV}/ubo", params: { confirmed_on: Date.current.iso8601, structure_id: @structure.id }, as: :json, headers: SAME_ORIGIN
     assert_response :success
     assert_equal Date.current, @structure.reload.ubo_confirmed_on
-    assert_equal "ok", response.parsed_body.dig("administration_governance", "ubo", "statut")
+    assert_equal "ok", response.parsed_body.dig("administration_governance", "ubo", "status")
 
-    membre!
+    member!
     get GOUV
     g = response.parsed_body["administration_governance"]
     assert_not g["admin"]
@@ -181,10 +181,10 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     e = MemberEnrollment.enroll!(hub: @hub, email: "zoe@exemple.org", name: "Zoé Exemple", membership_type: "effectif")
     e.update!(structure: @structure) if e.structure_id != @structure.id
     get GOUV
-    register = response.parsed_body.dig("administration_governance", "registre")
+    register = response.parsed_body.dig("administration_governance", "register")
     assert_operator register["full_members"], :>=, 1
     missing = register["without_home"].find { _1["id"] == e.id }
-    assert_equal "Zoé Exemple", missing["nom"]
+    assert_equal "Zoé Exemple", missing["name"]
     assert_equal "/app/administration/members?record=#{e.id}&structure_id=#{e.structure_id}", missing["url"], "le domicile se corrige dans le tiroir du membre"
   end
 
@@ -192,9 +192,9 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     linked = MemberEnrollment.enroll!(hub: @hub, email: "zoe.mandat@exemple.org", name: "Zoé Exemple", membership_type: "effectif").member
     m = @hub.board_mandates.create!(structure: @structure, member: linked, full_name: "Zoé Exemple", role: "secretaire",
                                     starts_on: Date.current - 10, notes: "Note interne au conseil")
-    membre!
+    member!
     get GOUV
-    seen = response.parsed_body.dig("administration_governance", "conseil", "in_office").find { _1["id"] == m.id }
+    seen = response.parsed_body.dig("administration_governance", "board", "in_office").find { _1["id"] == m.id }
     assert_nil seen["notes"]
     assert_nil seen["member_id"]
     get "/api/v1/administratio/mandates"
@@ -204,7 +204,7 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
 
     admin!
     get GOUV
-    seen = response.parsed_body.dig("administration_governance", "conseil", "in_office").find { _1["id"] == m.id }
+    seen = response.parsed_body.dig("administration_governance", "board", "in_office").find { _1["id"] == m.id }
     assert_equal "Note interne au conseil", seen["notes"]
     assert_equal linked.id, seen["member_id"]
     get "/api/v1/administratio/mandates"
@@ -232,8 +232,8 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
       g = response.parsed_body["administration_governance"]
       assert_nil g["structure"]
       assert_nil g["ubo"]
-      assert_nil g["registre"]
-      assert_empty g.dig("conseil", "in_office")
+      assert_nil g["register"]
+      assert_empty g.dig("board", "in_office")
       post "#{GOUV}/ubo", params: { confirmed_on: Date.current.iso8601 }, as: :json, headers: SAME_ORIGIN
       assert_response :not_found
     end
@@ -246,6 +246,6 @@ class ApiMyAdministrationGovernanceTest < ActionDispatch::IntegrationTest
     ag = hubs(:catalunya).general_assemblies.create!(held_on: Date.current + 5)
     get AG
     body = response.parsed_body["administration_assemblies"]
-    assert_not_includes ([ body["prochaine"] ] + body["lignes"]).compact.map { _1["id"] }, ag.id
+    assert_not_includes ([ body["next_one"] ] + body["rows"]).compact.map { _1["id"] }, ag.id
   end
 end

@@ -85,11 +85,11 @@
                 toute la largeur. Au-dessus de `sm`, la ligne unique est intacte. %>
             <%# Une alerte de PROJET (le sol) ne pointe aucune zone : elle mène à
                 l'endroit où on la lève — l'analyse. %>
-            <% cible = alert.patch_recording ? project_conception_editor_path(@design, selected: alert.patch_recording.id, zoom: 1)
+            <% target = alert.patch_recording ? project_conception_editor_path(@design, selected: alert.patch_recording.id, zoom: 1)
                                              : project_analysis_path(@design, tab: "soil") %>
             <% ou = alert.patch_recording ? alert.patch_recording.recordable.name : t("conceptio.alerts.soil_target") %>
             <div class="group flex items-start gap-3 px-4 py-2.5 transition hover:bg-loam-50 sm:items-center" data-testid="alert-row">
-              <%= link_to cible, class: "flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3" do %>
+              <%= link_to target, class: "flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3" do %>
                 <span class="flex items-center gap-2 sm:contents">
                   <span class="flex-none rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset <%= alert_level_chip(alert.level) %>"><%= t("conceptio.editor.alert_levels.#{alert.level}") %></span>
                   <span class="flex-none text-xs font-bold uppercase tracking-wider text-loam-400"><%= t("conceptio.alerts.rules.#{alert.rule}") %></span>

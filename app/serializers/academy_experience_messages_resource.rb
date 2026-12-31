@@ -7,11 +7,11 @@
 module AcademyExperienceMessagesResource
   ROOT = "/app/academy/experience/messages".freeze
 
-  ThreadsView = Struct.new(:lignes)
-  ThreadView = Struct.new(:relais, :messages)
+  ThreadsView = Struct.new(:rows)
+  ThreadView = Struct.new(:relay, :messages)
 
-  def self.entete(relay)
-    { id: relay.id, inscrit: relay.participant_name, session: relay.project.name, formateur: relay.trainer&.name }
+  def self.header(relay)
+    { id: relay.id, registrant: relay.participant_name, session: relay.project.name, trainer: relay.trainer&.name }
   end
 
   class ThreadsResource
@@ -20,16 +20,16 @@ module AcademyExperienceMessagesResource
 
     root_key :academy_experience_messages
 
-    attribute :fils do |p|
-      p.lignes.map do |l|
+    attribute :threads do |p|
+      p.rows.map do |l|
         last = l[:latest]
-        AcademyExperienceMessagesResource.entete(l[:relais]).merge(
+        AcademyExperienceMessagesResource.header(l[:relay]).merge(
           excerpt: last.body.to_s.squish.truncate(140),
           to_answer: last.to_trainer?,
-          messages: l[:nombre],
-          messages_label: I18n.t("my_semisto.experience.registrants.messages", count: l[:nombre]),
+          messages: l[:number],
+          messages_label: I18n.t("my_semisto.experience.registrants.messages", count: l[:number]),
           last_on: last.created_at.iso8601,
-          url: "#{ROOT}/#{l[:relais].id}"
+          url: "#{ROOT}/#{l[:relay].id}"
         )
       end
     end
@@ -39,9 +39,9 @@ module AcademyExperienceMessagesResource
     include Alba::Resource
     include AcademyExperienceSettingsResource::Panes
 
-    root_key :academy_experience_fil
+    root_key :academy_experience_thread
 
-    attribute(:fil) { |p| AcademyExperienceMessagesResource.entete(p.relais) }
+    attribute(:thread) { |p| AcademyExperienceMessagesResource.header(p.relay) }
 
     def coordination(name)
       return I18n.t("my_semisto.experience.messages.from_coordination") if name.blank?
@@ -50,8 +50,8 @@ module AcademyExperienceMessagesResource
     end
 
     attribute :messages do |p|
-      registered = p.relais.participant_name
-      trainer = p.relais.trainer&.name
+      registered = p.relay.participant_name
+      trainer = p.relay.trainer&.name
       p.messages.map do |m|
         de = if m.to_trainer? then registered
         # Sans nom d'auteur, « Coordination Semisto » (la v1 écrit un tiret, que la v2 n'emploie pas).
@@ -59,7 +59,7 @@ module AcademyExperienceMessagesResource
         else trainer.to_s
         end
         {
-          id: m.id, direction: m.direction, de: de, coordination: m.by_coordination?, objet: m.subject.presence, corps: m.body.to_s,
+          id: m.id, direction: m.direction, de: de, coordination: m.by_coordination?, subject: m.subject.presence, body: m.body.to_s,
           attachments: m.attachments_count.positive? ? I18n.t("my_semisto.experience.messages.attachments", count: m.attachments_count) : nil,
           le: m.created_at.iso8601
         }
@@ -67,14 +67,14 @@ module AcademyExperienceMessagesResource
     end
 
     # Répondre : seulement un fil ouvert, vers un inscrit qui a une adresse.
-    attribute :reponse do |p|
-      r = p.relais
+    attribute :reply do |p|
+      r = p.relay
       refusal = if r.participant_email.blank? then I18n.t("my_semisto.experience.messages.no_email")
       elsif !r.open? then I18n.t("academio.experience.conversations.closed")
       end
-      { possible: refusal.nil?, refus: refusal }
+      { possible: refusal.nil?, refusal: refusal }
     end
 
-    attribute(:liens) { |_| { fils: ROOT } }
+    attribute(:links) { |_| { threads: ROOT } }
   end
 end

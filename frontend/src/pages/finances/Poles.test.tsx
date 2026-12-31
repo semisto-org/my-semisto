@@ -42,27 +42,27 @@ const PAGE: FinancesPoles = {
     title: "De la contribution des pôles au résultat", hint: "Chaque barre verte…", height: 240, zero: 60,
     coverage: ["30 % des recettes de la période n'ont pas de pôle."],
     bars: [
-      { label: "Design Lab", kind: "pole", value: "+7 350 €", negative: false, bottom: 60, height: 120, value_bottom: 184, calcul: calculation("Design Lab", "7 350 €") },
-      { label: "Frais communs", kind: "common", value: "−600 €", negative: true, bottom: 170, height: 10, value_bottom: 184, calcul: calculation("Frais communs", "600 €") },
-      { label: "Résultat", kind: "result", value: "+6 750 €", negative: false, bottom: 60, height: 110, value_bottom: 174, calcul: calculation("Résultat", "6 750 €") },
+      { label: "Design Lab", kind: "pole", value: "+7 350 €", negative: false, bottom: 60, height: 120, value_bottom: 184, calculation: calculation("Design Lab", "7 350 €") },
+      { label: "Frais communs", kind: "common", value: "−600 €", negative: true, bottom: 170, height: 10, value_bottom: 184, calculation: calculation("Frais communs", "600 €") },
+      { label: "Résultat", kind: "result", value: "+6 750 €", negative: false, bottom: 60, height: 110, value_bottom: 174, calculation: calculation("Résultat", "6 750 €") },
     ],
   },
   cards: [
     {
       id: 3, label: "Design Lab", unlinked: false, unlinked_text: null,
       figures: [
-        { key: "revenues", label: "Recettes", value: "9 200 €", calcul: calculation("Recettes Design Lab", "9 200 €") },
-        { key: "direct", label: "Dépenses directes", value: "1 850 €", calcul: calculation("Dépenses Design Lab", "1 850 €") },
-        { key: "contribution", label: "Contribution", value: "+7 350 €", calcul: calculation("Contribution Design Lab", "7 350 €") },
+        { key: "revenues", label: "Recettes", value: "9 200 €", calculation: calculation("Recettes Design Lab", "9 200 €") },
+        { key: "direct", label: "Dépenses directes", value: "1 850 €", calculation: calculation("Dépenses Design Lab", "1 850 €") },
+        { key: "contribution", label: "Contribution", value: "+7 350 €", calculation: calculation("Contribution Design Lab", "7 350 €") },
       ],
       hours: { text: "Temps déclaré : 13 h", split: "10 h facturables · 3 h en Semos", billable_bar: 77, semos_bar: 23, per_hour_label: "Contribution par heure passée", per_hour: "565 €/h", per_hour_calculation: calculation("Par heure", "565 €/h") },
     },
     {
       id: 4, label: "Pépinière-école", unlinked: true, unlinked_text: "Aucune recette rattachée à ce pôle sur la période.",
       figures: [
-        { key: "revenues", label: "Recettes", value: "–", calcul: null },
-        { key: "direct", label: "Dépenses directes", value: "0 €", calcul: null },
-        { key: "contribution", label: "Contribution", value: "–", calcul: null },
+        { key: "revenues", label: "Recettes", value: "–", calculation: null },
+        { key: "direct", label: "Dépenses directes", value: "0 €", calculation: null },
+        { key: "contribution", label: "Contribution", value: "–", calculation: null },
       ],
       hours: null,
     },

@@ -17,10 +17,10 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
                               pole: @hub.poles.find_by!(canonical_key: "academy"))
     @house.project_memberships.create!(user: @user)
 
-    tache(@size, "Réserver la salle", assignee: @user)
-    tache(@graft, "Commander les porte-greffes")
-    tache(@house, "Préparer le catalogue 2027")
-    done = tache(@size, "Envoyer le programme")
+    task(@size, "Réserver la salle", assignee: @user)
+    task(@graft, "Commander les porte-greffes")
+    task(@house, "Préparer le catalogue 2027")
+    done = task(@size, "Envoyer le programme")
     done.recordable.complete!(by: @user)
   end
 
@@ -100,7 +100,7 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
     project
   end
 
-  def tache(project, title, assignee: nil)
+  def task(project, title, assignee: nil)
     list = Academio::SessionTasks.todoset!(project, creator: @user).loose_todolist!(creator: @user)
     TodoComposer.add!(list, creator: @user, attrs: { title: title, assignee_ids: [ assignee&.id ].compact })
   end

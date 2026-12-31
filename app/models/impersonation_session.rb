@@ -35,7 +35,7 @@ class ImpersonationSession < ApplicationRecord
   # naîtrait dans un hub où la personne n'a rien à voir). Rend la clé du refus
   # (`:not_self`, `:not_human`, `:not_member`), ou nil quand rien ne s'y oppose.
   # L'empilement (#892) se refuse plus loin, dans `ImpersonationGestures`.
-  def self.refus(superadmin:, target:, hub:)
+  def self.refusal(superadmin:, target:, hub:)
     return :not_self if target.id == superadmin.id
     return :not_human unless target.human?
     :not_member unless hub.memberships.exists?(user_id: target.id)

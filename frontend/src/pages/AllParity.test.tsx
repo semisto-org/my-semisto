@@ -24,7 +24,7 @@ const base = (id: number, extra: Partial<EverythingItem>): EverythingItem => ({
   created_at: "2026-12-02T10:00:00Z",
   completed: null,
   excerpt: null,
-  lien: { app: "/projects/4/messages/5" },
+  link: { app: "/projects/4/messages/5" },
   ...extra,
 });
 
@@ -42,11 +42,11 @@ const comment = (id: number, extra: Partial<AllComment> = {}): AllComment => ({
   nature: "internal",
   voice_note: null,
   source_html: null,
-  pieces: [],
+  records: [],
   ...extra,
 });
 
-const file = (extra: Partial<AllFile> = {}): AllFile => ({ genre: "upload", can_write: true, ...extra });
+const file = (extra: Partial<AllFile> = {}): AllFile => ({ kind: "upload", can_write: true, ...extra });
 
 function serve(key: "files" | "comments", items: EverythingItem[]) {
   const calls: { method: string; url: string; hub: string | null }[] = [];
@@ -77,7 +77,7 @@ describe("Tout > Commentaires", () => {
   });
 
   it("chaque commentaire en entier : corps et provenance cliquable", async () => {
-    serve("comments", [base(9, { commentaire: comment(9) })]);
+    serve("comments", [base(9, { comment: comment(9) })]);
     renderPage("/everything/comments");
     await waitFocus("heading", { level: 1, name: "Tous les commentaires" });
     const list = screen.getByRole("list", { name: "Tous les commentaires" });
@@ -89,8 +89,8 @@ describe("Tout > Commentaires", () => {
 
   it("le menu : signet pour tous, corriger et jeter seulement quand le serveur l'accorde", async () => {
     serve("comments", [
-      base(9, { commentaire: comment(9) }),
-      base(10, { commentaire: comment(10, { can_edit: true, can_trash: true, source_html: "<p>x</p>", author: { id: 1, name: "Léa Martin" } }) }),
+      base(9, { comment: comment(9) }),
+      base(10, { comment: comment(10, { can_edit: true, can_trash: true, source_html: "<p>x</p>", author: { id: 1, name: "Léa Martin" } }) }),
     ]);
     renderPage("/everything/comments");
     await waitFocus("heading", { level: 1, name: "Tous les commentaires" });
@@ -112,11 +112,11 @@ describe("Tout > Commentaires", () => {
   it("une réponse reçue par e-mail dit sa nature et rend ses pièces jointes ; une note vocale se lit", async () => {
     serve("comments", [
       base(11, {
-        commentaire: comment(11, {
+        comment: comment(11, {
           nature: "inbound",
           author: { id: null, name: "client@exemple.org" },
-          pieces: [{ nom: "bon-de-commande.pdf", taille: 2048, type: "application/pdf", url: "/rails/active_storage/blobs/x/bon-de-commande.pdf" }],
-          voice_note: { url: "/rails/active_storage/blobs/y/note.webm", type: "audio/webm", taille: 1000 },
+          records: [{ name: "bon-de-commande.pdf", size: 2048, type: "application/pdf", url: "/rails/active_storage/blobs/x/bon-de-commande.pdf" }],
+          voice_note: { url: "/rails/active_storage/blobs/y/note.webm", type: "audio/webm", size: 1000 },
         }),
       }),
     ]);
@@ -130,8 +130,8 @@ describe("Tout > Commentaires", () => {
 
   it("« Copier le lien » copie l'adresse du fil du commentaire, pas celle de Tout : React à #comment-<id>, v1 à #comment_<id>", async () => {
     serve("comments", [
-      base(9, { commentaire: comment(9), lien: { app: "/projects/4/messages/5" } }),
-      base(10, { commentaire: comment(10, { author: { id: 3, name: "Aliénor Petit" } }), lien: { v1: "/open/recording/5" } }),
+      base(9, { comment: comment(9), link: { app: "/projects/4/messages/5" } }),
+      base(10, { comment: comment(10, { author: { id: 3, name: "Aliénor Petit" } }), link: { v1: "/open/recording/5" } }),
     ]);
     const write = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText: write }, configurable: true });
@@ -166,11 +166,11 @@ describe("Tout > Fichiers", () => {
     type: "Upload",
     type_label: "Fichier",
     title: "Plan de la haie.png",
-    lien: { app: "/projects/4/documents/file/21" },
-    fichier: file({ nom: "plan.png", type: "image/png", taille: 4096, apercu: "image", thumb: "/vignette/plan.png", preview_url: "/blob/plan.png?inline", download_url: "/blob/plan.png?dl", legende: "Plan de la haie" }),
+    link: { app: "/projects/4/documents/file/21" },
+    file: file({ name: "plan.png", type: "image/png", size: 4096, preview: "image", thumb: "/vignette/plan.png", preview_url: "/blob/plan.png?inline", download_url: "/blob/plan.png?dl", caption: "Plan de la haie" }),
   });
-  const document = base(22, { type: "Document", type_label: "Document", title: "Notes de plantation", lien: { app: "/projects/4/documents/document/22" }, fichier: file({ genre: "document" }) });
-  const link = base(23, { type: "CloudLink", type_label: "Lien", title: "Tableur", lien: { app: "/projects/4/documents/link/23" }, fichier: file({ genre: "lien", adresse: "https://drive.exemple.org/x", service: "Autre" }) });
+  const document = base(22, { type: "Document", type_label: "Document", title: "Notes de plantation", link: { app: "/projects/4/documents/document/22" }, file: file({ kind: "document" }) });
+  const link = base(23, { type: "CloudLink", type_label: "Lien", title: "Tableur", link: { app: "/projects/4/documents/link/23" }, file: file({ kind: "lien", address: "https://drive.exemple.org/x", service: "Autre" }) });
 
   it("la vignette ouvre l'aperçu en place, Échap le ferme et rend le focus ; le titre mène à la page", async () => {
     serve("files", [image]);
@@ -228,7 +228,7 @@ describe("Tout > Fichiers", () => {
   });
 
   it("Échap referme le menu et rend le focus au bouton ; un projet en lecture seule n'a pas de menu", async () => {
-    serve("files", [image, { ...document, fichier: file({ genre: "document", can_write: false }) }]);
+    serve("files", [image, { ...document, file: file({ kind: "document", can_write: false }) }]);
     renderPage("/everything/files");
     await waitFocus("heading", { level: 1, name: "Tous les docs et fichiers" });
     const button = screen.getByRole("button", { name: "Actions sur Plan de la haie.png" });

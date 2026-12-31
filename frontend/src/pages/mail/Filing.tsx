@@ -20,9 +20,9 @@ export function FilingDrawer({ files, onClose }: { files: MailAttachment[]; onCl
       <div className="flex h-full flex-col">
         <DrawerHead titleId={titleId} title={files.length > 1 ? `Ranger ${files.length} fichiers` : "Ranger le fichier"} onClose={onClose} />
         {initialFailure(seats) ? (
-          <div className="px-4 py-5 md:px-7"><Failure quoi="les dossiers et les projets" query={seats} /></div>
+          <div className="px-4 py-5 md:px-7"><Failure what="les dossiers et les projets" query={seats} /></div>
         ) : !seats.data ? (
-          <div className="px-4 py-5 md:px-7"><Skeleton lignes={4} label="Chargement" /></div>
+          <div className="px-4 py-5 md:px-7"><Skeleton rows={4} label="Chargement" /></div>
         ) : (
           <FilingForm files={files} places={seats.data} onClose={onClose} />
         )}
@@ -88,7 +88,7 @@ function FilingForm({ files, places: seats, onClose }: { files: MailAttachment[]
           ))}
         </ul>
         <div className="flex flex-col gap-1.5">
-          <SearchableList label="Où" visibleLabel="text-libelle font-black text-encre" compact options={[{ valeur: "", libelle: "Choisir un endroit" }, ...options]} valeur={place} onChoose={setPlace} invalid={tried && !place} describedBy={tried && !place ? errorId : undefined} />
+          <SearchableList label="Où" visibleLabel="text-libelle font-black text-encre" compact options={[{ value: "", label: "Choisir un endroit" }, ...options]} value={place} onChoose={setPlace} invalid={tried && !place} describedBy={tried && !place ? errorId : undefined} />
           {tried && !place && <p id={errorId} className="m-0 text-secondaire font-bold text-alerte">Choisis où le ranger.</p>}
         </div>
         {error && <p role="alert" className="m-0 text-secondaire font-bold text-alerte">{error}</p>}

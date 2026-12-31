@@ -82,7 +82,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     vault = project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
 
-    get new_vault_cloud_link_path(vault, retour: "academio") # le composeur v1 ; sans `retour`, React le sert
+    get new_vault_cloud_link_path(vault, retour: "academio") # le composeur v1 ; sans `return_to`, React le sert
     assert_select "lexxy-editor", 1
   end
 

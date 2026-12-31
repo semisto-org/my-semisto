@@ -17,7 +17,7 @@ const iconClass = `grid h-8 w-8 place-items-center rounded-lg ${focus}`;
 export function SideDrawer({
   m,
   feedback,
-  ouvert: open,
+  opened: open,
   onOpen,
   bounce,
   onNew,
@@ -27,7 +27,7 @@ export function SideDrawer({
 }: {
   m: MeetingPage;
   feedback: Feedback;
-  ouvert: boolean;
+  opened: boolean;
   onOpen: (o: boolean) => void;
   bounce: number;
   onNew: () => void;
@@ -126,7 +126,7 @@ export function SideDrawer({
             ) : (
               <ul className="m-0 flex list-none flex-col p-0" data-testid="focus-drawer-list">
                 {m.actions.map((a) => (
-                  <TaskRow key={a.id} m={m} a={a} feedback={feedback} nouvelle={news.has(a.id)} />
+                  <TaskRow key={a.id} m={m} a={a} feedback={feedback} news_item={news.has(a.id)} />
                 ))}
               </ul>
             )}
@@ -163,7 +163,7 @@ function Counter({ children, pop, testId }: { children: ReactNode; pop: boolean;
   );
 }
 
-function TaskRow({ m, a, feedback, nouvelle: fresh }: { m: MeetingPage; a: MeetingAction; feedback: Feedback; nouvelle: boolean }) {
+function TaskRow({ m, a, feedback, news_item: fresh }: { m: MeetingPage; a: MeetingAction; feedback: Feedback; news_item: boolean }) {
   const settle = useSettleAction(m.id);
   const edit = useEditAction(m.id);
   const remove = useRemoveAction(m.id);

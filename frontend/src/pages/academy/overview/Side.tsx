@@ -10,7 +10,7 @@ import { longDay } from "./days";
 export function Gauges({ page }: { page: PreviewPage }) {
   const { taken, capacity, free } = page.seats;
   const { paid_cents: paid, expected_cents: expected } = page.money;
-  const url = (key: string) => page.entete.onglets.find((o) => o.cle === key)?.url;
+  const url = (key: string) => page.header.tabs.find((o) => o.key === key)?.url;
   return (
     <div className="order-first grid grid-cols-2 gap-3 md:gap-5 lg:order-none">
       <Gauge
@@ -65,8 +65,8 @@ export function EmailsCard({ emails }: { emails: PreviewPage["emails_auto"] }) {
       </CardHead>
       <ul className="m-0 list-none p-0">
         {emails.planned.map((m) => (
-          <li key={`${m.genre}-${m.date}`} className={`flex items-center justify-between gap-3 py-2.5 text-courant ${line}`}>
-            <span className="min-w-0 font-bold text-encre">{m.libelle}</span>
+          <li key={`${m.kind}-${m.date}`} className={`flex items-center justify-between gap-3 py-2.5 text-courant ${line}`}>
+            <span className="min-w-0 font-bold text-encre">{m.label}</span>
             <span className="flex-none text-texte-discret">{longDay(m.date)}</span>
           </li>
         ))}

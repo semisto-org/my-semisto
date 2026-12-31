@@ -13,15 +13,15 @@ class UpNextTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
   end
 
   test "la flèche met une tâche dans « À suivre », un second clic l'en retire" do
-    task = tache("Commander les greffons")
+    task = self.task("Commander les greffons")
 
     patch toggle_up_next_path(task)
     assert UpNextItem.exists?(user: @user, recording: task)
@@ -31,9 +31,9 @@ class UpNextTest < ActionDispatch::IntegrationTest
   end
 
   test "« À suivre » garde l'ordre dans lequel on a choisi" do
-    a = tache("Première")
-    b = tache("Deuxième")
-    c = tache("Troisième")
+    a = task("Première")
+    b = task("Deuxième")
+    c = task("Troisième")
 
     [ c, a, b ].each { |t| patch toggle_up_next_path(t) }
 
@@ -45,7 +45,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
   # Une tâche « à suivre » ne doit pas apparaître deux fois : une fois dans la
   # liste choisie, une fois dans les groupes projet → liste (#784).
   test "une tâche à suivre quitte les groupes ordinaires" do
-    task = tache("Commander les greffons", due_on: Date.current)
+    task = self.task("Commander les greffons", due_on: Date.current)
     patch toggle_up_next_path(task)
 
     get my_tasks_path(ancienne: 1)
@@ -54,7 +54,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
   end
 
   test "l'état vide explique le geste au lieu de constater le vide" do
-    tache("Une tâche")
+    task("Une tâche")
 
     get my_tasks_path(ancienne: 1)
     assert_select "[data-testid=up-next-blank]", 1
@@ -64,8 +64,8 @@ class UpNextTest < ActionDispatch::IntegrationTest
   # « Up Next items also appear in your My Tasks tray » — devenue la POPUP (#784) :
   # « À suivre » y est en tête, comme sur la page.
   test "la popup montre « À suivre » en premier, et l'y distingue" do
-    former = tache("Ancienne", due_on: Date.current - 3)
-    chosen = tache("Choisie", due_on: Date.current + 30)
+    former = task("Ancienne", due_on: Date.current - 3)
+    chosen = task("Choisie", due_on: Date.current + 30)
     patch toggle_up_next_path(chosen)
 
     get my_tasks_popup_path
@@ -114,7 +114,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
   # terminées : la ligne revenait en place, case vide, et n'apparaissait pas non
   # plus parmi les terminées dépliées.
   test "cocher une tâche prioritaire la sort de « À suivre », depuis la popup comme depuis la page" do
-    task = tache("Tailler les pommiers")
+    task = self.task("Tailler les pommiers")
     patch toggle_up_next_path(task)
 
     patch todo_path(task), headers: { "Turbo-Frame" => "my-tasks-popup-content" }
@@ -135,7 +135,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
 
   # Deux personnes, deux listes.
   test "la liste est personnelle" do
-    task = tache("Partagée")
+    task = self.task("Partagée")
     UpNextItem.create!(user: users(:two), recording: task, position: 0)
 
     assert_empty UpNextItem.recordings_for(@user, @hub)
@@ -144,8 +144,8 @@ class UpNextTest < ActionDispatch::IntegrationTest
 
   private
 
-  def tache(title, due_on: nil)
-    recording = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+  def task(title, due_on: nil)
+    recording = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                    recordable: Todo.new(due_on: due_on), title: title)
     recording.recordable.assignees << @user
     recording

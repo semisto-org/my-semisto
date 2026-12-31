@@ -21,10 +21,10 @@ class AcademyRegistrationResource
       {
         registration: {
           id: recording.id,
-          # Pour un outil Participants hors session, `url` est la liste du projet (`outil` dit le projet).
+          # Pour un outil Participants hors session, `url` est la liste du projet (`tool` dit le projet).
           session: { id: list.id, name: recording.bucket.name,
                      url: recording.bucket.academy? ? "/app/academy/sessions/#{list.id}" : "/app/projects/#{recording.bucket_id}/participants/#{list.id}" },
-          outil: recording.bucket.academy? ? nil : { projet: { id: recording.bucket_id, nom: recording.bucket.name }, titre: list.title.presence || I18n.t("academio.participants_title") },
+          tool: recording.bucket.academy? ? nil : { project: { id: recording.bucket_id, name: recording.bucket.name }, title: list.title.presence || I18n.t("academio.participants_title") },
           writable: writable,
           contact: {
             id: contact.id,
@@ -60,7 +60,7 @@ class AcademyRegistrationResource
             can_resend: contact.email.present?,
             sent: AcademyEmailDelivery.where(participant: participant).includes(schedule_entry: :recording).recent_first.map do |d|
               { id: d.id, kind: d.kind, label: I18n.t("training.emails.kinds.#{d.kind}", default: d.kind.to_s),
-                seance: helpers.training_email_session_label(d.schedule_entry), manual: d.manual ? true : false,
+                class_session: helpers.training_email_session_label(d.schedule_entry), manual: d.manual ? true : false,
                 sent_at: d.sent_at&.iso8601 }
             end
           },

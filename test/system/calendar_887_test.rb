@@ -13,21 +13,21 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
     @user.update!(full_name: "Michael Brasseur")
-    @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle",
                               creator: @user, access: "all_access")
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
 
     # LE CAS QUI CASSE UNE MISE EN PAGE QUI MARCHE AVEC UN SEUL : trois
     # événements le même jour, dont un au titre long.
     @day = Date.current.beginning_of_month + 14
-    evenement(LONG_TITLE, @day.to_time.change(hour: 9, min: 30))
-    evenement("Point météo", @day.to_time.change(hour: 14))
-    evenement("Chantier participatif", @day.to_time.change(hour: 18))
+    event(LONG_TITLE, @day.to_time.change(hour: 9, min: 30))
+    event("Point météo", @day.to_time.change(hour: 14))
+    event("Chantier participatif", @day.to_time.change(hour: 18))
   end
 
-  def evenement(title, start)
-    Recording.compose!(bucket: @projet, creator: @user, parent: @schedule,
+  def event(title, start)
+    Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
                        title: title)
   end
@@ -119,7 +119,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     JS
     assert_equal "8px", badge["largeur"]
     assert badge["dansLeTitre"], "la pastille vit dans le titre"
-    assert_not_equal "rgba(0, 0, 0, 0)", badge["couleur"], "et porte la couleur du pôle"
+    assert_not_equal "rgba(0, 0, 0, 0)", badge["color"], "et porte la couleur du pôle"
   end
 
   test "rien ne déborde à 390 px" do

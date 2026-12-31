@@ -38,13 +38,13 @@ export function SemosOutlet() {
     <div className="flex max-w-4xl flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Marketplace", to: "/marketplace" },
-          { libelle: "Proposé par Semisto", to: "/marketplace?filter=semisto" },
-          { libelle: d?.title ?? (code === "not_found" ? "Débouché introuvable" : "Débouché") },
+          { label: "Marketplace", to: "/marketplace" },
+          { label: "Proposé par Semisto", to: "/marketplace?filter=semisto" },
+          { label: d?.title ?? (code === "not_found" ? "Débouché introuvable" : "Débouché") },
         ]}
       />
       {d ? (
-        <Page d={d} titre={title} />
+        <Page d={d} title={title} />
       ) : failure ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
@@ -55,7 +55,7 @@ export function SemosOutlet() {
           ) : code === "not_found" ? (
             <p className="m-0 text-encre-douce">Ce débouché n'existe pas, ou il n'est plus en vente.</p>
           ) : (
-            <Failure quoi="ce débouché" query={query} testId="semos-outlet-echec" />
+            <Failure what="ce débouché" query={query} testId="semos-outlet-echec" />
           )}
         </>
       ) : (
@@ -67,7 +67,7 @@ export function SemosOutlet() {
   );
 }
 
-function Page({ d, titre: title }: { d: Outlet; titre: RefObject<HTMLHeadingElement | null> }) {
+function Page({ d, title }: { d: Outlet; title: RefObject<HTMLHeadingElement | null> }) {
   const vouchers = useRef<HTMLHeadingElement>(null);
   const [bought, setBought] = useState<{ code: string; message: string } | null>(null);
   // Le bon s'affiche sous la page : le focus va à « Mes bons pour ce débouché »,
@@ -182,16 +182,16 @@ function Form({ d, onBought }: { d: Outlet; onBought: (r: { code: string; messag
   // One key per filled form: a retry after a lost answer cannot pay twice. A new
   // purchase (after one went through) gets a new key.
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const [problem, setProblem] = useState<{ champ: "quantite" | "confirme" | "form"; texte: string; n: number } | null>(null);
+  const [problem, setProblem] = useState<{ field: "quantity" | "confirmed" | "form"; text: string; n: number } | null>(null);
   const [announcement, announce] = useAnnouncer();
-  const refs = { quantite: useRef<HTMLInputElement>(null), confirme: useRef<HTMLInputElement>(null), form: useRef<HTMLParagraphElement>(null) };
+  const refs = { quantity: useRef<HTMLInputElement>(null), confirmed: useRef<HTMLInputElement>(null), form: useRef<HTMLParagraphElement>(null) };
   const n = problem?.n ?? 0;
   useEffect(() => {
-    if (problem) refs[problem.champ].current?.focus();
+    if (problem) refs[problem.field].current?.focus();
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const refuse = (field: "quantite" | "confirme" | "form", text: string) => {
-    setProblem((x) => ({ champ: field, texte: text, n: (x?.n ?? 0) + 1 }));
+  const refuse = (field: "quantity" | "confirmed" | "form", text: string) => {
+    setProblem((x) => ({ field: field, text: text, n: (x?.n ?? 0) + 1 }));
     if (field !== "form") announce(text);
   };
 
@@ -199,8 +199,8 @@ function Form({ d, onBought }: { d: Outlet; onBought: (r: { code: string; messag
     e.preventDefault();
     if (purchase.isPending) return;
     const q = /^\d+$/.test(quantity.trim()) ? Number(quantity.trim()) : NaN;
-    if (!(q >= 1 && q <= max)) return refuse("quantite", max === 1 ? "La quantité est de 1." : `Choisis une quantité entre 1 et ${max}.`);
-    if (!confirmed) return refuse("confirme", "Coche la case de confirmation avant d'acheter.");
+    if (!(q >= 1 && q <= max)) return refuse("quantity", max === 1 ? "La quantité est de 1." : `Choisis une quantité entre 1 et ${max}.`);
+    if (!confirmed) return refuse("confirmed", "Coche la case de confirmation avant d'acheter.");
     setProblem(null);
     announce("");
     purchase.mutate(
@@ -223,30 +223,30 @@ function Form({ d, onBought }: { d: Outlet; onBought: (r: { code: string; messag
     );
   };
 
-  const described = (field: "quantite" | "confirme") => (problem?.champ === field ? `semos-outlet-error-${field}` : undefined);
+  const described = (field: "quantity" | "confirmed") => (problem?.field === field ? `semos-outlet-error-${field}` : undefined);
 
   return (
     <form noValidate onSubmit={send} className="flex flex-col gap-3" data-testid="semos-outlet-form">
       <div>
         <label className="flex min-h-11 items-start gap-3 text-sm text-encre">
           <input
-            ref={refs.confirme}
+            ref={refs.confirmed}
             type="checkbox"
             checked={confirmed}
             onChange={(e) => {
               setConfirmed(e.target.checked);
-              if (problem?.champ === "confirme") setProblem(null);
+              if (problem?.field === "confirmed") setProblem(null);
             }}
-            aria-invalid={problem?.champ === "confirme" || undefined}
-            aria-describedby={described("confirme")}
+            aria-invalid={problem?.field === "confirmed" || undefined}
+            aria-describedby={described("confirmed")}
             className="mt-0.5 h-5 w-5 flex-none accent-prune"
             data-testid="semos-outlet-confirm"
           />
           <span>{d.purchase.confirm}</span>
         </label>
-        {problem?.champ === "confirme" && (
-          <p id="semos-outlet-error-confirme" className="m-0 mt-1 text-sm font-semibold text-alerte">
-            {problem.texte}
+        {problem?.field === "confirmed" && (
+          <p id="semos-outlet-error-confirmed" className="m-0 mt-1 text-sm font-semibold text-alerte">
+            {problem.text}
           </p>
         )}
       </div>
@@ -255,7 +255,7 @@ function Form({ d, onBought }: { d: Outlet; onBought: (r: { code: string; messag
           Quantité
         </label>
         <input
-          ref={refs.quantite}
+          ref={refs.quantity}
           id="semos-outlet-quantity"
           type="number"
           inputMode="numeric"
@@ -263,8 +263,8 @@ function Form({ d, onBought }: { d: Outlet; onBought: (r: { code: string; messag
           max={max}
           value={quantity}
           onChange={(e) => setQuantity(e.target.value)}
-          aria-invalid={problem?.champ === "quantite" || undefined}
-          aria-describedby={described("quantite")}
+          aria-invalid={problem?.field === "quantity" || undefined}
+          aria-describedby={described("quantity")}
           className="min-h-11 w-20 rounded-lg border border-filet-champ bg-white px-3 text-[15px] tabular-nums text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte"
           data-testid="semos-outlet-quantity"
         />
@@ -272,14 +272,14 @@ function Form({ d, onBought }: { d: Outlet; onBought: (r: { code: string; messag
           {purchase.isPending ? "Achat en cours…" : "Acheter"}
         </button>
       </div>
-      {problem?.champ === "quantite" && (
-        <p id="semos-outlet-error-quantite" className="m-0 text-sm font-semibold text-alerte">
-          {problem.texte}
+      {problem?.field === "quantity" && (
+        <p id="semos-outlet-error-quantity" className="m-0 text-sm font-semibold text-alerte">
+          {problem.text}
         </p>
       )}
-      {problem?.champ === "form" && (
+      {problem?.field === "form" && (
         <p key={problem.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
-          {problem.texte}
+          {problem.text}
         </p>
       )}
       <p role="status" className="sr-only">

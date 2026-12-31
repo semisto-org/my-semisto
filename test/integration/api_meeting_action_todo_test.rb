@@ -29,9 +29,9 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
 
   def base = "/api/v1/recordings/#{@recording.id}/meeting_actions"
 
-  def target_project(name: "Pépinière-école", access: "all_access", membres: [])
+  def target_project(name: "Pépinière-école", access: "all_access", members: [])
     project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @organizer, access: access)
-    membres.each { |u| project.project_memberships.create!(user: u) }
+    members.each { |u| project.project_memberships.create!(user: u) }
     todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
     list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
@@ -86,7 +86,7 @@ class ApiMeetingActionTodoTest < ActionDispatch::IntegrationTest
   end
 
   test "PATCH …/todo vers un projet hors accès est un 422 project_off_limits" do
-    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", membres: [ @organizer ])
+    _closed, closed_list = target_project(name: "Comité restreint", access: "invite_only", members: [ @organizer ])
     action = MeetingAction.find(create_by_api!["meeting_action"]["id"])
     before = action.todo_recording.parent_id
 

@@ -9,7 +9,7 @@ fr:
       kpis:
         resultat: "Résultat"
         contributions: "dont pot commun %{amount}"
-        delta: "%{signe}%{pct} % vs %{year} à date"
+        delta: "%{signed}%{pct} % vs %{year} à date"
       a_traiter:
         titre: "À traiter"
         sous_titre:
@@ -29,8 +29,8 @@ fr:
         hints:
           devenir_effectif_ag: "À présenter à l'AG du %{date}"
           exercice_a_cloturer:
-            one: "%{exercice} · %{structure}"
-            other: "Le plus ancien : %{exercice} · %{structure}"
+            one: "%{fiscal_year} · %{structure}"
+            other: "Le plus ancien : %{fiscal_year} · %{structure}"
       outstanding:
         count:
           zero: "Aucune pièce"

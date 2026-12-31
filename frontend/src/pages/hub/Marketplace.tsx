@@ -18,7 +18,7 @@ export function Marketplace() {
   const admin = useHubAdmin();
   const query = useMarketplaceSettings(admin === true);
   return (
-    <SettingsFrame titre="Marketplace des membres" screen="marketplace" admin={admin} query={query}>
+    <SettingsFrame title="Marketplace des membres" screen="marketplace" admin={admin} query={query}>
       {(d) => <MarketplaceForm settings={d} />}
     </SettingsFrame>
   );

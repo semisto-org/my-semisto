@@ -141,8 +141,8 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "cocher des projets y pose les nouveaux venus" do
-    anne = invite!("anne@example.com")
-    luc = invite!("luc@example.com")
+    anne = invitee!("anne@example.com")
+    luc = invitee!("luc@example.com")
     orchard = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
     cursus = Project.create!(hub: @hub, name: "Cursus 2027", kind: "circle", creator: @admin)
     outside = Project.create!(hub: @hub, name: "Pas coché", kind: "circle", creator: @admin)
@@ -185,7 +185,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # minutes du jeton de reset de Rails lui livraient un lien déjà mort.
   test "le lien d'invitation ouvre encore l'écran neuf jours après l'envoi" do
     travel_to AFTER do
-      token = invite!("anne@example.com").invitation_token
+      token = invitee!("anne@example.com").invitation_token
       travel 9.days
       get edit_password_path(token)
       assert_response :success
@@ -194,7 +194,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
   test "le lien d'invitation ne pose plus de mot de passe passé dix jours" do
     travel_to AFTER do
-      token = invite!("anne@example.com").invitation_token
+      token = invitee!("anne@example.com").invitation_token
       travel 10.days + 1.minute
       get edit_password_path(token)
       assert_response :success
@@ -207,7 +207,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # est dans la charge utile du jeton, poser le mot de passe le tue.
   test "le lien d'invitation ne sert qu'une fois" do
     travel_to AFTER do
-      token = invite!("anne@example.com").invitation_token
+      token = invitee!("anne@example.com").invitation_token
       put password_path(token), params: { password: "motdepasse", password_confirmation: "motdepasse" }
       assert_redirected_to %r{/session/new\?.*with=password}
 
@@ -226,7 +226,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # mot de passe jamais posé peut être « oublié ».
   test "un clic sur le lien périmé suffit à en recevoir un neuf" do
     travel_to AFTER do
-      token = invite!("anne@example.com").invitation_token
+      token = invitee!("anne@example.com").invitation_token
       travel 10.days + 1.minute
       get edit_password_path(token)
 
@@ -243,7 +243,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   # Le lien reposté est un vrai lien neuf : il rouvre l'écran du mot de passe.
   test "le lien reposté remet la personne sur les rails" do
     travel_to AFTER do
-      invited = invite!("anne@example.com")
+      invited = invitee!("anne@example.com")
       travel 10.days + 1.minute
       post resend_password_path(invited.invitation_token)
 
@@ -267,7 +267,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
   test "l'email d'invitation annonce la durée qu'il a vraiment" do
     travel_to AFTER do
-      mail = InvitationMailer.invite(invite!("anne@example.com"), @hub, @admin, nil)
+      mail = InvitationMailer.invite(invitee!("anne@example.com"), @hub, @admin, nil)
       assert_match "10 jours", body_of(mail)
     end
   end
@@ -281,7 +281,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
     mail.parts.presence&.map { |p| p.body.to_s }&.join("\n") || mail.body.to_s
   end
 
-  def invite!(email)
+  def invitee!(email)
     post hub_settings_people_path, params: { invited: [ { name: email.split("@").first, email_address: email } ], role: "member" }
     User.find_by!(email_address: email)
   end

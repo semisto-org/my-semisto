@@ -19,14 +19,14 @@ const ME = {
 };
 const TABLE_OF_CONTENTS: TableOfContents = {
   hub: { id: 1, name: "Semisto Wallonie" },
-  non_lus: [],
-  favoris: [],
+  unread: [],
+  favorites: [],
   qg: null,
-  sections: [{ cle: "x", titre: null, couleur: null, canaux: [{ lieu: "canal", id: 40, nom: "Verger d'Erpent", projet_id: 4, non_lus: 0, sourdine: false }] }],
+  sections: [{ key: "x", title: null, color: null, channels: [{ location: "canal", id: 40, name: "Verger d'Erpent", project_id: 4, unread: 0, mute: false }] }],
   directs: [],
   archives: [
-    { lieu: "canal", id: 41, nom: "Ancienne pépinière", projet_id: 5, non_lus: 0, sourdine: false },
-    { lieu: "canal", id: 42, nom: "Vieux potager", projet_id: 7, non_lus: 0, sourdine: false },
+    { location: "canal", id: 41, name: "Ancienne pépinière", project_id: 5, unread: 0, mute: false },
+    { location: "canal", id: 42, name: "Vieux potager", project_id: 7, unread: 0, mute: false },
   ],
   no_channel: false,
   no_direct_message: false,
@@ -34,14 +34,14 @@ const TABLE_OF_CONTENTS: TableOfContents = {
   unread_threads: null,
 };
 const msg = (id: number, body: string): Message => ({
-  id, corps: body, body_html: `<p>${body}</p>`, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
-  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false,
+  id, body: body, body_html: `<p>${body}</p>`, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
+  replies: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, files: [], voice_note: null,
+  boosts: [], reply_to: null, editable: false, destroyable: false, previews: [], preview_hideable: false,
 });
 const channel = (id: number, extra: Partial<Pane["conversation"]> = {}): Pane => ({
   conversation: {
-    lieu: "canal", id, nom: id === 41 ? "Ancienne pépinière" : "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" },
-    archive: id === 41, read_only: id === 41, sourdine: false, channel_name: "Chat", renamable: id !== 41, deletable: id === 40, ...extra,
+    location: "canal", id, name: id === 41 ? "Ancienne pépinière" : "Verger d'Erpent", project: { id: 4, name: "Verger d'Erpent" },
+    archive: id === 41, read_only: id === 41, mute: false, channel_name: "Chat", renamable: id !== 41, deletable: id === 40, ...extra,
   },
   messages: [msg(11, "On plante samedi ?"), msg(12, "La récolte des pommes est prévue samedi"), msg(13, "Rien à voir")],
   older: false,
@@ -51,7 +51,7 @@ import { findDialog } from "../../test/waitFor";
 
 type Call = { url: string; method: string; body: Record<string, unknown> | undefined };
 
-function stub({ projets: projects = [{ id: 4, name: "Verger d'Erpent" }, { id: 6, name: "Forêt comestible de Bossière" }] } = {}) {
+function stub({ projects: projects = [{ id: 4, name: "Verger d'Erpent" }, { id: 6, name: "Forêt comestible de Bossière" }] } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -62,33 +62,33 @@ function stub({ projets: projects = [{ id: 4, name: "Verger d'Erpent" }, { id: 6
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       const empty = () => Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(TABLE_OF_CONTENTS) });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: structuredClone(TABLE_OF_CONTENTS) });
       if (url.endsWith("/read") || url.endsWith("/name") || (method === "DELETE" && url.endsWith("/channels/40"))) return empty();
-      if (url.endsWith("/presence")) return ok({ en_ligne: [] });
+      if (url.endsWith("/presence")) return ok({ online: [] });
       if (url.endsWith("/channels/40/members"))
         return ok({
-          membres: [
-            { id: 2, name: "Julie Exemple", en_ligne: false, moi: false },
-            { id: 1, name: "Léa Martin", en_ligne: false, moi: true },
-            { id: 3, name: "Marc Exemple", en_ligne: true, moi: false },
+          members: [
+            { id: 2, name: "Julie Exemple", online: false, me: false },
+            { id: 1, name: "Léa Martin", online: false, me: true },
+            { id: 3, name: "Marc Exemple", online: true, me: false },
           ],
         });
-      if (url.endsWith("/channel_projects")) return ok({ offered: true, projets: projects });
-      if (url.endsWith("/my/messaging/channels") && method === "POST") return ok({ conversation: { lieu: "canal", id: 40 } }, 201);
+      if (url.endsWith("/channel_projects")) return ok({ offered: true, projects: projects });
+      if (url.endsWith("/my/messaging/channels") && method === "POST") return ok({ conversation: { location: "canal", id: 40 } }, 201);
       if (url.includes("/search")) {
         const p = new URL(url, "http://exemple.org").searchParams;
         const q = p.get("q") ?? "";
         const results = q.includes("pommes")
           ? [
-              { id: 12, excerpt: "…la récolte des Pommes est prévue samedi…", created_at: "2026-12-01T10:12:00Z", root_thread_id: null, dans_le_flux: true, author: { id: 2, name: "Julie Exemple" } },
-              { id: 99, excerpt: "Des pommes dans le fil", created_at: "2026-12-01T10:30:00Z", root_thread_id: 11, dans_le_flux: false, author: { id: 3, name: "Marc Exemple" } },
-              { id: 13, excerpt: "Des pommes aussi au canal", created_at: "2026-12-01T10:31:00Z", root_thread_id: 11, dans_le_flux: true, author: { id: 2, name: "Julie Exemple" } },
+              { id: 12, excerpt: "…la récolte des Pommes est prévue samedi…", created_at: "2026-12-01T10:12:00Z", root_thread_id: null, in_flow: true, author: { id: 2, name: "Julie Exemple" } },
+              { id: 99, excerpt: "Des pommes dans le fil", created_at: "2026-12-01T10:30:00Z", root_thread_id: 11, in_flow: false, author: { id: 3, name: "Marc Exemple" } },
+              { id: 13, excerpt: "Des pommes aussi au canal", created_at: "2026-12-01T10:31:00Z", root_thread_id: 11, in_flow: true, author: { id: 2, name: "Julie Exemple" } },
             ].filter((r) => !p.get("author") || String(r.author.id) === p.get("author"))
           : [];
-        return ok({ authors: [{ id: 2, name: "Julie Exemple" }, { id: 3, name: "Marc Exemple" }], mots: q.split(" "), resultats: results, plafond: false });
+        return ok({ authors: [{ id: 2, name: "Julie Exemple" }, { id: 3, name: "Marc Exemple" }], words: q.split(" "), results: results, cap: false });
       }
       if (url.includes("/threads/11"))
-        return ok({ conversation: channel(40).conversation, racine: msg(11, "On plante samedi ?"), reponses: [msg(99, "Des pommes dans le fil")], suivi: true, concerned: true });
+        return ok({ conversation: channel(40).conversation, root: msg(11, "On plante samedi ?"), replies: [msg(99, "Des pommes dans le fil")], tracked: true, concerned: true });
       if (url.includes("/my/messaging/channels/41")) return ok(channel(41));
       return ok(channel(40));
     }),
@@ -145,7 +145,7 @@ describe("Messagerie : les canaux et la recherche", () => {
   });
 
   it("nouveau canal sans projet dont on est membre : l'écran le dit", async () => {
-    stub({ projets: [] });
+    stub({ projects: [] });
     renderPage("/messaging");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
     const box = await findDialog("Nouveau canal");
@@ -279,12 +279,12 @@ describe("Messagerie : les canaux et la recherche", () => {
       const marks = [...container.querySelectorAll("mark")].map((m) => m.textContent);
       const all = container.textContent;
       cleanup();
-      return { marks, tout: all };
+      return { marks, all: all };
     };
-    expect(rendered("Voyage en Grèce, GRECE", ["grece"])).toEqual({ marks: ["Grèce", "GRECE"], tout: "Voyage en Grèce, GRECE" });
+    expect(rendered("Voyage en Grèce, GRECE", ["grece"])).toEqual({ marks: ["Grèce", "GRECE"], all: "Voyage en Grèce, GRECE" });
     expect(rendered("Œufs et pépinière", ["pepiniere", "oeufs"]).marks).toEqual(["Œufs", "pépinière"]);
     expect(rendered("Rien", []).marks).toEqual([]);
-    expect(rendered("<b>pas du HTML</b> pommes", ["pommes"])).toEqual({ marks: ["pommes"], tout: "<b>pas du HTML</b> pommes" });
+    expect(rendered("<b>pas du HTML</b> pommes", ["pommes"])).toEqual({ marks: ["pommes"], all: "<b>pas du HTML</b> pommes" });
   });
 
   it("les membres du canal : visages et nombre dans l'en-tête, la liste en ligne d'abord, Échap referme", async () => {

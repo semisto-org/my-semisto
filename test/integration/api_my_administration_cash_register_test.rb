@@ -19,8 +19,8 @@ class ApiMyAdministrationCashRegisterTest < ActionDispatch::IntegrationTest
     @cash_register = CashAccount.cash_register_for(@hub, structure: @structure)
   end
 
-  def mouvement(euros, direction, date: Date.new(2026, 3, 10), caisse: @cash_register, **attrs)
-    caisse.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: "Exemple", **attrs)
+  def transaction(euros, direction, date: Date.new(2026, 3, 10), cash_register: @cash_register, **attrs)
+    cash_register.transactions.create!(date: date, amount_euros: euros, direction: direction, counterpart: "Exemple", **attrs)
   end
 
   def read(params = {})
@@ -38,70 +38,70 @@ class ApiMyAdministrationCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "le solde au cent sur toutes les dates ; les mouvements et leurs totaux, ceux de l'exercice" do
-    mouvement("100,10", "in")
-    mouvement("0,20", "out")
-    mouvement("33,33", "out", date: Date.new(2025, 12, 31))
-    mouvement("1 000,01", "in", date: Date.new(2025, 1, 1))
+    transaction("100,10", "in")
+    transaction("0,20", "out")
+    transaction("33,33", "out", date: Date.new(2025, 12, 31))
+    transaction("1 000,01", "in", date: Date.new(2025, 1, 1))
 
-    c = read(exercice: 2026)
-    assert_equal({ "id" => @cash_register.id, "nom" => @cash_register.name, "structure_id" => @structure.id }, c["caisse"])
+    c = read(fiscal_year: 2026)
+    assert_equal({ "id" => @cash_register.id, "name" => @cash_register.name, "structure_id" => @structure.id }, c["cash_register"])
     # 10 010 − 20 − 3 333 + 100 001 : la somme signée, exacte au cent.
-    assert_equal({ "cents" => 106_658, "entrees" => 110_011, "sorties" => 3_353, "negatif" => false }, c["solde"])
-    assert_equal({ "du" => "2026-01-01", "au" => "2026-12-31" }, c["periode"])
-    assert_equal({ "nombre" => 2, "entrees" => 10_010, "sorties" => 20, "net" => 9_990 }, c["totaux"])
-    assert_equal [ -20, 10_010 ].sort, c["lignes"].map { _1["amount_cents"] }.sort
-    assert_equal "caisse", c.dig("colonnes", "table")
-    assert_not_includes c.dig("colonnes", "order"), "account"
-    assert_equal "Entrée", c.dig("colonnes", "labels", "credit")
-    assert_equal @structure.id, c.dig("contexte", "structure", "id"), "la barre montre la structure regardée"
+    assert_equal({ "cents" => 106_658, "entries" => 110_011, "exits" => 3_353, "negatif" => false }, c["balance"])
+    assert_equal({ "from" => "2026-01-01", "until" => "2026-12-31" }, c["period"])
+    assert_equal({ "number" => 2, "entries" => 10_010, "exits" => 20, "net" => 9_990 }, c["totals"])
+    assert_equal [ -20, 10_010 ].sort, c["rows"].map { _1["amount_cents"] }.sort
+    assert_equal "caisse", c.dig("columns", "table")
+    assert_not_includes c.dig("columns", "order"), "account"
+    assert_equal "Entrée", c.dig("columns", "labels", "credit")
+    assert_equal @structure.id, c.dig("context", "structure", "id"), "la barre montre la structure regardée"
     assert_includes c["ledger_url"], "cash_account_id=#{@cash_register.id}"
 
-    assert_equal 4, read(exercice: "tous").dig("totaux", "nombre"), "« tous » : toutes les dates"
+    assert_equal 4, read(fiscal_year: "all").dig("totals", "number"), "« tous » : toutes les dates"
   end
 
   test "un solde négatif est signalé, comme la v1" do
-    mouvement("5", "out")
-    assert read.dig("solde", "negatif")
+    transaction("5", "out")
+    assert read.dig("balance", "negatif")
   end
 
   test "une caisse par structure, créée à la demande ; une structure d'un autre hub retombe sur la structure par défaut" do
     other = @hub.structures.create!(name: "Autre structure")
-    mouvement("5", "in")
+    transaction("5", "in")
     c = read(structure_id: other.id)
-    assert_equal other.id, c.dig("caisse", "structure_id")
-    assert_not_equal @cash_register.id, c.dig("caisse", "id")
-    assert_equal [ 0, [] ], [ c.dig("solde", "cents"), c["lignes"] ]
+    assert_equal other.id, c.dig("cash_register", "structure_id")
+    assert_not_equal @cash_register.id, c.dig("cash_register", "id")
+    assert_equal [ 0, [] ], [ c.dig("balance", "cents"), c["rows"] ]
 
     foreign = hubs(:catalunya).structures.create!(name: "Ailleurs")
     c = read(structure_id: foreign.id)
-    assert_equal @cash_register.id, c.dig("caisse", "id")
-    assert_equal 1, c["lignes"].size
+    assert_equal @cash_register.id, c.dig("cash_register", "id")
+    assert_equal 1, c["rows"].size
   end
 
   test "la caisse affichée est celle de la structure demandée : son solde, jamais celui de la caisse par défaut" do
     ygg = @hub.structures.create!(name: "Yggdrasil ASBL", vat_regime: "franchise", position: 1)
-    mouvement("11", "in")
-    mouvement("42", "in", caisse: CashAccount.cash_register_for(@hub, structure: ygg))
-    assert_equal 4_200, read(structure_id: ygg.id).dig("solde", "cents")
-    assert_equal 1_100, read.dig("solde", "cents"), "sans structure demandée : celle du hub"
+    transaction("11", "in")
+    transaction("42", "in", cash_register: CashAccount.cash_register_for(@hub, structure: ygg))
+    assert_equal 4_200, read(structure_id: ygg.id).dig("balance", "cents")
+    assert_equal 1_100, read.dig("balance", "cents"), "sans structure demandée : celle du hub"
   end
 
   test "rien d'un autre hub : sa caisse ne compte pas dans la nôtre" do
     elsewhere = CashAccount.cash_register_for(hubs(:catalunya))
-    mouvement("7", "in", caisse: elsewhere)
-    mouvement("3", "in")
-    c = read(exercice: 2026)
-    assert_equal 300, c.dig("solde", "cents")
-    assert_equal [ @cash_register.id ], c["lignes"].map { _1["cash_account_id"] }.uniq
+    transaction("7", "in", cash_register: elsewhere)
+    transaction("3", "in")
+    c = read(fiscal_year: 2026)
+    assert_equal 300, c.dig("balance", "cents")
+    assert_equal [ @cash_register.id ], c["rows"].map { _1["cash_account_id"] }.uniq
   end
 
   test "le verrou d'exercice : la ligne le dit, la saisie et la suppression sont refusées" do
-    former = mouvement("12", "out", date: Date.new(2025, 6, 1))
+    former = transaction("12", "out", date: Date.new(2025, 6, 1))
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31)).update_column(:status, "closed")
 
-    c = read(exercice: 2025)
-    assert_equal [ { "du" => "2025-01-01", "au" => "2025-12-31", "libelle" => FiscalYear.last.label } ], c["closings"]
-    row = c["lignes"].sole
+    c = read(fiscal_year: 2025)
+    assert_equal [ { "from" => "2025-01-01", "until" => "2025-12-31", "label" => FiscalYear.last.label } ], c["closings"]
+    row = c["rows"].sole
     assert row["fiscal_locked"]
     assert_not row["deletable"]
     assert_equal %w[memo], row["edit_fields"]
@@ -132,7 +132,7 @@ class ApiMyAdministrationCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "la cellule Entrée ou Sortie : « 1 234,56 » se lit, « 12,345 » est refusé sans rien changer" do
-    tx = mouvement("10", "in")
+    tx = transaction("10", "in")
     patch "/api/v1/administratio/transactions/#{tx.id}/field", params: { field: "debit", value: "1 234,56" }, headers: SAME_ORIGIN, as: :json
     assert_response :success
     assert_equal(-123_456, tx.reload.amount_cents)
@@ -144,8 +144,8 @@ class ApiMyAdministrationCashRegisterTest < ActionDispatch::IntegrationTest
   end
 
   test "une ligne née d'une pièce payée en espèces garde date et montant, ne se supprime pas" do
-    tx = mouvement("8", "out", source: "cash_expense")
-    row = read(exercice: 2026)["lignes"].sole
+    tx = transaction("8", "out", source: "cash_expense")
+    row = read(fiscal_year: 2026)["rows"].sole
     assert_equal [ "cash_piece", false ], row.values_at("frozen", "deletable")
     assert_equal %w[counterpart memo category], row["edit_fields"]
     assert_equal tx.id, row["id"]

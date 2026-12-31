@@ -42,8 +42,8 @@ module DraftResumption
       .merge(body: RichBodyWithAttachments.source_html(draft.body), time_zone: draft.hub.timezone)
   end
 
-  # Rend la réponse du geste ; `publie` dit comment nommer ce qui est né.
-  def resume_draft(draft, hub, publie:, destination: nil)
+  # Rend la réponse du geste ; `published_kind` dit comment nommer ce qui est né.
+  def resume_draft(draft, hub, published_kind:, destination: nil)
     action = params[:commit_action].presence || "publish"
     return render_error("invalid", :unprocessable_content, field: "commit_action") unless %w[publish draft schedule].include?(action)
 
@@ -80,7 +80,7 @@ module DraftResumption
     recording = draft.publish!
     return render_error("destination_gone", :unprocessable_content) if recording.nil?
 
-    render json: { publie => { id: recording.id } }, status: :created
+    render json: { published_kind => { id: recording.id } }, status: :created
   end
 
   # Un brouillon sans destination prend celle du composeur qui le reprend.

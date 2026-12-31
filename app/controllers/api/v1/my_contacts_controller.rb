@@ -31,7 +31,7 @@ module Api
 
       # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
       # recherches par minute et par personne, c'est un script, pas une frappe.
-      rate_limit to: 30, within: 1.minute, only: :tva, store: VatLookup::Cadence, name: "tva",
+      rate_limit to: 30, within: 1.minute, only: :vat, store: VatLookup::Cadence, name: "tva",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
@@ -41,34 +41,34 @@ module Api
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
       def index
-        render json: { contacts_list: liste.as_json }
+        render json: { contacts_list: list.as_json }
       end
 
       # Au-delà de `ContactsList.export_max` lignes, l'export est refusé : on
       # affine le filtre (l'écran le dit avant même le clic).
       def export
-        unless liste.exportable?
+        unless list.exportable?
           return render_error("export_trop_grand", :unprocessable_content,
                               messages: [ I18n.t("api_contacts.export_trop_grand", max: ActiveSupport::NumberHelper.number_to_delimited(ContactsList.export_max, delimiter: " ")) ])
         end
 
-        send_data liste.to_csv, filename: liste.file_name, type: "text/csv; charset=utf-8", disposition: "attachment"
+        send_data list.to_csv, filename: list.file_name, type: "text/csv; charset=utf-8", disposition: "attachment"
       end
 
       def show
         contact = current_hub.contacts.includes(:tags, :member).find(params[:id])
         admin = Current.user.memberships.exists?(hub: current_hub, role: "admin")
-        render json: ContactRecordResource.fiche(contact, academy: academy_history(contact), admin: admin)
+        render json: ContactRecordResource.record_sheet(contact, academy: academy_history(contact), admin: admin)
       end
 
       def new
         @contact = current_hub.contacts.new(kind: Contact::KINDS.include?(params[:kind]) ? params[:kind] : "person")
-        render json: ContactRecordResource.formulaire(@contact, organisations: [], hub_labels: hub_labels)
+        render json: ContactRecordResource.form(@contact, organisations: [], hub_labels: hub_labels)
       end
 
       def edit
         @contact = current_hub.contacts.includes(:tags).find(params[:id])
-        render json: ContactRecordResource.formulaire(@contact, organisations: linkable_organisations.to_a, hub_labels: hub_labels)
+        render json: ContactRecordResource.form(@contact, organisations: linkable_organisations.to_a, hub_labels: hub_labels)
       end
 
       def create
@@ -110,34 +110,34 @@ module Api
         mentioned = MentionParser.new(hub: current_hub, text: body,
                                       audience: recording.mentionable_users).users - [ Current.user ]
         comment = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
-        render json: { commentaire: AcademyContactResource.commentaire(comment), message: I18n.t("flash.comments.added") },
+        render json: { comment: AcademyContactResource.comment(comment), message: I18n.t("flash.comments.added") },
                status: :created
       end
 
       # `VatLookupsController#show` : données publiques, en lecture seule.
-      def tva
+      def vat
         data = VatLookup.call(params[:number])
         return render_error("invalid_vat_number", :unprocessable_content) unless data
 
         render json: { vat_lookup: data }
       end
 
-      def doublons
-        render json: { contacts_duplicates: fusion.duplicates_json }
+      def duplicates
+        render json: { contacts_duplicates: merging.duplicates_json }
       end
 
       def comparison
-        render json: { contacts_merge: fusion.comparison_json(contact_id: params[:contact_id].presence, q: params[:q]) }
+        render json: { contacts_merge: merging.comparison_json(contact_id: params[:contact_id].presence, q: params[:q]) }
       end
 
       # Définitif, et tout ou rien : la confirmation se demande à l'écran, avant
       # l'appel. Même garde que la v1 : la lentille Contacto du hub, rien de plus.
       def fusionner
-        kept, names = fusion.fusionner!(garder_id: params.require(:garder_id), absorber_ids: params[:absorber_ids], actor: Current.user)
+        kept, names = merging.fusionner!(keep_id: params.require(:keep_id), absorbed_ids: params[:absorbed_ids], actor: Current.user)
         render json: {
-          message: I18n.t("contacto_doublons.fusionnes", count: names.size, nom: kept.display_name),
+          message: I18n.t("contacto_doublons.fusionnes", count: names.size, name: kept.display_name),
           absorbed: names,
-          kept: fusion.fiche(kept, ContactDuplicates.links_by_contact([ kept.id ])[kept.id])
+          kept: merging.record_sheet(kept, ContactDuplicates.links_by_contact([ kept.id ])[kept.id])
         }
       rescue ContactsMerge::NothingToCheck
         render_error("nothing_to_merge", :unprocessable_content, message: I18n.t("contacts_fusion.rien_coche"))
@@ -205,11 +205,11 @@ module Api
         attributes
       end
 
-      def fusion
+      def merging
         @merge ||= ContactsMerge.new(hub: Current.hub)
       end
 
-      def liste
+      def list
         @selected_list ||= ContactsList.new(hub: Current.hub, user: Current.user, params: params)
       end
 
@@ -230,7 +230,7 @@ module Api
                               fields: @contact.errors.to_hash(true).transform_keys(&:to_s))
         end
 
-        render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/contacts/#{@contact.id}" },
+        render json: { contact: { id: @contact.id, name: @contact.display_name, url: "/app/contacts/#{@contact.id}" },
                        message: I18n.t("flash.contacts.#{message}") }, status: status
       end
 

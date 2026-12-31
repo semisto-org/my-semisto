@@ -10,9 +10,9 @@ import { sanitize, textOf } from "./rich";
 // l'espionne pour vérifier ce que chaque outil demande au navigateur.
 
 const PEOPLE: Mentionable[] = [
-  { nom: "@canal", insert: "canal", cherche: "canal channel", nombre: 3, label: "Tout le salon", genre: "canal" },
-  { nom: "Julie Exemple", insert: "Julie", cherche: "julie exemple", nombre: null, label: null, genre: "personne" },
-  { nom: "Jérôme Fictif", insert: "Jérôme", cherche: "jerome fictif", nombre: null, label: null, genre: "personne" },
+  { name: "@canal", insert: "canal", searched: "canal channel", number: 3, label: "Tout le salon", kind: "canal" },
+  { name: "Julie Exemple", insert: "Julie", searched: "julie exemple", number: null, label: null, kind: "personne" },
+  { name: "Jérôme Fictif", insert: "Jérôme", searched: "jerome fictif", number: null, label: null, kind: "personne" },
 ];
 
 // Le curseur en fin du dernier nœud texte, comme après une frappe.
@@ -43,12 +43,12 @@ function moveUp(props: Partial<Parameters<typeof RichEditor>[0]> = {}) {
       label="Message à Verger"
       initial=""
       onChange={onChange}
-      mentionnables={PEOPLE}
+      mentionables={PEOPLE}
       loadMentionables={load}
       {...props}
     />,
   );
-  return { ref, onChange, load, champ: screen.getByRole("textbox", { name: "Message à Verger" }) };
+  return { ref, onChange, load, field: screen.getByRole("textbox", { name: "Message à Verger" }) };
 }
 
 describe("EditeurRiche", () => {
@@ -59,10 +59,10 @@ describe("EditeurRiche", () => {
   });
 
   it("les paragraphes s'écartent pendant l'écriture comme à la lecture, sauf dans la Messagerie", () => {
-    const { champ: field } = moveUp();
+    const { field: field } = moveUp();
     expect(field.className).toContain("[&_p]:my-2");
     cleanup();
-    const { champ: chat } = moveUp({ emojis: true });
+    const { field: chat } = moveUp({ emojis: true });
     expect(chat.className).not.toContain("[&_p]:my-2");
   });
 
@@ -115,7 +115,7 @@ describe("EditeurRiche", () => {
   it("le lien : Ctrl + K ouvre le champ, une adresse javascript est refusée, une adresse web passe", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
-    const { champ: field } = moveUp();
+    const { field: field } = moveUp();
     exec.mockClear();
     fireEvent.keyDown(field, { key: "k", ctrlKey: true });
     const address = screen.getByRole("textbox", { name: "Adresse du lien" });
@@ -131,7 +131,7 @@ describe("EditeurRiche", () => {
   });
 
   it("« @ » ouvre la liste des personnes : combobox, flèches, Entrée cite en texte", () => {
-    const { champ: field, load, onChange } = moveUp();
+    const { field: field, load, onChange } = moveUp();
     expect(field).toHaveAttribute("aria-autocomplete", "list");
     typeToCursor(field, "<p>Salut @j</p>");
     expect(load).toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe("EditeurRiche", () => {
   });
 
   it("« :nom » propose les emojis comme sur Slack ; Entrée insère, « :nom: » se remplace tout seul", async () => {
-    const { champ: field, onChange } = moveUp({ emojis: true });
+    const { field: field, onChange } = moveUp({ emojis: true });
     typeToCursor(field, "<p>Bravo :tad</p>");
     const list = await screen.findByRole("listbox", { name: "Emojis proposés" });
     expect(within(list).getAllByRole("option")[0]).toHaveTextContent("🎉:tada:");
@@ -170,7 +170,7 @@ describe("EditeurRiche", () => {
   });
 
   it("sans `emojis`, « : » ne propose rien (les champs hors Messagerie)", () => {
-    const { champ: field } = moveUp();
+    const { field: field } = moveUp();
     typeToCursor(field, "<p>Merci :wink:</p>");
     expect(field.textContent).toBe("Merci :wink:");
     expect(screen.queryByRole("listbox")).toBeNull();
@@ -179,7 +179,7 @@ describe("EditeurRiche", () => {
   it("Échap ferme la liste sans rien d'autre ; @canal se propose aussi", () => {
     const onEscape = vi.fn().mockReturnValue(true);
     const onEntry = vi.fn();
-    const { champ: field } = moveUp({ onEscape, onEntry });
+    const { field: field } = moveUp({ onEscape, onEntry });
     typeToCursor(field, "<p>@can</p>");
     expect(within(screen.getByRole("listbox")).getByRole("option")).toHaveTextContent("@canal(3)Tout le salon");
     fireEvent.keyDown(field, { key: "Escape" });
@@ -195,7 +195,7 @@ describe("EditeurRiche", () => {
 
   it("Entrée comme la v1 : Alt + Entrée passe à la ligne ; au doigt, Ctrl/Cmd + Entrée envoie quand même", () => {
     const onEntry = vi.fn();
-    const { champ: field } = moveUp({ onEntry });
+    const { field: field } = moveUp({ onEntry });
     fireEvent.keyDown(field, { key: "Enter", altKey: true });
     expect(onEntry).not.toHaveBeenCalled();
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} }));
@@ -208,7 +208,7 @@ describe("EditeurRiche", () => {
 
   it("flèche haut ne sert qu'un champ vide", () => {
     const onTopArrow = vi.fn().mockReturnValue(true);
-    const { champ: field } = moveUp({ onTopArrow });
+    const { field: field } = moveUp({ onTopArrow });
     typeToCursor(field, "<p>Deux</p><p>lignes</p>");
     fireEvent.keyDown(field, { key: "ArrowUp" });
     expect(onTopArrow).not.toHaveBeenCalled();
@@ -248,7 +248,7 @@ describe("EditeurRiche", () => {
     Object.defineProperty(proto, "offsetHeight", { configurable: true, get: () => 44 });
     Object.defineProperty(proto, "clientHeight", { configurable: true, get(this: HTMLElement) { return this.getAttribute("role") === "listbox" ? 142 : 0; } });
     try {
-      const { champ: field } = moveUp({ mentionnables: Array.from({ length: 8 }, (_, i) => ({ nom: `Julie ${i}`, insert: `Julie${i}`, cherche: `julie ${i}`, nombre: null, label: null, genre: "personne" as const })) });
+      const { field: field } = moveUp({ mentionables: Array.from({ length: 8 }, (_, i) => ({ name: `Julie ${i}`, insert: `Julie${i}`, searched: `julie ${i}`, number: null, label: null, kind: "personne" as const })) });
       vi.spyOn(field, "getBoundingClientRect").mockReturnValue({ top: 150, bottom: 194, left: 16, right: 304, width: 288, height: 44, x: 16, y: 150, toJSON() {} });
       typeToCursor(field, "<p>@ju</p>");
       const list = screen.getByRole("listbox");
@@ -271,7 +271,7 @@ describe("EditeurRiche", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
     const onEntry = vi.fn();
-    const { champ: field } = moveUp({ onEntry });
+    const { field: field } = moveUp({ onEntry });
     fireEvent.keyDown(field, { key: "Enter", altKey: true });
     expect(exec).toHaveBeenCalledWith("insertParagraph", false, undefined);
     expect(onEntry).not.toHaveBeenCalled();
@@ -281,7 +281,7 @@ describe("EditeurRiche", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
     const onEntry = vi.fn();
-    const { champ: field } = moveUp({ onEntry });
+    const { field: field } = moveUp({ onEntry });
     for (const list of ["<ul><li>Pommier</li></ul>", "<ol><li>Pommier</li></ol>"]) {
       exec.mockClear();
       typeToCursor(field, list);
@@ -306,7 +306,7 @@ describe("EditeurRiche", () => {
       return true;
     });
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
-    const { champ: field } = moveUp();
+    const { field: field } = moveUp();
     typeToCursor(field, "<p>Verger</p><p>Pommier</p>");
     // `selectionchange` is queued: the editor then remembers the caret.
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
@@ -319,7 +319,7 @@ describe("EditeurRiche", () => {
 
   it("sans place au-dessus, la liste s'ouvre en dessous du champ", () => {
     vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { offsetTop: 0, height: 600, width: 320 }));
-    const { champ: field } = moveUp();
+    const { field: field } = moveUp();
     vi.spyOn(field, "getBoundingClientRect").mockReturnValue({ top: 40, bottom: 84, left: 16, right: 304, width: 288, height: 44, x: 16, y: 40, toJSON() {} });
     typeToCursor(field, "<p>@ju</p>");
     const list = screen.getByRole("listbox");
@@ -330,14 +330,14 @@ describe("EditeurRiche", () => {
   it("un collage est assaini avant d'entrer", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
-    const { champ: field } = moveUp();
+    const { field: field } = moveUp();
     const data = { getData: (t: string) => (t === "text/html" ? '<p style="color:red" onclick="x()">Bonjour <b>toi</b><script>alert(1)</script><a href="javascript:alert(2)">clic</a></p>' : "Bonjour toi") };
     fireEvent.paste(field, { clipboardData: data });
     expect(exec).toHaveBeenCalledWith("insertHTML", false, "<p>Bonjour <b>toi</b>clic</p>");
   });
 
   it("le HTML initial (brouillon v1, message à modifier) entre assaini", () => {
-    const { champ: field, ref } = moveUp({ initial: '<p>À <strong>demain</strong><img src=x onerror="alert(1)"></p>' });
+    const { field: field, ref } = moveUp({ initial: '<p>À <strong>demain</strong><img src=x onerror="alert(1)"></p>' });
     expect(field.innerHTML).toBe("<p>À <strong>demain</strong></p>");
     ref.current!.empty();
     expect(field).toBeEmptyDOMElement();

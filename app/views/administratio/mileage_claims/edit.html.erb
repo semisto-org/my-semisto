@@ -5,7 +5,7 @@
   <%# 2026-11-01 (Michael) — corrigée DANS le panneau latéral du tableau
       (Administratio::DrawerEditing). %>
   <%= render layout: "administratio/tiroir_piece",
-        locals: { labelledby: "mileage-claim-edit-title", testid: "mileage-claim-edit-drawer", piece_id: @claim.id,
+        locals: { labelledby: "mileage-claim-edit-title", testid: "mileage-claim-edit-drawer", record_id: @claim.id,
                   url: administratio_mileage_claim_path(@claim) } do %>
     <%= render layout: "administratio/drawer_form",
           locals: { title: t("administratio.mileage_claims.edit_title", reference: @claim.reference), title_id: "mileage-claim-edit-title",

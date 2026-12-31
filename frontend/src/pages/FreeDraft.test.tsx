@@ -20,14 +20,14 @@ const ME = {
     grants: [],
   },
 };
-const LIST = { my_drafts: { hubs: [{ id: 1, name: "Semisto Wallonie" }], brouillons: [] } };
+const LIST = { my_drafts: { hubs: [{ id: 1, name: "Semisto Wallonie" }], drafts: [] } };
 const PROJECTS = {
   my_projects: {
-    vue: "mine",
+    view: "mine",
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
-    projets: [
-      { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "project", pole: null, resume: null, archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: "2026-12-01T10:00:00Z", nouveau: false },
-      { id: 8, name: "Ancien projet", hub_id: 1, kind: "project", pole: null, resume: null, archived: true, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0, last_activity: "2026-12-01T10:00:00Z", nouveau: false },
+    projects: [
+      { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "project", pole: null, digest: null, archived: false, hq: false, member: true, starred: false, read_only: false, members: [], members_total: 0, last_activity: "2026-12-01T10:00:00Z", new_item: false },
+      { id: 8, name: "Ancien projet", hub_id: 1, kind: "project", pole: null, digest: null, archived: true, hq: false, member: true, starred: false, read_only: false, members: [], members_total: 0, last_activity: "2026-12-01T10:00:00Z", new_item: false },
     ],
   },
 };
@@ -147,7 +147,7 @@ describe("Reprendre un brouillon sans destination", () => {
     const two = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }];
     const row = { id: 12, kind: "message", title: "Idée", hub_id: 2, v2: true, url: "/drafts/12?hub=2", destination: null };
     const calls = serve({
-      "GET /api/v1/my/drafts": [200, { my_drafts: { hubs: two, brouillons: [row] } }],
+      "GET /api/v1/my/drafts": [200, { my_drafts: { hubs: two, drafts: [row] } }],
       "GET /api/v1/drafts/12": [200, { draft: { ...FULL.draft, hub_id: 2 } }],
       "PATCH /api/v1/drafts/12": [200, { draft: { id: 12 } }],
     });
@@ -162,7 +162,7 @@ describe("Reprendre un brouillon sans destination", () => {
 
   it("un nouveau brouillon de deux hubs ne téléverse pas tant que le hub n'est pas choisi", async () => {
     const two = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }];
-    serve({ "GET /api/v1/my/drafts": [200, { my_drafts: { hubs: two, brouillons: [] } }] });
+    serve({ "GET /api/v1/my/drafts": [200, { my_drafts: { hubs: two, drafts: [] } }] });
     renderPage("/drafts/new");
     await screen.findByTestId("brouillon-libre");
     expect(screen.queryByRole("button", { name: "Joindre un fichier" })).toBeNull();

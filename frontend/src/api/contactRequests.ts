@@ -204,21 +204,21 @@ export function searchContacts(q: string, signal: AbortSignal) {
   const one = (type: string) =>
     api<{
       contacts_list: {
-        lignes: { id: number; nom: string; ligne: string | null }[];
+        rows: { id: number; name: string; row: string | null }[];
       };
     }>(`/my/contacts?${new URLSearchParams({ q, type })}`, { signal }).then(
       (r) =>
-        r.contacts_list.lignes
+        r.contacts_list.rows
           .slice(0, 12)
           .map((l) => ({
-            cle: String(l.id),
-            libelle: l.ligne ? `${l.nom} (${l.ligne})` : l.nom,
+            key: String(l.id),
+            label: l.row ? `${l.name} (${l.row})` : l.name,
           })),
     );
   return Promise.all([one("person"), one("organisation")]).then(
     ([people, organisations]) => [
-      { libelle: "Personnes", options: people },
-      { libelle: "Organisations", options: organisations },
+      { label: "Personnes", options: people },
+      { label: "Organisations", options: organisations },
     ],
   );
 }

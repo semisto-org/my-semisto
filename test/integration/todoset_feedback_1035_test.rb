@@ -32,7 +32,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
 
   def hill_stream(set = @set) = Turbo::StreamsChannel.send(:stream_name_from, [ set, :hill ])
 
-  def tache(title, parent: @selected_list)
+  def task(title, parent: @selected_list)
     Recording.compose!(bucket: @project, creator: @user, parent: parent, recordable: Todo.new, title: title)
   end
 
@@ -84,7 +84,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
   end
 
   test "déplacer l'outil emmène ses listes ET ses tâches libres" do
-    tache("Commander le paillage")
+    task("Commander le paillage")
     post todoset_todos_path(@set), params: { todo: { title: "Rappeler la pépinière" } }
     target = Project.create!(hub: @hub, name: "Verger", kind: "design", creator: @user)
     target.project_memberships.create!(user: @user)
@@ -199,7 +199,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
   end
 
   test "une SOUS-tâche ne fait pas sonner l'abonnement de l'outil" do
-    bearer = tache("Commander le paillage")
+    bearer = task("Commander le paillage")
     @set.subscribe!(@other_one)
     assert_no_difference -> { Notification.where(recipient: @other_one, kind: "todo_added").count } do
       Recording.compose!(bucket: @project, creator: @user, parent: bearer,
@@ -372,7 +372,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
   end
 
   test "une tâche qui PORTE des notes les montre dépliées" do
-    todo = tache("Commander le paillage")
+    todo = task("Commander le paillage")
     todo.recordable.update!(notes: "<div>Chez Semisto, pas ailleurs.</div>")
     get todoset_path(@set, edition: todo.id, ancienne: 1)
     assert_select "details[data-testid=todo-edit-notes-fold][open]", 1,
@@ -380,7 +380,7 @@ class TodosetFeedback1035Test < ActionDispatch::IntegrationTest
   end
 
   test "une tâche qui PORTE des sous-tâches les montre dépliées" do
-    todo = tache("Commander le paillage")
+    todo = task("Commander le paillage")
     Recording.compose!(bucket: @project, creator: @user, parent: todo,
                        recordable: Todo.new, title: "Appeler le fournisseur")
     get todoset_path(@set, edition: todo.id, ancienne: 1)

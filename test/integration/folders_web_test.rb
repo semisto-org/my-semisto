@@ -34,8 +34,8 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     body = JSON.parse(response.body)["my_folder"]
-    assert_equal "Pépinière-école", body["dossier"]["name"]
-    assert_equal [ "Jardin Dupont" ], body["projets"].map { |l| l["name"] }
+    assert_equal "Pépinière-école", body["folder"]["name"]
+    assert_equal [ "Jardin Dupont" ], body["projects"].map { |l| l["name"] }
   end
 
   test "rename a folder" do
@@ -56,7 +56,7 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_match "🌱", response.body
     get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
-    assert_equal "🌱", JSON.parse(response.body).dig("my_folder", "dossier", "icon")
+    assert_equal "🌱", JSON.parse(response.body).dig("my_folder", "folder", "icon")
 
     # Il se modifie — et se retire — avec le nom et la couleur.
     patch folder_path(folder), params: { folder: { name: "Pépinière", icon: "🌳" } }

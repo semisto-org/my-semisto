@@ -25,7 +25,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
     @auth_reader = { "Authorization" => "Bearer #{ApiToken.create!(user: @reader, hub: @hub, name: "cli-lecteur").raw_token}" }
   end
 
-  def creer!(attrs)
+  def create!(attrs)
     Current.user = @organizer
     item = @entry.agenda_items.create!(attrs)
     Current.user = nil
@@ -82,7 +82,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   # ── LA garde, par l'API ─────────────────────────────────────────────────────
 
   test "un jeton valide dont le porteur n'organise pas est refusé : la garde du modèle tient par l'API" do
-    item = creer!(kind: "point", title: "Météo", duration_minutes: 15, position: 0)
+    item = create!(kind: "point", title: "Météo", duration_minutes: 15, position: 0)
 
     post "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_reader,
          params: { kind: "point", title: "Intrusion" }
@@ -126,7 +126,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   # ── ISC-1063 (#1168) — « traité » / « à traiter » par l'API ─────────────────
 
   test "PATCH cover marque le point traité, DELETE cover le rouvre — la sérialisation le dit" do
-    point = creer!(kind: "point", title: "Budget pépinière", position: 0)
+    point = create!(kind: "point", title: "Budget pépinière", position: 0)
 
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover", headers: @auth_organizer
     assert_response :success
@@ -147,8 +147,8 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   end
 
   test "LE CŒUR par l'API — couvrir un point non courant ne déplace pas le curseur" do
-    weather = creer!(kind: "point", title: "Météo", position: 0)
-    budget = creer!(kind: "point", title: "Budget", position: 1)
+    weather = create!(kind: "point", title: "Météo", position: 0)
+    budget = create!(kind: "point", title: "Budget", position: 1)
     @entry.update!(starts_at: 1.hour.ago)
     @entry.start_meeting!(@organizer)
     @entry.move_to_agenda_item!(weather, @organizer)
@@ -166,7 +166,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   end
 
   test "une PAUSE : 422 pause_not_coverable" do
-    pause = creer!(kind: "pause", position: 0, duration_minutes: 20)
+    pause = create!(kind: "pause", position: 0, duration_minutes: 20)
 
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{pause.id}/cover", headers: @auth_organizer
     assert_response :unprocessable_content
@@ -175,7 +175,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   end
 
   test "les refus nommés : 403 organizers_only, 404 autre hub, 401 sans jeton, 403 sans scope" do
-    point = creer!(kind: "point", title: "Budget", position: 0)
+    point = create!(kind: "point", title: "Budget", position: 0)
 
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover", headers: @auth_reader
     assert_response :forbidden
@@ -245,7 +245,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   end
 
   test "un point SANS descriptif se sérialise en descriptif vide, jamais en nil bancal" do
-    creer!(kind: "point", title: "Divers", position: 0)
+    create!(kind: "point", title: "Divers", position: 0)
 
     get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_organizer
     read = JSON.parse(response.body)["agenda_items"].first
@@ -264,7 +264,7 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   end
 
   test "écrire le descriptif par un jeton qui n'organise pas : 403 organizers_only" do
-    point = creer!(kind: "point", title: "Budget", position: 0)
+    point = create!(kind: "point", title: "Budget", position: 0)
 
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}", headers: @auth_reader,
           params: { description: "<p>Intrusion.</p>" }
@@ -275,14 +275,14 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   end
 
   test "pas de N+1 : dix points décrits ne coûtent pas dix requêtes de plus" do
-    10.times { |i| creer!(kind: "point", title: "Point #{i}", position: i, description: "<p>Contexte #{i}.</p>") }
+    10.times { |i| create!(kind: "point", title: "Point #{i}", position: i, description: "<p>Contexte #{i}.</p>") }
 
     get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_organizer
     departure = count_queries do
       get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_organizer
     end
 
-    5.times { |i| creer!(kind: "point", title: "Encore #{i}", position: 20 + i, description: "<p>Encore #{i}.</p>") }
+    5.times { |i| create!(kind: "point", title: "Encore #{i}", position: 20 + i, description: "<p>Encore #{i}.</p>") }
     after = count_queries do
       get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_organizer
     end

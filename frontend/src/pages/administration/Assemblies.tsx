@@ -54,9 +54,9 @@ export function Assemblies() {
 
   return (
     <AdministrationFrame
-      titre="Assemblées générales"
+      title="Assemblées générales"
       screen="general_assemblies"
-      lentille={lens}
+      lens={lens}
       query={query}
       subtitle={() => "Convocations, PV et documents. C'est l'AG qui accepte les nouveaux membres effectifs."}
       actions={() => (
@@ -66,22 +66,22 @@ export function Assemblies() {
       )}
     >
       {(l) => {
-        const all = [...(l.prochaine ? [l.prochaine] : []), ...l.lignes];
+        const all = [...(l.next_one ? [l.next_one] : []), ...l.rows];
         const current = record === "new" ? null : all.find((a) => a.id === Number(record)) ?? null;
         return (
           <div className="flex min-w-0 flex-col gap-6" aria-busy={query.isPlaceholderData || undefined}>
             <p role="status" className="sr-only" data-testid="annonce">
               {announcement}
             </p>
-            {l.prochaine && <Next ag={l.prochaine} params={params} several={l.structures.length > 1} />}
+            {l.next_one && <Next ag={l.next_one} params={params} several={l.structures.length > 1} />}
             <section aria-labelledby="ag-historique" className="flex flex-col gap-3">
               <h2 id="ag-historique" className="m-0 text-lg font-black text-encre">
-                AG passées et planifiées <span className="text-sm font-bold text-texte-discret">{l.lignes.length}</span>
+                AG passées et planifiées <span className="text-sm font-bold text-texte-discret">{l.rows.length}</span>
               </h2>
-              {l.lignes.length > 0 ? (
+              {l.rows.length > 0 ? (
                 <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="assemblees">
-                  {l.lignes.map((a) => (
-                    <li key={a.id} data-cle={a.id} className={`${cardClass} flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between`}>
+                  {l.rows.map((a) => (
+                    <li key={a.id} data-key={a.id} className={`${cardClass} flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between`}>
                       <div className="flex min-w-0 flex-col gap-1">
                         <Link
                           to={withIt(params, { record: String(a.id) })}
@@ -93,14 +93,14 @@ export function Assemblies() {
                         </Link>
                         <span className="text-sm text-encre-douce">
                           {a.title || "Sans titre"}
-                          {l.structures.length > 1 && a.structure && ` · ${a.structure.nom}`}
+                          {l.structures.length > 1 && a.structure && ` · ${a.structure.name}`}
                         </span>
                       </div>
                       <Documents documents={a.documents} />
                     </li>
                   ))}
                 </ul>
-              ) : l.prochaine ? (
+              ) : l.next_one ? (
                 <p className="m-0 text-sm text-texte-discret">Aucune autre AG inscrite.</p>
               ) : (
                 <div className={`${cardClass} p-6`} data-testid="liste-vide">
@@ -116,7 +116,7 @@ export function Assemblies() {
               <AssemblyDrawer
                 key={record}
                 ag={current}
-                liste={l}
+                list={l}
                 onClose={close}
                 announce={setAnnouncement}
                 onDeleted={(id) => {
@@ -125,11 +125,11 @@ export function Assemblies() {
                   backAfter.current = ids[i + 1] ?? ids[i - 1] ?? null;
                   close();
                 }}
-                retour={() => {
+                return_to={() => {
                   const target = backAfter.current;
                   if (target === undefined) return null;
                   backAfter.current = undefined;
-                  return document.querySelector<HTMLElement>(`[data-cle="${target}"] [data-opens-drawer]`) ?? rowLink(null);
+                  return document.querySelector<HTMLElement>(`[data-key="${target}"] [data-opens-drawer]`) ?? rowLink(null);
                 }}
               />
             )}
@@ -140,16 +140,16 @@ export function Assemblies() {
   );
 }
 
-function Next({ ag, params, several }: { ag: Assembly & { jours: number }; params: URLSearchParams; several: boolean }) {
+function Next({ ag, params, several }: { ag: Assembly & { days: number }; params: URLSearchParams; several: boolean }) {
   return (
-    <section aria-labelledby="ag-prochaine" data-cle={ag.id} className="flex flex-col gap-2 rounded-2xl border border-ton-succes/20 bg-tuile-pousse p-5" data-testid="prochaine">
+    <section aria-labelledby="ag-prochaine" data-key={ag.id} className="flex flex-col gap-2 rounded-2xl border border-ton-succes/20 bg-tuile-pousse p-5" data-testid="prochaine">
       <h2 id="ag-prochaine" className="m-0 text-sm font-bold text-ton-succes">
-        Prochaine AG {ag.jours >= 0 && <span className="font-normal">· {accountToCountdown(ag.jours)}</span>}
+        Prochaine AG {ag.days >= 0 && <span className="font-normal">· {accountToCountdown(ag.days)}</span>}
       </h2>
       <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-2xl font-black text-encre">
         {long(ag.held_on)}
         {ag.title && <span className="text-sm font-normal text-encre-douce">{ag.title}</span>}
-        {several && ag.structure && <span className="text-sm font-normal text-encre-douce">{ag.structure.nom}</span>}
+        {several && ag.structure && <span className="text-sm font-normal text-encre-douce">{ag.structure.name}</span>}
       </p>
       {ag.notes && <p className="m-0 max-w-2xl whitespace-pre-line text-sm text-encre-douce">{ag.notes}</p>}
       <div className="flex flex-wrap items-center gap-3">
@@ -169,7 +169,7 @@ function Documents({ documents }: { documents: Assembly["documents"] }) {
       {documents.map((d) => (
         <li key={d.id} className="min-w-0 max-w-full">
           <a href={d.url} className={`inline-flex min-h-11 max-w-full items-center rounded-2xl bg-tuile-lavande px-3 py-1 text-xs font-bold text-encre hover:bg-survol-liste ${focus}`}>
-            <span className="break-all">{d.nom}</span>
+            <span className="break-all">{d.name}</span>
           </a>
         </li>
       ))}
@@ -181,18 +181,18 @@ function Documents({ documents }: { documents: Assembly["documents"] }) {
 
 function AssemblyDrawer({
   ag,
-  liste: list,
+  list: list,
   onClose,
   announce,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   ag: Assembly | null;
-  liste: AssemblyList;
+  list: AssemblyList;
   onClose: () => void;
   announce: (text: string) => void;
   onDeleted: (id: number) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const client = useQueryClient();
   const titleId = useId();
@@ -205,7 +205,7 @@ function AssemblyDrawer({
   });
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ texte: string; fields: Record<string, string[]> } | null>(null);
+  const [error, setError] = useState<{ text: string; fields: Record<string, string[]> } | null>(null);
   const [state, setState] = useState("");
   const [confirm, setConfirm] = useState<null | "supprimer" | number>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -232,7 +232,7 @@ function AssemblyDrawer({
   const refusal = (e: unknown, defaultValue: string) => {
     const r = refusalOf(e);
     setState("");
-    setError({ texte: refusalMessage(r, defaultValue), fields: r.fields ?? {} });
+    setError({ text: refusalMessage(r, defaultValue), fields: r.fields ?? {} });
     setNbRefusal((n) => n + 1);
   };
 
@@ -288,7 +288,7 @@ function AssemblyDrawer({
     try {
       await deleteAssembly(ag.id);
       client.setQueriesData<AssemblyList>({ queryKey: ["administratif", "assemblees"] }, (x) =>
-        x ? { ...x, prochaine: x.prochaine?.id === ag.id ? null : x.prochaine, lignes: x.lignes.filter((a) => a.id !== ag.id) } : x,
+        x ? { ...x, next_one: x.next_one?.id === ag.id ? null : x.next_one, rows: x.rows.filter((a) => a.id !== ag.id) } : x,
       );
       void reread();
       announce(`AG du ${day(ag.held_on)} supprimée.`);
@@ -311,7 +311,7 @@ function AssemblyDrawer({
   };
 
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       <article className="flex flex-col" data-testid="fiche-assemblee">
         <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex justify-end">
@@ -325,7 +325,7 @@ function AssemblyDrawer({
           </p>
           {error && (
             <p id={`${titleId}-erreur`} ref={alert} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-alerte focus:outline-none">
-              {error.texte}
+              {error.text}
             </p>
           )}
         </header>
@@ -346,7 +346,7 @@ function AssemblyDrawer({
                   <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${fieldClass} border-filet-champ`} {...invalid("structure")}>
                     {list.structures.map((s) => (
                       <option key={s.id} value={String(s.id)}>
-                        {s.nom}
+                        {s.name}
                       </option>
                     ))}
                   </select>
@@ -394,14 +394,14 @@ function AssemblyDrawer({
                     <li key={d.id} className="flex flex-col gap-2 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <a href={d.url} className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-prune underline ${focus}`}>
-                          {d.nom}
+                          {d.name}
                         </a>
                         <button type="button" aria-expanded={confirm === d.id} onClick={(e) => openConfirmation(d.id, e.currentTarget)} className={`${secondaryClass} text-ton-erreur`}>
-                          Retirer<span className="sr-only"> {d.nom}</span>
+                          Retirer<span className="sr-only"> {d.name}</span>
                         </button>
                       </div>
                       {confirm === d.id && (
-                        <Confirmation texte={`Retirer ${d.nom} de cette AG ?`} libelle="Retirer le document" envoi={sending} onCancel={cancelConfirmation} onConfirm={() => void takeOut(d.id, d.nom)} />
+                        <Confirmation text={`Retirer ${d.name} de cette AG ?`} label="Retirer le document" sending={sending} onCancel={cancelConfirmation} onConfirm={() => void takeOut(d.id, d.name)} />
                       )}
                     </li>
                   ))}
@@ -415,12 +415,12 @@ function AssemblyDrawer({
               <h3 id={`${uid}-suppression`} className="sr-only">
                 Supprimer l'AG
               </h3>
-              {ag.suppression ? (
+              {ag.deletion ? (
                 <p className="m-0 text-sm text-encre-douce" data-testid="suppression-refusee">
-                  {ag.suppression}
+                  {ag.deletion}
                 </p>
               ) : confirm === "supprimer" ? (
-                <Confirmation texte="Supprimer cette AG et ses documents ?" libelle="Supprimer l'AG" envoi={sending} onCancel={cancelConfirmation} onConfirm={() => void remove()} />
+                <Confirmation text="Supprimer cette AG et ses documents ?" label="Supprimer l'AG" sending={sending} onCancel={cancelConfirmation} onConfirm={() => void remove()} />
               ) : (
                 <button
                   ref={deleteButton}
@@ -440,7 +440,7 @@ function AssemblyDrawer({
   );
 }
 
-function Confirmation({ texte: text, libelle: label, envoi: sending, onCancel, onConfirm }: { texte: string; libelle: string; envoi: boolean; onCancel: () => void; onConfirm: () => void }) {
+function Confirmation({ text: text, label: label, sending: sending, onCancel, onConfirm }: { text: string; label: string; sending: boolean; onCancel: () => void; onConfirm: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (

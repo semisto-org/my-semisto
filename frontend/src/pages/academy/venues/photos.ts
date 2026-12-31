@@ -8,7 +8,7 @@ export const MAX_PHOTOS = 20;
 export const MAX_CAPTION = 200;
 
 export const uploadPhoto = (file: File, progress?: (fraction: number) => void, signal?: AbortSignal) =>
-  sendFile(file, { hubId: null, usage: "venue_photo", progres: progress, signal });
+  sendFile(file, { hubId: null, usage: "venue_photo", progress: progress, signal });
 
 export function photoProblem(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;

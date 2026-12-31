@@ -103,13 +103,13 @@ export function Contacts() {
                 L'export CSV est limité à {d.export_max.toLocaleString("fr-BE")} contacts : affine la recherche ou les filtres pour exporter.
               </p>
             )}
-            <AppLink url={d.liens.doublons} className={`${buttonClass} border border-encre/20 text-encre`}>
+            <AppLink url={d.links.duplicates} className={`${buttonClass} border border-encre/20 text-encre`}>
               Doublons
             </AppLink>
-            <AppLink url={d.liens.fusion} className={`${buttonClass} border border-encre/20 text-encre`}>
+            <AppLink url={d.links.merging} className={`${buttonClass} border border-encre/20 text-encre`}>
               Fusionner
             </AppLink>
-            <AppLink url={d.liens.nouveau} className={createButtonClass} data-testid="contacts-nouveau">
+            <AppLink url={d.links.new_item} className={createButtonClass} data-testid="contacts-nouveau">
               <span aria-hidden="true">+</span>Nouveau contact
             </AppLink>
           </div>
@@ -139,7 +139,7 @@ export function Contacts() {
           </button>
         </div>
       ) : d ? (
-        <Content d={d} params={params} set={set} chargement={query.isPlaceholderData} onPreview={setPreview} table={table} onTable={setTable} />
+        <Content d={d} params={params} set={set} loading={query.isPlaceholderData} onPreview={setPreview} table={table} onTable={setTable} />
       ) : null}
       {lens === true && Number.isInteger(preview) && preview > 0 && <Preview id={preview} onClose={() => setPreview(null)} />}
     </div>
@@ -162,7 +162,7 @@ function Content({
   d,
   params,
   set,
-  chargement: loading,
+  loading,
   onPreview,
   table,
   onTable,
@@ -170,20 +170,20 @@ function Content({
   d: ContactList;
   params: URLSearchParams;
   set: (key: string, value: string) => void;
-  chargement: boolean;
+  loading: boolean;
   onPreview: (id: number) => void;
   table: boolean;
   onTable: (on: boolean) => void;
 }) {
-  const f = d.filtres;
+  const f = d.filters;
   // Every link of the page keeps the chosen display.
   const link = (changes: Record<string, string | null>) => withIt(params, { ...changes, display: table ? "list" : null });
   const people = d.type === "person";
-  const filter = Boolean(f.q || f.tag_id || f.acces);
+  const filter = Boolean(f.q || f.tag_id || f.access);
   const promote = usePromoteContact();
   const [announcement, setAnnouncement] = useState("");
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
-  const [promoted, setPromoted] = useState<{ id: number; avant: ContactList } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
+  const [promoted, setPromoted] = useState<{ id: number; before: ContactList } | null>(null);
   // La promotion se confirme dans la cellule (plus de `window.confirm`).
   const [toConfirm, setToConfirm] = useState<number | null>(null);
   const location = useLocation();
@@ -196,7 +196,7 @@ function Content({
   // Après la promotion, une fois la liste relue, le focus va au nom de la
   // personne (la cellule Accès a changé) : jamais perdu sur la page.
   useEffect(() => {
-    if (promoted === null || loading || d === promoted.avant) return;
+    if (promoted === null || loading || d === promoted.before) return;
     const link = document.querySelector<HTMLElement>(`[data-contact-id="${promoted.id}"] [data-testid=contact-nom]`);
     (link ?? status.current)?.focus();
     setPromoted(null);
@@ -221,27 +221,27 @@ function Content({
     promote.mutate(c.id, {
       onSettled: () => setToConfirm(null),
       onSuccess: (r) => {
-        announce(r.already_member ? `${c.nom} était déjà membre de l'ASBL.` : `${c.nom} est maintenant membre de l'ASBL.`);
-        setPromoted({ id: c.id, avant: d });
+        announce(r.already_member ? `${c.name} était déjà membre de l'ASBL.` : `${c.name} est maintenant membre de l'ASBL.`);
+        setPromoted({ id: c.id, before: d });
       },
       onError: (e) => {
         const code = e instanceof ApiError ? e.code : "";
         const text =
           code === "email_required"
-            ? `${c.nom} n'a pas d'e-mail : ajoute-le sur sa fiche pour ouvrir l'accès à My Semisto.`
+            ? `${c.name} n'a pas d'e-mail : ajoute-le sur sa fiche pour ouvrir l'accès à My Semisto.`
             : e instanceof ApiError && e.status === 403
               ? "Seul·e un·e admin du hub peut promouvoir un contact."
               : "La promotion n'a pas abouti. Réessaie.";
-        setError((before) => ({ texte: text, n: (before?.n ?? 0) + 1 }));
+        setError((before) => ({ text: text, n: (before?.n ?? 0) + 1 }));
       },
     });
   };
 
   const sort = (key: "name" | "updated") => {
-    const active = f.tri === key;
+    const active = f.sort_order === key;
     const next = active && f.direction === "asc" ? "desc" : "asc";
     return {
-      actif: active,
+      active: active,
       aria: (active ? (f.direction === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
       url: link({ sort: key, direction: next }),
       arrow: active ? (f.direction === "desc" ? "▾" : "▴") : "",
@@ -252,12 +252,12 @@ function Content({
     return (
       <Link
         to={t.url}
-        className={`inline-flex min-h-11 items-center gap-1 uppercase no-underline hover:text-encre ${t.actif ? "text-prune" : ""} ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-1 uppercase no-underline hover:text-encre ${t.active ? "text-prune" : ""} ${focus}`}
         data-testid={`contacts-tri-${key}`}
       >
         {label}
         <span aria-hidden="true">{t.arrow}</span>
-        {t.actif && <span className="sr-only">{f.direction === "desc" ? ", tri décroissant" : ", tri croissant"}</span>}
+        {t.active && <span className="sr-only">{f.direction === "desc" ? ", tri décroissant" : ", tri croissant"}</span>}
       </Link>
     );
   };
@@ -265,12 +265,12 @@ function Content({
   const cards = !people && !table;
   const other = people ? "organisation" : "person";
   const headers = [
-    { libelle: header("name", "Contact"), tri: sort("name").aria },
-    ...(people ? [{ libelle: "Organisations" }] : [{ libelle: "Site web" }, { libelle: "Personnes" }]),
-    { libelle: "Étiquettes" },
-    ...(people ? [{ libelle: "Accès My Semisto" }, { libelle: "Dernière connexion" }] : []),
-    { libelle: header("updated", "Mise à jour"), tri: sort("updated").aria, right: true },
-    { libelle: <span className="sr-only">Aperçu</span> },
+    { label: header("name", "Contact"), sort_order: sort("name").aria },
+    ...(people ? [{ label: "Organisations" }] : [{ label: "Site web" }, { label: "Personnes" }]),
+    { label: "Étiquettes" },
+    ...(people ? [{ label: "Accès My Semisto" }, { label: "Dernière connexion" }] : []),
+    { label: header("updated", "Mise à jour"), sort_order: sort("updated").aria, right: true },
+    { label: <span className="sr-only">Aperçu</span> },
   ];
 
   return (
@@ -299,14 +299,14 @@ function Content({
         </ul>
       </nav>
 
-      <FilterBar actifs={filter} keep={["type", "display"]}>
+      <FilterBar active={filter} keep={["type", "display"]}>
         <Search onSearch={(q) => set("q", q)} testId="contacts-q" />
         <SearchableList
           label="Filtrer par étiquette"
           testId="contacts-etiquette"
           className="w-full sm:w-64"
-          valeur={f.tag_id ? String(f.tag_id) : ""}
-          options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...d.labels.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
+          value={f.tag_id ? String(f.tag_id) : ""}
+          options={[{ value: "", label: "Toutes les étiquettes" }, ...d.labels.map((t) => ({ value: String(t.id), label: t.name }))]}
           onChoose={(v) => set("tag_id", v)}
         />
         {people && (
@@ -314,11 +314,11 @@ function Content({
             label="Filtrer par accès à My Semisto"
             testId="contacts-acces"
             className="w-full sm:w-56"
-            valeur={f.acces ?? ""}
+            value={f.access ?? ""}
             options={[
-              { valeur: "", libelle: "Accès : tous" },
-              { valeur: "on", libelle: "Accès activé" },
-              { valeur: "off", libelle: "Accès désactivé" },
+              { value: "", label: "Accès : tous" },
+              { value: "on", label: "Accès activé" },
+              { value: "off", label: "Accès désactivé" },
             ]}
             onChoose={(v) => set("access", v)}
           />
@@ -347,7 +347,7 @@ function Content({
         ) : null}
         {!people && (
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
-            {cards && d.lignes.length > 1 && (
+            {cards && d.rows.length > 1 && (
               <p className="m-0 flex items-center gap-3 text-sm text-texte-discret">
                 Trier par
                 {(
@@ -359,8 +359,8 @@ function Content({
                   <Link
                     key={key}
                     to={link({ sort: key, direction: direction })}
-                    aria-current={f.tri === key ? "true" : undefined}
-                    className={`inline-flex min-h-11 items-center underline-offset-4 ${f.tri === key ? "font-bold text-encre underline decoration-2 decoration-prune" : "text-encre-douce no-underline hover:underline"} ${focus}`}
+                    aria-current={f.sort_order === key ? "true" : undefined}
+                    className={`inline-flex min-h-11 items-center underline-offset-4 ${f.sort_order === key ? "font-bold text-encre underline decoration-2 decoration-prune" : "text-encre-douce no-underline hover:underline"} ${focus}`}
                     data-testid={`contacts-cartes-tri-${key}`}
                   >
                     {label}
@@ -370,11 +370,11 @@ function Content({
             )}
             <SegmentedControl
               label="Affichage"
-              choix={[
-                { valeur: "cards", libelle: "Cartes" },
-                { valeur: "list", libelle: "Liste" },
+              choice={[
+                { value: "cards", label: "Cartes" },
+                { value: "list", label: "Liste" },
               ]}
-              valeur={table ? "list" : "cards"}
+              value={table ? "list" : "cards"}
               onChange={(v) => onTable(v === "list")}
             />
           </div>
@@ -398,25 +398,25 @@ function Content({
           className="m-0 text-sm font-semibold text-encre focus:outline-none"
           data-testid="contacts-erreur"
         >
-          {error.texte}
+          {error.text}
         </p>
       )}
 
-      {d.lignes.length > 0 ? (
+      {d.rows.length > 0 ? (
         cards ? (
           <>
-            <OrganisationCards contacts={d.lignes} onPreview={onPreview} />
+            <OrganisationCards contacts={d.rows} onPreview={onPreview} />
             <Pagination page={d.page} pages={d.pages} />
           </>
         ) : (
         <>
-          <Table nom={people ? "Personnes" : "Organisations"} testId="contacts-tableau" headers={headers}>
-            {d.lignes.map((c) => (
+          <Table name={people ? "Personnes" : "Organisations"} testId="contacts-tableau" headers={headers}>
+            {d.rows.map((c) => (
               <tr key={c.id} className={tableRowClass} data-testid="contacts-ligne" data-contact-id={c.id}>
                 <ContactCell
                   contact={c}
-                  avant={people ? undefined : <OrganisationLogo name={c.nom} src={c.logo_url} size={44} />}
-                  action={<PreviewButton name={c.nom} onClick={() => onPreview(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
+                  before={people ? undefined : <OrganisationLogo name={c.name} src={c.logo_url} size={44} />}
+                  action={<PreviewButton name={c.name} onClick={() => onPreview(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
                 />
                 {people && (
                   <td className="px-3 py-2 align-middle text-sm text-encre-douce" data-testid="contact-organisations">
@@ -428,11 +428,11 @@ function Content({
                     <td className="px-3 py-2 align-middle text-sm" data-testid="organisation-site">
                       {c.site ? <SiteLink url={c.site} /> : <No says="aucun" />}
                     </td>
-                    <td className="px-3 py-2 align-middle text-sm tabular-nums text-encre-douce">{c.personnes ? c.personnes : <No />}</td>
+                    <td className="px-3 py-2 align-middle text-sm tabular-nums text-encre-douce">{c.people ? c.people : <No />}</td>
                   </>
                 )}
                 <td className="px-3 py-2 align-middle" data-testid="contact-etiquettes">
-                  <Labels noms={c.labels} />
+                  <Labels names={c.labels} />
                 </td>
                 {people && (
                   <>
@@ -440,7 +440,7 @@ function Content({
                       <Access
                         c={c}
                         inProgress={promote.isPending ? promote.variables : null}
-                        ouvert={toConfirm === c.id}
+                        opened={toConfirm === c.id}
                         onOpen={() => setToConfirm((o) => (o === c.id ? null : c.id))}
                         onCancel={() => {
                           setToConfirm(null);
@@ -450,9 +450,9 @@ function Content({
                       />
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 align-middle text-xs" data-testid="contact-connexion">
-                      {c.derniere_visite ? (
-                        <time dateTime={c.derniere_visite} className="text-encre-douce">
-                          {from(c.derniere_visite)}
+                      {c.last_visit ? (
+                        <time dateTime={c.last_visit} className="text-encre-douce">
+                          {from(c.last_visit)}
                         </time>
                       ) : c.never_came ? (
                         <span className="text-texte-discret">Jamais</span>
@@ -463,10 +463,10 @@ function Content({
                   </>
                 )}
                 <td className="whitespace-nowrap px-3 py-2 text-right align-middle text-xs text-texte-discret" data-testid="contact-maj">
-                  <time dateTime={c.mis_a_jour}>{from(c.mis_a_jour)}</time>
+                  <time dateTime={c.updated}>{from(c.updated)}</time>
                 </td>
                 <td className="px-1 py-1 text-right align-middle">
-                  <PreviewButton name={c.nom} onClick={() => onPreview(c.id)} className="max-sm:hidden" testId="contact-apercu" />
+                  <PreviewButton name={c.name} onClick={() => onPreview(c.id)} className="max-sm:hidden" testId="contact-apercu" />
                 </td>
               </tr>
             ))}
@@ -476,11 +476,11 @@ function Content({
         )
       ) : filter ? (
         <EmptyState
-          titre="Aucun contact trouvé"
-          texte={f.q ? `Aucun contact ne correspond à « ${f.q} ». Essaie un autre terme.` : "Aucun contact ne correspond à ces filtres."}
+          title="Aucun contact trouvé"
+          text={f.q ? `Aucun contact ne correspond à « ${f.q} ». Essaie un autre terme.` : "Aucun contact ne correspond à ces filtres."}
         />
       ) : (
-        <EmptyState titre="Aucun contact" texte="Ajoute tes premiers contacts pour construire le carnet du hub." />
+        <EmptyState title="Aucun contact" text="Ajoute tes premiers contacts pour construire le carnet du hub." />
       )}
     </>
   );
@@ -505,17 +505,17 @@ function OrganisationCards({ contacts, onPreview }: { contacts: ContactRow[]; on
           data-contact-id={c.id}
           data-testid="organisation-card"
         >
-          <OrganisationLogo name={c.nom} src={c.logo_url} size={128} shape="banner" />
+          <OrganisationLogo name={c.name} src={c.logo_url} size={128} shape="banner" />
           <div className="flex flex-1 flex-col gap-1 border-t border-encre/8 px-4 pb-4 pt-3">
             <AppLink
               url={c.url}
               className="line-clamp-2 font-black leading-snug text-encre no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[22px] after:content-[''] group-hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-prune"
               data-testid="contact-nom"
             >
-              {c.nom}
+              {c.name}
             </AppLink>
-            {(c.city || !!c.personnes) && (
-              <span className="text-sm text-encre-douce">{[c.city, c.personnes ? plural(c.personnes, "personne", "personnes").replace(" ", "\u00a0") : null].filter(Boolean).join(" · ")}</span>
+            {(c.city || !!c.people) && (
+              <span className="text-sm text-encre-douce">{[c.city, c.people ? plural(c.people, "personne", "personnes").replace(" ", "\u00a0") : null].filter(Boolean).join(" · ")}</span>
             )}
             {c.site && (
               <span className="relative z-10 min-w-0 self-start max-sm:hidden">
@@ -524,12 +524,12 @@ function OrganisationCards({ contacts, onPreview }: { contacts: ContactRow[]; on
             )}
             {c.labels.length > 0 && (
               <span className="mt-auto pt-2">
-                <Labels noms={c.labels} />
+                <Labels names={c.labels} />
               </span>
             )}
           </div>
           <PreviewButton
-            name={c.nom}
+            name={c.name}
             onClick={() => onPreview(c.id)}
             className="absolute right-1.5 top-1.5 z-10 bg-white/85 max-sm:hidden sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
             testId="contact-apercu"
@@ -566,7 +566,7 @@ function No({ says = "aucune" }: { says?: string }) {
 
 // Deux étiquettes, puis « +n » (leur vraie maison est le filtre) ; le lecteur
 // d'écran les entend toutes.
-function Labels({ noms: names }: { noms: string[] }) {
+function Labels({ names }: { names: string[] }) {
   if (names.length === 0) return <No />;
   const remainder = names.slice(2);
   return (
@@ -593,19 +593,19 @@ function Labels({ noms: names }: { noms: string[] }) {
 function Access({
   c,
   inProgress,
-  ouvert: open,
+  opened: open,
   onOpen,
   onCancel,
   onPromote,
 }: {
   c: ContactRow;
   inProgress: number | null | undefined;
-  ouvert: boolean;
+  opened: boolean;
   onOpen: () => void;
   onCancel: () => void;
   onPromote: () => void;
 }) {
-  if (c.acces === "membre") {
+  if (c.access === "membre") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-ton-succes/20 bg-tuile-pousse px-2.5 py-0.5 text-xs font-semibold text-ton-succes">
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ton-succes" />
@@ -613,7 +613,7 @@ function Access({
       </span>
     );
   }
-  if (c.acces === "sans_email") {
+  if (c.access === "sans_email") {
     return (
       <span className="inline-flex flex-col">
         <span className="text-xs text-texte-discret">Pas d'e-mail</span>
@@ -621,7 +621,7 @@ function Access({
       </span>
     );
   }
-  if (c.acces === "promouvoir") {
+  if (c.access === "promouvoir") {
     const during = inProgress === c.id;
     return (
       <div className="flex flex-col items-start gap-2">
@@ -637,13 +637,13 @@ function Access({
         >
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-texte-discret" />
           {during ? "Promotion…" : "Promouvoir en membre"}
-          <span className="sr-only"> : {c.nom}</span>
+          <span className="sr-only"> : {c.name}</span>
         </button>
         {open && (
           <ConfirmationOnline
-            texte={`Promouvoir ${c.nom} en membre adhérent ? L'adhésion est offerte et la personne reçoit l'e-mail de bienvenue avec l'accès à My Semisto.`}
-            libelle="Promouvoir"
-            envoi={during}
+            text={`Promouvoir ${c.name} en membre adhérent ? L'adhésion est offerte et la personne reçoit l'e-mail de bienvenue avec l'accès à My Semisto.`}
+            label="Promouvoir"
+            sending={during}
             onConfirm={onPromote}
             onCancel={onCancel}
             testId="contact-promouvoir-confirmer"
@@ -666,13 +666,13 @@ function Preview({ id, onClose }: { id: number; onClose: () => void }) {
     <SideDrawer titleId={titleId} onClose={onClose}>
       <article className="flex flex-col gap-4 px-6 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" data-testid="contacts-apercu">
         <div className="flex items-start justify-between gap-3">
-          {d?.contact.organisation && <OrganisationLogo name={d.contact.nom} src={d.contact.logo_url} size={64} />}
+          {d?.contact.organisation && <OrganisationLogo name={d.contact.name} src={d.contact.logo_url} size={64} />}
           <div className="min-w-0 flex-1 self-center">
             <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">
               {d ? (d.contact.organisation ? "Organisation" : "Personne") : "Aperçu"}
             </p>
             <h2 id={titleId} className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">
-              {d?.contact.nom ?? "Aperçu du contact"}
+              {d?.contact.name ?? "Aperçu du contact"}
             </h2>
           </div>
           <button
@@ -703,13 +703,13 @@ function Preview({ id, onClose }: { id: number; onClose: () => void }) {
         ) : (
           <>
             <Coordinates c={d.contact} />
-            <RecordLabels noms={d.contact.labels} />
-            <Linked liees={d.contact.liees} titleId={`${titleId}-liees`} organisations={!d.contact.organisation} />
+            <RecordLabels names={d.contact.labels} />
+            <Linked linked={d.contact.linked} titleId={`${titleId}-liees`} organisations={!d.contact.organisation} />
             <div className="flex flex-wrap gap-2">
               <AppLink url={`/app/contacts/${d.contact.id}`} className={`${buttonClass} bg-encre text-white`} data-testid="contacts-apercu-fiche">
                 Ouvrir la fiche
               </AppLink>
-              <AppLink url={d.liens.modifier} className={`${buttonClass} border border-encre/20 text-encre`}>
+              <AppLink url={d.links.edit} className={`${buttonClass} border border-encre/20 text-encre`}>
                 Modifier
               </AppLink>
             </div>

@@ -19,7 +19,7 @@ module Api
         activity = list.bucket
         runs = activity.workflow_started_at ? ::Academio::WorkflowPlanner.sync!(activity).includes(:step, :action, :todo_recording).to_a : []
         render json: AcademySessionWorkflowResource.new(
-          { list: list, activity: activity, runs: runs, lecture: !activity.writable_by?(Current.user),
+          { list: list, activity: activity, runs: runs, reading: !activity.writable_by?(Current.user),
             page_session: ::Academio::PageSession.new(list) }
         ).serialize
       end

@@ -9,16 +9,16 @@ class EverythingV2Test < ApplicationSystemTestCase
     @other_one = users(:two)
     @hub = hubs(:wallonie)
     Current.set(user: @me, hub: @hub) do
-      @projet = Project.create!(hub: @hub, name: "Verger des Sources au nom assez long pour couper", kind: "circle", creator: @me)
-      [ @me, @other_one ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-      todoset = @projet.install_tool!(kind: "todoset", creator: @me).root_recording
-      @selected_list = Recording.compose!(bucket: @projet, creator: @me, parent: todoset, recordable: Todolist.new, title: "Préparer le verger")
+      @project = Project.create!(hub: @hub, name: "Verger des Sources au nom assez long pour couper", kind: "circle", creator: @me)
+      [ @me, @other_one ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+      todoset = @project.install_tool!(kind: "todoset", creator: @me).root_recording
+      @selected_list = Recording.compose!(bucket: @project, creator: @me, parent: todoset, recordable: Todolist.new, title: "Préparer le verger")
     end
     Current.set(user: @me, hub: @hub) do
-      Recording.compose!(bucket: @projet, creator: @me, parent: @selected_list, recordable: Todo.new, title: "Commander les greffons")
+      Recording.compose!(bucket: @project, creator: @me, parent: @selected_list, recordable: Todo.new, title: "Commander les greffons")
     end
     Current.set(user: @other_one, hub: @hub) do
-      Recording.compose!(bucket: @projet, creator: @other_one, parent: @selected_list, recordable: Todo.new,
+      Recording.compose!(bucket: @project, creator: @other_one, parent: @selected_list, recordable: Todo.new,
                          title: "Tailler les pommiers palissés le long du mur sud avant la montée de sève")
     end
   end
@@ -27,7 +27,7 @@ class EverythingV2Test < ApplicationSystemTestCase
     visit hubs_path(ancienne: 1)
     # js_click, pas click_button : un clic posé pendant que Turbo monte la page se perdait (la porte restait sur /hubs).
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")

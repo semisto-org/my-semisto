@@ -118,7 +118,7 @@ class Project < ApplicationRecord
     humans = members.select(&:human?)
     return humans.sort_by(&:display_name) if humans.any? && access != "all_access"
 
-    hub.users.where(kind: "human").par_nom.to_a
+    hub.users.where(kind: "human").by_name.to_a
   end
   has_many :project_visits, dependent: :delete_all
 
@@ -312,20 +312,20 @@ class Project < ApplicationRecord
 
   # Les salons du projet, dans l'ordre du dock, racine vivante seulement : un
   # salon à la corbeille n'a pas de page où mener.
-  def salons
+  def rooms
     tools.where(kind: "campfire").ordered.includes(:root_recording)
          .select { |t| t.root_recording&.recordable_type == "Campfire" && t.root_recording.status == "active" }
   end
 
   # « Le chat est activé » = au moins un salon allumé.
-  def chat_enabled? = salons.any?(&:enabled)
+  def chat_enabled? = rooms.any?(&:enabled)
 
   # Activer rallume tous les salons du projet. Un projet qui n'en a jamais eu
   # reçoit le sien, « Général » — Michael : « Oui » à la création automatique.
   # Le nom n'est pas celui du projet : la Messagerie accole déjà le titre du
   # salon au nom du projet quand il y en a plusieurs (« QG · Général »).
   def enable_chat!(creator:)
-    existing = salons
+    existing = rooms
     if existing.any?
       existing.each { |t| t.update!(enabled: true) unless t.enabled }
     else
@@ -1628,7 +1628,7 @@ class Project < ApplicationRecord
   # Une relation (et non un tableau) : les appelants filtrent (`where(id:)`,
   # `pluck`) autant qu'ils listent.
   public def assignable_users
-    mentionable_users.par_nom
+    mentionable_users.by_name
   end
 
   def ensure_nova_membership

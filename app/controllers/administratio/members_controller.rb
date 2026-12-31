@@ -7,14 +7,14 @@
 # personne, sans pagination, cotisations à régler totalisées en pied. Un membre
 # s'ouvre dans le panneau latéral (`show`) ; changer son type, marquer sa
 # cotisation payée et tenir son registre s'y font aussi (Administratio::DrawerEditing).
-# La date d'adhésion et le domicile se corrigent depuis leur cellule (`champ`).
+# La date d'adhésion et le domicile se corrigent depuis leur cellule (`field`).
 class Administratio::MembersController < Administratio::BaseController
   include MemberEmailsManagement
   include Administratio::DrawerEditing
 
   INLINE_FIELDS = %w[joined_on address].freeze
 
-  before_action :set_enrollment, only: %i[show champ edit_type change_type create_user_account edit_fee mark_fee_paid send_fee_reminder edit_registry update_registry
+  before_action :set_enrollment, only: %i[show field edit_type change_type create_user_account edit_fee mark_fee_paid send_fee_reminder edit_registry update_registry
                                           edit_emails add_email remove_email resend_email primary_email]
 
   # #98 (sécurité) — les adresses d'un membre : admins du hub, et jamais celles
@@ -51,7 +51,7 @@ class Administratio::MembersController < Administratio::BaseController
   end
 
   # La date d'adhésion ou le domicile (registre), depuis leur cellule.
-  def champ
+  def field
     field = params[:field].to_s
     return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     raw = params[:value].to_s.strip
@@ -66,9 +66,9 @@ class Administratio::MembersController < Administratio::BaseController
       end
     end
     @enrollment.reload if message
-    error = ({ field: field, message: "#{t("administratio.members.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
+    error = ({ field: field, message: "#{t("administratio.members.tableau.colonnes.#{field}")} : #{message}", value: params[:value] } if message)
     stream = [ turbo_stream.replace(helpers.dom_id(@enrollment, :rangee), partial: "rangee",
-                                  locals: row_locals(@enrollment).merge(courante: params[:courante].present?, enregistre: (field unless error), erreur: error)) ]
+                                  locals: row_locals(@enrollment).merge(current: params[:courante].present?, saved: (field unless error), error: error)) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end

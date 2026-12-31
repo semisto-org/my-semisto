@@ -63,7 +63,7 @@ module Api
 
       def load_request
         return if performed?
-        @pending_request = @requests.demande(params[:id])
+        @pending_request = @requests.request(params[:id])
         render_error("not_found", :not_found) unless @pending_request
       end
     end

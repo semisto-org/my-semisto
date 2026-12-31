@@ -28,13 +28,13 @@ class Group < ApplicationRecord
   # l'était pas (`unknown`), pour que l'appelant le NOMME. `find_or_create_by!`
   # rend le geste idempotent. Une seule écriture pour l'écran des Réglages et
   # l'API (`POST /api/v1/hub_settings/groups/{id}/members`).
-  Batch = Struct.new(:demandes, :found, :unknown, keyword_init: true)
+  Batch = Struct.new(:requests, :found, :unknown, keyword_init: true)
 
   def add_members!(user_ids)
     requests = Array(user_ids).map(&:to_s).reject(&:blank?).uniq
     found = hub.users.where(id: requests).to_a
     found.each { |u| group_memberships.find_or_create_by!(user: u) }
-    Batch.new(demandes: requests, found: found, unknown: requests - found.map { |u| u.id.to_s })
+    Batch.new(requests: requests, found: found, unknown: requests - found.map { |u| u.id.to_s })
   end
 
   private

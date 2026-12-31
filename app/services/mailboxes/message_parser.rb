@@ -87,10 +87,10 @@ module Mailboxes
 
     # The calendar file of an invitation is what the screen shows as one, not a
     # file someone sent.
-    def attachments = invites? ? @attachments.map { |a| CALENDARS.include?(a.content_type) ? a.with(inline: true) : a } : @attachments
+    def attachments = invitees? ? @attachments.map { |a| CALENDARS.include?(a.content_type) ? a.with(inline: true) : a } : @attachments
 
     # Told by how the email is made, without reading the file.
-    def invites? = @calendars.any? { |part| invitation_kind(part) }
+    def invitees? = @calendars.any? { |part| invitation_kind(part) }
 
     # What it invites to. Read once, when the email arrives.
     def meetings

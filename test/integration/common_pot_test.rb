@@ -98,8 +98,8 @@ class CommonPotTest < ActionDispatch::IntegrationTest
   test "API : finances.contribution, clôture et réouverture derrière les gardes de l'écran" do
     InterfaceGrant.create!(user: @admin, hub: @hub, interface: "academio", granted_by: @admin)
     InterfaceGrant.create!(user: @member, hub: @hub, interface: "academio", granted_by: @admin)
-    admin = jeton(@admin, %w[projecto academio])
-    member = jeton(@member, %w[projecto academio])
+    admin = token(@admin, %w[projecto academio])
+    member = token(@member, %w[projecto academio])
 
     get "/api/v1/academio/activities/#{@activity.id}", headers: admin
     assert_equal({ "status" => "open", "common_pot_cents" => 20_000, "rate_percent" => 50 },
@@ -122,7 +122,7 @@ class CommonPotTest < ActionDispatch::IntegrationTest
   end
 
   test "API : les règles d'un pôle (GET /poles, POST/DELETE réglages) et les pots (scope financio)" do
-    admin = jeton(@admin, %w[projecto financio])
+    admin = token(@admin, %w[projecto financio])
     get "/api/v1/poles", headers: admin
     academy = json["poles"].find { |p| p["canonical_key"] == "academy" }
     assert_equal [ 50 ], academy["contribution_rules"].map { |r| r["rate_percent"] }
@@ -136,7 +136,7 @@ class CommonPotTest < ActionDispatch::IntegrationTest
     assert_response :no_content
 
     post "/api/v1/hub_settings/poles/#{@academy.id}/contribution_rules", params: { rate_percent: 10, effective_from: "2028-01-01" },
-         headers: jeton(@member, %w[projecto])
+         headers: token(@member, %w[projecto])
     assert_response :forbidden
 
     financio_grant!(@admin)
@@ -146,7 +146,7 @@ class CommonPotTest < ActionDispatch::IntegrationTest
     assert_equal 20_000, json.dig("pots", "common_pot_cents")
     assert_equal [ [ "Academy", 20_000 ] ], json.dig("pots", "pole_pots").map { |p| [ p["pole"], p["cents"] ] }
 
-    get "/api/v1/financio/pots", headers: jeton(@member, %w[projecto])
+    get "/api/v1/financio/pots", headers: token(@member, %w[projecto])
     assert_response :forbidden
 
     get "/api/v1/openapi", headers: admin
@@ -162,7 +162,7 @@ class CommonPotTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def jeton(user, scopes)
+  def token(user, scopes)
     { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "pot-#{SecureRandom.hex(3)}", scopes: scopes).raw_token}" }
   end
 

@@ -16,14 +16,14 @@ module Administratio::ToReact
   def reconciliation_bound(source)
     source = source.respond_to?(:to_unsafe_h) ? source.to_unsafe_h : source.to_h
     source = source.stringify_keys
-    view = chaine(source["vue"]).presence_in(VIEWS)
-    month = chaine(source["month"]) if chaine(source["month"]).to_s.match?(MONTHS)
-    page = chaine(source["page"]).to_i
+    view = chain(source["vue"]).presence_in(VIEWS)
+    month = chain(source["month"]) if chain(source["month"]).to_s.match?(MONTHS)
+    page = chain(source["page"]).to_i
     {
-      q: chaine(source["q"]).to_s.strip.first(200).presence,
-      vue: view,
+      q: chain(source["q"]).to_s.strip.first(200).presence,
+      view: view,
       account: resolved_hub_id(current_hub.cash_accounts, source["account"]),
-      direction: chaine(source["direction"]).presence_in(%w[in out]),
+      direction: chain(source["direction"]).presence_in(%w[in out]),
       month: month,
       page: (page.to_s if page > 1),
       tx: chosen_transaction(source, view)
@@ -33,7 +33,7 @@ module Administratio::ToReact
   # Le mouvement que la page v1 montrait : `tx`, ou, quand celui-ci vient d'être traité (il a quitté la
   # file), `following`. Les onglets écartés et rapprochés gardent `tx`.
   def chosen_transaction(source, view)
-    candidates = [ source["tx"], source["following"] ].filter_map { |value| current_hub.transactions.find_by(id: chaine(value)) }
+    candidates = [ source["tx"], source["following"] ].filter_map { |value| current_hub.transactions.find_by(id: chain(value)) }
     return candidates.first&.id&.to_s if view
     (candidates.find { |tx| current_hub.transactions.to_reconcile.exists?(tx.id) } || candidates.first)&.id&.to_s
   end
@@ -42,7 +42,7 @@ module Administratio::ToReact
   # adresse du routeur de l'app : « Annuler » et l'enregistrement y reviennent. Rien d'autre qu'une page du
   # Rapprochement de ce hub : sinon nil, et l'écran retombe sur le Rapprochement nu.
   def reconciliation_react_return
-    path = InternalPath.sur(params[:return_to])
+    path = InternalPath.on_dark(params[:return_to])
     return unless path
 
     uri = URI.parse(path)
@@ -57,15 +57,15 @@ module Administratio::ToReact
   # Un mouvement de CE hub, à prérécrire dans le formulaire d'une pièce neuve (`from_transaction`, ou
   # `reconcile_transaction_id`) : nil quand il est inconnu ou d'ailleurs.
   def starting_transaction
-    id = chaine(params[:from_transaction]).presence || chaine(params[:reconcile_transaction_id]).presence
+    id = chain(params[:from_transaction]).presence || chain(params[:reconcile_transaction_id]).presence
     id && current_hub.transactions.find_by(id: id)
   end
 
   def resolved_hub_id(scope, value)
-    text = chaine(value)
+    text = chain(value)
     text.present? ? scope.find_by(id: text)&.id&.to_s : nil
   end
 
   # Un paramètre n'est lu que s'il est un texte : jamais un tableau ni un hash forgé.
-  def chaine(value) = value.is_a?(String) ? value : nil
+  def chain(value) = value.is_a?(String) ? value : nil
 end

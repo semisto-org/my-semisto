@@ -7,31 +7,31 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @projet = Project.create!(hub: @hub, name: "QG de démonstration", kind: "circle", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    @projet.install_tool!(kind: "message_board", creator: @user)
-    @projet.install_tool!(kind: "todoset", creator: @user)
-    @projet.install_tool!(kind: "vault", creator: @user)
-    %w[general life random compta].each { |n| @projet.install_tool!(kind: "campfire", name: n, creator: @user) }
+    @project = Project.create!(hub: @hub, name: "QG de démonstration", kind: "circle", creator: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
+    @project.install_tool!(kind: "message_board", creator: @user)
+    @project.install_tool!(kind: "todoset", creator: @user)
+    @project.install_tool!(kind: "vault", creator: @user)
+    %w[general life random compta].each { |n| @project.install_tool!(kind: "campfire", name: n, creator: @user) }
     sign_in_as @user
   end
 
   test "plusieurs salons : le menu s'ouvre et ses salons mènent à la Messagerie" do
-    visit project_path(@projet, ancienne: 1)
+    visit project_path(@project, ancienne: 1)
     assert_no_selector ".tn-tools-grid", text: "general"
     find("[data-testid='project-chat-menu-trigger']").click
     assert_selector "[data-testid='project-chat-panel']", visible: true
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
     page.save_screenshot(Rails.root.join("tmp/screenshots/chat-projet-desktop.png").to_s)
 
-    channel = @projet.salons.first
+    channel = @project.rooms.first
     find("[data-testid='project-chat-salon-#{channel.id}']").click
-    assert_current_path MessagingHub::Links.salon(channel.root_recording)
+    assert_current_path MessagingHub::Links.room(channel.root_recording)
   end
 
   test "à 390 px, le bouton et son menu restent dans l'écran" do
     on_mobile do
-      visit project_path(@projet, ancienne: 1)
+      visit project_path(@project, ancienne: 1)
       find("[data-testid='project-chat-menu-trigger']").click
       find("[data-testid='project-chat-panel']", visible: true)
       box = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=project-chat-panel]').getBoundingClientRect(); return [r.left, r.right] })()")
@@ -42,8 +42,8 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
   end
 
   test "désactivé : la pastille l'annonce et l'active d'un clic" do
-    @projet.disable_chat!
-    visit project_path(@projet, ancienne: 1)
+    @project.disable_chat!
+    visit project_path(@project, ancienne: 1)
     page.save_screenshot(Rails.root.join("tmp/screenshots/chat-projet-desactive.png").to_s)
     find("[data-testid='project-chat'][data-state='off']").click
     assert_selector "[data-testid='project-chat'][data-state='on']"

@@ -155,7 +155,7 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
 
   # Justificatif (2026-10-21) : une recette d'origine interne n'en attend pas, un
   # brouillon pas encore (il n'est pas entré dans les comptes, il n'a pas de numéro).
-  scope :sans_justificatif, -> { numbered.where(origine_interne: nil).where.missing(:documents_attachments) }
+  scope :without_receipt, -> { numbered.where(origine_interne: nil).where.missing(:documents_attachments) }
   def receipt_required? = origine_interne.blank? && numbered?
   def receipt_missing? = receipt_required? && !documents.attached?
 

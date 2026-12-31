@@ -172,19 +172,19 @@ class Timesheet < ApplicationRecord
     end
   end
 
-  def move_refusal(project, par:)
+  def move_refusal(project, by:)
     hub = recording&.bucket&.hub
-    return :admins_only unless hub.present? && par.present? && hub.memberships.find_by(user: par)&.admin?
+    return :admins_only unless hub.present? && by.present? && hub.memberships.find_by(user: by)&.admin?
     return :other_hub unless project.hub_id == hub.id
-    return :read_only_project unless project.writable_by?(par)
+    return :read_only_project unless project.writable_by?(by)
     return :mileage_claim_locked if mileage_claim_id?
     return :time_tracking_disabled unless project.time_tracking_enabled?
 
     nil
   end
 
-  def move_to!(project, par:)
-    refusal = move_refusal(project, par: par)
+  def move_to!(project, by:)
+    refusal = move_refusal(project, by: by)
     raise MoveRefused, refusal if refusal
 
     departure = recording.bucket
@@ -193,7 +193,7 @@ class Timesheet < ApplicationRecord
     transaction do
       recording.reassign_bucket_to!(project)
       update!(schedule_entry: nil) if schedule_entry_id?
-      recording.reload.record_event!(actor: par, action: "moved",
+      recording.reload.record_event!(actor: by, action: "moved",
                                      details: { from_project_id: departure.id, from_project: departure.name,
                                                 to_project_id: project.id, to_project: project.name })
     end

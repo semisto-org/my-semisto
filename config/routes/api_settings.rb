@@ -183,4 +183,4 @@ namespace :plant do
 end
 
 # ── Relancer la transcription d'un fichier (ISC-1299) ─────────────────────────
-post "uploads/:upload_id/transcript/retry", to: "uploads/transcripts#relance", as: :relance_upload_transcript
+post "uploads/:upload_id/transcript/retry", to: "uploads/transcripts#follow_up", as: :relance_upload_transcript

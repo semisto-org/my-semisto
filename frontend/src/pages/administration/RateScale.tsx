@@ -22,18 +22,18 @@ export function RateScale() {
   const query = useRateScale(lens === true);
   return (
     <AdministrationFrame
-      titre="Barème des cotisations"
+      title="Barème des cotisations"
       screen="members"
-      lentille={lens}
+      lens={lens}
       query={query}
-      subtitle={(b) => `Montant de la cotisation par type d'adhésion · ${periods(b.lignes.length)}`}
+      subtitle={(b) => `Montant de la cotisation par type d'adhésion · ${periods(b.rows.length)}`}
     >
-      {(b) => <Content bareme={b} />}
+      {(b) => <Content fee_scale={b} />}
     </AdministrationFrame>
   );
 }
 
-function Content({ bareme: b }: { bareme: RateScaleData }) {
+function Content({ fee_scale: b }: { fee_scale: RateScaleData }) {
   const client = useQueryClient();
   const titleId = useId();
   const [params] = useSearchParams();
@@ -53,20 +53,20 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
   const [toDelete, setToDelete] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [announcement, setAnnouncement] = useState("");
-  const [refusal, setRefusal] = useState<{ message: string; champ: string | null } | null>(null);
+  const [refusal, setRefusal] = useState<{ message: string; field: string | null } | null>(null);
   const [nbRefusal, setNbRefusal] = useState(0);
   const alert = useRef<HTMLParagraphElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const fresh = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   // Où rendre le focus après un geste, une fois la liste relue.
-  const [backTo, setBack] = useState<{ n: number; to: "nouvelle" | { supprimer: number } | { rang: number; id: number } } | null>(null);
+  const [backTo, setBack] = useState<{ n: number; to: "nouvelle" | { delete_item: number } | { rank: number; id: number } } | null>(null);
   const focusSet = useRef(0);
   useEffect(() => {
     if (!nbRefusal) return;
     // Un champ fautif du formulaire reçoit le focus (l'alerte le décrit) ;
     // sinon, l'alerte elle-même.
-    const faulty = refusal?.champ && open ? document.querySelector<HTMLElement>(`[data-field="${refusal.champ}"]`) : null;
+    const faulty = refusal?.field && open ? document.querySelector<HTMLElement>(`[data-field="${refusal.field}"]`) : null;
     (faulty ?? alert.current)?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nbRefusal]);
@@ -74,19 +74,19 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
     if (!backTo || focusSet.current === backTo.n) return;
     const v = backTo.to;
     // La période retirée doit avoir quitté la liste relue avant d'y chercher sa voisine.
-    if (typeof v === "object" && "rang" in v && b.lignes.some((l) => l.id === v.id)) return;
+    if (typeof v === "object" && "rank" in v && b.rows.some((l) => l.id === v.id)) return;
     focusSet.current = backTo.n;
     if (v === "nouvelle") fresh.current?.focus();
-    else if ("supprimer" in v) document.getElementById(`${titleId}-supprimer-${v.supprimer}`)?.focus();
+    else if ("delete_item" in v) document.getElementById(`${titleId}-supprimer-${v.delete_item}`)?.focus();
     else {
       // La période retirée laisse sa place : le focus va à la ligne voisine.
       const items = list.current?.querySelectorAll<HTMLElement>(":scope > li") ?? [];
       // Son bouton « Supprimer » s'il en a un (une période commencée n'en a
       // pas), sinon le titre de la liste.
-      (items[Math.min(v.rang, items.length - 1)]?.querySelector<HTMLElement>("button") ?? title.current)?.focus();
+      (items[Math.min(v.rank, items.length - 1)]?.querySelector<HTMLElement>("button") ?? title.current)?.focus();
     }
-  }, [backTo, titleId, b.lignes]);
-  const back = (to: "nouvelle" | { supprimer: number } | { rang: number; id: number }) => setBack((x) => ({ n: (x?.n ?? 0) + 1, to }));
+  }, [backTo, titleId, b.rows]);
+  const back = (to: "nouvelle" | { delete_item: number } | { rank: number; id: number }) => setBack((x) => ({ n: (x?.n ?? 0) + 1, to }));
 
   const reread = () =>
     Promise.all([client.invalidateQueries({ queryKey: ["administratif", "bareme"] }), client.invalidateQueries({ queryKey: ["administratif", "membres"] })]);
@@ -94,7 +94,7 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
   const failure = (r: Refusal, defaultValue: string) => {
     setAnnouncement("");
     const raw = r.code === "invalid_amount" ? "amount" : (r.field ?? Object.keys(r.fields ?? {})[0] ?? null);
-    setRefusal({ message: refusalMessage(r, defaultValue), champ: raw === "amount_cents" ? "amount" : raw === "structure_id" ? "structure" : raw });
+    setRefusal({ message: refusalMessage(r, defaultValue), field: raw === "amount_cents" ? "amount" : raw === "structure_id" ? "structure" : raw });
     setNbRefusal((n) => n + 1);
   };
 
@@ -124,7 +124,7 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
       await reread();
       setToDelete(null);
       setAnnouncement("Période tarifaire supprimée.");
-      back({ rang: rank, id: l.id });
+      back({ rank: rank, id: l.id });
     } catch (e) {
       failure(refusalOf(e), "La période n'a pas pu être supprimée. Réessaie.");
     } finally {
@@ -166,9 +166,9 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
       )}
       {open && b.admin && (
         <PeriodForm
-          bareme={b}
-          envoi={sending}
-          erreur={refusal ? { id: `${titleId}-erreur`, champ: refusal.champ } : null}
+          fee_scale={b}
+          sending={sending}
+          error={refusal ? { id: `${titleId}-erreur`, field: refusal.field } : null}
           onCancel={() => {
             setOpen(false);
             setRefusal(null);
@@ -182,26 +182,26 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
         <h2 id={titleId} ref={title} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
           Périodes tarifaires
         </h2>
-        {b.lignes.length === 0 ? (
+        {b.rows.length === 0 ? (
           <div data-testid="bareme-vide">
             <h3 className="m-0 text-lg font-black text-encre">Aucune période tarifaire</h3>
             <p className="mb-0 mt-1 text-encre-douce">Ajoute une première période pour fixer le montant des cotisations.</p>
           </div>
         ) : (
           <ul ref={list} className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0" data-testid="periodes">
-            {b.lignes.map((l, rank) => (
+            {b.rows.map((l, rank) => (
               <li key={l.id} className="flex min-w-0 flex-col gap-2 py-3" data-testid="periode">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{l.type.libelle}</span>
+                  <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{l.type.label}</span>
                   <span className="font-bold tabular-nums text-encre">{euros(l.amount_cents)} par an</span>
-                  <span className="text-sm text-encre-douce">{l.au ? `du ${day(l.du)} au ${day(l.au)}` : `à partir du ${day(l.du)}, sans échéance`}</span>
+                  <span className="text-sm text-encre-douce">{l.until ? `du ${day(l.from)} au ${day(l.until)}` : `à partir du ${day(l.from)}, sans échéance`}</span>
                   {multi && l.structure && <span className="text-sm text-texte-discret">{l.structure}</span>}
                   {l.started && <span className="text-xs text-texte-discret">Commencée : ne se supprime plus</span>}
                   {b.admin && !l.started && toDelete !== l.id && (
                     <button
                       id={`${titleId}-supprimer-${l.id}`}
                       type="button"
-                      aria-label={`Supprimer la période ${l.type.libelle} du ${day(l.du)}`}
+                      aria-label={`Supprimer la période ${l.type.label} du ${day(l.from)}`}
                       onClick={() => (setRefusal(null), setAnnouncement(""), setToDelete(l.id))}
                       className={`${secondaryClass} ml-auto`}
                     >
@@ -211,12 +211,12 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
                 </div>
                 {toDelete === l.id && (
                   <ConfirmDeletion
-                    nom={`la période ${l.type.libelle} du ${day(l.du)}`}
-                    envoi={sending}
+                    name={`la période ${l.type.label} du ${day(l.from)}`}
+                    sending={sending}
                     onConfirm={() => void remove(l, rank)}
                     onCancel={() => {
                       setToDelete(null);
-                      back({ supprimer: l.id });
+                      back({ delete_item: l.id });
                     }}
                   />
                 )}
@@ -229,7 +229,7 @@ function Content({ bareme: b }: { bareme: RateScaleData }) {
   );
 }
 
-function ConfirmDeletion({ nom: name, envoi: sending, onConfirm, onCancel }: { nom: string; envoi: boolean; onConfirm: () => void; onCancel: () => void }) {
+function ConfirmDeletion({ name: name, sending: sending, onConfirm, onCancel }: { name: string; sending: boolean; onConfirm: () => void; onCancel: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
@@ -248,22 +248,22 @@ function ConfirmDeletion({ nom: name, envoi: sending, onConfirm, onCancel }: { n
 }
 
 function PeriodForm({
-  bareme: b,
-  envoi: sending,
-  erreur: error,
+  fee_scale: b,
+  sending: sending,
+  error: error,
   onCancel,
   onSend,
 }: {
-  bareme: RateScaleData;
-  envoi: boolean;
-  erreur: { id: string; champ: string | null } | null;
+  fee_scale: RateScaleData;
+  sending: boolean;
+  error: { id: string; field: string | null } | null;
   onCancel: () => void;
   onSend: (p: NewPeriod) => void;
 }) {
   const [p, setP] = useState<NewPeriod>({
-    membership_type: b.nouvelle.type,
+    membership_type: b.news_item.type,
     amount_euros: "",
-    valid_from: b.nouvelle.du,
+    valid_from: b.news_item.from,
     valid_until: "",
     structure_id: b.options.default_structure ?? "",
   });
@@ -274,7 +274,7 @@ function PeriodForm({
   // Le champ fautif porte l'erreur (et `data-field`, par où le focus le trouve).
   const faulty = (field: string) => ({
     "data-field": field,
-    ...(error?.champ === field ? { "aria-invalid": true as const, "aria-describedby": error.id } : {}),
+    ...(error?.field === field ? { "aria-invalid": true as const, "aria-describedby": error.id } : {}),
   });
   const multi = b.options.structures.length > 1;
   return (
@@ -294,8 +294,8 @@ function PeriodForm({
           Type d'adhésion
           <select value={p.membership_type} onChange={set("membership_type")} className={`${fieldClass} border-filet-champ`} {...faulty("membership_type")}>
             {b.options.types.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
+              <option key={o.key} value={o.key}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -305,8 +305,8 @@ function PeriodForm({
             Structure
             <select value={p.structure_id} onChange={set("structure_id")} className={`${fieldClass} border-filet-champ`} {...faulty("structure")}>
               {b.options.structures.map((o) => (
-                <option key={o.cle} value={o.cle}>
-                  {o.libelle}
+                <option key={o.key} value={o.key}>
+                  {o.label}
                 </option>
               ))}
             </select>

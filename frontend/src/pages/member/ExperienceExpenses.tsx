@@ -36,7 +36,7 @@ const SENTENCES = {
 function refusalOf(err: unknown, fallback: string) {
   const e = err instanceof ApiError ? (err.details.error as { message?: unknown; fields?: unknown } | undefined) : undefined;
   return {
-    texte: typeof e?.message === "string" ? e.message : fallback,
+    text: typeof e?.message === "string" ? e.message : fallback,
     fields: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
   };
 }
@@ -56,10 +56,10 @@ export function ExperienceExpensesPage() {
   const back = (
     <Breadcrumb
       items={[
-        { libelle: "Accueil", to: "/" },
-        { libelle: "Semisto Experience", to: "/member/experience" },
-        { libelle: f?.back.label ?? "Session", to: sessionTo },
-        { libelle: "Frais" },
+        { label: "Accueil", to: "/" },
+        { label: "Semisto Experience", to: "/member/experience" },
+        { label: f?.back.label ?? "Session", to: sessionTo },
+        { label: "Frais" },
       ]}
     />
   );
@@ -78,7 +78,7 @@ export function ExperienceExpensesPage() {
             Semisto Experience est réservé aux membres de l'association.
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="tes frais" query={query} testId="experience-frais-echec" />
+          <Failure what="tes frais" query={query} testId="experience-frais-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement des frais…
@@ -126,7 +126,7 @@ function MyFees({ f, announce }: { f: ExperienceExpenses; announce: (t: string) 
       title.current?.focus();
     } catch (err) {
       setOpen(null);
-      setError(refusalOf(err, "Le frais n'est pas retiré : réessaie dans un instant.").texte);
+      setError(refusalOf(err, "Le frais n'est pas retiré : réessaie dans un instant.").text);
       buttons.current.get(expenseId)?.focus();
     }
   };
@@ -183,10 +183,10 @@ function MyFees({ f, announce }: { f: ExperienceExpenses; announce: (t: string) 
               </div>
               {open === e.id && (
                 <ConfirmationOnline
-                  texte={f.destroy_confirm}
-                  libelle={f.destroy_label}
+                  text={f.destroy_confirm}
+                  label={f.destroy_label}
                   danger
-                  envoi={remove.isPending}
+                  sending={remove.isPending}
                   namedByQuestion
                   onConfirm={() => void confirm(e.id)}
                   onCancel={() => {
@@ -272,7 +272,7 @@ function Encoder({ f, announce }: { f: ExperienceExpenses; announce: (t: string)
       sendButton.current?.focus();
     } catch (err) {
       setFileSending(false);
-      const { texte: text, fields: names } = refusalOf(err, "Le frais n'est pas encodé : réessaie dans un instant.");
+      const { text: text, fields: names } = refusalOf(err, "Le frais n'est pas encodé : réessaie dans un instant.");
       refuse(text, names);
     }
   };

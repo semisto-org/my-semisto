@@ -39,7 +39,7 @@
       <% @sale.vat_breakdown.sort_by { |rate, _| rate.to_f }.each do |rate, amounts| %>
         <div class="flex justify-between gap-6 text-loam-500">
           <dt><%= vat_rate_label(rate) %> · <%= t("administratio.sales.ht") %> <%= eur_cents(amounts[:ht]) %></dt>
-          <dd><%= t("administratio.sales.vat") %> <%= eur_cents(amounts[:tva]) %></dd>
+          <dd><%= t("administratio.sales.vat") %> <%= eur_cents(amounts[:vat]) %></dd>
         </div>
       <% end %>
       <div class="flex items-baseline justify-between gap-6 border-t border-loam-200 pt-2">

@@ -12,7 +12,7 @@ module MySemisto
   #                         règle librement, depuis le formulaire aussi).
   class MissionTeamController < BaseController
     before_action :require_asbl_member!
-    before_action :refuse_impersonation, except: :engagement
+    before_action :refuse_impersonation, except: :commitment
     before_action :set_mission
     before_action :require_admin!, only: %i[assign unassign link_project]
 
@@ -35,7 +35,7 @@ module MySemisto
       redirect_to mission_path(anchor: "equipe"), notice: t("missions.team.unassigned", name: assignment.member.display_name)
     end
 
-    def engagement
+    def commitment
       @assignment = @mission.assignment_of(current_member)
       return head(:not_found) unless @assignment
 

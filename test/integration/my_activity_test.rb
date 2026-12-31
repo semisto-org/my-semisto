@@ -24,14 +24,14 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     Event.delete_all # on part d'un fil propre : les installations en ont semé
   end
 
-  def evenement(actor:, target:, action: "created", at: Time.current, details: {})
+  def event(actor:, target:, action: "created", at: Time.current, details: {})
     Event.create!(bucket: target.bucket, target: target, actor: actor, action: action, details: details, created_at: at)
   end
 
   # ── Le périmètre : MOI, mon hub, mes projets accessibles ───────────────
   test "le fil ne montre QUE mes événements" do
-    evenement(actor: @user, target: @todo)
-    evenement(actor: @other_one, target: @list)
+    event(actor: @user, target: @todo)
+    event(actor: @other_one, target: @list)
     get my_activity_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-activity-entry]", 1
@@ -56,7 +56,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     end
     # Un événement dont JE suis l'acteur, dans un projet que je ne peux plus voir
     # (j'en ai été retiré) : `visible_to` prime sur `actor`.
-    evenement(actor: @user, target: secret)
+    event(actor: @user, target: secret)
     get my_activity_path(ancienne: 1)
     assert_response :success
     assert_no_match(/Secret défense/, response.body)
@@ -70,7 +70,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     set = cat_project.install_tool!(kind: "todoset", name: "Feina", creator: @user).root_recording
     elsewhere = Recording.compose!(bucket: cat_project, creator: @user, parent: set,
                                   recordable: Todolist.new, title: "Llista catalana")
-    evenement(actor: @user, target: elsewhere)
+    event(actor: @user, target: elsewhere)
     get my_activity_path(ancienne: 1)
     assert_no_match(/Llista catalana/, response.body)
   end
@@ -79,8 +79,8 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "« Filtrer… » réduit le fil sur le titre de l'objet et le nom du projet" do
     other_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                      recordable: Todolist.new, title: "Plantation")
-    evenement(actor: @user, target: @todo)
-    evenement(actor: @user, target: other_list)
+    event(actor: @user, target: @todo)
+    event(actor: @user, target: other_list)
 
     get my_activity_path(ancienne: 1, q: "Plantation")
     assert_match "Plantation", response.body
@@ -93,8 +93,8 @@ class MyActivityTest < ActionDispatch::IntegrationTest
 
   # ── Les marqueurs de silence ───────────────────────────────────────────
   test "le silence entre deux jours est écrit" do
-    evenement(actor: @user, target: @todo, at: 1.hour.ago)
-    evenement(actor: @user, target: @list, at: 14.days.ago)
+    event(actor: @user, target: @todo, at: 1.hour.ago)
+    event(actor: @user, target: @list, at: 14.days.ago)
     get my_activity_path(ancienne: 1)
     assert_select "[data-testid=my-activity-silence]"
     assert_match(/Aucune activité pendant/, response.body)
@@ -115,7 +115,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   # (« Content missing » dans la frame) dès qu'une tâche créée portait des notes.
   test "une tâche créée avec des notes riches donne un extrait, pas un 500" do
     @todo.recordable.update!(notes: "<div>Semer <strong>avant</strong> la lune montante</div>")
-    evenement(actor: @user, target: @todo)
+    event(actor: @user, target: @todo)
     [ my_activity_path(ancienne: 1), my_activity_tray_path ].each do |path|
       get path
       assert_response :success
@@ -124,7 +124,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "un geste sans contenu n'invente pas d'extrait" do
-    evenement(actor: @user, target: @todo, action: "completed")
+    event(actor: @user, target: @todo, action: "completed")
     get my_activity_path(ancienne: 1)
     assert_select "[data-testid=my-activity-entry]", 1
     assert_select "[data-testid=my-activity-excerpt]", 0
@@ -146,7 +146,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
       r
     end
     Event.delete_all
-    three.each_with_index { |r, i| evenement(actor: @user, target: r, at: (10 - i).minutes.ago) }
+    three.each_with_index { |r, i| event(actor: @user, target: r, at: (10 - i).minutes.ago) }
 
     get my_activity_path(ancienne: 1)
     assert_response :success
@@ -166,7 +166,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
       Recording.compose!(bucket: @project, creator: @user, parent: @list, recordable: Todo.new, title: "T#{i}")
     end
     Event.delete_all
-    three.each_with_index { |r, i| evenement(actor: @user, target: r, at: (10 - i).minutes.ago) }
+    three.each_with_index { |r, i| event(actor: @user, target: r, at: (10 - i).minutes.ago) }
     get activity_feed_path
     assert_response :success
     assert_select "[data-testid=my-activity-batch]", 0
@@ -177,7 +177,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   # moteur (`ActivityDays`) est partagé avec l'écran du hub, qui vient de perdre
   # la sienne ; c'est exactement le genre de retrait qui emporte le voisin.
   test "« Mon activité » garde sa frise, elle" do
-    evenement(actor: @user, target: @todo)
+    event(actor: @user, target: @todo)
 
     get my_activity_path(ancienne: 1)
     assert_response :success
@@ -188,7 +188,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
 
   # ── Le tray ────────────────────────────────────────────────────────────
   test "le tray rend la même frise, son filtre et son « Voir tout »" do
-    evenement(actor: @user, target: @todo)
+    event(actor: @user, target: @todo)
     get my_activity_tray_path
     assert_response :success
     assert_select "turbo-frame#tray-my-activity"
@@ -202,8 +202,8 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     other = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                recordable: Todolist.new, title: "Plantation")
     Event.delete_all
-    evenement(actor: @user, target: @todo)
-    evenement(actor: @user, target: other)
+    event(actor: @user, target: @todo)
+    event(actor: @user, target: other)
     get my_activity_tray_path(q: "Plantation")
     assert_response :success
     assert_match "Plantation", response.body

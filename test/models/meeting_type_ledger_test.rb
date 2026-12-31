@@ -21,8 +21,8 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
   end
 
-  def edit!(title, at_time, projet: @project, calendrier: @schedule, type: @type)
-    recording = Recording.compose!(bucket: projet, creator: @organizer, parent: calendrier,
+  def edit!(title, at_time, project: @project, calendar: @schedule, type: @type)
+    recording = Recording.compose!(bucket: project, creator: @organizer, parent: calendar,
                                    recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: type),
                                    title: title)
     recording.recordable
@@ -46,7 +46,7 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
     open = edit!("Semisto Day — ouvert", 10.days.ago)
     closed = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @organizer, access: "invite_only")
     calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
-    hidden = edit!("Semisto Day — fermé", 5.days.ago, projet: closed, calendrier: calendar)
+    hidden = edit!("Semisto Day — fermé", 5.days.ago, project: closed, calendar: calendar)
 
     assert_equal [ hidden.id, open.id ], ledger(@organizer).editions.map { |e| e.entry.id },
       "le créateur du projet fermé voit les deux"

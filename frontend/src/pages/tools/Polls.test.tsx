@@ -16,42 +16,42 @@ const me = {
 };
 
 const LIST: PollList = {
-  compte: "2 sondages",
+  account: "2 sondages",
   subtitle: "Trouver une date ou recueillir des avis : un lien ouvert, auquel tout le monde peut répondre, avec ou sans compte.",
-  actions: { nouveau: "/app/tools/polls/new", outils: "/app/tools" },
-  sondages: [
-    { id: 7, titre: "Journée de greffe", sorte: "dates", kind_label: "Trouver une date", ouvert: true, state_label: "Ouvert",
-      rows_label: "2 dates", until_date: "jusqu'au 12 déc.", reponses: 2, answers_label: "2 réponses", url: "/app/tools/polls/7" },
-    { id: 8, titre: "Ton avis sur la saison", sorte: "questions", kind_label: "Réponses libres", ouvert: false, state_label: "Clôturé",
-      rows_label: "1 question", until_date: null, reponses: 0, answers_label: "Aucune réponse", url: "/app/tools/polls/8" },
+  actions: { new_item: "/app/tools/polls/new", tools: "/app/tools" },
+  polls: [
+    { id: 7, title: "Journée de greffe", kind: "dates", kind_label: "Trouver une date", opened: true, state_label: "Ouvert",
+      rows_label: "2 dates", until_date: "jusqu'au 12 déc.", replies: 2, answers_label: "2 réponses", url: "/app/tools/polls/7" },
+    { id: 8, title: "Ton avis sur la saison", kind: "questions", kind_label: "Réponses libres", opened: false, state_label: "Clôturé",
+      rows_label: "1 question", until_date: null, replies: 0, answers_label: "Aucune réponse", url: "/app/tools/polls/8" },
   ],
 };
 
 const record = (x: Partial<Poll> = {}): Poll => ({
-  id: 7, titre: "Journée de greffe", sorte: "dates", kind_label: "Trouver une date", ouvert: true, state_label: "Ouvert",
-  description: "Au verger", reponses: 2, answers_label: "2 réponses", echeance: "jusqu'au 12 décembre 2026",
+  id: 7, title: "Journée de greffe", kind: "dates", kind_label: "Trouver une date", opened: true, state_label: "Ouvert",
+  description: "Au verger", replies: 2, answers_label: "2 réponses", due_date: "jusqu'au 12 décembre 2026",
   public_link: "http://localhost/poll/abc123", i_answered: false, manageable: true,
-  liens: { modifier: "/app/tools/polls/7/edit", outils: "/app/tools" },
-  suppression: { titre: "Supprimer « Journée de greffe » ?", impact: "Les 2 réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part." },
+  links: { edit: "/app/tools/polls/7/edit", tools: "/app/tools" },
+  deletion: { title: "Supprimer « Journée de greffe » ?", impact: "Les 2 réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part." },
   dates: {
-    colonnes: [
-      { id: 1, jour: "sam.", date: "14 nov.", heures: "09:00–12:00", en_tete: true, oui: 2, maybe: 0 },
-      { id: 2, jour: "dim.", date: "15 nov.", heures: null, en_tete: false, oui: 0, maybe: 1 },
+    columns: [
+      { id: 1, day: "sam.", date: "14 nov.", hours: "09:00–12:00", at_top: true, yes: 2, maybe: 0 },
+      { id: 2, day: "dim.", date: "15 nov.", hours: null, at_top: false, yes: 0, maybe: 1 },
     ],
-    lignes: [
-      { id: 11, nom: "Alice", choix: ["yes", "maybe"] },
-      { id: 12, nom: "Two", choix: ["yes", "no"] },
+    rows: [
+      { id: 11, name: "Alice", choice: ["yes", "maybe"] },
+      { id: 12, name: "Two", choice: ["yes", "no"] },
     ],
   },
   questions: null,
-  invites: [
-    { id: 3, nom: "Two", has_answered: true },
-    { id: 4, nom: "Bruno", has_answered: false },
+  invitees: [
+    { id: 3, name: "Two", has_answered: true },
+    { id: 4, name: "Bruno", has_answered: false },
   ],
   ...x,
 });
 
-function stub({ detail = record(), refus: refusal = false }: { detail?: Poll; refus?: boolean } = {}) {
+function stub({ detail = record(), refusal: refusal = false }: { detail?: Poll; refusal?: boolean } = {}) {
   const calls: { url: string; method: string }[] = [];
   let current = detail;
   vi.stubGlobal(
@@ -66,17 +66,17 @@ function stub({ detail = record(), refus: refusal = false }: { detail?: Poll; re
       if (method !== "GET" && refusal)
         return ok({ error: { code: "poll_managers_only", message: "Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier." } }, 403);
       if (url.endsWith("/my/polls/7/close")) {
-        current = { ...current, ouvert: false, state_label: "Clôturé" };
-        return ok({ sondage: current, message: "Sondage clôturé : il ne prend plus de réponses." });
+        current = { ...current, opened: false, state_label: "Clôturé" };
+        return ok({ poll: current, message: "Sondage clôturé : il ne prend plus de réponses." });
       }
       if (url.endsWith("/my/polls/7/reopen")) {
-        current = { ...current, ouvert: true, state_label: "Ouvert" };
-        return ok({ sondage: current, message: "Sondage rouvert." });
+        current = { ...current, opened: true, state_label: "Ouvert" };
+        return ok({ poll: current, message: "Sondage rouvert." });
       }
       if (url.endsWith("/my/polls/7") && method === "DELETE") return ok({ message: "Sondage « Journée de greffe » supprimé." });
-      if (url.endsWith("/my/polls/7")) return ok({ sondage: current });
+      if (url.endsWith("/my/polls/7")) return ok({ poll: current });
       if (url.match(/\/my\/polls\/\d+$/)) return ok({ error: { code: "not_found" } }, 404);
-      if (url.endsWith("/my/polls")) return ok({ sondages: LIST });
+      if (url.endsWith("/my/polls")) return ok({ polls: LIST });
       return ok({});
     }),
   );
@@ -128,7 +128,7 @@ describe("Outils d'équipe, Sondages", () => {
     vi.mocked(fetch).mockImplementation((url: string | URL | Request) => {
       const u = String(url);
       if (u.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(me)));
-      return answerEmptyTableOfContents(u) ?? Promise.resolve(new Response(JSON.stringify({ sondages: { ...LIST, compte: "0 sondage", sondages: [] } })));
+      return answerEmptyTableOfContents(u) ?? Promise.resolve(new Response(JSON.stringify({ polls: { ...LIST, account: "0 sondage", polls: [] } })));
     });
     renderPage("/tools/polls");
     const empty = await screen.findByTestId("sondages-vide");
@@ -175,7 +175,7 @@ describe("Outils d'équipe, Sondages", () => {
     expect(await screen.findByRole("link", { name: "Modifier ma réponse" })).toBeInTheDocument();
     cleanup();
 
-    stub({ detail: record({ ouvert: false, state_label: "Clôturé" }) });
+    stub({ detail: record({ opened: false, state_label: "Clôturé" }) });
     renderPage("/tools/polls/7");
     await screen.findByRole("heading", { level: 1, name: "Journée de greffe" });
     expect(screen.queryByTestId("sondage-repondre")).toBeNull();
@@ -184,10 +184,10 @@ describe("Outils d'équipe, Sondages", () => {
   it("un sondage de questions montre les réponses écrites, question par question", async () => {
     stub({
       detail: record({
-        sorte: "questions", kind_label: "Réponses libres", dates: null,
+        kind: "questions", kind_label: "Réponses libres", dates: null,
         questions: [
-          { id: 1, libelle: "Quel thème ?", reponses: [{ id: 11, nom: "Alice", texte: "La greffe" }] },
-          { id: 2, libelle: "Une remarque ?", reponses: [] },
+          { id: 1, label: "Quel thème ?", replies: [{ id: 11, name: "Alice", text: "La greffe" }] },
+          { id: 2, label: "Une remarque ?", replies: [] },
         ],
       }),
     });
@@ -225,7 +225,7 @@ describe("Outils d'équipe, Sondages", () => {
   });
 
   it("un refus du serveur se dit près des boutons", async () => {
-    stub({ refus: true });
+    stub({ refusal: true });
     renderPage("/tools/polls/7");
     fireEvent.click(await screen.findByRole("button", { name: "Clôturer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Seuls l'auteur du sondage"));

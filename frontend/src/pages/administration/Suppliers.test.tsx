@@ -20,83 +20,83 @@ const LABELS: Record<string, string> = {
   membre: "Membre cotisant", semos: "Semos", vat_number: "N° de TVA", email: "E-mail", city: "Ville",
 };
 
-const ROLE = { supplier: { cle: "supplier", libelle: "Fournisseur" }, client: { cle: "client", libelle: "Client" }, both: { cle: "both", libelle: "Les deux" } };
+const ROLE = { supplier: { key: "supplier", label: "Fournisseur" }, client: { key: "client", label: "Client" }, both: { key: "both", label: "Les deux" } };
 
 const row = (key: string, name: string, extra: Partial<SupplierRow> = {}): SupplierRow => ({
-  cle: key, contact_id: key.startsWith("c") ? Number(key.slice(1)) : null, name, role: ROLE.supplier, pieces: 2, depenses: 10_000, expenses_count: 2,
-  recettes: 0, revenues_count: 0, a_payer: 0, derniere: "2026-11-20", membre: null, semos: null, vat_number: null, email: null, city: null,
+  key: key, contact_id: key.startsWith("c") ? Number(key.slice(1)) : null, name, role: ROLE.supplier, records: 2, expenses: 10_000, expenses_count: 2,
+  revenues: 0, revenues_count: 0, to_pay: 0, latest: "2026-11-20", member: null, semos: null, vat_number: null, email: null, city: null,
   page: key.startsWith("c") ? `/app/contacts/${key.slice(1)}` : null, ...extra,
 });
 
 const LIST: SupplierList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [{ cle: "tiers", libelle: "Tiers", entrees: [{ cle: "suppliers", libelle: "Fournisseurs", url: "/app/administration/suppliers?fiscal_year=2026" }] }],
-    reglages: [],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [{ key: "tiers", label: "Tiers", entries: [{ key: "suppliers", label: "Fournisseurs", url: "/app/administration/suppliers?fiscal_year=2026" }] }],
+    settings: [],
   },
-  filtres: {
-    q: null, roles: [], tri: null, direction: null, actifs: false,
+  filters: {
+    q: null, roles: [], sort_order: null, direction: null, active: false,
     options: {
       roles: [ROLE.supplier, ROLE.client, ROLE.both],
-      sorts: [{ cle: "expenses", libelle: "Dépenses HTVA" }, { cle: "revenues", libelle: "Recettes HTVA" }, { cle: "to_pay", libelle: "À payer" }, { cle: "latest", libelle: "Dernière pièce" }],
+      sorts: [{ key: "expenses", label: "Dépenses HTVA" }, { key: "revenues", label: "Recettes HTVA" }, { key: "to_pay", label: "À payer" }, { key: "latest", label: "Dernière pièce" }],
     },
   },
-  colonnes: {
+  columns: {
     table: "suppliers",
     order: ["name", "role", "pieces", "depenses", "recettes", "a_payer", "derniere", "membre", "semos", "vat_number", "email", "city"],
     hidden: ["email", "city"],
     required: [],
-    defaut: true,
+    default: true,
     labels: LABELS,
   },
-  lignes: [
-    row("c3", "Pépinière Exemple", { role: ROLE.both, recettes: 5_000, revenues_count: 1, a_payer: 12_100, vat_number: "BE0123456749", membre: { etat: "en_ordre", until_date: "2027-03-31" }, semos: -250 }),
-    row("n:Papeterie Exemple", "Papeterie Exemple", { pieces: 1, depenses: 1_000, expenses_count: 1 }),
+  rows: [
+    row("c3", "Pépinière Exemple", { role: ROLE.both, revenues: 5_000, revenues_count: 1, to_pay: 12_100, vat_number: "BE0123456749", member: { state: "en_ordre", until_date: "2027-03-31" }, semos: -250 }),
+    row("n:Papeterie Exemple", "Papeterie Exemple", { records: 1, expenses: 1_000, expenses_count: 1 }),
   ],
   total: 2,
-  plafond: 5000,
+  cap: 5000,
   truncated: false,
-  totaux: { depenses: 11_000, recettes: 5_000, a_payer: 12_100 },
-  aucun: false,
+  totals: { expenses: 11_000, revenues: 5_000, to_pay: 12_100 },
+  none: false,
 };
 
 const RECORD: SupplierRecord = {
-  contact_id: 3, nom: "Pépinière Exemple", role: ROLE.both, first_record: "2026-02-03", last_record: "2026-11-20",
-  chiffres: { expenses_incl_vat: 12_100, depenses_ht: 10_000, expenses_count: 2, revenues_incl_vat: 5_000, recettes_ht: 4_132, revenues_count: 1, a_payer: 12_100, to_pay_count: 2, to_collect: 0, sans_justificatif: 1 },
-  billing: { vat_number: "BE0123456749", email: "compta@pepiniere.exemple.org", phone: "+32 4 000 00 00", adresse: "Rue des Saules 4, 4000 Liège, BE" },
+  contact_id: 3, name: "Pépinière Exemple", role: ROLE.both, first_record: "2026-02-03", last_record: "2026-11-20",
+  figures: { expenses_incl_vat: 12_100, expenses_excl_vat: 10_000, expenses_count: 2, revenues_incl_vat: 5_000, revenues_excl_vat: 4_132, revenues_count: 1, to_pay: 12_100, to_pay_count: 2, to_collect: 0, without_receipt: 1 },
+  billing: { vat_number: "BE0123456749", email: "compta@pepiniere.exemple.org", phone: "+32 4 000 00 00", address: "Rue des Saules 4, 4000 Liège, BE" },
   contact: {
     kind: "organisation", organisation_name: "Pépinière Exemple", first_name: null, last_name: null, vat_number: "BE0123456749",
     email: "compta@pepiniere.exemple.org", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE",
   },
-  pieces: [
-    { type: "recette", id: 9, date: "2026-11-20", libelle: "Atelier", amount_cents: 5_000, url: "/app/administration/revenues?record=9" },
-    { type: "depense", id: 7, date: "2026-11-19", libelle: "Plants de haie", amount_cents: 12_100, url: "/app/administration/expenses?record=7" },
+  records: [
+    { type: "recette", id: 9, date: "2026-11-20", label: "Atelier", amount_cents: 5_000, url: "/app/administration/revenues?record=9" },
+    { type: "depense", id: 7, date: "2026-11-19", label: "Plants de haie", amount_cents: 12_100, url: "/app/administration/expenses?record=7" },
   ],
-  records_total: { depenses: 2, recettes: 1 },
+  records_total: { expenses: 2, revenues: 1 },
   by_period: {
     mode: "annee",
-    annee: null,
-    lignes: [
-      { periode: "2026", annee: 2026, depenses_ht: 10_000, depenses_tva: 2_100, expenses_incl_vat: 12_100, expenses_count: 1, revenues_incl_vat: 5_000, revenues_count: 1 },
-      { periode: "2025", annee: 2025, depenses_ht: 5_000, depenses_tva: 1_050, expenses_incl_vat: 6_050, expenses_count: 1, revenues_incl_vat: 0, revenues_count: 0 },
+    year: null,
+    rows: [
+      { period: "2026", year: 2026, expenses_excl_vat: 10_000, expenses_vat: 2_100, expenses_incl_vat: 12_100, expenses_count: 1, revenues_incl_vat: 5_000, revenues_count: 1 },
+      { period: "2025", year: 2025, expenses_excl_vat: 5_000, expenses_vat: 1_050, expenses_incl_vat: 6_050, expenses_count: 1, revenues_incl_vat: 0, revenues_count: 0 },
     ],
-    total: { depenses_ht: 15_000, depenses_tva: 3_150, expenses_incl_vat: 18_150, revenues_incl_vat: 5_000, pieces: 3 },
+    total: { expenses_excl_vat: 15_000, expenses_vat: 3_150, expenses_incl_vat: 18_150, revenues_incl_vat: 5_000, records: 3 },
   },
-  repartition: {
-    par_pole: [
-      { pole_id: 1, libelle: "Pépinière", couleur: "#2f7d4f", cents: 10_000, nb: 1 },
-      { pole_id: null, libelle: "Sans pôle", couleur: "#5b5781", cents: 5_000, nb: 2 },
+  breakdown: {
+    by_pole: [
+      { pole_id: 1, label: "Pépinière", color: "#2f7d4f", cents: 10_000, nb: 1 },
+      { pole_id: null, label: "Sans pôle", color: "#5b5781", cents: 5_000, nb: 2 },
     ],
-    par_categorie: [{ libelle: "Plants", cents: 10_000, nb: 1 }, { libelle: "Sans catégorie", cents: 5_000, nb: 2 }],
+    by_category: [{ label: "Plants", cents: 10_000, nb: 1 }, { label: "Sans catégorie", cents: 5_000, nb: 2 }],
   },
-  mouvements: {
-    a_rapprocher: { total: 1, lignes: [{ id: 41, date: "2026-11-21", contrepartie: "PEPINIERE EXEMPLE SPRL", libelle: "Facture 12", compte: "Triodos", amount_cents: -12_100, url: "/app/administration/reconciliation?record=41&fiscal_year=all" }] },
-    rapproches: { total: 0, lignes: [] },
+  transactions: {
+    to_reconcile: { total: 1, rows: [{ id: 41, date: "2026-11-21", counterpart: "PEPINIERE EXEMPLE SPRL", label: "Facture 12", account: "Triodos", amount_cents: -12_100, url: "/app/administration/reconciliation?record=41&fiscal_year=all" }] },
+    reconciled: { total: 0, rows: [] },
   },
-  annees: [2026, 2025],
-  liens: { page: "/app/contacts/3", depenses: "/app/administration/expenses?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=all", recettes: "/app/administration/revenues?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=all",
-    a_payer: "/app/administration/expenses?fiscal_year=all&q=P%C3%A9pini%C3%A8re+Exemple&status=ready_for_payment", sans_justificatif: "/app/administration/expenses?fiscal_year=all&receipt=missing&q=P%C3%A9pini%C3%A8re+Exemple" },
+  years: [2026, 2025],
+  links: { page: "/app/contacts/3", expenses: "/app/administration/expenses?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=all", revenues: "/app/administration/revenues?q=P%C3%A9pini%C3%A8re+Exemple&fiscal_year=all",
+    to_pay: "/app/administration/expenses?fiscal_year=all&q=P%C3%A9pini%C3%A8re+Exemple&status=ready_for_payment", without_receipt: "/app/administration/expenses?fiscal_year=all&receipt=missing&q=P%C3%A9pini%C3%A8re+Exemple" },
 };
 import { findDialog } from "../../test/waitFor";
 
@@ -104,11 +104,11 @@ type Call = { url: string; method: string; body?: string };
 
 function stub({
   grants = ["administratio"],
-  liste: list = LIST,
+  list = LIST,
   pendingRecord = false,
-  refus: refusal = false,
+  refusal = false,
   filtered,
-}: { grants?: string[]; liste?: SupplierList; pendingRecord?: boolean; refus?: boolean; filtered?: SupplierList } = {}) {
+}: { grants?: string[]; list?: SupplierList; pendingRecord?: boolean; refusal?: boolean; filtered?: SupplierList } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -118,14 +118,14 @@ function stub({
       if (init?.method === "PATCH" && /\/my\/administration\/suppliers\/\d+$/.test(url))
         return refusal
           ? ok({ error: { code: "invalid", messages: ["N° de TVA n'est pas valide"], fields: { vat_number: ["n'est pas valide"] } } }, 422)
-          : ok({ fournisseur: RECORD });
+          : ok({ supplier: RECORD });
       if (url.endsWith("/me")) return ok(me(grants));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/columns/")) return ok({ colonnes: list.colonnes });
+      if (url.includes("/my/administration/columns/")) return ok({ columns: list.columns });
       if (url.includes("/my/administration/suppliers/by-name"))
-        return ok({ fournisseur: { ...RECORD, contact_id: null, nom: "Papeterie Exemple", role: ROLE.supplier, billing: null, contact: null, liens: { ...RECORD.liens, page: null }, mouvements: { a_rapprocher: { total: 0, lignes: [] }, rapproches: { total: 0, lignes: [] } } } });
-      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return pendingRecord ? new Promise(() => {}) : ok({ fournisseur: RECORD });
+        return ok({ supplier: { ...RECORD, contact_id: null, name: "Papeterie Exemple", role: ROLE.supplier, billing: null, contact: null, links: { ...RECORD.links, page: null }, transactions: { to_reconcile: { total: 0, rows: [] }, reconciled: { total: 0, rows: [] } } } });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return pendingRecord ? new Promise(() => {}) : ok({ supplier: RECORD });
       if (url.includes("/my/administration/suppliers")) return ok({ administration_suppliers: filtered && url.includes("q=") ? filtered : list });
       return ok({});
     }),
@@ -171,16 +171,16 @@ describe("Administratif, Fournisseurs", () => {
   });
 
   it("le membre cotisant : en ordre (jusqu'à quand), échue, ou sans cotisation ; le portefeuille Semos se lit en Semos", async () => {
-    const [first, second] = LIST.lignes;
+    const [first, second] = LIST.rows;
     const list: SupplierList = {
       ...LIST,
-      lignes: [
-        { ...first!, membre: { etat: "en_ordre", until_date: "2027-03-31" }, semos: 750 },
-        { ...second!, name: "Ana Membre", cle: "c8", contact_id: 8, membre: { etat: "echue", until_date: "2026-01-01" }, semos: 50 },
-        { ...second!, name: "Notion Exemple", cle: "c9", contact_id: 9, membre: null, semos: null },
+      rows: [
+        { ...first!, member: { state: "en_ordre", until_date: "2027-03-31" }, semos: 750 },
+        { ...second!, name: "Ana Membre", key: "c8", contact_id: 8, member: { state: "echue", until_date: "2026-01-01" }, semos: 50 },
+        { ...second!, name: "Notion Exemple", key: "c9", contact_id: 9, member: null, semos: null },
       ],
     };
-    stub({ liste: list });
+    stub({ list: list });
     renderPage("/administration/suppliers");
     await screen.findByTestId("tableau");
     const [in_order, overdue, without] = screen.getAllByTestId("rangee");
@@ -253,14 +253,14 @@ describe("Administratif, Fournisseurs", () => {
   });
 
   it("le tiroir sans exercice dans l'adresse marque l'année lue ; chaque année du tableau est un lien", async () => {
-    const read = { ...RECORD, by_period: { ...RECORD.by_period, annee: 2026 } };
+    const read = { ...RECORD, by_period: { ...RECORD.by_period, year: 2026 } };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
       const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (url.endsWith("/me")) return ok(me(["administratio"]));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/columns/")) return ok({ colonnes: LIST.colonnes });
-      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ fournisseur: read });
+      if (url.includes("/my/administration/columns/")) return ok({ columns: LIST.columns });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ supplier: read });
       return ok({ administration_suppliers: LIST });
     }));
     renderPage("/administration/suppliers?contact=3");
@@ -289,7 +289,7 @@ describe("Administratif, Fournisseurs", () => {
   });
 
   it("un exercice choisi passe au détail par trimestre ; les années du fournisseur se choisissent dans le tiroir", async () => {
-    const quarters = { ...RECORD, by_period: { mode: "trimestre" as const, annee: 2026, lignes: [{ ...RECORD.by_period.lignes[0]!, periode: "T1", annee: null }], total: null } };
+    const quarters = { ...RECORD, by_period: { mode: "trimestre" as const, year: 2026, rows: [{ ...RECORD.by_period.rows[0]!, period: "T1", year: null }], total: null } };
     stub();
     const router = renderPage("/administration/suppliers?contact=3&fiscal_year=2026");
     await screen.findByTestId("fiche-fournisseur");
@@ -305,8 +305,8 @@ describe("Administratif, Fournisseurs", () => {
       if (url.endsWith("/me")) return ok(me(["administratio"]));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/columns/")) return ok({ colonnes: LIST.colonnes });
-      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ fournisseur: quarters });
+      if (url.includes("/my/administration/columns/")) return ok({ columns: LIST.columns });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ supplier: quarters });
       return ok({ administration_suppliers: LIST });
     }));
     renderPage("/administration/suppliers?contact=3&fiscal_year=2026");
@@ -338,14 +338,14 @@ describe("Administratif, Fournisseurs", () => {
   });
 
   it("un fournisseur sans pièce sur la période le dit, sans tableau vide", async () => {
-    const empty = { ...RECORD, chiffres: { ...RECORD.chiffres, expenses_count: 0, revenues_count: 0 }, pieces: [], records_total: { depenses: 0, recettes: 0 }, mouvements: { a_rapprocher: { total: 0, lignes: [] }, rapproches: { total: 0, lignes: [] } } };
+    const empty = { ...RECORD, figures: { ...RECORD.figures, expenses_count: 0, revenues_count: 0 }, records: [], records_total: { expenses: 0, revenues: 0 }, transactions: { to_reconcile: { total: 0, rows: [] }, reconciled: { total: 0, rows: [] } } };
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
       const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (url.endsWith("/me")) return ok(me(["administratio"]));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
-      if (url.includes("/my/administration/columns/")) return ok({ colonnes: LIST.colonnes });
-      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ fournisseur: empty });
+      if (url.includes("/my/administration/columns/")) return ok({ columns: LIST.columns });
+      if (/\/my\/administration\/suppliers\/\d+/.test(url)) return ok({ supplier: empty });
       return ok({ administration_suppliers: LIST });
     }));
     renderPage("/administration/suppliers?contact=3");
@@ -376,18 +376,18 @@ describe("Administratif, Fournisseurs", () => {
   });
 
   it("au-delà du plafond, la liste le dit ; une liste vide le dit aussi", async () => {
-    stub({ liste: { ...LIST, truncated: true, total: 6200 } });
+    stub({ list: { ...LIST, truncated: true, total: 6200 } });
     renderPage("/administration/suppliers");
     expect(await screen.findByTestId("plafond")).toHaveTextContent(/5\s000 premiers fournisseurs sont affichés, sur 6\s200/);
     cleanup();
     vi.unstubAllGlobals();
-    stub({ liste: { ...LIST, lignes: [], total: 0, filtres: { ...LIST.filtres, q: "zzz", actifs: true } } });
+    stub({ list: { ...LIST, rows: [], total: 0, filters: { ...LIST.filters, q: "zzz", active: true } } });
     renderPage("/administration/suppliers?q=zzz");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun fournisseur ne correspond à ces filtres.");
   });
 
   it("Réinitialiser les filtres : le formulaire suit l'adresse, et le focus va à la recherche", async () => {
-    stub({ filtered: { ...LIST, filtres: { ...LIST.filtres, q: "pep", roles: ["client"], actifs: true } } });
+    stub({ filtered: { ...LIST, filters: { ...LIST.filters, q: "pep", roles: ["client"], active: true } } });
     const router = renderPage("/administration/suppliers?q=pep&roles%5B%5D=client");
     await screen.findByTestId("tableau");
     expect(screen.getByRole("checkbox", { name: "Client" })).toBeChecked();
@@ -448,7 +448,7 @@ describe("Administratif, Fournisseurs", () => {
   });
 
   it("le tiroir : un refus marque le champ et le dit", async () => {
-    stub({ refus: true });
+    stub({ refusal: true });
     renderPage("/administration/suppliers?contact=3");
     const record = await screen.findByTestId("fiche-fournisseur");
     fireEvent.click(within(record).getByRole("button", { name: "Modifier" }));

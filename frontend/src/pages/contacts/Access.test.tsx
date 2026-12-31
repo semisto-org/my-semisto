@@ -26,81 +26,81 @@ const me = {
 const RECORD = {
   contact: {
     id: 5,
-    nom: "Alice EXEMPLE",
-    initiales: "AE",
+    name: "Alice EXEMPLE",
+    initials: "AE",
     organisation: false,
     email: "alice@exemple.org",
-    autres_emails: [],
-    telephone: null,
-    tva: null,
+    other_emails: [],
+    phone: null,
+    vat: null,
     linkedin: null,
     site: null,
     logo_url: null,
     searchable_logo: false,
     region: null,
-    derniere_visite: null,
+    last_visit: null,
     stage: null,
     membership_declined: null,
     labels: [],
-    liees: { titre: "Organisations liées", contacts: [] },
+    linked: { title: "Organisations liées", contacts: [] },
     notes_html: null,
   },
-  liens: { modifier: "/app/contacts/5/edit", fusion: "/contacto/merges/new?contact_id=5" },
+  links: { edit: "/app/contacts/5/edit", merging: "/contacto/merges/new?contact_id=5" },
   access_tab: true,
   academy: null,
   bookmarked: false,
   commentable: true,
-  commentaires: [],
-  activite: [],
+  comments: [],
+  activity: [],
 } as CrmContactRecord;
 
 const LENSES = [
-  { cle: "contacto", libelle: "Contacts" },
-  { cle: "academio", libelle: "Academy" },
+  { key: "contacto", label: "Contacts" },
+  { key: "academio", label: "Academy" },
 ];
 
 const ACTIVE: AccessContact = {
-  contact: { id: 5, nom: "Alice EXEMPLE", prenom: "Alice" },
-  my_semisto: { etat: "membre" },
-  compte: true,
+  contact: { id: 5, name: "Alice EXEMPLE", first_name: "Alice" },
+  my_semisto: { state: "membre" },
+  account: true,
   hub: {
     id: 1,
-    nom: "Semisto Wallonie",
-    actif: true,
+    name: "Semisto Wallonie",
+    active: true,
     membership_id: 40,
     user_id: 9,
     role: "member",
     projects_access: "all",
     only_admin: false,
-    moi: false,
+    me: false,
     lenses: ["academio"],
   },
   lenses: LENSES,
-  projets: [
-    { id: 70, nom: "Verger Exemple", url: "/app/projects/70", archive: false, role: "admin", last_human: false, groupes: [] },
-    { id: 71, nom: "Mare Exemple", url: "/app/projects/71", archive: false, role: "member", last_human: true, groupes: [] },
+  projects: [
+    { id: 70, name: "Verger Exemple", url: "/app/projects/70", archive: false, role: "admin", last_human: false, groups: [] },
+    { id: 71, name: "Mare Exemple", url: "/app/projects/71", archive: false, role: "member", last_human: true, groups: [] },
   ],
-  addable_projects: [{ id: 72, nom: "Haie Exemple" }],
-  activer: { possible: true, new_account: false },
+  addable_projects: [{ id: 72, name: "Haie Exemple" }],
+  enable: { possible: true, new_account: false },
   impersonation: { possible: true, mode: "member", partielle: false },
-  sees: { espace_membre: true, application: true, admin: false, projets: 2, readable_projects: 5, lenses: ["Academy"] },
+  sees: { member_space: true, application: true, admin: false, projects: 2, readable_projects: 5, lenses: ["Academy"] },
 };
 
 const INACTIVE: AccessContact = {
   ...ACTIVE,
-  my_semisto: { etat: "promouvoir" },
-  compte: false,
-  hub: { id: 1, nom: "Semisto Wallonie", actif: false },
-  projets: [],
+  my_semisto: { state: "promouvoir" },
+  account: false,
+  hub: { id: 1, name: "Semisto Wallonie", active: false },
+  projects: [],
   addable_projects: [],
-  activer: { possible: true, new_account: true },
+  enable: { possible: true, new_account: true },
   impersonation: { possible: false, mode: "member", partielle: false },
-  sees: { espace_membre: false, application: false, admin: false, projets: 0, readable_projects: 0, lenses: [] },
+  sees: { member_space: false, application: false, admin: false, projects: 0, readable_projects: 0, lenses: [] },
 };
 
 type Call = { url: string; method: string; body: unknown };
 
-function stub({ acces: access = ACTIVE, takeover = 201, apres: after = access }: { acces?: AccessContact; takeover?: number; apres?: AccessContact } = {}) {
+function stub({ access: access = ACTIVE, takeover = 201, after: after = access }: { access?: AccessContact; takeover?: number; after?: AccessContact } = {}) {
   const calls: Call[] = [];
   let state = access;
   vi.stubGlobal(
@@ -122,7 +122,7 @@ function stub({ acces: access = ACTIVE, takeover = 201, apres: after = access }:
             )
           : ok({ error: { code: "impersonation_unavailable" } }, takeover);
       if (method !== "GET") state = after;
-      if (url.endsWith("/access/hub")) return ok({ contact_access: after, invite: true }, 201);
+      if (url.endsWith("/access/hub")) return ok({ contact_access: after, invitee: true }, 201);
       if (url.endsWith("/access/projects") && method === "POST") return ok({ contact_access: after }, 201);
       if (url.includes("/access/projects/") && method === "DELETE") return ok({ contact_access: after });
       if (url.endsWith("/my/contacts/5/access")) return ok({ contact_access: state });
@@ -177,7 +177,7 @@ describe("Contacts, l'onglet Accès", () => {
     await waitFor(() =>
       expect(
         calls.some(
-          (a) => a.method === "POST" && a.url.endsWith("/my/hub/settings/people/40/lenses") && (a.body as { lentille: string }).lentille === "contacto",
+          (a) => a.method === "POST" && a.url.endsWith("/my/hub/settings/people/40/lenses") && (a.body as { lens: string }).lens === "contacto",
         ),
       ).toBe(true),
     );
@@ -237,7 +237,7 @@ describe("Contacts, l'onglet Accès", () => {
   });
 
   it("seul·e admin : la case du rôle est bloquée et dit pourquoi, aucune requête", async () => {
-    const calls = stub({ acces: { ...ACTIVE, hub: { ...ACTIVE.hub, role: "admin", only_admin: true } } });
+    const calls = stub({ access: { ...ACTIVE, hub: { ...ACTIVE.hub, role: "admin", only_admin: true } } });
     renderPage();
     const role = await screen.findByRole("checkbox", { name: "Admin du hub" });
     expect(role).toHaveAttribute("aria-disabled", "true");
@@ -283,7 +283,7 @@ describe("Contacts, l'onglet Accès", () => {
   });
 
   it("promouvoir en membre : confirmé dans la page, puis le focus va au titre du bloc", async () => {
-    const calls = stub({ acces: INACTIVE, apres: { ...INACTIVE, my_semisto: { etat: "membre" } } });
+    const calls = stub({ access: INACTIVE, after: { ...INACTIVE, my_semisto: { state: "membre" } } });
     renderPage();
     fireEvent.click(await screen.findByTestId("promouvoir"));
     fireEvent.click(within(screen.getByTestId("confirmer-promotion")).getByRole("button", { name: "Promouvoir" }));
@@ -294,7 +294,7 @@ describe("Contacts, l'onglet Accès", () => {
   });
 
   it("pas dans le hub : sans compte, l'activation crée et invite après confirmation", async () => {
-    const calls = stub({ acces: INACTIVE, apres: ACTIVE });
+    const calls = stub({ access: INACTIVE, after: ACTIVE });
     renderPage();
     const hub = await screen.findByTestId("acces-hub");
     expect(hub).toHaveTextContent("Pas encore de compte My Semisto.");
@@ -332,7 +332,7 @@ describe("Contacts, l'onglet Accès", () => {
     const open = vi.spyOn(window, "open");
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
-    const calls = stub({ acces: { ...ACTIVE, impersonation: { possible: true, mode: "team", partielle: false } } });
+    const calls = stub({ access: { ...ACTIVE, impersonation: { possible: true, mode: "team", partielle: false } } });
     renderPage();
     expect(await screen.findByTestId("prise-identite-aide")).toHaveTextContent("tu agis à sa place");
     fireEvent.click(screen.getByTestId("prise-identite"));
@@ -342,7 +342,7 @@ describe("Contacts, l'onglet Accès", () => {
   });
 
   it("une personne active, pour un admin non superadmin : l'écran dit que seul son espace membre s'ouvre", async () => {
-    stub({ acces: { ...ACTIVE, impersonation: { possible: true, mode: "member", partielle: true } } });
+    stub({ access: { ...ACTIVE, impersonation: { possible: true, mode: "member", partielle: true } } });
     renderPage();
     expect(await screen.findByTestId("prise-identite-aide")).toHaveTextContent("Son espace membre seulement");
   });

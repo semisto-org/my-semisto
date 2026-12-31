@@ -15,8 +15,8 @@ class AdministratioProductTableTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  def produit(name = "Pommier", prix: "40", stock: 10)
-    @hub.shop_products.create!(name: name, price_euros: prix, vat_rate: "6", stock_quantity: stock)
+  def product(name = "Pommier", price: "40", stock: 10)
+    @hub.shop_products.create!(name: name, price_euros: price, vat_rate: "6", stock_quantity: stock)
   end
 
   # La liste (tous les produits, stock et valeur en pied) est en React : ses règles sont
@@ -29,7 +29,7 @@ class AdministratioProductTableTest < ActionDispatch::IntegrationTest
   end
 
   test "le produit s'ouvre et se modifie dans le panneau" do
-    product = produit
+    product = self.product
     get edit_administratio_product_path(product), headers: FRAME
     assert_select "turbo-frame#document_modal [data-testid=product-drawer] [data-testid=product-form]"
     patch administratio_product_path(product), params: { shop_product: { name: "Pommier Reinette", price_euros: "42" } }, headers: FRAME.merge(STREAM)
@@ -44,7 +44,7 @@ class AdministratioProductTableTest < ActionDispatch::IntegrationTest
   end
 
   test "en ligne : chaque champ, avec ses refus" do
-    product = produit
+    product = self.product
     { "name" => [ " Pommier Boskoop ", :name, "Pommier Boskoop" ], "sku" => [ "POM-01", :sku, "POM-01" ],
       "price_euros" => [ "1 234,50 €", :price_cents, 123_450 ], "vat_rate" => [ "21", :vat_rate, "21" ],
       "stock_quantity" => [ "-2", :stock_quantity, -2 ], "stock_kind" => [ "consignment", :stock_kind, "consignment" ],

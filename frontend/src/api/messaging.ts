@@ -8,32 +8,32 @@ import { api } from "./client";
 // Sans `hubId`, le serveur prend le hub de la session, comme l'écran v1.
 
 export type Venue = "canal" | "direct";
-// `en_ligne` : la pastille verte de la v1, quand le serveur la donne.
-export type Person = { id: number; name: string; en_ligne?: boolean };
+// `online` : la pastille verte de la v1, quand le serveur la donne.
+export type Person = { id: number; name: string; online?: boolean };
 
 // `favori` : la personne l'a mis dans ses favoris (en haut de la colonne).
-export type ChannelRow = { lieu: "canal"; id: number; nom: string; projet_id: number; non_lus: number; sourdine: boolean; favori?: boolean };
+export type ChannelRow = { location: "canal"; id: number; name: string; project_id: number; unread: number; mute: boolean; favorite?: boolean };
 export type DirectRow = {
-  lieu: "direct";
+  location: "direct";
   id: number;
-  nom: string;
-  groupe: boolean;
+  name: string;
+  group: boolean;
   participants: Person[];
   // L'image d'un groupe (96 px), ou rien.
-  couverture?: string | null;
-  non_lus: number;
-  sourdine: boolean;
-  favori?: boolean;
+  cover?: string | null;
+  unread: number;
+  mute: boolean;
+  favorite?: boolean;
 };
 export type Row = ChannelRow | DirectRow;
 
 export type TableOfContents = {
   hub: { id: number; name: string };
-  non_lus: Row[];
+  unread: Row[];
   // Canaux et messages directs mis en favori par la personne.
-  favoris: Row[];
-  qg: { titre: string; canaux: ChannelRow[] } | null;
-  sections: { cle: string; titre: string | null; couleur: string | null; canaux: ChannelRow[] }[];
+  favorites: Row[];
+  qg: { title: string; channels: ChannelRow[] } | null;
+  sections: { key: string; title: string | null; color: string | null; channels: ChannelRow[] }[];
   directs: DirectRow[];
   // Les canaux des projets archivés (montrés pendant une recherche, ou ouverts).
   archives?: ChannelRow[];
@@ -45,28 +45,28 @@ export type TableOfContents = {
 
 // Une réaction (un « boost » de la v1) : l'emoji, qui l'a posée, et si c'est la
 // mienne (je peux la retirer).
-export type Reaction = { id: number; contenu: string; author: Person; mine: boolean };
+export type Reaction = { id: number; content: string; author: Person; mine: boolean };
 export type Quote = { id: number; author: string | null; excerpt: string };
-export type Preview = { url: string; titre: string | null; site: string; description: string | null; image: string | null };
+export type Preview = { url: string; title: string | null; site: string; description: string | null; image: string | null };
 
 // Un fichier joint, comme `shared/chat_file` : `url` (inline) et
 // `telechargement` sont des adresses signées qui expirent (30 à 40 min) ; la
 // relecture des 10 s en rend de fraîches.
 export type FileItem = {
   id: number;
-  nom: string;
+  name: string;
   type: string;
-  taille: number;
-  genre: "image" | "pdf" | "video" | "audio" | "fichier";
+  size: number;
+  kind: "image" | "pdf" | "video" | "audio" | "fichier";
   url: string;
   download: string;
 };
-export type VoiceNote = { url: string; type: string; taille: number };
+export type VoiceNote = { url: string; type: string; size: number };
 
 export type Message = {
   id: number;
   // Le texte (miroir du riche) : extraits, comparaisons. L'écran affiche corps_html.
-  corps: string;
+  body: string;
   // Le corps rendu par le serveur comme en v1, HTML assaini : le seul HTML injecté.
   body_html: string | null;
   // Le HTML stocké, assaini, que l'éditeur recharge (seulement si on peut modifier).
@@ -74,7 +74,7 @@ export type Message = {
   author: Person | null;
   mine: boolean;
   created_at: string;
-  reponses: number;
+  replies: number;
   thread_of: string | null;
   root_thread_id: number | null;
   // Sous une racine de fil : les derniers répondants et l'heure de la dernière réponse.
@@ -82,38 +82,38 @@ export type Message = {
   last_answer_at: string | null;
   // Ma marque « Gardé de côté » à traiter sur ce message (pour moi seul).
   guard_id: number | null;
-  fichiers: FileItem[];
+  files: FileItem[];
   voice_note: VoiceNote | null;
   boosts: Reaction[];
-  reponse_a: Quote | null;
+  reply_to: Quote | null;
   // Les droits viennent du serveur (les prédicats de la v1), jamais d'ici.
   editable: boolean;
   destroyable: boolean;
-  apercus: Preview[];
+  previews: Preview[];
   preview_hideable: boolean;
 };
 
 export type Conversation = {
-  lieu: Venue;
+  location: Venue;
   id: number;
-  nom: string;
-  projet: { id: number; name: string } | null;
+  name: string;
+  project: { id: number; name: string } | null;
   archive: boolean;
   read_only: boolean;
   // Ma sourdine (#1447) sur cette conversation.
-  sourdine: boolean;
+  mute: boolean;
   // Mon favori (2026-12-23) : la conversation est en haut de ma colonne.
-  favori?: boolean;
+  favorite?: boolean;
   participants?: Person[];
   // Un message direct : un groupe (nommé ou à plus de deux), et son nom posé.
-  groupe?: boolean;
+  group?: boolean;
   group_name?: string;
   // Un canal : son nom seul, et ce que j'en peux faire (droits du serveur).
   channel_name?: string;
   renamable?: boolean;
   deletable?: boolean;
   // Un groupe : son image de couverture (96 px), ou rien.
-  couverture?: string | null;
+  cover?: string | null;
 };
 
 export type Pane = { conversation: Conversation; messages: Message[]; older: boolean; boundary_id: number | null };
@@ -167,7 +167,7 @@ export function useTableOfContents(hubId: number | null, enabled = true) {
   const direct = useInDirect();
   return useQuery<TableOfContents>({
     queryKey: [...base(hubId), "sommaire"],
-    queryFn: ({ signal }) => api<{ messagerie: TableOfContents }>("/my/messaging", { signal, hubId }).then((r) => r.messagerie),
+    queryFn: ({ signal }) => api<{ messaging: TableOfContents }>("/my/messaging", { signal, hubId }).then((r) => r.messaging),
     refetchInterval: direct ? COLUMN_IN_DIRECT : REFRESH,
     placeholderData: (previous) => previous,
     enabled,
@@ -193,7 +193,7 @@ export function readFormer(hubId: number | null, venue: Venue, id: number, befor
 export function useMarkRead(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { lieu: Venue; id: number }) => api(`${path(c.lieu, c.id)}/read`, { method: "POST", hubId }),
+    mutationFn: (c: { location: Venue; id: number }) => api(`${path(c.location, c.id)}/read`, { method: "POST", hubId }),
     onSettled: () => client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
   });
 }
@@ -205,22 +205,22 @@ export function useWrite(hubId: number | null) {
     // `fil` : répondre dans le fil de cette racine, et aussi dans le canal ou non.
     // `fichiers` et `note` : des `signed_id` de l'envoi direct (api/directUpload.ts).
     mutationFn: (c: {
-      lieu: Venue;
+      location: Venue;
       id: number;
       html: string;
-      reponseA?: number | null;
-      fil?: { racine: number; aussiDansLeCanal: boolean };
-      fichiers?: string[];
+      answerTo?: number | null;
+      thread?: { root: number; aussiDansLeCanal: boolean };
+      files?: string[];
       note?: string | null;
     }) =>
-      api<{ message: Message }>(`${path(c.lieu, c.id)}/messages`, {
+      api<{ message: Message }>(`${path(c.location, c.id)}/messages`, {
         method: "POST",
         hubId,
         body: {
           rich_body: c.html,
-          ...(c.reponseA ? { reply_to_id: c.reponseA } : {}),
-          ...(c.fil ? { thread_parent_id: c.fil.racine, also_in_channel: c.fil.aussiDansLeCanal } : {}),
-          ...(c.fichiers && c.fichiers.length > 0 ? { files: c.fichiers } : {}),
+          ...(c.answerTo ? { reply_to_id: c.answerTo } : {}),
+          ...(c.thread ? { thread_parent_id: c.thread.root, also_in_channel: c.thread.aussiDansLeCanal } : {}),
+          ...(c.files && c.files.length > 0 ? { files: c.files } : {}),
           ...(c.note ? { voice_note: c.note } : {}),
         },
       }),
@@ -228,7 +228,7 @@ export function useWrite(hubId: number | null) {
     // panneau du fil se range sous la même clé que sa conversation).
     onSettled: (_r, _e, c) =>
       Promise.all([
-        client.invalidateQueries({ queryKey: [...base(hubId), "fil", c.lieu, c.id] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "fil", c.location, c.id] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "fils"] }),
       ]),
@@ -236,7 +236,7 @@ export function useWrite(hubId: number | null) {
 }
 
 // ── Les fils de discussion (#1444) ─────────────────────────────────────────
-export type DiscussionThread = { conversation: Conversation; racine: Message; reponses: Message[]; suivi: boolean; concerned: boolean };
+export type DiscussionThread = { conversation: Conversation; root: Message; replies: Message[]; tracked: boolean; concerned: boolean };
 
 export function useDiscussionThread(hubId: number | null, venue: Venue, id: number, root: number) {
   const direct = useInDirect();
@@ -250,7 +250,7 @@ export function useDiscussionThread(hubId: number | null, venue: Venue, id: numb
 export function useReadThread(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { lieu: Venue; id: number; racine: number }) => api(`${path(c.lieu, c.id)}/threads/${c.racine}/read`, { method: "POST", hubId }),
+    mutationFn: (c: { location: Venue; id: number; root: number }) => api(`${path(c.location, c.id)}/threads/${c.root}/read`, { method: "POST", hubId }),
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
@@ -263,15 +263,15 @@ export function useReadThread(hubId: number | null) {
 export function useFollowThread(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { lieu: Venue; id: number; racine: number; suivre: boolean }) =>
+    mutationFn: (c: { location: Venue; id: number; root: number; suivre: boolean }) =>
       api("/thread_unfollows", {
         method: c.suivre ? "DELETE" : "POST",
         hubId,
-        body: { kind: c.lieu === "canal" ? "campfire" : "ping", id: c.id, message_id: c.racine },
+        body: { kind: c.location === "canal" ? "campfire" : "ping", id: c.id, message_id: c.root },
       }),
     onSettled: (_r, _e, c) =>
       Promise.all([
-        client.invalidateQueries({ queryKey: [...base(hubId), "fil", c.lieu, c.id, "discussion", c.racine] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "fil", c.location, c.id, "discussion", c.root] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "fils"] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
       ]),
@@ -279,23 +279,23 @@ export function useFollowThread(hubId: number | null) {
 }
 
 export type FollowedThread = {
-  lieu: Venue;
+  location: Venue;
   conversation_id: number;
-  nom: string;
+  name: string;
   root_id: number;
   author: Person | null;
   short_author: string | null;
   excerpt: string;
-  reponses: number;
-  derniere: string;
-  non_lus: number;
+  replies: number;
+  latest: string;
+  unread: number;
 };
 
 export function useThreads(hubId: number | null) {
   const direct = useInDirect();
   return useQuery<FollowedThread[]>({
     queryKey: [...base(hubId), "fils"],
-    queryFn: ({ signal }) => api<{ fils: FollowedThread[] }>("/my/messaging/threads", { signal, hubId }).then((r) => r.fils),
+    queryFn: ({ signal }) => api<{ threads: FollowedThread[] }>("/my/messaging/threads", { signal, hubId }).then((r) => r.threads),
     refetchInterval: statement(direct),
   });
 }
@@ -325,24 +325,24 @@ export function useGuards(hubId: number | null, status: GuardStatus) {
 }
 
 export type GuardAction =
-  | { quoi: "garder"; lieu: Venue; message: number }
-  | { quoi: "retirer"; garde: number }
-  | { quoi: "fait"; garde: number }
-  | { quoi: "rouvrir"; garde: number }
-  | { quoi: "tache"; garde: number };
+  | { what: "garder"; location: Venue; message: number }
+  | { what: "retirer"; garde: number }
+  | { what: "fait"; garde: number }
+  | { what: "rouvrir"; garde: number }
+  | { what: "tache"; garde: number };
 
 export function useGuardAction(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: GuardAction) => {
-      switch (g.quoi) {
+      switch (g.what) {
         case "garder":
-          return api("/my/saved_messages", { method: "POST", hubId, body: { kind: g.lieu === "canal" ? "campfire" : "ping", message_id: g.message } });
+          return api("/my/saved_messages", { method: "POST", hubId, body: { kind: g.location === "canal" ? "campfire" : "ping", message_id: g.message } });
         case "retirer":
           return api(`/my/saved_messages/${g.garde}`, { method: "DELETE", hubId });
         case "fait":
         case "rouvrir":
-          return api(`/my/saved_messages/${g.garde}`, { method: "PATCH", hubId, body: { saved_message: { completed: g.quoi === "fait" } } });
+          return api(`/my/saved_messages/${g.garde}`, { method: "PATCH", hubId, body: { saved_message: { completed: g.what === "fait" } } });
         case "tache":
           return api(`/my/saved_messages/${g.garde}/task`, { method: "POST", hubId });
       }
@@ -355,20 +355,20 @@ export function useGuardAction(hubId: number | null) {
 // Les gestes sur un message déjà parti passent par les portes d'avant la v2 :
 // /recordings/:salon/lines/:id (salon) et /pings/:ping/messages/:id (direct).
 export type Action =
-  | { quoi: "modifier"; html: string }
-  | { quoi: "supprimer" }
-  | { quoi: "masquer" }
+  | { what: "modifier"; html: string }
+  | { what: "supprimer" }
+  | { what: "masquer" }
   // Une réaction (le « boost » de la v1) : poser un emoji, retirer la sienne.
-  | { quoi: "reagir"; emoji: string }
-  | { quoi: "retirer_reaction"; reaction: number };
-export type Target = { lieu: Venue; conversation: number; message: number };
+  | { what: "reagir"; emoji: string }
+  | { what: "retirer_reaction"; reaction: number };
+export type Target = { location: Venue; conversation: number; message: number };
 
 const messagePath = (c: Target) =>
-  c.lieu === "canal" ? `/recordings/${c.conversation}/lines/${c.message}` : `/pings/${c.conversation}/messages/${c.message}`;
+  c.location === "canal" ? `/recordings/${c.conversation}/lines/${c.message}` : `/pings/${c.conversation}/messages/${c.message}`;
 
 export function act(hubId: number | null, target: Target, action: Action): Promise<unknown> {
   const url = messagePath(target);
-  switch (action.quoi) {
+  switch (action.what) {
     case "modifier":
       return api(url, { method: "PATCH", hubId, body: { rich_body: action.html } });
     case "supprimer":
@@ -385,11 +385,11 @@ export function act(hubId: number | null, target: Target, action: Action): Promi
 export function useAction(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (v: { cible: Target; geste: Action }) => act(hubId, v.cible, v.geste),
+    mutationFn: (v: { target: Target; gesture: Action }) => act(hubId, v.target, v.gesture),
     // Rendre la promesse : le geste reste « en cours » jusqu'au fil rechargé.
     onSettled: (_r, _e, v) =>
       Promise.all([
-        client.invalidateQueries({ queryKey: [...base(hubId), "fil", v.cible.lieu, v.cible.conversation] }),
+        client.invalidateQueries({ queryKey: [...base(hubId), "fil", v.target.location, v.target.conversation] }),
         client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }),
       ]),
   });
@@ -398,21 +398,21 @@ export function useAction(hubId: number | null) {
 // Qui on peut citer dans cette conversation (la pièce du typeahead v1) :
 // chargé au premier « @ », gardé le temps de la conversation.
 export type Mentionable = {
-  nom: string;
+  name: string;
   insert: string;
-  cherche: string;
-  nombre: number | null;
+  searched: string;
+  number: number | null;
   label: string | null;
-  genre: "personne" | "groupe" | "canal";
+  kind: "personne" | "groupe" | "canal";
 };
 
 // Who is in a channel: the human members of its project, by name, with their
 // presence and the bearer flagged (`moi`).
-export type ChannelMember = Person & { en_ligne: boolean; moi: boolean };
+export type ChannelMember = Person & { online: boolean; me: boolean };
 export function useChannelMembers(hubId: number | null, id: number, enabled = true) {
   return useQuery<ChannelMember[]>({
     queryKey: [...base(hubId), "membres", id],
-    queryFn: ({ signal }) => api<{ membres: ChannelMember[] }>(`${path("canal", id)}/members`, { signal, hubId }).then((r) => r.membres),
+    queryFn: ({ signal }) => api<{ members: ChannelMember[] }>(`${path("canal", id)}/members`, { signal, hubId }).then((r) => r.members),
     staleTime: 60_000,
     enabled,
   });
@@ -421,7 +421,7 @@ export function useChannelMembers(hubId: number | null, id: number, enabled = tr
 export function useMentionables(hubId: number | null, venue: Venue, id: number, enabled: boolean) {
   return useQuery<Mentionable[]>({
     queryKey: [...base(hubId), "mentionnables", venue, id],
-    queryFn: ({ signal }) => api<{ mentionnables: Mentionable[] }>(`${path(venue, id)}/mentionables`, { signal, hubId }).then((r) => r.mentionnables),
+    queryFn: ({ signal }) => api<{ mentionables: Mentionable[] }>(`${path(venue, id)}/mentionables`, { signal, hubId }).then((r) => r.mentionables),
     staleTime: 5 * 60_000,
     enabled,
   });
@@ -440,7 +440,7 @@ export function usePeople(hubId: number | null, q: string, enabled: boolean) {
   return useQuery<Person[]>({
     queryKey: [...base(hubId), "personnes", reason],
     queryFn: ({ signal }) =>
-      api<{ personnes: Person[] }>(`/my/messaging/people${reason ? `?q=${encodeURIComponent(reason)}` : ""}`, { signal, hubId }).then((r) => r.personnes),
+      api<{ people: Person[] }>(`/my/messaging/people${reason ? `?q=${encodeURIComponent(reason)}` : ""}`, { signal, hubId }).then((r) => r.people),
     enabled,
     staleTime: 60_000,
     placeholderData: (previous) => previous,
@@ -456,30 +456,30 @@ const tableOfContentsAndThread = (client: ReturnType<typeof useQueryClient>, hub
 export function useOpenDirect(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { personnes: number[]; nom?: string }) =>
-      api<{ conversation: { lieu: "direct"; id: number } }>("/my/messaging/pings", {
+    mutationFn: (c: { people: number[]; name?: string }) =>
+      api<{ conversation: { location: "direct"; id: number } }>("/my/messaging/pings", {
         method: "POST",
         hubId,
-        body: { user_ids: c.personnes, ...(c.nom ? { name: c.nom } : {}) },
+        body: { user_ids: c.people, ...(c.name ? { name: c.name } : {}) },
       }).then((r) => r.conversation),
     onSuccess: () => tableOfContentsAndThread(client, hubId),
   });
 }
 
 // Renommer, ajouter, quitter passent par les portes API de la v1 (`/pings/:id/…`).
-export type DirectAction = { quoi: "renommer"; nom: string } | { quoi: "ajouter"; personne: number } | { quoi: "quitter" };
+export type DirectAction = { what: "renommer"; name: string } | { what: "ajouter"; person: number } | { what: "quitter" };
 
 export function useManageDirect(hubId: number | null, id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: DirectAction) =>
-      g.quoi === "renommer"
-        ? api(`/pings/${id}/name`, { method: "PATCH", hubId, body: { name: g.nom } })
-        : g.quoi === "ajouter"
-          ? api(`/pings/${id}/members`, { method: "POST", hubId, body: { user_id: g.personne } })
+      g.what === "renommer"
+        ? api(`/pings/${id}/name`, { method: "PATCH", hubId, body: { name: g.name } })
+        : g.what === "ajouter"
+          ? api(`/pings/${id}/members`, { method: "POST", hubId, body: { user_id: g.person } })
           : api(`/pings/${id}/membership`, { method: "DELETE", hubId }),
     onSuccess: (_r, g) =>
-      g.quoi === "quitter"
+      g.what === "quitter"
         ? client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }).then(() => client.removeQueries({ queryKey: [...base(hubId), "fil", "direct", id] }))
         : tableOfContentsAndThread(client, hubId, "direct", id),
   });
@@ -511,11 +511,11 @@ export type ConversationFile = FileItem & {
   created_at: string;
   message_id: number;
   root_thread_id: number | null;
-  dans_le_flux: boolean;
+  in_flow: boolean;
   author: { id: number; name: string } | null;
 };
 export function useDirectFiles(hubId: number | null, id: number) {
-  return useQuery<{ conversation: Conversation; fichiers: ConversationFile[] }>({
+  return useQuery<{ conversation: Conversation; files: ConversationFile[] }>({
     queryKey: [...base(hubId), "fichiers", "direct", id],
     queryFn: ({ signal }) => api(`/my/messaging/pings/${id}/files`, { signal, hubId }),
   });
@@ -524,8 +524,8 @@ export function useDirectFiles(hubId: number | null, id: number) {
 export function useMute(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { lieu: Venue; id: number; muet: boolean }) => api(`${path(c.lieu, c.id)}/mute`, { method: c.muet ? "POST" : "DELETE", hubId }),
-    onSuccess: (_r, c) => tableOfContentsAndThread(client, hubId, c.lieu, c.id),
+    mutationFn: (c: { location: Venue; id: number; muted: boolean }) => api(`${path(c.location, c.id)}/mute`, { method: c.muted ? "POST" : "DELETE", hubId }),
+    onSuccess: (_r, c) => tableOfContentsAndThread(client, hubId, c.location, c.id),
   });
 }
 
@@ -533,15 +533,15 @@ export function useMute(hubId: number | null) {
 export function useFavorite(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { lieu: Venue; id: number; favori: boolean }) => api(`${path(c.lieu, c.id)}/favorite`, { method: c.favori ? "POST" : "DELETE", hubId }),
-    onSuccess: (_r, c) => tableOfContentsAndThread(client, hubId, c.lieu, c.id),
+    mutationFn: (c: { location: Venue; id: number; favorite: boolean }) => api(`${path(c.location, c.id)}/favorite`, { method: c.favorite ? "POST" : "DELETE", hubId }),
+    onSuccess: (_r, c) => tableOfContentsAndThread(client, hubId, c.location, c.id),
   });
 }
 
 // Créer un canal : les projets dont je suis membre (`MessagingChannelsController`).
 export type ProjectForChannel = { id: number; name: string };
 export function useProjectsForChannel(hubId: number | null, enabled: boolean) {
-  return useQuery<{ offered: boolean; projets: ProjectForChannel[] }>({
+  return useQuery<{ offered: boolean; projects: ProjectForChannel[] }>({
     queryKey: [...base(hubId), "projets-pour-canal"],
     queryFn: ({ signal }) => api("/my/messaging/channel_projects", { signal, hubId }),
     enabled,
@@ -552,24 +552,24 @@ export function useProjectsForChannel(hubId: number | null, enabled: boolean) {
 export function useCreateChannel(hubId: number | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (c: { projet: number; nom: string }) =>
-      api<{ conversation: { lieu: "canal"; id: number } }>("/my/messaging/channels", { method: "POST", hubId, body: { project_id: c.projet, name: c.nom } }).then(
+    mutationFn: (c: { project: number; name: string }) =>
+      api<{ conversation: { location: "canal"; id: number } }>("/my/messaging/channels", { method: "POST", hubId, body: { project_id: c.project, name: c.name } }).then(
         (r) => r.conversation,
       ),
     onSuccess: () => tableOfContentsAndThread(client, hubId),
   });
 }
 
-export type ChannelAction = { quoi: "renommer"; nom: string } | { quoi: "supprimer" };
+export type ChannelAction = { what: "renommer"; name: string } | { what: "supprimer" };
 export function useManageChannel(hubId: number | null, id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: ChannelAction) =>
-      g.quoi === "renommer"
-        ? api(`/my/messaging/channels/${id}/name`, { method: "PATCH", hubId, body: { name: g.nom } })
+      g.what === "renommer"
+        ? api(`/my/messaging/channels/${id}/name`, { method: "PATCH", hubId, body: { name: g.name } })
         : api(`/my/messaging/channels/${id}`, { method: "DELETE", hubId }),
     onSuccess: (_r, g) =>
-      g.quoi === "supprimer"
+      g.what === "supprimer"
         ? client.invalidateQueries({ queryKey: [...base(hubId), "sommaire"] }).then(() => client.removeQueries({ queryKey: [...base(hubId), "fil", "canal", id] }))
         : tableOfContentsAndThread(client, hubId, "canal", id),
   });
@@ -584,10 +584,10 @@ export type Result = {
   created_at: string;
   root_thread_id: number | null;
   // Une racine, ou une réponse envoyée aussi dans le canal : elle s'ouvre dans le canal.
-  dans_le_flux: boolean;
+  in_flow: boolean;
   author: { id: number; name: string } | null;
 };
-export type Search = { authors: { id: number; name: string }[]; mots: string[]; resultats: Result[]; plafond: boolean };
+export type Search = { authors: { id: number; name: string }[]; words: string[]; results: Result[]; cap: boolean };
 export function useSearch(hubId: number | null, venue: Venue, id: number, q: string, de: number | null) {
   const words = q.trim();
   return useQuery<Search>({
@@ -612,7 +612,7 @@ export function usePresence(hubId: number | null, ids: number[]) {
   return useQuery<Set<number>>({
     queryKey: [...base(hubId), "presence", key.join(",")],
     queryFn: ({ signal }) =>
-      api<{ en_ligne: number[] }>("/my/messaging/presence", { method: "POST", hubId, signal, body: { ids: key } }).then((r) => new Set(r.en_ligne)),
+      api<{ online: number[] }>("/my/messaging/presence", { method: "POST", hubId, signal, body: { ids: key } }).then((r) => new Set(r.online)),
     enabled: key.length > 0,
     refetchInterval: BEAT,
     placeholderData: (previous) => previous,

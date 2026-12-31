@@ -46,19 +46,19 @@ module Api
         # 2026-10-22 — les fiches qui décrivent probablement la même personne
         # (`ContactDuplicates`). Lecture seule : la fusion passe par
         # `POST /recordings/{recording_id}/merge`.
-        def doublons
+        def duplicates
           groups = ContactDuplicates.of_the_hub(Current.hub)
           render json: {
-            groupes: groups.map { |g|
+            groups: groups.map { |g|
               { kind: g.kind, reasons: g.reasons, to_keep: g.to_keep.contact.id,
-                fiches: g.fiches.map { |f|
+                records: g.records.map { |f|
                   c = f.contact
-                  { id: c.id, recording_id: c.recording&.id, nom: c.display_name, email: c.email, phone: c.phone,
-                    vat_number: c.vat_number, member_id: c.member_id, created_at: c.created_at, liens: f.liens }
+                  { id: c.id, recording_id: c.recording&.id, name: c.display_name, email: c.email, phone: c.phone,
+                    vat_number: c.vat_number, member_id: c.member_id, created_at: c.created_at, links: f.links }
                 } }
             },
             groups_total: groups.size,
-            extra_records_total: groups.sum { |g| g.fiches.size - 1 }
+            extra_records_total: groups.sum { |g| g.records.size - 1 }
           }
         end
 

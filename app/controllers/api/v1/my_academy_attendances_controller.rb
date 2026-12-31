@@ -10,23 +10,23 @@ module Api
     # (membre du hub), la liste OUVRABLE par la personne, une activité `kind:
     # academy`, outil éteint dans le hub = 404. Aucun grant `academio` (ISC-838).
     # Les lignes et les colonnes se lisent dans `visible_recordings`, comme
-    # l'écran. Une session simplement lisible sort en `lecture: true` : l'écran
+    # l'écran. Une session simplement lisible sort en `reading: true` : l'écran
     # n'offre pas la bascule, et `POST /participant_lists/:id/attendance/toggle`
     # la refuse de toute façon (403 `read_only_project`).
     class MyAcademyAttendancesController < TrainingToolController
       def show
-        page = ::Academio::AttendancePage.new(liste!, scope: visible_recordings)
-        render json: AcademyAttendancesResource.new(page, params: { lecture: lecture? }).serialize
+        page = ::Academio::AttendancePage.new(list!, scope: visible_recordings)
+        render json: AcademyAttendancesResource.new(page, params: { reading: reading? }).serialize
       end
 
       def day_of
-        page = ::Academio::AttendancePage.new(liste!, scope: visible_recordings, seance: params[:class])
-        render json: AcademyEventDayResource.new(page, params: { lecture: lecture? }).serialize
+        page = ::Academio::AttendancePage.new(list!, scope: visible_recordings, class_session: params[:class])
+        render json: AcademyEventDayResource.new(page, params: { reading: reading? }).serialize
       end
 
       private
 
-      def liste!
+      def list!
         @selected_list ||= begin
           list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
           raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
@@ -36,7 +36,7 @@ module Api
         end
       end
 
-      def lecture? = !liste!.bucket.writable_by?(Current.user)
+      def reading? = !list!.bucket.writable_by?(Current.user)
     end
   end
 end

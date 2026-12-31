@@ -8,20 +8,20 @@ import { answerEmptyTableOfContents } from "../test/emptyTableOfContents";
 const entry = (id: string, sentence: string, extra: Partial<ActivityEntry> = {}): ActivityEntry => ({
   id,
   at: "2026-12-03T10:00:00Z",
-  heure: "il y a 2 heures",
+  hour: "il y a 2 heures",
   sentence: sentence,
-  contexte: "Jardin des Tilleuls",
+  context: "Jardin des Tilleuls",
   excerpt: null,
-  lien: { v1: `/open/recording/${id.slice(1)}` },
+  link: { v1: `/open/recording/${id.slice(1)}` },
   elements: [],
   ...extra,
 });
 const day = (date: string, entries: ActivityEntry[], extra: Partial<MyActivityDay> = {}): MyActivityDay => ({
   date,
   today: false,
-  suite: false,
+  more_available: false,
   silence: 0,
-  entrees: entries,
+  entries: entries,
   ...extra,
 });
 
@@ -57,7 +57,7 @@ function stub(answer: (params: URLSearchParams) => MyActivity | null) {
       return ok({});
     }),
   );
-  return { calls, personnes: people };
+  return { calls, people: people };
 }
 
 describe("Mon activité", () => {
@@ -68,24 +68,24 @@ describe("Mon activité", () => {
 
   it("les journées, le silence, la phrase liée, l'extrait et une fournée qui liste ses éléments", async () => {
     stub(() => ({
-      jours: [
+      days: [
         day(
           "2026-12-03",
           [
-            entry("e1", "a commenté « Commande BRF »", { lien: { app: "/projects/4/messages/1" }, excerpt: "On prend trois mètres cubes." }),
+            entry("e1", "a commenté « Commande BRF »", { link: { app: "/projects/4/messages/1" }, excerpt: "On prend trois mètres cubes." }),
             entry("e2", "a ajouté 2 tâches", {
-              lien: null,
+              link: null,
               elements: [
-                { id: "e3", titre: "Semer les fèves", checkmark: true, lien: { v1: "/open/recording/3" } },
-                { id: "e4", titre: "Repiquer les choux", checkmark: false, lien: { v1: "/open/recording/4" } },
+                { id: "e3", title: "Semer les fèves", checkmark: true, link: { v1: "/open/recording/3" } },
+                { id: "e4", title: "Repiquer les choux", checkmark: false, link: { v1: "/open/recording/4" } },
               ],
             }),
           ],
           { today: true },
         ),
-        day("2026-11-29", [entry("e5", "a créé la liste « Semis »", { heure: "09:12" })], { silence: 3 }),
+        day("2026-11-29", [entry("e5", "a créé la liste « Semis »", { hour: "09:12" })], { silence: 3 }),
       ],
-      suite: null,
+      more_available: null,
     }));
     renderPage("/my/activity");
     await waitFocus("heading", { level: 1, name: "Mon activité" });
@@ -109,9 +109,9 @@ describe("Mon activité", () => {
   it("le filtre part quand on cesse de taper, dit combien de lignes, et dit quand rien ne correspond", async () => {
     const { calls } = stub((p) => {
       const q = p.get("q");
-      if (q === "xyz") return { jours: [], suite: null };
-      if (q) return { jours: [day("2026-12-03", [entry("e1", "a créé « Taille des pommiers »")])], suite: null };
-      return { jours: [day("2026-12-03", [entry("e1", "a créé « Taille des pommiers »"), entry("e2", "a créé « Paillage »")])], suite: null };
+      if (q === "xyz") return { days: [], more_available: null };
+      if (q) return { days: [day("2026-12-03", [entry("e1", "a créé « Taille des pommiers »")])], more_available: null };
+      return { days: [day("2026-12-03", [entry("e1", "a créé « Taille des pommiers »"), entry("e2", "a créé « Paillage »")])], more_available: null };
     });
     renderPage("/my/activity");
     const filter = await screen.findByLabelText("Filtrer mon activité");
@@ -128,8 +128,8 @@ describe("Mon activité", () => {
     const cursor = { cursor_at: "2026-12-02T08:00:00.000000Z", cursor_id: 77, after_day: "2026-12-02" };
     const { calls } = stub((p) =>
       p.get("cursor_id")
-        ? { jours: [day("2026-12-02", [entry("e9", "a modifié « Plan »")], { suite: true }), day("2026-11-30", [entry("e8", "a créé « Plan »")])], suite: null }
-        : { jours: [day("2026-12-02", [entry("e7", "a commenté « Plan »")])], suite: cursor },
+        ? { days: [day("2026-12-02", [entry("e9", "a modifié « Plan »")], { more_available: true }), day("2026-11-30", [entry("e8", "a créé « Plan »")])], more_available: null }
+        : { days: [day("2026-12-02", [entry("e7", "a commenté « Plan »")])], more_available: cursor },
     );
     renderPage("/my/activity");
     fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
@@ -142,7 +142,7 @@ describe("Mon activité", () => {
 
   it("un fil vide le dit ; un échec le dit dans une alerte avec « Réessayer »", async () => {
     let failed = true;
-    stub(() => (failed ? null : { jours: [], suite: null }));
+    stub(() => (failed ? null : { days: [], more_available: null }));
     renderPage("/my/activity");
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Impossible de charger ton activité.");
@@ -154,7 +154,7 @@ describe("Mon activité", () => {
 
   it("une première tranche toute à la corbeille (aucun jour, mais une suite) offre « Voir plus », pas l'état vide", async () => {
     const cursor = { cursor_at: "2026-12-02T08:00:00.000000Z", cursor_id: 77, after_day: "2026-12-02" };
-    stub((p) => (p.get("cursor_id") ? { jours: [day("2026-11-30", [entry("e8", "a créé « Plan »")])], suite: null } : { jours: [], suite: cursor }));
+    stub((p) => (p.get("cursor_id") ? { days: [day("2026-11-30", [entry("e8", "a créé « Plan »")])], more_available: null } : { days: [], more_available: cursor }));
     renderPage("/my/activity");
     fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
     expect(screen.queryByTestId("mon-activite-vide")).toBeNull();
@@ -163,7 +163,7 @@ describe("Mon activité", () => {
 
   it("un deuxième échec de « Voir plus » est redit (une nouvelle alerte)", async () => {
     const cursor = { cursor_at: "2026-12-02T08:00:00.000000Z", cursor_id: 77, after_day: "2026-12-02" };
-    stub((p) => (p.get("cursor_id") ? null : { jours: [day("2026-12-02", [entry("e7", "a commenté « Plan »")])], suite: cursor }));
+    stub((p) => (p.get("cursor_id") ? null : { days: [day("2026-12-02", [entry("e7", "a commenté « Plan »")])], more_available: cursor }));
     renderPage("/my/activity");
     const button = await screen.findByRole("button", { name: "Voir plus" });
     fireEvent.click(button);
@@ -178,7 +178,7 @@ describe("Mon activité", () => {
     const cursor = { cursor_at: "2026-12-02T08:00:00.000000Z", cursor_id: 77, after_day: "2026-12-02" };
     let deliver: (() => void) | null = null;
     const waiting = new Promise<void>((r) => (deliver = r));
-    stub((p) => (p.get("cursor_id") ? { jours: [day("2026-11-30", [entry("e8", "a créé « Plan »")])], suite: null } : { jours: [day("2026-12-02", [entry("e7", "a commenté « Plan »")])], suite: cursor }));
+    stub((p) => (p.get("cursor_id") ? { days: [day("2026-11-30", [entry("e8", "a créé « Plan »")])], more_available: null } : { days: [day("2026-12-02", [entry("e7", "a commenté « Plan »")])], more_available: cursor }));
     const fetchActual = globalThis.fetch;
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (url.includes("cursor_id") ? waiting.then(() => fetchActual(url, init)) : fetchActual(url, init)));
     renderPage("/my/activity");
@@ -201,7 +201,7 @@ describe("Ce que X a fait récemment", () => {
   });
 
   it("lit le fil de la personne dans le hub de l'adresse, la nomme, et mène à ses tâches", async () => {
-    const { personnes: people } = stub(() => ({ jours: [day("2026-12-03", [entry("e1", "a commenté « Commande BRF »")])], suite: null }));
+    const { people: people } = stub(() => ({ days: [day("2026-12-03", [entry("e1", "a commenté « Commande BRF »")])], more_available: null }));
     renderPage("/people/7/activity?hub=3");
     await waitFocus("heading", { level: 1, name: "Ce que Camille D. a fait récemment" });
     expect(people[0]).toBe("/api/v1/people/7/activity");
@@ -214,7 +214,7 @@ describe("Ce que X a fait récemment", () => {
   });
 
   it("le filtre garde le hub dans l'adresse ; un fil vide le dit à la troisième personne", async () => {
-    const { calls } = stub((p) => (p.get("q") ? { jours: [], suite: null } : { jours: [day("2026-12-03", [entry("e1", "a créé « Plan »")])], suite: null }));
+    const { calls } = stub((p) => (p.get("q") ? { days: [], more_available: null } : { days: [day("2026-12-03", [entry("e1", "a créé « Plan »")])], more_available: null }));
     const router = renderPage("/people/7/activity?hub=3");
     await screen.findByRole("heading", { level: 1, name: "Ce que Camille D. a fait récemment" });
     fireEvent.change(screen.getByLabelText("Filtrer son activité"), { target: { value: "verger" } });
@@ -224,7 +224,7 @@ describe("Ce que X a fait récemment", () => {
   });
 
   it("la période de la v1 : 30 jours par défaut, 7 ou 90 au choix, gardée dans l'adresse et dite dans l'état vide", async () => {
-    const { calls } = stub((p) => (p.get("days") === "7" ? { jours: [], suite: null } : { jours: [day("2026-12-03", [entry("e1", "a créé « Plan »")])], suite: null }));
+    const { calls } = stub((p) => (p.get("days") === "7" ? { days: [], more_available: null } : { days: [day("2026-12-03", [entry("e1", "a créé « Plan »")])], more_available: null }));
     const router = renderPage("/people/7/activity?hub=3");
     await screen.findByRole("heading", { level: 1, name: "Ce que Camille D. a fait récemment" });
     const period = screen.getByRole("group", { name: "Période" });
@@ -247,7 +247,7 @@ describe("Ce que X a fait récemment", () => {
   });
 
   it("mon propre fil, ouvert par ma fiche, garde « Mon activité » et ne renvoie pas vers moi-même", async () => {
-    stub(() => ({ jours: [], suite: null, person: { id: 1, name: "Léa Martin", display_name: "Léa M.", me: true } }));
+    stub(() => ({ days: [], more_available: null, person: { id: 1, name: "Léa Martin", display_name: "Léa M.", me: true } }));
     renderPage("/people/1/activity");
     await screen.findByRole("heading", { level: 1, name: "Mon activité" });
     expect(screen.queryByTestId("activite-personne-taches")).not.toBeInTheDocument();

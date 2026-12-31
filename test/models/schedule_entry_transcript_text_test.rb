@@ -26,7 +26,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
       { "speaker" => "SPEAKER_00", "text" => "D'accord, on le met dans les actions." } ]
   end
 
-  def submit(rows = macwhisper) = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, contenu: rows)
+  def submit(rows = macwhisper) = MeetingTranscript.drop_json!(entry: @entry, by: @first_one, content: rows)
 
   # ── Ce que la méthode rend ──────────────────────────────────────────────────
 

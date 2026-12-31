@@ -68,7 +68,7 @@ export function highlight(text: string, words: string[]): ReactNode[] {
 export function ConversationSearch({ hubId, c }: { hubId: number | null; c: Conversation }) {
   const [isOpen, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const label = c.lieu === "canal" ? "Rechercher dans ce canal" : "Rechercher dans cette conversation";
+  const label = c.location === "canal" ? "Rechercher dans ce canal" : "Rechercher dans cette conversation";
   return (
     <>
       <OnlineSearch hubId={hubId} c={c} label={label} />
@@ -86,7 +86,7 @@ export function ConversationSearch({ hubId, c }: { hubId: number | null; c: Conv
           <path d="m20 20-3.5-3.5" />
         </svg>
       </button>
-      {isOpen && <SearchDialog hubId={hubId} c={c} titre={label} close={() => setOpen(false)} retour={trigger} />}
+      {isOpen && <SearchDialog hubId={hubId} c={c} title={label} close={() => setOpen(false)} return_to={trigger} />}
     </>
   );
 }
@@ -96,7 +96,7 @@ export function ConversationSearch({ hubId, c }: { hubId: number | null; c: Conv
 function useOpenResult(hubId: number | null, c: Conversation) {
   const navigate = useNavigate();
   return (r: Result) =>
-    navigate(r.root_thread_id && !r.dans_le_flux ? threadLink(c.lieu, c.id, r.root_thread_id, hubId, `message=${r.id}`) : linkToMessage(c.lieu, c.id, r.id, hubId));
+    navigate(r.root_thread_id && !r.in_flow ? threadLink(c.location, c.id, r.root_thread_id, hubId, `message=${r.id}`) : linkToMessage(c.location, c.id, r.id, hubId));
 }
 
 function OnlineSearch({ hubId, c, label: label }: { hubId: number | null; c: Conversation; label: string }) {
@@ -161,7 +161,7 @@ function OnlineSearch({ hubId, c, label: label }: { hubId: number | null; c: Con
             c={c}
             input={input}
             listId={listId}
-            ouvrir={(r) => {
+            open_action={(r) => {
               setOpen(false);
               open(r);
             }}
@@ -172,21 +172,21 @@ function OnlineSearch({ hubId, c, label: label }: { hubId: number | null; c: Con
   );
 }
 
-type Result = NonNullable<ReturnType<typeof useSearch>["data"]>["resultats"][number];
+type Result = NonNullable<ReturnType<typeof useSearch>["data"]>["results"][number];
 
 // The author filter, the count, the results: shared by the header field and the dialog.
-function SearchResults({ hubId, c, input, listId, ouvrir: open }: { hubId: number | null; c: Conversation; input: string; listId: string; ouvrir: (r: Result) => void }) {
+function SearchResults({ hubId, c, input, listId, open_action: open }: { hubId: number | null; c: Conversation; input: string; listId: string; open_action: (r: Result) => void }) {
   const [words, setWords] = useState("");
   const [de, setOf] = useState<number | null>(null);
   useEffect(() => {
     const t = window.setTimeout(() => setWords(input.trim()), input.trim() ? KEYSTROKE_WAITING : 0);
     return () => window.clearTimeout(t);
   }, [input]);
-  const search = useSearch(hubId, c.lieu, c.id, words, de);
-  const results = words ? (search.data?.resultats ?? []) : [];
+  const search = useSearch(hubId, c.location, c.id, words, de);
+  const results = words ? (search.data?.results ?? []) : [];
   const inRoute = search.isFetching || words !== input.trim();
   const n = results.length;
-  const account = search.data?.plafond ? (n > 1 ? `Les ${n} messages les plus récents` : "Le message le plus récent") : `${n} message${n > 1 ? "s" : ""}`;
+  const account = search.data?.cap ? (n > 1 ? `Les ${n} messages les plus récents` : "Le message le plus récent") : `${n} message${n > 1 ? "s" : ""}`;
   return (
     <div className="flex flex-col gap-2">
       {(search.data?.authors.length ?? 0) > 1 && (
@@ -229,9 +229,9 @@ function SearchResults({ hubId, c, input, listId, ouvrir: open }: { hubId: numbe
                 >
                   <span className="text-sm text-texte-discret">
                     <span className="font-bold text-encre">{r.author?.name ?? "Quelqu'un"}</span>, {when(r.created_at)}
-                    {r.root_thread_id && !r.dans_le_flux ? ", dans un fil" : ""}
+                    {r.root_thread_id && !r.in_flow ? ", dans un fil" : ""}
                   </span>
-                  <span className="line-clamp-3 text-[15px] text-encre [overflow-wrap:anywhere]">{highlight(r.excerpt, search.data?.mots ?? [])}</span>
+                  <span className="line-clamp-3 text-[15px] text-encre [overflow-wrap:anywhere]">{highlight(r.excerpt, search.data?.words ?? [])}</span>
                 </button>
               </li>
             ))}
@@ -245,22 +245,22 @@ function SearchResults({ hubId, c, input, listId, ouvrir: open }: { hubId: numbe
 function SearchDialog({
   hubId,
   c,
-  titre: title,
+  title: title,
   close: close,
-  retour: back,
+  return_to: back,
 }: {
   hubId: number | null;
   c: Conversation;
-  titre: string;
+  title: string;
   close: () => void;
-  retour: React.RefObject<HTMLElement | null>;
+  return_to: React.RefObject<HTMLElement | null>;
 }) {
   const [input, setInput] = useState("");
   const withoutBack = useRef(false);
   const listId = useId();
   const go = useOpenResult(hubId, c);
   return (
-    <Dialog titre={title} close={close} retour={back} withoutBack={withoutBack}>
+    <Dialog title={title} close={close} return_to={back} withoutBack={withoutBack}>
       <div className="flex flex-col gap-2">
         <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Mots à chercher
@@ -268,7 +268,7 @@ function SearchDialog({
             type="search"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={`Rechercher dans ${c.nom}`}
+            placeholder={`Rechercher dans ${c.name}`}
             aria-controls={listId}
             autoComplete="off"
             className={`${fieldClass} font-normal`}
@@ -279,7 +279,7 @@ function SearchDialog({
           c={c}
           input={input}
           listId={listId}
-          ouvrir={(r) => {
+          open_action={(r) => {
             withoutBack.current = true;
             close();
             go(r);

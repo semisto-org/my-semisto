@@ -220,7 +220,7 @@ export function DraftScreen({ id, overview, back, onSent, onPassed, onClose, onD
             <div className="flex flex-none"><MailboxPill mailbox={mailbox} /></div>
             <DraftCard draft={draft} me={overview.me} mailbox={mailbox} onDrop={() => onDrop(draft)} />
           </>
-        ) : looking ? <Skeleton lignes={5} label="Chargement du brouillon" /> : <p className="m-0 text-texte-discret">Ce brouillon n'est plus là : il est parti ou a été supprimé.</p>}
+        ) : looking ? <Skeleton rows={5} label="Chargement du brouillon" /> : <p className="m-0 text-texte-discret">Ce brouillon n'est plus là : il est parti ou a été supprimé.</p>}
       </div>
     </>
   );

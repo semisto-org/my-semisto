@@ -9,7 +9,7 @@ class SemosHistoryJob < ApplicationJob
 
   def perform(on: Date.current)
     result = Semos::History.run!(on: on)
-    Rails.logger.info("[semos:historique] #{on} — #{result.granted} crédit(s), #{result.failed} refus")
+    Rails.logger.info("[semos:history] #{on} — #{result.granted} crédit(s), #{result.failed} refus")
     result
   end
 end

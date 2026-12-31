@@ -80,10 +80,10 @@ export function MeetingEnded({ m, feedback }: { m: MeetingPage; feedback: Feedba
       </div>
       {confirm && canRestore && (
         <ConfirmationOnline
-          texte="Remettre la réunion à venir ? Le compte rendu, les notes et les tâches restent."
-          libelle="Remettre à venir"
+          text="Remettre la réunion à venir ? Le compte rendu, les notes et les tâches restent."
+          label="Remettre à venir"
           namedByQuestion
-          envoi={reset.isPending}
+          sending={reset.isPending}
           testId="meeting-ended-reset-confirm"
           backLabel="Ne rien changer"
           onConfirm={() => {

@@ -114,10 +114,10 @@ export function ProjectHome() {
         {arrival}
       </p>
       <header className="flex flex-col gap-2">
-        <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(data ? [{ libelle: data.projet.name }] : [])]} />
+        <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(data ? [{ label: data.project.name }] : [])]} />
         {data && (
           <p className="m-0 flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
-            <PoleChip pole={poleFromKey(data.projet.pole?.key)} label={data.projet.pole?.label ?? data.projet.kind} />
+            <PoleChip pole={poleFromKey(data.project.pole?.key)} label={data.project.pole?.label ?? data.project.kind} />
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -126,23 +126,23 @@ export function ProjectHome() {
             tabIndex={-1}
             className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none"
           >
-            {data?.projet.name ?? "Projet"}
+            {data?.project.name ?? "Projet"}
           </h1>
-          {data && <Star projet={data.projet} announce={announceArrival} />}
-          {data?.projet.read_only && <span className={`${badgeClass} bg-tuile-ble text-ton-attention`}>Lecture seule</span>}
-          {data?.projet.archived && <span className={`${badgeClass} bg-encre/7 text-encre-douce`}>Archivé</span>}
-          {data?.projet.archived && data.projet.manage && !data.projet.read_only && (
-            <Unarchive projet={data.projet} announce={announceArrival} titre={title} />
+          {data && <Star project={data.project} announce={announceArrival} />}
+          {data?.project.read_only && <span className={`${badgeClass} bg-tuile-ble text-ton-attention`}>Lecture seule</span>}
+          {data?.project.archived && <span className={`${badgeClass} bg-encre/7 text-encre-douce`}>Archivé</span>}
+          {data?.project.archived && data.project.manage && !data.project.read_only && (
+            <Unarchive project={data.project} announce={announceArrival} title={title} />
           )}
         </div>
-        {data?.projet.description && (
-          <p className="m-0 max-w-2xl whitespace-pre-line text-base leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{data.projet.description}</p>
+        {data?.project.description && (
+          <p className="m-0 max-w-2xl whitespace-pre-line text-base leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{data.project.description}</p>
         )}
         {data && <ProjectBar data={data} announce={announceArrival} chatButton={chatButton} />}
-        {data && <ProjectTabs projetId={data.projet.id} courant="accueil" />}
+        {data && <ProjectTabs projectId={data.project.id} current="home" />}
         {/* Management links and project gestures behind ··· (desktop and phone); confirmations open below. */}
         {data && (
-          <ProjectActions projet={data.projet} chat={data.chat ?? WITHOUT_CHAT} announce={announceArrival} chatButton={chatButton} />
+          <ProjectActions project={data.project} chat={data.chat ?? WITHOUT_CHAT} announce={announceArrival} chatButton={chatButton} />
         )}
       </header>
 
@@ -172,7 +172,7 @@ export function ProjectHome() {
 }
 
 function Content({ data }: { data: Data }) {
-  const { projet: project, outils: tools, featured: featured_put, membres: members } = data;
+  const { project, tools, featured: featured_put, members } = data;
   return (
     <>
       {project.read_only && (
@@ -225,9 +225,9 @@ function Content({ data }: { data: Data }) {
             {tools.map((o) => (
               <ToolCard
                 key={o.id}
-                outil={o}
-                projetId={project.id}
-                premier={tools.find((x) => x.kind === o.kind)?.id === o.id}
+                tool={o}
+                projectId={project.id}
+                leading={tools.find((x) => x.kind === o.kind)?.id === o.id}
                 write={!project.read_only}
               />
             ))}
@@ -266,7 +266,7 @@ function Content({ data }: { data: Data }) {
   );
 }
 
-type Target = { to: string } | { href: string; external: boolean } | { aucune: true };
+type Target = { to: string } | { href: string; external: boolean } | { none: true };
 
 // Les outils-onglets qui n'ont pas d'écran React : leur racine garde sa page v1 (la porte
 // /open/recording y mène, et ne ramène jamais à cette page). Hors de cette liste et des écrans
@@ -280,19 +280,19 @@ export const TOOLS_WITHOUT_SCREEN = ["plan", "palette", "participant_list", "sch
 function toolTarget(o: HomeTool, projectId: number, first: boolean): Target {
   const base = `/projects/${projectId}`;
   if (o.kind === "reporting") return { to: `${base}/reporting` };
-  if (o.racine !== null) {
-    if (o.kind === "participant_list" && o.chemin) return { to: o.chemin };
-    if (o.kind === "message_board") return { to: first ? `${base}/messages` : `${base}/messages?board=${o.racine}` };
-    if (o.kind === "vault") return { to: first ? `${base}/documents` : `${base}/documents/${o.racine}` };
+  if (o.root !== null) {
+    if (o.kind === "participant_list" && o.path) return { to: o.path };
+    if (o.kind === "message_board") return { to: first ? `${base}/messages` : `${base}/messages?board=${o.root}` };
+    if (o.kind === "vault") return { to: first ? `${base}/documents` : `${base}/documents/${o.root}` };
     if (o.kind === "todoset" && first) return { to: `${base}/tasks` };
-    if (o.kind === "card_table") return { to: `${base}/card-tables/${o.racine}` };
-    if (o.kind === "inbox") return { to: `${base}/inboxes/${o.racine}` };
-    if (o.kind === "retrospective") return { to: first ? `${base}/retrospectives` : `${base}/retrospectives?board=${o.racine}` };
+    if (o.kind === "card_table") return { to: `${base}/card-tables/${o.root}` };
+    if (o.kind === "inbox") return { to: `${base}/inboxes/${o.root}` };
+    if (o.kind === "retrospective") return { to: first ? `${base}/retrospectives` : `${base}/retrospectives?board=${o.root}` };
     // Le reste (OUTILS_SANS_ECRAN, un second Tâches) : la page v1 de la racine.
-    return { href: openRecording(o.racine), external: false };
+    return { href: openRecording(o.root), external: false };
   }
   if (o.url) return { href: o.url, external: true };
-  return { aucune: true };
+  return { none: true };
 }
 
 const EMPTY: Record<string, string> = {
@@ -311,10 +311,10 @@ const FULL_WIDTH_KINDS = ["vault", "retrospective"];
 // A 29 px or 38 px button keeps its look but gets a hit area of at least 44 px (WCAG 2.5.5).
 const hitArea = "relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']";
 
-function ToolCard({ outil: tool, projetId: projectId, premier: first, write: write }: { outil: HomeTool; projetId: number; premier: boolean; write: boolean }) {
+function ToolCard({ tool, projectId, leading: first, write }: { tool: HomeTool; projectId: number; leading: boolean; write: boolean }) {
   const target = toolTarget(tool, projectId, first);
   const empty = EMPTY[tool.kind];
-  const rich = RICH_CARD_KINDS.includes(tool.kind) && tool.racine !== null;
+  const rich = RICH_CARD_KINDS.includes(tool.kind) && tool.root !== null;
   const create = write && rich ? createGesture(tool, projectId, first) : null;
   const retro = rich && tool.kind === "retrospective";
   return (
@@ -323,28 +323,28 @@ function ToolCard({ outil: tool, projetId: projectId, premier: first, write: wri
     >
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h3 className="m-0 min-w-0 text-h3-carte font-black leading-snug text-encre [overflow-wrap:anywhere]">
-          <ToolTitle outil={tool} cible={target} stretched={!rich} />
+          <ToolTitle tool={tool} target={target} stretched={!rich} />
         </h3>
         {create && (
           <Link to={create.to} className={`${classesButton("create", true)} ${hitArea}`}>
-            <ButtonContent variant="create" enTete>
+            <ButtonContent variant="create" header>
               {create.label}
             </ButtonContent>
           </Link>
         )}
       </div>
-      {"aucune" in target && <p className="m-0 text-sm text-texte-discret">Cet outil n'a pas encore d'écran dans cette version.</p>}
+      {"none" in target && <p className="m-0 text-sm text-texte-discret">Cet outil n'a pas encore d'écran dans cette version.</p>}
       {tool.description && (
         <p className={`m-0 line-clamp-2 text-sm [overflow-wrap:anywhere] ${retro ? "text-encre-douce" : "text-texte-discret"}`}>{tool.description}</p>
       )}
       {rich ? (
-        <RichCardBody outil={tool} projetId={projectId} premier={first} write={write} vide={empty} />
-      ) : tool.apercu.length > 0 ? (
+        <RichCardBody tool={tool} projectId={projectId} leading={first} write={write} empty={empty} />
+      ) : tool.preview.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {tool.apercu.map((l) => (
+          {tool.preview.map((l) => (
             <li key={l.id} className="flex min-w-0 items-baseline gap-2 text-sm text-encre-douce">
               <span className="min-w-0 flex-1 truncate">{l.title ?? "Sans titre"}</span>
-              <Detail kind={tool.kind} ligne={l} />
+              <Detail kind={tool.kind} row={l} />
             </li>
           ))}
         </ul>
@@ -355,9 +355,9 @@ function ToolCard({ outil: tool, projetId: projectId, premier: first, write: wri
   );
 }
 
-function ToolTitle({ outil: tool, cible: target, stretched }: { outil: HomeTool; cible: Target; stretched: boolean }) {
+function ToolTitle({ tool, target, stretched }: { tool: HomeTool; target: Target; stretched: boolean }) {
   const className = stretched ? stretchedLinkClass : titleLink;
-  if ("aucune" in target) return <span>{tool.name}</span>;
+  if ("none" in target) return <span>{tool.name}</span>;
   if ("to" in target)
     return (
       <Link to={target.to} className={className}>
@@ -385,24 +385,24 @@ const rowLink =
 
 // The one create gesture of a card header, toward the tool's own composer (only where its React screen exists).
 function createGesture(o: HomeTool, projectId: number, first: boolean): { to: string; label: string } | null {
-  if (o.racine === null) return null;
+  if (o.root === null) return null;
   const base = `/projects/${projectId}`;
-  if (o.kind === "message_board") return { to: `${base}/messages/new${first ? "" : `?board=${o.racine}`}`, label: "Nouveau message" };
+  if (o.kind === "message_board") return { to: `${base}/messages/new${first ? "" : `?board=${o.root}`}`, label: "Nouveau message" };
   if (o.kind === "todoset" && first) return { to: `${base}/tasks`, label: "Nouvelle tâche" };
-  if (o.kind === "vault") return { to: newDocumentLink(projectId, o.racine), label: "Nouveau document" };
+  if (o.kind === "vault") return { to: newDocumentLink(projectId, o.root), label: "Nouveau document" };
   return null;
 }
 
-function RichCardBody({ outil: tool, projetId: projectId, premier: first, write: write, vide: empty }: { outil: HomeTool; projetId: number; premier: boolean; write: boolean; vide?: string }) {
-  if (tool.kind === "retrospective") return <RetroInvitation outil={tool} projetId={projectId} premier={first} write={write} />;
+function RichCardBody({ tool, projectId, leading: first, write, empty }: { tool: HomeTool; projectId: number; leading: boolean; write: boolean; empty?: string }) {
+  if (tool.kind === "retrospective") return <RetroInvitation tool={tool} projectId={projectId} leading={first} write={write} />;
   const forMe = tool.kind === "todoset" ? (tool.for_me ?? []) : [];
-  if (tool.apercu.length === 0 && forMe.length === 0) return empty ? <p className="m-0 text-sm text-texte-discret">{empty}</p> : null;
-  if (tool.kind === "message_board") return <MessagesPreview rows={tool.apercu} projetId={projectId} />;
-  if (tool.kind === "todoset") return <TodosPreview rows={tool.apercu} forMe={forMe} projetId={projectId} vide={empty} />;
-  return <DocumentsPreview rows={tool.apercu} projetId={projectId} />;
+  if (tool.preview.length === 0 && forMe.length === 0) return empty ? <p className="m-0 text-sm text-texte-discret">{empty}</p> : null;
+  if (tool.kind === "message_board") return <MessagesPreview rows={tool.preview} projectId={projectId} />;
+  if (tool.kind === "todoset") return <TodosPreview rows={tool.preview} forMe={forMe} projectId={projectId} empty={empty} />;
+  return <DocumentsPreview rows={tool.preview} projectId={projectId} />;
 }
 
-function MessagesPreview({ rows, projetId: projectId }: { rows: PreviewRow[]; projetId: number }) {
+function MessagesPreview({ rows, projectId }: { rows: PreviewRow[]; projectId: number }) {
   return (
     <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
       {rows.map((l) => {
@@ -438,7 +438,7 @@ function MessagesPreview({ rows, projetId: projectId }: { rows: PreviewRow[]; pr
   );
 }
 
-function TodosPreview({ rows, forMe, projetId: projectId, vide: empty }: { rows: PreviewRow[]; forMe: TodoForMe[]; projetId: number; vide?: string }) {
+function TodosPreview({ rows, forMe, projectId, empty }: { rows: PreviewRow[]; forMe: TodoForMe[]; projectId: number; empty?: string }) {
   const today = dayOf(new Date());
   return (
     <>
@@ -446,7 +446,7 @@ function TodosPreview({ rows, forMe, projetId: projectId, vide: empty }: { rows:
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {rows.map((l) => {
             const total = l.total ?? 0;
-            const done = l.faites ?? 0;
+            const done = l.done ?? 0;
             const share = total > 0 ? Math.round((done / total) * 100) : 0;
             return (
               <li key={l.id}>
@@ -534,7 +534,7 @@ function documentSubtitle(l: PreviewRow): string | null {
   return l.edited_by ? `Modifié ${when} par ${l.edited_by}` : when.charAt(0).toUpperCase() + when.slice(1);
 }
 
-function DocumentsPreview({ rows, projetId: projectId }: { rows: PreviewRow[]; projetId: number }) {
+function DocumentsPreview({ rows, projectId }: { rows: PreviewRow[]; projectId: number }) {
   return (
     <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3.5 p-0">
       {rows.map((l, i) => {
@@ -556,14 +556,14 @@ function DocumentsPreview({ rows, projetId: projectId }: { rows: PreviewRow[]; p
   );
 }
 
-function RetroInvitation({ outil: tool, projetId: projectId, premier: first, write: write }: { outil: HomeTool; projetId: number; premier: boolean; write: boolean }) {
+function RetroInvitation({ tool, projectId, leading: first, write }: { tool: HomeTool; projectId: number; leading: boolean; write: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <p className="m-0 max-w-xl flex-[1_1_320px] text-base text-encre-douce">
         Prépare la rétrospective du projet : ce qui a marché, ce qu'on garde, ce qu'on change.
       </p>
       {write && (
-        <Link to={retrosPath(projectId, first ? null : tool.racine, "/new")} className={`${classesButton("primary")} ${hitArea}`}>
+        <Link to={retrosPath(projectId, first ? null : tool.root, "/new")} className={`${classesButton("primary")} ${hitArea}`}>
           <ButtonContent variant="primary">Préparer la rétrospective</ButtonContent>
         </Link>
       )}
@@ -571,11 +571,11 @@ function RetroInvitation({ outil: tool, projetId: projectId, premier: first, wri
   );
 }
 
-function Detail({ kind, ligne: row }: { kind: string; ligne: PreviewRow }) {
+function Detail({ kind, row }: { kind: string; row: PreviewRow }) {
   let text: string | null = null;
   if (kind === "message_board") text = row.detail ?? null;
   else if (kind === "todoset" && row.total !== undefined) {
-    const done = row.faites ?? 0;
+    const done = row.done ?? 0;
     text = `${done} faite${done > 1 ? "s" : ""} sur ${row.total}`;
   } else if (kind === "card_table" && row.total !== undefined) text = `${row.total} carte${row.total > 1 ? "s" : ""}`;
   return text ? <span className="max-w-[45%] flex-none truncate text-xs text-texte-discret">{text}</span> : null;
@@ -589,7 +589,7 @@ const buttonAction =
 // (épingler est un geste de membre) ; la même épingle que celle de la liste des projets.
 // Un échec reste écrit sous le titre (#375), pas seulement annoncé : le bouton ne change pas d'état, la personne doit
 // voir que son clic n'a pas pris. Le message part au clic suivant ; sa clé suit le nombre d'échecs pour être redit.
-function Star({ projet: project, announce }: { projet: Data["projet"]; announce: (t: string) => void }) {
+function Star({ project, announce }: { project: Data["project"]; announce: (t: string) => void }) {
   const star = useProjectStar(project.id, project.hub_id);
   const [failures, setFailures] = useState(0);
   const [inFailure, setInFailure] = useState(false);
@@ -636,7 +636,7 @@ function Star({ projet: project, announce }: { projet: Data["projet"]; announce:
 // porte l'invitation), le chat éteint (pastille ou activation), et « Ajouter un outil ». Quand le chat est allumé, pas de liens
 // vers les salons ici, la Messagerie et l'onglet Messages suffisent. La zone droite de la v1 (le ···) est la rangée de gestes sous les onglets.
 function ProjectBar({ data, announce, chatButton }: { data: Data; announce: (t: string) => void; chatButton: RefObject<HTMLButtonElement | null> }) {
-  const { projet: project, membres: members } = data;
+  const { project, members } = data;
   const me = useMe();
   // Inviter est un geste d'admin du hub ; les autres lisent les personnes du projet.
   const hubAdmin = me.data?.hubs.some((h) => h.id === project.hub_id && h.role === "admin") ?? false;
@@ -664,8 +664,8 @@ function ProjectBar({ data, announce, chatButton }: { data: Data; announce: (t: 
           {hubAdmin ? "Inviter des personnes" : "Personnes du projet"}
         </Link>
       )}
-      <ChatButton projet={project} chat={data.chat ?? WITHOUT_CHAT} announce={announce} chatButton={chatButton} />
-      {project.manage && written && <AddAPageTool projet={project} announce={announce} />}
+      <ChatButton project={project} chat={data.chat ?? WITHOUT_CHAT} announce={announce} chatButton={chatButton} />
+      {project.manage && written && <AddAPageTool project={project} announce={announce} />}
     </div>
   );
 }
@@ -673,22 +673,22 @@ function ProjectBar({ data, announce, chatButton }: { data: Data; announce: (t: 
 // Le bouton « Chat » (v1 `projects/_chat_button`) : éteint, une pastille en pointillé qui s'allume d'un clic pour qui peut régler
 // le projet. Allumé : rien dans cette barre (pas de liens par salon). Rien si le hub n'offre pas le Chat.
 // Un accueil sans bloc `chat` (réponse d'une version antérieure) : pas de Chat à montrer.
-const WITHOUT_CHAT: Data["chat"] = { offered: false, actif: false, can_manage: false, salons: [] };
+const WITHOUT_CHAT: Data["chat"] = { offered: false, active: false, can_manage: false, rooms: [] };
 
 function ChatButton({
-  projet: project,
+  project,
   chat,
   announce,
   chatButton,
 }: {
-  projet: Data["projet"];
+  project: Data["project"];
   chat: Data["chat"];
   announce: (t: string) => void;
   chatButton: RefObject<HTMLButtonElement | null>;
 }) {
   const toggle = useProjectChat(project.id, project.hub_id);
   if (!chat.offered) return null;
-  if (chat.actif) return null;
+  if (chat.active) return null;
   if (!chat.can_manage) {
     return (
       <span data-testid="project-chat" data-state="off" className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm text-encre-douce">
@@ -723,7 +723,7 @@ function ChatButton({
 
 // « Ajouter un outil » depuis la page du projet : le formulaire des réglages (le même, l'outil se pose par le même geste),
 // ouvert ici sans quitter la page. Réservé à qui règle le projet (admins du projet et du hub).
-function AddAPageTool({ projet: project, announce }: { projet: Data["projet"]; announce: (t: string) => void }) {
+function AddAPageTool({ project, announce }: { project: Data["project"]; announce: (t: string) => void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const settings = useProjectSettings(project.id, open);
@@ -774,12 +774,12 @@ function AddAPageTool({ projet: project, announce }: { projet: Data["projet"]; a
 // Project management links and v1 ··· gestures under the tabs, folded behind a ··· menu
 // (same keyboard pattern as GestesDeLOutil / Messages). Confirmations open below the trigger.
 function ProjectActions({
-  projet: project,
+  project,
   chat,
   announce,
   chatButton,
 }: {
-  projet: Data["projet"];
+  project: Data["project"];
   chat: Data["chat"];
   announce: (t: string) => void;
   chatButton: RefObject<HTMLButtonElement | null>;
@@ -889,7 +889,7 @@ function ProjectActions({
           )}
           {(project.former_tools ?? []).map((o) => (
             <a key={o.url} href={o.url} data-testid="project-outil-ancien" className={buttonAction}>
-              {o.nom}
+              {o.name}
             </a>
           ))}
         </nav>
@@ -943,7 +943,7 @@ function ProjectActions({
                 Enregistrer comme modèle
               </button>
             )}
-            {chat.offered && chat.actif && chat.can_manage && (
+            {chat.offered && chat.active && chat.can_manage && (
               <button
                 type="button"
                 role="menuitem"
@@ -983,9 +983,9 @@ function ProjectActions({
       </div>
       {confirmation === "modele" && (
         <ConfirmationOnline
-          texte={`Créer un modèle à partir de « ${project.name} » ? Le projet ne bouge pas ; la copie ira dans les modèles du hub.`}
-          libelle="Enregistrer le modèle"
-          envoi={save.isPending}
+          text={`Créer un modèle à partir de « ${project.name} » ? Le projet ne bouge pas ; la copie ira dans les modèles du hub.`}
+          label="Enregistrer le modèle"
+          sending={save.isPending}
           onConfirm={() => {
             if (save.isPending) return;
             save.mutate(undefined, {
@@ -1004,14 +1004,14 @@ function ProjectActions({
       )}
       {confirmation === "quitter" && (
         <ConfirmationOnline
-          texte="Te retirer de ce projet ?"
-          libelle="Me retirer"
+          text="Te retirer de ce projet ?"
+          label="Me retirer"
           danger
-          envoi={leave.isPending}
+          sending={leave.isPending}
           onConfirm={() => {
             if (leave.isPending) return;
-            leave.mutate(project.moi, {
-              onSuccess: () => navigate("/projects", { state: { annonce: `Tu as quitté « ${project.name} ».` } }),
+            leave.mutate(project.me, {
+              onSuccess: () => navigate("/projects", { state: { announcement: `Tu as quitté « ${project.name} ».` } }),
               onError: (e) => setAlert(departureRefusal(e)),
             });
           }}
@@ -1021,10 +1021,10 @@ function ProjectActions({
       )}
       {confirmation === "nova" && (
         <ConfirmationOnline
-          texte={project.nova_sharing ? "Retirer ce projet du réseau Nova ?" : "Exposer les données de ce projet à Nova pour les autres hubs ?"}
-          libelle={project.nova_sharing ? "Retirer du réseau Nova" : "Partager au réseau Nova"}
+          text={project.nova_sharing ? "Retirer ce projet du réseau Nova ?" : "Exposer les données de ce projet à Nova pour les autres hubs ?"}
+          label={project.nova_sharing ? "Retirer du réseau Nova" : "Partager au réseau Nova"}
           danger={project.nova_sharing}
-          envoi={nova.isPending}
+          sending={nova.isPending}
           onConfirm={() => {
             if (nova.isPending) return;
             const share = !project.nova_sharing;
@@ -1067,7 +1067,7 @@ function ProjectActions({
 
 // La pastille « Archivé » a son geste, comme la v1 (`projects/_header`) : « Désarchiver » remet le projet en circulation
 // (un réglage du projet). La pastille et le bouton partent ensemble : le focus passe au nom du projet.
-function Unarchive({ projet: project, announce, titre: title }: { projet: Data["projet"]; announce: (t: string) => void; titre: RefObject<HTMLHeadingElement | null> }) {
+function Unarchive({ project, announce, title }: { project: Data["project"]; announce: (t: string) => void; title: RefObject<HTMLHeadingElement | null> }) {
   const unarchive = useUnarchiveProject(project.id, project.hub_id);
   const [alert, setAlert] = useState(false);
   return (

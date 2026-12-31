@@ -18,18 +18,18 @@ class ApiThreadReferencesVoiceNotesTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def projet(name, membres: [ @me ])
+  def project(name, members: [ @me ])
     Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
-      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ @other_one ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       (@tables ||= {})[p.id] = p.install_tool!(kind: "message_board", creator: @other_one).root_recording
       p
     end
   end
 
-  def poster(project, title, corps: "<p>Rendez-vous samedi.</p>")
+  def poster(project, title, body: "<p>Rendez-vous samedi.</p>")
     Current.set(user: @other_one, hub: project.hub) do
-      Message.post!(@tables.fetch(project.id), creator: @other_one, title: title, body: corps, notify: "none")
+      Message.post!(@tables.fetch(project.id), creator: @other_one, title: title, body: body, notify: "none")
     end
   end
 
@@ -39,11 +39,11 @@ class ApiThreadReferencesVoiceNotesTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body).fetch("project_message")
   end
 
-  def envoi(name = "voice-note.webm", bytes = "OggS audio", type: "audio/webm", user: @me, hub: @hub, taille: nil)
+  def sending(name = "voice-note.webm", bytes = "OggS audio", type: "audio/webm", user: @me, hub: @hub, size: nil)
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: bytes.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
     blob.upload(StringIO.new(bytes))
-    blob.update_columns(byte_size: taille) if taille
+    blob.update_columns(byte_size: size) if size
     blob.signed_id
   end
 
@@ -54,27 +54,27 @@ class ApiThreadReferencesVoiceNotesTest < ActionDispatch::IntegrationTest
   # ── Références ────────────────────────────────────────────────────────────
 
   test "un message cité ailleurs liste les endroits qui le lient, jamais ceux d'un projet fermé" do
-    open = projet("Verger partagé")
-    closed = projet("Cercle fermé", membres: [])
+    open = project("Verger partagé")
+    closed = project("Cercle fermé", members: [])
     target = poster(open, "Le plan")
     link = %(<p>Voir <a href="/messages/#{target.id}">le plan</a></p>)
-    visible = poster(open, "Récap", corps: link)
-    secret = poster(closed, "Confidentiel", corps: link)
+    visible = poster(open, "Récap", body: link)
+    secret = poster(closed, "Confidentiel", body: link)
     [ visible, secret ].each(&:sync_references!)
     assert secret.outgoing_references.exists?, "la référence existe bel et bien côté base"
 
     refs = read(open, target)["references"]
     assert_equal [ visible.id ], refs.map { _1["id"] }
-    assert_equal "Récap", refs.first["titre"]
-    assert_equal "Verger partagé", refs.first["projet"]
-    assert refs.first["genre"].present?
+    assert_equal "Récap", refs.first["title"]
+    assert_equal "Verger partagé", refs.first["project"]
+    assert refs.first["kind"].present?
     assert_not_includes refs.to_json, "Confidentiel"
     assert_not_includes refs.to_json, "Cercle fermé"
   end
 
   test "un commentaire qui cite l'élément renvoie vers la chose commentée, si je peux l'ouvrir" do
-    p = projet("Verger partagé")
-    closed = projet("Cercle fermé", membres: [])
+    p = project("Verger partagé")
+    closed = project("Cercle fermé", members: [])
     target = poster(p, "Le plan")
     workable = poster(p, "Fil ouvert")
     cache = poster(closed, "Fil caché")
@@ -83,31 +83,31 @@ class ApiThreadReferencesVoiceNotesTest < ActionDispatch::IntegrationTest
     end
     refs = read(p, target)["references"]
     assert_equal [ workable.id ], refs.map { _1["id"] }
-    assert_equal "Fil ouvert", refs.first["titre"]
+    assert_equal "Fil ouvert", refs.first["title"]
   end
 
   test "sans référence, la liste est vide" do
-    p = projet("Verger")
+    p = project("Verger")
     assert_equal [], read(p, poster(p, "Seul"))["references"]
   end
 
   # ── Notes vocales ─────────────────────────────────────────────────────────
 
   test "un commentaire peut n'être qu'une note vocale ; la page la rend lisible" do
-    p = projet("Verger")
+    p = project("Verger")
     m = poster(p, "Vocal")
-    comment(m, { body: "", voice_note: envoi })
+    comment(m, { body: "", voice_note: sending })
     assert_response :created
     comment = Recording.find(response.parsed_body.dig("recording", "id"))
     assert comment.recordable.voice_note.attached?
-    note = read(p, m)["commentaires"].first["voice_note"]
+    note = read(p, m)["comments"].first["voice_note"]
     assert_match %r{\A/rails/active_storage/blobs/}, note["url"]
     assert note["type"].present?
-    assert_equal "OggS audio".bytesize, note["taille"]
+    assert_equal "OggS audio".bytesize, note["size"]
   end
 
   test "sans texte ni note : body_required ; le texte seul passe toujours" do
-    p = projet("Verger")
+    p = project("Verger")
     m = poster(p, "Texte")
     comment(m, { body: "" })
     assert_response :unprocessable_content
@@ -117,14 +117,14 @@ class ApiThreadReferencesVoiceNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "une note qui n'est pas un son, trop lourde, d'une autre personne ou d'un autre hub est refusée, sans commentaire à moitié posé" do
-    p = projet("Verger")
+    p = project("Verger")
     m = poster(p, "Refus")
     before = Recording.where(parent_id: m.id).count
     refusal = {
-      envoi("devis.pdf", "%PDF", type: "application/pdf") => "invalid",
-      envoi(taille: 26.megabytes) => "voice_note_too_large",
-      envoi(user: @other_one) => "invalid_signed_id",
-      envoi(hub: hubs(:catalunya)) => "invalid_signed_id",
+      sending("devis.pdf", "%PDF", type: "application/pdf") => "invalid",
+      sending(size: 26.megabytes) => "voice_note_too_large",
+      sending(user: @other_one) => "invalid_signed_id",
+      sending(hub: hubs(:catalunya)) => "invalid_signed_id",
       "n-importe-quoi" => "invalid_signed_id"
     }
     refusal.each do |sign, code|

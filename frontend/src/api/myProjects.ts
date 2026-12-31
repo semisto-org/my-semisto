@@ -19,18 +19,18 @@ export type Project = {
   // Mis en avant (un par pôle), hors QG : la rangée sous le bandeau du QG.
   featured: boolean;
   // Ouvert à tout le hub (sinon sur invitation) : le badge « Ouvert à tous » de l'annuaire.
-  ouvert: boolean;
+  opened: boolean;
   pole: PoleProject | null;
-  resume: string | null;
+  digest: string | null;
   archived: boolean;
   hq: boolean;
   member: boolean;
   starred: boolean;
   read_only: boolean;
-  membres: { id: number; name: string }[];
+  members: { id: number; name: string }[];
   members_total: number;
   last_activity: string;
-  nouveau: boolean;
+  new_item: boolean;
 };
 
 export type ProjectView = "mine" | "all";
@@ -39,20 +39,20 @@ export type ProjectView = "mine" | "all";
 export type ProjectHome = {
   qg: Project[];
   featured: Project[];
-  actifs: { hub_id: number; total: number; personnes: { id: number; name: string }[] }[];
-  modeles: { id: number; name: string; hub_id: number }[];
+  active: { hub_id: number; total: number; people: { id: number; name: string }[] }[];
+  templates: { id: number; name: string; hub_id: number }[];
   // « Récemment visités » : les projets que j'ai ouverts (dix au plus, du plus récent), hors épinglés, QG et mis en avant.
-  recents: { id: number; name: string; hub_id: number }[];
+  recent: { id: number; name: string; hub_id: number }[];
 };
 
 export type MyProjects = {
-  vue: ProjectView;
+  view: ProjectView;
   hubs: { id: number; name: string }[];
   // Les types dans l'ordre de l'annuaire, et les dossiers de mes hubs dans l'ordre posé à la main.
   types: { key: string; label: string }[];
   folders: { id: number; hub_id: number; name: string; icon: string | null }[];
-  projets: Project[];
-  accueil: ProjectHome;
+  projects: Project[];
+  home: ProjectHome;
 };
 
 const base = ["my-projects"] as const;

@@ -19,19 +19,19 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
     @orchard = Project.create!(hub: @hub, name: "Verger école", kind: "design", creator: @user)
   end
 
-  def depense(**attrs)
+  def expense(**attrs)
     @hub.expenses.create!({ name: "Achat", amount_excl_vat_euros: "100", vat_rate: "21", status: "processing",
                             payment_type: "bank_transfer", invoice_date: Date.current, structure: @semisto }.merge(attrs))
   end
 
-  def recette(**attrs)
+  def revenue(**attrs)
     @hub.revenues.create!({ name: "Formation", amount_excl_vat_euros: "100", vat_rate: "21", status: "confirmed",
                             payment_method: "bank_transfer", date: Date.current, structure: @semisto }.merge(attrs))
   end
 
   # ── Colonnes ───────────────────────────────────────────────────────────────
   test "les colonnes se réordonnent et se masquent, retenues pour la personne" do
-    recette
+    revenue
     order = %w[name date] + (Administratio::TableColumns::TABLES["revenues"][:columns] - %w[name date])
     patch administratio_table_columns_path("revenues"), params: { order: order, hidden: %w[category name] }, as: :json
     assert_response :no_content
@@ -65,7 +65,7 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
 
   # ── Édition en ligne des nouveaux champs ───────────────────────────────────
   test "recette : libellé, date, mode d'encaissement et taux de TVA se modifient d'ici" do
-    rev = recette
+    rev = revenue
     patch champ_administratio_revenue_path(rev), params: { field: "name", value: "  Stage greffe  " }, headers: STREAM
     assert_response :success
     assert_equal "Stage greffe", rev.reload.name
@@ -83,7 +83,7 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
   end
 
   test "dépense : le HTVA ou le TTC saisi fait foi, une ventilation unique le suit" do
-    ex = depense
+    ex = expense
     ex.allocations.create!(project: @garden, amount_cents: 10_000)
     patch champ_administratio_expense_path(ex), params: { field: "total_incl_vat", value: "1 210,00" }, headers: STREAM
     assert_response :success
@@ -111,7 +111,7 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
   end
 
   test "le projet de la ventilation se choisit, se change et se retire ; plusieurs projets se gèrent depuis la fiche" do
-    rev = recette
+    rev = revenue
     patch champ_administratio_revenue_path(rev), params: { field: "project_id", value: @garden.id }, headers: STREAM
     assert_response :success
     assert_equal [ [ @garden.id, 10_000 ] ], rev.reload.allocations.map { [ _1.project_id, _1.amount_cents ] }
@@ -126,13 +126,13 @@ class AdministratioAirtableTableTest < ActionDispatch::IntegrationTest
     assert_equal 2, rev.reload.allocations.count
 
     other = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "design", creator: @user)
-    ex = depense
+    ex = expense
     patch champ_administratio_expense_path(ex), params: { field: "project_id", value: other.id }, headers: STREAM
     assert_response :not_found
   end
 
   test "exercice clôturé : le montant est verrouillé, le projet (analytique) reste libre" do
-    ex = depense(invoice_date: Date.new(2025, 6, 1))
+    ex = expense(invoice_date: Date.new(2025, 6, 1))
     year = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
     patch champ_administratio_expense_path(ex), params: { field: "total_incl_vat", value: "1" }, headers: STREAM

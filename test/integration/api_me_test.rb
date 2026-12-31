@@ -39,15 +39,15 @@ class ApiMeTest < ActionDispatch::IntegrationTest
   test "la teinte de fond : sa clé, sa couleur et la palette fermée de la goutte" do
     get "/api/v1/me", headers: @auth
     me = JSON.parse(response.body)["me"]
-    assert_nil me["teinte"]
+    assert_nil me["tint"]
     assert_nil me["tint_color"]
-    assert_equal User::BACKGROUND_TINT_KEYS, me["tints"].map { _1["cle"] }
-    assert_equal "Mousse", me["tints"].find { _1["cle"] == "mousse" }["nom"]
+    assert_equal User::BACKGROUND_TINT_KEYS, me["tints"].map { _1["key"] }
+    assert_equal "Mousse", me["tints"].find { _1["key"] == "mousse" }["name"]
 
     @user.update!(background_tint: "mousse")
     get "/api/v1/me", headers: @auth
     me = JSON.parse(response.body)["me"]
-    assert_equal "mousse", me["teinte"]
+    assert_equal "mousse", me["tint"]
     assert_equal User::BACKGROUND_TINTS["mousse"], me["tint_color"]
   end
 
@@ -62,18 +62,18 @@ class ApiMeTest < ActionDispatch::IntegrationTest
 
   test "espace_membre follows the v1 « Membre / Hub » switch: a way into the member portal" do
     get "/api/v1/me", headers: @auth
-    assert_equal @user.member.portal_reachable?, JSON.parse(response.body).dig("me", "espace_membre")
-    assert JSON.parse(response.body).dig("me", "espace_membre"), "users(:one) est membre de l'association"
+    assert_equal @user.member.portal_reachable?, JSON.parse(response.body).dig("me", "member_space")
+    assert JSON.parse(response.body).dig("me", "member_space"), "users(:one) est membre de l'association"
     assert_equal true, JSON.parse(response.body).dig("me", "asbl_member")
 
     @user.member.member_enrollments.destroy_all
     get "/api/v1/me", headers: @auth
-    assert_equal false, JSON.parse(response.body).dig("me", "espace_membre")
+    assert_equal false, JSON.parse(response.body).dig("me", "member_space")
     assert_equal false, JSON.parse(response.body).dig("me", "asbl_member")
 
     @user.update_columns(member_id: nil)
     get "/api/v1/me", headers: @auth
-    assert_equal false, JSON.parse(response.body).dig("me", "espace_membre")
+    assert_equal false, JSON.parse(response.body).dig("me", "member_space")
   end
 
   test "espace_formateur follows the v1 menu entry: an association member who leads an Academy activity" do

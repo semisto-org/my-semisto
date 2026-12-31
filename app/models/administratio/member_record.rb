@@ -22,35 +22,35 @@ class Administratio::MemberRecord
     account = User.exists?(member_id: e.member_id)
     {
       id: e.id,
-      nom: V.nom(m),
+      name: V.display_name(m),
       email: m.email,
-      type: { cle: e.membership_type, libelle: V.type_label(e.membership_type) },
-      cotisation: V.cotisation(e),
+      type: { key: e.membership_type, label: V.type_label(e.membership_type) },
+      membership_fee: V.membership_fee(e),
       joined_on: e.joined_on&.iso8601,
       effectif_since: e.effectif_since&.iso8601,
-      compte: account,
+      account: account,
       # Créer le compte (v1) : en période calme, aucun e-mail ne part, la
       # confirmation le dit avant.
       account_in_silence: !account && User.quiet_email_for?(m.email),
       structure: e.structure&.name,
-      registre: { address: m.address.to_s, left_on: e.left_on&.iso8601, leave_reason: e.leave_reason, raison: V.raison(e.leave_reason) },
+      register: { address: m.address.to_s, left_on: e.left_on&.iso8601, leave_reason: e.leave_reason, reason: V.reason(e.leave_reason) },
       journal_types: e.membership_type_changes.sort_by { |c| [ c.effective_on, c.id ] }.map do |c|
         { type: V.type_label(c.membership_type), effective_on: c.effective_on.iso8601 }
       end,
-      cotisations: e.membership_fees.sort_by { |f| [ f.starts_on, f.id ] }.reverse.map do |f|
-        { id: f.id, du: f.starts_on.iso8601, au: f.ends_on.iso8601, amount_cents: f.amount_cents.to_i,
-          statut: I18n.t("administratio.members.tableau.fiche.statut.#{f.offered? ? 'offered' : f.status}"), paid_on: f.paid_at&.to_date&.iso8601 }
+      membership_fees: e.membership_fees.sort_by { |f| [ f.starts_on, f.id ] }.reverse.map do |f|
+        { id: f.id, from: f.starts_on.iso8601, until: f.ends_on.iso8601, amount_cents: f.amount_cents.to_i,
+          status: I18n.t("administratio.members.tableau.fiche.statut.#{f.offered? ? 'offered' : f.status}"), paid_on: f.paid_at&.to_date&.iso8601 }
       end,
-      a_regler: waiting && {
-        id: waiting.id, amount_cents: waiting.amount_cents.to_i, du: waiting.starts_on.iso8601, au: waiting.ends_on.iso8601,
+      to_settle: waiting && {
+        id: waiting.id, amount_cents: waiting.amount_cents.to_i, from: waiting.starts_on.iso8601, until: waiting.ends_on.iso8601,
         requested_on: waiting.requested_at&.to_date&.iso8601, reminder_on: waiting.reminded_at&.to_date&.iso8601,
         # Le rappel (v1) : seulement pour un montant dû et une adresse où l'envoyer.
         possible_reminder: waiting.amount_cents.to_i.positive? && m.email.present?
       },
-      adresses: {
+      addresses: {
         # #98 (sécurité) — null : un admin les gère ici ; sinon pourquoi pas.
-        refus: address_refusal(account),
-        principale: m.email,
+        refusal: address_refusal(account),
+        main: m.email,
         secondary: m.secondary_emails.order(:id).map { |a| { id: a.id, email: a.email, confirmed: a.confirmed? } }
       }
     }

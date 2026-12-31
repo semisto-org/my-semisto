@@ -185,7 +185,7 @@ module Conception
       base = scene.album_position_for(asset_id) || pin_gps(scene, asset_id)
       return nil if base.nil?
 
-      ecarter(scene, base["x"].to_f, base["y"].to_f, already_set)
+      dismiss(scene, base["x"].to_f, base["y"].to_f, already_set)
     end
 
     def pin_gps(scene, asset_id)
@@ -200,7 +200,7 @@ module Conception
     GAP_M = 0.5
     NOT_ANGULAR = Math::PI / 3
 
-    def ecarter(scene, x, y, rank)
+    def dismiss(scene, x, y, rank)
       return { x: x, y: y } if rank.zero?
 
       width = scene.width_m.to_f

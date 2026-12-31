@@ -14,13 +14,13 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub, lui, écrit partout
-    @orchard = projet("Verger", membre: true)
+    @orchard = project("Verger", member: true)
     sign_in_as @me
   end
 
-  def projet(name, membre: false, hub: @hub, **attrs)
+  def project(name, member: false, hub: @hub, **attrs)
     p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, **attrs)
-    p.project_memberships.create!(user: @me) if membre
+    p.project_memberships.create!(user: @me) if member
     p.project_memberships.create!(user: @other_one)
     p
   end
@@ -31,15 +31,15 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_projects"]
   end
 
-  def noms(body) = body["projets"].map { _1["name"] }
+  def names(body) = body["projects"].map { _1["name"] }
 
   test "mes projets par défaut : ceux dont je suis membre, avec mes hubs" do
-    projet("Ouvert à tous", access: "all_access")
+    project("Ouvert à tous", access: "all_access")
     body = read
-    assert_equal "mine", body["vue"]
-    assert_includes noms(body), "Verger"
-    assert_not_includes noms(body), "Ouvert à tous"
-    v = body["projets"].find { _1["name"] == "Verger" }
+    assert_equal "mine", body["view"]
+    assert_includes names(body), "Verger"
+    assert_not_includes names(body), "Ouvert à tous"
+    v = body["projects"].find { _1["name"] == "Verger" }
     assert v["member"]
     assert_not v["read_only"]
     assert_equal @hub.id, v["hub_id"]
@@ -47,39 +47,39 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "tous les projets : l'invitation des autres en lecture seule, jamais la session Academy fermée, les miens d'abord" do
-    projet("Ouvert à tous", access: "all_access")
-    projet("Standard lisible", access: "invite_only")
-    session = projet("Session fermée", kind: "academy", access: "invite_only")
-    body = read(vue: "tous")
-    assert_includes noms(body), "Ouvert à tous"
-    assert_not body["projets"].find { _1["name"] == "Ouvert à tous" }["read_only"]
-    readable = body["projets"].find { _1["name"] == "Standard lisible" }
+    project("Ouvert à tous", access: "all_access")
+    project("Standard lisible", access: "invite_only")
+    session = project("Session fermée", kind: "academy", access: "invite_only")
+    body = read(view: "tous")
+    assert_includes names(body), "Ouvert à tous"
+    assert_not body["projects"].find { _1["name"] == "Ouvert à tous" }["read_only"]
+    readable = body["projects"].find { _1["name"] == "Standard lisible" }
     assert readable["read_only"], "un projet sur invitation se lit sans s'écrire"
     assert_not readable["member"]
-    assert_not_includes noms(body), session.name
-    assert body["projets"].first["member"], "mes projets passent devant, comme l'annuaire v1"
+    assert_not_includes names(body), session.name
+    assert body["projects"].first["member"], "mes projets passent devant, comme l'annuaire v1"
   end
 
   test "un admin du hub lit et écrit partout, session Academy comprise" do
     memberships(:one_wallonie).update!(role: "admin")
-    projet("Standard fermé", access: "invite_only")
-    projet("Session fermée", kind: "academy", access: "invite_only")
-    body = read(vue: "tous")
+    project("Standard fermé", access: "invite_only")
+    project("Session fermée", kind: "academy", access: "invite_only")
+    body = read(view: "tous")
     %w[Standard\ fermé Session\ fermée].each do |name|
-      row = body["projets"].find { _1["name"] == name }
+      row = body["projects"].find { _1["name"] == name }
       assert row, "#{name} doit être listé pour un admin"
       assert_not row["read_only"]
     end
   end
 
   test "ni corbeille ni gabarit ; l'archivé reste, marqué" do
-    projet("Jeté", membre: true).update_columns(status: "trashed")
-    projet("Gabarit", membre: true, is_template: true)
-    projet("Rangé", membre: true).update!(status: "archived")
+    project("Jeté", member: true).update_columns(status: "trashed")
+    project("Gabarit", member: true, is_template: true)
+    project("Rangé", member: true).update!(status: "archived")
     body = read
-    assert_not_includes noms(body), "Jeté"
-    assert_not_includes noms(body), "Gabarit"
-    assert body["projets"].find { _1["name"] == "Rangé" }["archived"]
+    assert_not_includes names(body), "Jeté"
+    assert_not_includes names(body), "Gabarit"
+    assert body["projects"].find { _1["name"] == "Rangé" }["archived"]
   end
 
   test "épingle, pôle, membres et dernière activité" do
@@ -88,33 +88,33 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     academy.update!(enabled: true)
     @orchard.update!(pole: academy)
 
-    v = read["projets"].find { _1["name"] == "Verger" }
+    v = read["projects"].find { _1["name"] == "Verger" }
     assert v["starred"]
     assert_equal "academy", v["pole"]["key"]
     assert_equal "Academy", v["pole"]["label"]
     assert_equal 2, v["members_total"]
-    assert_includes v["membres"].map { _1["name"] }, @other_one.display_name
+    assert_includes v["members"].map { _1["name"] }, @other_one.display_name
     assert v["last_activity"].present?
   end
 
   test "le dossier où le projet est rangé (le geste « Ranger dans… » part de là)" do
     folder = @hub.folders.create!(name: "Chantiers")
     @orchard.update!(folder: folder)
-    row = read["projets"].find { _1["name"] == "Verger" }
+    row = read["projects"].find { _1["name"] == "Verger" }
     assert_equal folder.id, row["folder_id"]
     @orchard.update!(folder: nil)
-    assert_nil read["projets"].find { _1["name"] == "Verger" }["folder_id"]
+    assert_nil read["projects"].find { _1["name"] == "Verger" }["folder_id"]
   end
 
   test "le point nouveau : un autre a agi depuis ma dernière visite, pas moi" do
     ProjectVisit.touch_visit(user: @me, project: @orchard)
-    assert_not read["projets"].find { _1["name"] == "Verger" }["nouveau"]
+    assert_not read["projects"].find { _1["name"] == "Verger" }["new_item"]
 
     travel 1.minute do
       Event.create!(bucket: @orchard, actor: @me, action: "updated", target: @orchard)
-      assert_not read["projets"].find { _1["name"] == "Verger" }["nouveau"], "ma propre action n'allume rien"
+      assert_not read["projects"].find { _1["name"] == "Verger" }["new_item"], "ma propre action n'allume rien"
       Event.create!(bucket: @orchard, actor: @other_one, action: "updated", target: @orchard)
-      assert read["projets"].find { _1["name"] == "Verger" }["nouveau"]
+      assert read["projects"].find { _1["name"] == "Verger" }["new_item"]
     end
   end
 
@@ -123,11 +123,11 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     agenda = @orchard.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
     travel 1.minute do
       Event.create!(bucket: @orchard, actor: @other_one, action: "updated", target: @orchard)
-      assert read["projets"].find { _1["name"] == "Verger" }["nouveau"]
+      assert read["projects"].find { _1["name"] == "Verger" }["new_item"]
     end
     travel 2.minutes do
       RecordingVisit.touch_visit(user: @me, recording: agenda)
-      assert_not read["projets"].find { _1["name"] == "Verger" }["nouveau"]
+      assert_not read["projects"].find { _1["name"] == "Verger" }["new_item"]
     end
   end
 
@@ -139,13 +139,13 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
       p = Project.create!(hub: elsewhere, name: "Ailleurs", kind: "circle", creator: @other_one, access: "all_access")
       p.project_memberships.create!(user: @me)
     end
-    body = read(vue: "tous")
-    assert_not_includes noms(body), "Ailleurs"
+    body = read(view: "tous")
+    assert_not_includes names(body), "Ailleurs"
     assert_not_includes body["hubs"].map { _1["id"] }, elsewhere.id
   end
 
   test "une vue inconnue retombe sur mes projets" do
-    assert_equal "mine", read(vue: "n-importe")["vue"]
+    assert_equal "mine", read(view: "n-importe")["view"]
   end
 
   # ── L'annuaire des projets (`projects#directory` en v1) : dossiers, types, badges ──────────────
@@ -155,8 +155,8 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     first = @hub.folders.create!(name: "Premier", position: 1)
     empty = @hub.folders.create!(name: "Dossier vide")
     @orchard.update!(folder: second)
-    design = projet("Jardin", membre: true, kind: "design")
-    body = read(vue: "tous")
+    design = project("Jardin", member: true, kind: "design")
+    body = read(view: "tous")
     order = Folder.where(hub: @hub).ordered.pluck(:id)
     assert_operator order.index(first.id), :<, order.index(second.id), "l'ordre posé à la main"
     assert_equal order, body["folders"].select { _1["hub_id"] == @hub.id }.map { _1["id"] }, "l'ordre de Folder.ordered, tous les dossiers"
@@ -164,7 +164,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert_equal({ "id" => second.id, "hub_id" => @hub.id, "name" => "Second", "icon" => "🌳" }, body["folders"].find { _1["id"] == second.id })
     assert_equal Project::KINDS, body["types"].map { _1["key"] }
     assert_equal "Standard", body["types"].find { _1["key"] == "circle" }["label"]
-    rows = body["projets"].to_h { [ _1["name"], _1 ] }
+    rows = body["projects"].to_h { [ _1["name"], _1 ] }
     assert_equal second.id, rows["Verger"]["folder_id"]
     assert_equal "design", rows["Jardin"]["kind_key"]
     assert_nil rows["Jardin"]["folder_id"]
@@ -175,38 +175,38 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     elsewhere = hubs(:catalunya)
     elsewhere.folders.create!(name: "Dossier catalan")
     memberships(:one_catalunya).delete
-    folder_names = read(vue: "tous")["folders"].map { _1["name"] }
+    folder_names = read(view: "tous")["folders"].map { _1["name"] }
     assert_not_includes folder_names, "Dossier catalan"
   end
 
   test "un nom de dossier ne fuit pas : celui qui ne porte que des projets que je ne lis pas n'est pas envoyé, un dossier vide si" do
     session = @hub.folders.create!(name: "Dossier des sessions fermées")
-    projet("Session fermée", kind: "academy", access: "invite_only").update!(folder: session)
+    project("Session fermée", kind: "academy", access: "invite_only").update!(folder: session)
     empty = @hub.folders.create!(name: "Dossier vide")
     mixed = @hub.folders.create!(name: "Dossier mixte")
-    projet("Fermé mixte", access: "invite_only").update!(folder: mixed)
-    projet("Ouvert mixte", access: "all_access").update!(folder: mixed)
-    folder_names = read(vue: "tous")["folders"].map { _1["name"] }
+    project("Fermé mixte", access: "invite_only").update!(folder: mixed)
+    project("Ouvert mixte", access: "all_access").update!(folder: mixed)
+    folder_names = read(view: "tous")["folders"].map { _1["name"] }
     assert_not_includes folder_names, "Dossier des sessions fermées"
     assert_includes folder_names, empty.name
     assert_includes folder_names, mixed.name
 
     memberships(:one_wallonie).update_column(:projects_access, "own")
     private = @hub.folders.create!(name: "Dossier réservé")
-    projet("Réservé aux autres", access: "invite_only").update!(folder: private)
-    own_names = read(vue: "tous")["folders"].map { _1["name"] }
+    project("Réservé aux autres", access: "invite_only").update!(folder: private)
+    own_names = read(view: "tous")["folders"].map { _1["name"] }
     assert_not_includes own_names, "Dossier réservé"
     assert_includes own_names, empty.name
   end
 
   test "le badge de l'annuaire : ouvert à tous se lit sur le projet, le membre aussi, l'archivé aussi" do
-    projet("Place du village", access: "all_access")
-    projet("Réservé", access: "invite_only")
-    projet("Rangé", membre: true).update!(status: "archived")
-    rows = read(vue: "tous")["projets"].to_h { [ _1["name"], _1 ] }
-    assert rows["Place du village"]["ouvert"]
+    project("Place du village", access: "all_access")
+    project("Réservé", access: "invite_only")
+    project("Rangé", member: true).update!(status: "archived")
+    rows = read(view: "tous")["projects"].to_h { [ _1["name"], _1 ] }
+    assert rows["Place du village"]["opened"]
     assert_not rows["Place du village"]["member"]
-    assert_not rows["Réservé"]["ouvert"]
+    assert_not rows["Réservé"]["opened"]
     assert rows["Réservé"]["read_only"]
     assert rows["Verger"]["member"]
     assert rows["Rangé"]["archived"]
@@ -214,21 +214,21 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
 
   # ── L'accueil de la v1 (`projects#index`) : QG, mis en avant, personnes actives, modèles ────────
 
-  def accueil(params = {}) = read(params)["accueil"]
+  def accueil(params = {}) = read(params)["home"]
 
   test "l'accueil : le QG du hub, même quand je n'en suis pas membre, jamais dans mes projets sans l'être" do
     hq = @hub.ensure_hq!(@other_one)
     body = read
-    assert_equal [ hq.id ], body["accueil"]["qg"].map { _1["id"] }
-    assert body["accueil"]["qg"].first["hq"]
-    assert_not_includes noms(body), hq.name
+    assert_equal [ hq.id ], body["home"]["qg"].map { _1["id"] }
+    assert body["home"]["qg"].first["hq"]
+    assert_not_includes names(body), hq.name
   end
 
   test "l'accueil : les projets mis en avant que je vois, pas le QG, pas ceux sur invitation que je n'ai pas, pas les archivés" do
-    visible = projet("Academy", access: "all_access", featured: true)
-    projet("Secret", access: "invite_only", featured: true)
-    projet("Ancien pôle", access: "all_access", featured: true).update!(status: "archived")
-    projet("Ordinaire", access: "all_access")
+    visible = project("Academy", access: "all_access", featured: true)
+    project("Secret", access: "invite_only", featured: true)
+    project("Ancien pôle", access: "all_access", featured: true).update!(status: "archived")
+    project("Ordinaire", access: "all_access")
     hq = @hub.ensure_hq!(@other_one)
     hq.update_columns(featured: true)
     put = accueil["featured"]
@@ -238,55 +238,55 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'accueil : les personnes actives des dernières 24 h, dans mes projets seulement, douze au plus avec le total vrai" do
-    open = projet("Place du village", access: "all_access")
-    secret = projet("Secret", access: "invite_only")
+    open = project("Place du village", access: "all_access")
+    secret = project("Secret", access: "invite_only")
     Event.create!(bucket: open, actor: @other_one, action: "updated", target: open)
     Event.create!(bucket: secret, actor: @me, action: "updated", target: secret)
     former = Event.create!(bucket: open, actor: @me, action: "updated", target: open)
     former.update_columns(created_at: 2.days.ago)
-    active = accueil["actifs"]
+    active = accueil["active"]
     assert_equal 1, active.size
     assert_equal @hub.id, active.first["hub_id"]
     assert_equal 1, active.first["total"]
-    assert_equal [ @other_one.id ], active.first["personnes"].map { _1["id"] }
+    assert_equal [ @other_one.id ], active.first["people"].map { _1["id"] }
   end
 
   test "l'accueil : récemment visités, du plus récent au plus ancien, sans étoilés, sans projet jamais ouvert ni sur invitation fermé" do
-    first = projet("Premier", membre: true, access: "all_access")
-    second = projet("Second", membre: true, access: "all_access")
-    star = projet("Étoilé", membre: true, access: "all_access")
-    projet("Jamais ouvert", membre: true, access: "all_access")
-    secret = projet("Secret", access: "invite_only")
+    first = project("Premier", member: true, access: "all_access")
+    second = project("Second", member: true, access: "all_access")
+    star = project("Étoilé", member: true, access: "all_access")
+    project("Jamais ouvert", member: true, access: "all_access")
+    secret = project("Secret", access: "invite_only")
     ProjectVisit.create!(user: @me, project: first, visited_at: 3.days.ago)
     ProjectVisit.create!(user: @me, project: second, visited_at: 1.hour.ago)
     ProjectVisit.create!(user: @me, project: star, visited_at: 1.minute.ago)
     ProjectVisit.create!(user: @me, project: secret, visited_at: 1.minute.ago)
     ProjectMembership.etoiler!(project: star, user: @me, starred: true)
-    recent = accueil["recents"]
+    recent = accueil["recent"]
     assert_equal [ second.id, first.id ], recent.map { _1["id"] }
     assert_equal({ "id" => second.id, "name" => "Second", "hub_id" => @hub.id }, recent.first)
   end
 
   test "l'accueil : rien de visité, pas de rangée" do
-    projet("Neuf", membre: true, access: "all_access")
-    assert_equal [], accueil["recents"]
+    project("Neuf", member: true, access: "all_access")
+    assert_equal [], accueil["recent"]
   end
 
   test "l'accueil : personne n'a bougé, la liste est vide" do
-    assert_equal [], accueil["actifs"]
+    assert_equal [], accueil["active"]
   end
 
   test "l'accueil : les modèles actifs de mes hubs, jamais un modèle archivé ni d'un hub dont je ne suis pas" do
-    template = projet("Modèle verger", is_template: true)
-    projet("Modèle archivé", is_template: true, status: "archived")
+    template = project("Modèle verger", is_template: true)
+    project("Modèle archivé", is_template: true, status: "archived")
     elsewhere = hubs(:catalunya)
     catalan = Project.create!(hub: elsewhere, name: "Modèle catalan", kind: "circle", creator: @other_one, is_template: true)
-    templates = accueil["modeles"]
+    templates = accueil["templates"]
     assert_includes templates, { "id" => template.id, "name" => "Modèle verger", "hub_id" => @hub.id }
     assert_includes templates.map { _1["id"] }, catalan.id # je suis membre du hub catalan : il est le mien
     assert_not_includes templates.map { _1["name"] }, "Modèle archivé"
     memberships(:one_catalunya).delete
-    assert_not_includes accueil["modeles"].map { _1["id"] }, catalan.id
+    assert_not_includes accueil["templates"].map { _1["id"] }, catalan.id
   end
 
   test "l'accueil : un projet que je ne peux pas ouvrir (invitation, hub étranger) n'y est jamais, et un gabarit n'est ni QG ni mis en avant" do
@@ -296,7 +296,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     Current.set(user: @other_one, hub: elsewhere) do
       Project.create!(hub: elsewhere, name: "Pôle étranger", kind: "circle", creator: @other_one, access: "all_access", featured: true)
     end
-    projet("Modèle en avant", is_template: true, featured: true)
+    project("Modèle en avant", is_template: true, featured: true)
     ids_names = accueil["featured"].map { _1["name"] }
     assert_not_includes ids_names, "Pôle étranger"
     assert_not_includes ids_names, "Modèle en avant"
@@ -312,14 +312,14 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   # Le hub du formulaire est le hub courant : celui de la session, ou X-Hub-Id.
-  def formulaire
+  def form
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     JSON.parse(response.body)["new_project"]
   end
 
   test "nouveau projet : les types du formulaire v1, sans Formation ni QG" do
-    f = formulaire
+    f = form
     assert_equal({ "id" => @hub.id, "name" => @hub.name }, f["hub"])
     assert_equal Project::FORM_KINDS, f["types"].map { _1["value"] }
     assert_equal "Standard", f["types"].find { _1["value"] == "circle" }["label"]
@@ -329,24 +329,24 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "nouveau projet : le picker du hub, le calendrier toujours installé sans se choisir" do
-    f = formulaire
-    kinds = f["outils"].map { _1["kind"] }
+    f = form
+    kinds = f["tools"].map { _1["kind"] }
     assert_equal Project.pickable_tools(@hub).keys - Tool::OFF_TAB_KINDS, kinds
     assert_not_includes kinds, "schedule"
     assert_equal %w[schedule], f["always_tools"]
-    assert_equal "Tableau de messages", f["outils"].find { _1["kind"] == "message_board" }["label"]
+    assert_equal "Tableau de messages", f["tools"].find { _1["kind"] == "message_board" }["label"]
 
     @hub.update!(disabled_tools: %w[message_board])
-    assert_not_includes formulaire["outils"].map { _1["kind"] }, "message_board"
+    assert_not_includes form["tools"].map { _1["kind"] }, "message_board"
   end
 
   test "nouveau projet : les modèles actifs du hub courant, jamais ceux d'un autre hub" do
-    template = projet("Modèle verger", is_template: true)
-    projet("Modèle archivé", is_template: true, status: "archived")
+    template = project("Modèle verger", is_template: true)
+    project("Modèle archivé", is_template: true, status: "archived")
     elsewhere = Project.create!(hub: hubs(:catalunya), name: "Modèle catalan", kind: "circle", creator: @other_one, is_template: true)
-    f = formulaire
-    assert_equal [ { "id" => template.id, "name" => "Modèle verger" } ], f["modeles"]
-    assert_not_includes f["modeles"].map { _1["id"] }, elsewhere.id
+    f = form
+    assert_equal [ { "id" => template.id, "name" => "Modèle verger" } ], f["templates"]
+    assert_not_includes f["templates"].map { _1["id"] }, elsewhere.id
   end
 
   test "nouveau projet : un membre crée, avec timesheets et outils choisis, et devient membre" do
@@ -361,7 +361,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "nouveau projet depuis un modèle : un membre l'instancie, un modèle d'un autre hub est un 404" do
-    template = projet("Modèle verger", is_template: true)
+    template = project("Modèle verger", is_template: true)
     post "/api/v1/projects/from_template", params: { template_id: template.id, name: "Verger de Ciney" },
                                            headers: ORIGIN.merge("X-Hub-Id" => @hub.id.to_s)
     assert_response :created
@@ -374,7 +374,7 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "depuis un modèle : un template_id qui n'est pas un identifiant est un 404, un nom qui n'est pas un texte est refusé" do
-    template = projet("Modèle verger", is_template: true)
+    template = project("Modèle verger", is_template: true)
     header = ORIGIN.merge("X-Hub-Id" => @hub.id.to_s)
     assert_no_difference -> { Project.count } do
       post "/api/v1/projects/from_template", params: { template_id: [ template.id ], name: "Tableau" }, headers: header, as: :json

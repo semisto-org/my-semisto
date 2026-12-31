@@ -13,18 +13,18 @@ class OpenMessagingTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def salon(hub, membre: true)
+  def room(hub, member: true)
     Current.set(user: @other_one, hub: hub) do
       Membership.find_or_create_by!(user: @other_one, hub: hub) { |m| m.role = "member" }
       p = Project.create!(hub: hub, name: "Verger", kind: "circle", creator: @other_one, access: "invite_only")
       p.project_memberships.create!(user: @other_one)
-      p.project_memberships.create!(user: @me) if membre
+      p.project_memberships.create!(user: @me) if member
       p.install_tool!(kind: "campfire", name: "Chat", creator: @other_one).root_recording
     end
   end
 
   test "les portes d'un salon et d'un ping sont retirées : la v2 a tous leurs gestes" do
-    get "/open/salon/#{salon(@elsewhere).id}"
+    get "/open/salon/#{room(@elsewhere).id}"
     assert_response :not_found
     mine = PingConversation.one_on_one(hub: @hub, users: [ @me, @other_one ])
     get "/open/ping/#{mine.id}?fil=12"

@@ -46,7 +46,7 @@ const ADMINS = "Seuls les admins du hub gèrent les chapitres du Playbook.";
 const message = (e: unknown) => (e instanceof ApiError ? (e.details as { error?: { message?: string; field?: string } }).error : undefined);
 
 // Une alerte qui prend le focus à chaque refus (effet sur le compteur).
-function Alert({ texte: text, n }: { texte: string | null; n: number }) {
+function Alert({ text, n }: { text: string | null; n: number }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (n > 0 && text) ref.current?.focus();
@@ -59,7 +59,7 @@ function Alert({ texte: text, n }: { texte: string | null; n: number }) {
   );
 }
 
-function Header({ retour: back, labelBack, titre: title, h1, sur: on }: { retour: string; labelBack: string; titre: string; h1: React.RefObject<HTMLHeadingElement | null>; sur?: string }) {
+function Header({ return_to: back, labelBack, title, h1, on_dark: on }: { return_to: string; labelBack: string; title: string; h1: React.RefObject<HTMLHeadingElement | null>; on_dark?: string }) {
   return (
     <>
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
@@ -79,7 +79,7 @@ function Header({ retour: back, labelBack, titre: title, h1, sur: on }: { retour
 
 // Le texte riche : dans l'éditeur (pièces jointes comprises), ou, s'il porte un
 // élément que l'éditeur ne sait pas garder, en lecture.
-function RichText({ ids, editor, editable, initial, libelle: label, textHelp }: { ids: string; editor: React.RefObject<EditorHandle | null>; editable: boolean; initial: string; libelle: string; textHelp?: string }) {
+function RichText({ ids, editor, editable, initial, label, textHelp }: { ids: string; editor: React.RefObject<EditorHandle | null>; editable: boolean; initial: string; label: string; textHelp?: string }) {
   if (!editable)
     return (
       <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
@@ -89,7 +89,7 @@ function RichText({ ids, editor, editable, initial, libelle: label, textHelp }: 
     );
   return (
     <div className="flex flex-col gap-1">
-      <Body ids={ids} editor={editor} initial={initial} libelle={label} upload={(f) => sendFile(f, { hubId: null })} />
+      <Body ids={ids} editor={editor} initial={initial} label={label} upload={(f) => sendFile(f, { hubId: null })} />
       {textHelp && <p className={helpClass}>{textHelp}</p>}
     </div>
   );
@@ -118,8 +118,8 @@ export function PlaybookChapterNew() {
 
   if (!home.data)
     return (
-      <Frame courant="/app/playbook/chapters/new">
-        <Waiting query={home} quoi="le Playbook" titre="Nouveau chapitre" notFound="Ce hub n'a pas de Playbook, ou tu n'y as pas accès." h1={h1} />
+      <Frame current="/app/playbook/chapters/new">
+        <Waiting query={home} what="le Playbook" title="Nouveau chapitre" notFound="Ce hub n'a pas de Playbook, ou tu n'y as pas accès." h1={h1} />
       </Frame>
     );
 
@@ -137,21 +137,21 @@ export function PlaybookChapterNew() {
     create.mutate(
       { title: title.trim(), description: htmlOf(editor, "") },
       {
-        onSuccess: (r) => navigate(`/playbook/chapters/${r.playbook_chapter.id}`, { state: { annonce: r.notice } }),
+        onSuccess: (r) => navigate(`/playbook/chapters/${r.playbook_chapter.id}`, { state: { announcement: r.notice } }),
         onError: (err) => setAlert(message(err)?.message ?? "Le chapitre n'a pas pu être créé. Ton texte est gardé."),
       },
     );
   };
 
   return (
-    <Frame courant="/app/playbook/chapters/new">
-      <Header retour="/playbook" labelBack="Playbook" titre="Nouveau chapitre" h1={h1} />
-      {!home.data.gestion ? (
+    <Frame current="/app/playbook/chapters/new">
+      <Header return_to="/playbook" labelBack="Playbook" title="Nouveau chapitre" h1={h1} />
+      {!home.data.management ? (
         <p className="m-0 text-encre-douce">{ADMINS}</p>
       ) : (
         <form noValidate onSubmit={send} className={`${cardClass} flex flex-col gap-5`}>
-          <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={titleError} cle={nTitle} busy={create.isPending} titleField={titleField} />
-          <RichText ids={ids} editor={editor} editable initial="" libelle="Présentation du chapitre" />
+          <TitleField ids={ids} title={title} setTitle={setTitle} error={titleError} itemKey={nTitle} busy={create.isPending} titleField={titleField} />
+          <RichText ids={ids} editor={editor} editable initial="" label="Présentation du chapitre" />
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" aria-disabled={create.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
               {create.isPending ? "Création…" : "Créer le chapitre"}
@@ -160,7 +160,7 @@ export function PlaybookChapterNew() {
               Annuler
             </Link>
           </div>
-          <Alert texte={alert} n={nAlert} />
+          <Alert text={alert} n={nAlert} />
         </form>
       )}
     </Frame>
@@ -181,26 +181,26 @@ export function PlaybookChapterEdit() {
 
   if (forbidden)
     return (
-      <Frame courant={current}>
-        <Header retour={`/playbook/chapters/${id}`} labelBack="Le chapitre" titre="Modifier le chapitre" h1={h1} />
+      <Frame current={current}>
+        <Header return_to={`/playbook/chapters/${id}`} labelBack="Le chapitre" title="Modifier le chapitre" h1={h1} />
         <p className="m-0 text-encre-douce">{ADMINS}</p>
       </Frame>
     );
   if (!id || !d)
     return (
-      <Frame courant={current}>
+      <Frame current={current}>
         <Waiting
           query={id ? query : { ...query, data: undefined, error: new ApiError(404, "not_found") }}
-          quoi="le chapitre"
-          titre="Chapitre introuvable"
+          what="le chapitre"
+          title="Chapitre introuvable"
           notFound="Ce chapitre est introuvable, ou tu n'y as pas accès."
           h1={h1}
         />
       </Frame>
     );
   return (
-    <Frame courant={current}>
-      <Header retour={`/playbook/chapters/${d.id}`} labelBack={d.titre} titre="Modifier le chapitre" h1={h1} />
+    <Frame current={current}>
+      <Header return_to={`/playbook/chapters/${d.id}`} labelBack={d.title} title="Modifier le chapitre" h1={h1} />
       <p role="status" className="sr-only">
         {announcement}
       </p>
@@ -218,7 +218,7 @@ function ChapterForm({ d }: { d: ChapterEditing }) {
   const editor = useRef<EditorHandle>(null);
   const titleField = useRef<HTMLInputElement>(null);
   // Le formulaire part du chapitre tel qu'il était à l'ouverture.
-  const [title, setTitle] = useState(d.titre);
+  const [title, setTitle] = useState(d.title);
   const [initial] = useState(d.description.source_html ?? "");
   const [titleError, setTitleError] = useState<string>();
   const [nTitle, setNTitle] = useState(0);
@@ -238,15 +238,15 @@ function ChapterForm({ d }: { d: ChapterEditing }) {
     edit.mutate(
       { title: title.trim(), ...(d.description.editable ? { description: htmlOf(editor, initial) } : {}) },
       {
-        onSuccess: (r) => navigate(`/playbook/chapters/${d.id}`, { state: { annonce: r.notice } }),
+        onSuccess: (r) => navigate(`/playbook/chapters/${d.id}`, { state: { announcement: r.notice } }),
         onError: (err) => setAlert(message(err)?.message ?? "Le chapitre n'a pas pu être enregistré. Ton texte est gardé."),
       },
     );
   };
   return (
     <form noValidate onSubmit={send} className={`${cardClass} flex flex-col gap-5`}>
-      <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={titleError} cle={nTitle} busy={edit.isPending} titleField={titleField} />
-      <RichText ids={ids} editor={editor} editable={d.description.editable} initial={initial} libelle="Présentation du chapitre" />
+      <TitleField ids={ids} title={title} setTitle={setTitle} error={titleError} itemKey={nTitle} busy={edit.isPending} titleField={titleField} />
+      <RichText ids={ids} editor={editor} editable={d.description.editable} initial={initial} label="Présentation du chapitre" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={edit.isPending || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
           {edit.isPending ? "Enregistrement…" : "Enregistrer"}
@@ -255,7 +255,7 @@ function ChapterForm({ d }: { d: ChapterEditing }) {
           Annuler
         </Link>
       </div>
-      <Alert texte={alert} n={nAlert} />
+      <Alert text={alert} n={nAlert} />
     </form>
   );
 }
@@ -293,10 +293,10 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
           {d.coauthors.map((c) => (
             <li key={c.id} className="flex flex-col gap-2 py-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.nom}</span>
+                <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.name}</span>
                 <button
                   type="button"
-                  aria-label={`Retirer ${c.nom}`}
+                  aria-label={`Retirer ${c.name}`}
                   aria-expanded={toRemove?.id === c.id}
                   onClick={() => setToRemove(c)}
                   className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-encre-douce underline hover:text-alerte ${focus}`}
@@ -306,11 +306,11 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
               </div>
               {toRemove?.id === c.id && (
                 <ConfirmationOnline
-                  texte={`Retirer ${c.nom} des co-auteurs de ce chapitre ?`}
-                  libelle="Retirer"
+                  text={`Retirer ${c.name} des co-auteurs de ce chapitre ?`}
+                  label="Retirer"
                   namedByQuestion
                   danger
-                  envoi={remove.isPending}
+                  sending={remove.isPending}
                   onConfirm={() =>
                     remove.mutate(c.id, {
                       onSuccess: (r) => {
@@ -326,7 +326,7 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
                   }
                   onCancel={() => {
                     setToRemove(null);
-                    window.setTimeout(() => document.querySelector<HTMLElement>(`[aria-label="Retirer ${CSS.escape(c.nom)}"]`)?.focus());
+                    window.setTimeout(() => document.querySelector<HTMLElement>(`[aria-label="Retirer ${CSS.escape(c.name)}"]`)?.focus());
                   }}
                 />
               )}
@@ -360,7 +360,7 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
               <option value="">Choisir une personne</option>
               {d.candidates.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.nom}
+                  {m.name}
                 </option>
               ))}
             </select>
@@ -370,7 +370,7 @@ function Coauthors({ d, announce }: { d: ChapterEditing; announce: (t: string) =
           </button>
         </form>
       )}
-      <Alert texte={alert} n={nAlert} />
+      <Alert text={alert} n={nAlert} />
     </section>
   );
 }
@@ -387,7 +387,7 @@ function OrderAndTrash({ d, announce }: { d: ChapterEditing; announce: (t: strin
   const bottom = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [after, setAfter] = useState<{ direction: Direction; n: number } | null>(null);
-  const { position, total } = d.rang;
+  const { position, total } = d.rank;
   useEffect(() => {
     if (!after) return;
     const wanted = after.direction === "up" ? top.current : bottom.current;
@@ -399,7 +399,7 @@ function OrderAndTrash({ d, announce }: { d: ChapterEditing; announce: (t: strin
     setAlert(null);
     move.mutate(direction, {
       onSuccess: (r) => {
-        announce(`${r.notice} Position ${r.playbook_chapter_edit.rang.position} sur ${r.playbook_chapter_edit.rang.total}.`);
+        announce(`${r.notice} Position ${r.playbook_chapter_edit.rank.position} sur ${r.playbook_chapter_edit.rank.total}.`);
         setAfter((a) => ({ direction: direction, n: (a?.n ?? 0) + 1 }));
       },
       onError: (err) => setAlert(message(err)?.message ?? "L'ordre n'a pas pu être enregistré. Réessaie."),
@@ -442,14 +442,14 @@ function OrderAndTrash({ d, announce }: { d: ChapterEditing; announce: (t: strin
         </div>
         {confirm && (
           <ConfirmationOnline
-            texte="Supprimer ce chapitre et ses pages ? Un admin pourra le récupérer depuis la corbeille du Playbook."
-            libelle="Supprimer le chapitre"
+            text="Supprimer ce chapitre et ses pages ? Un admin pourra le récupérer depuis la corbeille du Playbook."
+            label="Supprimer le chapitre"
             namedByQuestion
             danger
-            envoi={remove.isPending}
+            sending={remove.isPending}
             onConfirm={() =>
               remove.mutate(undefined, {
-                onSuccess: (r) => navigate(r.lien.replace(/^\/app/, ""), { state: { annonce: r.notice } }),
+                onSuccess: (r) => navigate(r.link.replace(/^\/app/, ""), { state: { announcement: r.notice } }),
                 onError: (err) => {
                   setConfirm(false);
                   setAlert(message(err)?.message ?? "Le chapitre n'a pas pu être supprimé.");
@@ -463,7 +463,7 @@ function OrderAndTrash({ d, announce }: { d: ChapterEditing; announce: (t: strin
           />
         )}
       </div>
-      <Alert texte={alert} n={nAlert} />
+      <Alert text={alert} n={nAlert} />
     </section>
   );
 }
@@ -480,26 +480,26 @@ export function PlaybookPageNew() {
   const current = `/app/playbook/chapters/${chapterId}`;
   if (!chapterId || !d)
     return (
-      <Frame courant={current}>
+      <Frame current={current}>
         <Waiting
           query={chapterId ? query : { ...query, data: undefined, error: new ApiError(404, "not_found") }}
-          quoi="le formulaire"
-          titre="Écriture impossible"
+          what="le formulaire"
+          title="Écriture impossible"
           notFound="Ce chapitre est introuvable, ou tu n'y écris pas : un admin du hub peut te nommer co-auteur."
           h1={h1}
         />
       </Frame>
     );
   return (
-    <Frame courant={current}>
-      <Header retour={`/playbook/chapters/${d.chapitre.id}`} labelBack={d.chapitre.titre} titre="Nouvelle page" h1={h1} sur={d.chapitre.titre} />
+    <Frame current={current}>
+      <Header return_to={`/playbook/chapters/${d.chapter.id}`} labelBack={d.chapter.title} title="Nouvelle page" h1={h1} on_dark={d.chapter.title} />
       <PageForm
         departure={{ title: "", status: "draft", key_page: false, review_on: null, author_ids: d.authors }}
-        corps={{ editable: true, source_html: "" }}
+        body={{ editable: true, source_html: "" }}
         statuses={d.statuses}
-        membres={d.membres}
-        cancel={`/playbook/chapters/${d.chapitre.id}`}
-        envoi={create.isPending}
+        members={d.members}
+        cancel={`/playbook/chapters/${d.chapter.id}`}
+        sending={create.isPending}
         send_out={(p, done) => create.mutate(p, done)}
       />
     </Frame>
@@ -517,33 +517,33 @@ export function PlaybookPageEdit() {
   const current = `/app/playbook/pages/${id}`;
   if (forbidden)
     return (
-      <Frame courant={current}>
-        <Header retour={`/playbook/pages/${id}`} labelBack="La page" titre="Modifier la page" h1={h1} />
+      <Frame current={current}>
+        <Header return_to={`/playbook/pages/${id}`} labelBack="La page" title="Modifier la page" h1={h1} />
         <p className="m-0 text-encre-douce">Seuls les admins du hub et les co-auteurs du chapitre modifient ses pages.</p>
       </Frame>
     );
   if (!id || !d)
     return (
-      <Frame courant={current}>
+      <Frame current={current}>
         <Waiting
           query={id ? query : { ...query, data: undefined, error: new ApiError(404, "not_found") }}
-          quoi="la page"
-          titre="Page introuvable"
+          what="la page"
+          title="Page introuvable"
           notFound="Cette page est introuvable, ou tu n'y as pas accès."
           h1={h1}
         />
       </Frame>
     );
   return (
-    <Frame courant={current}>
-      <Header retour={`/playbook/pages/${d.id}`} labelBack={d.titre} titre="Modifier la page" h1={h1} sur={d.chapitre.titre} />
+    <Frame current={current}>
+      <Header return_to={`/playbook/pages/${d.id}`} labelBack={d.title} title="Modifier la page" h1={h1} on_dark={d.chapter.title} />
       <PageForm
-        departure={{ title: d.titre, status: d.statut, key_page: d.page_key, review_on: d.reviewed_on, author_ids: d.authors }}
-        corps={d.corps}
+        departure={{ title: d.title, status: d.status, key_page: d.page_key, review_on: d.reviewed_on, author_ids: d.authors }}
+        body={d.body}
         statuses={d.statuses}
-        membres={d.membres}
+        members={d.members}
         cancel={`/playbook/pages/${d.id}`}
-        envoi={edit.isPending}
+        sending={edit.isPending}
         send_out={(p, done) => edit.mutate(p, done)}
       />
       <DeletePage id={d.id} />
@@ -551,25 +551,25 @@ export function PlaybookPageEdit() {
   );
 }
 
-type Done = { onSuccess: (r: { lien: string; notice: string }) => void; onError: (e: unknown) => void };
+type Done = { onSuccess: (r: { link: string; notice: string }) => void; onError: (e: unknown) => void };
 
 // Le formulaire de la v1 (`playbook_pages/_form`) : titre, contenu, puis les
 // réglages (statut, date de révision, auteurs, page clé).
 function PageForm({
-  departure: departure,
-  corps: body,
-  statuses: statuses,
-  membres: members,
+  departure,
+  body,
+  statuses,
+  members,
   cancel,
-  envoi: sending,
+  sending,
   send_out: send,
 }: {
   departure: PageToWrite;
-  corps: { editable: boolean; source_html: string | null };
+  body: { editable: boolean; source_html: string | null };
   statuses: PossibleStatus[];
-  membres: Member[];
+  members: Member[];
   cancel: string;
-  envoi: boolean;
+  sending: boolean;
   send_out: (p: PageToWrite, done: Done) => void;
 }) {
   const ids = useId();
@@ -583,21 +583,21 @@ function PageForm({
   const [key, setKey] = useState(departure.key_page);
   const [revision, setRevision] = useState(departure.review_on ?? "");
   const [authors, setAuthors] = useState<number[]>(departure.author_ids);
-  const [errors, setErrors] = useState<{ titre?: string; date?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; date?: string }>({});
   const [nErrors, setNErrors] = useState(0);
   const [alert, setAlert, nAlert] = useAlertText();
 
-  const refuse = (field: "titre" | "date", text: string) => {
+  const refuse = (field: "title" | "date", text: string) => {
     setErrors({ [field]: text });
     setNErrors((n) => n + 1);
-    (field === "titre" ? titleField : dateField).current?.focus();
+    (field === "title" ? titleField : dateField).current?.focus();
   };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (sending) return;
     setAlert(null);
-    if (!title.trim()) return refuse("titre", "Donne un titre.");
+    if (!title.trim()) return refuse("title", "Donne un titre.");
     setErrors({});
     send(
       {
@@ -609,10 +609,10 @@ function PageForm({
         author_ids: authors,
       },
       {
-        onSuccess: (r) => navigate(r.lien.replace(/^\/app/, ""), { state: { annonce: r.notice } }),
+        onSuccess: (r) => navigate(r.link.replace(/^\/app/, ""), { state: { announcement: r.notice } }),
         onError: (err) => {
           const refusal = message(err);
-          if (refusal?.field === "title") return refuse("titre", refusal.message ?? "Donne un titre.");
+          if (refusal?.field === "title") return refuse("title", refusal.message ?? "Donne un titre.");
           if (refusal?.field === "review_on") return refuse("date", refusal.message ?? "Donne une date valide.");
           setAlert(refusal?.message ?? "La page n'a pas pu être enregistrée. Ton texte est gardé.");
         },
@@ -624,31 +624,31 @@ function PageForm({
 
   return (
     <form noValidate onSubmit={submit} className={`${cardClass} flex flex-col gap-5`} data-testid="playbook-page-form">
-      <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={errors.titre} cle={nErrors} busy={sending} titleField={titleField} />
+      <TitleField ids={ids} title={title} setTitle={setTitle} error={errors.title} itemKey={nErrors} busy={sending} titleField={titleField} />
       <RichText
         ids={ids}
         editor={editor}
         editable={body.editable}
         initial={initial}
-        libelle="Contenu"
+        label="Contenu"
         textHelp="Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo. Une image ou un document se joint avec le bouton « Joindre un fichier » de la barre d'outils."
       />
 
       <fieldset className="m-0 flex flex-col gap-4 rounded-xl border border-encre/10 p-4">
         <legend className="px-1 text-sm font-black text-encre">Réglages de la page</legend>
         <div className="grid gap-4 md:grid-cols-2">
-          <Field ids={ids} nom="statut" libelle="Statut" textHelp="Seule une page publiée est visible par toute l'équipe.">
+          <Field ids={ids} name="statut" label="Statut" textHelp="Seule une page publiée est visible par toute l'équipe.">
             {(props) => (
               <select {...props} value={status} onChange={(e) => setStatus(e.target.value as PageToWrite["status"])} className={fieldClass}>
                 {statuses.map((s) => (
-                  <option key={s.cle} value={s.cle}>
-                    {s.libelle}
+                  <option key={s.key} value={s.key}>
+                    {s.label}
                   </option>
                 ))}
               </select>
             )}
           </Field>
-          <Field ids={ids} nom="revision" libelle="Date de révision" textHelp="À cette date, les auteurs reçoivent un rappel pour relire la page." erreur={errors.date} cle={nErrors}>
+          <Field ids={ids} name="revision" label="Date de révision" textHelp="À cette date, les auteurs reçoivent un rappel pour relire la page." error={errors.date} itemKey={nErrors}>
             {(props) => <input {...props} ref={dateField} type="date" value={revision} onChange={(e) => setRevision(e.target.value)} className={fieldClass} />}
           </Field>
         </div>
@@ -661,7 +661,7 @@ function PageForm({
             {members.map((m) => (
               <label key={m.id} className="flex min-h-11 items-center gap-2 rounded px-1.5 text-sm text-encre hover:bg-survol-liste">
                 <input type="checkbox" checked={authors.includes(m.id)} onChange={() => toggle(m.id)} className="h-5 w-5 flex-none accent-prune" />
-                <span className="[overflow-wrap:anywhere]">{m.nom}</span>
+                <span className="[overflow-wrap:anywhere]">{m.name}</span>
               </label>
             ))}
           </div>
@@ -685,14 +685,14 @@ function PageForm({
           Annuler
         </Link>
       </div>
-      <Alert texte={alert} n={nAlert} />
+      <Alert text={alert} n={nAlert} />
     </form>
   );
 }
 
 type FieldProps = { id: string; "aria-describedby": string; "aria-invalid"?: true };
 
-function Field({ ids, nom: name, libelle: label, textHelp, erreur: error, cle: key = 0, children }: { ids: string; nom: string; libelle: string; textHelp: string; erreur?: string; cle?: number; children: (p: FieldProps) => ReactNode }) {
+function Field({ ids, name, label, textHelp, error, itemKey: key = 0, children }: { ids: string; name: string; label: string; textHelp: string; error?: string; itemKey?: number; children: (p: FieldProps) => ReactNode }) {
   const id = `${ids}-${name}`;
   return (
     <div className="flex flex-col gap-1">
@@ -735,14 +735,14 @@ function DeletePage({ id }: { id: number }) {
       <p className={helpClass}>Une page supprimée part à la corbeille du Playbook, où les admins peuvent toujours la récupérer.</p>
       {confirm && (
         <ConfirmationOnline
-          texte="Supprimer cette page ? Un admin pourra la récupérer depuis la corbeille du Playbook."
-          libelle="Supprimer la page"
+          text="Supprimer cette page ? Un admin pourra la récupérer depuis la corbeille du Playbook."
+          label="Supprimer la page"
           namedByQuestion
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onConfirm={() =>
             remove.mutate(undefined, {
-              onSuccess: (r) => navigate(r.lien.replace(/^\/app/, ""), { state: { annonce: r.notice } }),
+              onSuccess: (r) => navigate(r.link.replace(/^\/app/, ""), { state: { announcement: r.notice } }),
               onError: (err) => {
                 setConfirm(false);
                 setAlert(message(err)?.message ?? "La page n'a pas pu être supprimée.");
@@ -755,7 +755,7 @@ function DeletePage({ id }: { id: number }) {
           }}
         />
       )}
-      <Alert texte={alert} n={nAlert} />
+      <Alert text={alert} n={nAlert} />
     </section>
   );
 }
@@ -782,13 +782,13 @@ export function PlaybookTrash() {
 
   if (!d && !forbidden)
     return (
-      <Frame courant="/app/playbook/trash">
-        <Waiting query={query} quoi="la corbeille" titre="Corbeille du Playbook" notFound="Ce hub n'a pas de Playbook, ou tu n'y as pas accès." h1={h1} />
+      <Frame current="/app/playbook/trash">
+        <Waiting query={query} what="la corbeille" title="Corbeille du Playbook" notFound="Ce hub n'a pas de Playbook, ou tu n'y as pas accès." h1={h1} />
       </Frame>
     );
   return (
-    <Frame courant="/app/playbook/trash">
-      <Header retour="/playbook" labelBack="Playbook" titre="Corbeille du Playbook" h1={h1} />
+    <Frame current="/app/playbook/trash">
+      <Header return_to="/playbook" labelBack="Playbook" title="Corbeille du Playbook" h1={h1} />
       <p role="status" className="sr-only">
         {announcement}
       </p>
@@ -798,20 +798,20 @@ export function PlaybookTrash() {
         <>
           <p className="m-0 max-w-[65ch] text-encre-douce">{d.intro}</p>
           {d.elements.length === 0 ? (
-            <p className="m-0 text-texte-discret">{d.vide}</p>
+            <p className="m-0 text-texte-discret">{d.empty}</p>
           ) : (
             <ul ref={list} className="m-0 flex list-none flex-col divide-y divide-encre/10 rounded-xl border border-encre/10 bg-white p-0" data-testid="playbook-corbeille">
               {d.elements.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="m-0 font-bold text-encre [overflow-wrap:anywhere]">{e.titre}</p>
+                    <p className="m-0 font-bold text-encre [overflow-wrap:anywhere]">{e.title}</p>
                     <p className="m-0 text-sm text-texte-discret">
-                      {[e.genre, e.chapitre, e.deleted_on].filter(Boolean).join(" · ")}
+                      {[e.kind, e.chapter, e.deleted_on].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <button
                     type="button"
-                    aria-label={`Restaurer « ${e.titre} »`}
+                    aria-label={`Restaurer « ${e.title} »`}
                     aria-disabled={restore.isPending || undefined}
                     onClick={() => {
                       if (restore.isPending) return;
@@ -832,7 +832,7 @@ export function PlaybookTrash() {
               ))}
             </ul>
           )}
-          <Alert texte={alert} n={nAlert} />
+          <Alert text={alert} n={nAlert} />
         </>
       )}
     </Frame>

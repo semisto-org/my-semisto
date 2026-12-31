@@ -6,18 +6,18 @@
 # pour la plus récente.
 class PlaybookHistory
   Entry = Data.define(:author, :at_time, :title_before, :title_after, :chunks)
-  Chunk = Data.define(:genre, :texte) # genre : :egal, :retire, :ajoute
+  Chunk = Data.define(:kind, :text) # genre : :egal, :retire, :ajoute
 
   def initialize(page_recording)
     @recording = page_recording
     @page = page_recording.recordable
   end
 
-  def entrees
+  def entries
     versions = @page.versions.includes(:author).to_a # plus récente d'abord
-    after = [ @recording.title, texte(@page.body.to_s) ]
+    after = [ @recording.title, text(@page.body.to_s) ]
     versions.map do |v|
-      before = [ v.title, texte(v.body) ]
+      before = [ v.title, text(v.body) ]
       entry = Entry.new(author: v.author, at_time: v.created_at, title_before: before[0], title_after: after[0],
                           chunks: self.class.diff(before[1], after[1]))
       after = before
@@ -60,13 +60,13 @@ class PlaybookHistory
   end
 
   def self.regrouper(ops)
-    ops.chunk_while { |x, y| x[0] == y[0] }.map { |group| Chunk.new(genre: group[0][0], texte: group.map(&:last).join) }
+    ops.chunk_while { |x, y| x[0] == y[0] }.map { |group| Chunk.new(kind: group[0][0], text: group.map(&:last).join) }
   end
 
   private
 
   # Le texte lisible d'un corps HTML : un paragraphe par ligne.
-  def texte(html)
+  def text(html)
     fragment = Nokogiri::HTML::DocumentFragment.parse(html.to_s)
     fragment.css("br").each { |br| br.replace("\n") }
     fragment.css("p, h1, h2, h3, h4, li, div, blockquote, pre").each { |n| n.add_next_sibling("\n") }

@@ -10,24 +10,24 @@
 class AcademyIdeaResource
   include Alba::Resource
 
-  Page = Data.define(:idee, :categories, :tags)
+  Page = Data.define(:idea, :categories, :tags)
 
-  root_key :academy_idee
+  root_key :academy_idea
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:retour) { |_| Academio::ReactLinks.idees }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:return_to) { |_| Academio::ReactLinks.ideas }
   attribute(:categories) { |p| p.categories }
   attribute(:notebook_tags) { |p| p.tags }
 
-  attribute :idee do |p|
-    idea = p.idee
+  attribute :idea do |p|
+    idea = p.idea
     next nil unless idea
 
     editable = RichEditor.readable_back_with_attachments?(idea.notes)
     {
       id: idea.id,
-      titre: idea.title,
-      categorie: idea.category.to_s,
+      title: idea.title,
+      category: idea.category.to_s,
       tags: idea.tags,
       notes: RichHtml.assaini(idea.notes_html),
       notes_editable: editable,

@@ -17,7 +17,7 @@ class HomePulseRemovedTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     # Un projet VISIBLE : sans lui l'accueil n'a ni grille ni activité, et
     # l'absence du paragraphe ne prouverait rien.
-    @projet = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle",
                               access: "all_access", creator: @user)
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -42,7 +42,7 @@ class HomePulseRemovedTest < ActionDispatch::IntegrationTest
   test "l'accueil ne porte plus le paragraphe du pouls — quelqu'un a travaillé aujourd'hui" do
     # C'est la branche que Michael voyait, et celle qu'un décor vide ne
     # traverse jamais.
-    Event.create!(bucket: @projet, target: @projet.recordings.first || @projet,
+    Event.create!(bucket: @project, target: @project.recordings.first || @project,
                   actor: @user, action: "updated", created_at: 1.hour.ago)
     home!
     assert_select "p", { text: /au travail aujourd'hui/, count: 0 }

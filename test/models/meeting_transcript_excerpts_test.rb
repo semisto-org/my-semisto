@@ -32,30 +32,30 @@ class MeetingTranscriptExcerptsTest < ActiveSupport::TestCase
     rows = []
     second = 0.0
     30.times do |i|
-      rows << ligne("speaker_0", "Oui.", second)
+      rows << row("speaker_0", "Oui.", second)
       second += 12
-      rows << ligne("speaker_1", "Bribe #{i}.", second)
+      rows << row("speaker_1", "Bribe #{i}.", second)
       second += 12
     end
     # Le milieu et la fin : c'est LÀ que la voix A se nomme.
-    rows << ligne("speaker_0", "Chez nous, on a Camille aussi, et c'est elle qui suit la pépinière depuis mars.", second)
+    rows << row("speaker_0", "Chez nous, on a Camille aussi, et c'est elle qui suit la pépinière depuis mars.", second)
     second += 40
     30.times do |i|
-      rows << ligne("speaker_1", "Bribe tardive #{i}.", second)
+      rows << row("speaker_1", "Bribe tardive #{i}.", second)
       second += 12
-      rows << ligne("speaker_0", "Ok.", second)
+      rows << row("speaker_0", "Ok.", second)
       second += 12
     end
-    rows << ligne("speaker_0", "Je récapitule : je m'occupe du devis d'irrigation et Camille reprend le calendrier de greffe.", second)
+    rows << row("speaker_0", "Je récapitule : je m'occupe du devis d'irrigation et Camille reprend le calendrier de greffe.", second)
     rows
   end
 
-  def ligne(speaker, text, start)
+  def row(speaker, text, start)
     { "speaker" => speaker, "text" => text, "start" => start, "end" => start + 8.0 }
   end
 
   def submit(rows)
-    MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: rows)
+    MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: rows)
   end
 
   test "les extraits retenus sont les répliques LONGUES, pas les cinq premières" do
@@ -85,16 +85,16 @@ class MeetingTranscriptExcerptsTest < ActiveSupport::TestCase
 
     # Et ils sont dans l'ordre du transcript : un écran qui saute d'un bout à
     # l'autre ne se lit pas.
-    ranks = excerpts.map { |e| e["rang"] }
+    ranks = excerpts.map { |e| e["rank"] }
     assert_equal ranks.sort, ranks
   end
 
   test "une réplique de trois mots ne chasse pas une réplique parlante de sa tranche" do
     rows = [
-      ligne("speaker_0", "Bonjour.", 0),
-      ligne("speaker_0", "On peut commencer par le devis d'irrigation des trois planches du nord ?", 10),
-      ligne("speaker_0", "Oui.", 30),
-      ligne("speaker_0", "Le goutte-à-goutte revient à 2 400 € posé, pose et raccord compris.", 40)
+      row("speaker_0", "Bonjour.", 0),
+      row("speaker_0", "On peut commencer par le devis d'irrigation des trois planches du nord ?", 10),
+      row("speaker_0", "Oui.", 30),
+      row("speaker_0", "Le goutte-à-goutte revient à 2 400 € posé, pose et raccord compris.", 40)
     ]
     transcript = submit(rows)
     excerpts = transcript.excerpts_for("speaker_0", limit: 2)
@@ -111,7 +111,7 @@ class MeetingTranscriptExcerptsTest < ActiveSupport::TestCase
              "et c'est seulement en avril qu'on sait combien de plants partent en jardin-forêt."
     assert_operator long.length, :>, MeetingTranscript::EXCERPT_LENGTH
 
-    transcript = submit([ ligne("speaker_0", "Oui.", 0), ligne("speaker_0", long, 10) ])
+    transcript = submit([ row("speaker_0", "Oui.", 0), row("speaker_0", long, 10) ])
     excerpts = transcript.excerpts_for("speaker_0", limit: 1)
 
     assert_equal [ long ], excerpts.map { |e| e["text"] }
@@ -119,16 +119,16 @@ class MeetingTranscriptExcerptsTest < ActiveSupport::TestCase
   end
 
   test "moins de répliques que d'extraits demandés : on rend ce qu'il y a, sans doublon" do
-    transcript = submit([ ligne("speaker_0", "Une seule phrase, et c'est tout.", 0),
-                           ligne("speaker_1", "Moi aussi.", 10) ])
+    transcript = submit([ row("speaker_0", "Une seule phrase, et c'est tout.", 0),
+                           row("speaker_1", "Moi aussi.", 10) ])
     excerpts = transcript.excerpts_for("speaker_0")
 
     assert_equal 1, excerpts.size
-    assert_equal excerpts.map { |e| e["rang"] }.uniq, excerpts.map { |e| e["rang"] }
+    assert_equal excerpts.map { |e| e["rank"] }.uniq, excerpts.map { |e| e["rank"] }
   end
 
   test "une voix inconnue ne rend rien plutôt que de lever" do
-    transcript = submit([ ligne("speaker_0", "Bonjour à toutes et à tous.", 0) ])
+    transcript = submit([ row("speaker_0", "Bonjour à toutes et à tous.", 0) ])
     assert_equal [], transcript.excerpts_for("speaker_42")
   end
 
@@ -139,7 +139,7 @@ class MeetingTranscriptExcerptsTest < ActiveSupport::TestCase
     assert excerpt["end"].present?
 
     without_time = MeetingTranscript.drop_json!(entry: @entry, by: @organizer,
-      contenu: [ { "speaker" => "speaker_0", "text" => "Un transcript déposé à la main n'a pas d'horodatage." } ])
+      content: [ { "speaker" => "speaker_0", "text" => "Un transcript déposé à la main n'a pas d'horodatage." } ])
     assert_nil without_time.excerpts_for("speaker_0").first["start"]
   end
 

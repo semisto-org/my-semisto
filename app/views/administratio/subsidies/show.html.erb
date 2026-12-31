@@ -5,7 +5,7 @@
   <%# 2026-11-01 (Michael) — le subside dans le PANNEAU LATÉRAL du tableau ; il s'y
       modifie (Administratio::DrawerEditing). Relier une pièce ouvre la page. %>
   <%= render layout: "administratio/tiroir_piece",
-        locals: { labelledby: "subsidy-drawer-title", testid: "subsidy-drawer", piece_id: @subsidy.id, url: administratio_subsidy_path(@subsidy) } do %>
+        locals: { labelledby: "subsidy-drawer-title", testid: "subsidy-drawer", record_id: @subsidy.id, url: administratio_subsidy_path(@subsidy) } do %>
     <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="flex items-center gap-2 text-xs text-loam-600">
         <%= render "administratio/subsidies/status", subsidy: @subsidy %>

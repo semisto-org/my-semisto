@@ -18,7 +18,7 @@ class DesignLabInternalProjectsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet!(name, design_kind: nil, phase: "implementation", invoiced_cents: 0, hours: 0)
+  def project!(name, design_kind: nil, phase: "implementation", invoiced_cents: 0, hours: 0)
     project = Project.create!(hub: @hub, name: name, kind: "design", creator: users(:one), access: "all_access",
                               pole: @world[:design], design_phase: phase, design_kind: design_kind)
     if invoiced_cents.positive?
@@ -31,8 +31,8 @@ class DesignLabInternalProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet interne sort des listes clients et a sa propre section" do
-    projet!("Jardins d'ici", design_kind: "interne", hours: 12)
-    projet!("Beauvechain", design_kind: "interne", phase: "completed", invoiced_cents: 50_000, hours: 4)
+    project!("Jardins d'ici", design_kind: "interne", hours: 12)
+    project!("Beauvechain", design_kind: "interne", phase: "completed", invoiced_cents: 50_000, hours: 4)
 
     portfolio = Financio::DesignPortfolio.new(Financio::Scope.new(hub: @hub, structure: @world[:structure]))
     assert_equal [ "Beauvechain", "Jardins d'ici" ], portfolio.internal_rows.map { _1.project.name }.sort
@@ -59,7 +59,7 @@ class DesignLabInternalProjectsTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: users(:one), hub: @hub).update!(role: "admin")
     sign_in_as users(:one)
     post switch_hub_path(@hub)
-    project = projet!("Jardins d'ici", hours: 3)
+    project = project!("Jardins d'ici", hours: 3)
 
     get project_reporting_path(project, ancienne: 1)
     assert_select "[data-testid=reporting-design-internal-toggle]:not([checked])"

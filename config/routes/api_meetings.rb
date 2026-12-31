@@ -46,7 +46,7 @@ post "recordings/:recording_id/last_time/carry_all", to: "last_times#carry_all",
 # Le tri des tâches des éditions d'avant : faite, abandonnée, et leur annulation.
 post   "recordings/:recording_id/last_time/settle/:meeting_action_id", to: "last_times#settle", as: :reunions_last_time_settle
 delete "recordings/:recording_id/last_time/settle/:meeting_action_id", to: "last_times#unsettle"
-post   "recordings/:recording_id/last_time/abandon/:meeting_action_id", to: "last_times#abandon", as: :reunions_last_time_abandon
+post   "recordings/:recording_id/last_time/abandon/:meeting_action_id", to: "last_times#stopped", as: :reunions_last_time_abandon
 delete "recordings/:recording_id/last_time/abandon/:meeting_action_id", to: "last_times#take_back"
 
 # Le registre des décisions du collectif, toutes réunions confondues.
@@ -64,9 +64,9 @@ post "recordings/:recording_id/recap_summary", to: "recap_summaries#create", as:
 
 # Le transcript : attribuer une voix à une personne EXTÉRIEURE créée d'un
 # geste, et relancer la transcription serveur. (`retry` est un mot-clé Ruby :
-# le chemin s'appelle `retry`, l'action `relance`, comme à l'écran.)
+# le chemin s'appelle `retry`, l'action `follow_up`, comme à l'écran.)
 post "recordings/:recording_id/transcript/contact", to: "transcripts#contact", as: :reunions_transcript_contact
-post "recordings/:recording_id/transcript/retry", to: "transcripts#relance", as: :reunions_transcript_retry
+post "recordings/:recording_id/transcript/retry", to: "transcripts#follow_up", as: :reunions_transcript_retry
 # L'écran React « Attribuer les voix » et le dépôt d'audio : ce que l'écran v1
 # faisait par formulaire. Le dépôt d'audio est multipart (le fichier voyage tel
 # quel, pas en JSON) ; l'écoute et le téléchargement se servent sous la même

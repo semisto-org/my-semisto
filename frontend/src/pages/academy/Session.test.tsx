@@ -20,72 +20,72 @@ const ME = {
   },
 };
 
-const registered = (id: number, name: string, x: Partial<RegistrationDetails> = {}, p: Partial<RegistrationDetails["paiement"]> = {}): RegistrationDetails => ({
-  id, participant_id: id + 1000, nom: name, fiche: `/participants/${id}/edit`, statut: "registered", status_label: "Inscrit",
-  email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
-  paiement: { etat: "unpaid", libelle: "Rien reçu", waiting_days: null, place_released: false, overdue_due_date: false, paid_cents: 0, due_cents: 30000, open_link: null, overpaid_cents: 0, ...p },
-  echeancier: null,
+const registered = (id: number, name: string, x: Partial<RegistrationDetails> = {}, p: Partial<RegistrationDetails["payment"]> = {}): RegistrationDetails => ({
+  id, participant_id: id + 1000, name: name, record_sheet: `/participants/${id}/edit`, status: "registered", status_label: "Inscrit",
+  email: null, phone: null, carpool: null, photos: false, rate: null, promo: null, question: null, reply: null,
+  payment: { state: "unpaid", label: "Rien reçu", waiting_days: null, place_released: false, overdue_due_date: false, paid_cents: 0, due_cents: 30000, open_link: null, overpaid_cents: 0, ...p },
+  schedule: null,
   ...x,
 });
 
-const tab = (key: string, label: string, url: string, account: number | null = null, balance_cents: number | null = null) => ({ cle: key, libelle: label, url, compte: account, balance_cents: balance_cents });
+const tab = (key: string, label: string, url: string, account: number | null = null, balance_cents: number | null = null) => ({ key: key, label: label, url, account: account, balance_cents: balance_cents });
 
 const PAGE: PageSession = {
   id: 4,
-  lecture: false,
+  reading: false,
   session: {
-    projet_id: 11, nom: "Concevoir sa forêt comestible", parcours: { cle: "open", libelle: "Inscriptions ouvertes" },
-    type: { id: 2, nom: "Formation longue", couleur: "#3B82F6", url: "/app/academy/types/2/sessions" },
-    du: "2027-01-09", au: "2027-06-13", lieu: "Les 4 Sources", animateurs: ["Fanny Exemple", "Marc Exemple"], annulee: false, day_of: null,
+    project_id: 11, name: "Concevoir sa forêt comestible", track: { key: "open", label: "Inscriptions ouvertes" },
+    type: { id: 2, name: "Formation longue", color: "#3B82F6", url: "/app/academy/types/2/sessions" },
+    from: "2027-01-09", until: "2027-06-13", location: "Les 4 Sources", facilitators: ["Fanny Exemple", "Marc Exemple"], canceled: false, day_of: null,
   },
-  onglets: [
+  tabs: [
     tab("overview", "Aperçu", "/app/academy/sessions/4/overview"),
     tab("inscrits", "Inscrit·es", "/app/academy/sessions/4"),
     tab("tasks", "Tâches", "/app/academy/sessions/4/tasks", 3),
     tab("finances", "Bilan", "/participant_lists/4/finances", null, 125000),
   ],
-  reglages: "/app/academy/sessions/4/settings",
+  settings: "/app/academy/sessions/4/settings",
   places: { taken: 2, capacity: 20, free: 18, awaiting_deposit: 1 },
-  prix: { base_cents: 145000, deposit_cents: 30000, tva: null, other_rates: 0, packs: 1, modifier: "/app/academy/sessions/4/pricing" },
-  resume: { inscriptions: 5, confirmed: 1, to_confirm: 2, waiting_list: 1, collected_cents: 175000, expected_cents: 435000, remainder_cents: 260000, partial_remainder: 1, remainder_without_payment: 1 },
-  inscriptions: [
+  price: { base_cents: 145000, deposit_cents: 30000, vat: null, other_rates: 0, packs: 1, edit: "/app/academy/sessions/4/pricing" },
+  digest: { registrations: 5, confirmed: 1, to_confirm: 2, waiting_list: 1, collected_cents: 175000, expected_cents: 435000, remainder_cents: 260000, partial_remainder: 1, remainder_without_payment: 1 },
+  registrations: [
     registered(
       101, "Alice EXEMPLE",
-      { statut: "confirmed", status_label: "Confirmé", email: "alice@exemple.org", telephone: "+32 470 00 00 00", photos: true,
-        covoiturage: { cle: "offering", libelle: "Propose une place", departure: "Namur" } },
-      { etat: "settled", libelle: "Soldé", paid_cents: 145000, due_cents: 145000, method: { key: "bancontact", label: "Bancontact", received_on: "2026-12-18" } },
+      { status: "confirmed", status_label: "Confirmé", email: "alice@exemple.org", phone: "+32 470 00 00 00", photos: true,
+        carpool: { key: "offering", label: "Propose une place", departure: "Namur" } },
+      { state: "settled", label: "Soldé", paid_cents: 145000, due_cents: 145000, method: { key: "bancontact", label: "Bancontact", received_on: "2026-12-18" } },
     ),
     registered(
       102, "Bruno EXEMPLE",
-      { promo: { code: "AMIS10", discount_cents: 14500, before_cents: 145000 }, reponse: "Un verger", question: "Ton jardin ?",
-        echeancier: { echeances: [
-          { id: 1, libelle: "Acompte", amount_cents: 30000, echeance: "2026-11-01", etat: "paid", paid: true, state_label: "Payée", unmarkable: true },
-          { id: 2, libelle: "Solde", amount_cents: 100500, echeance: "2026-12-01", etat: "overdue", paid: false, state_label: "En retard", unmarkable: false },
+      { promo: { code: "AMIS10", discount_cents: 14500, before_cents: 145000 }, reply: "Un verger", question: "Ton jardin ?",
+        schedule: { due_dates: [
+          { id: 1, label: "Acompte", amount_cents: 30000, due_date: "2026-11-01", state: "paid", paid: true, state_label: "Payée", unmarkable: true },
+          { id: 2, label: "Solde", amount_cents: 100500, due_date: "2026-12-01", state: "overdue", paid: false, state_label: "En retard", unmarkable: false },
         ], remainder_cents: 100500, total_cents: 130500,
-        retard: { overdue_cents: 100500, echeances: 1, depuis: "2026-12-01", jours: 15, follow_ups: 2, last_follow_up: "2026-12-11", next_follow_up: "2026-12-18", reminder_off: false } } },
-      { etat: "partial", libelle: "Acompte reçu", paid_cents: 30000, due_cents: 130500, overdue_due_date: true, method: { key: "transfer", label: "Virement", received_on: "2026-11-02" } },
+        delay: { overdue_cents: 100500, due_dates: 1, since: "2026-12-01", days: 15, follow_ups: 2, last_follow_up: "2026-12-11", next_follow_up: "2026-12-18", reminder_off: false } } },
+      { state: "partial", label: "Acompte reçu", paid_cents: 30000, due_cents: 130500, overdue_due_date: true, method: { key: "transfer", label: "Virement", received_on: "2026-11-02" } },
     ),
   ],
-  a_traiter: [registered(103, "Carla EXEMPLE", {}, { waiting_days: 40, place_released: true })],
-  waiting_list: [registered(104, "Dora EXEMPLE", { statut: "waitlist", status_label: "Liste d'attente" })],
-  annulees: [registered(105, "Emile EXEMPLE", { statut: "cancelled", status_label: "Annulé" }, { etat: "refund_due", libelle: "À rembourser", paid_cents: 30000, due_cents: 0 })],
+  to_process: [registered(103, "Carla EXEMPLE", {}, { waiting_days: 40, place_released: true })],
+  waiting_list: [registered(104, "Dora EXEMPLE", { status: "waitlist", status_label: "Liste d'attente" })],
+  canceled: [registered(105, "Emile EXEMPLE", { status: "cancelled", status_label: "Annulé" }, { state: "refund_due", label: "À rembourser", paid_cents: 30000, due_cents: 0 })],
   days_to_process: 30,
-  public_registration: { mode: "open", mode_label: "Ouverte", lien: "http://exemple.org/inscription/abc", apercu: "/inscription/abc" },
-  emails_auto: { planned: [{ genre: "reminder", libelle: "Rappel de séance", date: "2027-01-07" }], url: "/participant_lists/4/emails" },
-  formulaire: {
-    tarifs: [{ id: 31, libelle: "Participation" }, { id: 32, libelle: "Tarif réduit" }],
+  public_registration: { mode: "open", mode_label: "Ouverte", link: "http://exemple.org/inscription/abc", preview: "/inscription/abc" },
+  emails_auto: { planned: [{ kind: "reminder", label: "Rappel de séance", date: "2027-01-07" }], url: "/participant_lists/4/emails" },
+  form: {
+    rates: [{ id: 31, label: "Participation" }, { id: 32, label: "Tarif réduit" }],
     statuses: [
-      { cle: "registered", libelle: "Inscrit" }, { cle: "confirmed", libelle: "Confirmé" },
-      { cle: "waitlist", libelle: "Liste d'attente" }, { cle: "cancelled", libelle: "Annulé" },
+      { key: "registered", label: "Inscrit" }, { key: "confirmed", label: "Confirmé" },
+      { key: "waitlist", label: "Liste d'attente" }, { key: "cancelled", label: "Annulé" },
     ],
-    payment_kinds: [{ cle: "deposit", libelle: "Acompte" }, { cle: "balance", libelle: "Solde" }, { cle: "full", libelle: "Total" }],
+    payment_kinds: [{ key: "deposit", label: "Acompte" }, { key: "balance", label: "Solde" }, { key: "full", label: "Total" }],
     payment_methods: [{ key: "transfer", label: "Virement" }, { key: "cash", label: "Espèces" }, { key: "bancontact", label: "Bancontact" }, { key: "other", label: "Autre" }],
     plan_reminder_days: { before: 7, after: 3 },
     plan_cc_email: "formations@exemple.org",
   },
 };
 
-type Writing = { methode: string; url: string; corps: unknown };
+type Writing = { methode: string; url: string; body: unknown };
 let writings: Writing[] = [];
 let writingAnswer: (e: Writing) => [unknown, number] = () => [{}, 200];
 
@@ -98,7 +98,7 @@ function stub(status = 200, page: PageSession = PAGE) {
       calls.push(url);
       const method = init?.method ?? "GET";
       if (method !== "GET") {
-        const e = { methode: method, url: url.replace(/^.*\/api\/v1/, ""), corps: init?.body ? JSON.parse(String(init.body)) : null };
+        const e = { methode: method, url: url.replace(/^.*\/api\/v1/, ""), body: init?.body ? JSON.parse(String(init.body)) : null };
         writings.push(e);
         const [body, s] = writingAnswer(e);
         return Promise.resolve(new Response(JSON.stringify(body), { status: s }));
@@ -108,7 +108,7 @@ function stub(status = 200, page: PageSession = PAGE) {
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       // Après une écriture, la page relue diffère (comme en vrai) : le focus attend cette relecture.
-      const reread = writings.length ? { ...page, resume: { ...page.resume, inscriptions: page.resume.inscriptions + writings.length } } : page;
+      const reread = writings.length ? { ...page, digest: { ...page.digest, registrations: page.digest.registrations + writings.length } } : page;
       if (url.endsWith("/funnel"))
         return ok({ configured: false, since: "2026-11-01", form_tracked_since: "2026-12-17", registrations: { total: 5, online: 4 }, page: null, form: null, sources: [], error: null });
       if (url.includes("/my/academy/sessions/")) return status === 200 ? ok({ academy_session: reread }) : ok({ error: { code: "not_found" } }, status);
@@ -163,14 +163,14 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   });
 
   it("le salon de la session s'ouvre dans la Messagerie ; plusieurs salons se nomment ; aucun, pas de bouton", async () => {
-    stub(200, { ...PAGE, session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messaging/channel/77" }] } });
+    stub(200, { ...PAGE, session: { ...PAGE.session, rooms: [{ name: "Groupe Focus", url: "/app/messaging/channel/77" }] } });
     renderPage();
     expect(await screen.findByRole("link", { name: "Salon de la session" })).toHaveAttribute("href", "/messaging/channel/77");
     cleanup();
 
     stub(200, {
       ...PAGE,
-      session: { ...PAGE.session, salons: [{ nom: "Groupe Focus", url: "/app/messaging/channel/77" }, { nom: "Coulisses", url: "/app/messaging/channel/78" }] },
+      session: { ...PAGE.session, rooms: [{ name: "Groupe Focus", url: "/app/messaging/channel/77" }, { name: "Coulisses", url: "/app/messaging/channel/78" }] },
     });
     renderPage();
     expect(await screen.findByRole("link", { name: "Salon « Coulisses »" })).toHaveAttribute("href", "/messaging/channel/78");
@@ -198,7 +198,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   });
 
   it("un filtre vide le dit ; sans liste d'attente ni ligne à traiter, ces filtres n'existent pas", async () => {
-    stub(200, { ...PAGE, inscriptions: [PAGE.inscriptions[0]!], a_traiter: [], waiting_list: [] });
+    stub(200, { ...PAGE, registrations: [PAGE.registrations[0]!], to_process: [], waiting_list: [] });
     renderPage();
     await rowsOf();
     expect(screen.queryByRole("button", { name: /^(Liste d'attente|À traiter)/ })).toBeNull();
@@ -230,10 +230,10 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("le moyen choisi, l'argent pas encore là, le refus de photo, un pack et une gratuité se lisent", async () => {
     stub(200, {
       ...PAGE,
-      inscriptions: [
+      registrations: [
         registered(111, "Gil EXEMPLE", { photo_refused: true }, { method: { key: "transfer", label: "Virement", received_on: null }, waiting_days: 3 }),
-        registered(112, "Hana EXEMPLE", {}, { etat: "covered", libelle: "Payé par Alice EXEMPLE" }),
-        registered(113, "Ivo EXEMPLE", {}, { etat: "free", libelle: null, due_cents: 0 }),
+        registered(112, "Hana EXEMPLE", {}, { state: "covered", label: "Payé par Alice EXEMPLE" }),
+        registered(113, "Ivo EXEMPLE", {}, { state: "free", label: null, due_cents: 0 }),
         registered(114, "Jo EXEMPLE"),
       ],
     });
@@ -284,7 +284,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   });
 
   it("en lecture seule : ni Réglages ni « Modifier le prix »", async () => {
-    stub(200, { ...PAGE, lecture: true, reglages: null, prix: { ...PAGE.prix, modifier: null } });
+    stub(200, { ...PAGE, reading: true, settings: null, price: { ...PAGE.price, edit: null } });
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("link", { name: "Réglages" })).toBeNull();
@@ -330,7 +330,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(writings[0]).toEqual({
       methode: "POST",
       url: "/participant_lists/4/participants",
-      corps: { first_name: "Hugo", last_name: "Exemple", email: "hugo@exemple.org", participant_category_id: 32, status: "confirmed" },
+      body: { first_name: "Hugo", last_name: "Exemple", email: "hugo@exemple.org", participant_category_id: 32, status: "confirmed" },
     });
     await waitFor(() => expect(screen.queryByRole("form", { name: "Inscrire quelqu'un à la main" })).toBeNull());
     expect(await screen.findByText("Hugo Exemple est inscrit·e.")).toBeInTheDocument();
@@ -359,24 +359,24 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   });
 
   it("confirmer d'un clic quand c'est payé ; les autres statuts sont dans « ··· »", async () => {
-    const paid = { ...PAGE.inscriptions[0]!, statut: "registered" as const };
-    stub(200, { ...PAGE, inscriptions: [paid, PAGE.inscriptions[1]!] });
+    const paid = { ...PAGE.registrations[0]!, status: "registered" as const };
+    stub(200, { ...PAGE, registrations: [paid, PAGE.registrations[1]!] });
     renderPage();
     const [alice, bruno] = (await rowsOf()) as [HTMLElement, HTMLElement];
     expect(within(bruno).queryByRole("button", { name: /^Confirmer/ })).toBeNull();
     fireEvent.click(within(alice).getByRole("button", { name: "Confirmer l'inscription de Alice EXEMPLE" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/participants/101", corps: { status: "confirmed" } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/participants/101", body: { status: "confirmed" } }]));
     expect(await screen.findByText("Alice EXEMPLE : Confirmé.")).toBeInTheDocument();
 
     menuAction(bruno, "Bruno EXEMPLE", "Mettre en liste d'attente");
-    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "PATCH", url: "/participants/102", corps: { status: "waitlist" } }));
+    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "PATCH", url: "/participants/102", body: { status: "waitlist" } }));
     expect(await screen.findByText("Bruno EXEMPLE : En attente d'une place.")).toBeInTheDocument();
     await waitFocus("link", { name: "Bruno EXEMPLE" });
   });
 
   it("la ligne qui quitte le filtre ouvert : le geste s'annonce et le focus va au filtre", async () => {
-    const paid = { ...PAGE.inscriptions[0]!, statut: "registered" as const };
-    const before: PageSession = { ...PAGE, inscriptions: [paid, PAGE.inscriptions[1]!] };
+    const paid = { ...PAGE.registrations[0]!, status: "registered" as const };
+    const before: PageSession = { ...PAGE, registrations: [paid, PAGE.registrations[1]!] };
     const calls = stub(200, before);
     const read = globalThis.fetch;
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
@@ -406,7 +406,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
 
     menuAction(bruno, "Bruno EXEMPLE", "Annuler l'inscription");
     fireEvent.click(within(group()).getByRole("button", { name: "Oui, annuler" }));
-    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/participants/102", corps: { status: "cancelled" } }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "PATCH", url: "/participants/102", body: { status: "cancelled" } }]));
     await waitFocus("link", { name: "Bruno EXEMPLE" });
   });
 
@@ -437,7 +437,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     fireEvent.click(within(box).getByRole("radio", { name: "Espèces" }));
     fireEvent.click(within(box).getByRole("button", { name: "Enregistrer le paiement" }));
     await waitFor(() =>
-      expect(writings).toEqual([{ methode: "POST", url: "/payments", corps: { participant_id: 1102, amount_cents: 25050, kind: "balance", status: "paid", payment_method: "cash" } }]),
+      expect(writings).toEqual([{ methode: "POST", url: "/payments", body: { participant_id: 1102, amount_cents: 25050, kind: "balance", status: "paid", payment_method: "cash" } }]),
     );
     expect(await screen.findByText(/encaissés pour Bruno EXEMPLE\./)).toBeInTheDocument();
     await waitFor(() => expect(within(bruno).queryByRole("dialog")).toBeNull());
@@ -460,17 +460,17 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     fireEvent.click(button);
     fireEvent.change(within(carla).getByLabelText("Montant reçu (€)"), { target: { value: "100" } });
     fireEvent.click(within(carla).getByRole("button", { name: "Enregistrer le paiement" }));
-    await waitFor(() => expect(writings.at(-1)).toMatchObject({ corps: { amount_cents: 10000, kind: "deposit" } }));
+    await waitFor(() => expect(writings.at(-1)).toMatchObject({ body: { amount_cents: 10000, kind: "deposit" } }));
     await waitFor(() => expect(within(carla).queryByRole("dialog")).toBeNull());
     fireEvent.click(button);
     fireEvent.click(within(carla).getByRole("button", { name: "Enregistrer le paiement" }));
-    await waitFor(() => expect(writings.at(-1)).toMatchObject({ corps: { amount_cents: 30000, kind: "full" } }));
+    await waitFor(() => expect(writings.at(-1)).toMatchObject({ body: { amount_cents: 30000, kind: "full" } }));
   });
 
   it("un lien de paiement encore ouvert : encaisser à la main le signale, « Annuler le lien » le retire après confirmation", async () => {
     const page: PageSession = {
       ...PAGE,
-      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, open_link: { id: 88, amount_cents: 100500 } } }],
+      registrations: [PAGE.registrations[0]!, { ...PAGE.registrations[1]!, payment: { ...PAGE.registrations[1]!.payment, open_link: { id: 88, amount_cents: 100500 } } }],
     };
     stub(200, page);
     writingAnswer = (e) => (e.url === "/payments" ? [{ payment: { id: 77 } }, 201] : [{ payment: { id: 88, status: "cancelled" } }, 200]);
@@ -496,14 +496,14 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
 
     fireEvent.click(within(warning).getByRole("button", { name: "Annuler le lien" }));
     fireEvent.click(within(warning).getByRole("group").querySelector("button")!);
-    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "POST", url: "/payments/88/cancel", corps: null }));
+    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "POST", url: "/payments/88/cancel", body: null }));
     expect(await screen.findByText("Lien de paiement annulé pour Bruno EXEMPLE.")).toBeInTheDocument();
   });
 
   it("un trop-perçu (lien annulé payé quand même) se signale sur la ligne, à rembourser", async () => {
     const page: PageSession = {
       ...PAGE,
-      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, etat: "settled", paid_cents: 60000, due_cents: 30000, overpaid_cents: 30000 } }],
+      registrations: [PAGE.registrations[0]!, { ...PAGE.registrations[1]!, payment: { ...PAGE.registrations[1]!.payment, state: "settled", paid_cents: 60000, due_cents: 30000, overpaid_cents: 30000 } }],
     };
     stub(200, page);
     renderPage();
@@ -515,7 +515,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("un lien qui ne s'annule pas (virement en route) : le refus se dit en français", async () => {
     const page: PageSession = {
       ...PAGE,
-      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, open_link: { id: 88, amount_cents: 100500 } } }],
+      registrations: [PAGE.registrations[0]!, { ...PAGE.registrations[1]!, payment: { ...PAGE.registrations[1]!.payment, open_link: { id: 88, amount_cents: 100500 } } }],
     };
     stub(200, page);
     writingAnswer = () => [{ error: { code: "transfer_in_flight" } }, 422];
@@ -551,7 +551,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     renderPage();
     const [alice, , carla] = (await rowsOf()) as [HTMLElement, HTMLElement, HTMLElement];
     menuAction(carla, "Carla EXEMPLE", "Relancer l'acompte");
-    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participants/103/remind_deposit", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participants/103/remind_deposit", body: null }]));
     expect(await screen.findByText("Relance envoyée à carla@exemple.org.")).toBeInTheDocument();
 
     writingAnswer = () => [{ error: { code: "deposit_reminder_already_today" } }, 409];
@@ -572,32 +572,32 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(within(bruno).getByRole("button", { name: "Modifier l'échéancier" })).toHaveAttribute("aria-expanded", "false");
     expect(within(bruno).getByTestId("retard-echeancier")).toHaveTextContent("relancé·e 2 fois, dernière le 11 déc. · prochaine relance le 18 déc.");
     fireEvent.click(buttons[0]!);
-    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participants/102/payment_plan/installments/2/mark_paid", corps: null }]));
+    await waitFor(() => expect(writings).toEqual([{ methode: "POST", url: "/participants/102/payment_plan/installments/2/mark_paid", body: null }]));
     // Le geste ne laisse pas le focus au corps : la prochaine échéance à cocher, ou le titre.
     await waitFor(() => expect(document.activeElement?.hasAttribute("data-mark-paid") || document.activeElement?.hasAttribute("data-schedule-title")).toBe(true));
   });
 
   it("un échéancier choisi par la personne : le prélèvement automatique se lit, un refus aussi, rien à cocher pendant un prélèvement en cours", async () => {
-    const bruno0 = PAGE.inscriptions[1]!;
+    const bruno0 = PAGE.registrations[1]!;
     const page: PageSession = {
       ...PAGE,
-      inscriptions: [
-        PAGE.inscriptions[0]!,
+      registrations: [
+        PAGE.registrations[0]!,
         {
           ...bruno0,
-          echeancier: {
-            echeances: [
-              { id: 1, libelle: "Mensualité 1 sur 3", amount_cents: 15000, echeance: "2026-12-16", etat: "paid", paid: true, state_label: "Payée", unmarkable: false, direct_debit: null },
-              { id: 2, libelle: "Mensualité 2 sur 3", amount_cents: 15000, echeance: "2027-01-16", etat: "overdue", paid: false, state_label: "En retard", unmarkable: false,
-                direct_debit: { etat: "failed", libelle: "Prélèvement refusé", motif: "Fonds insuffisants" } },
-              { id: 3, libelle: "Mensualité 3 sur 3", amount_cents: 15000, echeance: "2027-02-16", etat: "upcoming", paid: false, state_label: "À venir", unmarkable: false,
-                direct_debit: { etat: "processing", libelle: "Prélèvement en cours", motif: null } },
+          schedule: {
+            due_dates: [
+              { id: 1, label: "Mensualité 1 sur 3", amount_cents: 15000, due_date: "2026-12-16", state: "paid", paid: true, state_label: "Payée", unmarkable: false, direct_debit: null },
+              { id: 2, label: "Mensualité 2 sur 3", amount_cents: 15000, due_date: "2027-01-16", state: "overdue", paid: false, state_label: "En retard", unmarkable: false,
+                direct_debit: { state: "failed", label: "Prélèvement refusé", reason: "Fonds insuffisants" } },
+              { id: 3, label: "Mensualité 3 sur 3", amount_cents: 15000, due_date: "2027-02-16", state: "upcoming", paid: false, state_label: "À venir", unmarkable: false,
+                direct_debit: { state: "processing", label: "Prélèvement en cours", reason: null } },
             ],
             remainder_cents: 30000,
             total_cents: 45000,
-            retard: null,
+            delay: null,
             self_service: true,
-            auto_direct_debit: { moyen: "Visa •••• 4242" },
+            auto_direct_debit: { payment_method: "Visa •••• 4242" },
           },
         },
       ],
@@ -615,7 +615,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   });
 
   it("en lecture seule : aucun geste", async () => {
-    stub(200, { ...PAGE, lecture: true, reglages: null, formulaire: null, prix: { ...PAGE.prix, modifier: null } });
+    stub(200, { ...PAGE, reading: true, settings: null, form: null, price: { ...PAGE.price, edit: null } });
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("button", { name: "Inscrire quelqu'un" })).toBeNull();
@@ -639,7 +639,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("des séances passées : le badge ne dit plus Ouverte et le lien disparaît", async () => {
     stub(200, {
       ...PAGE,
-      public_registration: { mode: "past", mode_label: "Séances passées", lien: null, apercu: null },
+      public_registration: { mode: "past", mode_label: "Séances passées", link: null, preview: null },
     });
     renderPage();
     const block = await screen.findByTestId("inscription-publique");
@@ -724,7 +724,7 @@ describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () 
     expect(writings[0]).toEqual({
       methode: "POST",
       url: "/participants/103/payment_plan",
-      corps: { installments: [{ amount_cents: 10000, due_on: "", label: "" }, { amount_cents: 20050, due_on: "2027-01-05", label: "Solde" }, { amount_euros: "", due_on: "", label: "" }] },
+      body: { installments: [{ amount_cents: 10000, due_on: "", label: "" }, { amount_cents: 20050, due_on: "2027-01-05", label: "Solde" }, { amount_euros: "", due_on: "", label: "" }] },
     });
     expect(await screen.findByText("Échéancier de Carla EXEMPLE enregistré.")).toBeInTheDocument();
     await waitFor(() => expect(within(carla).getByRole("heading", { name: "Échéancier" })).toHaveFocus());
@@ -771,11 +771,11 @@ describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () 
     writingAnswer = () => [{ sent_to: "bruno@exemple.org" }, 200];
     fireEvent.click(within(bruno).getByRole("button", { name: "Envoyer l'échéancier" }));
     expect(await screen.findByText("Échéancier envoyé à bruno@exemple.org, copie à formations@exemple.org.")).toBeInTheDocument();
-    expect(writings.at(-1)).toEqual({ methode: "POST", url: "/participants/102/payment_plan/deliver", corps: null });
+    expect(writings.at(-1)).toEqual({ methode: "POST", url: "/participants/102/payment_plan/deliver", body: null });
 
     writingAnswer = () => [{ payment_plan: {} }, 200];
     fireEvent.click(within(bruno).getByRole("button", { name: new RegExp(`^Annuler le paiement coché de ${eurosRaw(30000)}, `) }));
-    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "POST", url: "/participants/102/payment_plan/installments/1/unmark_paid", corps: null }));
+    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "POST", url: "/participants/102/payment_plan/installments/1/unmark_paid", body: null }));
 
     const remove = within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" });
     fireEvent.click(remove);
@@ -793,7 +793,7 @@ describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () 
     writingAnswer = () => [{}, 200];
     fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" }));
     fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier" }));
-    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "DELETE", url: "/participants/102/payment_plan", corps: null }));
+    await waitFor(() => expect(writings.at(-1)).toEqual({ methode: "DELETE", url: "/participants/102/payment_plan", body: null }));
     expect(await screen.findByText("Échéancier de Bruno EXEMPLE retiré.")).toBeInTheDocument();
     await waitFor(() => expect(within(bruno).getByRole("heading", { name: "Échéancier" })).toHaveFocus());
   });

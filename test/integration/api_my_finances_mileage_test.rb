@@ -40,7 +40,7 @@ class ApiMyFinancesMileageTest < ActionDispatch::IntegrationTest
     mileage = Financio::Mileage.new(scope, range: Financio::Ledger.new(scope, period: "rolling").range)
     kpis = page["kpis"].index_by { _1["key"] }
     assert_equal mileage.total_km.to_s, kpis["km"]["value"].gsub(/\D/, "")
-    assert_equal kpis["cost"]["value"], kpis.dig("cost", "calcul", "result", "value")
+    assert_equal kpis["cost"]["value"], kpis.dig("cost", "calculation", "result", "value")
     assert_equal mileage.missions.first(15).size, page.dig("missions", "rows").size
     assert_equal mileage.drivers.map { _1.user&.full_name }, page.dig("drivers", "items").map { _1["name"] }
     assert_equal mileage.months.size, page.dig("months", "items").size

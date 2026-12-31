@@ -56,8 +56,8 @@
       <div data-testid="holder-contact-linkedin">
         <dt class="text-xs text-loam-400">LinkedIn</dt>
         <dd class="min-w-0 truncate">
-          <% if (lien = web_link(@contact.linkedin_url)) %>
-            <%= link_to lien, lien, class: "text-brand-700 hover:underline", target: "_blank", rel: "noopener" %>
+          <% if (link = web_link(@contact.linkedin_url)) %>
+            <%= link_to link, link, class: "text-brand-700 hover:underline", target: "_blank", rel: "noopener" %>
           <% else %>
             <%= @contact.linkedin_url %>
           <% end %>

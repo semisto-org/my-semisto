@@ -23,10 +23,10 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     sign_in_as @me
   end
 
-  def design(name, membres: [ @me ], access: "invite_only", **attrs)
+  def design(name, members: [ @me ], access: "invite_only", **attrs)
     Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: name, kind: "design", creator: @other_one, access: access, design_phase: "implementation", **attrs)
-      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ @other_one ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p
     end
   end
@@ -49,8 +49,8 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     e.allocations.create!(project: other, amount_cents: 10_000)
 
     report = Financio::ProjectReport.new(p)
-    money = read(p)["argent"]
-    assert_equal({ "source" => "manual", "cents" => 1_000_000 }, money["offre"].slice("source", "cents"))
+    money = read(p)["money"]
+    assert_equal({ "source" => "manual", "cents" => 1_000_000 }, money["offer"].slice("source", "cents"))
     assert_equal 1_000_000, money["quote_cents"]
     assert_equal report.invoiced_cents, money["invoice_cents"]
     assert_equal report.received_cents, money["collected_cents"]
@@ -61,27 +61,27 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     assert_equal report.contribution_rate.round(1), money["contribution_rate"]
     assert_equal report.services_cents, money["prestations_cents"]
     assert_equal 20_000, money["expenses_cents"], "la part ventilée sur ce projet seulement"
-    assert_equal [ { "nom" => "Plants", "fournisseur" => "Pépinière Exemple", "date" => "2026-11-03", "note" => "haie", "amount_cents" => 20_000 } ],
-                 money["depenses"].map { _1.except("id") }
+    assert_equal [ { "name" => "Plants", "supplier" => "Pépinière Exemple", "date" => "2026-11-03", "note" => "haie", "amount_cents" => 20_000 } ],
+                 money["expenses"].map { _1.except("id") }
     assert_equal report.margin_base_cents, money["base_margin_cents"]
     assert_equal report.margin_cents, money["margin_cents"]
   end
 
   test "sans devis ni recette : la marge est inconnue, pas une perte ; pas d'offre" do
     p = design("Mare")
-    money = read(p)["argent"]
-    assert_nil money["offre"]
+    money = read(p)["money"]
+    assert_nil money["offer"]
     assert_nil money["margin_cents"]
     assert_not money["attached_revenues"]
-    assert_equal [], money["depenses"]
+    assert_equal [], money["expenses"]
   end
 
   test "l'alerte de perte, comme la v1" do
     p = design("Verger", design_quote_cents: 100_000)
     e = @hub.expenses.create!(name: "Engins", amount_excl_vat_cents: 150_000, invoice_date: Date.current)
     e.allocations.create!(project: p, amount_cents: 150_000)
-    assert_equal({ "niveau" => "loss", "pourcentage" => 150, "expenses_cents" => 150_000, "quote_cents" => 100_000 }, read(p).dig("argent", "alerte"))
-    assert_nil read(design("Sain", design_quote_cents: 100_000)).dig("argent", "alerte")
+    assert_equal({ "level" => "loss", "percentage" => 150, "expenses_cents" => 150_000, "quote_cents" => 100_000 }, read(p).dig("money", "alert"))
+    assert_nil read(design("Sain", design_quote_cents: 100_000)).dig("money", "alert")
   end
 
   test "le temps : facturable, hors forfait, Semos ; par personne, par phase, par mois ; par heure" do
@@ -90,8 +90,8 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     financio_timesheet!(p, user: @me, hours: 2, on: Date.new(2026, 11, 3), beyond: true, phase: "Esquisse")
     financio_timesheet!(p, user: @other_one, hours: 4, on: Date.new(2026, 11, 4), billable: false)
 
-    time = read(p)["temps"]
-    assert_equal({ "label" => nil, "facturable" => 6.0, "hors_forfait" => 2.0, "semos" => 4.0, "total" => 12.0 }, time["heures"])
+    time = read(p)["time"]
+    assert_equal({ "label" => nil, "billable" => 6.0, "beyond_package" => 2.0, "semos" => 4.0, "total" => 12.0 }, time["hours"])
     assert_equal [ @me.full_name, @other_one.full_name ], time["by_person"].map { _1["label"] }
     assert_equal [ "Esquisse", nil ], time["by_phase"].map { _1["label"] }
     assert_equal [ [ "2026-10", 6.0 ], [ "2026-11", 6.0 ] ], time["by_month"].map { [ _1["label"], _1["total"] ] }
@@ -103,16 +103,16 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
 
   test "les gestes : offerts à qui a accès au projet, pas au simple lecteur du hub" do
     member = design("Le mien")
-    assert read(member).dig("projet", "can_write")
-    assert_equal false, read(member).dig("projet", "interne")
+    assert read(member).dig("project", "can_write")
+    assert_equal false, read(member).dig("project", "internal")
 
-    reader = design("Pas le mien", membres: [])
+    reader = design("Pas le mien", members: [])
     body = read(reader)
-    assert_equal false, body.dig("projet", "can_write"), "lisible (pas de projet secret), sans les gestes"
+    assert_equal false, body.dig("project", "can_write"), "lisible (pas de projet secret), sans les gestes"
 
     internal = design("Interne", design_kind: "interne", design_quote_cents: 42_000)
-    assert read(internal).dig("projet", "interne")
-    assert_equal 42_000, read(internal).dig("projet", "entered_quote_cents")
+    assert read(internal).dig("project", "internal")
+    assert_equal 42_000, read(internal).dig("project", "entered_quote_cents")
   end
 
   test "la porte : un projet qui n'est pas de design, la corbeille, un gabarit, un autre hub : 404" do
@@ -139,7 +139,7 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
 
   test "« Ses projets » ne lit que les siens" do
     memberships(:one_wallonie).update_column(:projects_access, "own")
-    get "/api/v1/my/projects/#{design("Fermé", membres: []).id}/reporting/design"
+    get "/api/v1/my/projects/#{design("Fermé", members: []).id}/reporting/design"
     assert_response :not_found
   end
 
@@ -162,14 +162,14 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
                                        headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     assert_equal 600_000, p.reload.design_quote_cents
-    assert_equal 600_000, read(p).dig("argent", "quote_cents")
+    assert_equal 600_000, read(p).dig("money", "quote_cents")
 
     patch "/api/v1/projects/#{p.id}", params: { design_kind: "interne" }, as: :json,
                                        headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert read(p).dig("projet", "interne")
+    assert read(p).dig("project", "internal")
 
-    reader = design("Pas le mien", membres: [])
+    reader = design("Pas le mien", members: [])
     patch "/api/v1/projects/#{reader.id}", params: { design_quote_euros: "1" }, as: :json,
                                              headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
     assert_includes [ 403, 404 ], response.status

@@ -26,8 +26,8 @@ class MeetingRecapTest < ActiveSupport::TestCase
     @september = edit!("Semisto Day — automne", 2.days.from_now)
   end
 
-  def edit!(title, at_time, projet: @project, calendrier: @schedule, type: @type)
-    recording = Recording.compose!(bucket: projet, creator: @organizer, parent: calendrier,
+  def edit!(title, at_time, project: @project, calendar: @schedule, type: @type)
+    recording = Recording.compose!(bucket: project, creator: @organizer, parent: calendar,
                                    recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: type),
                                    title: title)
     entry = recording.recordable
@@ -40,7 +40,7 @@ class MeetingRecapTest < ActiveSupport::TestCase
   end
 
   # Un VRAI to-do de la spine, comme celui que naît la promotion (T5).
-  def promouvoir!(action, completed: false)
+  def promote!(action, completed: false)
     project = Project.create!(hub: @hub, name: "Pépinière #{action.id}", kind: "circle", creator: @organizer)
     todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @organizer).root_recording
     list = Recording.compose!(bucket: project, creator: @organizer, parent: todoset,
@@ -58,11 +58,11 @@ class MeetingRecapTest < ActiveSupport::TestCase
     assert settled.settled?, "réglée en séance → soldée"
     assert_equal :done_inline, settled.state
 
-    done = promouvoir!(action!(@june, "Signer le devis d'irrigation"), completed: true)
+    done = promote!(action!(@june, "Signer le devis d'irrigation"), completed: true)
     assert done.settled?, "to-do terminé → soldée"
     assert_equal :todo_done, done.state
 
-    in_progress = promouvoir!(action!(@june, "Écrire le protocole d'accueil"), completed: false)
+    in_progress = promote!(action!(@june, "Écrire le protocole d'accueil"), completed: false)
     assert in_progress.outstanding?, "un to-do promu mais jamais coché ne solde rien"
     assert_equal :todo_open, in_progress.state
 
@@ -74,8 +74,8 @@ class MeetingRecapTest < ActiveSupport::TestCase
   test "les scopes settled/outstanding disent la même chose que les prédicats" do
     settled = action!(@june, "Recompter la caisse")
     settled.settle!
-    done = promouvoir!(action!(@june, "Signer le devis"), completed: true)
-    in_progress = promouvoir!(action!(@june, "Écrire le protocole"), completed: false)
+    done = promote!(action!(@june, "Signer le devis"), completed: true)
+    in_progress = promote!(action!(@june, "Écrire le protocole"), completed: false)
     bare = action!(@june, "Planifier la fête")
 
     reach = MeetingAction.where(schedule_entry_id: @june.id)
@@ -214,7 +214,7 @@ class MeetingRecapTest < ActiveSupport::TestCase
                             access: "invite_only")
     closed.project_memberships.create!(user: @organizer)
     calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
-    secret = edit!("Semisto Day — secret", 10.days.ago, projet: closed, calendrier: calendar)
+    secret = edit!("Semisto Day — secret", 10.days.ago, project: closed, calendar: calendar)
     action!(secret, "Ce que le lecteur ne doit pas voir")
 
     seen_by_organization = MeetingRecap.for(entry: @september, viewer: @organizer)

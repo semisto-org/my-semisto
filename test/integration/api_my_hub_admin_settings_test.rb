@@ -20,12 +20,12 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
     @membership = memberships(:two_wallonie)
   end
 
-  def corps = JSON.parse(response.body)
+  def body = JSON.parse(response.body)
 
-  def signed_image(par: @admin, hub: @hub, type: "image/png")
+  def signed_image(by: @admin, hub: @hub, type: "image/png")
     png = "\x89PNG\r\n\x1A\n".b + ("\x00" * 64)
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new(png), filename: "avatar.png", content_type: type,
-                                           metadata: { "api_upload" => { "user_id" => par.id, "hub_id" => hub.id } }).signed_id
+                                           metadata: { "api_upload" => { "user_id" => by.id, "hub_id" => hub.id } }).signed_id
   end
 
   test "un membre non admin : 403 partout, rien n'est écrit" do
@@ -36,7 +36,7 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
     get "#{BASE}/groups"
     assert_response :forbidden
     assert_no_difference -> { InterfaceGrant.count } do
-      post "#{BASE}/people/#{memberships(:one_wallonie).id}/lenses", params: { lentille: "administratio" }, headers: SAME_ORIGIN
+      post "#{BASE}/people/#{memberships(:one_wallonie).id}/lenses", params: { lens: "administratio" }, headers: SAME_ORIGIN
     end
     assert_response :forbidden
   end
@@ -49,27 +49,27 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/people"
     assert_response :success
-    p = corps["hub_settings_people"]
-    assert_equal @hub.name, p["hub"]["nom"]
-    entries = p["navigation"].flat_map { |g| g["entrees"] }
-    assert_equal "/app/hub/settings/people", entries.find { |e| e["cle"] == "personnes" }["url"]
-    assert_equal "/app/hub/settings/groups", entries.find { |e| e["cle"] == "groupes" }["url"]
-    assert_equal "/app/hub/settings", entries.find { |e| e["cle"] == "general" }["url"]
+    p = body["hub_settings_people"]
+    assert_equal @hub.name, p["hub"]["name"]
+    entries = p["navigation"].flat_map { |g| g["entries"] }
+    assert_equal "/app/hub/settings/people", entries.find { |e| e["key"] == "personnes" }["url"]
+    assert_equal "/app/hub/settings/groups", entries.find { |e| e["key"] == "groupes" }["url"]
+    assert_equal "/app/hub/settings", entries.find { |e| e["key"] == "general" }["url"]
 
-    ids = p["personnes"].map { |x| x["user_id"] }
+    ids = p["people"].map { |x| x["user_id"] }
     assert_includes ids, @member.id
     assert_not_includes ids, foreign.id
-    row = p["personnes"].find { |x| x["user_id"] == @member.id }
+    row = p["people"].find { |x| x["user_id"] == @member.id }
     assert_equal @membership.id, row["membership_id"]
     assert_equal [ "contacto" ], row["lenses"], "le grant d'un autre hub ne se lit pas ici"
     assert_equal "member", row["role"]
-    assert_equal false, row["moi"]
+    assert_equal false, row["me"]
     assert_nil row["avatar_url"]
-    me = p["personnes"].find { |x| x["user_id"] == @admin.id }
-    assert me["moi"]
+    me = p["people"].find { |x| x["user_id"] == @admin.id }
+    assert me["me"]
     assert me["only_admin"]
-    assert_equal %w[financio administratio contacto conceptio academio mail], p["lenses"].map { |l| l["cle"] }
-    assert p["projets"].all? { |pr| @hub.projects.active.where(is_template: false).exists?(pr["id"]) }
+    assert_equal %w[financio administratio contacto conceptio academio mail], p["lenses"].map { |l| l["key"] }
+    assert p["projects"].all? { |pr| @hub.projects.active.where(is_template: false).exists?(pr["id"]) }
   end
 
   # Règles portées de l'écran v1 « Personnes et rôles » (qui redirige maintenant vers l'écran React) :
@@ -80,21 +80,21 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
     @member.update_column(:last_seen_at, nil)
 
     get "#{BASE}/people"
-    rows = corps["hub_settings_people"]["personnes"].index_by { |x| x["user_id"] }
-    assert_equal "Marie-Claire Van den Berg", rows[@member.id]["nom"]
+    rows = body["hub_settings_people"]["people"].index_by { |x| x["user_id"] }
+    assert_equal "Marie-Claire Van den Berg", rows[@member.id]["name"]
     assert_equal @member.email_address, rows[@member.id]["email"], "l'e-mail DE CONNEXION, pas celui d'un contact"
-    assert_equal "Vu en ligne : jamais", rows[@member.id]["vu"]
-    assert_match(/\AVu en ligne : il y a /, rows[@admin.id]["vu"])
+    assert_equal "Vu en ligne : jamais", rows[@member.id]["seen"]
+    assert_match(/\AVu en ligne : il y a /, rows[@admin.id]["seen"])
   end
 
   test "Personnes : les accès offerts sont ceux que le hub gouverne, nommés en français, sans In Situ, Nurserio, Planto ni Builder" do
     get "#{BASE}/people"
-    lenses = corps["hub_settings_people"]["lenses"]
+    lenses = body["hub_settings_people"]["lenses"]
     assert_equal({ "financio" => "Finances", "administratio" => "Administratif", "contacto" => "Contacts",
                    "conceptio" => "Design Labs Dashboard", "academio" => "Academy", "mail" => "Mail" },
-                 lenses.to_h { |l| [ l["cle"], l["libelle"] ] })
-    assert_empty(%w[in_situ nurserio planto builder] & lenses.map { |l| l["cle"] })
-    assert_no_match(/Administratio\b|Contacto\b|\bPlanto\b|Conceptio\b|Academio\b/, lenses.map { |l| l["libelle"] }.join(" "))
+                 lenses.to_h { |l| [ l["key"], l["label"] ] })
+    assert_empty(%w[in_situ nurserio planto builder] & lenses.map { |l| l["key"] })
+    assert_no_match(/Administratio\b|Contacto\b|\bPlanto\b|Conceptio\b|Academio\b/, lenses.map { |l| l["label"] }.join(" "))
   end
 
   test "Personnes : « dans quels projets ? » offre les projets actifs du hub, ni modèle, ni archivé, ni d'un autre hub" do
@@ -105,7 +105,7 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
     elsewhere = Project.create!(hub: @other_hub, name: "Chantier catalan", kind: "circle", creator: @admin)
 
     get "#{BASE}/people"
-    ids = corps["hub_settings_people"]["projets"].map { |pr| pr["id"] }
+    ids = body["hub_settings_people"]["projects"].map { |pr| pr["id"] }
     assert_includes ids, active.id
     assert_not_includes ids, template.id
     assert_not_includes ids, archive.id
@@ -118,9 +118,9 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
     without_pole = Project.create!(hub: @hub, name: "Sans pôle", kind: "circle", creator: @admin)
 
     get "#{BASE}/people"
-    rows = corps["hub_settings_people"]["projets"].index_by { |pr| pr["id"] }
-    assert_equal DashboardHelper::POLE_HEX["academy"], rows[with_pole.id]["couleur"]
-    assert_equal "#5b5781", rows[without_pole.id]["couleur"]
+    rows = body["hub_settings_people"]["projects"].index_by { |pr| pr["id"] }
+    assert_equal DashboardHelper::POLE_HEX["academy"], rows[with_pole.id]["color"]
+    assert_equal "#5b5781", rows[without_pole.id]["color"]
   end
 
   test "Personnes : un avatar dont le fichier manque sur le disque ne fait pas échouer la liste (la pastille d'initiales prend le relais)" do
@@ -130,7 +130,7 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/people"
     assert_response :success
-    row = corps["hub_settings_people"]["personnes"].find { |x| x["user_id"] == @member.id }
+    row = body["hub_settings_people"]["people"].find { |x| x["user_id"] == @member.id }
     assert row["avatar_url"].present?, "l'adresse de l'image est donnée ; c'est l'écran qui retombe sur les initiales si elle échoue"
   end
 
@@ -139,34 +139,34 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
       sign_in_as @admin
       post switch_hub_path(@hub)
       get "#{BASE}/people"
-      assert_equal true, corps["hub_settings_people"]["quiet_period"]
+      assert_equal true, body["hub_settings_people"]["quiet_period"]
     end
     travel_to Date.new(2026, 9, 5) do
       sign_in_as @admin
       post switch_hub_path(@hub)
       get "#{BASE}/people"
-      assert_equal false, corps["hub_settings_people"]["quiet_period"]
+      assert_equal false, body["hub_settings_people"]["quiet_period"]
     end
   end
 
   test "accorder puis retirer une lentille : même grant tracé, deux Event" do
     assert_difference -> { InterfaceGrant.count } => 1, -> { Event.where(action: "interface_grant_granted").count } => 1 do
-      post "#{BASE}/people/#{@membership.id}/lenses", params: { lentille: "administratio" }, headers: SAME_ORIGIN
+      post "#{BASE}/people/#{@membership.id}/lenses", params: { lens: "administratio" }, headers: SAME_ORIGIN
     end
     assert_response :created
-    assert_equal [ "administratio" ], corps["personne"]["lenses"]
+    assert_equal [ "administratio" ], body["person"]["lenses"]
     grant = InterfaceGrant.last
     assert_equal [ @hub.id, @admin.id ], [ grant.hub_id, grant.granted_by_id ]
 
-    post "#{BASE}/people/#{@membership.id}/lenses", params: { lentille: "administratio" }, headers: SAME_ORIGIN
+    post "#{BASE}/people/#{@membership.id}/lenses", params: { lens: "administratio" }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "already_granted", corps["error"]["code"]
+    assert_equal "already_granted", body["error"]["code"]
 
     assert_difference -> { InterfaceGrant.count } => -1, -> { Event.where(action: "interface_grant_revoked").count } => 1 do
       delete "#{BASE}/people/#{@membership.id}/lenses/administratio", headers: SAME_ORIGIN
     end
     assert_response :success
-    assert_equal [], corps["personne"]["lenses"]
+    assert_equal [], body["person"]["lenses"]
 
     delete "#{BASE}/people/#{@membership.id}/lenses/administratio", headers: SAME_ORIGIN
     assert_response :not_found
@@ -175,17 +175,17 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
   test "une lentille gelée ou inconnue ne s'attribue pas d'ici" do
     %w[planto builder nurserio projecto inexistante].each do |key|
       assert_no_difference -> { InterfaceGrant.count } do
-        post "#{BASE}/people/#{@membership.id}/lenses", params: { lentille: key }, headers: SAME_ORIGIN
+        post "#{BASE}/people/#{@membership.id}/lenses", params: { lens: key }, headers: SAME_ORIGIN
       end
       assert_response :unprocessable_content
-      assert_equal "unknown_lens", corps["error"]["code"]
+      assert_equal "unknown_lens", body["error"]["code"]
     end
   end
 
   test "une adhésion d'un autre hub : 404, rien n'est écrit" do
     foreign = memberships(:one_catalunya)
     assert_no_difference -> { InterfaceGrant.count } do
-      post "#{BASE}/people/#{foreign.id}/lenses", params: { lentille: "administratio" }, headers: SAME_ORIGIN
+      post "#{BASE}/people/#{foreign.id}/lenses", params: { lens: "administratio" }, headers: SAME_ORIGIN
     end
     assert_response :not_found
     put "#{BASE}/people/#{foreign.id}/avatar", params: { avatar: signed_image }, headers: SAME_ORIGIN
@@ -208,21 +208,21 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
     put "#{BASE}/people/#{@membership.id}/avatar", params: { avatar: signed_image }, headers: SAME_ORIGIN
     assert_response :success
     assert @member.reload.avatar.attached?
-    assert corps["personne"]["avatar_url"].present?
+    assert body["person"]["avatar_url"].present?
 
     # Le blob d'un autre (ou réservé pour un autre hub) ne s'attache pas.
-    put "#{BASE}/people/#{@membership.id}/avatar", params: { avatar: signed_image(par: @member) }, headers: SAME_ORIGIN
+    put "#{BASE}/people/#{@membership.id}/avatar", params: { avatar: signed_image(by: @member) }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "invalid_signed_id", corps["error"]["code"]
+    assert_equal "invalid_signed_id", body["error"]["code"]
     put "#{BASE}/people/#{@membership.id}/avatar", params: { avatar: signed_image(hub: @other_hub) }, headers: SAME_ORIGIN
-    assert_equal "invalid_signed_id", corps["error"]["code"]
+    assert_equal "invalid_signed_id", body["error"]["code"]
 
     # Un PDF n'est pas un avatar, l'ancien reste.
     pdf = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4"), filename: "x.pdf", content_type: "application/pdf",
                                                  metadata: { "api_upload" => { "user_id" => @admin.id, "hub_id" => @hub.id } }).signed_id
     put "#{BASE}/people/#{@membership.id}/avatar", params: { avatar: pdf }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "invalid_avatar", corps["error"]["code"]
+    assert_equal "invalid_avatar", body["error"]["code"]
     assert_equal "image/png", @member.reload.avatar.content_type
   end
 
@@ -231,7 +231,7 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
       post "#{BASE}/people/#{@membership.id}/login-link", headers: SAME_ORIGIN
     end
     assert_response :accepted
-    assert_equal @member.full_name, corps["sent_a"]
+    assert_equal @member.full_name, body["sent_a"]
   end
 
   test "le lien de connexion est refusé à un jeton Bearer (porte d'authentification)" do
@@ -240,7 +240,7 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
       post "#{BASE}/people/#{@membership.id}/login-link", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     end
     assert_response :forbidden
-    assert_equal "screen_only", corps["error"]["code"]
+    assert_equal "screen_only", body["error"]["code"]
   end
 
   test "Groupes : les groupes du hub, leurs membres et les personnes du hub" do
@@ -250,10 +250,10 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/groups"
     assert_response :success
-    g = corps["hub_settings_groups"]
-    assert_equal [ "Équipe design" ], g["groupes"].map { |x| x["nom"] }
-    assert_equal [ @member.id ], g["groupes"].first["membres"].map { |m| m["user_id"] }
-    assert_equal @hub.memberships.count, g["personnes"].size
+    g = body["hub_settings_groups"]
+    assert_equal [ "Équipe design" ], g["groups"].map { |x| x["name"] }
+    assert_equal [ @member.id ], g["groups"].first["members"].map { |m| m["user_id"] }
+    assert_equal @hub.memberships.count, g["people"].size
   end
 
   # La garde manquante de la v1 : « Membre » dans le menu de rôle laissait le
@@ -262,7 +262,7 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
     single = memberships(:one_wallonie)
     patch "/api/v1/hub_settings/people/#{single.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "last_admin", corps["error"]["code"]
+    assert_equal "last_admin", body["error"]["code"]
     assert single.reload.admin?
 
     patch "/hub_settings/people/#{single.id}/role", params: { role: "member" }
@@ -288,7 +288,7 @@ class ApiMyHubAdminSettingsTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/projects/#{project.id}/people/#{@admin.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
     assert_response :unprocessable_content
-    assert_equal "last_admin", corps["error"]["code"]
+    assert_equal "last_admin", body["error"]["code"]
     assert single.reload.admin?
   end
 

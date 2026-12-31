@@ -17,40 +17,40 @@ export type BodyNote = {
   note: Note;
   // Ce que le formulaire envoie : la nouvelle note, ou la demande de retirer l'actuelle.
   signedId: string | null;
-  retirer: boolean;
+  remove: boolean;
   // Ce qui empêche d'envoyer (enregistrement en cours, note pas partie), dit en clair.
-  attente: string | null;
-  annonce: string;
+  waiting: string | null;
+  announcement: string;
 };
 
 export function useBodyNote(
   hubId: number,
   de: "message" | "document",
-): BodyNote & { setRemove: (v: boolean) => void; say: (m: string) => void; refus: { texte: string; n: number } | null; setRefusal: (t: string | null) => void } {
+): BodyNote & { setRemove: (v: boolean) => void; say: (m: string) => void; refusal: { text: string; n: number } | null; setRefusal: (t: string | null) => void } {
   const [announcement, say] = useAnnouncer();
   const note = useVoiceNote(hubId, say, de);
   const [remove, setRemove] = useState(false);
   // Le refus du serveur sur la note : dit sur son champ ; `n` change à chaque refus.
-  const [refusal, setStateRefusal] = useState<{ texte: string; n: number } | null>(null);
-  const setRefusal = (text: string | null) => setStateRefusal((r) => (text ? { texte: text, n: (r?.n ?? 0) + 1 } : null));
-  return { note, signedId: note.signedId, retirer: remove && !note.signedId, attente: pendingNote(note), annonce: announcement, setRemove, say, refus: refusal, setRefusal };
+  const [refusal, setStateRefusal] = useState<{ text: string; n: number } | null>(null);
+  const setRefusal = (text: string | null) => setStateRefusal((r) => (text ? { text: text, n: (r?.n ?? 0) + 1 } : null));
+  return { note, signedId: note.signedId, remove: remove && !note.signedId, waiting: pendingNote(note), announcement: announcement, setRemove, say, refusal: refusal, setRefusal };
 }
 
 export function VoiceNoteField({
-  etat: state,
+  state: state,
   existing,
-  genre: kind,
+  kind: kind,
   publicationSingle = false,
 }: {
-  etat: ReturnType<typeof useBodyNote>;
+  state: ReturnType<typeof useBodyNote>;
   // La note déjà posée sur le message ou le document, à la correction.
   existing?: VoiceNote | null;
-  genre: "message" | "document";
+  kind: "message" | "document";
   // Un brouillon ne garde pas la note : elle part avec « Publier ».
   publicationSingle?: boolean;
 }) {
   const { note } = state;
-  const guard = existing && !state.retirer;
+  const guard = existing && !state.remove;
   // Chaque bascule démonte le bouton cliqué : le focus passe à celui qui apparaît.
   const removeButton = useRef<HTMLButtonElement>(null);
   const keepButton = useRef<HTMLButtonElement>(null);
@@ -58,19 +58,19 @@ export function VoiceNoteField({
   useEffect(() => {
     if (!hasToggle.current) return;
     hasToggle.current = false;
-    (state.retirer ? keepButton : removeButton).current?.focus();
-  }, [state.retirer]);
-  const canSave = note.possible && note.etat === "repos";
+    (state.remove ? keepButton : removeButton).current?.focus();
+  }, [state.remove]);
+  const canSave = note.possible && note.state === "repos";
   const noteError = useRef<HTMLParagraphElement>(null);
   const errorId = useId();
   // Un refus du serveur sur la note prend le focus, comme l'erreur d'un champ.
   useEffect(() => {
-    if (state.refus) noteError.current?.focus();
-  }, [state.refus]);
+    if (state.refusal) noteError.current?.focus();
+  }, [state.refusal]);
   return (
-    <section aria-label="Note vocale" aria-describedby={state.refus ? errorId : undefined} className="flex flex-col gap-2">
+    <section aria-label="Note vocale" aria-describedby={state.refusal ? errorId : undefined} className="flex flex-col gap-2">
       <div role="status" className="sr-only">
-        {state.annonce}
+        {state.announcement}
       </div>
       {existing && (
         <div className="flex flex-wrap items-center gap-2">
@@ -118,12 +118,12 @@ export function VoiceNoteField({
           </button>
         </div>
       )}
-      {state.refus && (
+      {state.refusal && (
         <p ref={noteError} id={errorId} role="alert" tabIndex={-1} className="m-0 rounded-lg text-sm font-semibold text-alerte outline-none focus-visible:outline-2 focus-visible:outline-prune">
-          {state.refus.texte}
+          {state.refusal.text}
         </p>
       )}
-      {publicationSingle && (note.etat === "prete" || note.etat === "envoi") && (
+      {publicationSingle && (note.state === "prete" || note.state === "envoi") && (
         <p className="m-0 text-sm text-texte-discret">Une note vocale ne se garde pas dans un brouillon : elle part avec « Publier ».</p>
       )}
     </section>

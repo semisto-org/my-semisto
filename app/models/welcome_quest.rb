@@ -30,23 +30,23 @@ class WelcomeQuest
 
   # v2 : ce que montrent l'accueil de l'Espace Membre et la page des missions
   # (`missions/_quest`) : la quête en cours, ou gagnée depuis moins de quatorze
-  # jours ; rien au-delà. `liens` mène chaque pas à faire vers son écran.
-  def summary(liens:, now: Time.current)
+  # jours ; rien au-delà. `links` mène chaque pas à faire vers son écran.
+  def summary(links:, now: Time.current)
     return nil unless member.asbl_member?
-    return { etat: "gagnee" } if badge && badge.awarded_at > 14.days.ago(now)
+    return { state: "gagnee" } if badge && badge.awarded_at > 14.days.ago(now)
     return nil if badge
 
     {
-      etat: "en_cours",
-      faits: done_count,
+      state: "en_cours",
+      done: done_count,
       total: STEPS.size,
-      pas: STEPS.map do |no|
+      step: STEPS.map do |no|
         {
-          cle: no,
-          titre: I18n.t("missions.quest.steps.#{no}.title"),
+          key: no,
+          title: I18n.t("missions.quest.steps.#{no}.title"),
           help: I18n.t("missions.quest.steps.#{no}.hint"),
-          fait: done?(no),
-          action: (liens[no] && { libelle: I18n.t("missions.quest.steps.#{no}.cta"), lien: liens[no] })
+          done: done?(no),
+          action: (links[no] && { label: I18n.t("missions.quest.steps.#{no}.cta"), link: links[no] })
         }
       end
     }

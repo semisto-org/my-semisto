@@ -30,9 +30,9 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     # projet où pointer (sinon il dit, à raison, qu'il n'y en a pas). Ce banc
     # mesure le chargement du panneau depuis une lentille, pas l'état du décor :
     # on lui donne donc de quoi rendre sa forme pleine.
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle",
                               creator: @user, time_tracking_enabled: true)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
   end
 
   # ── ISC-1280 · les panneaux répondent DEPUIS une lentille ──────────────────
@@ -180,10 +180,10 @@ class MyBarOnLensTest < ApplicationSystemTestCase
             return { barre: barre.toJSON(), reserve: parseFloat(style.paddingBottom) }
           })()
         JS
-        assert_in_delta 390, measures["barre"]["width"], 1, "#{path} : la barre ne fait pas la largeur de l'écran"
-        assert measures["reserve"] >= measures["barre"]["height"],
+        assert_in_delta 390, measures["bar"]["width"], 1, "#{path} : la barre ne fait pas la largeur de l'écran"
+        assert measures["reserve"] >= measures["bar"]["height"],
           "#{path} : réserve de #{measures['reserve'].round} px sous une barre de " \
-          "#{measures['barre']['height'].round} px — le dernier élément se lirait derrière"
+          "#{measures['bar']['height'].round} px — le dernier élément se lirait derrière"
       end
     end
   end

@@ -32,9 +32,9 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
                        recordable: Todo.new, title: "Commander le paillage")
   end
 
-  def follow!(list, position:, couleur: 0)
+  def follow!(list, position:, color: 0)
     list.recordable.update!(tracked_on_hill: true, hill_position: position,
-                             hill_color: Todolist::HILL_COLORS[couleur])
+                             hill_color: Todolist::HILL_COLORS[color])
   end
 
   # La mesure d'ISC-891 : largeur rendue de la COURBE rapportée à celle du bloc
@@ -64,13 +64,13 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
 
   test "la courbe s'étale sur toute la largeur du bloc, au bureau comme à 390 px" do
     follow!(@selected_list, position: 22)
-    follow!(@other_one, position: 78, couleur: 2)
+    follow!(@other_one, position: 78, color: 2)
     sign_in_as @user
     visit todoset_path(@set, ancienne: 1)
     assert_selector "[data-testid=hill-chart]", wait: SERVER_WAIT
 
     desktop = measure_curve
-    puts "\n[ISC-891] desktop 1440 — bloc #{desktop['bloc'].round(1)} px · " \
+    puts "\n[ISC-891] desktop 1440 — bloc #{desktop['block'].round(1)} px · " \
          "voie #{desktop['voie'].round(1)} px · courbe #{desktop['courbe'].round(1)} px · " \
          "courbe/voie #{(desktop['sur_voie'] * 100).round(1)} % · " \
          "courbe/bloc #{(desktop['sur_bloc'] * 100).round(1)} %"
@@ -83,7 +83,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
     on_mobile do
       assert_selector "[data-testid=hill-chart]", wait: SERVER_WAIT
       phone = measure_curve
-      puts "[ISC-891] mobile 390 — bloc #{phone['bloc'].round(1)} px · " \
+      puts "[ISC-891] mobile 390 — bloc #{phone['block'].round(1)} px · " \
            "voie #{phone['voie'].round(1)} px · courbe #{phone['courbe'].round(1)} px · " \
            "courbe/voie #{(phone['sur_voie'] * 100).round(1)} % · " \
            "courbe/bloc #{(phone['sur_bloc'] * 100).round(1)} %"
@@ -331,7 +331,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   # Déplier un `<details>` et le PROUVER par la visibilité de ce qu'il contient.

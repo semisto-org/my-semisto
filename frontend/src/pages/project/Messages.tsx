@@ -117,11 +117,11 @@ export function Messages() {
   const pinned = visible.filter((m) => m.pinned);
   const other = visible.filter((m) => !m.pinned);
 
-  const choose = (c: number | null, { rendreFocus: renderFocus = false } = {}) => {
+  const choose = (c: number | null, { returnFocus = false } = {}) => {
     setChosen(c === null ? null : String(c));
     setToChosen(true);
     setArrival("");
-    if (renderFocus) setFocusAll(true);
+    if (returnFocus) setFocusAll(true);
   };
 
   // « Voir tous les messages » disparaît avec l'état vide : le focus va au
@@ -158,7 +158,7 @@ export function Messages() {
 
   return (
     <div className="flex max-w-page flex-col gap-5 pb-10">
-      <Header data={data} titre={title} announce={announceArrival} />
+      <Header data={data} title={title} announce={announceArrival} />
 
       <p role="status" className="sr-only">
         {arrival || announcement}
@@ -182,12 +182,12 @@ export function Messages() {
             Réessayer
           </button>
         </div>
-      ) : data.tableau === null ? (
+      ) : data.table === null ? (
         <p className="m-0 text-encre-douce">Ce projet n'a pas de tableau de messages.</p>
       ) : (
         <>
-          {data.brouillons.length > 0 && (
-            <Drafts brouillons={data.brouillons} lien={(b) => `/projects/${projectId}/messages/new?board=${data.tableau!.id}&draft=${b}`} />
+          {data.drafts.length > 0 && (
+            <Drafts drafts={data.drafts} link={(b) => `/projects/${projectId}/messages/new?board=${data.table!.id}&draft=${b}`} />
           )}
 
           <div role="search" className="flex flex-wrap items-center gap-2">
@@ -204,7 +204,7 @@ export function Messages() {
               placeholder="Filtrer…"
               title="Réduit les messages de ce tableau : le titre et le texte."
             />
-            {data.projet.writable && !selection && (
+            {data.project.writable && !selection && (
               <button
                 type="button"
                 onClick={() => setSelection(new Set())}
@@ -217,18 +217,18 @@ export function Messages() {
 
           {selection && (
             <MoveBar
-              nombre={selection.size}
-              envoi={file.isPending}
-              erreur={moveError}
+              number={selection.size}
+              sending={file.isPending}
+              error={moveError}
               cancel={() => {
                 setSelection(null);
                 setMoveError(null);
               }}
-              deplacer={() => {
+              move={() => {
                 if (selection.size === 0 || file.isPending) return;
                 const n = selection.size;
                 file.mutate(
-                  { recordingIds: [...selection], hubId: data.projet.hub_id },
+                  { recordingIds: [...selection], hubId: data.project.hub_id },
                   {
                     onSuccess: () => {
                       setSelection(null);
@@ -244,15 +244,15 @@ export function Messages() {
 
           {data.categories.length > 0 && (
             <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
-              <Filter actif={category === null} onClick={() => choose(null)} all>
+              <Filter active={category === null} onClick={() => choose(null)} all>
                 Tous les messages
               </Filter>
               {data.categories.map((c) => (
-                <Filter key={c.id} actif={category?.id === c.id} onClick={() => choose(c.id)}>
+                <Filter key={c.id} active={category?.id === c.id} onClick={() => choose(c.id)}>
                   {c.label}
                 </Filter>
               ))}
-              {data.projet.writable && (
+              {data.project.writable && (
                 <Link
                   to={`/projects/${projectId}/messages/categories${requestTable ? `?board=${encodeURIComponent(requestTable)}` : ""}`}
                   className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-encre-douce no-underline hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
@@ -274,7 +274,7 @@ export function Messages() {
                 </button>
               )}
               {category && (
-                <button type="button" onClick={() => choose(null, { rendreFocus: true })} className={`${buttonClass} mt-2 text-prune underline`}>
+                <button type="button" onClick={() => choose(null, { returnFocus: true })} className={`${buttonClass} mt-2 text-prune underline`}>
                   Voir tous les messages
                 </button>
               )}
@@ -305,20 +305,20 @@ export function Messages() {
   );
 }
 
-function Header({ data, titre: title, announce }: { data: ProjectMessages | undefined; titre: React.RefObject<HTMLHeadingElement | null>; announce: (t: string) => void }) {
-  const table = data?.tableau ?? null;
-  const write = data?.projet.writable && table;
-  const tables = data?.tableaux ?? [];
-  const base = data ? `/projects/${data.projet.id}/messages` : "";
+function Header({ data, title, announce }: { data: ProjectMessages | undefined; title: React.RefObject<HTMLHeadingElement | null>; announce: (t: string) => void }) {
+  const table = data?.table ?? null;
+  const write = data?.project.writable && table;
+  const tables = data?.tables ?? [];
+  const base = data ? `/projects/${data.project.id}/messages` : "";
   // Un seul tableau : l'onglet s'appelle « Messages ». Plusieurs : un onglet
   // par tableau, à son nom.
   const tabs = tables.length > 1 ? tables.map((t, i) => ({ ...t, to: i === 0 ? base : `${base}?board=${t.id}` })) : [{ id: table?.id ?? 0, title: "Messages", to: base }];
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projects" }, ...(data ? [{ libelle: data.projet.name, to: `/projects/${data.projet.id}` }] : [])]} />
+      <Breadcrumb items={[{ label: "Projets", to: "/projects" }, ...(data ? [{ label: data.project.name, to: `/projects/${data.project.id}` }] : [])]} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={title} tabIndex={-1} className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none">
-          {data?.projet.name ?? "Messages"}
+          {data?.project.name ?? "Messages"}
         </h1>
         {write && (
           <Link
@@ -332,9 +332,9 @@ function Header({ data, titre: title, announce }: { data: ProjectMessages | unde
       </div>
       {data && (
         <ProjectTabs
-          projetId={data.projet.id}
-          courant="messages"
-          known={{ taches: Boolean(data.outils.taches), documents: Boolean(data.outils.documents) }}
+          projectId={data.project.id}
+          current="messages"
+          known={{ tasks: Boolean(data.tools.tasks), documents: Boolean(data.tools.documents) }}
           messages={
             <>
                 {tabs.map((o) => {
@@ -354,13 +354,13 @@ function Header({ data, titre: title, announce }: { data: ProjectMessages | unde
           }
         />
       )}
-      {data && table && <ToolActions recordingId={table.id} hubId={data.projet.hub_id} announce={announce} />}
+      {data && table && <ToolActions recordingId={table.id} hubId={data.project.hub_id} announce={announce} />}
     </header>
   );
 }
 
 // Chaque brouillon se reprend dans le composeur v2 de ce tableau.
-function Drafts({ brouillons: drafts, lien: link }: { brouillons: ProjectMessages["brouillons"]; lien: (id: number) => string }) {
+function Drafts({ drafts, link }: { drafts: ProjectMessages["drafts"]; link: (id: number) => string }) {
   return (
     <section aria-labelledby="t-brouillons" className="rounded-xl border border-prune/20 bg-tuile-lavande/50 px-4 py-3">
       <h2 id="t-brouillons" className="m-0 text-sm font-bold text-prune">
@@ -384,7 +384,7 @@ function Drafts({ brouillons: drafts, lien: link }: { brouillons: ProjectMessage
   );
 }
 
-function Filter({ actif: active, onClick, all = false, children }: { actif: boolean; onClick: () => void; all?: boolean; children: React.ReactNode }) {
+function Filter({ active, onClick, all = false, children }: { active: boolean; onClick: () => void; all?: boolean; children: React.ReactNode }) {
   return (
     <button
       type="button"
@@ -399,7 +399,7 @@ function Filter({ actif: active, onClick, all = false, children }: { actif: bool
 }
 
 // Choisir les messages à ranger dans la section Discussions du collectif : tout ou rien.
-function MoveBar({ nombre: number, envoi: sending, erreur: error, cancel, deplacer: move }: { nombre: number; envoi: boolean; erreur: string | null; cancel: () => void; deplacer: () => void }) {
+function MoveBar({ number, sending, error, cancel, move }: { number: number; sending: boolean; error: string | null; cancel: () => void; move: () => void }) {
   return (
     <div role="region" aria-label="Déplacer vers Discussions" className="flex flex-col gap-2 rounded-xl bg-tuile-lavande/60 px-4 py-3">
       <p className="m-0 text-sm text-encre">
@@ -432,7 +432,7 @@ function List({ messages, selection, toggle }: { messages: TableMessage[]; selec
   );
 }
 
-function Row({ m, checkmark: checkmark, toggle }: { m: TableMessage; checkmark: boolean | null; toggle: () => void }) {
+function Row({ m, checkmark, toggle }: { m: TableMessage; checkmark: boolean | null; toggle: () => void }) {
   const { id: projectId } = useParams();
   const author = m.author?.name ?? "Quelqu'un";
   return (
@@ -453,22 +453,22 @@ function Row({ m, checkmark: checkmark, toggle }: { m: TableMessage; checkmark: 
               className="text-encre no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
             >
               {m.title}
-              {!m.lu && <span className="sr-only"> (non lu)</span>}
+              {!m.read && <span className="sr-only"> (non lu)</span>}
             </Link>
           </h3>
           {m.category && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune [overflow-wrap:anywhere]">{m.category.label}</span>}
-          {!m.lu && <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-prune" />}
+          {!m.read && <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-prune" />}
         </div>
         <p className="m-0 mt-0.5 text-xs text-texte-discret [overflow-wrap:anywhere]">
           {author} · <time dateTime={m.created_at}>{messageDate(m.created_at)}</time>
         </p>
         {m.excerpt && <p className="m-0 mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.excerpt}</p>}
       </div>
-      {m.commentaires > 0 && (
+      {m.comments > 0 && (
         <span className="flex flex-none items-start gap-1 pt-0.5 text-xs text-texte-discret">
           <Icon name="messaging" size={14} />
-          <span aria-hidden="true">{m.commentaires}</span>
-          <span className="sr-only">{commentsInLight(m.commentaires)}</span>
+          <span aria-hidden="true">{m.comments}</span>
+          <span className="sr-only">{commentsInLight(m.comments)}</span>
         </span>
       )}
     </li>

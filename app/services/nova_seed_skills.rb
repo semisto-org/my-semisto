@@ -61,7 +61,7 @@ class NovaSeedSkills
     }
   ].freeze
 
-  Outcome = Struct.new(:skill, :etat, keyword_init: true)
+  Outcome = Struct.new(:skill, :state, keyword_init: true)
 
   # Idempotente par construction : la clé est le TRIPLET (titre, hub global,
   # kind), et le corps est RÉÉCRIT à chaque passage — rejouer la tâche après une
@@ -75,7 +75,7 @@ class NovaSeedSkills
     skill = NovaSkill.find_or_initialize_by(
       title: definition[:title], hub_id: nil, kind: NovaSkill::KNOWLEDGE
     )
-    before = skill.new_record? ? nil : [ skill.corps, skill.usage, skill.enabled ]
+    before = skill.new_record? ? nil : [ skill.plain_body, skill.usage, skill.enabled ]
 
     skill.usage = definition[:usage]
     skill.enabled = true
@@ -83,12 +83,12 @@ class NovaSeedSkills
     skill.save!
 
     state = if before.nil?
-      :cree
-    elsif before != [ skill.corps, skill.usage, skill.enabled ]
-      :mis_a_jour
+      :created
+    elsif before != [ skill.plain_body, skill.usage, skill.enabled ]
+      :updated
     else
-      :inchange
+      :unchanged
     end
-    Outcome.new(skill: skill, etat: state)
+    Outcome.new(skill: skill, state: state)
   end
 end

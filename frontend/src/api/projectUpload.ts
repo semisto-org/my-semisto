@@ -24,9 +24,9 @@ export type SignFile = {
 };
 
 export type ProjectFile = RecordingThread & {
-  projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
-  dossier: { id: number; title: string };
-  fichier: {
+  project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
+  folder: { id: number; title: string };
+  file: {
     id: number;
     title: string;
     status: string;
@@ -77,8 +77,8 @@ export function useEditFile(projectId: number, uploadId: number) {
 }
 
 export function useReplaceFile(projectId: number, uploadId: number) {
-  return useFilePage(projectId, uploadId, async (d: { fichier: File; hubId: number; progres?: (f: number) => void; etape?: (e: SendingStep) => void; signal?: AbortSignal }) => {
-    const signedId = await sendFile(d.fichier, { hubId: d.hubId, progres: d.progres, etape: d.etape, signal: d.signal, usage: "project_upload" });
+  return useFilePage(projectId, uploadId, async (d: { file: File; hubId: number; progress?: (f: number) => void; step?: (e: SendingStep) => void; signal?: AbortSignal }) => {
+    const signedId = await sendFile(d.file, { hubId: d.hubId, progress: d.progress, step: d.step, signal: d.signal, usage: "project_upload" });
     return api<{ project_upload: ProjectFile }>(`/my/projects/${projectId}/uploads/${uploadId}/replace`, {
       method: "POST",
       body: { signed_id: signedId },
@@ -89,48 +89,48 @@ export function useReplaceFile(projectId: number, uploadId: number) {
 export type Upload = {
   vaultId: number;
   hubId: number;
-  fichiers: File[];
+  files: File[];
   caption: string;
-  progres?: (index: number, fraction: number) => void;
-  etape?: (index: number, step: SendingStep) => void;
+  progress?: (index: number, fraction: number) => void;
+  step?: (index: number, step: SendingStep) => void;
   // Annuler l'envoi : rien n'est posé dans le dossier (les octets déjà partis ne s'attachent à rien).
   signal?: AbortSignal;
 };
-export type UploadResult = { poses: { id: number; title: string }[]; echecs: { nom: string; code: string }[] };
+export type UploadResult = { placed: { id: number; title: string }[]; failures: { name: string; code: string }[] };
 
 // Chaque fichier part seul : un fichier trop lourd ou une coupure n'empêche pas
 // les autres d'arriver (#815). Le serveur dit ensuite lesquels il a posés.
 export function useDropFiles(projectId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ vaultId, hubId, fichiers: files, caption, progres: progress, etape: step, signal }: Upload): Promise<UploadResult> => {
-      const sent: { signedId: string; nom: string }[] = [];
-      const failures: UploadResult["echecs"] = [];
+    mutationFn: async ({ vaultId, hubId, files, caption, progress, step, signal }: Upload): Promise<UploadResult> => {
+      const sent: { signedId: string; name: string }[] = [];
+      const failures: UploadResult["failures"] = [];
       for (const [i, f] of files.entries()) {
         try {
           sent.push({
-            signedId: await sendFile(f, { hubId, signal, usage: "project_upload", progres: (x) => progress?.(i, x), etape: (t) => step?.(i, t) }),
-            nom: f.name,
+            signedId: await sendFile(f, { hubId, signal, usage: "project_upload", progress: (x) => progress?.(i, x), step: (t) => step?.(i, t) }),
+            name: f.name,
           });
         } catch (e) {
           if (signal?.aborted) throw new DOMException("Envoi annulé", "AbortError");
-          failures.push({ nom: f.name, code: e instanceof ApiError ? e.code : "upload_failed" });
+          failures.push({ name: f.name, code: e instanceof ApiError ? e.code : "upload_failed" });
         }
       }
-      if (sent.length === 0) return { poses: [], echecs: failures };
+      if (sent.length === 0) return { placed: [], failures: failures };
       try {
         const r = await api<{ uploads: { id: number; title: string }[]; failures: { signed_id: string; code: string }[] }>(`/my/projects/${projectId}/uploads`, {
           method: "POST",
           body: { vault_id: vaultId, signed_ids: sent.map((e) => e.signedId), caption },
         });
-        const nameOf = (id: string) => sent.find((x) => x.signedId === id)?.nom ?? "Un fichier";
-        return { poses: r.uploads, echecs: [...failures, ...r.failures.map((f) => ({ nom: nameOf(f.signed_id), code: f.code }))] };
+        const nameOf = (id: string) => sent.find((x) => x.signedId === id)?.name ?? "Un fichier";
+        return { placed: r.uploads, failures: [...failures, ...r.failures.map((f) => ({ name: nameOf(f.signed_id), code: f.code }))] };
       } catch (e) {
         // Aucun fichier posé : le corps dit pourquoi, fichier par fichier.
         if (e instanceof ApiError && e.code === "no_file_added") {
           const refusal = (e.details.failures ?? []) as { signed_id: string; code: string }[];
           const reason = (id: string) => refusal.find((f) => f.signed_id === id)?.code ?? "upload_failed";
-          return { poses: [], echecs: [...failures, ...sent.map((x) => ({ nom: x.nom, code: reason(x.signedId) }))] };
+          return { placed: [], failures: [...failures, ...sent.map((x) => ({ name: x.name, code: reason(x.signedId) }))] };
         }
         throw e;
       }

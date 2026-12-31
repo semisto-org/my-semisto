@@ -32,16 +32,16 @@ export type TransactionRow = {
   deletable: boolean;
 };
 
-export type Closing = { du: string; au: string; libelle: string };
+export type Closing = { from: string; until: string; label: string };
 
-export type CashRegister = Pick<AdministrationHome, "contexte" | "barre"> & {
-  caisse: { id: number; nom: string; structure_id: number };
-  solde: { cents: number; entrees: number; sorties: number; negatif: boolean };
-  periode: { du: string; au: string } | null;
-  totaux: { nombre: number; entrees: number; sorties: number; net: number };
-  colonnes: Columns;
-  lignes: TransactionRow[];
-  plafond: number;
+export type CashRegister = Pick<AdministrationHome, "context" | "bar"> & {
+  cash_register: { id: number; name: string; structure_id: number };
+  balance: { cents: number; entries: number; exits: number; negatif: boolean };
+  period: { from: string; until: string } | null;
+  totals: { number: number; entries: number; exits: number; net: number };
+  columns: Columns;
+  rows: TransactionRow[];
+  cap: number;
   truncated: boolean;
   closings: Closing[];
   categories: string[];

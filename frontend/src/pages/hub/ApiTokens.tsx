@@ -13,7 +13,7 @@ export function ApiTokens() {
   const query = useApiTokens(admin === true);
   const [message, announce, alertRef] = useAnnouncement();
   return (
-    <SettingsFrame titre="Jetons API" screen="jetons" admin={admin} query={query}>
+    <SettingsFrame title="Jetons API" screen="jetons" admin={admin} query={query}>
       {(d) => (
         <>
           <p className="m-0 max-w-2xl text-encre-douce">

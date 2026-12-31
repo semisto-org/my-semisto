@@ -71,7 +71,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     idea = d["proposals"].sole
     assert_equal "Un atelier de greffe", idea["title"]
     assert_equal({ "count" => 0, "label" => idea["vote"]["label"], "voted" => false, "can_vote" => true }, idea["vote"])
-    assert_equal "en_cours", d["quest"]["etat"]
+    assert_equal "en_cours", d["quest"]["state"]
     assert_equal({ "complete" => false, "missions" => [] }, d["for_you"])
     assert_equal %w[challenge feed heroes_of_month], d["week"].keys.sort
   end

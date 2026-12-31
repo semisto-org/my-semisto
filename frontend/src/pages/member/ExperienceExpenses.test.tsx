@@ -6,11 +6,11 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { ExperienceExpenses } from "../../api/memberExperience";
 import { answerEmptyTableOfContents } from "../../test/emptyTableOfContents";
 
-const sendings = vi.hoisted(() => ({ fichiers: [] as File[] }));
+const sendings = vi.hoisted(() => ({ files: [] as File[] }));
 vi.mock("../../api/directUpload", async (original) => ({
   ...(await original<typeof import("../../api/directUpload")>()),
   sendFile: vi.fn(async (f: File) => {
-    sendings.fichiers.push(f);
+    sendings.files.push(f);
     return "signe-1";
   }),
 }));
@@ -95,7 +95,7 @@ function renderAt(path: string) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  sendings.fichiers = [];
+  sendings.files = [];
 });
 
 describe("Les frais d'une session", () => {
@@ -146,7 +146,7 @@ describe("Les frais d'une session", () => {
     await waitFor(() =>
       expect(screen.getByTestId("experience-frais-annonce").textContent).toBe("Frais encodé : la comptabilité te le remboursera avec ton décompte."),
     );
-    expect(sendings.fichiers).toEqual([ticket]);
+    expect(sendings.files).toEqual([ticket]);
     expect(calls).toEqual([
       {
         url: expect.stringMatching(/\/my\/experience\/7\/expenses$/),

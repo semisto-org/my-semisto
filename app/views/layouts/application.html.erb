@@ -66,21 +66,21 @@
       la teinte ne part pas à l'imprimante. Vérifié, pas supposé (voir le test). %>
   <% teinte_de_fond = Current.user&.background_tint_color %>
   <% chrome = Current.user %>
-  <% cadre = chrome && frame_active? %>
-  <body class="min-h-screen <%= cadre ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-avec-cadre" if cadre %>"
+  <% framed = chrome && frame_active? %>
+  <body class="min-h-screen <%= framed ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-avec-cadre" if framed %>"
         <%= tag.attributes(style: "background-color: #{teinte_de_fond}", data: { testid: "tinted-body" }) if teinte_de_fond %>
-        data-controller="keyboard<%= " cadre-tiroir" if cadre %>"
+        data-controller="keyboard<%= " cadre-tiroir" if framed %>"
         data-keyboard-me-value="<%= Current.user&.id %>">
     <%# #131 — bandeau permanent d'impersonation, avant tout le chrome. %>
     <%= render "shared/impersonation_banner" %>
     <%# Refonte, étape 3 — le cadre unique, pour toute personne connectée : la
         barre groupée par rôle a remplacé le sélecteur d'apps. %>
-    <%= render "cadre/barre", fixe: true if cadre %>
+    <%= render "cadre/barre", fixe: true if framed %>
     <%# Étape 8 — et sur téléphone, la même navigation en tiroir. %>
-    <%= render "cadre/tiroir" if cadre %>
+    <%= render "cadre/tiroir" if framed %>
     <% if chrome %>
       <%# print:hidden (#31) — le chrome du shell est retiré à l'impression (Basecamp 1135). %>
-      <header data-tn-entete="shell" class="<%= "lg:hidden" if cadre && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
+      <header data-tn-entete="shell" class="<%= "lg:hidden" if framed && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
         <%# Leur composition (2026-08-17) : Accueil de l'outil · nom de l'outil
             (→ menu de saut) · notifications. Une seule implémentation, partagée
             avec le layout des lentilles — le détail vit dans le partial. %>
@@ -120,7 +120,7 @@
             plus de filet de couleur en haut. Le pôle se dit par son badge
             (`shared/_pole_badge`), pas par une bordure qu'on ne lit pas. Le
             padding reste : la barre permanente l'annule par ses marges négatives. %>
-        <div data-panel class="<%= cadre ? "bg-white" : "border-t-4 bg-white shadow-panel" %> px-5 pb-12 pt-8 sm:px-11 <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>" <% unless cadre %>style="border-top-color: <%= content_for?(:pole_color) ? yield(:pole_color) : "var(--color-brand-700)" %>"<% end %>>
+        <div data-panel class="<%= framed ? "bg-white" : "border-t-4 bg-white shadow-panel" %> px-5 pb-12 pt-8 sm:px-11 <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>" <% unless framed %>style="border-top-color: <%= content_for?(:pole_color) ? yield(:pole_color) : "var(--color-brand-700)" %>"<% end %>>
           <%# La barre permanente est le PREMIER enfant du panneau — elle lui
               appartient (VISUAL-SPEC §1). Ses marges négatives annulent le
               padding pour qu'elle en occupe toute la largeur, et le contenu

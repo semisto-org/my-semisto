@@ -110,10 +110,10 @@ class ProjectMembership < ApplicationRecord
   # calme comprise (ISC-614). Sans acteur connu (import, console, job), on ne
   # prévient pas : le courriel dit « X t'a ajouté·e » et ne peut pas mentir.
   def self.notify_people(user, project)
-    invite = Current.user
-    return false if invite.nil? || user.quiet_email?
+    invitee = Current.user
+    return false if invitee.nil? || user.quiet_email?
 
-    ProjectInvitationMailer.invite(user, project, invite).deliver_later
+    ProjectInvitationMailer.invite(user, project, invitee).deliver_later
     true
   end
 
@@ -146,7 +146,7 @@ class ProjectMembership < ApplicationRecord
     throw :abort
   end
 
-  def salons = project.recordings.where(recordable_type: "Campfire")
+  def rooms = project.recordings.where(recordable_type: "Campfire")
 
   # #825 — les salons qui abonnent D'OFFICE. Un second Chat n'inclut pas tout le
   # monde (parité Basecamp) : arriver dans le projet ne doit pas y inscrire non
@@ -156,10 +156,10 @@ class ProjectMembership < ApplicationRecord
     # salons ont quitté les docks, une notification y mènerait à un écran que le
     # hub ne propose plus. Les abonnements DÉJÀ posés ne sont pas touchés —
     # éteindre n'efface rien, et rallumer doit tout rendre à l'identique.
-    return salons.none unless Tool.hub_offers?("campfire", project.hub)
+    return rooms.none unless Tool.hub_offers?("campfire", project.hub)
 
     roots = project.tools.where(kind: "campfire").select(&:auto_subscribe?).map(&:root_recording_id).compact
-    salons.where(id: roots)
+    rooms.where(id: roots)
   end
 
   def subscribe_to_channels
@@ -171,7 +171,7 @@ class ProjectMembership < ApplicationRecord
   # Quitter le projet retire les abonnements : sans ça, une personne sortie
   # continuerait de recevoir les notifications d'un salon qu'elle ne peut plus
   # ouvrir — une notification qui mène à un 404.
-  def unsubscribe_from_channels = Subscription.where(subscribable: salons, user_id: user_id).destroy_all
+  def unsubscribe_from_channels = Subscription.where(subscribable: rooms, user_id: user_id).destroy_all
 
   def keeps_a_project_admin
     others = ProjectMembership.where(project_id: project_id, role: "admin").where.not(id: id)

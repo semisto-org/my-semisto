@@ -3,4 +3,4 @@
     reçu. Ce qui change est ce qui VIENDRA, et la confirmation le dit à même la
     ligne — puis s'efface. %>
 <%= turbo_stream.replace("notif_confirmation_#{@notification_id}", partial: "shared/notif_confirmation",
-      locals: { id: @notification_id, texte: @confirmation }) %>
+      locals: { id: @notification_id, text: @confirmation }) %>

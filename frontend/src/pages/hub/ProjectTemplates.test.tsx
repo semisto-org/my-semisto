@@ -20,48 +20,48 @@ const me = (role: string) => ({
 });
 
 const FRAME = {
-  hub: { id: 1, nom: "Semisto Wallonie" },
+  hub: { id: 1, name: "Semisto Wallonie" },
   navigation: [
     {
-      cle: "hub",
-      libelle: "Le hub",
-      entrees: [
-        { cle: "poles", libelle: "Pôles", url: "/app/hub/settings/poles" },
-        { cle: "outils", libelle: "Outils", url: "/app/hub/settings/tools" },
-        { cle: "categories_messages", libelle: "Catégories de messages", url: "/app/hub/settings/message-categories" },
-        { cle: "types_reunion", libelle: "Types de réunion", url: "/app/hub/settings/meeting-types" },
+      key: "hub",
+      label: "Le hub",
+      entries: [
+        { key: "poles", label: "Pôles", url: "/app/hub/settings/poles" },
+        { key: "outils", label: "Outils", url: "/app/hub/settings/tools" },
+        { key: "categories_messages", label: "Catégories de messages", url: "/app/hub/settings/message-categories" },
+        { key: "types_reunion", label: "Types de réunion", url: "/app/hub/settings/meeting-types" },
       ],
     },
   ],
 };
 
 const project = (id: number, name: string, access: "all_access" | "invite_only", extra = {}) => ({
-  id, nom: name, page: `/app/projects/${id}`, settings_url: `/app/projects/${id}/settings`, pole: null, acces: access,
-  membres: [{ id: 1, nom: "Léa Martin", role: "admin" as const }, { id: 2, nom: "Tom Dupont", role: "member" as const }], nova_watch: false, time_tracking: true, featured: false, archivable: true, ...extra,
+  id, name: name, page: `/app/projects/${id}`, settings_url: `/app/projects/${id}/settings`, pole: null, access: access,
+  members: [{ id: 1, name: "Léa Martin", role: "admin" as const }, { id: 2, name: "Tom Dupont", role: "member" as const }], nova_watch: false, time_tracking: true, featured: false, archivable: true, ...extra,
 });
 const PROJECTS: ProjectSettings = {
   ...FRAME,
-  ouverts: [project(10, "Verger partagé", "all_access", { pole: "Design" }), project(11, "QG", "all_access", { featured: null, archivable: false })],
+  opened: [project(10, "Verger partagé", "all_access", { pole: "Design" }), project(11, "QG", "all_access", { featured: null, archivable: false })],
   invitation: [project(12, "Haie nourricière", "invite_only")],
-  archives: [{ id: 13, nom: "Ancien chantier", page: "/app/projects/13", pole: null }],
+  archives: [{ id: 13, name: "Ancien chantier", page: "/app/projects/13", pole: null }],
 };
 const TEMPLATES: TemplateSettings = {
   ...FRAME,
-  modeles: [
-    { id: 20, nom: "Plantation type", page: "/app/hub/settings/templates/20", outils: ["Messages", "Tâches"] },
-    { id: 21, nom: "Formation type", page: "/app/hub/settings/templates/21", outils: [] },
+  templates: [
+    { id: 20, name: "Plantation type", page: "/app/hub/settings/templates/20", tools: ["Messages", "Tâches"] },
+    { id: 21, name: "Formation type", page: "/app/hub/settings/templates/21", tools: [] },
   ],
-  archives: [{ id: 22, nom: "Ancien modèle", page: "/app/hub/settings/templates/22", outils: [] }],
+  archives: [{ id: 22, name: "Ancien modèle", page: "/app/hub/settings/templates/22", tools: [] }],
 };
 const LISTS: ListTemplateSettings = {
   ...FRAME,
-  modeles: [{ id: 30, nom: "Plantation", description: "Les étapes", taches: 2, lignes: "Commander les plants | J-7\nPlanter | J" }],
+  templates: [{ id: 30, name: "Plantation", description: "Les étapes", tasks: 2, rows: "Commander les plants | J-7\nPlanter | J" }],
 };
 
 type Call = { url: string; method: string; body?: unknown };
 type Answers<E> = Record<string, [unknown, number, ((e: E) => void)?]>;
 
-function stub<E>(screen: string, key: string, state: E, { role = "admin", reponses: answers = {} as Answers<E> } = {}) {
+function stub<E>(screen: string, key: string, state: E, { role = "admin", replies: answers = {} as Answers<E> } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -103,13 +103,13 @@ afterEach(() => {
 
 describe("Réglages du hub : Projets du hub", () => {
   it("un membre non admin voit l'accès réservé", async () => {
-    stub("projects", "hub_reglages_projets", structuredClone(PROJECTS), { role: "member" });
+    stub("projects", "hub_settings_projects", structuredClone(PROJECTS), { role: "member" });
     renderPage("/hub/settings/projects");
     expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
   });
 
   it("les trois sections, les membres, les réglages ; la recherche filtre", async () => {
-    stub("projects", "hub_reglages_projets", structuredClone(PROJECTS));
+    stub("projects", "hub_settings_projects", structuredClone(PROJECTS));
     renderPage("/hub/settings/projects");
     await screen.findByRole("heading", { level: 3, name: "Verger partagé" });
     expect(screen.getByRole("heading", { level: 2, name: "Ouverts à tout le hub (2)" })).toBeInTheDocument();
@@ -130,9 +130,9 @@ describe("Réglages du hub : Projets du hub", () => {
   });
 
   it("le rôle d'un membre dans un projet : « Admin du projet » ou « Membre » ; le dernier admin se refuse dans une alerte", async () => {
-    const calls = stub("projects", "hub_reglages_projets", structuredClone(PROJECTS), {
-      reponses: {
-        "PATCH /api/v1/my/hub/settings/projects/12/members/2/role": [{}, 200, (e) => (e.invitation[0]!.membres[1]!.role = "admin")],
+    const calls = stub("projects", "hub_settings_projects", structuredClone(PROJECTS), {
+      replies: {
+        "PATCH /api/v1/my/hub/settings/projects/12/members/2/role": [{}, 200, (e) => (e.invitation[0]!.members[1]!.role = "admin")],
         "PATCH /api/v1/my/hub/settings/projects/12/members/1/role": [
           { error: { code: "last_project_admin", message: "C'est le dernier admin de ce projet." } },
           422,
@@ -157,8 +157,8 @@ describe("Réglages du hub : Projets du hub", () => {
   });
 
   it("passer sur invitation : le projet change de section, le focus le suit", async () => {
-    const calls = stub("projects", "hub_reglages_projets", structuredClone(PROJECTS), {
-      reponses: { "PATCH /api/v1/hub_settings/projects/10": [{}, 200, (e) => { const [p] = e.ouverts.splice(0, 1); e.invitation.push({ ...p!, acces: "invite_only" }); }] },
+    const calls = stub("projects", "hub_settings_projects", structuredClone(PROJECTS), {
+      replies: { "PATCH /api/v1/hub_settings/projects/10": [{}, 200, (e) => { const [p] = e.opened.splice(0, 1); e.invitation.push({ ...p!, access: "invite_only" }); }] },
     });
     renderPage("/hub/settings/projects");
     await screen.findByRole("heading", { level: 3, name: "Verger partagé" });
@@ -169,9 +169,9 @@ describe("Réglages du hub : Projets du hub", () => {
   });
 
   it("archiver se confirme, puis désarchiver ; un refus s'annonce dans une alerte", async () => {
-    stub("projects", "hub_reglages_projets", structuredClone(PROJECTS), {
-      reponses: {
-        "POST /api/v1/hub_settings/projects/12/archive": [{}, 200, (e) => { e.invitation = []; e.archives.push({ id: 12, nom: "Haie nourricière", page: "/app/projects/12", pole: null }); }],
+    stub("projects", "hub_settings_projects", structuredClone(PROJECTS), {
+      replies: {
+        "POST /api/v1/hub_settings/projects/12/archive": [{}, 200, (e) => { e.invitation = []; e.archives.push({ id: 12, name: "Haie nourricière", page: "/app/projects/12", pole: null }); }],
         "POST /api/v1/hub_settings/projects/13/unarchive": [{ error: { code: "invalid", messages: ["Refusé."] } }, 422],
       },
     });
@@ -194,10 +194,10 @@ describe("Réglages du hub : Modèles de projet", () => {
     // Une frame peut passer avant le rendu qui rend le bouton : requestAnimationFrame immédiat.
     // Seul un effet post-commit retrouve alors « Renommer ».
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
-    const calls = stub("templates", "hub_reglages_modeles", structuredClone(TEMPLATES), {
-      reponses: {
-        "PATCH /api/v1/hub_settings/templates/20": [{}, 200, (e) => (e.modeles[0]!.nom = "Plantation")],
-        "DELETE /api/v1/hub_settings/templates/20": [{}, 204, (e) => e.modeles.splice(0, 1)],
+    const calls = stub("templates", "hub_settings_templates", structuredClone(TEMPLATES), {
+      replies: {
+        "PATCH /api/v1/hub_settings/templates/20": [{}, 200, (e) => (e.templates[0]!.name = "Plantation")],
+        "DELETE /api/v1/hub_settings/templates/20": [{}, 204, (e) => e.templates.splice(0, 1)],
       },
     });
     renderPage("/hub/settings/templates");
@@ -226,8 +226,8 @@ describe("Réglages du hub : Modèles de projet", () => {
   });
 
   it("lancer un projet depuis un modèle mène au projet", async () => {
-    const calls = stub("templates", "hub_reglages_modeles", structuredClone(TEMPLATES), {
-      reponses: { "POST /api/v1/projects/from_template": [{ project: { id: 99 } }, 201] },
+    const calls = stub("templates", "hub_settings_templates", structuredClone(TEMPLATES), {
+      replies: { "POST /api/v1/projects/from_template": [{ project: { id: 99 } }, 201] },
     });
     renderPage("/hub/settings/templates");
     await screen.findByRole("heading", { level: 3, name: "Plantation type" });
@@ -240,12 +240,12 @@ describe("Réglages du hub : Modèles de projet", () => {
 
 describe("Réglages du hub : Modèles de liste", () => {
   it("les tâches dans l'ordre ; créer, avec le refus du nom vide qui se rejoue", async () => {
-    const calls = stub("list-templates", "hub_reglages_modeles_listes", structuredClone(LISTS), {
-      reponses: {
+    const calls = stub("list-templates", "hub_settings_list_templates", structuredClone(LISTS), {
+      replies: {
         "POST /api/v1/hub_settings/todolist_templates": [
           { todolist_template: { id: 31 } },
           201,
-          (e) => e.modeles.push({ id: 31, nom: "Formation", description: "", taches: 1, lignes: "Accueillir" }),
+          (e) => e.templates.push({ id: 31, name: "Formation", description: "", tasks: 1, rows: "Accueillir" }),
         ],
       },
     });
@@ -271,8 +271,8 @@ describe("Réglages du hub : Modèles de liste", () => {
 
   it("modifier puis enregistrer : le focus revient sur « Modifier », après le rendu", async () => {
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (f(0), 0));
-    const calls = stub("list-templates", "hub_reglages_modeles_listes", structuredClone(LISTS), {
-      reponses: { "PATCH /api/v1/hub_settings/todolist_templates/30": [{}, 200, (e) => (e.modeles[0]!.nom = "Plantation d'automne")] },
+    const calls = stub("list-templates", "hub_settings_list_templates", structuredClone(LISTS), {
+      replies: { "PATCH /api/v1/hub_settings/todolist_templates/30": [{}, 200, (e) => (e.templates[0]!.name = "Plantation d'automne")] },
     });
     renderPage("/hub/settings/list-templates");
     await screen.findByRole("heading", { level: 3, name: "Plantation" });
@@ -286,8 +286,8 @@ describe("Réglages du hub : Modèles de liste", () => {
   });
 
   it("supprimer se confirme, puis le focus va au titre de la liste", async () => {
-    stub("list-templates", "hub_reglages_modeles_listes", structuredClone(LISTS), {
-      reponses: { "DELETE /api/v1/hub_settings/todolist_templates/30": [{}, 204, (e) => (e.modeles = [])] },
+    stub("list-templates", "hub_settings_list_templates", structuredClone(LISTS), {
+      replies: { "DELETE /api/v1/hub_settings/todolist_templates/30": [{}, 204, (e) => (e.templates = [])] },
     });
     renderPage("/hub/settings/list-templates");
     await screen.findByRole("heading", { level: 3, name: "Plantation" });

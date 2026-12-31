@@ -19,17 +19,17 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     @reader = users(:two)   # membre du hub, PAS du projet
     Membership.find_or_create_by!(user: @reader, hub: @hub) { |m| m.role = "member" }
 
-    @projet = Project.create!(hub: @hub, name: "Academy 2026-2027", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Academy 2026-2027", kind: "circle",
                               creator: @owner, access: "invite_only")
-    @projet.project_memberships.find_or_create_by!(user: @owner)
+    @project.project_memberships.find_or_create_by!(user: @owner)
 
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @owner).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @owner, parent: @board,
+    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @owner).root_recording
+    @message = Recording.compose!(bucket: @project, creator: @owner, parent: @board,
                                   recordable: Message.new(body: "Compte rendu"), title: "Réunion du 9 septembre")
-    @todoset = @projet.install_tool!(kind: "todoset", creator: @owner).root_recording
-    @todolist = Recording.compose!(bucket: @projet, creator: @owner, parent: @todoset,
+    @todoset = @project.install_tool!(kind: "todoset", creator: @owner).root_recording
+    @todolist = Recording.compose!(bucket: @project, creator: @owner, parent: @todoset,
                                    recordable: Todolist.new, title: "Réunion Academy — 9 septembre")
-    @todo = Recording.compose!(bucket: @projet, creator: @owner, parent: @todolist,
+    @todo = Recording.compose!(bucket: @project, creator: @owner, parent: @todolist,
                                recordable: Todo.new, title: "Écrire le programme")
 
     sign_in_as @reader
@@ -39,10 +39,10 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   # ── La LECTURE s'ouvre ──────────────────────────────────────────────────────
 
   test "un non-membre ouvre le projet, voit son contenu et le bandeau" do
-    get project_path(@projet, ancienne: 1)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1, "sans bandeau, la page se lit comme un projet amputé"
-    assert_match @projet.name, response.body
+    assert_match @project.name, response.body
   end
 
   test "un non-membre ouvre les écrans des OUTILS du projet, avec leur contenu réel" do
@@ -52,7 +52,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
 
     # La page d'un message est celle de l'app React (#293) : la v1 y redirige un lecteur comme un membre.
     get message_path(@message)
-    assert_redirected_to "/app/projects/#{@projet.id}/messages/#{@message.id}"
+    assert_redirected_to "/app/projects/#{@project.id}/messages/#{@message.id}"
 
     get todoset_path(@todoset, ancienne: 1)
     assert_response :success
@@ -60,7 +60,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "AUCUNE affordance d'écriture n'est rendue sur la page du projet" do
-    get project_path(@projet, ancienne: 1)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=add-tool-trigger]", 0, "pas de « Ajouter un outil »"
     assert_select "[data-testid=add-tool-modal]", 0
@@ -72,15 +72,15 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   # boost, ni abonnement, ni geste (`Message.test.tsx`, projet en lecture seule) ; le signet, LUI, reste
   # (`api_item_actions_test`, signet sur un projet qu'on ne fait que lire).
   test "ni sur la page d'un message : l'API dit `writable` faux et ne porte pas `edit`" do
-    get "/api/v1/my/projects/#{@projet.id}/messages/#{@message.id}"
+    get "/api/v1/my/projects/#{@project.id}/messages/#{@message.id}"
     assert_response :success
     page = JSON.parse(response.body)["project_message"]
-    assert_equal false, page.dig("projet", "writable")
+    assert_equal false, page.dig("project", "writable")
     assert_nil page["edit"]
   end
 
   test "le bandeau porte une porte de sortie : demander l'accès et l'annuaire" do
-    get project_path(@projet, ancienne: 1)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-request-access]", 1
     assert_select "[data-testid=project-readonly-directory]", 1
   end
@@ -121,9 +121,9 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "renommer le projet est refusé" do
-    patch project_path(@projet), params: { project: { name: "Renommé par un passant" } }
+    patch project_path(@project), params: { project: { name: "Renommé par un passant" } }
     assert_response :not_found, "les portes d'ÉCRITURE du projet gardent la porte de l'appartenance"
-    assert_equal "Academy 2026-2027", @projet.reload.name
+    assert_equal "Academy 2026-2027", @project.reload.name
   end
 
   # ── …et le BOOKMARK passe ──────────────────────────────────────────────────
@@ -146,7 +146,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   test "la console elle-même bute : la garde vit au modèle, pas au contrôleur" do
     Current.user = @reader
     assert_raises(Project::ReadOnlyAccess) do
-      Recording.compose!(bucket: @projet, creator: @reader, parent: @board,
+      Recording.compose!(bucket: @project, creator: @reader, parent: @board,
                          recordable: Message.new(body: "forgé"), title: "Par la console")
     end
     assert_raises(Project::ReadOnlyAccess) { @message.boost!(booster: @reader, content: "🙌") }
@@ -168,14 +168,14 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     token = ApiToken.create!(user: @reader, hub: @hub, name: "banc", scopes: %w[projecto])
     headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
 
-    get "/api/v1/projects/#{@projet.id}", headers: headers
+    get "/api/v1/projects/#{@project.id}", headers: headers
     assert_response :success
     body = JSON.parse(response.body)["project"]
     assert_equal false, body["writable"], "il lit, il n'écrit pas — et l'API le DIT"
     assert_equal "invite_only", body["access"]
 
     assert_no_difference -> { Recording.count } do
-      post "/api/v1/recordings", params: { project_id: @projet.id, type: "Message", parent_id: @board.id, title: "forgé" },
+      post "/api/v1/recordings", params: { project_id: @project.id, type: "Message", parent_id: @board.id, title: "forgé" },
            headers: headers
     end
     assert_response :forbidden
@@ -189,11 +189,11 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     get "/api/v1/projects", headers: headers
     assert_response :success
     ids = JSON.parse(response.body)["projects"].map { |p| p["id"] }
-    assert_not_includes ids, @projet.id, "scope=member (défaut) = le comportement d'avant, mot pour mot"
+    assert_not_includes ids, @project.id, "scope=member (défaut) = le comportement d'avant, mot pour mot"
 
     get "/api/v1/projects", params: { scope: "hub" }, headers: headers
     assert_response :success
-    assert_includes JSON.parse(response.body)["projects"].map { |p| p["id"] }, @projet.id
+    assert_includes JSON.parse(response.body)["projects"].map { |p| p["id"] }, @project.id
 
     get "/api/v1/projects", params: { scope: "galaxie" }, headers: headers
     assert_response :unprocessable_content

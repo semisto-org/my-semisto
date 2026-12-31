@@ -5,7 +5,7 @@
     contrôleur Stimulus `rapprochement`. %>
 <% content_for :title, t("administratio.reconciliation.title") %>
 <% dv = "administratio.reconciliation.deux_volets" %>
-<% garder = request.query_parameters.slice("q", "account", "direction", "month") %>
+<% keep = request.query_parameters.slice("q", "account", "direction", "month") %>
 
 <%= render "administratio/header", current: :reconciliation,
       title: t("administratio.reconciliation.title"),
@@ -18,13 +18,13 @@
   <div role="tablist" aria-label="<%= t("#{dv}.onglets_aria") %>" class="flex rounded-[10px] border border-loam-100 bg-loam-50 p-[3px]">
     <% [ [ "a_traiter", t("#{dv}.onglet_a_traiter"), @count_open ],
          [ "ecartes", t("#{dv}.onglet_ecartes"), @count_ignored ],
-         [ "rapproches", t("#{dv}.onglet_rapproches"), @count_done ] ].each do |vue, libelle, n| %>
-      <% actif = @vue == vue %>
-      <%= link_to administratio_reconciliation_path(garder.merge(vue: (vue == "a_traiter" ? nil : vue)).compact),
-            role: "tab", aria: { selected: actif },
-            class: "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs transition #{actif ? "bg-white font-bold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"}",
-            data: { testid: "reconcile-tab-#{vue}" } do %>
-        <%= libelle %> <span class="tabular-nums <%= actif ? "text-adm-ink" : "text-loam-400" %>"><%= number_with_delimiter(n, delimiter: " ") %></span>
+         [ "rapproches", t("#{dv}.onglet_rapproches"), @count_done ] ].each do |view, label, n| %>
+      <% active = @view == view %>
+      <%= link_to administratio_reconciliation_path(keep.merge(vue: (view == "a_traiter" ? nil : view)).compact),
+            role: "tab", aria: { selected: active },
+            class: "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs transition #{active ? "bg-white font-bold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"}",
+            data: { testid: "reconcile-tab-#{view}" } do %>
+        <%= label %> <span class="tabular-nums <%= active ? "text-adm-ink" : "text-loam-400" %>"><%= number_with_delimiter(n, delimiter: " ") %></span>
       <% end %>
     <% end %>
   </div>
@@ -38,7 +38,7 @@
 
 <%# ── Filtres (GET simple) ──────────────────────────────────────────────── %>
 <%= form_with url: administratio_reconciliation_path, method: :get, class: "mt-4 flex flex-wrap items-center gap-2", data: { testid: "reconcile-filters", turbo_action: "advance" } do %>
-  <%= hidden_field_tag :vue, @vue unless @vue == "a_traiter" %>
+  <%= hidden_field_tag :vue, @view unless @view == "a_traiter" %>
   <label class="relative min-w-[220px] flex-1 sm:max-w-xs">
     <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-loam-400"><%= dash_icon("search", size: 15) %></span>
     <%= search_field_tag :q, @query,
@@ -64,13 +64,13 @@
     <%= t("administratio.filters.apply") %>
   </button>
   <% if @filtered %>
-    <%= link_to t("administratio.filters.reset"), administratio_reconciliation_path(vue: (@vue == "a_traiter" ? nil : @vue)),
+    <%= link_to t("administratio.filters.reset"), administratio_reconciliation_path(vue: (@view == "a_traiter" ? nil : @view)),
           class: "text-sm font-medium text-loam-500 underline-offset-2 hover:text-adm-ink hover:underline",
           data: { testid: "reconcile-filters-reset" } %>
   <% end %>
 <% end %>
 
-<% case @vue %>
+<% case @view %>
 <% when "a_traiter" %>
   <% if @file.empty? %>
     <% if @filtered %>
@@ -88,7 +88,7 @@
         <ul class="max-h-[60vh] overflow-y-auto lg:max-h-[calc(100vh-16rem)]" data-testid="reconcile-queue">
           <% @file.each_with_index do |tx, i| %>
             <%= render "file_item", tx: tx, following: @file[i + 1], selected: tx == @selected,
-                  pret: i < @ready_count && @page == 1, garder: garder %>
+                  ready: i < @ready_count && @page == 1, keep: keep %>
           <% end %>
         </ul>
         <% if @pages > 1 %>
@@ -98,8 +98,8 @@
 
       <%# ── Le mouvement choisi ── %>
       <%= turbo_frame_tag "reconcile_detail", class: "block min-w-0", data: { rapprochement_target: "detail" } do %>
-        <%= render "detail", tx: @selected, propositions: @proposals, evidente: @obvious,
-              following: @following, recherche: @search_query, resultats: @results, garder: garder %>
+        <%= render "detail", tx: @selected, proposals: @proposals, evidente: @obvious,
+              following: @following, search_query: @search_query, results: @results, keep: keep %>
       <% end %>
     </div>
   <% end %>
@@ -141,9 +141,9 @@
               <span class="tabular-nums"><%= tx.date.strftime("%d/%m/%Y") %></span>
               <span aria-hidden="true">·</span>
               <span><%= t("#{dv}.vers") %></span>
-              <% lien = reconciliation_record_link(doc) %>
-              <% libelle = "#{t("administratio.reconciliation.doc_#{doc.class.name.underscore}", default: "")} · #{doc&.name.presence || "–"}" %>
-              <%= lien ? link_to(libelle, lien, class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : libelle %>
+              <% link = reconciliation_record_link(doc) %>
+              <% label = "#{t("administratio.reconciliation.doc_#{doc.class.name.underscore}", default: "")} · #{doc&.name.presence || "–"}" %>
+              <%= link ? link_to(label, link, class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : label %>
             </div>
           </div>
           <div class="flex items-center gap-4">

@@ -76,7 +76,7 @@ class ApiPeopleMyTest < ActionDispatch::IntegrationTest
     bookmarks = JSON.parse(response.body)["bookmarks"]
     assert_equal [ "Second", "Premier" ], bookmarks.map { |b| b["title"] }
     assert_equal "Message", bookmarks.first["type_label"]
-    assert_equal "/projects/#{@project.id}/messages/#{r2.id}", bookmarks.first["lien"]
+    assert_equal "/projects/#{@project.id}/messages/#{r2.id}", bookmarks.first["link"]
 
     # Un signet posé dans un autre hub ne sort pas ici (le hub du jeton).
     elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)

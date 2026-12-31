@@ -7,10 +7,10 @@ class AcademySessionProgramResource
       { academy_session_program: {
         id: page.list.id,
         project_id: activity.id,
-        entete: {
+        header: {
           session: AcademySessionResource.session(page),
-          onglets: AcademySessionResource.onglets(page, !writable),
-          reglages: ("/app/academy/sessions/#{page.list.id}/settings" if writable)
+          tabs: AcademySessionResource.tabs(page, !writable),
+          settings: ("/app/academy/sessions/#{page.list.id}/settings" if writable)
         },
         writable: writable,
         shared: activity.program_shared,
@@ -41,12 +41,12 @@ class AcademySessionProgramResource
 
     def day(day, program, list)
       { date: day.date.iso8601, in_session: day.in_session,
-        class_sessions: day.class_sessions.map { |r| seance(r, day.date, list) },
+        class_sessions: day.class_sessions.map { |r| class_session(r, day.date, list) },
         items: day.items.map { |i| item(i, program.facilitators_of(i)) } }
     end
 
     # The text written in the séance itself shows on its first day.
-    def seance(recording, date, list)
+    def class_session(recording, date, list)
       entry = recording.recordable
       first = entry.starts_at.in_time_zone.to_date == date
       { id: recording.id, title: recording.title.to_s, url: "/app/academy/sessions/#{list.id}/classes/#{recording.id}",
@@ -54,7 +54,7 @@ class AcademySessionProgramResource
     end
 
     def candidates(activity, program)
-      Contact.offerable_facilitators(activity.hub, activity.facilitator_ids | program.facilitators.keys).map { |c| { id: c.id, nom: c.display_name } }
+      Contact.offerable_facilitators(activity.hub, activity.facilitator_ids | program.facilitators.keys).map { |c| { id: c.id, name: c.display_name } }
     end
   end
 end

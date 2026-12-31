@@ -23,8 +23,8 @@ module HubSettings
     def create
       # Le geste vit dans `HubInvitation` (#812) : l'API l'appelle aussi.
       result = HubInvitation.new(hub: current_hub, by: Current.user, role: params[:role], note: params[:note])
-                              .invite!(invitee_rows)
-      guests, added = result.invites, result.added
+                              .invitee!(invitee_rows)
+      guests, added = result.invitees, result.added
 
       keys = guests + added
       return redirect_to(hub_settings_people_path, alert: t("flash.people.none_invited")) if keys.empty?
@@ -94,7 +94,7 @@ module HubSettings
 
       # Le geste vit dans `InterfaceGrant.grant_from_hub` : l'écran v2 et
       # l'API l'appellent aussi.
-      record = InterfaceGrant.grant_from_hub(hub: current_hub, user: membership.user, interface: interface, par: Current.user)
+      record = InterfaceGrant.grant_from_hub(hub: current_hub, user: membership.user, interface: interface, by: Current.user)
       if record.persisted?
         redirect_to hub_settings_people_path,
           notice: t("flash.interface_grants.granted", interface: interface_label(interface), name: membership.user.display_name)
@@ -112,7 +112,7 @@ module HubSettings
       interface = params[:interface].to_s
       record = InterfaceGrant.governed_by(current_hub, membership.user, interface)
       if record
-        record.remove_from_hub!(par: Current.user)
+        record.remove_from_hub!(by: Current.user)
         redirect_to hub_settings_people_path,
           notice: t("flash.interface_grants.revoked", interface: interface_label(interface), name: membership.user.display_name)
       else

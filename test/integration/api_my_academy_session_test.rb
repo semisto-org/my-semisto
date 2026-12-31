@@ -12,36 +12,36 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     @other_one = users(:two)
     @session = session!("Concevoir sa forêt comestible")
     @selected_list = @session.training_root
-    @base = tarif!(@selected_list, "Participation", 30_000, acompte: 10_000)
+    @base = rate!(@selected_list, "Participation", 30_000, deposit: 10_000)
     sign_in_as @me
     post switch_hub_path(@hub)
   end
 
-  def session!(name, hub: @hub, membre: @me, kind: "academy", access: "invite_only")
+  def session!(name, hub: @hub, member: @me, kind: "academy", access: "invite_only")
     project = Project.create!(hub: hub, name: name, kind: kind, academy_status: "planned",
                              registration_mode: "closed", creator: @me, access: access, max_participants: 8)
-    project.project_memberships.create!(user: membre)
+    project.project_memberships.create!(user: member)
     project.install_tool!(kind: "participant_list", name: "Formation", creator: @me) if project.tools.find_by(kind: "participant_list").nil?
     project
   end
 
-  def tarif!(list, label, price, acompte: nil, quota: nil)
+  def rate!(list, label, price, deposit: nil, quota: nil)
     Recording.compose!(bucket: list.bucket, creator: @me, parent: list,
-                       recordable: ParticipantCategory.new(label: label, price_cents: price, deposit_cents: acompte.to_i, quota: quota), title: label)
+                       recordable: ParticipantCategory.new(label: label, price_cents: price, deposit_cents: deposit.to_i, quota: quota), title: label)
   end
 
-  def register!(first_name, status, paye: 0, tarif: @base, liste: @selected_list, il_y_a: 0, **attrs)
-    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
-    rec = Recording.compose!(bucket: liste.bucket, creator: @me, parent: liste,
+  def register!(first_name, status, paye: 0, rate: @base, list: @selected_list, il_y_a: 0, **attrs)
+    contact = list.bucket.hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
+    rec = Recording.compose!(bucket: list.bucket, creator: @me, parent: list,
                              recordable: Participant.new(contact: contact, status: status, source: "manual",
-                                                         participant_category_id: tarif.recordable_id, **attrs),
+                                                         participant_category_id: rate.recordable_id, **attrs),
                              title: first_name)
     rec.recordable.update_columns(created_at: il_y_a.days.ago) if il_y_a.positive?
     Payment.create!(participant: rec.recordable, kind: "deposit", amount_cents: paye, status: "paid", paid_at: Time.current) if paye.positive?
     rec
   end
 
-  def seance!(start, finish = start)
+  def class_session!(start, finish = start)
     Recording.compose!(bucket: @session, creator: @me,
                        recordable: ScheduleEntry.new(starts_at: start.in_time_zone.change(hour: 9),
                                                      ends_at: finish.in_time_zone.change(hour: 17)))
@@ -66,29 +66,29 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     emile = register!("Emile", "cancelled", paye: 10_000)
 
     s = read
-    assert_equal [ alice.id, bruno.id ], s["inscriptions"].map { |l| l["id"] }, "confirmées puis inscrites"
-    assert_equal [ carla.id ], s["a_traiter"].map { |l| l["id"] }, "rien reçu depuis plus de 30 jours"
+    assert_equal [ alice.id, bruno.id ], s["registrations"].map { |l| l["id"] }, "confirmées puis inscrites"
+    assert_equal [ carla.id ], s["to_process"].map { |l| l["id"] }, "rien reçu depuis plus de 30 jours"
     assert_equal [ dora.id ], s["waiting_list"].map { |l| l["id"] }
-    assert_equal [ emile.id ], s["annulees"].map { |l| l["id"] }
+    assert_equal [ emile.id ], s["canceled"].map { |l| l["id"] }
     assert_equal 30, s["days_to_process"]
 
-    states = (s["inscriptions"] + s["a_traiter"] + s["annulees"]).to_h { |l| [ l["id"], l.dig("paiement", "etat") ] }
+    states = (s["registrations"] + s["to_process"] + s["canceled"]).to_h { |l| [ l["id"], l.dig("payment", "state") ] }
     assert_equal({ alice.id => "settled", bruno.id => "partial", carla.id => "unpaid", emile.id => "refund_due" }, states)
-    assert_equal "Alice EXEMPLE", s["inscriptions"].first["nom"], "le nom comme la v1 (`display_name`)"
-    assert_equal "Acompte reçu", s["inscriptions"].last.dig("paiement", "libelle")
-    assert_equal 40, s["a_traiter"].first.dig("paiement", "waiting_days")
-    assert s["a_traiter"].first.dig("paiement", "place_released"), "plus de 24 h sans acompte : la place est rendue"
-    assert_equal "Confirmé", s["inscriptions"].first["status_label"]
+    assert_equal "Alice EXEMPLE", s["registrations"].first["name"], "le nom comme la v1 (`display_name`)"
+    assert_equal "Acompte reçu", s["registrations"].last.dig("payment", "label")
+    assert_equal 40, s["to_process"].first.dig("payment", "waiting_days")
+    assert s["to_process"].first.dig("payment", "place_released"), "plus de 24 h sans acompte : la place est rendue"
+    assert_equal "Confirmé", s["registrations"].first["status_label"]
 
-    r = s["resume"]
-    assert_equal 5, r["inscriptions"]
+    r = s["digest"]
+    assert_equal 5, r["registrations"]
     assert_equal [ 1, 2, 1 ], r.values_at("confirmed", "to_confirm", "waiting_list")
     assert_equal 40_000, r["collected_cents"], "le vivant seulement : l'annulée remboursable ne compte pas"
     assert_equal 90_000, r["expected_cents"]
     assert_equal [ 50_000, 1, 1 ], r.values_at("remainder_cents", "partial_remainder", "remainder_without_payment")
 
     assert_equal({ "taken" => 2, "capacity" => 8, "free" => 6, "awaiting_deposit" => 1 }, s["places"])
-    assert_equal [ 30_000, 10_000, 0 ], s["prix"].values_at("base_cents", "deposit_cents", "other_rates")
+    assert_equal [ 30_000, 10_000, 0 ], s["price"].values_at("base_cents", "deposit_cents", "other_rates")
   end
 
   test "la ligne : covoiturage, photos, coordonnées, code promo, réponse, échéancier ; le tarif seulement s'il distingue" do
@@ -99,41 +99,41 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     plan.payment_installments.create!(label: "Acompte", due_on: Date.current - 3, amount_cents: 10_000)
     plan.payment_installments.create!(label: "Solde", due_on: Date.current + 30, amount_cents: 17_000)
 
-    l = read["inscriptions"].first
-    assert_equal({ "cle" => "offering", "libelle" => "Propose une place", "departure" => "Namur" }, l["covoiturage"])
+    l = read["registrations"].first
+    assert_equal({ "key" => "offering", "label" => "Propose une place", "departure" => "Namur" }, l["carpool"])
     assert l["photos"]
     assert_not l["photo_refused"]
     assert_equal "fatou@exemple.org", l["email"]
     assert_equal({ "code" => "AMIS10", "discount_cents" => 3_000, "before_cents" => 30_000 }, l["promo"])
-    assert_equal [ "Ton jardin ?", "Un verger" ], l.values_at("question", "reponse")
-    assert_nil l["tarif"], "un seul tarif dans la liste : il ne distingue personne"
-    assert_equal 27_000, l.dig("paiement", "due_cents")
-    assert_equal [ "paid", "upcoming" ], l.dig("echeancier", "echeances").map { |e| e["etat"] }
-    assert_equal 17_000, l.dig("echeancier", "remainder_cents")
-    assert_match %r{\A/app/academy/sessions/\d+/registrations/\d+\z}, l["fiche"]
+    assert_equal [ "Ton jardin ?", "Un verger" ], l.values_at("question", "reply")
+    assert_nil l["rate"], "un seul tarif dans la liste : il ne distingue personne"
+    assert_equal 27_000, l.dig("payment", "due_cents")
+    assert_equal [ "paid", "upcoming" ], l.dig("schedule", "due_dates").map { |e| e["state"] }
+    assert_equal 17_000, l.dig("schedule", "remainder_cents")
+    assert_match %r{\A/app/academy/sessions/\d+/registrations/\d+\z}, l["record_sheet"]
 
     fatou.recordable.update!(photo_consent: false)
-    assert_not read["inscriptions"].first["photo_refused"], "saisie à la main : la question n'a pas été posée"
+    assert_not read["registrations"].first["photo_refused"], "saisie à la main : la question n'a pas été posée"
     fatou.recordable.update!(source: "form")
-    assert read["inscriptions"].first["photo_refused"]
+    assert read["registrations"].first["photo_refused"]
 
-    child = tarif!(@selected_list, "Enfant", 5_000)
-    register!("Gaston", "registered", tarif: child)
-    assert_equal [ "Participation", "Enfant" ], read["inscriptions"].map { |x| x["tarif"] }
+    child = rate!(@selected_list, "Enfant", 5_000)
+    register!("Gaston", "registered", rate: child)
+    assert_equal [ "Participation", "Enfant" ], read["registrations"].map { |x| x["rate"] }
   end
 
   test "l'en-tête et ses onglets : Aperçu et Inscrit·es en v2, le reste en v1, Réglages pour qui écrit" do
     s = read
-    assert_equal "Concevoir sa forêt comestible", s.dig("session", "nom")
-    assert_equal "preparing", s.dig("session", "parcours", "cle")
-    assert_equal false, s["lecture"]
-    keys = s["onglets"].map { |o| o["cle"] }
+    assert_equal "Concevoir sa forêt comestible", s.dig("session", "name")
+    assert_equal "preparing", s.dig("session", "track", "key")
+    assert_equal false, s["reading"]
+    keys = s["tabs"].map { |o| o["key"] }
     assert_equal %w[overview program inscrits tasks workflow attendance feedbacks documents emails budget finances], keys
-    assert_equal "/app/academy/sessions/#{@selected_list.id}", s["onglets"][2]["url"]
-    assert_equal "/app/academy/sessions/#{@selected_list.id}/overview", s["onglets"][0]["url"], "Aperçu est en v2"
-    assert_equal "/app/academy/sessions/#{@selected_list.id}/attendance", s["onglets"][5]["url"], "Présences est en v2 (A3)"
-    assert_equal "/app/academy/sessions/#{@selected_list.id}/settings", s["reglages"], "Réglages est en v2"
-    assert_nil s.dig("public_registration", "lien"), "inscriptions fermées : pas de lien public"
+    assert_equal "/app/academy/sessions/#{@selected_list.id}", s["tabs"][2]["url"]
+    assert_equal "/app/academy/sessions/#{@selected_list.id}/overview", s["tabs"][0]["url"], "Aperçu est en v2"
+    assert_equal "/app/academy/sessions/#{@selected_list.id}/attendance", s["tabs"][5]["url"], "Présences est en v2 (A3)"
+    assert_equal "/app/academy/sessions/#{@selected_list.id}/settings", s["settings"], "Réglages est en v2"
+    assert_nil s.dig("public_registration", "link"), "inscriptions fermées : pas de lien public"
   end
 
   test "l'en-tête mène aux salons actifs de la session, dans la Messagerie" do
@@ -141,53 +141,53 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     active = @session.install_tool!(kind: "campfire", name: "Groupe des participant·es", creator: @me)
     @session.install_tool!(kind: "campfire", name: "Coulisses", creator: @me).update!(enabled: false)
 
-    channels = read.dig("session", "salons")
-    assert_equal [ { "nom" => "Groupe des participant·es", "url" => "/app/messaging/channel/#{active.root_recording.id}" } ], channels
+    channels = read.dig("session", "rooms")
+    assert_equal [ { "name" => "Groupe des participant·es", "url" => "/app/messaging/channel/#{active.root_recording.id}" } ], channels
   end
 
   test "inscriptions ouvertes : le lien public et son aperçu" do
     @session.update!(registration_mode: "open")
     i = read["public_registration"]
     assert_equal "Ouverte", i["mode_label"]
-    assert_match %r{\Ahttp://www\.example\.com/}, i["lien"]
-    assert i["lien"].end_with?(i["apercu"])
+    assert_match %r{\Ahttp://www\.example\.com/}, i["link"]
+    assert i["link"].end_with?(i["preview"])
   end
 
   test "des séances passées : plus « Ouverte », plus de lien public" do
     @session.update!(registration_mode: "open")
-    seance!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
+    class_session!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
     i = read["public_registration"]
     assert_equal [ "past", "Séances passées" ], i.values_at("mode", "mode_label")
-    assert_nil i["lien"]
-    assert_nil i["apercu"]
+    assert_nil i["link"]
+    assert_nil i["preview"]
   end
 
   test "le dernier jour d'une séance en cours laisse les inscriptions ouvertes" do
     @session.update!(registration_mode: "open")
-    seance!(Date.current - 4, Date.current)
+    class_session!(Date.current - 4, Date.current)
     i = read["public_registration"]
     assert_equal [ "open", "Ouverte" ], i.values_at("mode", "mode_label")
-    assert i["lien"].present?
+    assert i["link"].present?
   end
 
   test "une séance encore à venir garde l'inscription ouverte, même après des séances passées" do
     @session.update!(registration_mode: "open")
-    seance!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
-    seance!(Date.current + 10, Date.current + 12)
+    class_session!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
+    class_session!(Date.current + 10, Date.current + 12)
     i = read["public_registration"]
     assert_equal "open", i["mode"]
-    assert i["lien"].present?
+    assert i["link"].present?
   end
 
   test "sans le grant academio : la page s'ouvre quand même (la garde est celle de l'outil Formation)" do
     InterfaceGrant.where(user: @me, hub: @hub, interface: "academio").delete_all
     register!("Alice", "confirmed")
-    assert_equal 1, read["inscriptions"].size
+    assert_equal 1, read["registrations"].size
   end
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
-    closed = session!("Session fermée", membre: @other_one)
-    register!("Secret", "confirmed", liste: closed.training_root, tarif: tarif!(closed.training_root, "Adulte", 10_000))
+    closed = session!("Session fermée", member: @other_one)
+    register!("Secret", "confirmed", list: closed.training_root, rate: rate!(closed.training_root, "Adulte", 10_000))
     memberships(:one_wallonie).update_column(:role, "member")
     get "/api/v1/my/academy/sessions/#{closed.training_root.id}"
     assert_response :not_found
@@ -210,7 +210,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/sessions/#{@selected_list.id}", headers: auth_for(@me, %w[academio])
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
-    assert_equal @session.name, read(headers: auth_for(@me, %w[projecto])).dig("session", "nom")
+    assert_equal @session.name, read(headers: auth_for(@me, %w[projecto])).dig("session", "name")
   end
 
   # ── A2b : les gestes de la page, par les points d'API existants ──────────
@@ -227,7 +227,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     species.recordable.payments.sole.update!(payment_method: "cash")
     nothing = register!("Paul", "registered")
 
-    method = read["inscriptions"].to_h { |l| [ l["id"], l.dig("paiement", "method") ] }
+    method = read["registrations"].to_h { |l| [ l["id"], l.dig("payment", "method") ] }
     assert_equal({ "key" => "transfer", "label" => "Virement", "received_on" => nil }, method[expected.id])
     assert_equal({ "key" => "card", "label" => "Carte", "received_on" => Date.current.iso8601 }, method[online.id])
     assert_equal "other", method[by_hand.id]["key"], "saisi à la main avant la colonne : on ne sait pas"
@@ -253,11 +253,11 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire de la page : tarifs, statuts et genres de paiement, libellés v1" do
-    f = read["formulaire"]
-    assert_equal [ { "id" => @base.id, "libelle" => "Participation" } ], f["tarifs"]
-    assert_equal %w[registered confirmed waitlist cancelled], f["statuses"].map { |x| x["cle"] }
-    assert_equal "Confirmé", f["statuses"][1]["libelle"]
-    assert_equal [ "Acompte", "Solde", "Total" ], f["payment_kinds"].map { |x| x["libelle"] }
+    f = read["form"]
+    assert_equal [ { "id" => @base.id, "label" => "Participation" } ], f["rates"]
+    assert_equal %w[registered confirmed waitlist cancelled], f["statuses"].map { |x| x["key"] }
+    assert_equal "Confirmé", f["statuses"][1]["label"]
+    assert_equal [ "Acompte", "Solde", "Total" ], f["payment_kinds"].map { |x| x["label"] }
     assert_equal %w[transfer cash bancontact other], f["payment_methods"].map { |x| x["key"] }
   end
 
@@ -266,8 +266,8 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
          params: { first_name: "Hugo", last_name: "Exemple", email: "hugo@exemple.org", participant_category_id: @base.id, status: "registered" }
     assert_response :created
     rec_id = JSON.parse(response.body).dig("participant", "recording_id")
-    row = read["inscriptions"].find { |l| l["id"] == rec_id }
-    assert_equal "registered", row["statut"]
+    row = read["registrations"].find { |l| l["id"] == rec_id }
+    assert_equal "registered", row["status"]
 
     patch "/api/v1/participants/#{rec_id}", headers: ORIGIN, params: { status: "waitlist" }
     assert_response :success
@@ -280,14 +280,14 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   test "encaisser : le paiement enregistré puis marqué payé, comme « Encaisser » en v1" do
     rec = register!("Ines", "registered")
-    row = read["inscriptions"].first
+    row = read["registrations"].first
     post "/api/v1/payments", headers: ORIGIN, params: { participant_id: row["participant_id"], amount_cents: 10_000, kind: "deposit" }
     assert_response :created
     payment = JSON.parse(response.body).dig("payment", "id")
     post "/api/v1/payments/#{payment}/mark_paid", headers: ORIGIN
     assert_response :success
-    after = read["inscriptions"].find { |l| l["id"] == rec.id }
-    assert_equal [ "partial", 10_000 ], after["paiement"].values_at("etat", "paid_cents")
+    after = read["registrations"].find { |l| l["id"] == rec.id }
+    assert_equal [ "partial", 10_000 ], after["payment"].values_at("state", "paid_cents")
   end
 
   test "encaisser en un geste : status paid enregistre et marque payé ensemble ; un autre statut est refusé" do
@@ -297,7 +297,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)["payment"]
     assert_equal [ "paid", 12_000 ], body.values_at("status", "amount_cents")
     assert_not_nil body["paid_at"]
-    assert_equal 12_000, read["inscriptions"].find { |l| l["id"] == rec.id }.dig("paiement", "paid_cents")
+    assert_equal 12_000, read["registrations"].find { |l| l["id"] == rec.id }.dig("payment", "paid_cents")
 
     assert_no_difference -> { Payment.count } do
       post "/api/v1/payments", headers: ORIGIN, params: { participant_id: rec.recordable_id, amount_cents: 100, status: "refunded" }
@@ -319,7 +319,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   test "le tarif d'une inscription est un tarif de SA session, à la création comme à la modification" do
     other = session!("Autre session")
-    rate_elsewhere = tarif!(other.training_root, "Tarif d'ailleurs", 5_000)
+    rate_elsewhere = rate!(other.training_root, "Tarif d'ailleurs", 5_000)
     post "/api/v1/participant_lists/#{@selected_list.id}/participants", headers: ORIGIN,
          params: { first_name: "Lou", last_name: "Exemple", email: "lou@exemple.org", participant_category_id: rate_elsewhere.id }
     assert_response :unprocessable_content
@@ -330,7 +330,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal @base.recordable_id, rec.recordable.reload.participant_category_id
 
-    second = tarif!(@selected_list, "Réduit", 20_000)
+    second = rate!(@selected_list, "Réduit", 20_000)
     patch "/api/v1/participants/#{rec.id}", headers: ORIGIN, params: { participant_category_id: second.id }
     assert_response :success
     assert_equal second.recordable_id, rec.recordable.reload.participant_category_id
@@ -339,8 +339,8 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   test "relancer l'acompte depuis la ligne : une fois par jour, et rien quand il n'y a rien à relancer" do
     rec = register!("Nina", "registered")
     rec.recordable.payments.create!(amount_cents: 10_000, kind: "deposit", status: "pending")
-    row = read["a_traiter"].find { |l| l["id"] == rec.id } || read["inscriptions"].find { |l| l["id"] == rec.id }
-    assert_not_nil row.dig("paiement", "waiting_days"), "la ligne attend l'acompte : l'écran offre la relance"
+    row = read["to_process"].find { |l| l["id"] == rec.id } || read["registrations"].find { |l| l["id"] == rec.id }
+    assert_not_nil row.dig("payment", "waiting_days"), "la ligne attend l'acompte : l'écran offre la relance"
     assert_not row.key?("encaisser_v1"), "the payment plan is edited in v2 now"
 
     post "/api/v1/participants/#{rec.id}/remind_deposit", headers: ORIGIN
@@ -361,18 +361,18 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     plan = PaymentPlan.create!(participant: rec.recordable)
     deposit = plan.payment_installments.create!(label: "Acompte", due_on: Date.current, amount_cents: 10_000)
     plan.payment_installments.create!(label: "Solde", due_on: Date.current + 30, amount_cents: 20_000)
-    assert_equal [ false, false ], read["inscriptions"].first.dig("echeancier", "echeances").map { |e| e["paid"] }
+    assert_equal [ false, false ], read["registrations"].first.dig("schedule", "due_dates").map { |e| e["paid"] }
 
     post "/api/v1/participants/#{rec.id}/payment_plan/installments/#{deposit.id}/mark_paid", headers: ORIGIN
     assert_response :success
-    l = read["inscriptions"].first
-    assert_equal [ true, false ], l.dig("echeancier", "echeances").map { |e| e["paid"] }
-    assert_equal 10_000, l.dig("paiement", "paid_cents")
+    l = read["registrations"].first
+    assert_equal [ true, false ], l.dig("schedule", "due_dates").map { |e| e["paid"] }
+    assert_equal 10_000, l.dig("payment", "paid_cents")
   end
 
   test "les gestes suivent la garde v1 : une session d'un autre projet fermé reste hors d'atteinte" do
-    closed = session!("Session fermée", membre: @other_one)
-    secret = register!("Secret", "registered", liste: closed.training_root, tarif: tarif!(closed.training_root, "Tarif", 10_000))
+    closed = session!("Session fermée", member: @other_one)
+    secret = register!("Secret", "registered", list: closed.training_root, rate: rate!(closed.training_root, "Tarif", 10_000))
     memberships(:one_wallonie).update_column(:role, "member")
     post "/api/v1/participant_lists/#{closed.training_root.id}/participants", headers: ORIGIN, params: { first_name: "X", last_name: "Y", email: "x@exemple.org" }
     assert_response :not_found

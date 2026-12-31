@@ -6,15 +6,15 @@
     ([{ url:, label:, active:, testid:, compte: (facultatif, en rouge s'il est > 0) }]), reset_path, actif (bool), resume (HTML),
     montant (facultatif, PR 5a : { min:, max: (centimes retenus), clear_path: }). %>
 <%= form_with url: path, method: :get, class: "mt-4 flex flex-wrap items-center gap-2", data: { testid: "finance-filters", turbo_action: "advance" } do %>
-  <% keep.each do |cle, valeur| %><%= hidden_field_tag cle, valeur %><% end %>
+  <% keep.each do |key, value| %><%= hidden_field_tag key, value %><% end %>
   <label class="relative">
-    <span class="sr-only"><%= recherche[:placeholder] %></span>
+    <span class="sr-only"><%= search_query[:placeholder] %></span>
     <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-loam-400"><%= dash_icon("search", size: 14) %></span>
-    <%= search_field_tag :q, recherche[:value], placeholder: recherche[:placeholder],
+    <%= search_field_tag :q, search_query[:value], placeholder: search_query[:placeholder],
           class: "h-8 w-56 xl:w-72 rounded-md border border-loam-200 bg-white pl-8 pr-2 text-xs text-loam-800 placeholder:text-loam-400 focus:border-adm/50 focus:outline-none focus:ring-2 focus:ring-adm/15",
-          data: { testid: recherche[:testid] || "finance-search" } %>
+          data: { testid: search_query[:testid] || "finance-search" } %>
   </label>
-  <button type="submit" class="sr-only" <%= tag.attributes(data: { testid: recherche[:submit_testid] }) %>><%= t("administratio.filters.apply") %></button>
+  <button type="submit" class="sr-only" <%= tag.attributes(data: { testid: search_query[:submit_testid] }) %>><%= t("administratio.filters.apply") %></button>
   <% selects.each do |s| %>
     <% chosen = s[:selected].present? %>
     <label class="relative inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition <%= chosen ? "border-adm/30 bg-adm/5 text-adm-ink" : "border-dashed border-loam-300 text-loam-600 hover:border-loam-400 hover:text-loam-900" %>">
@@ -27,7 +27,7 @@
   <% end %>
   <%# 2026-11-01 — pastilles propres à une liste (ex. rôles des fournisseurs), DANS le formulaire. %>
   <%= local_assigns[:pastilles] %>
-  <% if (m = local_assigns[:montant]) %>
+  <% if (m = local_assigns[:amount]) %>
     <%# PR 5a — la pastille Montant : un <details> DANS le formulaire GET, si bien
         que les bornes restent envoyées panneau fermé (autres pastilles, Entrée). %>
     <% borne = m[:min] || m[:max] %>
@@ -43,13 +43,13 @@
       </summary>
       <div class="absolute left-0 top-full z-20 mt-2 w-64 rounded-lg bg-white p-3 shadow-card ring-1 ring-loam-200">
         <div class="grid grid-cols-2 gap-2">
-          <% [ [ :montant_min, list_amount_input(m[:min]), t("administratio.liste.montant.minimum") ], [ :montant_max, list_amount_input(m[:max]), t("administratio.liste.montant.maximum") ] ].each do |nom, valeur, libelle| %>
+          <% [ [ :montant_min, list_amount_input(m[:min]), t("administratio.liste.montant.minimum") ], [ :montant_max, list_amount_input(m[:max]), t("administratio.liste.montant.maximum") ] ].each do |name, value, label| %>
             <label class="block">
-              <span class="mb-1 block text-xs font-medium text-loam-600"><%= libelle %></span>
+              <span class="mb-1 block text-xs font-medium text-loam-600"><%= label %></span>
               <span class="relative block">
-                <%= text_field_tag nom, valeur, id: nom, inputmode: "decimal", placeholder: "0,00", autocomplete: "off",
+                <%= text_field_tag name, value, id: name, inputmode: "decimal", placeholder: "0,00", autocomplete: "off",
                       class: "h-8 w-full rounded-md border border-loam-200 pl-2 pr-6 text-xs tabular-nums text-loam-800 focus:border-adm/50 focus:outline-none focus:ring-2 focus:ring-adm/15",
-                      data: { testid: "finance-#{nom.to_s.tr("_", "-")}" } %>
+                      data: { testid: "finance-#{name.to_s.tr("_", "-")}" } %>
                 <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-loam-500">€</span>
               </span>
             </label>
@@ -68,16 +68,16 @@
   <% bascules.each do |b| %>
     <%= link_to b[:url], class: "link-plain inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-medium transition #{b[:active] ? "border-adm/30 bg-adm/5 text-adm-ink" : "border-dashed border-loam-300 text-loam-600 hover:border-loam-400 hover:text-loam-900"}",
           aria: { pressed: b[:active] }, data: { testid: b[:testid] } do %>
-      <%= b[:label] %><% if b[:compte].to_i.positive? %><span class="font-semibold tabular-nums text-danger-600" data-testid="<%= b[:testid] %>-compte">· <%= b[:compte] %></span><% end %><% if b[:active] %><span aria-hidden="true"><%= dash_icon("x", size: 12) %></span><% end %>
+      <%= b[:label] %><% if b[:account].to_i.positive? %><span class="font-semibold tabular-nums text-danger-600" data-testid="<%= b[:testid] %>-compte">· <%= b[:account] %></span><% end %><% if b[:active] %><span aria-hidden="true"><%= dash_icon("x", size: 12) %></span><% end %>
     <% end %>
   <% end %>
-  <% if actif %>
+  <% if active %>
     <%# 2026-10-22 — les filtres sont retenus au retour sur la liste : ce lien
         (`filtres=aucun`) est la façon de les oublier, il se voit donc. %>
     <%= link_to reset_path, class: "link-plain inline-flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-loam-600 hover:bg-loam-100 hover:text-loam-900",
           data: { testid: "finance-filters-reset" } do %><%= dash_icon("x", size: 12) %><%= t("administratio.liste.effacer") %><% end %>
   <% end %>
-  <% if local_assigns[:resume].present? %>
-    <div class="ml-auto"><%= resume %></div>
+  <% if local_assigns[:digest].present? %>
+    <div class="ml-auto"><%= digest %></div>
   <% end %>
 <% end %>

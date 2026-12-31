@@ -34,7 +34,7 @@ module SemistoDesigner
         "placed" => card.dig("elements", "by_layer", "plants", "active").to_i,
         "plants" => plants(layers),
         "water" => eau,
-        "offer" => offre(card["offer"])
+        "offer" => offer(card["offer"])
       }
     end
 
@@ -44,7 +44,7 @@ module SemistoDesigner
     # la dernière version acceptée, avec son budget et ses heures prévues — ce
     # que le Reporting du projet met face aux heures prestées. Le Designer ne
     # la donne qu'à l'équipe qui la prépare : sans elle, nil.
-    def offre(offer)
+    def offer(offer)
       return nil unless offer.is_a?(Hash)
 
       accepted = offer["accepted"]

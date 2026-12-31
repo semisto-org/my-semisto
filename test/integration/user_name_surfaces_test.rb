@@ -18,9 +18,9 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
     @coequipiere = users(:two)
     @coequipiere.update!(first_name: "Marie-Claire", last_name: "Van den Berg")
 
-    @projet = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle",
                               creator: @me, access: "all_access")
-    [ @me, @coequipiere ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    [ @me, @coequipiere ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
     sign_in_as @me
     # `users(:one)` est admin des DEUX hubs fixtures : sans ce geste, la session
     # atterrit sur Semisto Catalunya et tous les écrans de ce banc rendent 404.
@@ -30,7 +30,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   # ── ISC-967 — l'interface suit, sans qu'on touche les écrans un par un ─────
 
   test "un écran ordinaire nomme les gens par leur PRÉNOM" do
-    get project_path(@projet, ancienne: 1)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     doc = Nokogiri::HTML(response.body)
 
@@ -110,7 +110,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   end
 
   test "un e-mail d'invitation à un projet nomme l'invitant en entier" do
-    email = ProjectInvitationMailer.invite(@coequipiere, @projet, @me)
+    email = ProjectInvitationMailer.invite(@coequipiere, @project, @me)
     email.parts.each do |part|
       assert_includes part.body.decoded, "Michael Brasseur", "partie #{part.content_type}"
     end

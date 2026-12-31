@@ -42,7 +42,7 @@ export function ToolSettings() {
   const h1 = useRef<HTMLHeadingElement>(null);
   const r = query.data;
   // Un onglet, ou le Chat et le Calendrier (hors des onglets, mêmes réglages d'instance).
-  const tool = r ? [...r.outils, ...r.tools_outside_tabs].find((o) => o.id === toolId) : undefined;
+  const tool = r ? [...r.tools, ...r.tools_outside_tabs].find((o) => o.id === toolId) : undefined;
   const error = query.error instanceof ApiError ? query.error : null;
   const closed = !valid || (error && [403, 404].includes(error.status)) || (r && !tool);
   const back = valid ? `/projects/${projectId}/settings` : "/projects";
@@ -61,7 +61,7 @@ export function ToolSettings() {
           <span aria-hidden="true">←</span>
           Réglages du projet
         </Link>
-        {r && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{r.projet.name}</span>}
+        {r && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{r.project.name}</span>}
       </nav>
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Réglages de l'outil
@@ -74,7 +74,7 @@ export function ToolSettings() {
           </Link>
         </p>
       ) : r && tool ? (
-        <Form key={tool.id} projetId={projectId} hubId={r.projet.hub_id} outil={tool} retour={back} />
+        <Form key={tool.id} projectId={projectId} hubId={r.project.hub_id} tool={tool} return_to={back} />
       ) : query.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les réglages.</p>
@@ -91,7 +91,7 @@ export function ToolSettings() {
   );
 }
 
-function Form({ projetId: projectId, hubId, outil: tool, retour: back }: { projetId: number; hubId: number; outil: Tool; retour: string }) {
+function Form({ projectId, hubId, tool, return_to: back }: { projectId: number; hubId: number; tool: Tool; return_to: string }) {
   const ids = useId();
   const navigate = useNavigate();
   const settle = useSettleTool(projectId, hubId);
@@ -100,7 +100,7 @@ function Form({ projetId: projectId, hubId, outil: tool, retour: back }: { proje
   const [name, setName] = useState(tool.custom_name);
   const [url, setUrl] = useState(tool.url ?? "");
   const [description, setDescription] = useState(tool.description ?? "");
-  const [checkboxes, setCheckboxes] = useState<Record<string, boolean>>(() => Object.fromEntries(tool.reglages.map((x) => [x.cle, x.actif])));
+  const [checkboxes, setCheckboxes] = useState<Record<string, boolean>>(() => Object.fromEntries(tool.settings.map((x) => [x.key, x.active])));
   const [errorUrl, setErrorUrl] = useState<string | null>(null);
   const [nErrors, setNErrors] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
@@ -126,11 +126,11 @@ function Form({ projetId: projectId, hubId, outil: tool, retour: back }: { proje
     setErrorUrl(null);
     settle.mutate(
       {
-        outilId: tool.id,
+        toolId: tool.id,
         name: name.trim(),
         ...(tool.url_kind ? { url: url.trim() } : {}),
         ...(link ? { description: description.trim() } : {}),
-        ...(tool.reglages.length > 0 ? { settings: checkboxes } : {}),
+        ...(tool.settings.length > 0 ? { settings: checkboxes } : {}),
       },
       {
         onSuccess: () => announce("Réglages de l'outil enregistrés."),
@@ -152,7 +152,7 @@ function Form({ projetId: projectId, hubId, outil: tool, retour: back }: { proje
     if (remove.isPending) return;
     setAlert(null);
     remove.mutate(tool.id, {
-      onSuccess: () => navigate(back, { state: { annonce: `${tool.name} retiré.` } }),
+      onSuccess: () => navigate(back, { state: { announcement: `${tool.name} retiré.` } }),
       onError: (err) => {
         setConfirm(false);
         setAlert(refusal(err, `${tool.name} n'a pas pu être retiré.`));
@@ -222,20 +222,20 @@ function Form({ projetId: projectId, hubId, outil: tool, retour: back }: { proje
           </div>
         )}
 
-        {tool.reglages.length > 0 && (
+        {tool.settings.length > 0 && (
           <fieldset className="m-0 flex flex-col gap-3 border-0 p-0" data-testid="tool-settings-fieldset">
             <legend className="p-0 text-sm font-bold text-encre">Réglages de cette instance</legend>
             <p className={helpClass}>Ces réglages ne valent que pour cet outil-ci, dans ce projet.</p>
-            {tool.reglages.map((x) => (
-              <label key={x.cle} className="flex min-h-11 cursor-pointer items-start gap-3">
+            {tool.settings.map((x) => (
+              <label key={x.key} className="flex min-h-11 cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
-                  checked={checkboxes[x.cle] ?? x.actif}
-                  onChange={(e) => setCheckboxes((c) => ({ ...c, [x.cle]: e.target.checked }))}
+                  checked={checkboxes[x.key] ?? x.active}
+                  onChange={(e) => setCheckboxes((c) => ({ ...c, [x.key]: e.target.checked }))}
                   className="mt-1 h-5 w-5 flex-none accent-prune"
                 />
                 <span className="flex flex-col">
-                  <span className="text-[15px] font-bold text-encre">{x.libelle}</span>
+                  <span className="text-[15px] font-bold text-encre">{x.label}</span>
                   <span className={helpClass}>{x.help}</span>
                 </span>
               </label>
@@ -270,11 +270,11 @@ function Form({ projetId: projectId, hubId, outil: tool, retour: back }: { proje
             </p>
             {confirm ? (
               <ConfirmationOnline
-                texte={`Retirer « ${tool.name} » de ce projet ? L'outil disparaît des onglets ; on peut le réinstaller plus tard.`}
-                libelle="Retirer"
+                text={`Retirer « ${tool.name} » de ce projet ? L'outil disparaît des onglets ; on peut le réinstaller plus tard.`}
+                label="Retirer"
                 danger
                 namedByQuestion
-                envoi={remove.isPending}
+                sending={remove.isPending}
                 onConfirm={removeTool}
                 onCancel={() => {
                   setConfirm(false);

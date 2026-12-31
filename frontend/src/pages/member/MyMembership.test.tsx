@@ -33,7 +33,7 @@ const PENDING = "Demande envoyée le 4 décembre 2026 : décision à l'AG du 12 
 
 function stub(
   data: MemberMembership,
-  { chargement: loading = 200, refus: refusal = null as null | { status: number; error: Record<string, unknown> }, apres: after = null as MemberMembership | null } = {},
+  { loading = 200, refusal = null as null | { status: number; error: Record<string, unknown> }, after = null as MemberMembership | null } = {},
 ) {
   const calls: { url: string; method: string; body?: Record<string, unknown> }[] = [];
   vi.stubGlobal(
@@ -96,7 +96,7 @@ describe("Mon adhésion (Espace Membre v2)", () => {
   });
 
   it("un refus se dit et prend le focus du bouton", async () => {
-    stub(BASE, { refus: { status: 422, error: { code: "enrollment_not_found", message: "Cette adhésion n'est pas la tienne." } } });
+    stub(BASE, { refusal: { status: 422, error: { code: "enrollment_not_found", message: "Cette adhésion n'est pas la tienne." } } });
     renderPage("/member/membership");
     fireEvent.click(await screen.findByRole("button", { name: "Devenir membre effectif" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Cette adhésion n'est pas la tienne.");
@@ -106,7 +106,7 @@ describe("Mon adhésion (Espace Membre v2)", () => {
   it("une demande déjà enregistrée : l'adhésion se relit, la demande en attente s'affiche et prend le focus", async () => {
     const message = "Ta demande est déjà enregistrée : décision à la prochaine AG.";
     const after = { ...BASE, enrollments: [{ ...BASE.enrollments[0]!, effectif_request: { pending: PENDING } }] };
-    const { calls } = stub(BASE, { refus: { status: 422, error: { code: "request_pending", message } }, apres: after });
+    const { calls } = stub(BASE, { refusal: { status: 422, error: { code: "request_pending", message } }, after: after });
     renderPage("/member/membership");
     fireEvent.click(await screen.findByRole("button", { name: "Devenir membre effectif" }));
     expect(await screen.findByTestId("effectif-pending")).toHaveTextContent("décision à l'AG du 12 janvier 2027");
@@ -118,7 +118,7 @@ describe("Mon adhésion (Espace Membre v2)", () => {
 
   it("déjà effectif : le bloc de demande s'en va, le titre de la carte prend le focus et l'avis le dit", async () => {
     const message = "Tu es déjà membre effectif.";
-    const { calls } = stub(BASE, { refus: { status: 422, error: { code: "already_effectif", message } }, apres: HEADCOUNT });
+    const { calls } = stub(BASE, { refusal: { status: 422, error: { code: "already_effectif", message } }, after: HEADCOUNT });
     renderPage("/member/membership");
     fireEvent.click(await screen.findByRole("button", { name: "Devenir membre effectif" }));
     expect(await screen.findByTestId("effectif-since")).toHaveTextContent("1 août 2026");
@@ -131,7 +131,7 @@ describe("Mon adhésion (Espace Membre v2)", () => {
 
   it("la motivation : un compteur visible, et son refus porté par le champ, qui prend le focus", async () => {
     const text = "Ta motivation fait 2000 caractères au plus.";
-    stub(BASE, { refus: { status: 422, error: { code: "invalid", message: text, fields: { motivation: [text] } } } });
+    stub(BASE, { refusal: { status: 422, error: { code: "invalid", message: text, fields: { motivation: [text] } } } });
     renderPage("/member/membership");
     const field = await screen.findByRole("textbox", { name: "Ta motivation (facultatif)" });
     expect(field).toHaveAttribute("maxlength", "2000");
@@ -167,7 +167,7 @@ describe("Mon adhésion (Espace Membre v2)", () => {
   });
 
   it("hors de l'association, la page le dit", async () => {
-    stub(BASE, { chargement: 403 });
+    stub(BASE, { loading: 403 });
     renderPage("/member/membership");
     expect(await screen.findByTestId("profile-reserve")).toHaveTextContent("réservé aux membres de l'association");
   });

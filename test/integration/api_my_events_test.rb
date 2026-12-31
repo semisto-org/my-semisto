@@ -20,10 +20,10 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @me
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger partagé", kind: "circle", creator: @me, access: "invite_only")
+    @project = Project.create!(hub: @hub, name: "Verger partagé", kind: "circle", creator: @me, access: "invite_only")
     @colleague = users(:two)
-    [ @me, @colleague ].each { |u| @projet.project_memberships.create!(user: u) }
-    @calendar = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
+    [ @me, @colleague ].each { |u| @project.project_memberships.create!(user: u) }
+    @calendar = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @me).root_recording
   end
 
   teardown { travel_back }
@@ -34,7 +34,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   def create_series
     write(:post, "/calendar/events", {
-      target_project_id: @projet.id.to_s, organizers_in_participants: "1",
+      target_project_id: @project.id.to_s, organizers_in_participants: "1",
       schedule_entry: { title: TITLE, starts_at: "2026-11-04T09:00", ends_at: "2026-11-04T10:30", all_day: false,
                         recurrence: "weekly", meeting_mode: true, organizer_ids: [ @me.id ], participant_ids: [ @me.id, @colleague.id ] }
     })
@@ -54,8 +54,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "new : calendrier unique, l'agenda du hub seul, le pôle du projet d'où l'on vient, et la date demandée à 9 h" do
     pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
-    @projet.update!(pole: pole)
-    get "/api/v1/my/events/new", params: { date: "2026-11-12", target_project_id: @projet.id }
+    @project.update!(pole: pole)
+    get "/api/v1/my/events/new", params: { date: "2026-11-12", target_project_id: @project.id }
     assert_response :success
     c = response.parsed_body["composer"]
 
@@ -76,7 +76,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "new avec next_from : prérempli du type et des personnes de l'édition terminée, date laissée vide" do
     type = @hub.meeting_types.create!(name: "Cercle du verger")
-    rec = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Cercle du verger : octobre",
+    rec = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Cercle du verger : octobre",
                              recordable: ScheduleEntry.new(starts_at: 3.days.ago, ends_at: 3.days.ago + 1.hour, meeting_type: type))
     entry = rec.recordable
     entry.designate_organizers!([ @me.id ])
@@ -136,7 +136,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   end
 
   test "edit : public_registrations suit EventRegistrationForm#enabled" do
-    rec = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Chantier",
+    rec = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Chantier",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 20, 9)))
     get "/api/v1/my/events/#{rec.id}/edit"
     assert_equal false, response.parsed_body.dig("event", "public_registrations")
@@ -152,7 +152,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "créer / éditer : public_registrations ouvre ou ferme le formulaire d'inscription" do
     write(:post, "/calendar/events", {
-      target_project_id: @projet.id.to_s, organizers_in_participants: "1",
+      target_project_id: @project.id.to_s, organizers_in_participants: "1",
       schedule_entry: { title: "Journée bénévoles", starts_at: "2026-12-01T09:00", ends_at: "2026-12-01T17:00",
                         all_day: false, meeting_mode: false, participant_ids: [ @me.id ],
                         organizer_ids: [ @me.id ], public_registrations: true }
@@ -183,7 +183,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   # place-only edit can put it back without wiping « Rejoindre ».
   test "edit : le lieu sans le lien visio, et le lien à part" do
     meet = "https://meet.google.com/abc-defg-hij"
-    rec = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Visite",
+    rec = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Visite",
                              recordable: ScheduleEntry.new(
                                starts_at: Time.zone.local(2026, 11, 3, 9),
                                location: "Salle du bas · #{meet}"
@@ -199,7 +199,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "edit : le pôle de l'événement et les pôles du hub à choisir" do
     pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
     off = @hub.poles.create!(label: "Pôle éteint", enabled: false)
-    rec = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Taille",
+    rec = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Taille",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9), pole: pole))
 
     get "/api/v1/my/events/#{rec.id}/edit"
@@ -239,7 +239,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/events/#{rec.id}/edit"
     assert_response :not_found
 
-    discarded = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Jeté",
+    discarded = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Jeté",
                               recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
     discarded.trash!
     get "/api/v1/my/events/#{discarded.id}/edit"
@@ -248,11 +248,11 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
 
   test "new et edit : les personnes proposées sont les humains du projet, jamais Nova (règle du composer v1, #876)" do
     nova = User.nova
-    @projet.project_memberships.find_or_create_by!(user: nova)
-    rec = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Taille",
+    @project.project_memberships.find_or_create_by!(user: nova)
+    rec = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Taille",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
 
-    get "/api/v1/my/events/new", params: { target_project_id: @projet.id }
+    get "/api/v1/my/events/new", params: { target_project_id: @project.id }
     ids = response.parsed_body.dig("composer", "people").map { |p| p["id"] }
     assert_includes ids, @me.id
     assert_not_includes ids, nova.id, "Nova n'entre pas dans le catalogue de candidats"
@@ -314,7 +314,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     iris.file_in_academy!
     Project.create!(hub: @hub, name: "Stage caché", kind: "academy", creator: @me, access: "invite_only")
-    rec = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Taille",
+    rec = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Taille",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
     sign_in_as @colleague
     post switch_hub_path(@hub)
@@ -353,7 +353,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   end
 
   test "edit : un projet ordinaire n'est pas Academy, sa logistique est vide" do
-    rec = Recording.compose!(bucket: @projet, creator: @me, parent: @calendar, title: "Taille",
+    rec = Recording.compose!(bucket: @project, creator: @me, parent: @calendar, title: "Taille",
                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
     get "/api/v1/my/events/#{rec.id}/edit"
     e = response.parsed_body["event"]
@@ -409,7 +409,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     day = Date.new(2026, 11, 18)
     occ = occurrence_on(day)
     write(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
-           composer_charge(occ, scope: "this", title: "Point déplacé", debut: "14:00", fin: "15:00"))
+           composer_charge(occ, scope: "this", title: "Point déplacé", start: "14:00", finish: "15:00"))
     assert_response :success
 
     occ.reload
@@ -426,21 +426,21 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   # pour « et les suivants » et « toute la série », les dates de la RÈGLE lues
   # dans `GET edit` (series_starts, series_ends), décalées de ce que la personne
   # a changé ; les participants de l'occurrence ; les organisateurs seulement
-  # s'il y en a. `jours` décale le jour, `debut` et `fin` posent l'heure.
-  def composer_charge(occ, scope:, title: TITLE, jours: 0, debut: nil, fin: nil)
+  # s'il y en a. `days` décale le jour, `start` et `finish` posent l'heure.
+  def composer_charge(occ, scope:, title: TITLE, days: 0, start: nil, finish: nil)
     get "/api/v1/my/events/#{occ.recording.id}/edit"
     assert_response :success
     e = response.parsed_body["event"]
     base = scope == "this" ? e["starts"]["date"] : e["series_starts"]["date"]
     base_end = scope == "this" ? e["ends"]["date"] : e["series_ends"]["date"]
-    day = (Date.iso8601(base) + jours).iso8601
-    end_day = (Date.iso8601(base_end) + jours).iso8601
+    day = (Date.iso8601(base) + days).iso8601
+    end_day = (Date.iso8601(base_end) + days).iso8601
     {
       recurring_scope: scope,
       schedule_entry: {
         title: title,
-        starts_at: "#{day}T#{debut || e["starts"]["time"]}",
-        ends_at: "#{end_day}T#{fin || e["ends"]["time"]}",
+        starts_at: "#{day}T#{start || e["starts"]["time"]}",
+        ends_at: "#{end_day}T#{finish || e["ends"]["time"]}",
         all_day: e["all_day"], meeting_mode: e["meeting_mode"],
         participant_ids: e["participant_ids"],
         **(e["organizer_ids"].any? ? { organizer_ids: e["organizer_ids"] } : {})
@@ -477,7 +477,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     create_series
     occ = occurrence_on(Date.new(2026, 11, 18))
     write(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
-           composer_charge(occ, scope: "following", title: "Point renommé", debut: "10:00", fin: "11:30"))
+           composer_charge(occ, scope: "following", title: "Point renommé", start: "10:00", finish: "11:30"))
     assert_response :success
 
     assert_equal Date.new(2026, 11, 4), @series.reload.starts_at.to_date, "la règle garde son premier jour"
@@ -497,7 +497,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
   test "« toute la série » depuis une occurrence, un jour plus tard : toute la série passe au jeudi, sans reste le mercredi" do
     create_series
     occ = occurrence_on(Date.new(2026, 11, 18))
-    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", jours: 1))
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", days: 1))
     assert_response :success
 
     assert_equal Time.zone.local(2026, 11, 5, 9, 0), @series.reload.starts_at
@@ -510,7 +510,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     detached = Date.new(2026, 12, 2)
     occurrence_on(detached).detach_from_series!
     occ = occurrence_on(Date.new(2026, 11, 18))
-    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", debut: "08:00", fin: "09:00"))
+    write(:patch, "/recordings/#{occ.recording.id}/schedule_entry", composer_charge(occ, scope: "all", start: "08:00", finish: "09:00"))
     assert_response :success
 
     assert_equal 8, @series.reload.starts_at.hour
@@ -566,7 +566,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     get "/api/v1/agenda", params: { start: "2026-11-02", end: "2026-11-08" }
     assert_response :success
     agenda = response.parsed_body["agenda"]
-    event = agenda["evenements"].find { |e| e["title"] == "Les midis" }
+    event = agenda["events"].find { |e| e["title"] == "Les midis" }
     key = "pole-#{pole.id}"
     assert_equal key, event["pole"]
     assert_includes agenda["poles"].map { |p| p["key"] }, key

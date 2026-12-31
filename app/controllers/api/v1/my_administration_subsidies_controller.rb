@@ -10,7 +10,7 @@ module Api
     #   DELETE /my/administration/subsidies/:id                    le supprimer (ses pièces restent, sans subside)
     #   PATCH  /my/administration/subsidies/:id/field              une cellule du tableau
     #   POST   /my/administration/subsidies/:id/records             relier des tranches ou des dépenses
-    #   DELETE /my/administration/subsidies/:id/records/:sorte/:piece_id   en détacher une
+    #   DELETE /my/administration/subsidies/:id/records/:sorte/:record_id   en détacher une
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio` croisé avec le
     # grant du hub (pas de réserve aux admins, comme l'écran v1). Tout se
@@ -24,30 +24,30 @@ module Api
       DATES = %w[decided_on report_due_on].freeze
       SORT_KINDS = { "installments" => :revenues, "expenses" => :expenses }.freeze
 
-      before_action :find, only: %i[show update destroy champ link detach]
+      before_action :find, only: %i[show update destroy field link detach]
 
       # Le subside regarde toujours UNE structure (v1 `set_structure_filter(required: true)`) :
       # celle choisie, sinon la structure par défaut du hub.
       def index
         structure = requested_structure || Structure.default_for(current_hub)
         view = ::Administratio::SubsidiesView.new(hub: current_hub, user: Current.user, structure: structure)
-        render json: { administration_subsidies: cadre(structure, requested_fiscal_year).merge(view.as_json) }
+        render json: { administration_subsidies: framed(structure, requested_fiscal_year).merge(view.as_json) }
       end
 
       def show
-        render json: { subside: fiche }
+        render json: { subsidy: record_sheet }
       end
 
       def create
         @subsidy = current_hub.subsidies.new(subsidy_params)
         @subsidy.structure ||= Structure.default_for(current_hub)
-        return refus(@subsidy) unless @subsidy.save
-        render json: { subside: fiche, message: I18n.t("administratio.subsidies.created") }, status: :created
+        return refusal(@subsidy) unless @subsidy.save
+        render json: { subsidy: record_sheet, message: I18n.t("administratio.subsidies.created") }, status: :created
       end
 
       def update
-        return refus(@subsidy) unless @subsidy.update(subsidy_params)
-        render json: { subside: fiche, message: I18n.t("administratio.subsidies.saved") }
+        return refusal(@subsidy) unless @subsidy.update(subsidy_params)
+        render json: { subsidy: record_sheet, message: I18n.t("administratio.subsidies.saved") }
       end
 
       # Comme la v1 : ses tranches et ses dépenses restent en compta, sans subside.
@@ -58,7 +58,7 @@ module Api
 
       # UNE cellule, avec les validations du formulaire. Le montant se lit
       # strictement (`granted_euros`), une date doit être une date.
-      def champ
+      def field
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless FIELDS.include?(field)
         raw = params[:value].to_s.strip
@@ -66,14 +66,14 @@ module Api
           date = raw.presence && (Date.iso8601(raw) rescue :invalide)
           if date == :invalide
             @subsidy.errors.add(field, :invalid)
-            return refus(@subsidy, field: field)
+            return refusal(@subsidy, field: field)
           end
           @subsidy.assign_attributes(field => date)
         else
           @subsidy.assign_attributes((field == "granted" ? "granted_euros" : field) => raw)
         end
-        return refus(@subsidy, field: field) unless @subsidy.save
-        render json: { ligne: ::Administratio::SubsidiesView.ligne(@subsidy.reload) }
+        return refusal(@subsidy, field: field) unless @subsidy.save
+        render json: { row: ::Administratio::SubsidiesView.row(@subsidy.reload) }
       end
 
       # Relier des tranches (recettes) ou des dépenses : celles de la
@@ -81,33 +81,33 @@ module Api
       # reste libre dans un exercice clôturé (`FISCAL_FREE_ATTRIBUTES`), comme
       # en v1. Une pièce qui refuse quand même est dite, les autres sont reliées.
       def link
-        scope = pieces(params[:sorte]) or return render_error("invalid", :unprocessable_content, messages: [ "Sorte de pièce inconnue" ])
+        scope = records(params[:kind]) or return render_error("invalid", :unprocessable_content, messages: [ "Sorte de pièce inconnue" ])
         refused = []
         linked = scope.where(id: Array(params[:ids]), subsidy_id: nil, structure_id: @subsidy.structure_id).to_a.count do |record|
-          record.update(subsidy: @subsidy).tap { |ok| refused << { nom: record.name.presence || record.piece_reference, messages: record.errors.full_messages } unless ok }
+          record.update(subsidy: @subsidy).tap { |ok| refused << { name: record.name.presence || record.piece_reference, messages: record.errors.full_messages } unless ok }
         end
-        render json: { subside: fiche, message: I18n.t("administratio.subsidies.linked", count: linked), refus: refused }
+        render json: { subsidy: record_sheet, message: I18n.t("administratio.subsidies.linked", count: linked), refusal: refused }
       end
 
       def detach
-        scope = pieces(params[:sorte]) or return render_error("invalid", :unprocessable_content, messages: [ "Sorte de pièce inconnue" ])
-        record = scope.where(subsidy_id: @subsidy.id).find(params[:piece_id])
+        scope = records(params[:kind]) or return render_error("invalid", :unprocessable_content, messages: [ "Sorte de pièce inconnue" ])
+        record = scope.where(subsidy_id: @subsidy.id).find(params[:record_id])
         return record_refusal(record) unless record.update(subsidy: nil)
-        render json: { subside: fiche, message: I18n.t("administratio.subsidies.unlinked") }
+        render json: { subsidy: record_sheet, message: I18n.t("administratio.subsidies.unlinked") }
       end
 
       private
 
       def find = @subsidy = current_hub.subsidies.find(params[:id])
 
-      def fiche = ::Administratio::SubsidiesView.fiche(@subsidy.reload)
+      def record_sheet = ::Administratio::SubsidiesView.record_sheet(@subsidy.reload)
 
-      def pieces(kind)
+      def records(kind)
         association = SORT_KINDS[kind.to_s] or return nil
         current_hub.public_send(association)
       end
 
-      def refus(subsidy, field: nil)
+      def refusal(subsidy, field: nil)
         render_error("invalid", :unprocessable_content, messages: subsidy.errors.full_messages, field: field,
                                                         fields: subsidy.errors.to_hash(true).transform_keys(&:to_s))
       end

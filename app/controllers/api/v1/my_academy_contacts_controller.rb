@@ -20,14 +20,14 @@ module Api
 
       # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
       # recherches par minute et par personne, c'est un script, pas une frappe.
-      rate_limit to: 30, within: 1.minute, only: :tva, store: VatLookup::Cadence, name: "tva",
+      rate_limit to: 30, within: 1.minute, only: :vat, store: VatLookup::Cadence, name: "tva",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests) }
 
       # GET /my/academy/contacts/:id : `Academio::ContactsController#show`.
       def show
         contact = academy_contacts.includes(:tags, :member).find(params[:id])
-        render json: AcademyContactResource.fiche(
+        render json: AcademyContactResource.record_sheet(
           contact,
           participations: people_history.participations([ contact.id ])[contact.id] || [],
           facilitations: people_history.facilitations([ contact.id ])[contact.id] || [],
@@ -40,7 +40,7 @@ module Api
       # Recommand : Peppol), pour remplir la fiche pendant la saisie. Données
       # publiques, en lecture seule, mises en cache une journée (`VatLookup`).
       # Un numéro mal formé est un 422 `invalid_vat_number`, comme en v1.
-      def tva
+      def vat
         data = VatLookup.call(params[:number])
         return render_error("invalid_vat_number", :unprocessable_content) unless data
 
@@ -52,12 +52,12 @@ module Api
       def new
         trainer = params[:role] == "facilitator"
         contact = current_hub.contacts.new(kind: Contact::KINDS.include?(params[:kind]) ? params[:kind] : "person")
-        preremplir(contact, params[:q].to_s.strip)
+        prefill(contact, params[:q].to_s.strip)
         # Les étiquettes telles que le hub les écrit (« Academy », « Formateur·rice »…),
         # trouvées sans tenir compte de la casse comme `academy_tag` en v1.
         labels = [ label_name(Contact::ACADEMY_TAG) ]
         labels << label_name(Contact::FACILITATOR_TAG) if trainer
-        render json: AcademyContactResource.formulaire(contact, formateur: trainer, labels: labels,
+        render json: AcademyContactResource.form(contact, trainer: trainer, labels: labels,
                                                                 hub_labels: current_hub.tags.order(:name).pluck(:name))
       end
 
@@ -80,7 +80,7 @@ module Api
                               fields: @contact.errors.to_hash(true).transform_keys(&:to_s))
         end
 
-        render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
+        render json: { contact: { id: @contact.id, name: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
                        message: I18n.t("flash.contacts.created") }, status: :created
       end
 
@@ -113,7 +113,7 @@ module Api
                               fields: @contact.errors.to_hash(true).transform_keys(&:to_s))
         end
 
-        render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
+        render json: { contact: { id: @contact.id, name: @contact.display_name, url: "/app/academy/contacts/#{@contact.id}" },
                        message: I18n.t("flash.contacts.updated") }
       end
 
@@ -127,7 +127,7 @@ module Api
         mentioned = MentionParser.new(hub: current_hub, text: body,
                                       audience: recording.mentionable_users).users - [ Current.user ]
         comment = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
-        render json: { commentaire: AcademyContactResource.commentaire(comment), message: I18n.t("flash.comments.added") },
+        render json: { comment: AcademyContactResource.comment(comment), message: I18n.t("flash.comments.added") },
                status: :created
       end
 
@@ -172,7 +172,7 @@ module Api
 
       # `Academio::ContactsController#preremplir` : un e-mail, un numéro, ou un
       # « Prénom Nom ».
-      def preremplir(contact, text)
+      def prefill(contact, text)
         return if text.blank?
 
         if text.include?("@")

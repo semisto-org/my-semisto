@@ -24,29 +24,29 @@ class ProjectReport
     Project.readable_in_hub(user, project.hub).find_by(id: project.id)
   end
 
-  attr_reader :projet
+  attr_reader :project
 
   def initialize(user, project)
     @user = user
-    @projet = project
+    @project = project
   end
 
   def as_json(*)
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
-        pole: pole(projet.pole),
-        archived: projet.status == "archived",
-        design: projet.design?,
-        academy: projet.academy?
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        kind: I18n.t("enums.project_kind.#{project.kind}", default: project.kind),
+        pole: pole(project.pole),
+        archived: project.status == "archived",
+        design: project.design?,
+        academy: project.academy?
       },
-      onglets: onglets,
-      heures: heures,
-      finances: projet.design? ? nil : Reports::ProjectFinances.totals(projet),
-      academy: projet.academy? ? academy : nil,
+      tabs: tabs,
+      hours: hours,
+      finances: project.design? ? nil : Reports::ProjectFinances.totals(project),
+      academy: project.academy? ? academy : nil,
       clockings: clockings.map { |r| clocking(r) },
-      time_tracking: projet.time_tracking_enabled?
+      time_tracking: project.time_tracking_enabled?
     }
   end
 
@@ -55,11 +55,11 @@ class ProjectReport
   def helps = ApplicationController.helpers
 
   def clockings
-    @clockings ||= projet.recordings.where(recordable_type: "Timesheet").active
+    @clockings ||= project.recordings.where(recordable_type: "Timesheet").active
                          .preload(recordable: :user).order(created_at: :desc).to_a
   end
 
-  def heures
+  def hours
     sheets = clockings.map(&:recordable)
     total = sheets.sum { |t| t.hours.to_f }
     billable = sheets.select(&:billable).sum { |t| t.hours.to_f }
@@ -67,7 +67,7 @@ class ProjectReport
     {
       total: total.round(2),
       in_package: (billable - beyond_package).round(2),
-      hors_forfait: beyond_package.round(2),
+      beyond_package: beyond_package.round(2),
       volunteers: (total - billable).round(2)
     }
   end
@@ -76,17 +76,17 @@ class ProjectReport
     t = recording.recordable
     {
       id: recording.id,
-      personne: t.user&.display_name,
+      person: t.user&.display_name,
       date: t.worked_on&.iso8601,
       description: t.description.presence,
-      heures: t.hours.to_f,
+      hours: t.hours.to_f,
       nature: t.billable ? (t.beyond_package ? "hors_forfait" : "facturable") : "benevole"
     }
   end
 
   def academy
-    participants = projet.recordings.where(recordable_type: "Participant").active.preload(:recordable).map(&:recordable)
-    categories = projet.recordings.where(recordable_type: "ParticipantCategory").active.preload(:recordable).map(&:recordable)
+    participants = project.recordings.where(recordable_type: "Participant").active.preload(:recordable).map(&:recordable)
+    categories = project.recordings.where(recordable_type: "ParticipantCategory").active.preload(:recordable).map(&:recordable)
     ids = participants.map(&:id)
     {
       participants: participants.size,
@@ -97,10 +97,10 @@ class ProjectReport
   end
 
   # Les onglets React voisins (mêmes conditions que la barre de l'accueil v2).
-  def onglets
-    tools = projet.tab_tools(projet.hub).includes(:root_recording).to_a
+  def tabs
+    tools = project.tab_tools(project.hub).includes(:root_recording).to_a
     a = ->(kind) { tools.any? { |t| t.kind == kind && t.root_recording&.status == "active" } }
-    { messages: a.call("message_board"), taches: a.call("todoset"), documents: a.call("vault") }
+    { messages: a.call("message_board"), tasks: a.call("todoset"), documents: a.call("vault") }
   end
 
   def pole(pole)

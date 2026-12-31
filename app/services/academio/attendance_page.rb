@@ -12,16 +12,16 @@ module Academio
   # - La matrice : TOUTES les inscriptions actives de l'activité, par date de
   #   création, comme la v1 (liste d'attente et annulées comprises).
   # - Le Jour J : les inscrit·es qui ont une place (`ENROLLED_STATUSES`), par
-  #   nom ; la séance montrée est `seance` si elle est de la session, sinon
+  #   nom ; la séance montrée est `class_session` si elle est de la session, sinon
   #   celle du jour, sinon la prochaine, sinon la dernière.
   class AttendancePage
     attr_reader :list, :activity
 
-    def initialize(list, scope:, seance: nil, today: Date.current)
+    def initialize(list, scope:, class_session: nil, today: Date.current)
       @list = list
       @activity = list.bucket
       @scope = scope
-      @requested_class_session = seance
+      @requested_class_session = class_session
       @today = today
     end
 
@@ -39,7 +39,7 @@ module Academio
 
     # ── La matrice ────────────────────────────────────────────────────────
 
-    def inscriptions
+    def registrations
       @registrations ||= @scope.active
                               .where(recordable_type: "Participant", bucket_id: activity.id)
                               .includes(recordable: :contact)
@@ -47,14 +47,14 @@ module Academio
     end
 
     # { [schedule_entry_id, participant_id] => Attendance }
-    def presences
+    def attendances
       @attendances ||= Attendance.where(schedule_entry_id: class_sessions.map(&:recordable_id),
-                                      participant_id: inscriptions.map(&:recordable_id))
+                                      participant_id: registrations.map(&:recordable_id))
                                .index_by { |a| [ a.schedule_entry_id, a.participant_id ] }
     end
 
-    def etat(class_session, registration)
-      attendance = presences[[ class_session.recordable_id, registration.recordable_id ]]
+    def state(class_session, registration)
+      attendance = attendances[[ class_session.recordable_id, registration.recordable_id ]]
       return "unmarked" if attendance.nil?
 
       attendance.present ? "present" : "absent"
@@ -62,13 +62,13 @@ module Academio
 
     # ── Le Jour J ─────────────────────────────────────────────────────────
 
-    def seance
+    def class_session
       return @class_session if defined?(@class_session)
 
       @class_session = choose_class_session
     end
 
-    def personnes
+    def people
       @people ||= @scope.active
                            .where(recordable_type: "Participant", bucket_id: activity.id)
                            .joins("JOIN participants p ON p.id = recordings.recordable_id")
@@ -79,8 +79,8 @@ module Academio
 
     # { participant_id => Attendance } pour la séance montrée.
     def arrivals
-      @arrivals ||= if seance
-        Attendance.where(schedule_entry_id: seance.recordable_id, participant_id: personnes.map(&:recordable_id))
+      @arrivals ||= if class_session
+        Attendance.where(schedule_entry_id: class_session.recordable_id, participant_id: people.map(&:recordable_id))
                   .index_by(&:participant_id)
       else
         {}
@@ -91,11 +91,11 @@ module Academio
 
     def arrived_count = arrivals.values.count(&:present)
 
-    def formateurs = activity.facilitators.to_a
+    def trainers = activity.facilitators.to_a
 
     # Le lieu de la séance comme la v1 : le sien, sinon celui de la formation ;
     # un lien de visio ne s'affiche pas.
-    def lieu(rec_class_session)
+    def location(rec_class_session)
       venue = rec_class_session.recordable.try(:location).presence || activity.training_location&.name
       venue.presence unless venue.to_s.start_with?("http")
     end

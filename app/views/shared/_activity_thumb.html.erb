@@ -9,12 +9,12 @@
     Ne rend rien quand il n'y a pas d'image : un cadre vide serait pire que rien.
 
     locals : recording. %>
-<% fichier = recording.recordable.try(:file) %>
+<% file = recording.recordable.try(:file) %>
 <%# `variable?` et non `content_type.start_with?("image/")` : un plan AutoCAD est
     déclaré `image/vnd.dwg`, passe le filtre « image/ », et `variant` lève alors
     `ActiveStorage::InvariableError` — le fil entier répondait 500
     (TERRANOVA-2026-Q). Seules les images qu'on sait transformer ont une vignette. %>
-<% if fichier&.attached? && fichier.variable? %>
+<% if file&.attached? && file.variable? %>
   <span class="mt-1.5 block w-fit overflow-hidden rounded-lg border border-loam-200 bg-white" data-testid="activity-thumb">
     <%# `variant` plutôt que l'original : une photo de 4 Mo affichée en 64 px
         coûterait 4 Mo à chaque ligne du fil. %>
@@ -24,7 +24,7 @@
         chargement différé. Vérifié dans la page : `complete: false` indéfiniment
         avec l'attribut, `128×85` à la seconde où on le retire. Une vignette qui
         n'arrive jamais coûte plus que les quelques kilo-octets qu'elle économise. %>
-    <%= image_tag fichier.variant(resize_to_limit: [ 128, 128 ]),
+    <%= image_tag file.variant(resize_to_limit: [ 128, 128 ]),
           class: "block max-h-16 w-auto", alt: recording.title.to_s %>
   </span>
 <% end %>

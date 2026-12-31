@@ -5,7 +5,7 @@ module Api
     # doit être l'un des miens, puis dans `Project.openable_by` de ce hub (la
     # porte de l'écran v1). Un projet d'un hub dont je ne suis pas membre, une
     # session Academy fermée, la corbeille ou un gabarit répondent 404, comme un
-    # projet absent. `tableau` (facultatif) choisit l'un des tableaux visibles du
+    # projet absent. `table` (facultatif) choisit l'un des tableaux visibles du
     # projet ; un autre identifiant répond 404.
     class MyProjectMessagesController < BaseController
       include DraftResumption
@@ -15,7 +15,7 @@ module Api
 
       def index
         in_project_hub do |project, hub|
-          view = ProjectMessages.new(Current.user, project, hub, board_id: params[:board], q: params[:q], tri: params[:sort])
+          view = ProjectMessages.new(Current.user, project, hub, board_id: params[:board], q: params[:q], sort_order: params[:sort])
           render json: { project_messages: view.as_json }
         rescue ProjectMessages::UnknownTable
           render_not_found
@@ -63,7 +63,7 @@ module Api
         in_project_hub do |project, hub|
           composer = MessageComposer.new(Current.user, project, hub, board_id: params[:board_id])
           draft = resumed_draft(hub, "message", composer.board)
-          next resume_draft(draft, hub, publie: :message, destination: composer.board) if draft
+          next resume_draft(draft, hub, published_kind: :message, destination: composer.board) if draft
 
           resolve_body_files(hub)
           # Une note vocale ne survit qu'à la publication directe (le brouillon n'a

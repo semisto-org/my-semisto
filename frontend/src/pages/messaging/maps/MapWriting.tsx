@@ -21,7 +21,7 @@ const newKey = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUI
 const touch = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 
 export const callable = (people: MapPerson[]): Mentionable[] =>
-  people.map((p) => ({ nom: p.name, insert: p.handle, cherche: p.handle, nombre: null, label: p.agent ? "Collègue IA" : null, genre: "personne" }));
+  people.map((p) => ({ name: p.name, insert: p.handle, searched: p.handle, number: null, label: p.agent ? "Collègue IA" : null, kind: "personne" }));
 
 type Props = {
   hubId: number | null;
@@ -47,7 +47,7 @@ export function MapWriting({ hubId, userId, map, people, side, guests, root = nu
   const say = useRef((sentence: string) => setSaid((s) => (s === sentence ? `${sentence} ` : sentence))).current;
   const files = useRecordsToSend(hubId, say, MAP_FILE_MAX);
   const voice = useVoiceNote(hubId, say, "message", MAP_VOICE_MAX);
-  const drop = useUpload(files.ajouter, map.open && map.files);
+  const drop = useUpload(files.add, map.open && map.files);
 
   const draft = `my-semisto:messaging-draft:${userId}:map${side === "client" ? "-client" : ""}${root ? `-thread:${root}` : `:${map.id}`}`;
   const place = { id: map.id, side };
@@ -101,7 +101,7 @@ export function MapWriting({ hubId, userId, map, people, side, guests, root = nu
       }
       // The words come back, unless others were started meanwhile.
       if (!textOf(current.current)) {
-        field.current?.remettre(words);
+        field.current?.put_back(words);
         change(words);
       }
       say("Envoi annulé.");
@@ -122,7 +122,7 @@ export function MapWriting({ hubId, userId, map, people, side, guests, root = nu
     }
     const typed = field.current?.html() ?? html;
     const body = htmlToSigns(typed);
-    const joined = files.pieces.map((p) => ({ cle: p.cle, id: p.signedId! }));
+    const joined = files.records.map((p) => ({ key: p.key, id: p.signedId! }));
     if (!body && joined.length === 0 && !voice.signedId) return;
     setFailure(null);
     setSending(true);
@@ -138,7 +138,7 @@ export function MapWriting({ hubId, userId, map, people, side, guests, root = nu
         keys.current.delete(content);
         left += 1;
         ids.push(message.id);
-        if (part.file) files.retirer(part.file.cle, true);
+        if (part.file) files.remove(part.file.key, true);
         if (i === 0) {
           voice.empty();
           if (current.current === typed) {
@@ -205,18 +205,18 @@ export function MapWriting({ hubId, userId, map, people, side, guests, root = nu
             lightMarks
             withClient={guests !== null}
             withoutBar={compact === "thread"}
-            onFiles={map.files ? files.ajouter : undefined}
+            onFiles={map.files ? files.add : undefined}
             label={to ? (root ? `Répondre à ${to} dans le fil` : `Message à ${to}, sur ${map.name}`) : root ? "Répondre dans le fil" : `Message sur ${map.name}`}
             placeholder={to ? `${root ? "Réponds" : "Écris"} à ${to}` : root ? "Répondre…" : "Écris à l'équipe du projet…"}
             initial={initial}
             onChange={change}
             onEntry={() => void send()}
             describedBy={`${id}-help`}
-            mentionnables={callable(people)}
+            mentionables={callable(people)}
             footer={(format) => (
               <>
                 <ComposerTools pj={files} note={voice} editor={field} shape={guests ? null : format} short={guests !== null} withoutFiles={!map.files} />
-                <SendButton inactive={sending || nothing || waiting !== null} envoi={sending} help={touch() ? undefined : help} to={to || undefined} />
+                <SendButton inactive={sending || nothing || waiting !== null} sending={sending} help={touch() ? undefined : help} to={to || undefined} />
               </>
             )}
           />

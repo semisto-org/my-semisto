@@ -137,19 +137,19 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/playbook/pages/#{@published.id}/history"
     assert_response :success
     chunks = JSON.parse(response.body).dig("playbook_history", "versions").sole["chunks"]
-    assert(chunks.any? { _1["genre"] == "ajoute" && _1["texte"].include?("éclairé") })
+    assert(chunks.any? { _1["kind"] == "ajoute" && _1["text"].include?("éclairé") })
   end
 
   test "le diff mot à mot" do
     chunks = PlaybookHistory.diff("le chat dort", "le chien dort")
     assert_equal [ [ :egal, "le " ], [ :retire, "chat" ], [ :ajoute, "chien" ], [ :egal, " dort" ] ],
-                 chunks.map { |m| [ m.genre, m.texte ] }
+                 chunks.map { |m| [ m.kind, m.text ] }
   end
 
   test "une page clé demande « J'ai lu »" do
     @published.recordable.update!(key_page: true)
     sign_in @member
-    to_read = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "to_read").map { _1["titre"] } }
+    to_read = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "to_read").map { _1["title"] } }
     assert_equal [ "Prise de décision" ], to_read.call
 
     post lu_playbook_page_path(@published)

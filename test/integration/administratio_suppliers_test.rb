@@ -12,24 +12,24 @@ class AdministratioSuppliersTest < ActionDispatch::IntegrationTest
     @notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
   end
 
-  def depense(name, supplier: "", contact: nil, euros: 100, status: "paid", date: Date.new(2026, 3, 10), vat: "21")
+  def expense(name, supplier: "", contact: nil, euros: 100, status: "paid", date: Date.new(2026, 3, 10), vat: "21")
     @hub.expenses.create!(name: name, supplier: supplier, supplier_contact: contact, amount_excl_vat_euros: euros.to_s,
                           vat_rate: vat, status: status, payment_type: "bank_transfer", invoice_date: date)
   end
 
-  # 2026-12-10 : la page d'UN fournisseur (`suppliers#show`, `#par_nom`) est le tiroir de l'écran React. Ses
+  # 2026-12-10 : la page d'UN fournisseur (`suppliers#show`, `#by_name`) est le tiroir de l'écran React. Ses
   # lectures (dépenses par contact ET par nom tapé, recettes, détail par année et par trimestre, à payer et
   # justificatifs, nom tapé sans fiche, mouvements à rapprocher) sont prouvées par
   # `api_my_administration_suppliers_test.rb` et `Fournisseurs.test.tsx` ; la redirection (exercice, structure,
   # 404 d'un autre hub, panneau Turbo Frame servi) par `react_redirects_test.rb`.
   test "la page d'un fournisseur renvoie au tiroir React, le contact d'un nom unique y mène aussi" do
-    depense("Billet", supplier: "SNCB")
-    get par_nom_administratio_fournisseurs_path(nom: "sncb")
+    expense("Billet", supplier: "SNCB")
+    get by_name_administratio_suppliers_path(nom: "sncb")
     assert_redirected_to "/app/administration/suppliers?fiscal_year=#{Date.current.year}&name=sncb"
 
-    get par_nom_administratio_fournisseurs_path(nom: "Notion Labs")
-    assert_redirected_to administratio_fournisseur_path(@notion)
-    get administratio_fournisseur_path(@notion, annee: "")
+    get by_name_administratio_suppliers_path(nom: "Notion Labs")
+    assert_redirected_to administratio_supplier_path(@notion)
+    get administratio_supplier_path(@notion, annee: "")
     assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&fiscal_year=all"
   end
 
@@ -44,21 +44,21 @@ class AdministratioSuppliersTest < ActionDispatch::IntegrationTest
   #   · pas de pagination, colonnes choisies par personne → « sans pagination : tout le répertoire… »
   # La redirection (filtres, rôles, structure et contact du hub seulement) l'est par `react_redirects_test.rb`.
   test "la liste des fournisseurs mène à l'écran React avec ses filtres" do
-    get administratio_fournisseurs_path(annee: "", q: "goog", roles: %w[client les_deux], tri: "derniere", direction: "asc", piece: @notion.id)
+    get administratio_suppliers_path(annee: "", q: "goog", roles: %w[client les_deux], tri: "derniere", direction: "asc", piece: @notion.id)
     assert_redirected_to "/app/administration/suppliers?contact=#{@notion.id}&direction=asc&fiscal_year=all&q=goog&sort=latest&roles%5B%5D=client&roles%5B%5D=both"
   end
 
   test "un contact d'un autre hub reste introuvable" do
     other = Hub.where.not(id: @hub.id).first.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    get administratio_fournisseur_path(other)
+    get administratio_supplier_path(other)
     assert_response :not_found
   end
 
-  # Le geste (édition en ligne d'une dépense depuis une page sans colonne Fournisseur, `sans_fournisseur`) est
+  # Le geste (édition en ligne d'une dépense depuis une page sans colonne Fournisseur, `without_supplier`) est
   # celui des listes v1 qui restent servies : la page d'un fournisseur n'existe plus en v1, le tiroir React ne
   # montre jamais cette colonne.
   test "l'édition en ligne d'une catégorie avec sans_fournisseur ne remet pas la colonne Fournisseur" do
-    ex = depense("Abonnement", contact: @notion)
+    ex = expense("Abonnement", contact: @notion)
     patch champ_administratio_expense_path(ex), params: { field: "category", value: "Logiciels", sans_fournisseur: "1" }, as: :turbo_stream
     assert_response :success
     assert_no_match "expense-supplier-link", response.body

@@ -17,7 +17,7 @@ export const field = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-
 
 type Tab = "profile" | "membership" | "card";
 
-export function ProfileHeader({ h1, courant: current, carte: card }: { h1: RefObject<HTMLHeadingElement | null>; courant: Tab; carte: boolean }) {
+export function ProfileHeader({ h1, current, card }: { h1: RefObject<HTMLHeadingElement | null>; current: Tab; card: boolean }) {
   const tab = (active: boolean) =>
     `inline-flex min-h-11 items-center border-b-[3px] px-1 text-[15px] font-semibold no-underline ${focus} ${
       active ? "border-[var(--mh-prune)] text-[var(--mh-prune-ink)]" : "border-transparent text-texte-discret hover:text-[var(--mh-prune-ink)]"
@@ -28,8 +28,8 @@ export function ProfileHeader({ h1, courant: current, carte: card }: { h1: RefOb
       <Breadcrumb
         items={
           current === "profile"
-            ? [{ libelle: "Accueil", to: "/" }, { libelle: "Mon profil" }]
-            : [{ libelle: "Accueil", to: "/" }, { libelle: "Mon profil", to: "/member/profile" }, { libelle: currentLabel }]
+            ? [{ label: "Accueil", to: "/" }, { label: "Mon profil" }]
+            : [{ label: "Accueil", to: "/" }, { label: "Mon profil", to: "/member/profile" }, { label: currentLabel }]
         }
       />
       <section className="mp-hero" data-testid="profile-entete">
@@ -78,7 +78,7 @@ export function ProfileHeader({ h1, courant: current, carte: card }: { h1: RefOb
 // connexion du portail s'ouvre.
 function SignOut() {
   const [sending, setSending] = useState(false);
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const leave = async () => {
     if (sending) return;
     setSending(true);
@@ -88,7 +88,7 @@ function SignOut() {
       window.location.assign(redirect);
     } catch (x) {
       setSending(false);
-      setRefusal((r) => ({ texte: messageOf(x, "La déconnexion n'a pas abouti. Réessaie dans un instant."), n: (r?.n ?? 0) + 1 }));
+      setRefusal((r) => ({ text: messageOf(x, "La déconnexion n'a pas abouti. Réessaie dans un instant."), n: (r?.n ?? 0) + 1 }));
     }
   };
   return (
@@ -103,7 +103,7 @@ function SignOut() {
       </button>
       {refusal && (
         <p key={refusal.n} role="alert" className="m-0 mt-2 text-sm font-semibold text-alerte" data-testid="profile-logout-error">
-          {refusal.texte}
+          {refusal.text}
         </p>
       )}
     </div>
@@ -113,18 +113,18 @@ function SignOut() {
 // Un interrupteur (`my-switch` de la v1) : un bouton `role=switch`, sa
 // question et son état écrits à côté, une cible de 44 px.
 export function Switch({
-  titre: title,
-  etat: state,
-  actif: active,
+  title,
+  state,
+  active,
   busy,
   onToggle,
   icon,
   testId,
   children,
 }: {
-  titre: string;
-  etat: string;
-  actif: boolean;
+  title: string;
+  state: string;
+  active: boolean;
   busy: boolean;
   onToggle: () => void;
   icon: ReactNode;
@@ -211,7 +211,7 @@ export function errorsOf(e: unknown): Record<string, string> {
 
 // Un avis visible (le flash de la v1), qui se dit aussi : une région `status`
 // toujours présente, en bandeau dès qu'elle porte un texte.
-export function Review({ texte: text, visible = true, testId }: { texte: string; visible?: boolean; testId?: string }) {
+export function Review({ text, visible = true, testId }: { text: string; visible?: boolean; testId?: string }) {
   return (
     <p
       role="status"

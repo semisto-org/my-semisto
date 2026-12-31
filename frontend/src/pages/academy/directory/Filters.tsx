@@ -54,7 +54,7 @@ export function Search({ onSearch, testId }: { onSearch: (q: string) => void; te
 // « Réinitialiser » vide les filtres puis rend le focus à la recherche (le
 // bouton, lui, disparaît avec les filtres). `garder` nomme les paramètres qui
 // ne sont pas des filtres (la famille regardée des Contacts).
-export function FilterBar({ children, actifs: active, keep = [] }: { children: ReactNode; actifs: boolean; keep?: string[] }) {
+export function FilterBar({ children, active: active, keep = [] }: { children: ReactNode; active: boolean; keep?: string[] }) {
   const [params, setParams] = useSearchParams();
   const bar = useRef<HTMLDivElement>(null);
   return (

@@ -43,7 +43,7 @@ export function BlockEmails({ a }: { a: Account }) {
   const [main, setMain] = useState(a.email);
   const [password, setPassword] = useState("");
   const [fresh, setNew] = useState("");
-  const [confirmed, setConfirmed] = useState<{ id: number; geste: "remove" | "primary" } | null>(null);
+  const [confirmed, setConfirmed] = useState<{ id: number; gesture: "remove" | "primary" } | null>(null);
   const save = useSaveEmail();
   const add = useAddEmail();
   const remove = useRemoveEmail();
@@ -97,12 +97,12 @@ export function BlockEmails({ a }: { a: Account }) {
   };
   const confirm = (email: Account["secondary_emails"][number]) => {
     if (!confirmed) return;
-    const action = confirmed.geste === "remove" ? remove : primary;
+    const action = confirmed.gesture === "remove" ? remove : primary;
     if (action.isPending) return;
     action.mutate(email.id, {
       onSuccess: (r) => {
         setConfirmed(null);
-        if (confirmed.geste === "remove") {
+        if (confirmed.gesture === "remove") {
           announce(`${email.email} est retirée.`);
           // La ligne disparaît : le focus va au champ d'ajout.
           focusAfter(additionId);
@@ -117,7 +117,7 @@ export function BlockEmails({ a }: { a: Account }) {
   };
 
   return (
-    <Block titre="Adresses e-mail" intro="Tu peux te connecter avec chacune de ces adresses. Les notifications partent toujours à l'adresse principale." testId="compte-adresses">
+    <Block title="Adresses e-mail" intro="Tu peux te connecter avec chacune de ces adresses. Les notifications partent toujours à l'adresse principale." testId="compte-adresses">
       <form onSubmit={submitSave} className="flex min-w-0 flex-col gap-3" noValidate>
         <div className="flex min-w-0 flex-col gap-1">
           <label htmlFor={mainId} className={labelClass}>
@@ -176,8 +176,8 @@ export function BlockEmails({ a }: { a: Account }) {
                   <button
                     id={actionId(e.id, "primary")}
                     type="button"
-                    aria-expanded={confirmed?.id === e.id && confirmed.geste === "primary"}
-                    onClick={() => setConfirmed({ id: e.id, geste: "primary" })}
+                    aria-expanded={confirmed?.id === e.id && confirmed.gesture === "primary"}
+                    onClick={() => setConfirmed({ id: e.id, gesture: "primary" })}
                     className={secondaryClass}
                   >
                     Rendre principale
@@ -201,8 +201,8 @@ export function BlockEmails({ a }: { a: Account }) {
                 <button
                   id={actionId(e.id, "remove")}
                   type="button"
-                  aria-expanded={confirmed?.id === e.id && confirmed.geste === "remove"}
-                  onClick={() => setConfirmed({ id: e.id, geste: "remove" })}
+                  aria-expanded={confirmed?.id === e.id && confirmed.gesture === "remove"}
+                  onClick={() => setConfirmed({ id: e.id, gesture: "remove" })}
                   className={`${secondaryClass} text-alerte`}
                 >
                   Retirer
@@ -211,17 +211,17 @@ export function BlockEmails({ a }: { a: Account }) {
               {confirmed?.id === e.id && (
                 <ConfirmationOnline
                   namedByQuestion
-                  danger={confirmed.geste === "remove"}
-                  texte={
-                    confirmed.geste === "remove"
+                  danger={confirmed.gesture === "remove"}
+                  text={
+                    confirmed.gesture === "remove"
                       ? `Retirer ${e.email} ? Elle ne permettra plus de se connecter.`
                       : `Les notifications partiront désormais à ${e.email}. L'adresse principale actuelle reste une adresse secondaire.`
                   }
-                  libelle={confirmed.geste === "remove" ? "Retirer" : "Rendre principale"}
-                  envoi={remove.isPending || primary.isPending}
+                  label={confirmed.gesture === "remove" ? "Retirer" : "Rendre principale"}
+                  sending={remove.isPending || primary.isPending}
                   onConfirm={() => confirm(e)}
                   onCancel={() => {
-                    const back = actionId(e.id, confirmed.geste);
+                    const back = actionId(e.id, confirmed.gesture);
                     setConfirmed(null);
                     focusAfter(back);
                   }}
@@ -278,10 +278,10 @@ function FormPassword({ email }: { email: string }) {
   const id = useId();
   const error = useFieldError();
   const idOf = (key: keyof typeof EMPTY) => `${id}-${key}`;
-  const fields: { cle: keyof typeof EMPTY; libelle: string; auto: string }[] = [
-    { cle: "current_password", libelle: "Mot de passe actuel", auto: "current-password" },
-    { cle: "password", libelle: "Nouveau mot de passe", auto: "new-password" },
-    { cle: "password_confirmation", libelle: "Confirme le nouveau mot de passe", auto: "new-password" },
+  const fields: { key: keyof typeof EMPTY; label: string; auto: string }[] = [
+    { key: "current_password", label: "Mot de passe actuel", auto: "current-password" },
+    { key: "password", label: "Nouveau mot de passe", auto: "new-password" },
+    { key: "password_confirmation", label: "Confirme le nouveau mot de passe", auto: "new-password" },
   ];
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -305,27 +305,27 @@ function FormPassword({ email }: { email: string }) {
     });
   };
   return (
-    <Block titre="Mot de passe" testId="compte-mot-de-passe">
+    <Block title="Mot de passe" testId="compte-mot-de-passe">
       <form onSubmit={submit} className="flex min-w-0 flex-col gap-4 sm:max-w-md" noValidate>
         {/* L'identifiant, caché, aide le gestionnaire de mots de passe à ranger le nouveau. */}
         <input type="email" autoComplete="username" value={email} readOnly hidden aria-hidden="true" tabIndex={-1} />
         {fields.map((c) => (
-          <div key={c.cle} className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={idOf(c.cle)} className={labelClass}>
-              {c.libelle}
+          <div key={c.key} className="flex min-w-0 flex-col gap-1">
+            <label htmlFor={idOf(c.key)} className={labelClass}>
+              {c.label}
             </label>
             <input
-              id={idOf(c.cle)}
+              id={idOf(c.key)}
               type="password"
               autoComplete={c.auto}
               maxLength={72}
-              value={v[c.cle]}
-              onChange={(e) => (setV({ ...v, [c.cle]: e.target.value }), error.clear(idOf(c.cle)))}
-              {...described(error, idOf(c.cle))}
+              value={v[c.key]}
+              onChange={(e) => (setV({ ...v, [c.key]: e.target.value }), error.clear(idOf(c.key)))}
+              {...described(error, idOf(c.key))}
               className={fieldClass}
-              data-testid={`compte-${c.cle}`}
+              data-testid={`compte-${c.key}`}
             />
-            {error.message(idOf(c.cle))}
+            {error.message(idOf(c.key))}
           </div>
         ))}
         <Announcement message={message} alertRef={alertRef} />
@@ -349,7 +349,7 @@ function ContentTokens() {
   const revoke = useRevokeApiToken();
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState<string[]>(["projecto"]);
-  const [secret, setSecret] = useState<{ nom: string; token: string } | null>(null);
+  const [secret, setSecret] = useState<{ name: string; token: string } | null>(null);
   const [copied, setCopy] = useState(false);
   const [revocation, setRevocation] = useState<number | null>(null);
   const [message, announce, alertRef] = useAnnouncement();
@@ -389,7 +389,7 @@ function ContentTokens() {
         onSuccess: (r) => {
           setName("");
           setCopy(false);
-          setSecret({ nom: r.created.name, token: r.raw_token });
+          setSecret({ name: r.created.name, token: r.raw_token });
           announce(`Jeton « ${r.created.name} » créé. Copie-le maintenant : il ne sera plus affiché.`);
           focusAfter(() => secretField.current);
         },
@@ -433,7 +433,7 @@ function ContentTokens() {
         à sa création : copie-le tout de suite.
       </p>
 
-      <Block titre="Connecter Claude (ou un autre assistant MCP)" testId="compte-mcp">
+      <Block title="Connecter Claude (ou un autre assistant MCP)" testId="compte-mcp">
         <p className={helpClass}>
           Ajoute un connecteur personnalisé avec cette adresse. My Semisto te demandera ton accord, puis le jeton de l'assistant apparaîtra dans la liste ci-dessous, où
           tu pourras le révoquer.
@@ -444,11 +444,11 @@ function ContentTokens() {
       {secret && (
         <section aria-labelledby={`${id}-secret-titre`} className="flex min-w-0 flex-col gap-3 rounded-[22px] bg-tuile-pousse p-5 ring-1 ring-inset ring-ton-succes/20 sm:p-6" data-testid="compte-jeton-secret">
           <h3 id={`${id}-secret-titre`} className="m-0 text-lg font-black text-encre">
-            Ton jeton « {secret.nom} »
+            Ton jeton « {secret.name} »
           </h3>
           <p className={helpClass}>Copie-le maintenant : il ne sera plus jamais affiché. Si tu le perds, révoque-le et crée-en un autre.</p>
           <label htmlFor={`${id}-secret`} className="sr-only">
-            Le jeton « {secret.nom} »
+            Le jeton « {secret.name} »
           </label>
           <input
             ref={secretField}
@@ -470,7 +470,7 @@ function ContentTokens() {
         </section>
       )}
 
-      <Block titre="Mes jetons" testId="compte-jetons">
+      <Block title="Mes jetons" testId="compte-jetons">
         {d.tokens.length === 0 ? (
           <p className={helpClass}>Aucun jeton pour l'instant.</p>
         ) : (
@@ -490,9 +490,9 @@ function ContentTokens() {
                     <ConfirmationOnline
                       namedByQuestion
                       danger
-                      texte={`Révoquer « ${t.name} » ? Ce qui s'en sert perdra l'accès tout de suite.`}
-                      libelle="Révoquer"
-                      envoi={revoke.isPending}
+                      text={`Révoquer « ${t.name} » ? Ce qui s'en sert perdra l'accès tout de suite.`}
+                      label="Révoquer"
+                      sending={revoke.isPending}
                       onConfirm={() => revokeIt(t)}
                       onCancel={() => {
                         setRevocation(null);
@@ -516,7 +516,7 @@ function ContentTokens() {
         )}
       </Block>
 
-      <Block titre="Créer un jeton" testId="compte-jeton-creer">
+      <Block title="Créer un jeton" testId="compte-jeton-creer">
         <form onSubmit={createIt} className="flex min-w-0 flex-col gap-4" noValidate>
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={nameId} className={labelClass}>

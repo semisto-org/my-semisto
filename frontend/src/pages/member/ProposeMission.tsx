@@ -24,7 +24,7 @@ export const memberAlert = "m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-
 const fieldErrorClass = "m-0 text-sm font-bold text-alerte";
 
 // Les refus qui ne sont pas d'un champ : l'écran les dit à la place du formulaire.
-export function Refusal({ query, quoi: what, testId, takeover }: { query: RemindableQuery & { error: unknown }; quoi: string; testId: string; takeover?: string }) {
+export function Refusal({ query, what: what, testId, takeover }: { query: RemindableQuery & { error: unknown }; what: string; testId: string; takeover?: string }) {
   const refusal = query.error instanceof ApiError ? query.error : null;
   if (refusal?.code === "no_member") return <p className={`${memberCard} m-0 text-encre-douce`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>;
   if (refusal?.code === "not_a_member")
@@ -39,7 +39,7 @@ export function Refusal({ query, quoi: what, testId, takeover }: { query: Remind
         {takeover ?? "Tu regardes My Semisto à la place d'un membre : fais ce geste en ton nom propre."}
       </p>
     );
-  return <Failure quoi={what} query={query} testId={`${testId}-echec`} />;
+  return <Failure what={what} query={query} testId={`${testId}-echec`} />;
 }
 
 export function ProposeMission() {
@@ -51,7 +51,7 @@ export function ProposeMission() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="proposal">
-      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions", to: "/member/missions" }, { libelle: "Proposer une mission" }]} />
+      <Breadcrumb items={[{ label: "Accueil", to: "/" }, { label: "Missions", to: "/member/missions" }, { label: "Proposer une mission" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={h1Title}>
           Proposer une mission
@@ -61,7 +61,7 @@ export function ProposeMission() {
       {d ? (
         <Form d={d} />
       ) : failure ? (
-        <Refusal query={query} quoi="le formulaire" testId="proposal" takeover="Tu regardes My Semisto à la place d'un membre : propose une mission en ton nom propre." />
+        <Refusal query={query} what="le formulaire" testId="proposal" takeover="Tu regardes My Semisto à la place d'un membre : propose une mission en ton nom propre." />
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…
@@ -84,15 +84,15 @@ function Form({ d }: { d: IdeaForm }) {
   const [title, setTitle] = useState("");
   const [hub, setHub] = useState(d.hubs[0]?.id ?? 0);
   const [worksite, setWorksite] = useState("");
-  const [duration, setDuration] = useState(d.durations[0]?.cle ?? "one_off");
-  const [error, setError] = useState<{ champ: Field; texte: string; n: number } | null>(null);
+  const [duration, setDuration] = useState(d.durations[0]?.key ?? "one_off");
+  const [error, setError] = useState<{ field: Field; text: string; n: number } | null>(null);
   const [alert, setAlert, nAlert] = useAlertText();
   const alertRef = useRef<HTMLParagraphElement>(null);
 
   // Un refus de champ : le champ prend le focus une fois l'erreur rendue.
   useEffect(() => {
     if (!error) return;
-    const target = { title: titleField, category: worksiteField, duration_kind: durationField, description: null }[error.champ];
+    const target = { title: titleField, category: worksiteField, duration_kind: durationField, description: null }[error.field];
     if (target) target.current?.focus();
     else editor.current?.focus();
   }, [error]);
@@ -100,9 +100,9 @@ function Form({ d }: { d: IdeaForm }) {
     if (alert) alertRef.current?.focus();
   }, [alert, nAlert]);
 
-  const refuse = (field: Field, text: string) => setError((e) => ({ champ: field, texte: text, n: (e?.n ?? 0) + 1 }));
-  const errorOf = (c: Field) => (error?.champ === c ? error.texte : undefined);
-  const described = (c: Field) => (error?.champ === c ? `${ids}-${c}-erreur` : undefined);
+  const refuse = (field: Field, text: string) => setError((e) => ({ field: field, text: text, n: (e?.n ?? 0) + 1 }));
+  const errorOf = (c: Field) => (error?.field === c ? error.text : undefined);
+  const described = (c: Field) => (error?.field === c ? `${ids}-${c}-erreur` : undefined);
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,7 +114,7 @@ function Form({ d }: { d: IdeaForm }) {
     propose.mutate(
       { title: title.trim(), description: textOf(html) ? html : "", category: worksite || null, duration_kind: duration, ...(d.hubs.length > 1 ? { hub_id: hub } : {}) },
       {
-        onSuccess: (r) => void navigate(r.lien.replace(/^\/app/, ""), { state: { message: r.notice } }),
+        onSuccess: (r) => void navigate(r.link.replace(/^\/app/, ""), { state: { message: r.notice } }),
         onError: (err) => {
           const refusal = err instanceof ApiError ? (err.details as { error?: { field?: string; message?: string } }).error : undefined;
           const field = refusal?.field as Field | undefined;
@@ -143,8 +143,8 @@ function Form({ d }: { d: IdeaForm }) {
         <SearchableList
           label="Hub"
           visibleLabel={labelClass}
-          options={d.hubs.map((h) => ({ valeur: String(h.id), libelle: h.nom }))}
-          valeur={String(hub)}
+          options={d.hubs.map((h) => ({ value: String(h.id), label: h.name }))}
+          value={String(hub)}
           onChoose={(v) => setHub(Number(v))}
           testId="proposal-hub"
         />
@@ -169,7 +169,7 @@ function Form({ d }: { d: IdeaForm }) {
         {fieldError("title")}
       </div>
       <div className="flex flex-col gap-1">
-        <Body ids={ids} editor={editor} initial="" libelle="Ton idée" erreur={errorOf("description")} cle={error?.n ?? 0} />
+        <Body ids={ids} editor={editor} initial="" label="Ton idée" error={errorOf("description")} itemKey={error?.n ?? 0} />
         <p className="m-0 text-xs text-texte-discret">Ce qu'il y aurait à faire, pourquoi c'est utile, avec qui.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -188,8 +188,8 @@ function Form({ d }: { d: IdeaForm }) {
           >
             <option value="">Choisir un chantier</option>
             {d.chantiers.map((c) => (
-              <option key={c.cle} value={c.cle}>
-                {c.libelle}
+              <option key={c.key} value={c.key}>
+                {c.label}
               </option>
             ))}
           </select>
@@ -209,8 +209,8 @@ function Form({ d }: { d: IdeaForm }) {
             className={fieldClass}
           >
             {d.durations.map((c) => (
-              <option key={c.cle} value={c.cle}>
-                {c.libelle}
+              <option key={c.key} value={c.key}>
+                {c.label}
               </option>
             ))}
           </select>

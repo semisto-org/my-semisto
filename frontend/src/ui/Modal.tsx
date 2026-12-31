@@ -12,14 +12,14 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 export function Modal({
   titleId,
   onClose,
-  barre: bar,
+  bar: bar,
   wide = false,
   children,
 }: {
   titleId?: string;
   onClose: () => void;
   // La barre du haut (retour, navigation, fermer), collée en haut quand on défile.
-  barre?: ReactNode;
+  bar?: ReactNode;
   // Une modale qui pose plusieurs colonnes côte à côte (la clôture d'une réunion) : 1000 px au plus.
   wide?: boolean;
   children: ReactNode;

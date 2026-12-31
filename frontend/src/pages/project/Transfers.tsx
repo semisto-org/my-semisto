@@ -43,7 +43,7 @@ function useAnnouncement() {
 
 const h1TitleClass = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none";
 
-function Ariane({ to, libelle: label, projet: project }: { to: string; libelle: string; projet?: string }) {
+function Ariane({ to, label, project }: { to: string; label: string; project?: string }) {
   return (
     <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
       <Link to={to} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
@@ -55,7 +55,7 @@ function Ariane({ to, libelle: label, projet: project }: { to: string; libelle: 
   );
 }
 
-function NotFound({ titre: title, h1, sentence: sentence, projetId: projectId }: { titre: React.RefObject<HTMLHeadingElement | null>; h1: string; sentence: string; projetId: number | null }) {
+function NotFound({ title, h1, sentence, projectId }: { title: React.RefObject<HTMLHeadingElement | null>; h1: string; sentence: string; projectId: number | null }) {
   return (
     <>
       <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
@@ -93,20 +93,20 @@ export function ProjectInboxPage() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <Ariane to={valid ? `/projects/${projectId}` : "/projects"} libelle={data ? data.project.name : "Le projet"} />
+      <Ariane to={valid ? `/projects/${projectId}` : "/projects"} label={data ? data.project.name : "Le projet"} />
       <p role="status" className="sr-only">
         {announcement}
       </p>
       {notFound ? (
-        <NotFound titre={title} h1="Transferts introuvables" sentence="Cette boîte est introuvable, ou tu n'y as pas accès." projetId={valid ? projectId : null} />
+        <NotFound title={title} h1="Transferts introuvables" sentence="Cette boîte est introuvable, ou tu n'y as pas accès." projectId={valid ? projectId : null} />
       ) : data ? (
-        <Box data={data} titre={title} announce={announce} />
+        <Box data={data} title={title} announce={announce} />
       ) : failure ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Transferts d'e-mails
           </h1>
-          <Failure quoi="les e-mails transférés" query={query} testId="inbox-echec" />
+          <Failure what="les e-mails transférés" query={query} testId="inbox-echec" />
         </>
       ) : (
         <p role="status" className="text-texte-discret">
@@ -117,7 +117,7 @@ export function ProjectInboxPage() {
   );
 }
 
-function Box({ data, titre: title, announce }: { data: ProjectBox; titre: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
+function Box({ data, title, announce }: { data: ProjectBox; title: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
   const { project, inbox, forwards } = data;
   const field = useRef<HTMLInputElement>(null);
   const [copied, setCopy] = useState(false);
@@ -226,20 +226,20 @@ export function ProjectForwardPage() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <Ariane to={back} libelle={data?.inbox?.title ?? "Le projet"} projet={data?.project.name} />
+      <Ariane to={back} label={data?.inbox?.title ?? "Le projet"} project={data?.project.name} />
       <p role="status" className="sr-only">
         {announcement}
       </p>
       {notFound ? (
-        <NotFound titre={title} h1="E-mail introuvable" sentence="Cet e-mail transféré est introuvable, ou tu n'y as pas accès." projetId={valid ? projectId : null} />
+        <NotFound title={title} h1="E-mail introuvable" sentence="Cet e-mail transféré est introuvable, ou tu n'y as pas accès." projectId={valid ? projectId : null} />
       ) : data ? (
-        <Reader data={data} titre={title} announce={announce} texte={text} setText={setText} />
+        <Reader data={data} title={title} announce={announce} text={text} setText={setText} />
       ) : failure ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             E-mail transféré
           </h1>
-          <Failure quoi="l'e-mail" query={query} testId="forward-echec" />
+          <Failure what="l'e-mail" query={query} testId="forward-echec" />
         </>
       ) : (
         <p role="status" className="text-texte-discret">
@@ -252,16 +252,16 @@ export function ProjectForwardPage() {
 
 type ReaderProps = {
   data: ProjectTransfer;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
 };
 
-function Reader({ data, titre: title, announce, texte: text, setText }: ReaderProps) {
+function Reader({ data, title, announce, text, setText }: ReaderProps) {
   const { forward, project } = data;
   const keys = [projectForwardKey(project.id, forward.id), ...(data.inbox ? [projectInboxKey(project.id, data.inbox.id)] : [])];
-  const target: Target = { ...data, projet: project, genre: "e-mail", recordingId: forward.id, cles: keys };
+  const target: Target = { ...data, project: project, kind: "e-mail", recordingId: forward.id, keys: keys };
   const de = forward.from_name ?? forward.from_email ?? "Expéditeur inconnu";
   return (
     <>
@@ -316,13 +316,13 @@ function Reader({ data, titre: title, announce, texte: text, setText }: ReaderPr
             </ul>
           </section>
         )}
-        <Subscribers cible={target} announce={announce} />
+        <Subscribers target={target} announce={announce} />
       </article>
       <ArchiveAndTrash
         recordingId={forward.id}
         hubId={project.hub_id}
         writable={project.writable}
-        genre="e-mail"
+        kind="e-mail"
         feminine={false}
         archive={forward.status === "archived"}
         page={projectForwardKey(project.id, forward.id)}
@@ -330,8 +330,8 @@ function Reader({ data, titre: title, announce, texte: text, setText }: ReaderPr
         output={data.inbox ? boxLink(project.id, data.inbox.id) : `/projects/${project.id}`}
         announce={announce}
       />
-      <ItemActions recordingId={forward.id} hubId={project.hub_id} announce={announce} nom="cet e-mail" />
-      <Comments cible={target} announce={announce} texte={text} setText={setText} reponseA={data.can_reply ? forward.from_email : null} />
+      <ItemActions recordingId={forward.id} hubId={project.hub_id} announce={announce} name="cet e-mail" />
+      <Comments target={target} announce={announce} text={text} setText={setText} answerTo={data.can_reply ? forward.from_email : null} />
     </>
   );
 }

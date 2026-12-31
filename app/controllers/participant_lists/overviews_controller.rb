@@ -7,7 +7,7 @@ module ParticipantLists
   # e-mails qui partiront tout seuls.
   #
   # LECTURE ICI, ÉCRITURE AILLEURS : chaque champ de la fiche écrit par la porte
-  # qui existe déjà, `TrainingsController#update`, avec `retour=apercu` pour
+  # qui existe déjà, `TrainingsController#update`, avec `return_to=apercu` pour
   # revenir ici. Il n'y a pas deux chemins pour modifier une session.
   #
   # Porte Projecto, gardée par la visibilité du recording — aucun grant.

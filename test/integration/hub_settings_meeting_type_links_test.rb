@@ -20,7 +20,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   def types_api
     get "/api/v1/my/hub/settings/meeting-types"
     assert_response :success
-    JSON.parse(response.body)["hub_reglages_types_reunion"]["types"]
+    JSON.parse(response.body)["hub_settings_meeting_types"]["types"]
   end
 
   test "la tuile du tableau de bord mène à la liste des types du hub, avec leur compte de liens" do
@@ -35,8 +35,8 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     get hub_settings_meeting_types_path
     assert_redirected_to "/app/hub/settings/meeting-types"
     types = types_api
-    assert_equal [ "Design Morning", "Semisto Day" ], types.map { |t| t["nom"] }, "les types de CE hub seulement"
-    assert_equal [ 1, 0 ], types.map { |t| t["liens"].size }
+    assert_equal [ "Design Morning", "Semisto Day" ], types.map { |t| t["name"] }, "les types de CE hub seulement"
+    assert_equal [ 1, 0 ], types.map { |t| t["links"].size }
   end
 
   test "sans type, l'API rend une liste vide (état vide de l'écran)" do
@@ -81,7 +81,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   test "ajouter, corriger, retirer — et la suppression demande confirmation" do
     sign_in @admin
 
-    assert_equal [], types_api.first["liens"]
+    assert_equal [], types_api.first["links"]
 
     post hub_settings_meeting_type_links_path(@type),
          params: { meeting_type_link: { label: "Dossier partagé", url: "https://drive.google.com/drive/abc" } }
@@ -91,9 +91,9 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
 
     # Ce que l'écran lit : un lien, marqué externe (la confirmation de suppression est dans
     # l'écran React, `TypesReunion` ; sa page v1 de correction y redirige).
-    links = types_api.first["liens"]
-    assert_equal [ "Dossier partagé" ], links.map { |l| l["libelle"] }
-    assert_equal false, links.first["interne"]
+    links = types_api.first["links"]
+    assert_equal [ "Dossier partagé" ], links.map { |l| l["label"] }
+    assert_equal false, links.first["internal"]
     get hub_settings_meeting_type_path(@type, edit: link.id)
     assert_redirected_to "/app/hub/settings/meeting-types"
 
@@ -134,7 +134,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_meeting_type_path(@type)
     assert_equal %w[B A], @type.links.reload.map(&:label)
 
-    assert_equal %w[B A], types_api.first["liens"].map { |l| l["libelle"] }, "l'écran lit l'ordre posé"
+    assert_equal %w[B A], types_api.first["links"].map { |l| l["label"] }, "l'écran lit l'ordre posé"
   end
 
   test "Michael, 2026-11-27 — l'appel à sujets J-7 se règle sur le type, éteint par défaut" do

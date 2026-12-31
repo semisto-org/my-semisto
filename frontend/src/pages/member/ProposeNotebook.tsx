@@ -21,7 +21,7 @@ export function ProposeNotebook() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-10" data-testid="carnet-proposer">
       <NotebookTitle
-        titre="Proposer un carnet"
+        title="Proposer un carnet"
         h1={title}
         intro="Tu as envie d'écrire un carnet ? Propose d'abord ton sujet, sans rien rédiger. Le comité de relecture le lit et te répond par email. Une fois le sujet validé, tu écris ton carnet et tu envoies ton document ici. Après relecture, il est mis en forme puis publié pour tous les membres. Tu en es l'auteur."
       />
@@ -32,11 +32,11 @@ export function ProposeNotebook() {
             testId="carnet-proposal-form"
             inProgress={propose.isPending}
             labels={{
-              sujet: "Le sujet",
+              topic: "Le sujet",
               example: "Ex. Les champignons comestibles du jardin-forêt",
               descriptif: "Descriptif",
               help: "Ce que ton carnet raconterait : l'idée, le public, ce que le lecteur saura faire après.",
-              bouton: "Proposer ce sujet",
+              button: "Proposer ce sujet",
             }}
             send_out={(body) =>
               propose.mutateAsync(body).then((r) => navigate("/member/notebooks", { state: { message: r.message } }))
@@ -44,7 +44,7 @@ export function ProposeNotebook() {
           />
         </div>
       ) : initialFailure(query) ? (
-        <ClosedNotebooks query={query} quoi="le formulaire" />
+        <ClosedNotebooks query={query} what="le formulaire" />
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…

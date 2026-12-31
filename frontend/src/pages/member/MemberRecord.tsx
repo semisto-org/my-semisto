@@ -59,7 +59,7 @@ export function MemberRecord() {
         <div
           className="an-fiche__banner"
           style={{
-            background: d ? `linear-gradient(135deg, ${d.couleur}, color-mix(in srgb, ${d.couleur} 60%, var(--mh-prune-ink)))` : "var(--mh-prune-mist)",
+            background: d ? `linear-gradient(135deg, ${d.color}, color-mix(in srgb, ${d.color} 60%, var(--mh-prune-ink)))` : "var(--mh-prune-mist)",
           }}
         />
         <button
@@ -69,12 +69,12 @@ export function MemberRecord() {
           aria-label="Fermer"
           data-testid="dir-fiche-close"
         >
-          <Line d="M18 6 6 18M6 6l12 12" taille={18} />
+          <Line d="M18 6 6 18M6 6l12 12" size={18} />
         </button>
       </div>
       <div className="px-5 pb-6 sm:px-6">
         {d ? (
-          <Content d={d} titre={title} skill={skill} toggle={toggleSkill} />
+          <Content d={d} title={title} skill={skill} toggle={toggleSkill} />
         ) : (
           <>
             <h2 id="fiche-membre-nom" ref={title} tabIndex={-1} className="mt-5 text-xl text-[var(--mh-prune-ink)] focus:outline-none">
@@ -96,20 +96,20 @@ export function MemberRecord() {
 
 function Content({
   d,
-  titre: title,
+  title: title,
   skill,
   toggle,
 }: {
   d: RecordView;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
   skill: string | null;
   toggle: (key: string, label: string) => void;
 }) {
   return (
     <>
       <div className="flex items-end gap-4">
-        <span className="an-fiche__avatar" style={{ background: d.couleur }}>
-          {d.avatar_url ? <img src={d.avatar_url} alt="" /> : <span aria-hidden="true">{d.initiales}</span>}
+        <span className="an-fiche__avatar" style={{ background: d.color }}>
+          {d.avatar_url ? <img src={d.avatar_url} alt="" /> : <span aria-hidden="true">{d.initials}</span>}
         </span>
       </div>
       <h2
@@ -119,7 +119,7 @@ function Content({
         className="mt-3 text-2xl text-[var(--mh-prune-ink)] focus:outline-none"
         style={{ fontFamily: "var(--font-display)", fontWeight: 500 }}
       >
-        {d.nom}
+        {d.name}
       </h2>
       {d.bio_html && (
         // Bio nettoyée côté serveur (Member.clean_bio), comme la v1.
@@ -129,7 +129,7 @@ function Content({
       <div className="mt-4 flex flex-wrap gap-2">
         {d.city && (
           <span className="an-coord" data-testid="dir-fiche-city">
-            <Pinned taille={15} />
+            <Pinned size={15} />
             {d.city}
           </span>
         )}
@@ -137,10 +137,10 @@ function Content({
           <Line d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6" />
           {d.email}
         </a>
-        {d.telephone && d.tel && (
-          <a href={`tel:${d.tel}`} className="an-coord link-plain" data-testid="dir-fiche-phone">
+        {d.phone && d.dialable && (
+          <a href={`tel:${d.dialable}`} className="an-coord link-plain" data-testid="dir-fiche-phone">
             <Line d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
-            {d.telephone}
+            {d.phone}
           </a>
         )}
         {d.semos && (
@@ -157,12 +157,12 @@ function Content({
         )}
       </div>
 
-      {d.competences.length > 0 && (
+      {d.skills.length > 0 && (
         <section className="mt-6">
           <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--mh-ink-50)]">Compétences</h3>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {d.competences.map((c) => (
-              <SkillButton key={c} libelle={c} active={skill === c.toLowerCase()} toggle={toggle} />
+            {d.skills.map((c) => (
+              <SkillButton key={c} label={c} active={skill === c.toLowerCase()} toggle={toggle} />
             ))}
           </div>
         </section>
@@ -170,13 +170,13 @@ function Content({
 
       <section className="mt-6">
         <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-[var(--mh-ink-50)]">Activités suivies</h3>
-        {d.activites.length > 0 ? (
+        {d.activities.length > 0 ? (
           <ul className="m-0 mt-3 list-none space-y-3 p-0" data-testid="dir-fiche-activities">
-            {d.activites.map((a) => (
+            {d.activities.map((a) => (
               <li key={a.id} className="flex items-start gap-3">
-                <span className="mt-0.5 h-9 w-1 flex-none rounded-full" style={{ background: a.couleur }} aria-hidden="true" />
+                <span className="mt-0.5 h-9 w-1 flex-none rounded-full" style={{ background: a.color }} aria-hidden="true" />
                 <div className="min-w-0">
-                  <p className="m-0 truncate font-medium text-[var(--mh-prune-ink)]">{a.nom}</p>
+                  <p className="m-0 truncate font-medium text-[var(--mh-prune-ink)]">{a.name}</p>
                   <p className="m-0 text-xs text-[var(--mh-ink-50)]">{a.dates}</p>
                 </div>
               </li>
@@ -193,7 +193,7 @@ function Content({
 }
 
 // Un tag de compétence cliquable : il filtre l'annuaire (re-cliquer retire le filtre).
-export function SkillButton({ libelle: label, active, toggle }: { libelle: string; active: boolean; toggle: (key: string, label: string) => void }) {
+export function SkillButton({ label: label, active, toggle }: { label: string; active: boolean; toggle: (key: string, label: string) => void }) {
   return (
     <button
       type="button"
@@ -208,11 +208,11 @@ export function SkillButton({ libelle: label, active, toggle }: { libelle: strin
   );
 }
 
-export function Spark({ taille: size = 12 }: { taille?: number }) {
-  return <Line d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5" taille={size} />;
+export function Spark({ size: size = 12 }: { size?: number }) {
+  return <Line d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5" size={size} />;
 }
 
-export function Line({ d, taille: size = 15 }: { d: string; taille?: number }) {
+export function Line({ d, size: size = 15 }: { d: string; size?: number }) {
   return (
     <svg
       width={size}

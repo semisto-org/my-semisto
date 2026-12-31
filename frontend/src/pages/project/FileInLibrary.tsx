@@ -27,17 +27,17 @@ const reason = (e: unknown) => {
 
 export function FileInLibrary({
   ids,
-  nom: name,
-  titre: title,
+  name: name,
+  title: title,
   onFinished,
   onCancel,
 }: {
   ids: number[];
   // « ce document », « 3 éléments » : le texte du titre.
-  nom: string;
-  titre?: RefObject<HTMLHeadingElement | null>;
+  name: string;
+  title?: RefObject<HTMLHeadingElement | null>;
   // Après le rangement : ce qui est parti, et le dossier d'arrivée.
-  onFinished: (ranges: LibraryItem[], folder: { id: number; chemin: string }) => void;
+  onFinished: (ranges: LibraryItem[], folder: { id: number; path: string }) => void;
   onCancel: () => void;
 }) {
   const id = useId();
@@ -49,8 +49,8 @@ export function FileInLibrary({
   const [errorText, setError] = useState<string | null>(null);
 
   const options = [
-    { valeur: "", libelle: "Choisir un dossier" },
-    ...(folders ?? []).map((d) => ({ valeur: String(d.id), libelle: folderPath(d) })),
+    { value: "", label: "Choisir un dossier" },
+    ...(folders ?? []).map((d) => ({ value: String(d.id), label: folderPath(d) })),
   ];
 
   const file = async () => {
@@ -84,7 +84,7 @@ export function FileInLibrary({
       return;
     }
     if (refusal) setError(`${ids.length - ranges.length} élément(s) n'ont pas pu être rangés. ${reason(refusal)}`);
-    onFinished(ranges, { id: target.id, chemin: folderPath(target) });
+    onFinished(ranges, { id: target.id, path: folderPath(target) });
   };
 
   return (
@@ -111,7 +111,7 @@ export function FileInLibrary({
           label="Dossier de la Bibliothèque"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
-          valeur={choice}
+          value={choice}
           onChoose={(v) => {
             setChoice(v);
             setError(null);

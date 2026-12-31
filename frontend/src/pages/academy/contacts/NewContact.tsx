@@ -94,12 +94,12 @@ export function New() {
   const refuse = lens === false || (query.error instanceof ApiError && query.error.status === 403);
   const d = query.data;
   const trainer = params.get("role") === "facilitator";
-  const title = d?.titre ?? (trainer ? "Ajouter un·e formateur·rice" : "Nouveau contact");
-  const back = d?.retour ?? (trainer ? { libelle: "Formateur·rices", url: "/app/academy/directory/trainers" } : { libelle: "Réseau Academy", url: "/app/academy/directory/network" });
+  const title = d?.title ?? (trainer ? "Ajouter un·e formateur·rice" : "Nouveau contact");
+  const back = d?.return_to ?? (trainer ? { label: "Formateur·rices", url: "/app/academy/directory/trainers" } : { label: "Réseau Academy", url: "/app/academy/directory/network" });
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane etapes={[back]} courant={title} />
+      <Ariane steps={[back]} current={title} />
       {refuse ? (
         <BookedAccess />
       ) : query.isPending ? (
@@ -115,10 +115,10 @@ export function New() {
         </div>
       ) : d ? (
         <>
-          <AcademyTabs onglets={d.onglets} />
+          <AcademyTabs tabs={d.tabs} />
           <div>
             <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight">
-              {d.titre}
+              {d.title}
             </h1>
             <p className="m-0 mt-1.5 max-w-xl text-sm text-encre-douce">{d.help}</p>
           </div>
@@ -132,11 +132,11 @@ export function New() {
 // `lentille` : le formulaire écrit par l'API de l'Academy (par défaut) ou par
 // celle de la lentille Contacts, où les notes s'écrivent dans l'éditeur riche
 // dès la création.
-export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentille?: "academy" | "contacts" }) {
+export function Form({ d, lens = "academy" }: { d: ContactForm; lens?: "academy" | "contacts" }) {
   const editing = d.contact_id !== undefined;
   const crm = lens === "contacts";
   const richNotes = editing || crm;
-  const [v, setV] = useState<Fields>({ ...EMPTY, ...d.valeurs });
+  const [v, setV] = useState<Fields>({ ...EMPTY, ...d.field_values });
   const notesHtml = useRef(d.notes_source_html ?? d.notes_html ?? "");
   const rich = useMemo(() => d.notes_editable ?? keepableBody(d.notes_html ?? ""), [d.notes_editable, d.notes_html]);
   const [linked, setLinked] = useState<number[]>(d.linked_organisations ?? []);
@@ -209,7 +209,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
   const nbErrors = Object.values(errors).flat().length + general.length;
 
   return (
-    <form onSubmit={send} noValidate className={`${cardClass} flex max-w-2xl flex-col gap-4 p-5 sm:p-6`} aria-label={d.titre}>
+    <form onSubmit={send} noValidate className={`${cardClass} flex max-w-2xl flex-col gap-4 p-5 sm:p-6`} aria-label={d.title}>
       {nbErrors > 0 && (
         <div ref={summary} tabIndex={-1} role="alert" className={`rounded-lg border border-alerte/30 bg-tuile-rose p-3 text-sm text-ton-erreur ${focus}`}>
           <p className="m-0 font-bold">{editing ? "Le contact n'est pas enregistré" : "Le contact n'est pas créé"} : corrige ce qui est indiqué.</p>
@@ -223,7 +223,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
         </div>
       )}
 
-      <Field id="kind" libelle="Type de contact" erreurs={errors}>
+      <Field id="kind" label="Type de contact" errors={errors}>
         {(aria) => (
           <select id="contact-kind" value={v.kind} onChange={(e) => set("kind", e.target.value as Fields["kind"])} className={entryClass} {...aria}>
             <option value="person">Personne</option>
@@ -234,53 +234,53 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
 
       {person ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Text id="first_name" libelle="Prénom" v={v} set={set} erreurs={errors} autoComplete="given-name" />
-          <Text id="last_name" libelle="Nom" v={v} set={set} erreurs={errors} autoComplete="family-name" />
+          <Text id="first_name" label="Prénom" v={v} set={set} errors={errors} autoComplete="given-name" />
+          <Text id="last_name" label="Nom" v={v} set={set} errors={errors} autoComplete="family-name" />
         </div>
       ) : (
         <>
-          <Text id="organisation_name" libelle="Organisation" v={v} set={set} erreurs={errors} autoComplete="organization" />
-          <Text id="website_url" libelle="Site web" type="url" v={v} set={set} erreurs={errors} autoComplete="url" placeholder="https://…" help="Son logo se cherche sur ce site, tout seul." />
+          <Text id="organisation_name" label="Organisation" v={v} set={set} errors={errors} autoComplete="organization" />
+          <Text id="website_url" label="Site web" type="url" v={v} set={set} errors={errors} autoComplete="url" placeholder="https://…" help="Son logo se cherche sur ce site, tout seul." />
         </>
       )}
-      <Text id="email" libelle="Email" type="email" v={v} set={set} erreurs={errors} autoComplete="email" />
-      <Text id="phone" libelle="Téléphone" type="tel" v={v} set={set} erreurs={errors} autoComplete="tel" />
-      <VatField v={v} set={set} erreurs={errors} personne={person} base={crm ? "/my/contacts" : "/my/academy/contacts"} />
+      <Text id="email" label="Email" type="email" v={v} set={set} errors={errors} autoComplete="email" />
+      <Text id="phone" label="Téléphone" type="tel" v={v} set={set} errors={errors} autoComplete="tel" />
+      <VatField v={v} set={set} errors={errors} person={person} base={crm ? "/my/contacts" : "/my/academy/contacts"} />
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
         <legend className="mb-1 p-0 text-sm font-bold text-encre">Adresse de facturation</legend>
-        <Text id="street" libelle="Rue et numéro" v={v} set={set} erreurs={errors} autoComplete="street-address" />
+        <Text id="street" label="Rue et numéro" v={v} set={set} errors={errors} autoComplete="street-address" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_6rem]">
-          <Text id="postal_code" libelle="Code postal" v={v} set={set} erreurs={errors} autoComplete="postal-code" />
-          <Text id="city" libelle="Localité" v={v} set={set} erreurs={errors} autoComplete="address-level2" />
-          <Text id="country" libelle="Pays" v={v} set={set} erreurs={errors} maxLength={2} placeholder="BE" autoComplete="country" />
+          <Text id="postal_code" label="Code postal" v={v} set={set} errors={errors} autoComplete="postal-code" />
+          <Text id="city" label="Localité" v={v} set={set} errors={errors} autoComplete="address-level2" />
+          <Text id="country" label="Pays" v={v} set={set} errors={errors} maxLength={2} placeholder="BE" autoComplete="country" />
         </div>
       </fieldset>
 
       {person && (
         <>
-          <Text id="linkedin_url" libelle="Adresse du profil LinkedIn" type="url" v={v} set={set} erreurs={errors} placeholder="https://www.linkedin.com/in/…" />
-          <Text id="region" libelle="Région" v={v} set={set} erreurs={errors} />
+          <Text id="linkedin_url" label="Adresse du profil LinkedIn" type="url" v={v} set={set} errors={errors} placeholder="https://www.linkedin.com/in/…" />
+          <Text id="region" label="Région" v={v} set={set} errors={errors} />
           <Checkbox
             id="internship_invited"
-            libelle="Activer la possibilité de marquer son intérêt pour un stage"
+            label="Activer la possibilité de marquer son intérêt pour un stage"
             help="La personne trouve une section « Stage » dans son profil My Semisto (connexion avec cette adresse e-mail) et peut s'y rendre disponible."
             v={v}
             set={set}
-            erreurs={errors}
+            errors={errors}
           />
           <Checkbox
             id="send_internship_invitation"
-            libelle="Envoyer l'e-mail d'invitation à la personne"
+            label="Envoyer l'e-mail d'invitation à la personne"
             help="Seulement si la case ci-dessus est cochée. L'e-mail contient un bouton qui la connecte directement à son profil My Semisto. Cocher à nouveau plus tard renvoie l'e-mail."
             v={v}
             set={set}
-            erreurs={errors}
+            errors={errors}
           />
         </>
       )}
 
-      <Text id="tag_list" libelle="Étiquettes" v={v} set={set} erreurs={errors} help="Étiquettes séparées par des virgules" list="etiquettes-du-hub" />
+      <Text id="tag_list" label="Étiquettes" v={v} set={set} errors={errors} help="Étiquettes séparées par des virgules" list="etiquettes-du-hub" />
       <datalist id="etiquettes-du-hub">
         {d.hub_labels.map((t) => (
           <option key={t} value={t} />
@@ -290,13 +290,13 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
       {editing && person && d.organisations && (
         <Organisations
           organisations={d.organisations}
-          liees={linked}
+          linked={linked}
           setLinked={setLinked}
-          filtre={filter}
+          filter={filter}
           setFilter={setFilter}
           news={news}
           setNews={setNews}
-          erreurs={errors}
+          errors={errors}
         />
       )}
 
@@ -331,7 +331,7 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
           )}
         </div>
       ) : (
-        <Field id="notes" libelle="Notes" erreurs={errors} help="Une ligne vide sépare les paragraphes.">
+        <Field id="notes" label="Notes" errors={errors} help="Une ligne vide sépare les paragraphes.">
           {(aria) => <textarea id="contact-notes" rows={4} value={v.notes} onChange={(e) => set("notes", e.target.value)} className={entryClass} {...aria} />}
         </Field>
       )}
@@ -358,26 +358,26 @@ export function Form({ d, lentille: lens = "academy" }: { d: ContactForm; lentil
 // au prochain changement du filtre.
 function Organisations({
   organisations,
-  liees: linked,
+  linked,
   setLinked,
-  filtre: filter,
+  filter,
   setFilter,
   news,
   setNews,
-  erreurs: errors,
+  errors,
 }: {
-  organisations: { id: number; nom: string }[];
-  liees: number[];
+  organisations: { id: number; name: string }[];
+  linked: number[];
   setLinked: (ids: number[]) => void;
-  filtre: string;
+  filter: string;
   setFilter: (s: string) => void;
   news: string;
   setNews: (s: string) => void;
-  erreurs: Record<string, string[]>;
+  errors: Record<string, string[]>;
 }) {
   const [kept, setKept] = useState<number[]>(linked);
   const q = filter.trim().toLowerCase();
-  const visible = q ? organisations.filter((o) => o.nom.toLowerCase().includes(q) || kept.includes(o.id)) : organisations;
+  const visible = q ? organisations.filter((o) => o.name.toLowerCase().includes(q) || kept.includes(o.id)) : organisations;
   const mistakes = [...(errors.organisation_ids ?? []), ...(errors.new_organisation_names ?? [])];
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby="organisations-compte">
@@ -418,7 +418,7 @@ function Organisations({
                   onChange={(e) => setLinked(e.target.checked ? [...linked, o.id] : linked.filter((x) => x !== o.id))}
                   className={`h-5 w-5 flex-none ${focus}`}
                 />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{o.nom}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{o.name}</span>
               </label>
             </li>
           ))}
@@ -453,7 +453,7 @@ const entryClass = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ
 
 type Aria = { "aria-invalid"?: true; "aria-describedby"?: string };
 
-function Field({ id, libelle: label, erreurs: errors, help: help, children }: { id: string; libelle: string; erreurs: Record<string, string[]>; help?: string; children: (aria: Aria) => ReactNode }) {
+function Field({ id, label, errors, help, children }: { id: string; label: string; errors: Record<string, string[]>; help?: string; children: (aria: Aria) => ReactNode }) {
   const mistakes = errors[id] ?? [];
   const described = [help && `aide-${id}`, mistakes.length > 0 && `erreur-${id}`].filter(Boolean).join(" ");
   return (
@@ -478,10 +478,10 @@ function Field({ id, libelle: label, erreurs: errors, help: help, children }: { 
 
 type FieldProps = {
   id: Exclude<keyof Fields, "internship_invited" | "send_internship_invitation" | "kind">;
-  libelle: string;
+  label: string;
   v: Fields;
   set: <K extends keyof Fields>(key: K, value: Fields[K]) => void;
-  erreurs: Record<string, string[]>;
+  errors: Record<string, string[]>;
   help?: string;
   type?: string;
   autoComplete?: string;
@@ -490,9 +490,9 @@ type FieldProps = {
   list?: string;
 };
 
-function Text({ id, libelle: label, v, set, erreurs: errors, help: help, type = "text", ...remainder }: FieldProps) {
+function Text({ id, label, v, set, errors, help, type = "text", ...remainder }: FieldProps) {
   return (
-    <Field id={id} libelle={label} erreurs={errors} help={help}>
+    <Field id={id} label={label} errors={errors} help={help}>
       {(aria) => <input id={`contact-${id}`} type={type} value={v[id]} onChange={(e) => set(id, e.target.value)} className={entryClass} {...remainder} {...aria} />}
     </Field>
   );
@@ -500,18 +500,18 @@ function Text({ id, libelle: label, v, set, erreurs: errors, help: help, type = 
 
 function Checkbox({
   id,
-  libelle: label,
-  help: help,
+  label,
+  help,
   v,
   set,
-  erreurs: errors,
+  errors,
 }: {
   id: "internship_invited" | "send_internship_invitation";
-  libelle: string;
+  label: string;
   help: string;
   v: Fields;
   set: <K extends keyof Fields>(key: K, value: Fields[K]) => void;
-  erreurs: Record<string, string[]>;
+  errors: Record<string, string[]>;
 }) {
   const mistakes = errors[id] ?? [];
   return (

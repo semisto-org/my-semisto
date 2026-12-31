@@ -39,19 +39,19 @@ module Administratio::SettingsView
     revenues = hub.revenues.group(:structure_id).count
     {
       structures: hub.structures.ordered.map { |s| structure(s, expenses[s.id].to_i, revenues[s.id].to_i) },
-      regimes: Structure::VAT_REGIMES.map { |r| { cle: r, libelle: I18n.t("administratio.structures.regime.#{r}") } },
-      liens: { invoice_messages: "/app/administration/invoice-templates" }
+      regimes: Structure::VAT_REGIMES.map { |r| { key: r, label: I18n.t("administratio.structures.regime.#{r}") } },
+      links: { invoice_messages: "/app/administration/invoice-templates" }
     }
   end
 
   def structure(s, expenses, revenues)
     {
       id: s.id, name: s.name, default: s.default?, enterprise_number: s.enterprise_number,
-      vat_regime: { cle: s.vat_regime, libelle: I18n.t("administratio.structures.regime.#{s.vat_regime}") },
+      vat_regime: { key: s.vat_regime, label: I18n.t("administratio.structures.regime.#{s.vat_regime}") },
       address: s.address, email: s.email, phone: s.phone, iban: s.iban, website: s.website, terms_url: s.terms_url,
       next_invoice_number: s.next_invoice_number, recommand_company_id: s.recommand_company_id,
-      depenses: expenses, recettes: revenues,
-      manquant: s.missing_for_quoting.map { |field| QUOTING.fetch(field, field.to_s) },
+      expenses: expenses, revenues: revenues,
+      missing: s.missing_for_quoting.map { |field| QUOTING.fetch(field, field.to_s) },
       # Le modèle refuse la suppression tant qu'une pièce, un compte ou un
       # registre légal y est rattaché (`Structure::REGISTERS`) : l'écran ne
       # l'offre pas.
@@ -68,20 +68,20 @@ module Administratio::SettingsView
     known = all.map { |c| c.label.downcase }
     outside_list = usage.reject { |key, _| known.include?(key) }.values.sort_by { |u| -(u[:expenses] + u[:revenues]) }
     {
-      actives: active.each_with_index.map { |c, i| categorie(c, usage, premier: i.zero?, latest: i == active.size - 1) },
-      archivees: archived.each_with_index.map { |c, i| categorie(c, usage, premier: i.zero?, latest: i == archived.size - 1) },
+      active: active.each_with_index.map { |c, i| category(c, usage, leading: i.zero?, latest: i == active.size - 1) },
+      archived: archived.each_with_index.map { |c, i| category(c, usage, leading: i.zero?, latest: i == archived.size - 1) },
       outside_list: outside_list.map do |u|
         side = if u[:expenses].positive? && u[:revenues].positive? then "both" elsif u[:expenses].positive? then "expense" else "revenue" end
-        { libelle: u[:label], depenses: u[:expenses], recettes: u[:revenues], cote: side }
+        { label: u[:label], expenses: u[:expenses], revenues: u[:revenues], side: side }
       end,
-      sides: FinanceCategory::KINDS.map { |k| { cle: k, libelle: I18n.t("administratio.finance_categories.kinds.#{k}") } }
+      sides: FinanceCategory::KINDS.map { |k| { key: k, label: I18n.t("administratio.finance_categories.kinds.#{k}") } }
     }
   end
 
-  def categorie(c, usage, premier:, latest:)
+  def category(c, usage, leading:, latest:)
     u = usage.fetch(c.label.downcase, { expenses: 0, revenues: 0 })
-    { id: c.id, label: c.label, kind: { cle: c.kind, libelle: I18n.t("administratio.finance_categories.kinds.#{c.kind}") },
-      enabled: c.enabled, system: c.system?, depenses: u[:expenses], recettes: u[:revenues], premier: premier, latest: latest }
+    { id: c.id, label: c.label, kind: { key: c.kind, label: I18n.t("administratio.finance_categories.kinds.#{c.kind}") },
+      enabled: c.enabled, system: c.system?, expenses: u[:expenses], revenues: u[:revenues], leading: leading, latest: latest }
   end
 
   # « Catégorie renommée. 12 pièces ont suivi. 3 pièces gardent l'ancien libellé… »
@@ -98,21 +98,21 @@ module Administratio::SettingsView
 
   def coda(hub)
     {
-      comptes: bank_accounts(hub).map { |a| { id: a.id, nom: a.name, iban: a.iban.presence } },
+      accounts: bank_accounts(hub).map { |a| { id: a.id, name: a.name, iban: a.iban.presence } },
       imports: hub.coda_imports.includes(:cash_account, :imported_by).recent.limit(50).map { |i| import_row(i) }
     }
   end
 
   def import_row(i)
-    { id: i.id, at_time: i.created_at.iso8601, compte: i.cash_account.name, fichier: i.filename.presence,
-      periode: { du: i.old_balance_on, au: i.new_balance_on }, resultat: H.coda_import_result(i),
-      controle: i.undone? ? nil : controle(i), par: i.imported_by&.display_name, defait: i.undone? }
+    { id: i.id, at_time: i.created_at.iso8601, account: i.cash_account.name, file: i.filename.presence,
+      period: { from: i.old_balance_on, until: i.new_balance_on }, result: H.coda_import_result(i),
+      check: i.undone? ? nil : check(i), by: i.imported_by&.display_name, defait: i.undone? }
   end
 
-  def controle(i)
+  def check(i)
     gap = i.balance_gap_cents
     state = if gap.nil? then "inconnu" elsif gap.zero? then "ok" else "ecart" end
-    { etat: state, gap_cents: gap&.abs, ledger_cents: i.ledger_balance_cents }
+    { state: state, gap_cents: gap&.abs, ledger_cents: i.ledger_balance_cents }
   end
 
   def import_record(i)
@@ -120,31 +120,31 @@ module Administratio::SettingsView
     transactions = account.transactions.where(coda_import_id: i.id).or(account.transactions.where(id: i.adopted_transaction_ids)).order(:date, :id)
     import_row(i).merge(
       balances: { former_on: i.old_balance_on, former_cents: i.old_balance_cents, new_on: i.new_balance_on, new_cents: i.new_balance_cents },
-      cree: i.created_count,
-      bloquants: i.undone? ? 0 : i.blocking_transactions.count,
+      created: i.created_count,
+      blocking: i.undone? ? 0 : i.blocking_transactions.count,
       file_url: i.file.attached? ? PATHS.rails_blob_path(i.file, disposition: "attachment", only_path: true) : nil,
-      mouvements: transactions.map do |tx|
-        { id: tx.id, date: tx.date, amount_cents: tx.amount_cents, contrepartie: tx.counterpart.presence, memo: tx.memo.presence,
-          cree: tx.coda_import_id == i.id, reconciled: tx.reconciled_document_id.present?, dismissed: tx.status == "ignored",
+      transactions: transactions.map do |tx|
+        { id: tx.id, date: tx.date, amount_cents: tx.amount_cents, counterpart: tx.counterpart.presence, memo: tx.memo.presence,
+          created: tx.coda_import_id == i.id, reconciled: tx.reconciled_document_id.present?, dismissed: tx.status == "ignored",
           url: format(RECORDS["Transaction"][1], tx.id) }
       end
     )
   end
 
-  def apercu(plan, account)
+  def preview(plan, account)
     st = plan.statement
     {
-      compte: { id: account.id, nom: account.name },
+      account: { id: account.id, name: account.name },
       iban: st.iban.presence,
       iban_set: account.iban.blank? && st.iban.present?,
-      periode: { du: st.old_balance_on, au: st.new_balance_on },
+      period: { from: st.old_balance_on, until: st.new_balance_on },
       balances: { former_cents: st.old_balance_cents, new_cents: st.new_balance_cents },
-      comptes: { create: plan.count(:create), adopt: plan.count(:adopt), skip: plan.count(:skip), ignored: plan.ignored_count },
-      mouvements: plan.steps.map do |step|
+      accounts: { create: plan.count(:create), adopt: plan.count(:adopt), skip: plan.count(:skip), ignored: plan.ignored_count },
+      transactions: plan.steps.map do |step|
         m = step.movement
         action = step.ignored ? :ignored : step.action
-        { date: m.entry_date, amount_cents: m.amount_cents, contrepartie: m.counterparty_name.to_s.squish.presence,
-          memo: m.memo.to_s.squish.presence, action: action.to_s, libelle: I18n.t("administratio.coda_imports.actions.#{action}") }
+        { date: m.entry_date, amount_cents: m.amount_cents, counterpart: m.counterparty_name.to_s.squish.presence,
+          memo: m.memo.to_s.squish.presence, action: action.to_s, label: I18n.t("administratio.coda_imports.actions.#{action}") }
       end
     }
   end
@@ -155,33 +155,33 @@ module Administratio::SettingsView
     filters = journal_filters(params)
     scope = FinanceAuditEvent.visible_to(user, hub)
     scope = scope.where(auditable_type: filters[:type]) if filters[:type]
-    scope = scope.where(action: filters[:geste]) if filters[:geste]
-    scope = scope.where(created_at: filters[:du].beginning_of_day..) if filters[:du]
-    scope = scope.where(created_at: ..filters[:au].end_of_day) if filters[:au]
+    scope = scope.where(action: filters[:gesture]) if filters[:gesture]
+    scope = scope.where(created_at: filters[:from].beginning_of_day..) if filters[:from]
+    scope = scope.where(created_at: ..filters[:until].end_of_day) if filters[:until]
     offset = [ params[:offset].to_i, 0 ].max
     total = scope.count
     events = scope.includes(:structure).order(sequence: :desc).offset(offset).limit(PER_PAGE).to_a
     existing = existing(hub, events)
     broken = FinanceAuditEvent.verify_chain(hub)
     {
-      filtres: filters.transform_values { |v| v&.to_s },
+      filters: filters.transform_values { |v| v&.to_s },
       options: {
-        types: RECORD_TYPES.map { |key, label| { cle: key, libelle: label } },
-        gestes: FinanceAuditEvent::ACTIONS.map { |a| { cle: a, libelle: I18n.t("finance_audit.actions.#{a}") } }
+        types: RECORD_TYPES.map { |key, label| { key: key, label: label } },
+        gestures: FinanceAuditEvent::ACTIONS.map { |a| { key: a, label: I18n.t("finance_audit.actions.#{a}") } }
       },
-      chaine: { intacte: broken.nil?, first_broken: broken&.sequence },
+      chain: { intacte: broken.nil?, first_broken: broken&.sequence },
       total: total,
       page: { offset: offset, per_page: PER_PAGE, previous: offset.positive? ? [ offset - PER_PAGE, 0 ].max : nil,
               following: offset + PER_PAGE < total ? offset + PER_PAGE : nil },
-      evenements: events.map { |ev| evenement(ev, existing) }
+      events: events.map { |ev| event(ev, existing) }
     }
   end
 
   def journal_filters(params)
     day = ->(v) { v.present? ? (Date.iso8601(v.to_s) rescue nil) : nil }
     { type: (params[:type] if RECORD_TYPES.key?(params[:type].to_s)),
-      geste: (params[:intent] if FinanceAuditEvent::ACTIONS.include?(params[:intent].to_s)),
-      du: day.(params[:since]), au: day.(params[:until]) }
+      gesture: (params[:intent] if FinanceAuditEvent::ACTIONS.include?(params[:intent].to_s)),
+      from: day.(params[:since]), until: day.(params[:until]) }
   end
 
   # Les pièces encore là (une pièce supprimée garde ses lignes, sans lien).
@@ -193,24 +193,24 @@ module Administratio::SettingsView
     end
   end
 
-  def evenement(ev, existing)
+  def event(ev, existing)
     changes = ev.action == "created" ? [] : H.journal_changes(ev).reject { |label, _a, _b| label == H.journal_field_label("documents") }
     template = RECORDS.dig(ev.auditable_type, 1)
     present = existing.fetch(ev.auditable_type, Set.new).include?(ev.auditable_id)
     {
-      id: ev.id, sequence: ev.sequence, action: ev.action, libelle: H.journal_action_label(ev),
-      at_time: ev.created_at.iso8601, qui: court(H.journal_actor(ev)), source: H.journal_source_label(ev),
-      piece: { type: ev.auditable_type, type_label: RECORD_TYPES.fetch(ev.auditable_type, ev.auditable_type),
-               reference: ev.piece_reference.presence && court(ev.piece_reference), id: ev.auditable_id,
+      id: ev.id, sequence: ev.sequence, action: ev.action, label: H.journal_action_label(ev),
+      at_time: ev.created_at.iso8601, who: short(H.journal_actor(ev)), source: H.journal_source_label(ev),
+      record: { type: ev.auditable_type, type_label: RECORD_TYPES.fetch(ev.auditable_type, ev.auditable_type),
+               reference: ev.piece_reference.presence && short(ev.piece_reference), id: ev.auditable_id,
                url: present && template ? format(template, ev.auditable_id) : nil },
       structure: ev.structure&.name,
-      changes: changes.map { |label, before, after| { champ: court(label), avant: court(before), apres: court(after) } },
-      motif: ev.reason.presence && court(ev.reason),
+      changes: changes.map { |label, before, after| { field: short(label), before: short(before), after: short(after) } },
+      reason: ev.reason.presence && short(ev.reason),
       documents: H.journal_documents(ev).map do |name, blob|
-        { nom: court(name), url: blob && PATHS.rails_blob_path(blob, disposition: "inline", only_path: true) }
+        { name: short(name), url: blob && PATHS.rails_blob_path(blob, disposition: "inline", only_path: true) }
       end
     }
   end
 
-  def court(text) = text.to_s.tr("\u2014", "–")
+  def short(text) = text.to_s.tr("\u2014", "–")
 end

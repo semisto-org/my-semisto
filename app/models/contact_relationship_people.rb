@@ -2,6 +2,6 @@
 module ContactRelationshipPeople
   def self.of(hub)
     User.where(id: InterfaceGrant.for_interface("contacto").where(hub: hub).select(:user_id))
-        .where(id: hub.memberships.select(:user_id)).where.not(kind: "ai").par_nom
+        .where(id: hub.memberships.select(:user_id)).where.not(kind: "ai").by_name
   end
 end

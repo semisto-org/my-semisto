@@ -15,18 +15,18 @@ class DesignTimeTrackingTest < ActiveSupport::TestCase
     @hub = hubs(:wallonie)
   end
 
-  def chantier!(**attrs)
+  def worksite!(**attrs)
     Project.create!({ hub: @hub, name: "Chantier", kind: "design", creator: @user }.merge(attrs))
   end
 
   # ── La naissance ───────────────────────────────────────────────────────────
 
   test "un chantier créé sans rien préciser naît pointable" do
-    assert chantier!.time_tracking_enabled?, "un chantier doit pouvoir porter ses heures dès sa naissance"
+    assert worksite!.time_tracking_enabled?, "un chantier doit pouvoir porter ses heures dès sa naissance"
   end
 
   test "un GABARIT de chantier ne naît PAS pointable" do
-    template = chantier!(name: "Gabarit design", is_template: true)
+    template = worksite!(name: "Gabarit design", is_template: true)
     assert_not template.time_tracking_enabled?, "on ne pointe pas des heures sur un modèle de chantier"
   end
 
@@ -34,18 +34,18 @@ class DesignTimeTrackingTest < ActiveSupport::TestCase
   # jeton admin poser le drapeau à la création. Un `false` explicite est une DÉCISION,
   # et l'avaler en silence est précisément ce que #1138 refuse.
   test "un false EXPLICITE gagne sur le défaut" do
-    assert_not chantier!(time_tracking_enabled: false).time_tracking_enabled?
+    assert_not worksite!(time_tracking_enabled: false).time_tracking_enabled?
   end
 
   test "un true explicite passe tel quel — c'est ce que fait l'import legacy" do
-    assert chantier!(time_tracking_enabled: true).time_tracking_enabled?
+    assert worksite!(time_tracking_enabled: true).time_tracking_enabled?
   end
 
   # Le défaut vaut à la NAISSANCE seulement (règle reprise mot pour mot de #1138) :
   # un admin qui coupe le suivi du temps garde sa décision, y compris après un
   # archivage/restauration du chantier.
   test "un chantier existant n'est jamais repointé par la règle de naissance" do
-    project = chantier!
+    project = worksite!
     project.update!(time_tracking_enabled: false)
     project.update!(name: "Chantier renommé")
 
@@ -64,9 +64,9 @@ class DesignTimeTrackingTest < ActiveSupport::TestCase
   # ── Le rattrapage des chantiers déjà nés ───────────────────────────────────
 
   test "la passe active les chantiers éteints, et rien d'autre" do
-    off   = chantier!(name: "Chantier éteint", time_tracking_enabled: false)
-    on   = chantier!(name: "Chantier allumé", time_tracking_enabled: true)
-    template  = chantier!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
+    off   = worksite!(name: "Chantier éteint", time_tracking_enabled: false)
+    on   = worksite!(name: "Chantier allumé", time_tracking_enabled: true)
+    template  = worksite!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
     ordinary = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user,
                                 time_tracking_enabled: false)
 
@@ -79,8 +79,8 @@ class DesignTimeTrackingTest < ActiveSupport::TestCase
   end
 
   test "la passe est rejouable — la repasser ne change rien" do
-    off = chantier!(name: "Chantier éteint", time_tracking_enabled: false)
-    template = chantier!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
+    off = worksite!(name: "Chantier éteint", time_tracking_enabled: false)
+    template = worksite!(name: "Gabarit", is_template: true, time_tracking_enabled: false)
 
     3.times { EnableTimeTrackingOnDesignProjects.backfill! }
 

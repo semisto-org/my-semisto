@@ -64,9 +64,9 @@ export function NetworkLists() {
     <ToastProvider>
       <ContactsLens>
         {lists.isError ? (
-          <Failure quoi="les listes réseau" query={lists} />
+          <Failure what="les listes réseau" query={lists} />
         ) : (
-          <Skeleton lignes={6} label="Chargement des listes" />
+          <Skeleton rows={6} label="Chargement des listes" />
         )}
       </ContactsLens>
     </ToastProvider>
@@ -131,8 +131,8 @@ function NetworkPage() {
         </p>
       </div>
     );
-  if (initialFailure(page)) return <Failure quoi="la liste" query={page} />;
-  if (!d) return <Skeleton lignes={6} label="Chargement de la liste" />;
+  if (initialFailure(page)) return <Failure what="la liste" query={page} />;
+  if (!d) return <Skeleton rows={6} label="Chargement de la liste" />;
 
   const color = LIST_COLORS[d.list.color];
   const filtered = !!(address.get("skill") || address.get("province"));
@@ -172,10 +172,10 @@ function NetworkPage() {
               compact
               label="Savoir-faire"
               options={[
-                { valeur: "", libelle: "Savoir-faire : tous" },
-                ...d.list.skills.map((s) => ({ valeur: s, libelle: s })),
+                { value: "", label: "Savoir-faire : tous" },
+                ...d.list.skills.map((s) => ({ value: s, label: s })),
               ]}
-              valeur={address.get("skill") ?? ""}
+              value={address.get("skill") ?? ""}
               onChoose={(v) => set({ skill: v || null, entry: null })}
             />
           </div>
@@ -185,10 +185,10 @@ function NetworkPage() {
             compact
             label="Province"
             options={[
-              { valeur: "", libelle: "Province : toutes" },
-              ...d.provinces.map((p) => ({ valeur: p, libelle: p })),
+              { value: "", label: "Province : toutes" },
+              ...d.provinces.map((p) => ({ value: p, label: p })),
             ]}
-            valeur={address.get("province") ?? ""}
+            value={address.get("province") ?? ""}
             onChoose={(v) => set({ province: v || null, entry: null })}
           />
         </div>
@@ -197,14 +197,14 @@ function NetworkPage() {
             compact
             label="Près de la demande"
             options={[
-              { valeur: "", libelle: "Près de : aucune demande" },
+              { value: "", label: "Près de : aucune demande" },
               ...d.requests.map((r) => ({
-                valeur: String(r.id),
-                libelle: `${r.contact} · ${r.title}`,
-                groupe: "Demandes en cours",
+                value: String(r.id),
+                label: `${r.contact} · ${r.title}`,
+                group: "Demandes en cours",
               })),
             ]}
-            valeur={address.get("request_id") ?? ""}
+            value={address.get("request_id") ?? ""}
             onChoose={(v) => set({ request_id: v || null, entry: null })}
           />
         </div>
@@ -489,8 +489,8 @@ function AddDrawer({
           <Field label="Le contact">
             <SearchedChoice
               label="Le contact"
-              valeur={contact.id}
-              libelle={contact.label}
+              value={contact.id}
+              chosenLabel={contact.label}
               search={searchContacts}
               invalid={tried && !contact.id}
               onChoose={(id, label) => setContact({ id, label })}
@@ -601,10 +601,10 @@ function EntryDrawer({
       </form>
       {asking && (
         <ConfirmationModal
-          titre={`Retirer ${row.contact.name} de « ${list.name} » ?`}
-          libelle="Retirer"
+          title={`Retirer ${row.contact.name} de « ${list.name} » ?`}
+          label="Retirer"
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onCancel={() => setAsking(false)}
           onConfirm={() =>
             remove.mutate(row.id, {
@@ -692,7 +692,7 @@ function ListDrawer({
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            erreur={
+            error={
               tried && !name.trim() ? "Donne un nom à la liste." : undefined
             }
           />
@@ -765,10 +765,10 @@ function ListDrawer({
       </form>
       {asking && list && (
         <ConfirmationModal
-          titre={`Supprimer « ${list.name} » ?`}
-          libelle="Supprimer"
+          title={`Supprimer « ${list.name} » ?`}
+          label="Supprimer"
           danger
-          envoi={destroy.isPending}
+          sending={destroy.isPending}
           onCancel={() => setAsking(false)}
           onConfirm={() =>
             destroy.mutate(undefined, {

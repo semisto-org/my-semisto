@@ -8,10 +8,10 @@ class EverythingLauncherSystemTest < ApplicationSystemTestCase
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    3.times { |i| Recording.compose!(bucket: @projet, creator: @user, parent: board,
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
+    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    3.times { |i| Recording.compose!(bucket: @project, creator: @user, parent: board,
                                      recordable: Message.new, title: "Point météo #{i}") }
   end
 

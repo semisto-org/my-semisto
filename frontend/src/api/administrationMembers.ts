@@ -24,65 +24,65 @@ export type MemberRow = {
   address: string | null;
   address_multiligne: boolean;
   left_on: string | null;
-  valeurs: { joined_on: string | null; address: string };
+  field_values: { joined_on: string | null; address: string };
 };
 
-export type MemberList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  colonnes: Columns;
-  filtres: { membership_type: string | null; fee_status: string | null };
-  compteurs: { types: Record<string, number>; cotisations: Record<string, number> };
-  lignes: MemberRow[];
+export type MemberList = Pick<AdministrationHome, "context" | "bar"> & {
+  columns: Columns;
+  filters: { membership_type: string | null; fee_status: string | null };
+  counts: { types: Record<string, number>; membership_fees: Record<string, number> };
+  rows: MemberRow[];
   total: number;
-  totaux: { fee_due: number };
-  aucun: boolean;
-  options: { types: Option[]; cotisations: Option[]; sorties: Option[] };
+  totals: { fee_due: number };
+  none: boolean;
+  options: { types: Option[]; membership_fees: Option[]; exits: Option[] };
   // A17 : l'admin du hub décide les demandes et lance les envois groupés.
   admin: boolean;
-  demandes: HeadcountRequest[];
+  requests: HeadcountRequest[];
   next_ag: string | null;
   // null : pas admin du hub (seul un admin envoie).
   sendings: GroupSendings | null;
-  liens: { nouveau: string; promouvoir: string; bareme: string };
+  links: { new_item: string; promote: string; fee_scale: string };
 };
 
-export type HeadcountRequest = { id: number; nom: string; requested_on: string; motivation: string | null };
+export type HeadcountRequest = { id: number; name: string; requested_on: string; motivation: string | null };
 
 export type GroupSendings = {
   // nombre : les demandes qui partiraient aujourd'hui (mêmes règles que l'envoi).
-  campagne: { until_date: string; nombre: number };
-  valeur: number;
+  campagne: { until_date: string; number: number };
+  value: number;
   invitation: number;
   invitation_pending: number;
 };
 
 export type MemberRecord = {
   id: number;
-  nom: string;
+  name: string;
   email: string | null;
   type: Option;
-  cotisation: Option;
+  membership_fee: Option;
   joined_on: string | null;
   effectif_since: string | null;
-  compte: boolean;
+  account: boolean;
   account_in_silence: boolean;
   structure: string | null;
-  registre: { address: string; left_on: string | null; leave_reason: string | null; raison: string | null };
+  register: { address: string; left_on: string | null; leave_reason: string | null; reason: string | null };
   journal_types: { type: string; effective_on: string }[];
-  cotisations: { id: number; du: string; au: string; amount_cents: number; statut: string; paid_on: string | null }[];
-  a_regler: {
+  membership_fees: { id: number; from: string; until: string; amount_cents: number; status: string; paid_on: string | null }[];
+  to_settle: {
     id: number;
     amount_cents: number;
-    du: string;
-    au: string;
+    from: string;
+    until: string;
     requested_on: string | null;
     reminder_on: string | null;
     possible_reminder: boolean;
   } | null;
-  adresses: {
+  addresses: {
     // null : un admin du hub les gère ici. Sinon pourquoi pas : la personne a un
     // compte (elle les gère dans « Mon compte »), ou on n'est pas admin du hub.
-    refus: { code: "compte_gere_par_la_personne" | "admins_seulement"; message: string } | null;
-    principale: string | null;
+    refusal: { code: "compte_gere_par_la_personne" | "admins_seulement"; message: string } | null;
+    main: string | null;
     secondary: { id: number; email: string; confirmed: boolean }[];
   };
 };
@@ -112,14 +112,14 @@ export function useMembers(params: URLSearchParams, active: boolean) {
 export function useMember(id: number | null) {
   return useQuery<MemberRecord>({
     queryKey: ["administratif", "membre", id],
-    queryFn: ({ signal }) => api<{ membre: MemberRecord }>(`/my/administration/members/${id}`, { signal }).then((r) => r.membre),
+    queryFn: ({ signal }) => api<{ member: MemberRecord }>(`/my/administration/members/${id}`, { signal }).then((r) => r.member),
     enabled: id !== null,
   });
 }
 
 // UNE cellule du tableau (date d'adhésion ou domicile), comme la v1.
 export function saveMemberField(id: number, field: string, value: string | string[]) {
-  return api<{ ligne: MemberRow }>(`/my/administration/members/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.ligne);
+  return api<{ row: MemberRow }>(`/my/administration/members/${id}/field`, { method: "PATCH", body: { field: field, value: value } }).then((r) => r.row);
 }
 
 const action = (id: number, name: string) => `/administratio/members/${id}/${name}`;
@@ -129,8 +129,8 @@ export const changeType = (id: number, type: string, date: string) =>
   api<unknown>(action(id, "change_type"), { method: "PATCH", body: { membership_type: type, effective_on: date } });
 export const markPaid = (id: number, date: string) => api<unknown>(action(id, "mark_fee_paid"), { method: "PATCH", body: { paid_on: date } });
 export const sendReminder = (id: number) => api<unknown>(action(id, "send_fee_reminder"), { method: "POST" });
-export const saveRegistre = (id: number, registre: { address: string; left_on: string; leave_reason: string }) =>
-  api<unknown>(action(id, "update_registry"), { method: "PATCH", body: registre });
+export const saveRegistre = (id: number, register: { address: string; left_on: string; leave_reason: string }) =>
+  api<unknown>(action(id, "update_registry"), { method: "PATCH", body: register });
 // Ajouter un membre à la main (v1 `members#new` et `create`) : nom + e-mail ; le
 // membre global est créé ou retrouvé, puis son adhésion dans le hub. Rend l'adhésion.
 export const addMember = (body: { name: string; email: string; membership_type: string; joined_on: string }) =>
@@ -139,12 +139,12 @@ export const createAccount = (id: number) => api<{ email_sent: boolean }>(action
 
 const addresses = (id: number, continuation = "") => `/my/administration/members/${id}/addresses${continuation}`;
 
-export const addAddress = (id: number, email: string) => api<{ membre: MemberRecord }>(addresses(id), { method: "POST", body: { email } }).then((r) => r.membre);
-export const removeAddress = (id: number, emailId: number) => api<{ membre: MemberRecord }>(addresses(id, `/${emailId}`), { method: "DELETE" }).then((r) => r.membre);
+export const addAddress = (id: number, email: string) => api<{ member: MemberRecord }>(addresses(id), { method: "POST", body: { email } }).then((r) => r.member);
+export const removeAddress = (id: number, emailId: number) => api<{ member: MemberRecord }>(addresses(id, `/${emailId}`), { method: "DELETE" }).then((r) => r.member);
 export const resendLink = (id: number, emailId: number) =>
-  api<{ membre: MemberRecord }>(addresses(id, `/${emailId}/resend`), { method: "POST" }).then((r) => r.membre);
+  api<{ member: MemberRecord }>(addresses(id, `/${emailId}/resend`), { method: "POST" }).then((r) => r.member);
 export const renderMain = (id: number, emailId: number) =>
-  api<{ membre: MemberRecord }>(addresses(id, `/${emailId}/primary`), { method: "PATCH" }).then((r) => r.membre);
+  api<{ member: MemberRecord }>(addresses(id, `/${emailId}/primary`), { method: "PATCH" }).then((r) => r.member);
 
 // ── A17 : les gestes de masse (réservés aux admins du hub) ───────────────────
 
@@ -158,10 +158,10 @@ export const declineRequest = (id: number) => api<unknown>(`/administratio/full-
 export type Sending = "fee_campaign" | "conversion_value_emails" | "conversion_invitations";
 export const sendGroup = (sending: Sending) => api<{ sent: number }>(`/administratio/members/${sending}`, { method: "POST" }).then((r) => r.sent);
 
-export type Promotion = Pick<AdministrationHome, "contexte" | "barre"> & {
+export type Promotion = Pick<AdministrationHome, "context" | "bar"> & {
   admin: boolean;
   // null : pas admin du hub (les adresses des contacts ne sortent pas).
-  contacts: { id: number; nom: string; email: string }[] | null;
+  contacts: { id: number; name: string; email: string }[] | null;
   // La fin de l'adhésion offerte qu'ouvre une promotion.
   offered_until: string;
 };
@@ -182,16 +182,16 @@ export type RateScaleRow = {
   type: Option;
   structure: string | null;
   amount_cents: number;
-  du: string;
-  au: string | null;
+  from: string;
+  until: string | null;
   started: boolean;
 };
 
-export type RateScale = Pick<AdministrationHome, "contexte" | "barre"> & {
+export type RateScale = Pick<AdministrationHome, "context" | "bar"> & {
   admin: boolean;
-  lignes: RateScaleRow[];
+  rows: RateScaleRow[];
   options: { types: Option[]; structures: Option[]; default_structure: string | null };
-  nouvelle: { type: string; du: string };
+  news_item: { type: string; from: string };
 };
 
 export function useRateScale(active: boolean) {

@@ -9,12 +9,12 @@ import type { AdministrationHome, Option } from "./administration";
 export type Direction = "revenue" | "expense";
 
 export type BudgetRow = {
-  cle: string;
+  key: string;
   row_id: number | null;
   direction: Direction;
   pole: Option | null;
   pole_label: string;
-  categorie: string | null;
+  category: string | null;
   category_label: string;
   outside_budget: boolean;
   budget_cents: number;
@@ -27,46 +27,46 @@ export type BudgetRow = {
 };
 
 export type SectionBudget = {
-  cle: Direction;
-  libelle: string;
-  lignes: BudgetRow[];
+  key: Direction;
+  label: string;
+  rows: BudgetRow[];
   total: { budget_cents: number; actual_cents: number; gap_cents: number };
 };
 
 export type Budget = {
   id: number;
-  statut: { cle: "draft" | "approved"; libelle: string };
-  bandeau: { titre: string; effect: string | null };
+  status: { key: "draft" | "approved"; label: string };
+  banner: { title: string; effect: string | null };
   elapsed_percent: number;
-  ecoule: string;
-  indicateurs: { cle: string; libelle: string; actual_cents: number; budget_cents: number }[];
+  elapsed: string;
+  indicators: { key: string; label: string; actual_cents: number; budget_cents: number }[];
   sections: SectionBudget[];
   notes: string;
   reconciliation_help: string;
-  gestes: { lignes: boolean; notes: boolean; preremplir: boolean; approuver: boolean; retirer: boolean };
-  confirmations: { preremplir: string; retirer: string };
-  preremplir: string;
-  approbation: {
+  gestures: { rows: boolean; notes: boolean; prefill: boolean; approve: boolean; remove: boolean };
+  confirmations: { prefill: string; remove: string };
+  prefill: string;
+  approval: {
     help: string;
-    assemblee: Option | null;
-    assemblees: Option[];
+    assembly: Option | null;
+    assemblies: Option[];
     new_assembly: string;
-    admins_seulement: string | null;
+    admins_only: string | null;
   };
   poles: Option[];
   categories: Record<Direction, string[]>;
 };
 
 export type BudgetView = {
-  structure: { id: number; nom: string };
-  annee: number;
-  annees: number[];
+  structure: { id: number; name: string };
+  year: number;
+  years: number[];
   admin: boolean;
   budget: Budget | null;
-  vide: { titre: string; help: string; preremplir: string; page_blanche: string } | null;
+  empty: { title: string; help: string; prefill: string; page_blanche: string } | null;
 };
 
-export type BudgetScreen = Pick<AdministrationHome, "contexte" | "barre"> & BudgetView;
+export type BudgetScreen = Pick<AdministrationHome, "context" | "bar"> & BudgetView;
 
 export type BudgetResult = { budget: BudgetView; message: string; row_id: number | null };
 
@@ -96,13 +96,13 @@ export function useBudget(params: URLSearchParams, active: boolean) {
 }
 
 export const createBudget = (structureId: number, year: number, prefill: boolean) =>
-  api<BudgetResult>("/my/administration/budget", { method: "POST", body: { structure_id: structureId, year: year, preremplir: prefill } });
+  api<BudgetResult>("/my/administration/budget", { method: "POST", body: { structure_id: structureId, year: year, prefill: prefill } });
 export const saveNotes = (id: number, notes: string) => api<BudgetResult>(`/my/administration/budget/${id}`, { method: "PATCH", body: { notes } });
 export const approveBudget = (id: number, assemblyId: string) =>
   api<BudgetResult>(`/my/administration/budget/${id}/approval`, { method: "PATCH", body: { assembly_id: assemblyId } });
 export const removeApproval = (id: number) => api<BudgetResult>(`/my/administration/budget/${id}/approval`, { method: "DELETE" });
-export const addRow = (id: number, row: { direction: Direction; pole_id: string | null; categorie: string | null; montant: string }) =>
+export const addRow = (id: number, row: { direction: Direction; pole_id: string | null; category: string | null; amount: string }) =>
   api<BudgetResult>(`/my/administration/budget/${id}/lines`, { method: "POST", body: row });
-export const editRow = (id: number, changes: { montant?: string }) =>
+export const editRow = (id: number, changes: { amount?: string }) =>
   api<BudgetResult>(`/my/administration/budget/lines/${id}`, { method: "PATCH", body: changes });
 export const removeRow = (id: number) => api<BudgetResult>(`/my/administration/budget/lines/${id}`, { method: "DELETE" });

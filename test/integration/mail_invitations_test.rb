@@ -24,7 +24,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "read in its email, answered to the organizer, then in the agenda" do
-    invite
+    invitee
     card = shown
     assert_equal [ "Visite du jardin", "2027-01-05T14:00:00+01:00", nil, true, false ], card.values_at("title", "starts_at", "answer", "answerable", "cancelled")
     assert_equal "Hélène Marchal", card["organizer"]["name"]
@@ -54,7 +54,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
 
     row = agenda["invitations"].sole
     assert_equal [ "Visite du jardin", false, "Wallonie", "/open/mail/#{conversation.id}" ], row.values_at("title", "tentative", "mailbox", "url")
-    assert_equal [ "Visite du jardin" ], json["agenda"]["upcoming_invitations"]["semaine_prochaine"].map { |i| i["title"] }
+    assert_equal [ "Visite du jardin" ], json["agenda"]["upcoming_invitations"]["next_week"].map { |i| i["title"] }
 
     answer("tentative")
     assert_equal [ true ], agenda["invitations"].map { |i| i["tentative"] }
@@ -64,20 +64,20 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "moved: it waits for another answer, unless the organizer knows it; then cancelled" do
-    invite
+    invitee
     answer("accepted")
-    invite(thread: "t2", sequence: 1, title: "Visite du jardin et du verger")
+    invitee(thread: "t2", sequence: 1, title: "Visite du jardin et du verger")
     assert_equal "accepted", MailInvitation.sole.answer, "at the same hour the answer holds"
-    invite(thread: "t3", sequence: 2, from: "20270106T100000", to: "20270106T110000")
+    invitee(thread: "t3", sequence: 2, from: "20270106T100000", to: "20270106T110000")
     assert_nil MailInvitation.sole.answer
     assert_empty agenda["invitations"]
-    invite(thread: "t4", sequence: 3, from: "20270106T100000", to: "20270106T110000", partstat: "ACCEPTED")
+    invitee(thread: "t4", sequence: 3, from: "20270106T100000", to: "20270106T110000", partstat: "ACCEPTED")
     assert_equal [ "2027-01-06T10:00:00+01:00" ], agenda["invitations"].map { |i| i["starts_at"] }
 
-    invite(thread: "old", sequence: 1)
+    invitee(thread: "old", sequence: 1)
     assert_equal Time.utc(2027, 1, 6, 9), MailInvitation.sole.starts_at, "an older email changes nothing"
 
-    invite(thread: "t5", sequence: 4, kind: "CANCEL")
+    invitee(thread: "t5", sequence: 4, kind: "CANCEL")
     assert_empty agenda["invitations"]
     assert_equal [ true, false ], shown("t5").values_at("cancelled", "answerable")
     answer("accepted")
@@ -85,13 +85,13 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "a series stands on each of its dates, but those that were moved or cancelled" do
-    invite(more: [ "RRULE:FREQ=WEEKLY;BYDAY=TU;COUNT=6", "EXDATE;TZID=Europe/Brussels:20270112T140000" ])
+    invitee(more: [ "RRULE:FREQ=WEEKLY;BYDAY=TU;COUNT=6", "EXDATE;TZID=Europe/Brussels:20270112T140000" ])
     assert_equal({ "freq" => "weekly", "interval" => 1 }, shown["repeats"])
     answer("accepted")
     series = ->(first, last) { agenda(first, last)["invitations"].map { |i| i["starts_at"][0, 16] } }
     assert_equal %w[2027-01-05T14:00 2027-01-19T14:00 2027-01-26T14:00 2027-02-02T14:00 2027-02-09T14:00], series.("2027-01-01", "2027-02-28")
-    invite(thread: "one", sequence: 1, from: "20270120T100000", to: "20270120T110000", partstat: "ACCEPTED", more: [ "RECURRENCE-ID;TZID=Europe/Brussels:20270119T140000" ])
-    invite(thread: "two", sequence: 1, kind: "CANCEL", from: "20270126T140000", to: "20270126T150000", more: [ "RECURRENCE-ID;TZID=Europe/Brussels:20270126T140000" ])
+    invitee(thread: "one", sequence: 1, from: "20270120T100000", to: "20270120T110000", partstat: "ACCEPTED", more: [ "RECURRENCE-ID;TZID=Europe/Brussels:20270119T140000" ])
+    invitee(thread: "two", sequence: 1, kind: "CANCEL", from: "20270126T140000", to: "20270126T150000", more: [ "RECURRENCE-ID;TZID=Europe/Brussels:20270126T140000" ])
     assert_equal %w[2027-01-05T14:00 2027-01-20T10:00 2027-02-02T14:00 2027-02-09T14:00], series.("2027-01-01", "2027-02-28")
 
     travel_to Time.zone.local(2027, 1, 30, 9)
@@ -99,14 +99,14 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "the agenda of those who open the mailbox, and of nobody else" do
-    invite
+    invitee
     answer("accepted")
     mine = create_mailbox("camille@exemple.org", name: "Ma boîte", owner: @me)
     invitation(mine, uid: "perso", title: "Rendez-vous", answer: "accepted")
     assert_equal [ "Rendez-vous", "Visite du jardin" ], agenda["invitations"].map { |i| i["title"] }.sort
     assert_equal [ "Rendez-vous", "Visite du jardin" ], agenda(scope: "moi")["invitations"].map { |i| i["title"] }.sort
     assert_equal [ "Rendez-vous" ], agenda(q: "rendez")["invitations"].map { |i| i["title"] }
-    [ { show: "tasks" }, { person_id: @colleague.id }, { starred: 1 }, { periode: "annee" } ].each { |filter| assert_empty agenda(**filter)["invitations"], filter.inspect }
+    [ { show: "tasks" }, { person_id: @colleague.id }, { starred: 1 }, { period: "year" } ].each { |filter| assert_empty agenda(**filter)["invitations"], filter.inspect }
 
     sign_in_as_person(@colleague)
     assert_equal [ "Visite du jardin" ], agenda["invitations"].map { |i| i["title"] }
@@ -117,7 +117,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
     token = ->(scopes) { ApiToken.create!(user: @me, hub: @hub, name: scopes.join, scopes: scopes).raw_token }
     reset!
     { %w[projecto] => 0, %w[projecto mail] => 2 }.each do |scopes, count|
-      get "/api/v1/agenda", params: { debut: "2027-01-04", fin: "2027-01-10", show: "events" }, headers: { "Authorization" => "Bearer #{token.(scopes)}", "X-Hub-Id" => @hub.id.to_s }
+      get "/api/v1/agenda", params: { start: "2027-01-04", end: "2027-01-10", show: "events" }, headers: { "Authorization" => "Bearer #{token.(scopes)}", "X-Hub-Id" => @hub.id.to_s }
       assert_equal count, json["agenda"]["invitations"].size, scopes.inspect
     end
   end
@@ -126,13 +126,13 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
     event = Recording.create!(bucket: Project.create!(hub: @hub, name: "Équipe", kind: "circle", creator: @me), creator: @me, title: "Réunion d'équipe",
                               recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 1, 5, 14), ends_at: Time.zone.local(2027, 1, 5, 15)))
     event.recordable.update_columns(google_event_id: "abc123")
-    invite(uid: "abc123@google.com", partstat: "ACCEPTED") # garde-donnees: ok, a Google event id, nobody's address
+    invitee(uid: "abc123@google.com", partstat: "ACCEPTED") # garde-donnees: ok, a Google event id, nobody's address
     assert_equal "/open/recording/#{event.id}", shown["event_url"]
     assert_empty agenda["invitations"]
   end
 
   test "only the screen answers, in one's own name, and Google's refusal is said" do
-    invite
+    invitee
     id = MailInvitation.sole.id
     post "/api/v1/mail/invitations/#{id}/answer", params: { answer: "accepted" }, as: :json
     assert_response :forbidden
@@ -152,7 +152,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
 
   test "the invitations received before are read once; deleted, the email leaves its meeting in the agenda" do
     @wallonie.update!(invitations_read_at: Time.current)
-    invite
+    invitee
     MailInvitation.delete_all
     MailAttachment.update_all(inline: false)
     @wallonie.update!(invitations_read_at: nil)
@@ -172,7 +172,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def invite(thread: "t", **facts)
+  def invitee(thread: "t", **facts)
     calendar = InvitationFile.text(**facts)
     @gmail.deliver(thread: thread, subject: "Invitation : Visite du jardin", text: "Tu es invité", calendar: calendar, at: Time.current)
     sync
@@ -195,7 +195,7 @@ class MailInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   def agenda(first = "2027-01-04", last = "2027-01-10", **filters)
-    get "/api/v1/agenda", params: { debut: first, fin: last, **filters }
+    get "/api/v1/agenda", params: { start: first, end: last, **filters }
     assert_response :success
     json["agenda"]
   end

@@ -46,7 +46,7 @@ class GoogleCalendarSyncJob < ApplicationJob
     case action.to_s
     when "push" then with_entry(schedule_entry_id) { |entry| GoogleCalendar.pousser!(entry, skip_unchanged: true) }
     when "cancel" then with_entry(schedule_entry_id) { |entry| GoogleCalendar.annuler!(entry) }
-    when "delete" then supprimer(schedule_entry_id, hub_id, google_event_id)
+    when "delete" then delete_item(schedule_entry_id, hub_id, google_event_id)
     else raise ArgumentError, "geste de synchronisation inconnu : #{action.inspect}"
     end
   end
@@ -65,9 +65,9 @@ class GoogleCalendarSyncJob < ApplicationJob
   # Deux chemins, et le second est celui qui compte : quand l'entrée n'existe
   # plus, on ne peut plus rien lui demander — d'où l'identifiant Google et le
   # hub portés par le job lui-même.
-  def supprimer(schedule_entry_id, hub_id, google_event_id)
+  def delete_item(schedule_entry_id, hub_id, google_event_id)
     entry = ScheduleEntry.find_by(id: schedule_entry_id) if schedule_entry_id
-    return GoogleCalendar.supprimer!(entry) if entry
+    return GoogleCalendar.delete_item!(entry) if entry
 
     hub = Hub.find_by(id: hub_id)
     return if hub.nil?

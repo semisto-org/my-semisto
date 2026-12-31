@@ -18,7 +18,7 @@
           <% if local_assigns[:show_account] %>
             <td class="px-4 py-2.5">
               <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-600">
-                <%= dash_icon(tx.cash_account.caisse? ? "package" : "building", size: 12) %><%= tx.cash_account.name %>
+                <%= dash_icon(tx.cash_account.cash_register? ? "package" : "building", size: 12) %><%= tx.cash_account.name %>
               </span>
             </td>
           <% end %>

@@ -23,10 +23,10 @@ class LinkPreviewTest < ActionDispatch::IntegrationTest
     @me = users(:one)
     @other_one = users(:two)
     [ @me, @other_one ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    @projet.project_memberships.create!(user: @other_one)
-    @channel = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    @project.project_memberships.create!(user: @other_one)
+    @channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @me).root_recording
     @rows = @channel.recordable.lines
 
     @previous_fetcher = LinkPreview.fetcher
@@ -146,7 +146,7 @@ class LinkPreviewTest < ActionDispatch::IntegrationTest
   end
 
   test "une carte Google sans nom se retente au bout d'un jour, pas d'une semaine" do
-    preview = LinkPreview.pour(DOC)
+    preview = LinkPreview.for_record(DOC)
     preview.update!(status: "ready", fetched_at: 2.days.ago, site_name: "Google Docs")
     assert preview.to_refresh?
     preview.update!(title: "Synthèse")

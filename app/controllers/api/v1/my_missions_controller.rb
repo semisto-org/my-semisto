@@ -106,11 +106,11 @@ module Api
           field = mission.errors.attribute_names.first
           return render_error("invalid", :unprocessable_content, field: field.to_s, message: mission.errors.full_messages.uniq.to_sentence)
         end
-        render json: { id: mission.id, lien: "/app/member/missions/#{mission.id}", notice: I18n.t("missions.proposals.created") }, status: :created
+        render json: { id: mission.id, link: "/app/member/missions/#{mission.id}", notice: I18n.t("missions.proposals.created") }, status: :created
       end
 
       def positioning
-        render json: { member_positioning: write.positionnement(read_only: impersonation?) }
+        render json: { member_positioning: write.positioning(read_only: impersonation?) }
       end
 
       # Comme la v1 : tous les champs du questionnaire sont repris de ce qui est
@@ -126,8 +126,8 @@ module Api
           return render_error("too_many_chantiers", :unprocessable_content, field: "chantiers",
                               message: I18n.t("missions.positioning.too_many", max: HeroProfile::MAX_WORKSITES))
         end
-        render json: { member_positioning: MissionWriting.new(@missions.member.reload).positionnement,
-                       notice: I18n.t("missions.positioning.saved"), lien: "/app/member/missions" }
+        render json: { member_positioning: MissionWriting.new(@missions.member.reload).positioning,
+                       notice: I18n.t("missions.positioning.saved"), link: "/app/member/missions" }
       end
 
       private

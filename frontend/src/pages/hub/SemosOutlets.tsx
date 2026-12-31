@@ -42,7 +42,7 @@ export function SemosOutlets() {
   const [announcement, setAnnouncement] = useState("");
 
   return (
-    <SettingsFrame titre="Débouchés Semos" screen="debouches" admin={admin} query={query}>
+    <SettingsFrame title="Débouchés Semos" screen="debouches" admin={admin} query={query}>
       {(d) => (
         <>
           <p role="status" className="m-0 font-bold text-encre empty:sr-only">
@@ -567,7 +567,7 @@ function OutletForm({
     </div>
   );
 
-  const trainingOptions = [{ valeur: "", libelle: "Aucune (pas de code promo)" }, ...settings.training_types.map((t) => ({ valeur: String(t.id), libelle: t.name }))];
+  const trainingOptions = [{ value: "", label: "Aucune (pas de code promo)" }, ...settings.training_types.map((t) => ({ value: String(t.id), label: t.name }))];
 
   return (
     <form onSubmit={submit} noValidate aria-label={start.title ? `Modifier ${start.title}` : "Nouveau débouché"} className="grid gap-3 sm:grid-cols-2">
@@ -631,7 +631,7 @@ function OutletForm({
         <SearchableList
           label="Bon pour une activité (code promo)"
           options={trainingOptions}
-          valeur={f.training_type_id}
+          value={f.training_type_id}
           onChoose={(v) => set("training_type_id", v)}
           testId={id("training-type")}
         />

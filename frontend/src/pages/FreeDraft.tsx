@@ -30,7 +30,7 @@ export function FreeDraft() {
   const list = useMyDrafts();
   // Sans `?hub=`, le hub est celui de la ligne du brouillon dans « Mes brouillons »
   // (tous hubs) : une personne de plusieurs hubs n'a pas de hub par défaut pour lui.
-  const row = draftId === null ? undefined : list.data?.brouillons.find((b) => b.id === draftId);
+  const row = draftId === null ? undefined : list.data?.drafts.find((b) => b.id === draftId);
   const readingHub = hubRequest ?? row?.hub_id ?? null;
   const query = useFullDraft(draftId, readingHub, hubRequest !== null || list.data !== undefined);
   useFocusToArrival(draftId === null ? (list.data ? "nouveau-brouillon" : null) : query.data ? `brouillon-${draftId}` : null, h1);
@@ -38,7 +38,7 @@ export function FreeDraft() {
   const title = draftId === null ? "Nouveau brouillon" : "Reprendre le brouillon";
   const header = (
     <>
-      <Breadcrumb items={[{ libelle: "Mes brouillons", to: "/drafts" }, { libelle: title }]} />
+      <Breadcrumb items={[{ label: "Mes brouillons", to: "/drafts" }, { label: title }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.6rem,5vw,2.4rem)] font-black leading-tight text-encre focus:outline-none">
         {title}
       </h1>
@@ -56,7 +56,7 @@ export function FreeDraft() {
         </div>
       );
     }
-    if (initialFailure(query)) return <Failure quoi="ce brouillon" query={query} testId="brouillon-echec" />;
+    if (initialFailure(query)) return <Failure what="ce brouillon" query={query} testId="brouillon-echec" />;
     if (query.data && !query.data.editable_here) {
       return (
         <div className="flex min-w-0 max-w-3xl flex-col gap-3">
@@ -157,7 +157,7 @@ function Form({
     save.mutate(
       { id: draft?.id ?? null, hubId, title: title.trim(), body: html },
       {
-        onSuccess: () => navigate("/drafts", { state: { annonce: "Brouillon enregistré." } }),
+        onSuccess: () => navigate("/drafts", { state: { announcement: "Brouillon enregistré." } }),
         onError: (err) => setAlert(serverRefusal(err, "Le brouillon n'a pas pu être enregistré. Ton texte est gardé.", "message")),
       },
     );
@@ -176,8 +176,8 @@ function Form({
             label="Hub du brouillon"
             visibleLabel="text-sm font-bold text-encre"
             inputId={`${ids}-hub`}
-            options={[{ valeur: "", libelle: "Choisir un hub" }, ...hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))]}
-            valeur={hubId === null ? "" : String(hubId)}
+            options={[{ value: "", label: "Choisir un hub" }, ...hubs.map((h) => ({ value: String(h.id), label: h.name }))]}
+            value={hubId === null ? "" : String(hubId)}
             onChoose={(v) => setHubId(v ? Number(v) : null)}
             invalid={Boolean(hubError)}
             describedBy={hubError ? `${ids}-hub-erreur` : undefined}
@@ -189,14 +189,14 @@ function Form({
           )}
         </div>
       )}
-      <TitleField ids={ids} titre={title} setTitle={setTitle} cle={nErrors} busy={busy} titleField={titleField} />
+      <TitleField ids={ids} title={title} setTitle={setTitle} itemKey={nErrors} busy={busy} titleField={titleField} />
       <Body
         ids={ids}
         editor={editor}
         initial={initial}
-        libelle="Texte du brouillon"
-        erreur={bodyError}
-        cle={nErrors}
+        label="Texte du brouillon"
+        error={bodyError}
+        itemKey={nErrors}
         // Un nouveau brouillon n'a pas de hub tant qu'il n'est pas choisi : pas de téléversement avant.
         upload={hubId === null ? undefined : (f) => sendFile(f, { hubId })}
       />
@@ -215,16 +215,16 @@ function Form({
       </div>
       {confirm && draft && hubId !== null && (
         <ConfirmationOnline
-          texte="Supprimer ce brouillon ? Il disparaît pour de bon."
-          libelle="Supprimer"
+          text="Supprimer ce brouillon ? Il disparaît pour de bon."
+          label="Supprimer"
           danger
           namedByQuestion
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onConfirm={() =>
             remove.mutate(
               { id: draft.id, hubId },
               {
-                onSuccess: () => navigate("/drafts", { state: { annonce: "Brouillon supprimé." } }),
+                onSuccess: () => navigate("/drafts", { state: { announcement: "Brouillon supprimé." } }),
                 onError: () => {
                   setConfirm(false);
                   setAlert("Le brouillon n'a pas pu être supprimé. Réessaie dans un instant.");
@@ -251,7 +251,7 @@ function Destination({ draftId, hubId }: { draftId: number; hubId: number }) {
   const projects = useMyProjects("mine");
   const navigate = useNavigate();
   const [project, setProject] = useState("");
-  const options = (projects.data?.projets ?? []).filter((p) => p.hub_id === hubId && !p.archived && !p.read_only);
+  const options = (projects.data?.projects ?? []).filter((p) => p.hub_id === hubId && !p.archived && !p.read_only);
   return (
     <section aria-labelledby="destination-titre" className="flex flex-col gap-2 border-t border-encre/10 pt-4" data-testid="brouillon-destination">
       <h2 id="destination-titre" className="m-0 text-lg font-bold text-encre">
@@ -261,8 +261,8 @@ function Destination({ draftId, hubId }: { draftId: number; hubId: number }) {
       <SearchableList
         label="Projet de destination"
         visibleLabel="text-sm font-bold text-encre"
-        options={[{ valeur: "", libelle: "Choisir un projet" }, ...options.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
-        valeur={project}
+        options={[{ value: "", label: "Choisir un projet" }, ...options.map((p) => ({ value: String(p.id), label: p.name }))]}
+        value={project}
         onChoose={setProject}
       />
       <div>

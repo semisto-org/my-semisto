@@ -53,7 +53,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
   # aussi sur une page vide.
   # Les deux sessions sont rangées sous la même activité du catalogue : c'est sa
   # page qui porte le widget « Prochaines sessions » depuis l'étape 6.
-  def taille
+  def size
     @size ||= @hub.training_types.create!(name: "Taille", color: TrainingType::COLORS.first).tap do |type|
       @activity.update!(training_type: type)
     end
@@ -61,7 +61,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
 
   def cancelled_activity_with_session
     activity = Project.create!(hub: @hub, name: "Cursus annulé", kind: "academy",
-                              academy_status: "cancelled", creator: @user, training_type: taille)
+                              academy_status: "cancelled", creator: @user, training_type: size)
     activity.project_memberships.create!(user: @user)
     schedule = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     Recording.compose!(bucket: activity, creator: @user, parent: schedule,
@@ -130,27 +130,27 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'une activité liste ses sessions et organise la suivante" do
-    @activity.update!(training_type: taille)
-    trainer = taille.hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
-    taille.update!(trainer_ids: [ trainer.id ])
+    @activity.update!(training_type: size)
+    trainer = size.hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    size.update!(trainer_ids: [ trainer.id ])
 
-    get academio_activity_path(taille)
-    assert_redirected_to "/app/academy/types/#{taille.id}/sessions" # sessions et « Organiser une session » : api_my_academy_type_sessions_test
+    get academio_activity_path(size)
+    assert_redirected_to "/app/academy/types/#{size.id}/sessions" # sessions et « Organiser une session » : api_my_academy_type_sessions_test
 
     # Le formulaire de projet (porte de l'API et des anciens liens) porte toujours
     # l'activité ; la session naît rattachée, gabarit appliqué.
-    get new_project_path(kind: "academy", return_to: "academio", training_type_id: taille.id)
-    assert_select "input[type=hidden][name='project[training_type_id]'][value=?]", taille.id.to_s
+    get new_project_path(kind: "academy", return_to: "academio", training_type_id: size.id)
+    assert_select "input[type=hidden][name='project[training_type_id]'][value=?]", size.id.to_s
     post projects_path(return_to: "academio"),
-         params: { project: { name: "Taille d'hiver", kind: "academy", training_type_id: taille.id } }
+         params: { project: { name: "Taille d'hiver", kind: "academy", training_type_id: size.id } }
     session = Project.order(:id).last
-    assert_equal taille, session.training_type
+    assert_equal size, session.training_type
     assert_equal [ trainer.id ], session.facilitator_ids
   end
 
   test "la fiche ouverte depuis la page de l'activité y ramène" do
-    patch academio_type_path(taille, retour: "activite"), params: { training_type: { description: "Fruitiers" } }
-    assert_redirected_to academio_activity_path(taille)
+    patch academio_type_path(size, retour: "activite"), params: { training_type: { description: "Fruitiers" } }
+    assert_redirected_to academio_activity_path(size)
   end
 
   test "isolation : une activité d'un autre hub ne s'ouvre pas et ne s'attache pas" do

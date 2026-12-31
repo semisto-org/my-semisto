@@ -51,16 +51,16 @@ export function reason(x: unknown, fallback: string) {
 // requestAnimationFrame lancé depuis le rappel d'une mutation, où la cible n'existe pas encore.
 export function useFocusAfter() {
   const [request, setRequest] = useState<{
-    cible: () => HTMLElement | null;
+    target: () => HTMLElement | null;
     n: number;
   } | null>(null);
   useEffect(() => {
-    if (request) request.cible()?.focus();
+    if (request) request.target()?.focus();
   }, [request]);
   return useCallback(
     (target: string | (() => HTMLElement | null)) =>
       setRequest((d) => ({
-        cible:
+        target:
           typeof target === "string"
             ? () => document.getElementById(target)
             : target,
@@ -76,26 +76,26 @@ export function useFocusAfter() {
 // champ qui prend le focus et cite le message ; sinon, l'alerte elle-même.
 export function useRefusal(idMessage: string) {
   const [refusal, set] = useState<{
-    texte: string;
-    champ: string | null;
+    text: string;
+    field: string | null;
     n: number;
   } | null>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const tour = refusal?.n;
   useEffect(() => {
     if (tour === undefined) return;
-    (refusal?.champ
-      ? document.getElementById(refusal.champ)
+    (refusal?.field
+      ? document.getElementById(refusal.field)
       : alert.current
     )?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour]);
   const apply = useCallback(
     (text: string | null, field: string | null = null) =>
-      set((av) => (text ? { texte: text, champ: field, n: (av?.n ?? 0) + 1 } : null)),
+      set((av) => (text ? { text: text, field: field, n: (av?.n ?? 0) + 1 } : null)),
     [],
   );
-  const faulty = (id: string) => refusal?.champ === id;
+  const faulty = (id: string) => refusal?.field === id;
   // Les attributs d'un champ qui peut être fautif.
   const mark = (id: string) => ({
     "aria-invalid": faulty(id) || undefined,
@@ -103,14 +103,14 @@ export function useRefusal(idMessage: string) {
   });
   // Le message sous les champs (refus sur un champ) ou l'alerte (refus du serveur).
   const message = refusal ? (
-    refusal.champ ? (
+    refusal.field ? (
       <p
         key={refusal.n}
         id={idMessage}
         role="alert"
         className="m-0 basis-full text-sm font-bold text-alerte"
       >
-        {refusal.texte}
+        {refusal.text}
       </p>
     ) : (
       <p
@@ -120,11 +120,11 @@ export function useRefusal(idMessage: string) {
         tabIndex={-1}
         className="m-0 basis-full font-bold text-encre focus:outline-none"
       >
-        {refusal.texte}
+        {refusal.text}
       </p>
     )
   ) : null;
-  return { refus: refusal, set: apply, faulty, mark, message };
+  return { refusal: refusal, set: apply, faulty, mark, message };
 }
 
 // Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
@@ -139,14 +139,14 @@ export function useHubAdmin() {
 let previousSection: string | null = null;
 
 export function SettingsFrame<T extends Frame>({
-  titre: title,
+  title: title,
   screen,
   admin,
   query,
   h1,
   children,
 }: {
-  titre: string;
+  title: string;
   screen: string;
   admin: boolean | null;
   query: UseQueryResult<T>;
@@ -169,7 +169,7 @@ export function SettingsFrame<T extends Frame>({
     admin === false ||
     (query.error instanceof ApiError && query.error.status === 403);
   const data = query.data;
-  const hubName = data?.hub.nom;
+  const hubName = data?.hub.name;
   // The overview (« Général ») is the main page of the settings: its tiles are
   // the navigation, so no sidebar repeating them and no breadcrumb (design
   // audit 2026-12-15, lot 3).
@@ -181,9 +181,9 @@ export function SettingsFrame<T extends Frame>({
         {!home && (
           <Breadcrumb
             items={[
-              ...(hubName ? [{ libelle: hubName }] : []),
-              { libelle: "Réglages du hub", to: "/hub/settings" },
-              { libelle: title },
+              ...(hubName ? [{ label: hubName }] : []),
+              { label: "Réglages du hub", to: "/hub/settings" },
+              { label: title },
             ]}
           />
         )}
@@ -275,21 +275,21 @@ function Navigation({
         className={`${open ? "flex" : "hidden"} flex-col gap-1 lg:flex`}
       >
         {navigation.map((group) => (
-          <div key={group.cle} data-testid={`groupe-${group.cle}`}>
+          <div key={group.key} data-testid={`groupe-${group.key}`}>
             {/* Un libellé de groupe, pas un titre : la navigation précède le contenu. */}
             <p
-              id={`${idNav}-${group.cle}`}
+              id={`${idNav}-${group.key}`}
               className="mb-1 mt-3 px-3 text-xs font-bold uppercase tracking-wide text-texte-discret first:mt-0"
             >
-              {group.libelle}
+              {group.label}
             </p>
             <ul
-              aria-labelledby={`${idNav}-${group.cle}`}
+              aria-labelledby={`${idNav}-${group.key}`}
               className="m-0 flex list-none flex-col gap-0.5 p-0"
             >
-              {group.entrees.map((e) => (
-                <li key={e.cle}>
-                  <Entry entry={e} actif={screen === e.cle} />
+              {group.entries.map((e) => (
+                <li key={e.key}>
+                  <Entry entry={e} active={screen === e.key} />
                 </li>
               ))}
             </ul>
@@ -300,19 +300,19 @@ function Navigation({
   );
 }
 
-function Entry({ entry, actif: active }: { entry: SettingsEntry; actif: boolean }) {
+function Entry({ entry, active: active }: { entry: SettingsEntry; active: boolean }) {
   return (
     <AppLink
       url={entry.url}
       aria-current={active ? "page" : undefined}
-      data-testid={`entree-${entry.cle}`}
+      data-testid={`entree-${entry.key}`}
       className={`flex min-h-11 items-center rounded-xl px-3 text-[15px] no-underline ${focus} ${
         active
           ? "bg-tuile-lavande font-bold text-encre"
           : "text-encre hover:bg-survol-liste"
       }`}
     >
-      <span className="min-w-0 flex-1 truncate">{entry.libelle}</span>
+      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
     </AppLink>
   );
 }

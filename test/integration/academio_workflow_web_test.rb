@@ -23,7 +23,7 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body).fetch("academy_workflow")
   end
 
-  def api_steps = workflow_api["phases"].flat_map { |p| p["etapes"] }
+  def api_steps = workflow_api["phases"].flat_map { |p| p["steps"] }
 
   test "la page v1 du workflow mène à l'écran React, que l'étape soit ouverte ou non" do
     get academio_type_workflow_path(@type, step: 12)
@@ -34,9 +34,9 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     patch roles_academio_type_workflow_path(@type), params: { roles: { coordination: users(:two).id, trainers: 999_999 } }
     assert_redirected_to academio_type_workflow_path(@type)
     assert_equal({ "coordination" => users(:two).id }, @type.reload.workflow_roles)
-    coordination = workflow_api["roles"].find { |r| r["cle"] == "coordination" }
+    coordination = workflow_api["roles"].find { |r| r["key"] == "coordination" }
     assert_equal users(:two).id, coordination["chosen"]
-    assert_includes workflow_api["personnes"].map { |p| p["nom"] }, users(:two).full_name
+    assert_includes workflow_api["people"].map { |p| p["name"] }, users(:two).full_name
   end
 
   test "un workflow vide propose le déroulé conseillé, qui pose les six phases" do
@@ -49,8 +49,8 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
 
     steps = api_steps
     assert_equal WorkflowTemplate::DEFAULT.size, steps.size
-    assert_operator steps.flat_map { |e| e["actions"] }.count { |a| a["genre"] == "email" }, :>=, 3
-    assert_includes steps.map { |e| e["titre"] }, "Infos pratiques aux participant·es"
+    assert_operator steps.flat_map { |e| e["actions"] }.count { |a| a["kind"] == "email" }, :>=, 3
+    assert_includes steps.map { |e| e["title"] }, "Infos pratiques aux participant·es"
     assert_includes steps.map { |e| e["moment"] }, "J-7 · chaque module · 9h"
   end
 
@@ -67,7 +67,7 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     source = @hub.training_types.create!(name: "Taille productive")
     WorkflowTemplate.apply_default!(source)
 
-    assert_equal [ "Taille productive" ], workflow_api["copy_from"].map { |t| t["nom"] }
+    assert_equal [ "Taille productive" ], workflow_api["copy_from"].map { |t| t["name"] }
 
     post copy_academio_type_workflow_path(@type), params: { from: source.id }
     assert_equal source.workflow_steps.count, @type.workflow_steps.count
@@ -143,7 +143,7 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     assert_equal -10, step.reload.offset_days
     assert_equal [ "lieux" ], email.reload.unknown_variables
 
-    action = workflow_api["phases"].flat_map { |p| p["etapes"] }.find { |e| e["id"] == step.id }["actions"].find { |a| a["id"] == email.id }
+    action = workflow_api["phases"].flat_map { |p| p["steps"] }.find { |e| e["id"] == step.id }["actions"].find { |a| a["id"] == email.id }
     assert_equal [ "lieux" ], action["unknown_variables"]
 
     patch academio_type_workflow_step_path(@type, step), params: { workflow_step: {
@@ -175,9 +175,9 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
 
   test "les emails déjà en place sont des cartes de leur phase, qu'on allume et éteint d'un clic" do
     @type.workflow_steps.create!(title: "Une étape", phase: "prepare", anchor: "created", offset_days: 0, at_time: "09:00", position: 0)
-    in_place = ->(phase) { workflow_api["phases"].find { |p| p["cle"] == phase }["already_in_place"] }
-    assert_includes in_place.call("publish").map { |e| e["cle"] }, "confirmation"
-    assert_includes in_place.call("after").map { |e| e["cle"] }, "feedback"
+    in_place = ->(phase) { workflow_api["phases"].find { |p| p["key"] == phase }["already_in_place"] }
+    assert_includes in_place.call("publish").map { |e| e["key"] }, "confirmation"
+    assert_includes in_place.call("after").map { |e| e["key"] }, "feedback"
     assert_not workflow_api["phases"].flat_map { |p| p["already_in_place"] }.any? { |e| e["replaced"] },
                "sans email aux participant·es avant, le rappel part"
 
@@ -185,7 +185,7 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to academio_type_workflow_path(@type)
     assert_not @type.reload.email_enabled?("feedback")
     assert @type.email_enabled?("reminder"), "les autres réglages ne bougent pas"
-    assert_equal false, in_place.call("after").find { |e| e["cle"] == "feedback" }["actif"]
+    assert_equal false, in_place.call("after").find { |e| e["key"] == "feedback" }["active"]
 
     patch lifecycle_academio_type_workflow_path(@type, kind: "nimporte", enabled: "0")
     assert_response :unprocessable_entity
@@ -193,7 +193,7 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
 
   test "le rappel J-7 annonce qu'il se tait quand le workflow porte les infos pratiques" do
     WorkflowTemplate.apply_default!(@type)
-    reminder = workflow_api["phases"].flat_map { |p| p["already_in_place"] }.find { |e| e["cle"] == "reminder" }
+    reminder = workflow_api["phases"].flat_map { |p| p["already_in_place"] }.find { |e| e["key"] == "reminder" }
     assert reminder["replaced"], "le rappel J-7 dit qu'il se tait"
   end
 

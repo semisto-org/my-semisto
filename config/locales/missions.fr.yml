@@ -325,7 +325,7 @@ fr:
       new_mission:
         subject: "Une mission s'ouvre : %{title}"
         heading: "Une mission pour toi ?"
-        intro: "Bonjour %{first_name}, la mission « %{title} » vient de s'ouvrir dans le chantier %{chantier}, que tu suis."
+        intro: "Bonjour %{first_name}, la mission « %{title} » vient de s'ouvrir dans le chantier %{worksite}, que tu suis."
         next: "Si elle te parle, dis « Ça m'intéresse » : l'équipe du hub te recontacte. Tu peux couper ces alertes depuis « Mon positionnement »."
         button: "Voir la mission"
     positioning:

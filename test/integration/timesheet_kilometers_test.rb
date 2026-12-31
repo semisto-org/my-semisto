@@ -11,25 +11,25 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
     Membership.find_by(user: @user, hub: @hub)&.update!(role: "admin")
     # Administratio est une lentille GRANT-GATED : être admin du hub ne suffit pas.
     InterfaceGrant.find_or_create_by!(user: @user, interface: "administratio", hub: @hub)
-    @projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle",
+    @project = Project.create!(hub: @hub, name: "Chantier", kind: "circle",
                               creator: @user, time_tracking_enabled: true)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
   end
 
   # ── La saisie ──────────────────────────────────────────────────────────
   test "le formulaire porte le champ kilomètres, et la saisie le persiste" do
-    get project_reporting_path(@projet, ancienne: 1)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-kilometers]"
 
-    post project_timesheets_path(@projet), params: {
+    post project_timesheets_path(@project), params: {
       timesheet: { worked_on: Date.current, hours: 3, description: "Chantier", kilometers: 42 }
     }
     assert_equal 42, Timesheet.order(:id).last.kilometers
   end
 
   test "sans kilomètres saisis, la ligne vaut zéro — pas nil" do
-    post project_timesheets_path(@projet), params: {
+    post project_timesheets_path(@project), params: {
       timesheet: { worked_on: Date.current, hours: 3, description: "Sans trajet" }
     }
     assert_equal 0, Timesheet.order(:id).last.kilometers
@@ -43,8 +43,8 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
 
   # ── L'affichage ────────────────────────────────────────────────────────
   test "« Mes heures » affiche les kilomètres, et se tait quand il n'y en a pas" do
-    ligne(km: 42)
-    ligne(km: 0)
+    row(km: 42)
+    row(km: 0)
     get my_timesheets_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-km]", 1
@@ -52,7 +52,7 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
   end
 
   test "le CSV porte une colonne Kilometres" do
-    ligne(km: 42)
+    row(km: 42)
     get my_timesheets_path(format: :csv)
     assert_response :success
     assert_match "Kilometres", response.body.lines.first
@@ -98,8 +98,8 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
     assert_equal "paid", note.expense.status
   end
 
-  def ligne(km:, worked_on: Date.current)
-    Recording.compose!(bucket: @projet, creator: @user, parent: nil,
+  def row(km:, worked_on: Date.current)
+    Recording.compose!(bucket: @project, creator: @user, parent: nil,
                        recordable: Timesheet.new(user: @user, hours: 2, billable: true,
                                                  worked_on: worked_on, kilometers: km),
                        title: "temps").recordable

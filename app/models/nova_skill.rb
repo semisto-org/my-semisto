@@ -81,9 +81,9 @@ class NovaSkill < ApplicationRecord
   # de titre disparaissent, la STRUCTURE EN LIGNES survit — et c'est tout ce dont
   # un prompt a besoin. (Décision de l'issue : ne pas écrire un convertisseur
   # HTML → markdown pour gagner des dièses.)
-  def corps = body.to_plain_text.strip
+  def plain_body = body.to_plain_text.strip
 
-  def gabarit? = kind == MINUTES_TEMPLATE
+  def template? = kind == MINUTES_TEMPLATE
 
   # Valider une proposition : elle devient un savoir ordinaire, actif.
   def mark_valid! = update!(pending: false, enabled: true)
@@ -94,7 +94,7 @@ class NovaSkill < ApplicationRecord
   # ordinaire ne vise aucun type de réunion, et un gabarit de type appartient au
   # hub qui porte ce type (l'isolation ne se délègue pas au select de l'écran).
   def consistent_template
-    if meeting_type_id.present? && !gabarit?
+    if meeting_type_id.present? && !template?
       errors.add(:meeting_type, :invalid)
     elsif meeting_type_id.present? && meeting_type&.hub_id != hub_id
       errors.add(:meeting_type, :invalid)
@@ -108,8 +108,8 @@ class NovaSkill < ApplicationRecord
   end
 
   def clamped_body
-    return if body.blank? || corps.length <= MAX_BODY
+    return if body.blank? || plain_body.length <= MAX_BODY
 
-    errors.add(:body, "dépasse #{MAX_BODY} caractères (#{corps.length}) : découpe ce savoir en plusieurs")
+    errors.add(:body, "dépasse #{MAX_BODY} caractères (#{plain_body.length}) : découpe ce savoir en plusieurs")
   end
 end

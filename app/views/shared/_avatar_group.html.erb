@@ -4,15 +4,15 @@
     Locaux : `users`, `max` (4), `size` (:sm 20 px · :md 28 px · :lg 36 px). %>
 <% users = Array(local_assigns[:users]).compact %>
 <% max = local_assigns.fetch(:max, 4) %>
-<% taille = { sm: "h-5 w-5 text-glyph", md: "h-7 w-7 text-xs", lg: "h-9 w-9 text-sm" }.fetch(local_assigns.fetch(:size, :md).to_sym) %>
-<% visibles, reste = users.first(max), [users.size - max, 0].max %>
+<% size = { sm: "h-5 w-5 text-glyph", md: "h-7 w-7 text-xs", lg: "h-9 w-9 text-sm" }.fetch(local_assigns.fetch(:size, :md).to_sym) %>
+<% visibles, remaining = users.first(max), [users.size - max, 0].max %>
 <% if users.any? %>
   <span class="inline-flex items-center gap-1" role="img" aria-label="<%= avatar_group_label(users, max) %>" data-testid="avatar-group">
     <% visibles.each do |u| %>
-      <%= render "shared/avatar", user: u, size: taille %>
+      <%= render "shared/avatar", user: u, size: size %>
     <% end %>
-    <% if reste.positive? %>
-      <span class="inline-flex flex-none items-center justify-center rounded-full bg-canvas px-1.5 font-bold tabular-nums text-loam-700 <%= taille %> w-auto min-w-7" aria-hidden="true">+<%= reste %></span>
+    <% if remaining.positive? %>
+      <span class="inline-flex flex-none items-center justify-center rounded-full bg-canvas px-1.5 font-bold tabular-nums text-loam-700 <%= size %> w-auto min-w-7" aria-hidden="true">+<%= remaining %></span>
     <% end %>
   </span>
 <% end %>

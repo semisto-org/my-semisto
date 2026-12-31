@@ -67,7 +67,7 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
     sale = sale!
     item = sale.items.first
     contact = @hub.contacts.create!(kind: "person", first_name: "Anne", last_name: "Lambert")
-    # Le formulaire de correction est le tiroir de la fiche (écran React, mode `modifier`).
+    # Le formulaire de correction est le tiroir de la fiche (écran React, mode `edit`).
     get edit_administratio_sale_path(sale)
     assert_redirected_to "/app/administration/sales?mode=edit&record=#{sale.id}"
 

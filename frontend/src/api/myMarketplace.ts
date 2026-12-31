@@ -52,10 +52,10 @@ export type MarketplaceFilters = {
 };
 
 export type MyMarketplace = {
-  filtres: MarketplaceFilters;
+  filters: MarketplaceFilters;
   hubs: { id: number; name: string }[];
   moderation: { to_reread: number } | null;
-  debouches: Outlet[];
+  outlets: Outlet[];
   // Filtré sur « Proposé par Semisto » : le solde et les bons du membre, comme la v1.
   semos?: { wallet: { status: string; balance_cents: number; spendable_cents: number } | null; vouchers: SemosVoucher[] } | null;
   announcements: Announcement[];

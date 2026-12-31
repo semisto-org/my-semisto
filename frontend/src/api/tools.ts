@@ -9,6 +9,6 @@ export type TeamTools = { title: string; subtitle: string; tools: Tool[] };
 export function useTools() {
   return useQuery<TeamTools>({
     queryKey: ["my-outils"],
-    queryFn: ({ signal }) => api<{ outils: TeamTools }>("/my/tools", { signal }).then((r) => r.outils),
+    queryFn: ({ signal }) => api<{ tools: TeamTools }>("/my/tools", { signal }).then((r) => r.tools),
   });
 }

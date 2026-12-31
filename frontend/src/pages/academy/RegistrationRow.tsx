@@ -46,7 +46,7 @@ const CHOSEN: Partial<Record<PaymentMethodKey, string>> = {
   transfer: "Virement choisi",
 };
 
-const STATUS: Record<RegistrationDetails["statut"], { label: string; tone: YourBadge; className?: string }> = {
+const STATUS: Record<RegistrationDetails["status"], { label: string; tone: YourBadge; className?: string }> = {
   confirmed: { label: "Confirmé", tone: "success" },
   registered: { label: "À confirmer", tone: "neutral", className: "!bg-tuile-lavande" },
   waitlist: { label: "En attente d'une place", tone: "warning" },
@@ -74,17 +74,17 @@ const days = (n: number) => (n === 1 ? "1 jour" : `${n} jours`);
 
 // Null: nothing to pay for now (waiting list).
 export function readMoney(l: RegistrationDetails): Money | null {
-  const p = l.paiement;
+  const p = l.payment;
   const method = p.method;
   const icon: IconName = method ? ICONS[method.key] : "payOther";
-  if (l.statut === "waitlist" && p.paid_cents === 0) return null;
-  if (p.etat === "covered") return { icon: "payPack", tone: "paid", main: p.libelle ?? "Payé par un pack" };
-  if (p.etat === "free") return { icon: "check", tone: "none", main: "Gratuit" };
-  if (p.etat === "activity_cancelled") return { icon, tone: "none", main: p.libelle ?? "Activité annulée" };
+  if (l.status === "waitlist" && p.paid_cents === 0) return null;
+  if (p.state === "covered") return { icon: "payPack", tone: "paid", main: p.label ?? "Payé par un pack" };
+  if (p.state === "free") return { icon: "check", tone: "none", main: "Gratuit" };
+  if (p.state === "activity_cancelled") return { icon, tone: "none", main: p.label ?? "Activité annulée" };
 
   const received = method?.received_on ? `${method.label} · ${shortDay(method.received_on)}` : method?.label;
-  if (p.etat === "refund_due") return { icon, tone: "late", main: euros(p.paid_cents), detail: received, alert: p.libelle ?? "À rembourser" };
-  if (p.etat === "settled")
+  if (p.state === "refund_due") return { icon, tone: "late", main: euros(p.paid_cents), detail: received, alert: p.label ?? "À rembourser" };
+  if (p.state === "settled")
     return {
       icon,
       tone: p.overpaid_cents > 0 ? "late" : "paid",
@@ -94,13 +94,13 @@ export function readMoney(l: RegistrationDetails): Money | null {
     };
 
   // Cancelled without a payment: nothing is expected any more.
-  if (l.statut === "cancelled") return { icon, tone: "none", main: euros(0), detail: "Rien reçu" };
+  if (l.status === "cancelled") return { icon, tone: "none", main: euros(0), detail: "Rien reçu" };
 
-  const late = l.echeancier?.retard ?? null;
+  const late = l.schedule?.delay ?? null;
   const stale = p.place_released || p.overdue_due_date;
-  const installments = l.echeancier?.echeances ?? [];
+  const installments = l.schedule?.due_dates ?? [];
   const detail =
-    p.etat === "partial"
+    p.state === "partial"
       ? installments.length > 1 && method
         ? `${method.label} · ${installments.filter((e) => e.paid).length} échéance${installments.filter((e) => e.paid).length > 1 ? "s" : ""} sur ${installments.length}`
         : received
@@ -108,7 +108,7 @@ export function readMoney(l: RegistrationDetails): Money | null {
         ? `${CHOSEN[method.key] ?? method.label}, pas encore reçu`
         : "Rien reçu";
   const alert = late
-    ? `${euros(late.overdue_cents)} en retard ${late.jours <= 1 ? "depuis hier" : `de ${late.jours} jours`}`
+    ? `${euros(late.overdue_cents)} en retard ${late.days <= 1 ? "depuis hier" : `de ${late.days} jours`}`
     : p.overdue_due_date
       ? "Échéance en retard"
       : p.waiting_days
@@ -119,26 +119,26 @@ export function readMoney(l: RegistrationDetails): Money | null {
 
 function InfoLine({ l }: { l: RegistrationDetails }) {
   const records = [
-    l.tarif,
+    l.rate,
     l.promo && `Code ${l.promo.code} : −${euros(l.promo.discount_cents)}`,
-    l.covoiturage && `Covoiturage : ${l.covoiturage.libelle.toLowerCase()}${l.covoiturage.departure ? ` (${l.covoiturage.departure})` : ""}`,
+    l.carpool && `Covoiturage : ${l.carpool.label.toLowerCase()}${l.carpool.departure ? ` (${l.carpool.departure})` : ""}`,
     l.photo_refused && "Ne pas photographier",
-    l.paiement.place_released && "Place libérée après 24 h sans acompte",
+    l.payment.place_released && "Place libérée après 24 h sans acompte",
   ].filter(Boolean);
-  if (!records.length && !l.reponse) return null;
+  if (!records.length && !l.reply) return null;
   return (
     <div className="col-start-2 col-end-4 row-start-3 min-w-0 text-secondaire text-texte-discret">
       {records.length > 0 && <span className="block [overflow-wrap:anywhere]">{records.join(" · ")}</span>}
-      {l.reponse && (
+      {l.reply && (
         // The whole answer reads once opened, with the question that was asked.
         <details className="group/rep" data-testid="reponse">
           <summary className={`flex min-h-11 cursor-pointer list-none items-center italic md:min-h-6 [&::-webkit-details-marker]:hidden ${focus}`}>
-            <span className="line-clamp-1 group-open/rep:hidden">« {l.reponse} »</span>
+            <span className="line-clamp-1 group-open/rep:hidden">« {l.reply} »</span>
             <span className="hidden font-bold not-italic text-prune underline group-open/rep:inline">Replier la réponse</span>
             <span className="sr-only group-open/rep:hidden"> (ouvrir pour lire la réponse entière)</span>
           </summary>
           {l.question && <p className="m-0 font-bold text-encre-douce">{l.question}</p>}
-          <p className="m-0 italic">« {l.reponse} »</p>
+          <p className="m-0 italic">« {l.reply} »</p>
         </details>
       )}
     </div>
@@ -163,14 +163,14 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
   const more = useRef<HTMLButtonElement>(null);
   const collectButton = useRef<HTMLButtonElement>(null);
   const prefix = useId();
-  const changeStatus = useChangeStatus(actions?.listeId ?? 0);
-  const remind = useRemindDeposit(actions?.listeId ?? 0);
+  const changeStatus = useChangeStatus(actions?.listId ?? 0);
+  const remind = useRemindDeposit(actions?.listId ?? 0);
   const money = readMoney(l);
-  const status = STATUS[l.statut];
+  const status = STATUS[l.status];
 
-  const owes = (l.paiement.etat === "unpaid" || l.paiement.etat === "partial") && (l.statut === "registered" || l.statut === "confirmed");
+  const owes = (l.payment.state === "unpaid" || l.payment.state === "partial") && (l.status === "registered" || l.status === "confirmed");
   const canCollect = !!actions && owes;
-  const canConfirm = !!actions && l.statut === "registered" && (l.paiement.etat === "settled" || l.paiement.etat === "covered" || l.paiement.etat === "free");
+  const canConfirm = !!actions && l.status === "registered" && (l.payment.state === "settled" || l.payment.state === "covered" || l.payment.state === "free");
 
   // Reached through `?collect=`: the line shows up with « Encaisser » open.
   useEffect(() => {
@@ -182,7 +182,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setStatus = (status: RegistrationDetails["statut"], from: Element | null = document.activeElement) => {
+  const setStatus = (status: RegistrationDetails["status"], from: Element | null = document.activeElement) => {
     if (!actions || changeStatus.isPending) return;
     const before = actions.page;
     // `mutateAsync`: the page is read again first, and the line may have left the
@@ -190,8 +190,8 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
     changeStatus.mutateAsync({ id: l.id, status: status }).then(
       () => {
         setPanel(null);
-        actions.announce(`${l.nom} : ${STATUS[status].label}.`);
-        actions.aim({ inscription: l.id }, before, from);
+        actions.announce(`${l.name} : ${STATUS[status].label}.`);
+        actions.aim({ registration: l.id }, before, from);
       },
       () => {}, // Said by `RowError`.
     );
@@ -217,15 +217,15 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
       <div className={`grid items-start md:grid-cols-[35fr_28fr_15fr_22fr] md:items-center md:gap-x-0 ${money ? "grid-cols-[40px_minmax(0,1fr)_auto] gap-x-3" : "grid-cols-[0px_minmax(0,1fr)_auto] gap-x-0"}`}>
         <div className="contents min-w-0 md:flex md:items-center md:gap-3 md:px-3">
           <span aria-hidden="true" className="hidden h-[38px] w-[38px] flex-none items-center justify-center rounded-full bg-terre text-secondaire font-black text-encre-douce md:inline-flex">
-            {initial(l.nom)}
+            {initial(l.name)}
           </span>
           <div className="contents min-w-0 md:block">
             <AppLink
-              url={l.fiche}
+              url={l.record_sheet}
               data-name
               className={`col-start-2 row-start-1 min-w-0 text-base font-bold leading-[1.4] text-encre no-underline [overflow-wrap:anywhere] hover:text-encre hover:underline md:text-corps ${focus}`}
             >
-              {l.nom}
+              {l.name}
             </AppLink>
             <InfoLine l={l} />
           </div>
@@ -267,7 +267,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
           {canConfirm && (
             <button
               type="button"
-              aria-label={`Confirmer l'inscription de ${l.nom}`}
+              aria-label={`Confirmer l'inscription de ${l.name}`}
               aria-disabled={changeStatus.isPending || undefined}
               onClick={() => setStatus("confirmed")}
               className={`${smallButton} col-start-2 row-start-4 mt-2 justify-self-start md:mr-2 md:mt-0`}
@@ -279,7 +279,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
             <button
               ref={collectButton}
               type="button"
-              aria-label={`Encaisser pour ${l.nom}`}
+              aria-label={`Encaisser pour ${l.name}`}
               aria-expanded={panel === "collect"}
               aria-controls={`${prefix}-collect`}
               onClick={() => setPanel(panel === "collect" ? null : "collect")}
@@ -296,8 +296,8 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
                 </svg>
               </a>
             )}
-            {l.telephone && (
-              <a href={`tel:${l.telephone.replace(/[^+0-9]/g, "")}`} className={iconButton} aria-label={`Appeler le ${l.telephone}`} title={l.telephone}>
+            {l.phone && (
+              <a href={`tel:${l.phone.replace(/[^+0-9]/g, "")}`} className={iconButton} aria-label={`Appeler le ${l.phone}`} title={l.phone}>
                 <svg {...stroke}>
                   <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1" />
                 </svg>
@@ -310,7 +310,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
                 aria-haspopup="menu"
                 aria-expanded={menu}
                 aria-controls={`${prefix}-menu`}
-                aria-label={`Plus de gestes pour ${l.nom}`}
+                aria-label={`Plus de gestes pour ${l.name}`}
                 title="Plus de gestes"
                 onClick={() => setMenu((x) => !x)}
                 className={iconButton}
@@ -319,15 +319,15 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
               </button>
               <ContextualMenu
                 id={`${prefix}-menu`}
-                ouvert={menu}
-                libelle={`Gestes pour ${l.nom}`}
+                opened={menu}
+                label={`Gestes pour ${l.name}`}
                 triggerRef={more}
                 onClose={(giveBack) => {
                   setMenu(false);
                   if (giveBack) more.current?.focus();
                 }}
               >
-                <AppLink url={l.fiche} role="menuitem" tabIndex={-1} className={menuItem}>
+                <AppLink url={l.record_sheet} role="menuitem" tabIndex={-1} className={menuItem}>
                   Voir la fiche
                 </AppLink>
                 {l.email && (
@@ -339,7 +339,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
                   <>
                     <Item onClick={() => (setMenu(false), setPanel("collect"))}>Encaisser un paiement</Item>
                     <Item onClick={() => (setMenu(false), setPanel("plan"))}>Échéancier</Item>
-                    {l.paiement.waiting_days !== null && (
+                    {l.payment.waiting_days !== null && (
                       <Item
                         onClick={fromMenu(() => {
                           if (!remind.isPending) remind.mutate({ inscriptionId: l.id }, { onSuccess: (r) => actions.announce(`Relance envoyée à ${r.sent_to}.`) });
@@ -348,14 +348,14 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
                         Relancer l'acompte
                       </Item>
                     )}
-                    {l.statut === "registered" && !canConfirm && <Item onClick={fromMenu((from) => setStatus("confirmed", from))}>Confirmer l'inscription</Item>}
-                    {l.statut === "confirmed" && <Item onClick={fromMenu((from) => setStatus("registered", from))}>Repasser à confirmer</Item>}
-                    {l.statut === "waitlist" && <Item onClick={fromMenu((from) => setStatus("registered", from))}>Donner une place</Item>}
-                    {l.statut === "cancelled" && <Item onClick={fromMenu((from) => setStatus("registered", from))}>Rétablir l'inscription</Item>}
-                    {(l.statut === "registered" || l.statut === "confirmed") && (
+                    {l.status === "registered" && !canConfirm && <Item onClick={fromMenu((from) => setStatus("confirmed", from))}>Confirmer l'inscription</Item>}
+                    {l.status === "confirmed" && <Item onClick={fromMenu((from) => setStatus("registered", from))}>Repasser à confirmer</Item>}
+                    {l.status === "waitlist" && <Item onClick={fromMenu((from) => setStatus("registered", from))}>Donner une place</Item>}
+                    {l.status === "cancelled" && <Item onClick={fromMenu((from) => setStatus("registered", from))}>Rétablir l'inscription</Item>}
+                    {(l.status === "registered" || l.status === "confirmed") && (
                       <Item onClick={fromMenu((from) => setStatus("waitlist", from))}>Mettre en liste d'attente</Item>
                     )}
-                    {l.statut !== "cancelled" && (
+                    {l.status !== "cancelled" && (
                       <Item danger onClick={() => (setMenu(false), setPanel("cancel"))}>
                         Annuler l'inscription
                       </Item>
@@ -365,21 +365,21 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
               </ContextualMenu>
             </span>
           </div>
-          {actions && panel === "collect" && <CollectPopover id={`${prefix}-collect`} l={l} gestes={actions} triggers={[collectButton, more]} close={back} dismiss={() => setPanel(null)} openPlan={() => setPanel("plan")} />}
+          {actions && panel === "collect" && <CollectPopover id={`${prefix}-collect`} l={l} gestures={actions} triggers={[collectButton, more]} close={back} dismiss={() => setPanel(null)} openPlan={() => setPanel("plan")} />}
         </div>
       </div>
 
-      {changeStatus.isError && <RowError key={changeStatus.submittedAt} error={changeStatus.error} outil={!!actions?.page.outil} />}
-      {remind.isError && <RowError key={remind.submittedAt} error={remind.error} outil={!!actions?.page.outil} />}
+      {changeStatus.isError && <RowError key={changeStatus.submittedAt} error={changeStatus.error} tool={!!actions?.page.tool} />}
+      {remind.isError && <RowError key={remind.submittedAt} error={remind.error} tool={!!actions?.page.tool} />}
       {panel === "cancel" && (
         <div className="mt-3 flex md:justify-end md:px-3">
           <ConfirmationOnline
-            texte={`Annuler l'inscription de ${l.nom} ?${l.paiement.paid_cents > 0 ? ` ${euros(l.paiement.paid_cents)} seront à rembourser.` : ""}`}
-            libelle="Oui, annuler"
+            text={`Annuler l'inscription de ${l.name} ?${l.payment.paid_cents > 0 ? ` ${euros(l.payment.paid_cents)} seront à rembourser.` : ""}`}
+            label="Oui, annuler"
             backLabel="Garder"
             namedByQuestion
             danger
-            envoi={changeStatus.isPending}
+            sending={changeStatus.isPending}
             onConfirm={() => setStatus("cancelled")}
             onCancel={() => {
               setPanel(null);
@@ -388,7 +388,7 @@ export function RegistrationRow({ l }: { l: RegistrationDetails }) {
           />
         </div>
       )}
-      {actions && panel === "plan" && <PlanPanel l={l} gestes={actions} close={back} />}
+      {actions && panel === "plan" && <PlanPanel l={l} gestures={actions} close={back} />}
     </li>
   );
 }
@@ -401,7 +401,7 @@ function Item({ danger = false, onClick, children }: { danger?: boolean; onClick
   );
 }
 
-function RowError({ error, outil: tool }: { error: unknown; outil: boolean }) {
+function RowError({ error, tool }: { error: unknown; tool: boolean }) {
   return (
     <p role="alert" className="m-0 mt-2 text-secondaire font-bold text-alerte md:px-3 md:text-right">
       {errorMessage(error, tool)}
@@ -411,23 +411,23 @@ function RowError({ error, outil: tool }: { error: unknown; outil: boolean }) {
 
 // The payment plan of the line, right under it: reading it, posing it, ticking
 // an installment (`PaymentPlan`), and where the automatic reminders stand.
-function PlanPanel({ l, gestes: actions, close }: { l: RegistrationDetails; gestes: Actions; close: () => void }) {
+function PlanPanel({ l, gestures: actions, close }: { l: RegistrationDetails; gestures: Actions; close: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.querySelector<HTMLElement>("[data-schedule-title]")?.focus(), []);
   return (
     <div ref={box} data-testid="plan-panel" className="mt-3 flex flex-col gap-3 rounded-2xl border border-encre/10 bg-fond-vide p-4 md:mx-3">
       <PaymentPlan
         registration={l}
-        listId={actions.listeId}
-        reminderDays={actions.formulaire.plan_reminder_days}
-        ccEmail={actions.formulaire.plan_cc_email}
+        listId={actions.listId}
+        reminderDays={actions.form.plan_reminder_days}
+        ccEmail={actions.form.plan_cc_email}
         announce={actions.announce}
-        focusAfterReread={(what, from) => actions.aim({ inscription: l.id, quoi: what }, actions.page, from)}
-        outil={!!actions.page.outil}
+        focusAfterReread={(what, from) => actions.aim({ registration: l.id, what: what }, actions.page, from)}
+        tool={!!actions.page.tool}
       />
-      {l.echeancier?.retard && (
+      {l.schedule?.delay && (
         <p className="m-0 text-secondaire text-texte-discret first-letter:uppercase" data-testid="retard-echeancier">
-          {followUps(l.echeancier.retard)}
+          {followUps(l.schedule.delay)}
         </p>
       )}
       <button type="button" onClick={close} className={`${smallButton} self-start`}>
@@ -443,7 +443,7 @@ function PlanPanel({ l, gestes: actions, close }: { l: RegistrationDetails; gest
 function CollectPopover({
   id,
   l,
-  gestes: actions,
+  gestures: actions,
   triggers,
   close,
   dismiss,
@@ -451,18 +451,18 @@ function CollectPopover({
 }: {
   id: string;
   l: RegistrationDetails;
-  gestes: Actions;
+  gestures: Actions;
   triggers: RefObject<HTMLElement | null>[];
   close: () => void;
   dismiss: () => void;
   openPlan: () => void;
 }) {
-  const collect = useCollect(actions.listeId);
+  const collect = useCollect(actions.listId);
   const box = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const groupId = useId();
-  const { paid_cents: paid, due_cents: due, open_link: openLink } = l.paiement;
+  const { paid_cents: paid, due_cents: due, open_link: openLink } = l.payment;
   const rest = Math.max(due - paid, 0);
   const [amount, setAmount] = useState(rest ? String(rest / 100).replace(".", ",") : "");
   const [method, setMethod] = useState<PaymentMethodKey>("transfer");
@@ -491,11 +491,11 @@ function CollectPopover({
     if (cents === null) return field.current?.focus();
     const before = actions.page;
     const from = document.activeElement;
-    collect.mutateAsync({ participantId: l.participant_id, montantCents: cents, genre: paid > 0 ? "balance" : cents < due ? "deposit" : "full", methode: method }).then(
+    collect.mutateAsync({ participantId: l.participant_id, montantCents: cents, kind: paid > 0 ? "balance" : cents < due ? "deposit" : "full", methode: method }).then(
       () => {
         // An online link still open would be paid twice: the box stays, and offers to cancel it.
-        actions.announce(`${euros(cents)} encaissés pour ${l.nom}.${openLink ? " Un lien de paiement est encore ouvert." : ""}`);
-        actions.aim({ inscription: l.id, quoi: openLink ? "encaisser" : undefined }, before, from);
+        actions.announce(`${euros(cents)} encaissés pour ${l.name}.${openLink ? " Un lien de paiement est encore ouvert." : ""}`);
+        actions.aim({ registration: l.id, what: openLink ? "encaisser" : undefined }, before, from);
         if (!openLink) dismiss();
       },
       () => {}, // Said in the box.
@@ -507,7 +507,7 @@ function CollectPopover({
       ref={box}
       id={id}
       role="dialog"
-      aria-label={`Encaisser un paiement de ${l.nom}`}
+      aria-label={`Encaisser un paiement de ${l.name}`}
       data-testid="encaisser"
       onKeyDown={(e: KeyboardEvent) => {
         if (e.key === "Escape" && !e.defaultPrevented) {
@@ -517,7 +517,7 @@ function CollectPopover({
       }}
       className="absolute inset-x-0 top-[calc(100%-8px)] z-20 flex scroll-mb-28 flex-col gap-3 rounded-menu bg-white p-4 text-left shadow-menu md:left-auto md:right-3 md:top-[58px] md:w-[300px]"
     >
-      <form onSubmit={submit} className="flex flex-col gap-3" aria-label={`Encoder un paiement pour ${l.nom}`}>
+      <form onSubmit={submit} className="flex flex-col gap-3" aria-label={`Encoder un paiement pour ${l.name}`}>
         <label className="flex flex-col gap-[5px] text-libelle font-black text-encre">
           Montant reçu (€)
           <input
@@ -542,7 +542,7 @@ function CollectPopover({
             Reçu par
           </span>
           <div className="grid grid-cols-2 gap-1.5">
-            {actions.formulaire.payment_methods.map((m) => (
+            {actions.form.payment_methods.map((m) => (
               <label
                 key={m.key}
                 className="flex h-11 cursor-pointer items-center gap-2 rounded-champ border border-piste-switch bg-white px-2.5 text-secondaire font-bold text-encre has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-prune md:h-[38px]"
@@ -556,15 +556,15 @@ function CollectPopover({
         </div>
         {collect.isError && (
           <p key={collect.submittedAt} role="alert" className="m-0 text-secondaire font-bold text-alerte">
-            {errorMessage(collect.error, !!actions.page.outil)}
+            {errorMessage(collect.error, !!actions.page.tool)}
           </p>
         )}
         <button type="submit" data-save aria-disabled={collect.isPending || undefined} className={`${buttonClass} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`}>
           {collect.isPending ? "Enregistrement…" : "Enregistrer le paiement"}
         </button>
       </form>
-      {openLink && <OpenLink l={l} lien={openLink} gestes={actions} />}
-      {l.echeancier && (
+      {openLink && <OpenLink l={l} link={openLink} gestures={actions} />}
+      {l.schedule && (
         <button type="button" onClick={openPlan} className={`min-h-11 self-center text-secondaire text-prune underline hover:text-encre md:min-h-6 ${focus}`}>
           Voir son échéancier
         </button>
@@ -577,8 +577,8 @@ function CollectPopover({
 // l'argent arrive autrement, la personne pourrait aussi régler le lien. Il ne
 // s'annule jamais tout seul (un virement peut être en route) : le geste est
 // explicite, confirmé sur place.
-function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; lien: { id: number; amount_cents: number }; gestes: Actions }) {
-  const cancel = useCancelLink(actions.listeId);
+function OpenLink({ l, link, gestures: actions }: { l: RegistrationDetails; link: { id: number; amount_cents: number }; gestures: Actions }) {
+  const cancel = useCancelLink(actions.listId);
   const [confirm, setConfirm] = useState(false);
   const button_ = useRef<HTMLButtonElement>(null);
   const [nFeedback, setNFeedback] = useState(0);
@@ -591,13 +591,13 @@ function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; 
     <div className="flex flex-col gap-1 rounded-xl border border-ton-attention/20 bg-tuile-ble p-3" data-testid="lien-ouvert">
       <p className="m-0 text-sm font-bold text-encre">Un lien de paiement est encore ouvert</p>
       <p className="m-0 text-xs text-encre-douce">
-        {euros(link.amount_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.nom} peut payer deux fois.
+        {euros(link.amount_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.name} peut payer deux fois.
       </p>
       {confirm ? (
         <ConfirmationOnline
-          texte={`Annuler le lien de paiement de ${euros(link.amount_cents)} pour ${l.nom} ? Il ne pourra plus être payé.`}
-          libelle="Annuler le lien"
-          envoi={cancel.isPending}
+          text={`Annuler le lien de paiement de ${euros(link.amount_cents)} pour ${l.name} ? Il ne pourra plus être payé.`}
+          label="Annuler le lien"
+          sending={cancel.isPending}
           danger
           backLabel="Garder le lien"
           namedByQuestion
@@ -608,8 +608,8 @@ function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; 
             cancel.mutate(link.id, {
               onSuccess: () => {
                 setConfirm(false);
-                actions.announce(`Lien de paiement annulé pour ${l.nom}.`);
-                actions.aim({ inscription: l.id, quoi: "encaisser" }, before, from);
+                actions.announce(`Lien de paiement annulé pour ${l.name}.`);
+                actions.aim({ registration: l.id, what: "encaisser" }, before, from);
               },
             });
           }}
@@ -634,7 +634,7 @@ function OpenLink({ l, lien: link, gestes: actions }: { l: RegistrationDetails; 
       {cancel.isError && (
         // Une clé par envoi : un second refus identique se remonte et s'annonce.
         <p key={cancel.submittedAt} role="alert" className="m-0 text-sm font-semibold text-alerte">
-          {errorMessage(cancel.error, !!actions.page.outil)}
+          {errorMessage(cancel.error, !!actions.page.tool)}
         </p>
       )}
     </div>

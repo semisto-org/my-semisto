@@ -6,97 +6,97 @@ import type { AdministrationHome, Columns } from "./administration";
 // /peppol/:id), réservées à la lentille `administratio`. Les types suivent les
 // entrées OpenAPI des mêmes routes.
 
-export type Payment = { paid: boolean; libelle: string };
-export type Status = { cle: string; libelle: string };
-export type ExpenseLink = { id: number; nom: string; url: string };
+export type Payment = { paid: boolean; label: string };
+export type Status = { key: string; label: string };
+export type ExpenseLink = { id: number; name: string; url: string };
 
 export type ToProcessRow = {
   id: number;
   date: string | null;
-  fournisseur: string;
-  tva: string | null;
-  numero: string | null;
-  objet: string | null;
+  supplier: string;
+  vat: string | null;
+  number: string | null;
+  subject: string | null;
   ttc_cents: number;
   credit_note: boolean;
-  paiement: Payment;
+  payment: Payment;
   pdf: boolean;
 };
 
 export type ProcessedRow = {
   id: number;
   date: string | null;
-  nom: string;
-  fournisseur: string | null;
-  numero: string | null;
-  statut: Status;
-  par: string | null;
-  traitee_le: string | null;
+  name: string;
+  supplier: string | null;
+  number: string | null;
+  status: Status;
+  by: string | null;
+  processed_on: string | null;
   ttc_cents: number;
   credit_note: boolean;
-  depense: ExpenseLink | null;
-  remettre: boolean;
+  expense: ExpenseLink | null;
+  put_back: boolean;
 };
 
 export type PeppolView = "to_process" | "processed";
 
-export type PeppolList = Pick<AdministrationHome, "contexte" | "barre"> & {
-  vue: PeppolView;
-  compteurs: { a_traiter: number; traitees: number };
-  colonnes: Columns;
-  lignes: (ToProcessRow | ProcessedRow)[];
+export type PeppolList = Pick<AdministrationHome, "context" | "bar"> & {
+  view: PeppolView;
+  counts: { to_process: number; processed: number };
+  columns: Columns;
+  rows: (ToProcessRow | ProcessedRow)[];
   total: number;
-  plafond: number;
+  cap: number;
   truncated: boolean;
-  totaux: { ttc_cents: number };
+  totals: { ttc_cents: number };
 };
 
 export type CandidateExpense = {
   id: number;
-  nom: string;
+  name: string;
   date: string | null;
-  ecart: string | null;
-  fournisseur: string | null;
+  gap: string | null;
+  supplier: string | null;
   reference: string | null;
-  statut: Status;
+  status: Status;
   ttc_cents: number;
   gap_cents: number;
   justifiee: boolean;
   url: string;
   // Le message de l'exercice clôturé qui la fige, ou null.
-  verrou: string | null;
+  lock: string | null;
 };
 
 export type Proposal = CandidateExpense & {
-  niveau: { cle: "sur" | "probable" | "faible"; libelle: string };
+  level: { key: "sur" | "probable" | "faible"; label: string };
   reasons: string[];
   alerts: string[];
-  meilleure: boolean;
+  best: boolean;
 };
 
 export type PeppolRecord = {
   id: number;
-  nom: string;
-  statut: Status;
+  name: string;
+  status: Status;
   date: string | null;
-  numero: string | null;
-  objet: string | null;
+  number: string | null;
+  subject: string | null;
   communication: string | null;
-  fournisseur: { nom: string | null; tva: string | null; email: string | null; pays: string | null };
+  supplier: { name: string | null; vat: string | null; email: string | null; pays: string | null };
   ht_cents: number;
   vat_cents: number;
   ttc_cents: number;
   vat_groups: { rate: string; ht_cents: number; vat_cents: number }[];
   credit_note: boolean;
   received: string | null;
-  paiement: Payment;
-  pdf: { nom: string; url: string } | null;
-  traitement: { par: string | null; le: string | null; depense: ExpenseLink | null } | null;
-  gestes: { creer: boolean; rattacher: boolean; ecarter: boolean; remettre: boolean };
+  payment: Payment;
+  pdf: { name: string; url: string } | null;
+  processing: { by: string | null; le: string | null; expense: ExpenseLink | null } | null;
+  gestures: { create: boolean; attach: boolean; dismiss: boolean; put_back: boolean };
   // Seulement tant qu'elle attend.
   creation_lock?: string | null;
-  propositions?: Proposal[];
-  recherche?: { q: string | null; resultats: CandidateExpense[] };
+  proposals?: Proposal[];
+  search_query?: { q: string | null; results: CandidateExpense[] };
 };
 
 export function peppolQuery(params: URLSearchParams): string {
@@ -124,22 +124,22 @@ export function usePeppolRecord(id: number | null, q: string) {
   return useQuery<PeppolRecord>({
     queryKey: ["administratif", "peppol-fiche", id, q],
     queryFn: ({ signal }) =>
-      api<{ facture: PeppolRecord }>(`/my/administration/peppol/${id}${q ? `?${new URLSearchParams({ q })}` : ""}`, { signal }).then((r) => r.facture),
+      api<{ invoice: PeppolRecord }>(`/my/administration/peppol/${id}${q ? `?${new URLSearchParams({ q })}` : ""}`, { signal }).then((r) => r.invoice),
     enabled: id !== null,
     // Une nouvelle recherche garde la fiche en place ; une autre facture, jamais.
     placeholderData: (before, query) => (query?.queryKey[2] === id ? before : undefined),
   });
 }
 
-export type ActionResult = { facture: PeppolRecord; depense?: ExpenseLink; message: string };
+export type ActionResult = { invoice: PeppolRecord; expense?: ExpenseLink; message: string };
 
 export function peppolAction(id: number, action: "create" | "attach" | "dismiss" | "restore", body: Record<string, unknown> = {}) {
   return api<ActionResult>(`/my/administration/peppol/${id}/${action}`, { method: "POST", body: body });
 }
 
 export function recordPeppol() {
-  return api<{ releve: { fetched: number; erreurs: number; message: string; a_traiter: number } }>("/my/administration/peppol/fetch", {
+  return api<{ statement: { fetched: number; errors: number; message: string; to_process: number } }>("/my/administration/peppol/fetch", {
     method: "POST",
     body: {},
-  }).then((r) => r.releve);
+  }).then((r) => r.statement);
 }

@@ -64,12 +64,12 @@ export class CableProvider {
       ? cable.subscribe(
           { channel: "CollabDocChannel", subject_type: subjectType, subject_id: subjectId },
           {
-            recu: (message) => this.received(message as Message),
+            received: (message) => this.received(message as Message),
             refuse: () => this.status("rejected"),
             connecte: () => {
               if (!this.ready) this.status("connecting");
             },
-            deconnecte: () => {
+            disconnected: () => {
               this.ready = false;
               this.status("offline");
             },

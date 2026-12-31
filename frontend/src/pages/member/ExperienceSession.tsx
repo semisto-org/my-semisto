@@ -38,9 +38,9 @@ export function ExperienceSession() {
   const back = (
     <Breadcrumb
       items={[
-        { libelle: "Accueil", to: "/" },
-        { libelle: "Semisto Experience", to: "/member/experience" },
-        { libelle: s?.name ?? "Activité" },
+        { label: "Accueil", to: "/" },
+        { label: "Semisto Experience", to: "/member/experience" },
+        { label: s?.name ?? "Activité" },
       ]}
     />
   );
@@ -59,7 +59,7 @@ export function ExperienceSession() {
             Semisto Experience est réservé aux membres de l'association.
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="cette activité" query={query} testId="experience-session-echec" />
+          <Failure what="cette activité" query={query} testId="experience-session-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement de l'activité…
@@ -408,9 +408,9 @@ function GroupEmail({ s }: { s: SessionExperience }) {
           </button>
           {confirm && (
             <ConfirmationOnline
-              texte={e.confirm}
-              libelle={e.send_label}
-              envoi={write.isPending}
+              text={e.confirm}
+              label={e.send_label}
+              sending={write.isPending}
               onConfirm={() => void send()}
               onCancel={() => {
                 setConfirm(false);

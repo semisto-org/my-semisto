@@ -7,10 +7,10 @@
 # TEXTE (`@Prénom`), que `MentionScan` résout à l'envoi : la pièce ne décide
 # de rien, elle propose.
 class Mentions::ChatAttachment
-  def initialize(hub:, personnes:, canal: false)
+  def initialize(hub:, people:, channel: false)
     @hub = hub
-    @people = personnes.to_a
-    @channel = canal
+    @people = people.to_a
+    @channel = channel
   end
 
   # #798 : la pièce d'un CHAT (salon ou ping) : ses personnes, et les GROUPES du
@@ -27,10 +27,10 @@ class Mentions::ChatAttachment
   # vocabulaires, parce que ce sont deux résolveurs.
   def items
     items = @people.sort_by { |u| u.composed_name.to_s.downcase } # #1063
-                      .map { |u| personne(u, insert: self.class.chat_handle(u)) }
+                      .map { |u| person(u, insert: self.class.chat_handle(u)) }
     items += @hub.groups.order(:name).filter_map do |group|
       in_record = group.users.to_a & @people
-      groupe(group, count: in_record.size) unless in_record.empty?
+      group(group, count: in_record.size) unless in_record.empty?
     end
     items = items.sort_by { |i| i[:name].to_s.downcase }
     @channel ? [ channel_item ] + items : items
@@ -43,19 +43,19 @@ class Mentions::ChatAttachment
     user.first_name.to_s.strip.presence || user.composed_name || user.email_address.split("@").first
   end
 
-  def self.personne(user, insert:)
+  def self.person(user, insert:)
     { name: user.display_name, insert: insert, search: "#{user.display_name} #{user.handle}", user: user }
   end
 
-  def self.groupe(group, count: nil)
+  def self.group(group, count: nil)
     { name: group.name, insert: group.handle, search: "#{group.name} #{group.handle}",
       count: count || group.group_memberships.count }
   end
 
   private
 
-  def personne(user, insert:) = self.class.personne(user, insert:)
-  def groupe(group, count: nil) = self.class.groupe(group, count:)
+  def person(user, insert:) = self.class.person(user, insert:)
+  def group(group, count: nil) = self.class.group(group, count:)
 
   # « @canal » (2026-10-26, façon Slack @channel) : en tête du menu d'un salon :
   # il prévient tous les membres du canal (`CampfireLine::CHANNEL`). Le compte est

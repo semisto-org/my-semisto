@@ -14,26 +14,26 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    @projet = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
-    @projet.project_memberships.find_or_create_by!(user: @user)
+    @project = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @project.project_memberships.find_or_create_by!(user: @user)
 
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @user, parent: @board,
+    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @message = Recording.compose!(bucket: @project, creator: @user, parent: @board,
                                   recordable: Message.new(body: "Le point de la semaine"),
                                   title: "Point météo de la semaine")
 
-    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    @selected_list = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset,
+    @todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Chantier")
-    @task = Recording.compose!(bucket: @projet, creator: @user, parent: @selected_list,
+    @task = Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                                 recordable: Todo.new(due_on: Date.current + 3), title: "Tailler les pommiers")
     TodoAssignment.create!(todo: @task.recordable, user: @user, assigner: @user)
 
-    @vault = @projet.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
-    @doc = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    @vault = @project.install_tool!(kind: "vault", name: "Coffre", creator: @user).root_recording
+    @doc = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                               recordable: Document.new, title: "Compte-rendu de chantier")
 
-    @comment = Recording.compose!(bucket: @projet, creator: @user, parent: @message,
+    @comment = Recording.compose!(bucket: @project, creator: @user, parent: @message,
                                       recordable: Comment.new(body: "Bien noté"), title: "Comment")
   end
 
@@ -87,7 +87,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   test "un COMMENTAIRE est rendu par la ligne de commentaire de la spine" do
     # La page d'un message est celle de l'app React (#293) : le fil v1 se lit sur la page d'une tâche,
     # qui rend la même ligne de commentaire.
-    Recording.compose!(bucket: @projet, creator: @user, parent: @task,
+    Recording.compose!(bucket: @project, creator: @user, parent: @task,
                        recordable: Comment.new(body: "À tailler en février"), title: "Comment")
     get todo_path(@task, ancienne: 1)
     assert_match(/data-testid="comment"/, response.body, "outil")

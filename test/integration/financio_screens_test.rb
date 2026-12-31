@@ -19,7 +19,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     financio_semos_path: [ "/app/finances/semos", "semos" ], financio_decide_path: [ "/app/finances/decide", "decide" ],
     financio_unit_costs_path: [ "/app/finances/costs-and-budget", "unit_costs" ], financio_method_path: [ "/app/finances/method", "method" ]
   }.freeze
-  ROOTS = { "method" => "finances_method", "pieces" => "finances_records" }.freeze
+  ROOTS = { "method" => "finances_method", "records" => "finances_records" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
@@ -34,7 +34,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   def finances(key, **params)
     get "/api/v1/my/finances/#{key == "pieces" ? "records" : key}", params: params, as: :json
     assert_response :success, "#{key} #{params.inspect} : #{response.status}"
-    JSON.parse(response.body).fetch(ROOTS.fetch(key, "finances_#{key}"))
+    JSON.parse(response.body).fetch(ROOTS.fetch(key == "pieces" ? "records" : key, "finances_#{key}"))
   end
 
   test "chaque écran répond, pour chaque structure et pour toutes" do
@@ -87,8 +87,8 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
 
   test "Pièces : en lecture, sans lien d'édition vers Administratif" do
     page = finances("pieces", kind: "expenses")
-    assert_operator page["pieces"].size, :>=, 3
-    assert_includes page["pieces"].map { _1["missing"] }, "Manquant"
+    assert_operator page["records"].size, :>=, 3
+    assert_includes page["records"].map { _1["missing"] }, "Manquant"
     assert_no_match %r{/administratio/}, response.body
   end
 

@@ -21,14 +21,14 @@ class DigestMailer < ApplicationMailer
     all = @digest.unread_notifications
     @notifications = all.first(DailyDigest::NOTIFICATIONS_MAX)
     @notifications_extra = all.size - @notifications.size + @digest.older_unread_count
-    mail(to: user.email_address, subject: sujet)
+    mail(to: user.email_address, subject: topic)
   end
 
   private
 
   # Le sujet dit d'abord ce qui attend une réponse, puis ce qui a bougé — l'ordre
   # du mail. Sans discussion en attente, il reste celui de #803.
-  def sujet
+  def topic
     waits = @digest.waiting_count
     moved = @digest.touched_count
     return t("mailers.digest.subject", count: moved) if waits.zero?

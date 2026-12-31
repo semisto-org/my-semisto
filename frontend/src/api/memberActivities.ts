@@ -138,13 +138,13 @@ export type NewReview = { sessionId: number; rating: number; would_recommend: bo
 
 export function useGiveReview(activityId: number) {
   const client = useQueryClient();
-  return useMutation<{ fiche: ActivityRecord; notice: string }, Error, NewReview>({
+  return useMutation<{ record_sheet: ActivityRecord; notice: string }, Error, NewReview>({
     mutationFn: ({ sessionId, ...body }) =>
       api<{ member_activity: ActivityRecord; notice: string }>(`/my/activities/${activityId}/sessions/${sessionId}/feedback`, {
         method: "POST",
         body: body,
-      }).then((r) => ({ fiche: r.member_activity, notice: r.notice })),
-    onSuccess: ({ fiche: record }) => client.setQueryData(["my-activity", String(activityId)], record),
+      }).then((r) => ({ record_sheet: r.member_activity, notice: r.notice })),
+    onSuccess: ({ record_sheet: record }) => client.setQueryData(["my-activity", String(activityId)], record),
     // Un avis déjà donné (409, depuis un autre onglet) : la fiche relue montre l'avis rendu.
     onError: (err) => {
       if (err instanceof ApiError && err.status === 409) void client.invalidateQueries({ queryKey: ["my-activity", String(activityId)] });
@@ -157,13 +157,13 @@ export type MyTrip = { carpooling: CarpoolStatus; departure_city: string; depart
 
 export function useMyTrip(activityId: number) {
   const client = useQueryClient();
-  return useMutation<{ fiche: ActivityRecord; notice: string }, Error, MyTrip>({
+  return useMutation<{ record_sheet: ActivityRecord; notice: string }, Error, MyTrip>({
     mutationFn: (body) =>
       api<{ member_activity: ActivityRecord; notice: string }>(`/my/activities/${activityId}/carpooling`, { method: "PATCH", body: body }).then((r) => ({
-        fiche: r.member_activity,
+        record_sheet: r.member_activity,
         notice: r.notice,
       })),
-    onSuccess: ({ fiche: record }) => client.setQueryData(["my-activity", String(activityId)], record),
+    onSuccess: ({ record_sheet: record }) => client.setQueryData(["my-activity", String(activityId)], record),
   });
 }
 
@@ -191,7 +191,7 @@ export function useDropDocuments(activityId: number, key: readonly unknown[]) {
   return useTrainerAction(key, async ({ files, session_id, name, onProgress }: Upload) => {
     const characters: string[] = [];
     for (const [i, f] of files.entries())
-      characters.push(await sendFile(f, { hubId: null, usage: "training_document", progres: (x) => onProgress?.((i + x) / files.length) }));
+      characters.push(await sendFile(f, { hubId: null, usage: "training_document", progress: (x) => onProgress?.((i + x) / files.length) }));
     return api<{ count: number; notice: string }>(`/my/activities/${activityId}/documents`, {
       method: "POST",
       body: { files: characters, session_id: session_id || null, name },

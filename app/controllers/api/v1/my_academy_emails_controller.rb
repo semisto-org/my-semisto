@@ -14,23 +14,23 @@ module Api
     # (`POST /participants/{id}/catch_up_messages`). Ces trois gestes ne partent que de l'écran.
     class MyAcademyEmailsController < TrainingToolController
       def show
-        list = liste!
+        list = list!
         render json: AcademySessionEmailsResource.call(::Academio::PageSession.new(list), scope: visible_recordings,
-                                                       lecture: lecture?, user: Current.user)
+                                                       reading: reading?, user: Current.user)
       end
 
       def message
-        list = liste!
+        list = list!
         message = list.bucket.training_messages.includes(:author, recipients: { participant: :contact }).find(params[:message_id])
-        render json: AcademySessionEmailsResource.message(::Academio::PageSession.new(list), message, lecture: lecture?)
+        render json: AcademySessionEmailsResource.message(::Academio::PageSession.new(list), message, reading: reading?)
       end
 
       # Le formulaire « Écrire aux participant·es » : la même porte, plus l'écriture
       # (comme `ensure_writable!` de l'écran v1). `from` : un email d'où repartir,
       # pris seulement parmi ceux que `TrainingMessage.reusable_for` propose.
       def compose
-        list = liste!
-        return render_error("read_only_project", :forbidden) if lecture?
+        list = list!
+        return render_error("read_only_project", :forbidden) if reading?
 
         activity = list.bucket
         reusable = TrainingMessage.reusable_for(activity)
@@ -41,7 +41,7 @@ module Api
 
       private
 
-      def liste!
+      def list!
         @selected_list ||= begin
           list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
           raise ActiveRecord::RecordNotFound unless list.bucket&.academy?
@@ -51,7 +51,7 @@ module Api
         end
       end
 
-      def lecture? = !liste!.bucket.writable_by?(Current.user)
+      def reading? = !list!.bucket.writable_by?(Current.user)
     end
   end
 end

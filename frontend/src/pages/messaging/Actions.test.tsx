@@ -17,24 +17,24 @@ const ME = {
   },
 };
 const TABLE_OF_CONTENTS = {
-  hub: { id: 1, name: "Semisto Wallonie" }, non_lus: [], favoris: [], qg: null, sections: [], directs: [],
+  hub: { id: 1, name: "Semisto Wallonie" }, unread: [], favorites: [], qg: null, sections: [], directs: [],
   no_channel: false, no_direct_message: false, guards_to_process: 0, unread_threads: null,
 };
 const JULIE = { id: 2, name: "Julie Exemple" };
 const LEA = { id: 1, name: "Léa Martin" };
 
 const msg = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
-  id, corps: body, body_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
-  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false, ...extra,
+  id, body: body, body_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, edit_body: null, author: JULIE, mine: false, created_at: `2026-12-01T10:${String(id).padStart(2, "0")}:00Z`,
+  replies: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, files: [], voice_note: null,
+  boosts: [], reply_to: null, editable: false, destroyable: false, previews: [], preview_hideable: false, ...extra,
 });
 
 const CHANNEL: Pane = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false},
+  conversation: { location: "canal", id: 40, name: "Verger d'Erpent", project: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, mute: false},
   messages: [
-    msg(11, "On plante samedi ?", { boosts: [{ id: 70, contenu: "👍", author: JULIE, mine: false }] }),
+    msg(11, "On plante samedi ?", { boosts: [{ id: 70, content: "👍", author: JULIE, mine: false }] }),
     msg(12, "Oui, à 9 h.", { author: LEA, mine: true, editable: true, destroyable: true }),
-    msg(13, "J'apporte les tuteurs.", { reponse_a: { id: 11, author: "Julie Exemple", excerpt: "On plante samedi ?" } }),
+    msg(13, "J'apporte les tuteurs.", { reply_to: { id: 11, author: "Julie Exemple", excerpt: "On plante samedi ?" } }),
   ],
   older: false,
   boundary_id: null,
@@ -42,7 +42,7 @@ const CHANNEL: Pane = {
 
 type Call = { url: string; method: string; body: unknown };
 
-function stub(thread: Pane = CHANNEL, { echec: failure = false } = {}) {
+function stub(thread: Pane = CHANNEL, { failure = false } = {}) {
   const calls: Call[] = [];
   const state = { data: structuredClone(thread) };
   const find = (id: number) => state.data.messages.find((m) => m.id === id)!;
@@ -55,17 +55,17 @@ function stub(thread: Pane = CHANNEL, { echec: failure = false } = {}) {
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       const empty = () => Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: TABLE_OF_CONTENTS });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: TABLE_OF_CONTENTS });
       if (url.endsWith("/read")) return empty();
       const action = url.match(/\/(?:lines|messages)\/(\d+)(\/boost|\/preview)?$/);
       if (action && method !== "GET") {
         if (failure) return ok({ error: { code: "read_only_project" } }, 403);
         const m = find(Number(action[1]));
-        if (action[2] === "/boost" && method === "POST") m.boosts.push({ id: 99, contenu: body.content, author: LEA, mine: true });
+        if (action[2] === "/boost" && method === "POST") m.boosts.push({ id: 99, content: body.content, author: LEA, mine: true });
         else if (action[2] === "/boost") m.boosts = m.boosts.filter((b) => b.id !== body.boost_id);
-        else if (action[2] === "/preview") m.apercus = [];
+        else if (action[2] === "/preview") m.previews = [];
         else if (method === "PATCH") {
-          m.corps = body.rich_body.replace(/<[^>]+>/g, "");
+          m.body = body.rich_body.replace(/<[^>]+>/g, "");
           m.body_html = body.rich_body;
           m.edit_body = body.rich_body;
         }
@@ -73,14 +73,14 @@ function stub(thread: Pane = CHANNEL, { echec: failure = false } = {}) {
         return method === "DELETE" && action[2] !== "/boost" ? empty() : ok({}, method === "POST" ? 201 : 200);
       }
       if (url.endsWith("/messages") && method === "POST") {
-        const fresh = msg(20, body.rich_body.replace(/<[^>]+>/g, ""), { mine: true, author: LEA, reponse_a: body.reply_to_id ? { id: body.reply_to_id, author: "Julie Exemple", excerpt: "…" } : null });
+        const fresh = msg(20, body.rich_body.replace(/<[^>]+>/g, ""), { mine: true, author: LEA, reply_to: body.reply_to_id ? { id: body.reply_to_id, author: "Julie Exemple", excerpt: "…" } : null });
         state.data.messages.push(fresh);
         return ok({ message: fresh }, 201);
       }
       return ok(structuredClone(state.data));
     }),
   );
-  return { calls, etat: state };
+  return { calls, state: state };
 }
 
 function renderPage(entry: string) {
@@ -102,7 +102,7 @@ const openMenu = async (text: string) => {
   const li = await row(text);
   const button = within(li).getByRole("button", { name: /^Actions sur/ });
   fireEvent.click(button);
-  return { li, bouton: button, menu: screen.getByRole("menu") };
+  return { li, button: button, menu: screen.getByRole("menu") };
 };
 
 describe("Messagerie : agir sur un message", () => {
@@ -115,7 +115,7 @@ describe("Messagerie : agir sur un message", () => {
   it("le menu ··· se tient au clavier : focus au premier item, flèches, Échap rend le focus au bouton", async () => {
     stub();
     renderPage("/messaging/channel/40");
-    const { bouton: button, menu } = await openMenu("On plante samedi ?");
+    const { button, menu } = await openMenu("On plante samedi ?");
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button).toHaveAccessibleName("Actions sur le message de Julie Exemple");
     const items = within(menu).getAllByRole("menuitem");
@@ -156,7 +156,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("les pastilles regroupent par emoji, disent qui ; un clic ajoute la sienne ou la retire", async () => {
     const thread = structuredClone(CHANNEL);
-    thread.messages[0]!.boosts.push({ id: 71, contenu: "👍", author: LEA, mine: true }, { id: 72, contenu: "🌱", author: JULIE, mine: false });
+    thread.messages[0]!.boosts.push({ id: 71, content: "👍", author: LEA, mine: true }, { id: 72, content: "🌱", author: JULIE, mine: false });
     const { calls } = stub(thread);
     renderPage("/messaging/channel/40");
     const li = await row("On plante samedi ?");
@@ -235,7 +235,7 @@ describe("Messagerie : agir sur un message", () => {
   it("modifier un message riche garde sa mise en forme ; inchangé, rien ne part", async () => {
     const rich = structuredClone(CHANNEL);
     Object.assign(rich.messages[1]!, {
-      corps: "Rendez-vous 9 h ici",
+      body: "Rendez-vous 9 h ici",
       body_html: '<div class="trix-content"><p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org" target="_blank" rel="noopener noreferrer">ici</a></p></div>',
       edit_body: '<p>Rendez-vous <strong>9 h</strong> <a href="https://exemple.org">ici</a></p>',
     });
@@ -286,7 +286,7 @@ describe("Messagerie : agir sur un message", () => {
   it("Échap annule la modification et rend le focus au menu", async () => {
     const { calls } = stub();
     renderPage("/messaging/channel/40");
-    const { menu, li, bouton: button } = await openMenu("Oui, à 9 h.");
+    const { menu, li, button } = await openMenu("Oui, à 9 h.");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Modifier" }));
     fireEvent.keyDown(within(li).getByRole("textbox", { name: "Modifier ton message" }), { key: "Escape" });
     expect(within(li).queryByRole("textbox")).toBeNull();
@@ -336,7 +336,7 @@ describe("Messagerie : agir sur un message", () => {
     expect(document.activeElement).toHaveAccessibleName("Actions sur le message de Julie Exemple");
 
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(max-width: 639px)", media: q, addEventListener() {}, removeEventListener() {} }));
-    const { menu: sheet, bouton: button } = await openMenu("J'apporte les tuteurs.");
+    const { menu: sheet, button } = await openMenu("J'apporte les tuteurs.");
     expect(sheet).toHaveAttribute("data-sheet");
     expect(sheet.className).toContain("bottom-0");
     expect(document.activeElement).toBe(within(sheet).getAllByRole("menuitem")[0]);
@@ -357,7 +357,7 @@ describe("Messagerie : agir sur un message", () => {
   it("hors feuille, le focus va au premier item une fois le menu visible, et Tab le ferme", async () => {
     stub();
     renderPage("/messaging/channel/40");
-    const { menu, bouton: button } = await openMenu("On plante samedi ?");
+    const { menu, button } = await openMenu("On plante samedi ?");
     expect(menu).not.toHaveAttribute("data-sheet");
     expect(menu.style.visibility).not.toBe("hidden");
     expect(document.activeElement).toBe(within(menu).getAllByRole("menuitem")[0]);
@@ -388,8 +388,8 @@ describe("Messagerie : agir sur un message", () => {
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
     const thread = structuredClone(CHANNEL);
     Object.assign(thread.messages[1]!, {
-      corps: "Regarde https://exemple.org/verger",
-      apercus: [{ url: "https://exemple.org/verger", titre: "Le verger", site: "Exemple", description: "Un verger.", image: null }],
+      body: "Regarde https://exemple.org/verger",
+      previews: [{ url: "https://exemple.org/verger", title: "Le verger", site: "Exemple", description: "Un verger.", image: null }],
       preview_hideable: true,
     });
     const { calls } = stub(thread);
@@ -405,7 +405,7 @@ describe("Messagerie : agir sur un message", () => {
 
   it("un message direct passe par /pings/:id/messages/:id", async () => {
     const thread = structuredClone(CHANNEL);
-    thread.conversation = { lieu: "direct", id: 9, nom: "Julie", projet: null, archive: false, read_only: false, sourdine: false};
+    thread.conversation = { location: "direct", id: 9, name: "Julie", project: null, archive: false, read_only: false, mute: false};
     thread.messages[0]!.editable = true;
     thread.messages[0]!.mine = true;
     const { calls } = stub(thread);
@@ -441,10 +441,10 @@ describe("Messagerie : agir sur un message", () => {
 
   it("un geste refusé le dit, sans rien changer", async () => {
     const thread = structuredClone(CHANNEL);
-    thread.messages[0]!.apercus = [{ url: "https://exemple.org", site: "exemple.org", titre: "Le verger", description: null, image: null }];
+    thread.messages[0]!.previews = [{ url: "https://exemple.org", site: "exemple.org", title: "Le verger", description: null, image: null }];
     thread.messages[0]!.preview_hideable = true;
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
-    stub(thread, { echec: true });
+    stub(thread, { failure: true });
     renderPage("/messaging/channel/40");
     fireEvent.click(await screen.findByRole("button", { name: "Retirer l'aperçu" }));
     expect(await screen.findByText("Ce canal est en lecture seule : rien n'a changé.")).toBeInTheDocument();

@@ -19,8 +19,8 @@ type Leaflet = typeof import("../../../../vendor/javascript/leaflet.js");
 type LMap = import("../../../../vendor/javascript/leaflet.js").Map;
 type LLayerGroup = import("../../../../vendor/javascript/leaflet.js").LayerGroup;
 
-type Person = MemberCard & { position: [number, number]; cle: string; km: number | null };
-type Municipality = { cle: string; nom: string; personnes: Person[]; lat: number; lng: number; mine: boolean };
+type Person = MemberCard & { position: [number, number]; key: string; km: number | null };
+type Municipality = { key: string; name: string; people: Person[]; lat: number; lng: number; mine: boolean };
 
 const CENTER: [number, number] = [50.35, 4.85];
 const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -65,10 +65,10 @@ export function offsetForSee(card: HTMLElement, badges: HTMLElement[]): [number,
 function faceHtml(m: MemberCard) {
   return m.avatar_url
     ? `<img src="${esc(m.avatar_url)}" class="dm-face" alt="" loading="lazy">`
-    : `<span class="dm-face" style="background:${esc(m.couleur)}">${esc(m.initiales)}</span>`;
+    : `<span class="dm-face" style="background:${esc(m.color)}">${esc(m.initials)}</span>`;
 }
 
-export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]; all: MemberCard[]; moi: Directory["moi"] }) {
+export function DirectoryCard({ visible, all, me }: { visible: MemberCard[]; all: MemberCard[]; me: Directory["me"] }) {
   const canvas = useRef<HTMLDivElement>(null);
   const [L, setL] = useState<Leaflet | null>(null);
   const card = useRef<LMap | null>(null);
@@ -86,7 +86,7 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
     () =>
       visible
         .filter((m): m is MemberCard & { position: [number, number] } => m.position !== null)
-        .map((m) => ({ ...m, cle: m.municipality_key ?? "", km: distance(me.position, m.position) })),
+        .map((m) => ({ ...m, key: m.municipality_key ?? "", km: distance(me.position, m.position) })),
     [visible, me.position],
   );
   const geolocated = useMemo(() => all.filter((m) => m.position !== null).length, [all]);
@@ -94,18 +94,18 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
   const municipalities = useMemo<Municipality[]>(() => {
     const groups = new Map<string, Municipality>();
     persons.forEach((p) => {
-      if (!groups.has(p.cle)) groups.set(p.cle, { cle: p.cle, nom: p.commune || p.city || "", personnes: [], lat: 0, lng: 0, mine: false });
-      groups.get(p.cle)!.personnes.push(p);
+      if (!groups.has(p.key)) groups.set(p.key, { key: p.key, name: p.municipality || p.city || "", people: [], lat: 0, lng: 0, mine: false });
+      groups.get(p.key)!.people.push(p);
     });
     return [...groups.values()].map((g) => ({
       ...g,
-      lat: g.personnes.reduce((t, p) => t + p.position[0], 0) / g.personnes.length,
-      lng: g.personnes.reduce((t, p) => t + p.position[1], 0) / g.personnes.length,
-      mine: g.personnes.some((p) => p.id === me.id),
+      lat: g.people.reduce((t, p) => t + p.position[0], 0) / g.people.length,
+      lng: g.people.reduce((t, p) => t + p.position[1], 0) / g.people.length,
+      mine: g.people.some((p) => p.id === me.id),
     }));
   }, [persons, me.id]);
 
-  const selection = municipalities.find((g) => g.cle === chosen) ?? null;
+  const selection = municipalities.find((g) => g.key === chosen) ?? null;
 
   // Leaflet, une fois, à l'ouverture de la carte.
   useEffect(() => {
@@ -157,7 +157,7 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
 
   // Les filtres changent : la sélection tombe si sa commune disparaît, et la carte se recadre.
   useEffect(() => {
-    if (chosen && !municipalities.some((g) => g.cle === chosen)) setChosen(null);
+    if (chosen && !municipalities.some((g) => g.key === chosen)) setChosen(null);
     card.current?.invalidateSize();
     crop();
   }, [municipalities, L]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -168,12 +168,12 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
     const group = layer.current;
     if (!L || !m || !group) return;
     const sorted = [...municipalities].sort(
-      (a, b) => Number(b.mine) - Number(a.mine) || b.personnes.length - a.personnes.length || a.nom.localeCompare(b.nom) || a.cle.localeCompare(b.cle),
+      (a, b) => Number(b.mine) - Number(a.mine) || b.people.length - a.people.length || a.name.localeCompare(b.name) || a.key.localeCompare(b.key),
     );
     const cluster = placeBadges(sorted, (lat, lng) => m.latLngToLayerPoint([lat, lng]), m.getZoom(), columnsFor(canvas.current?.clientWidth ?? 0));
     // La pastille qui a le focus, retrouvée par ses communes une fois redessinée.
     const active = document.activeElement;
-    const outfit = active instanceof HTMLElement && active.dataset.cles && canvas.current?.contains(active) ? active.dataset.cles.split("|") : null;
+    const outfit = active instanceof HTMLElement && active.dataset.keys && canvas.current?.contains(active) ? active.dataset.keys.split("|") : null;
     const aim = focusTo.current ?? outfit;
     focusTo.current = null;
     let toFocus: HTMLElement | null = null;
@@ -183,23 +183,23 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
       const head = c.municipalities[0]!;
       const [dx, dy] = c.offset;
       const several = c.municipalities.length > 1;
-      const people = c.municipalities.flatMap((g) => g.personnes);
+      const people = c.municipalities.flatMap((g) => g.people);
       const faces = people.slice(0, 3).map(faceHtml).join("");
       const classes = [
         "dm-place",
         several ? "dm-place--cluster" : "",
-        !several && head.cle === chosen ? "is-active" : "",
+        !several && head.key === chosen ? "is-active" : "",
         c.municipalities.some((g) => g.mine) ? "is-mine" : "",
       ]
         .filter(Boolean)
         .join(" ");
-      const label = several ? `${esc(head.nom)} <em>+${c.municipalities.length - 1}</em><i>·</i>${people.length}` : `${esc(head.nom)}<i>·</i>${people.length}`;
+      const label = several ? `${esc(head.name)} <em>+${c.municipalities.length - 1}</em><i>·</i>${people.length}` : `${esc(head.name)}<i>·</i>${people.length}`;
       const other = c.municipalities.length - 1;
       const title = several
         ? other === 1
-          ? `${head.nom} et une commune proche, ${members(people.length)}. Touche pour les séparer.`
-          : `${head.nom} et ${other} communes proches, ${members(people.length)}. Touche pour les séparer.`
-        : `${head.nom}, ${members(people.length)}`;
+          ? `${head.name} et une commune proche, ${members(people.length)}. Touche pour les séparer.`
+          : `${head.name} et ${other} communes proches, ${members(people.length)}. Touche pour les séparer.`
+        : `${head.name}, ${members(people.length)}`;
       const icon = L.divIcon({
         className: "dm-pin",
         html: `<span class="${classes}" data-testid="dir-map-place"><span class="dm-faces" aria-hidden="true">${faces}</span><span class="dm-place__label">${label}</span></span>`,
@@ -207,9 +207,9 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
         // L'éventail : la pastille est décalée de (dx, dy) pixels depuis le point de sa commune.
         iconAnchor: [-dx, -dy],
       });
-      const keys = c.municipalities.map((g) => g.cle);
+      const keys = c.municipalities.map((g) => g.key);
       const open = () => {
-        if (!several) return choose(head.cle);
+        if (!several) return choose(head.key);
         focusTo.current = keys;
         zoomOn(c.municipalities);
       };
@@ -218,7 +218,7 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
       if (!el) return;
       el.setAttribute("role", "button");
       el.setAttribute("aria-label", title);
-      el.dataset.cles = keys.join("|");
+      el.dataset.keys = keys.join("|");
       // Entrée comme Espace, comme un bouton.
       el.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
@@ -227,15 +227,15 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
       });
       if (!toFocus && aim?.some((k) => keys.includes(k))) toFocus = el;
       if (dx !== 0 || dy !== 0) {
-        el.dataset.eventail = c.anchor.cle;
+        el.dataset.eventail = c.anchor.key;
         const place = el.querySelector<HTMLElement>(".dm-place");
-        if (place) fans.set(c.anchor.cle, [...(fans.get(c.anchor.cle) ?? []), place]);
+        if (place) fans.set(c.anchor.key, [...(fans.get(c.anchor.key) ?? []), place]);
       }
     });
     // Un éventail doit tenir dans la carte : on la décale pour qu'aucune pastille
     // ne soit coupée au bord (le recadrage d'un groupe vise ses points, pas ses pastilles).
     // L'éventail visé (celui qu'on vient d'ouvrir ou qui a le focus), sinon le premier.
-    const aimed = [...fans.values()].find((seats) => seats.some((p) => aim?.some((k) => p.parentElement?.dataset.cles?.split("|").includes(k))));
+    const aimed = [...fans.values()].find((seats) => seats.some((p) => aim?.some((k) => p.parentElement?.dataset.keys?.split("|").includes(k))));
     const toShow = aimed ?? fans.values().next().value;
     if (toShow && canvas.current) {
       const offset = offsetForSee(canvas.current, toShow);
@@ -253,7 +253,7 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
     const next = key === chosen ? null : key;
     setChosen(next);
     setChoice((n) => n + 1);
-    const g = municipalities.find((p) => p.cle === next);
+    const g = municipalities.find((p) => p.key === next);
     // Revenir garde le zoom : on reste là où l'on regardait.
     if (g) card.current?.panTo([g.lat, g.lng]);
   };
@@ -270,7 +270,7 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
         {geolocated === 0 && (
           <div className="an-map__empty" data-testid="dir-map-empty">
             <span className="dm-empty-icon">
-              <Pinned taille={24} />
+              <Pinned size={24} />
             </span>
             <p className="dm-empty-title m-0">Aucune localisation renseignée</p>
             <p className="m-0 max-w-xs text-sm text-[var(--mh-ink-70)]">
@@ -280,7 +280,7 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
         )}
       </div>
       <aside className="dm-panel" aria-label="Les membres sur la carte" data-testid="dir-map-panel">
-        <Panel titre={panelTitle} selection={selection} municipalities={municipalities} personnes={persons} moi={me} choose={choose} />
+        <Panel title={panelTitle} selection={selection} municipalities={municipalities} people={persons} me={me} choose={choose} />
         {!me.position && (
           <p className="dm-panel__hint" data-testid="dir-map-hint">
             Ajoute ta commune à ta fiche pour voir qui vit près de chez toi.{" "}
@@ -295,30 +295,30 @@ export function DirectoryCard({ visible, all, moi: me }: { visible: MemberCard[]
 }
 
 function Panel({
-  titre: title,
+  title,
   selection,
-  municipalities: municipalities,
-  personnes: persons,
-  moi: me,
+  municipalities,
+  people: persons,
+  me,
   choose,
 }: {
-  titre: RefObject<HTMLHeadingElement | null>;
+  title: RefObject<HTMLHeadingElement | null>;
   selection: Municipality | null;
   municipalities: Municipality[];
-  personnes: Person[];
-  moi: Directory["moi"];
+  people: Person[];
+  me: Directory["me"];
   choose: (key: string | null) => void;
 }) {
   const person = <p className="dm-panel__none">Personne ne correspond à ce filtre ici.</p>;
   if (selection) {
-    const people = [...selection.personnes].sort((a, b) => (a.km ?? 0) - (b.km ?? 0) || a.nom.localeCompare(b.nom));
+    const people = [...selection.people].sort((a, b) => (a.km ?? 0) - (b.km ?? 0) || a.name.localeCompare(b.name));
     return (
       <>
         <h2 ref={title} tabIndex={-1} className="dm-panel__title focus:outline-none">
-          {selection.nom}
+          {selection.name}
         </h2>
-        <p className="dm-panel__sub">{members(selection.personnes.length)}</p>
-        <Rows people={people} moi={me} withDistance={false} />
+        <p className="dm-panel__sub">{members(selection.people.length)}</p>
+        <Rows people={people} me={me} withDistance={false} />
         <button type="button" className="dm-back" onClick={() => choose(null)}>
           {me.position ? "Revenir aux plus proches" : "Toutes les communes"}
         </button>
@@ -335,12 +335,12 @@ function Panel({
         <h2 ref={title} tabIndex={-1} className="dm-panel__title focus:outline-none">
           Près de chez toi
         </h2>
-        <p className="dm-panel__sub">{me.commune ? `Autour de ${me.commune}` : "Les plus proches de toi"}</p>
-        {near.length ? <Rows people={near} moi={me} withDistance /> : person}
+        <p className="dm-panel__sub">{me.municipality ? `Autour de ${me.municipality}` : "Les plus proches de toi"}</p>
+        {near.length ? <Rows people={near} me={me} withDistance /> : person}
       </>
     );
   }
-  const sorted = [...municipalities].sort((a, b) => b.personnes.length - a.personnes.length || a.nom.localeCompare(b.nom));
+  const sorted = [...municipalities].sort((a, b) => b.people.length - a.people.length || a.name.localeCompare(b.name));
   return (
     <>
       <h2 ref={title} tabIndex={-1} className="dm-panel__title focus:outline-none">
@@ -350,9 +350,9 @@ function Panel({
       {sorted.length ? (
         <div className="dm-communes">
           {sorted.map((g) => (
-            <button key={g.cle} type="button" className="dm-commune" onClick={() => choose(g.cle)}>
-              <span>{g.nom}</span>
-              <b>{g.personnes.length}</b>
+            <button key={g.key} type="button" className="dm-commune" onClick={() => choose(g.key)}>
+              <span>{g.name}</span>
+              <b>{g.people.length}</b>
             </button>
           ))}
         </div>
@@ -363,7 +363,7 @@ function Panel({
   );
 }
 
-function Rows({ people, moi: me, withDistance }: { people: Person[]; moi: Directory["moi"]; withDistance: boolean }) {
+function Rows({ people, me, withDistance }: { people: Person[]; me: Directory["me"]; withDistance: boolean }) {
   const myMunicipality = me.municipality_key;
   return (
     <div className="dm-rows">
@@ -375,23 +375,23 @@ function Rows({ people, moi: me, withDistance }: { people: Person[]; moi: Direct
             ? "C'est toi"
             : !withDistance || p.km === null
               ? null
-              : myMunicipality === p.cle
+              : myMunicipality === p.key
                 ? "Ta commune"
                 : p.km < 1
                   ? "Moins d'1 km"
                   : `${Math.round(p.km)} km`;
-        const tags = p.competences.slice(0, 2).join(", ");
+        const tags = p.skills.slice(0, 2).join(", ");
         return (
           <Link key={p.id} to={`/member/directory/${p.id}`} className="dm-row link-plain" data-testid="dir-map-row">
             {p.avatar_url ? (
               <img src={p.avatar_url} className="dm-row__face" alt="" loading="lazy" />
             ) : (
-              <span className="dm-row__face" style={{ background: p.couleur }} aria-hidden="true">
-                {p.initiales}
+              <span className="dm-row__face" style={{ background: p.color }} aria-hidden="true">
+                {p.initials}
               </span>
             )}
             <span className="dm-row__text">
-              <b>{p.nom}</b>
+              <b>{p.name}</b>
               {tags && (
                 <small>
                   <span className="sr-only">, </span>
@@ -412,7 +412,7 @@ function Rows({ people, moi: me, withDistance }: { people: Person[]; moi: Direct
   );
 }
 
-export function Pinned({ taille: size = 14 }: { taille?: number }) {
+export function Pinned({ size = 14 }: { size?: number }) {
   return (
     <svg
       width={size}

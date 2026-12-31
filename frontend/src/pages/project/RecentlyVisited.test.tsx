@@ -18,21 +18,21 @@ const ME = {
 };
 
 const project = (id: number, name: string): Project => ({
-  id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null,
-  archived: false, hq: false, member: true, starred: false, read_only: false, membres: [], members_total: 0,
-  last_activity: new Date().toISOString(), nouveau: false,
+  id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, opened: false, pole: null, digest: null,
+  archived: false, hq: false, member: true, starred: false, read_only: false, members: [], members_total: 0,
+  last_activity: new Date().toISOString(), new_item: false,
 });
 
 const MINE: MyProjects = {
-  vue: "mine",
+  view: "mine",
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   types: [{ key: "circle", label: "Standard" }],
   folders: [],
-  accueil: {
-    qg: [], featured: [], actifs: [], modeles: [],
-    recents: [{ id: 2, name: "Forêt comestible d'Erpent", hub_id: 1 }, { id: 1, name: "Verger des Sources", hub_id: 1 }],
+  home: {
+    qg: [], featured: [], active: [], templates: [],
+    recent: [{ id: 2, name: "Forêt comestible d'Erpent", hub_id: 1 }, { id: 1, name: "Verger des Sources", hub_id: 1 }],
   },
-  projets: [project(1, "Verger des Sources"), project(2, "Forêt comestible d'Erpent")],
+  projects: [project(1, "Verger des Sources"), project(2, "Forêt comestible d'Erpent")],
 };
 
 function stub() {

@@ -6,14 +6,14 @@
     Locals : enregistre (le panneau suit un enregistrement réussi). %>
 <% tx = @transaction %>
 <% fige = frozen_transaction(tx) %>
-<% verrou = tx.closed_fiscal_year %>
+<% lock = tx.closed_fiscal_year %>
 <%= render layout: "administratio/tiroir_piece",
-      locals: { labelledby: "movement-detail-title", testid: "movement-detail-modal", piece_id: tx.id,
+      locals: { labelledby: "movement-detail-title", testid: "movement-detail-modal", record_id: tx.id,
                 url: administratio_transaction_path(tx) } do %>
   <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
     <div class="flex items-center gap-2 text-xs text-loam-600">
       <span class="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2 py-0.5 text-loam-600">
-        <%= dash_icon(tx.cash_account.caisse? ? "package" : "building", size: 12) %><%= tx.cash_account.name %>
+        <%= dash_icon(tx.cash_account.cash_register? ? "package" : "building", size: 12) %><%= tx.cash_account.name %>
       </span>
       <span><%= t("administratio.transactions.tableau.sources.#{tx.cash_generated? ? "cash" : (tx.bank_ref.present? ? "bank" : "manual")}") %></span>
       <span class="ml-auto flex flex-none items-center gap-1">
@@ -31,13 +31,13 @@
   </header>
 
   <div class="px-6 py-5">
-    <% if local_assigns[:enregistre] %>
+    <% if local_assigns[:saved] %>
       <p class="mb-4 flex items-center gap-1.5 rounded-lg bg-lichen-50 px-3 py-2 text-sm font-medium text-lichen-700" role="status" data-testid="movement-detail-saved">
         <%= dash_icon("check", size: 14) %><%= t("administratio.transactions.tableau.enregistre") %>
       </p>
     <% end %>
-    <% if verrou %>
-      <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500"><%= dash_icon("lock", size: 12) %><%= t("administratio.liste.en_ligne.verrouillee", label: verrou.label) %></p>
+    <% if lock %>
+      <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500"><%= dash_icon("lock", size: 12) %><%= t("administratio.liste.en_ligne.verrouillee", label: lock.label) %></p>
     <% elsif fige %>
       <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500" data-testid="movement-detail-fige"><%= dash_icon("lock", size: 12) %><%= fige %></p>
     <% end %>
@@ -54,7 +54,7 @@
 
     <%= tn_form_with model: tx, url: administratio_transaction_path(tx), method: :patch, class: "space-y-3", data: { testid: "movement-drawer-form" } do |f| %>
       <%= hidden_field_tag :tiroir, "1" %>
-      <% bloque = fige.present? || verrou.present? %>
+      <% bloque = fige.present? || lock.present? %>
       <%= f.select_row :cash_account_id, @accounts.map { |a| [ a.name, a.id ] }, label: t("administratio.transactions.account"), disabled: bloque, data: { testid: "drawer-tx-account" } %>
       <div class="grid grid-cols-2 gap-3">
         <%= f.select_row :direction, Transaction::DIRECTIONS.map { |d| [ t("administratio.transactions.dir.#{d}"), d ] },
@@ -63,17 +63,17 @@
               value: list_amount_input(tx.amount_cents&.abs), class: "tabular-nums", data: { testid: "drawer-tx-amount" } %>
       </div>
       <%= f.date_row :date, label: t("administratio.transactions.date"), disabled: bloque, data: { testid: "drawer-tx-date" } %>
-      <%= f.text_row :counterpart, label: t("administratio.transactions.counterpart"), disabled: verrou.present?, data: { testid: "drawer-tx-counterpart" } %>
+      <%= f.text_row :counterpart, label: t("administratio.transactions.counterpart"), disabled: lock.present?, data: { testid: "drawer-tx-counterpart" } %>
       <%= f.textarea_row :memo, label: t("administratio.transactions.memo"), rows: 3, data: { testid: "drawer-tx-memo" } %>
-      <%= f.text_row :category, label: t("administratio.transactions.category"), list: "tx-category-options", disabled: verrou.present?, data: { testid: "drawer-tx-category" } %>
+      <%= f.text_row :category, label: t("administratio.transactions.category"), list: "tx-category-options", disabled: lock.present?, data: { testid: "drawer-tx-category" } %>
       <div class="pt-1">
         <%= f.submit t("administratio.transactions.save"), class: "btn btn-primary", data: { testid: "drawer-tx-submit" } %>
       </div>
     <% end %>
 
     <div id="suppression">
-      <%= render "administratio/piece_journal", piece: tx %>
-      <%= render "administratio/piece_deletion", piece: tx, path: administratio_transaction_path(tx), kind: :movement %>
+      <%= render "administratio/piece_journal", record: tx %>
+      <%= render "administratio/piece_deletion", record: tx, path: administratio_transaction_path(tx), kind: :movement %>
     </div>
   </div>
 <% end %>

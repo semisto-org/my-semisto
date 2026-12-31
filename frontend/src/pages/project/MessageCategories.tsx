@@ -34,8 +34,8 @@ export function MessageCategories() {
 function CollectiveCategories() {
   const messages = useCollectiveMessages();
   const data = messages.data;
-  const table = data?.tableau ?? null;
-  const hubId = data?.projet.hub_id ?? null;
+  const table = data?.table ?? null;
+  const hubId = data?.project.hub_id ?? null;
   const query = useTableCategories(table?.id ?? null, hubId);
   const title = useRef<HTMLHeadingElement>(null);
   const [announcement, announce] = useAnnouncer();
@@ -79,14 +79,14 @@ function CollectiveCategories() {
       ) : (
         <List
           categories={query.data}
-          tableauId={table.id}
-          hubId={data.projet.hub_id}
-          projetId={0}
+          tableId={table.id}
+          hubId={data.project.hub_id}
+          projectId={0}
           write={write}
           announce={announce}
           title="Catégories des messages du collectif"
-          lecture="Seuls les admins du hub modifient les catégories de la section Discussions."
-          apres={() => void qc.invalidateQueries({ queryKey: hubMessagesKey })}
+          reading="Seuls les admins du hub modifient les catégories de la section Discussions."
+          after={() => void qc.invalidateQueries({ queryKey: hubMessagesKey })}
         />
       )}
     </div>
@@ -100,8 +100,8 @@ function ProjectCategories({ id }: { id: string }) {
   const valid = Number.isInteger(projectId) && projectId > 0;
   const messages = useProjectMessages(projectId, requestTable);
   const data = messages.data;
-  const table = data?.tableau ?? null;
-  const hubId = data?.projet.hub_id ?? null;
+  const table = data?.table ?? null;
+  const hubId = data?.project.hub_id ?? null;
   const query = useTableCategories(table?.id ?? null, hubId);
   const title = useRef<HTMLHeadingElement>(null);
   const [announcement, announce] = useAnnouncer();
@@ -115,7 +115,7 @@ function ProjectCategories({ id }: { id: string }) {
   }, [ready]);
 
   const back = `/projects/${id}/messages${requestTable ? `?board=${encodeURIComponent(requestTable)}` : ""}`;
-  const write = data?.projet.writable === true;
+  const write = data?.project.writable === true;
 
   return (
     <div className="flex max-w-[760px] flex-col gap-5 pb-10">
@@ -124,7 +124,7 @@ function ProjectCategories({ id }: { id: string }) {
           <span aria-hidden="true">←</span>
           {table?.title ?? "Messages"}
         </Link>
-        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.projet.name}</span>}
+        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
       <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Modifier les catégories
@@ -154,7 +154,7 @@ function ProjectCategories({ id }: { id: string }) {
       ) : !table || !query.data ? (
         <p className="m-0 text-encre-douce">Ce projet n'a pas de tableau de messages.</p>
       ) : (
-        <List categories={query.data} tableauId={table.id} hubId={data.projet.hub_id} projetId={projectId} write={write} announce={announce} />
+        <List categories={query.data} tableId={table.id} hubId={data.project.hub_id} projectId={projectId} write={write} announce={announce} />
       )}
     </div>
   );
@@ -162,27 +162,27 @@ function ProjectCategories({ id }: { id: string }) {
 
 function List({
   categories,
-  tableauId: tableId,
+  tableId,
   hubId,
-  projetId: projectId,
-  write: write,
+  projectId,
+  write,
   announce,
   title = "Catégories du projet",
-  lecture: reading = "Tu lis ce projet sans pouvoir y écrire : les catégories ne se modifient pas.",
-  apres: after,
+  reading = "Tu lis ce projet sans pouvoir y écrire : les catégories ne se modifient pas.",
+  after,
 }: {
   categories: TableCategory[];
-  tableauId: number;
+  tableId: number;
   hubId: number;
-  projetId: number;
+  projectId: number;
   write: boolean;
   announce: (t: string) => void;
   title?: string;
-  lecture?: string;
-  apres?: () => void;
+  reading?: string;
+  after?: () => void;
 }) {
   const action = useCategoryAction(projectId, after);
-  const [refusal, setRefusal] = useState<{ cible: string; texte: string } | null>(null);
+  const [refusal, setRefusal] = useState<{ target: string; text: string } | null>(null);
   const [toDelete, setToDelete] = useState<number | null>(null);
   const [toFocus, setToFocus] = useState<string | null>(null);
   useEffect(() => {
@@ -193,7 +193,7 @@ function List({
 
   const failure = (target: string, x: unknown) => {
     const text = refusalMessage(x);
-    setRefusal({ cible: target, texte: text });
+    setRefusal({ target: target, text: text });
     announce(text);
     setToFocus(target);
   };
@@ -213,10 +213,10 @@ function List({
               key={c.id}
               c={c}
               write={write}
-              envoi={action.isPending}
-              refus={refusal?.cible === `categorie-${c.id}-nom` ? refusal.texte : null}
-              deletionRefusal={refusal?.cible === `categorie-${c.id}-supprimer` ? refusal.texte : null}
-              confirme={toDelete === c.id}
+              sending={action.isPending}
+              refusal={refusal?.target === `categorie-${c.id}-nom` ? refusal.text : null}
+              deletionRefusal={refusal?.target === `categorie-${c.id}-supprimer` ? refusal.text : null}
+              confirmed={toDelete === c.id}
               requestDeletion={() => setToDelete(c.id)}
               cancelDeletion={() => {
                 setToDelete(null);
@@ -225,16 +225,16 @@ function List({
               rename={(name, emoji) => {
                 setRefusal(null);
                 action.mutate(
-                  { geste: "renommer", tableauId: tableId, hubId, id: c.id, name, emoji },
+                  { gesture: "renommer", tableId: tableId, hubId, id: c.id, name, emoji },
                   { onSuccess: () => announce(`Catégorie « ${name} » enregistrée.`), onError: (x) => failure(`categorie-${c.id}-nom`, x) },
                 );
               }}
-              supprimer={() => {
+              delete_item={() => {
                 setRefusal(null);
                 const i = categories.findIndex((x) => x.id === c.id);
                 const neighbourRecord = categories[i + 1] ?? categories[i - 1];
                 action.mutate(
-                  { geste: "supprimer", tableauId: tableId, hubId, id: c.id },
+                  { gesture: "supprimer", tableId: tableId, hubId, id: c.id },
                   {
                     onSuccess: () => {
                       setToDelete(null);
@@ -251,12 +251,12 @@ function List({
       )}
       {write && (
         <Addition
-          envoi={action.isPending}
-          refus={refusal?.cible === "nouvelle-categorie-nom" ? refusal.texte : null}
-          ajouter={(name, emoji, restore) => {
+          sending={action.isPending}
+          refusal={refusal?.target === "nouvelle-categorie-nom" ? refusal.text : null}
+          add={(name, emoji, restore) => {
             setRefusal(null);
             action.mutate(
-              { geste: "ajouter", tableauId: tableId, hubId, name, emoji },
+              { gesture: "ajouter", tableId: tableId, hubId, name, emoji },
               {
                 onSuccess: () => {
                   restore();
@@ -275,26 +275,26 @@ function List({
 
 function Row({
   c,
-  write: write,
-  envoi: sending,
-  refus: refusal,
+  write,
+  sending,
+  refusal,
   deletionRefusal,
-  confirme: confirmed,
+  confirmed,
   requestDeletion,
   cancelDeletion,
   rename,
-  supprimer: remove,
+  delete_item: remove,
 }: {
   c: TableCategory;
   write: boolean;
-  envoi: boolean;
-  refus: string | null;
+  sending: boolean;
+  refusal: string | null;
   deletionRefusal: string | null;
-  confirme: boolean;
+  confirmed: boolean;
   requestDeletion: () => void;
   cancelDeletion: () => void;
   rename: (name: string, emoji: string) => void;
-  supprimer: () => void;
+  delete_item: () => void;
 }) {
   const [emoji, setEmoji] = useState(c.emoji ?? "");
   const [name, setName] = useState(c.name);
@@ -360,10 +360,10 @@ function Row({
       )}
       {confirmed && (
         <ConfirmationOnline
-          texte={`Supprimer la catégorie « ${c.name} » ? Ses messages restent, sans catégorie.`}
-          libelle={`Supprimer « ${c.name} »`}
+          text={`Supprimer la catégorie « ${c.name} » ? Ses messages restent, sans catégorie.`}
+          label={`Supprimer « ${c.name} »`}
           danger
-          envoi={sending}
+          sending={sending}
           onConfirm={remove}
           onCancel={cancelDeletion}
         />
@@ -372,7 +372,7 @@ function Row({
   );
 }
 
-function Addition({ envoi: sending, refus: refusal, ajouter: add }: { envoi: boolean; refus: string | null; ajouter: (name: string, emoji: string, restore: () => void) => void }) {
+function Addition({ sending, refusal, add }: { sending: boolean; refusal: string | null; add: (name: string, emoji: string, restore: () => void) => void }) {
   const [emoji, setEmoji] = useState("");
   const [name, setName] = useState("");
   const [empty, setEmpty] = useState(false);

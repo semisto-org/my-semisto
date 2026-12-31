@@ -270,7 +270,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
     });
   };
 
-  const options = [{ valeur: "", libelle: "Choisir un projet" }, ...(targets.data ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))];
+  const options = [{ value: "", label: "Choisir un projet" }, ...(targets.data ?? []).map((p) => ({ value: String(p.id), label: p.name }))];
   const project = targets.data?.find((p) => String(p.id) === target);
 
   const confirmMove = () => {
@@ -540,11 +540,11 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
 
       {confirmMode && meeting && (
         <ConfirmationOnline
-          texte="Désactiver le mode réunion ? L'ordre du jour, le transcript et le compte rendu seront masqués. Rien n'est supprimé : réactiver le mode réunion les retrouve."
-          libelle="Oui, désactiver le mode réunion"
+          text="Désactiver le mode réunion ? L'ordre du jour, le transcript et le compte rendu seront masqués. Rien n'est supprimé : réactiver le mode réunion les retrouve."
+          label="Oui, désactiver le mode réunion"
           backLabel="Non, rester en mode réunion"
           namedByQuestion
-          envoi={mode.isPending}
+          sending={mode.isPending}
           onConfirm={toggleMode}
           onCancel={() => {
             setConfirmMode(false);
@@ -613,10 +613,10 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
 
       {confirmRestore && restoreAvailable && (
         <ConfirmationOnline
-          texte="Rétablir cet événement ? Les rappels repartiront."
-          libelle="Rétablir l'événement"
+          text="Rétablir cet événement ? Les rappels repartiront."
+          label="Rétablir l'événement"
           namedByQuestion
-          envoi={restore.isPending}
+          sending={restore.isPending}
           testId="event-reinstate-confirm"
           onConfirm={() => {
             feedback.clear();
@@ -639,10 +639,10 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
 
       {confirmPutBack && putBackAvailable && (
         <ConfirmationOnline
-          texte="Remettre la réunion à venir ? Le compte rendu, les notes et les tâches restent."
-          libelle="Remettre à venir"
+          text="Remettre la réunion à venir ? Le compte rendu, les notes et les tâches restent."
+          label="Remettre à venir"
           namedByQuestion
-          envoi={putBack.isPending}
+          sending={putBack.isPending}
           testId="meeting-reset-confirm"
           onConfirm={() => {
             feedback.clear();
@@ -665,12 +665,12 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
 
       {confirmDelete && deleteAvailable && (
         <ConfirmationOnline
-          texte={confirmDelete === "all" ? "Supprimer toute la série ?" : "Supprimer cet événement ?"}
-          libelle="Oui, supprimer"
+          text={confirmDelete === "all" ? "Supprimer toute la série ?" : "Supprimer cet événement ?"}
+          label="Oui, supprimer"
           backLabel="Annuler"
           namedByQuestion
           danger
-          envoi={remove.isPending}
+          sending={remove.isPending}
           onConfirm={() => confirmDeletion(confirmDelete)}
           onCancel={() => {
             setConfirmDelete(null);
@@ -696,16 +696,16 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
             </p>
           ) : (
             <div data-focus="meeting-move-field">
-              <SearchableList label="Projet de destination" visibleLabel="text-sm font-bold text-encre" options={options} valeur={target} onChoose={setTarget} testId="meeting-move-project" />
+              <SearchableList label="Projet de destination" visibleLabel="text-sm font-bold text-encre" options={options} value={target} onChoose={setTarget} testId="meeting-move-project" />
             </div>
           )}
           {project && (
             <ConfirmationOnline
-              texte={`Déplacer ${name} vers « ${project.name} » ?`}
-              libelle="Oui, déplacer"
+              text={`Déplacer ${name} vers « ${project.name} » ?`}
+              label="Oui, déplacer"
               backLabel="Annuler"
               namedByQuestion
-              envoi={move.isPending}
+              sending={move.isPending}
               onConfirm={confirmMove}
               onCancel={() => {
                 setChoose(false);

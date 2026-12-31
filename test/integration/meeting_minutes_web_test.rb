@@ -34,8 +34,8 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
     @entry.end_meeting!(@organizer)
   end
 
-  def write_by_nova!(text = "<h2>L'essentiel</h2><p>Trois chiffres.</p>", gabarit: nil)
-    @entry.write_nova_minutes!(text, template_title: gabarit)
+  def write_by_nova!(text = "<h2>L'essentiel</h2><p>Trois chiffres.</p>", template: nil)
+    @entry.write_nova_minutes!(text, template_title: template)
     @entry.reload
   end
 

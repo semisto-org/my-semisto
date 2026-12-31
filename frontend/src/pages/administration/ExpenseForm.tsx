@@ -36,22 +36,22 @@ export const secondary = `inline-flex min-h-11 items-center rounded-full border 
 export function ExpenseForm({
   id,
   duplicate: duplicate,
-  depuis: from = null,
+  since: from = null,
   titleId,
-  entete: header,
+  header: header,
   onSaved,
   onCancel,
 }: {
   id: number | null;
   duplicate: number | null;
   // Le mouvement dont on crée la dépense (Rapprochement) : la pièce s'y rapproche à l'enregistrement.
-  depuis?: number | null;
+  since?: number | null;
   titleId: string;
-  entete: ReactNode;
+  header: ReactNode;
   onSaved: (record: ExpenseRecord, created: boolean, reconciliation?: Reconciled) => void;
   onCancel: () => void;
 }) {
-  const query = useExpenseForm({ id, duplicate: duplicate, depuis: from });
+  const query = useExpenseForm({ id, duplicate: duplicate, since: from });
   const title = id ? "Modifier la dépense" : duplicate ? "Dupliquer la dépense" : from ? "Nouvelle dépense depuis un mouvement" : "Nouvelle dépense";
   return (
     <div className="flex flex-col">
@@ -62,7 +62,7 @@ export function ExpenseForm({
         {header}
       </header>
       {query.data ? (
-        <Fields key={`${id}-${duplicate}-${from}`} id={id} depuis={id || duplicate ? null : from} initial={query.data.valeurs} options={query.data.options} onSaved={onSaved} onCancel={onCancel} />
+        <Fields key={`${id}-${duplicate}-${from}`} id={id} since={id || duplicate ? null : from} initial={query.data.field_values} options={query.data.options} onSaved={onSaved} onCancel={onCancel} />
       ) : query.isError ? (
         <p role="alert" className="m-0 px-6 py-5">
           {transactionRefusalMessage(refusalOf(query.error), "Impossible de charger le formulaire.")}
@@ -79,18 +79,18 @@ export function ExpenseForm({
 type Options = NonNullable<ReturnType<typeof useExpenseForm>["data"]>["options"];
 
 // Le sort du rapprochement quand la pièce naît d'un mouvement.
-export type Reconciled = { fait: true } | { fait: false; message: string };
+export type Reconciled = { done: true } | { done: false; message: string };
 
 function Fields({
   id,
-  depuis: from,
+  since: from,
   initial,
   options,
   onSaved,
   onCancel,
 }: {
   id: number | null;
-  depuis: number | null;
+  since: number | null;
   initial: ExpenseValues;
   options: Options;
   onSaved: (record: ExpenseRecord, created: boolean, reconciliation?: Reconciled) => void;
@@ -159,9 +159,9 @@ function Fields({
       if (from && id === null) {
         try {
           await reconcileRecord(from, "Expense", record.id);
-          reconciliation = { fait: true };
+          reconciliation = { done: true };
         } catch (err) {
-          reconciliation = { fait: false, message: reconciliationRefusalMessage(refusalOf(err)) };
+          reconciliation = { done: false, message: reconciliationRefusalMessage(refusalOf(err)) };
         }
       }
       client.invalidateQueries({ queryKey: ["administratif"] });
@@ -179,8 +179,8 @@ function Fields({
       () => {
         afterRemoval(button);
         set(
-          "justificatifs",
-          v.justificatifs.filter((j) => j.id !== attachmentId),
+          "receipts",
+          v.receipts.filter((j) => j.id !== attachmentId),
         );
         client.invalidateQueries({ queryKey: ["administratif"] });
         setAnnouncement(`${name} retiré. Le fichier reste lisible depuis le journal de la pièce.`);
@@ -230,8 +230,8 @@ function Fields({
             Structure
             <select value={v.structure_id} onChange={(e) => set("structure_id", e.target.value)} className={field} {...aria("structure", "structure_id")}>
               {options.structures.map((o) => (
-                <option key={o.cle} value={o.cle}>
-                  {o.libelle}
+                <option key={o.key} value={o.key}>
+                  {o.label}
                 </option>
               ))}
             </select>
@@ -241,8 +241,8 @@ function Fields({
           Statut
           <select value={v.status} onChange={(e) => set("status", e.target.value)} className={field} {...aria("status")}>
             {options.statuses.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
+              <option key={o.key} value={o.key}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -254,11 +254,11 @@ function Fields({
         <label className={labelClass}>
           Contact fournisseur
           <SearchedChoice
-            valeur={v.supplier_contact_id}
-            libelle={v.supplier_contact}
+            value={v.supplier_contact_id}
+            chosenLabel={v.supplier_contact}
             search={searchContacts}
-            creer={createContact}
-            vide="Aucun contact"
+            create={createContact}
+            empty="Aucun contact"
             label="Contact fournisseur"
             invalid={invalid("supplier_contact")}
             describedBy={invalid("supplier_contact") ? `${uid}-refus` : undefined}
@@ -303,10 +303,10 @@ function Fields({
           />
           {rows.length > 0 && <span className="font-normal text-texte-discret">Avec des lignes, ce sont elles qui font le montant.</span>}
         </label>
-        <Choice libelle="Taux de TVA" valeur={v.vat_rate} options={options.rate} onChange={(x) => set("vat_rate", x)} />
-        <Choice libelle="Zone de facturation" valeur={v.billing_zone} options={options.zones} onChange={(x) => set("billing_zone", x)} />
-        <Choice libelle="TVA à autoliquider" valeur={v.eu_vat_rate} options={options.reverse_charge_rate} onChange={(x) => set("eu_vat_rate", x)} />
-        <Choice libelle="Nature de l'achat" valeur={v.supply_nature} options={options.kinds} onChange={(x) => set("supply_nature", x)} />
+        <Choice label="Taux de TVA" value={v.vat_rate} options={options.rate} onChange={(x) => set("vat_rate", x)} />
+        <Choice label="Zone de facturation" value={v.billing_zone} options={options.zones} onChange={(x) => set("billing_zone", x)} />
+        <Choice label="TVA à autoliquider" value={v.eu_vat_rate} options={options.reverse_charge_rate} onChange={(x) => set("eu_vat_rate", x)} />
+        <Choice label="Nature de l'achat" value={v.supply_nature} options={options.kinds} onChange={(x) => set("supply_nature", x)} />
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
@@ -323,7 +323,7 @@ function Fields({
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={l.amount_euros} onChange={(e) => changeRow(i, { amount_euros: e.target.value })} className={`${field} tabular-nums`} />
               </label>
-              <Choice libelle="Taux" valeur={l.vat_rate} options={options.rate} onChange={(x) => changeRow(i, { vat_rate: x })} />
+              <Choice label="Taux" value={l.vat_rate} options={options.rate} onChange={(x) => changeRow(i, { vat_rate: x })} />
               <button type="button" onClick={(e) => afterRemoval(e.currentTarget, () => removeRow(i))} className={`${secondary} self-end`}>
                 Retirer<span className="sr-only"> la ligne {l.label || i + 1}</span>
               </button>
@@ -336,7 +336,7 @@ function Fields({
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Choice libelle="Type de dépense" valeur={v.expense_type} options={options.types} onChange={(x) => set("expense_type", x)} />
+        <Choice label="Type de dépense" value={v.expense_type} options={options.types} onChange={(x) => set("expense_type", x)} />
         <label className={labelClass}>
           Catégorie
           <input value={v.category} onChange={(e) => set("category", e.target.value)} list={`${uid}-categories`} autoComplete="off" className={field} />
@@ -353,16 +353,16 @@ function Fields({
           <legend className="mb-1 p-0 text-sm font-black text-encre">Pôles</legend>
           <div className="flex flex-wrap gap-x-4">
             {options.poles.map((p) => {
-              const checkmark = v.pole_ids.includes(p.cle);
+              const checkmark = v.pole_ids.includes(p.key);
               return (
-                <label key={p.cle} className="inline-flex min-h-11 items-center gap-2 text-sm text-encre">
+                <label key={p.key} className="inline-flex min-h-11 items-center gap-2 text-sm text-encre">
                   <input
                     type="checkbox"
                     checked={checkmark}
-                    onChange={() => set("pole_ids", checkmark ? v.pole_ids.filter((x) => x !== p.cle) : [...v.pole_ids, p.cle])}
+                    onChange={() => set("pole_ids", checkmark ? v.pole_ids.filter((x) => x !== p.key) : [...v.pole_ids, p.key])}
                     className="h-5 w-5 accent-prune"
                   />
-                  {p.libelle}
+                  {p.label}
                 </label>
               );
             })}
@@ -376,13 +376,13 @@ function Fields({
         {v.allocations.map((a, i) =>
           a._destroy ? null : (
             <div key={a.id ?? `n${i}`} data-line="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_auto]">
-              <ProjectChoice ventilation={a} ligne={allocations.length > 1 ? allocations.indexOf(a) + 1 : undefined} onChoose={(project_id, project) => changeAllocation(i, { project_id, projet: project, budget_line_id: undefined, budget_line_settled: undefined })} />
+              <ProjectChoice allocation={a} row={allocations.length > 1 ? allocations.indexOf(a) + 1 : undefined} onChoose={(project_id, project) => changeAllocation(i, { project_id, project: project, budget_line_id: undefined, budget_line_settled: undefined })} />
               <label className={labelClass}>
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changeAllocation(i, { amount_euros: e.target.value })} className={`${field} tabular-nums`} />
               </label>
               <button type="button" onClick={(e) => afterRemoval(e.currentTarget, () => removeAllocation(i))} className={`${secondary} self-end`}>
-                Retirer<span className="sr-only">{a.projet ? ` le projet « ${a.projet} »` : " ce projet"}</span>
+                Retirer<span className="sr-only">{a.project ? ` le projet « ${a.project} »` : " ce projet"}</span>
               </button>
               {a.project_id && (
                 <PlannedCostQuestion
@@ -404,7 +404,7 @@ function Fields({
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
         <legend className="mb-2 p-0 text-sm font-black text-encre">Paiement</legend>
-        <Choice libelle="Mode de paiement" valeur={v.payment_type} options={options.paiements} onChange={(x) => set("payment_type", x)} />
+        <Choice label="Mode de paiement" value={v.payment_type} options={options.payments} onChange={(x) => set("payment_type", x)} />
         <label className={labelClass}>
           Date de facture
           <input type="date" value={v.invoice_date ?? ""} onChange={(e) => set("invoice_date", e.target.value || null)} className={field} {...aria("invoice_date")} />
@@ -421,13 +421,13 @@ function Fields({
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-sm font-black text-encre">Justificatifs</legend>
-        {v.justificatifs.length > 0 && (
+        {v.receipts.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {v.justificatifs.map((j) => (
+            {v.receipts.map((j) => (
               <li key={j.id} data-line="" className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 break-words">{j.nom}</span>
-                <button type="button" onClick={(e) => remove(j.id, j.nom, e.currentTarget)} className={secondary}>
-                  Retirer<span className="sr-only"> {j.nom}</span>
+                <span className="min-w-0 break-words">{j.name}</span>
+                <button type="button" onClick={(e) => remove(j.id, j.name, e.currentTarget)} className={secondary}>
+                  Retirer<span className="sr-only"> {j.name}</span>
                 </button>
               </li>
             ))}
@@ -467,27 +467,27 @@ function Fields({
 
 // Le projet d'une ligne de ventilation : il se cherche, groupé par type (v1).
 // Plusieurs lignes, plusieurs champs « Projet » : le nom dit laquelle.
-export function ProjectChoice({ ventilation: allocation, onChoose, ligne: row }: { ventilation: InputAllocation; onChoose: (key: string, label: string | null) => void; ligne?: number }) {
+export function ProjectChoice({ allocation: allocation, onChoose, row: row }: { allocation: InputAllocation; onChoose: (key: string, label: string | null) => void; row?: number }) {
   return (
     <label className={labelClass}>
       Projet
-      <SearchedChoice valeur={allocation.project_id} libelle={allocation.projet ?? null} search={(q, signal) => searchProjects(q, signal)} vide="Choisir un projet" label={row ? `Projet, ligne ${row}` : "Projet"} onChoose={onChoose} />
+      <SearchedChoice value={allocation.project_id} chosenLabel={allocation.project ?? null} search={(q, signal) => searchProjects(q, signal)} empty="Choisir un projet" label={row ? `Projet, ligne ${row}` : "Projet"} onChoose={onChoose} />
     </label>
   );
 }
 
 export function Choice({
-  libelle: label,
-  valeur: value,
+  label: label,
+  value: value,
   options,
   onChange,
-  vide: empty,
+  empty: empty,
 }: {
-  libelle: string;
-  valeur: string;
-  options: { cle: string; libelle: string }[];
+  label: string;
+  value: string;
+  options: { key: string; label: string }[];
   onChange: (value: string) => void;
-  vide?: string;
+  empty?: string;
 }) {
   return (
     <label className={labelClass}>
@@ -495,8 +495,8 @@ export function Choice({
       <select value={value} onChange={(e) => onChange(e.target.value)} className={field}>
         {empty !== undefined && <option value="">{empty}</option>}
         {options.map((o) => (
-          <option key={o.cle} value={o.cle}>
-            {o.libelle}
+          <option key={o.key} value={o.key}>
+            {o.label}
           </option>
         ))}
       </select>

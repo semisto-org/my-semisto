@@ -14,27 +14,27 @@ class YearlyVolunteering
 
   Payment = Struct.new(:person_key, :name, :email, :date, :regime, :reference, :kilometers, :rate_cents, :amount_cents,
                        :over_rate, :days, :allowance, keyword_init: true) do
-    def forfait? = regime == "forfait"
+    def flat_rate? = regime == "forfait"
   end
   Row = Struct.new(:key, :name, :email, :payments, :year, keyword_init: true) do
-    def kilometers = payments.reject(&:forfait?).sum { |p| p.kilometers.to_d }
+    def kilometers = payments.reject(&:flat_rate?).sum { |p| p.kilometers.to_d }
     def amount_cents = payments.sum(&:amount_cents)
-    def forfait_cents = payments.select(&:forfait?).sum(&:amount_cents)
-    def forfait? = payments.any?(&:forfait?)
+    def flat_rate_cents = payments.select(&:flat_rate?).sum(&:amount_cents)
+    def flat_rate? = payments.any?(&:flat_rate?)
     def over_rate? = payments.any?(&:over_rate)
     def over_km? = kilometers > VolunteeringScale::MAX_RUNNING_KM
     # Forfait ET plus de 2 000 km de frais réels : hors barème.
-    def cumul_violation? = forfait? && over_km?
+    def overlap_violation? = flat_rate? && over_km?
 
     # Forfaits au-delà du plafond annuel (le majoré dès qu'un forfait relève
     # d'une catégorie spéciale).
     def over_flat_rate_year?
-      rate_scale = VolunteeringScale.forfait(year) or return false
-      special = payments.any? { |p| p.forfait? && p.allowance&.special_category }
-      forfait_cents > ((special ? rate_scale[:an_majore] : rate_scale[:an]) * 100).to_i
+      rate_scale = VolunteeringScale.flat_rate(year) or return false
+      special = payments.any? { |p| p.flat_rate? && p.allowance&.special_category }
+      flat_rate_cents > ((special ? rate_scale[:an_majore] : rate_scale[:an]) * 100).to_i
     end
 
-    def alert? = over_rate? || cumul_violation? || over_flat_rate_year?
+    def alert? = over_rate? || overlap_violation? || over_flat_rate_year?
   end
 
   attr_reader :hub, :year, :structure
@@ -50,7 +50,7 @@ class YearlyVolunteering
   end
 
   def period = Date.new(year, 1, 1)..Date.new(year, 12, 31)
-  def forfait = VolunteeringScale.forfait(year)
+  def flat_rate = VolunteeringScale.flat_rate(year)
 
   def payments
     @payments ||= claims.map do |claim|

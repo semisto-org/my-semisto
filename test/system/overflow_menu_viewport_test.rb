@@ -149,14 +149,14 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
     assert r["x"] >= 0,
       "à #{width} px, le panneau sort de l'écran par la gauche : x = #{r['x']} px " \
       "(largeur #{r['largeur']}, déclencheur #{r['declencheurGauche']}→#{r['declencheurDroite']})"
-    assert r["droite"] <= r["vue"],
+    assert r["droite"] <= r["view"],
       "à #{width} px, le panneau sort de l'écran par la droite : bord droit à #{r['droite']} px " \
-      "pour un viewport de #{r['vue']} px"
+      "pour un viewport de #{r['view']} px"
 
     r["recu"].each do |name, point|
       assert point["dedans"],
         "à #{width} px, un clic en (#{point['x']}, #{point['y']}) — #{name} du panneau — " \
-        "atterrit sur « #{point['quoi']} », pas dans le menu"
+        "atterrit sur « #{point['what']} », pas dans le menu"
     end
     r
   end
@@ -204,10 +204,10 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
       # déborderait par la droite (272 px de panneau posés à partir du
       # déclencheur, dans une fenêtre de 390). Seule une contrainte au viewport
       # le fait tenir des deux côtés à la fois.
-      assert r["declencheurGauche"] > 0 && r["declencheurDroite"] < r["vue"],
+      assert r["declencheurGauche"] > 0 && r["declencheurDroite"] < r["view"],
         "le déclencheur doit être au milieu de la rangée (#{r['declencheurGauche']}→" \
         "#{r['declencheurDroite']} px), sinon ce banc ne départage plus rien"
-      assert r["declencheurGauche"] + r["largeur"] > r["vue"],
+      assert r["declencheurGauche"] + r["largeur"] > r["view"],
         "à #{r['declencheurGauche']} px, un panneau de #{r['largeur']} px devrait déborder par la " \
         "droite si on se contentait de basculer l'ancrage — sinon ce banc ne prouve pas le choix"
     end

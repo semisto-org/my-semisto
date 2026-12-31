@@ -25,7 +25,7 @@
     <span class="text-sm text-loam-500"><%= t("ui.activity_by") %></span>
     <div class="min-w-52">
       <%= render "shared/people_field", candidates: @people, selected: Array(@person),
-            name: "person_id", single: true, auto_submit: true, invite: false,
+            name: "person_id", single: true, auto_submit: true, invitee: false,
             testid: "activity-person", placeholder: t("ui.activity_everyone"),
             blank_label: t("ui.activity_everyone"), submit_label: t("ui.afficher") %>
     </div>

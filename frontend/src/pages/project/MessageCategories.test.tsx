@@ -18,29 +18,29 @@ const ME = {
 const cat = (id: number, name: string, emoji: string | null, position: number): TableCategory => ({ id, name, emoji, position, label: [emoji, name].filter(Boolean).join(" ") });
 
 const messages = (writable: boolean): ProjectMessages => ({
-  projet: { id: 7, name: "Verger d'Erpent", hub_id: 1, archived: false, writable },
-  outils: { taches: null, documents: null },
-  tableaux: [{ id: 72, title: "Tableau de messages" }],
-  tableau: { id: 72, title: "Tableau de messages" },
-  brouillons: [],
+  project: { id: 7, name: "Verger d'Erpent", hub_id: 1, archived: false, writable },
+  tools: { tasks: null, documents: null },
+  tables: [{ id: 72, title: "Tableau de messages" }],
+  table: { id: 72, title: "Tableau de messages" },
+  drafts: [],
   categories: [],
   messages: [],
 });
 
-function stub({ writable = true, refus: refusal }: { writable?: boolean; refus?: { statut: number; corps: unknown } } = {}) {
-  const calls: { methode: string; url: string; corps: unknown; hub: string | null }[] = [];
+function stub({ writable = true, refusal: refusal }: { writable?: boolean; refusal?: { status: number; body: unknown } } = {}) {
+  const calls: { methode: string; url: string; body: unknown; hub: string | null }[] = [];
   let list = [cat(10, "Annonce", "📢", 0), cat(11, "Question", "👋", 1)];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-      calls.push({ methode: method, url, corps: body, hub: new Headers(init?.headers).get("X-Hub-Id") });
+      calls.push({ methode: method, url, body: body, hub: new Headers(init?.headers).get("X-Hub-Id") });
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       const tableOfContents = answerEmptyTableOfContents(url);
       if (tableOfContents) return tableOfContents;
       if (url.includes("/my/projects/7/messages")) return Promise.resolve(new Response(JSON.stringify({ project_messages: messages(writable) }), { status: 200 }));
-      if (method !== "GET" && refusal) return Promise.resolve(new Response(JSON.stringify(refusal.corps), { status: refusal.statut }));
+      if (method !== "GET" && refusal) return Promise.resolve(new Response(JSON.stringify(refusal.body), { status: refusal.status }));
       const m = url.match(/\/message_boards\/72\/categories(?:\/(\d+))?$/);
       if (m) {
         if (method === "POST") list = [...list, cat(12, body.name, body.emoji || null, 2)];
@@ -89,14 +89,14 @@ describe("Modifier les catégories d'un tableau de messages", () => {
     fireEvent.change(name, { target: { value: "Demande" } });
     fireEvent.click(within(name.closest("li")!).getByRole("button", { name: "Renommer" }));
     await waitFor(() => expect(calls.some((a) => a.methode === "PATCH" && a.url.endsWith("/message_boards/72/categories/11"))).toBe(true));
-    expect(calls.find((a) => a.methode === "PATCH")?.corps).toEqual({ name: "Demande", emoji: "👋" });
+    expect(calls.find((a) => a.methode === "PATCH")?.body).toEqual({ name: "Demande", emoji: "👋" });
     expect(await screen.findByLabelText("Nom de la catégorie Demande")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Nom de la nouvelle catégorie"), { target: { value: "Idée" } });
     fireEvent.change(screen.getByLabelText("Emoji de la nouvelle catégorie"), { target: { value: "💡" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(calls.some((a) => a.methode === "POST")).toBe(true));
-    expect(calls.find((a) => a.methode === "POST")?.corps).toEqual({ name: "Idée", emoji: "💡" });
+    expect(calls.find((a) => a.methode === "POST")?.body).toEqual({ name: "Idée", emoji: "💡" });
     expect(await screen.findByLabelText("Nom de la catégorie Idée")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Nom de la nouvelle catégorie")).toHaveFocus());
   });
@@ -127,7 +127,7 @@ describe("Modifier les catégories d'un tableau de messages", () => {
   });
 
   it("un doublon refusé par le serveur se lit sous le champ", async () => {
-    stub({ refus: { statut: 422, corps: { error: { code: "validation_failed", details: ["Nom a déjà été pris"] } } } });
+    stub({ refusal: { status: 422, body: { error: { code: "validation_failed", details: ["Nom a déjà été pris"] } } } });
     renderPage();
     fireEvent.change(await screen.findByLabelText("Nom de la nouvelle catégorie"), { target: { value: "Annonce" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
@@ -140,7 +140,7 @@ describe("Modifier les catégories d'un tableau de messages", () => {
     [403, { error: { code: "category_reserved" } }, "La catégorie « Nouvelles du mois » est réservée aux admins du hub."],
     [500, { error: { code: "internal_error" } }, "Ça n'a pas pu être enregistré. Réessaie."],
   ])("une suppression refusée (%i) se lit, est rattachée au bouton « Supprimer » et lui rend le focus", async (status, body, text) => {
-    const calls = stub({ refus: { statut: status, corps: body } });
+    const calls = stub({ refusal: { status: status, body: body } });
     renderPage();
     const button = await screen.findByRole("button", { name: "Supprimer la catégorie Annonce" });
     fireEvent.click(button);

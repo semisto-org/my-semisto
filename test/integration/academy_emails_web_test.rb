@@ -39,7 +39,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     @bruno = register!("Bruno", "bruno@example.com")
 
     # Une séance datée : elle porte le rappel du journal ET les dates à venir.
-    @class_session = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9), Time.zone.local(2026, 10, 4, 17))
+    @class_session = class_session!("Week-end 1", Time.zone.local(2026, 10, 3, 9), Time.zone.local(2026, 10, 4, 17))
 
     # LE JOURNAL DE DÉPART — trois envois, dans un ordre chronologique connu.
     @confirmation = record_log!(@ada, "confirmation", at: Time.zone.local(2026, 8, 1, 9, 15))
@@ -226,7 +226,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
       title: contact.display_name)
   end
 
-  def seance!(title, starts_at, ends_at = nil)
+  def class_session!(title, starts_at, ends_at = nil)
     Recording.compose!(bucket: @activity, creator: @user,
       recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at),
       title: title).recordable

@@ -6,26 +6,26 @@
 class ProjectVaults
   MAX_DEPTH = 50
 
-  attr_reader :projet, :hub
+  attr_reader :project, :hub
 
   def initialize(project, hub)
-    @projet = project
+    @project = project
     @hub = hub
   end
 
   # Les racines actives des coffres visibles, dans l'ordre des onglets.
-  def racines
-    @roots ||= projet.tools.visible(hub).tab_ordered.includes(:root_recording).to_a
+  def roots
+    @roots ||= project.tools.visible(hub).tab_ordered.includes(:root_recording).to_a
                        .select { |t| t.kind == "vault" && t.root_recording&.status == "active" }
                        .map(&:root_recording).uniq
   end
 
   # Le dossier (Vault) `id` du projet, rattaché à une racine visible ; la
   # première racine sans `id`. RecordNotFound sinon.
-  def dossier!(id)
-    return racines.first || raise(ActiveRecord::RecordNotFound) if id.blank?
+  def folder!(id)
+    return roots.first || raise(ActiveRecord::RecordNotFound) if id.blank?
 
-    folder = Recording.where(bucket: projet, recordable_type: "Vault").where.not(status: "trashed").find(id)
+    folder = Recording.where(bucket: project, recordable_type: "Vault").where.not(status: "trashed").find(id)
     raise ActiveRecord::RecordNotFound unless attached?(folder)
 
     folder
@@ -34,14 +34,14 @@ class ProjectVaults
   # Le recording remonte-t-il jusqu'à une racine visible, par des dossiers
   # du projet hors corbeille ?
   def attached?(recording)
-    ids = racines.map(&:id)
+    ids = roots.map(&:id)
     current = recording
     MAX_DEPTH.times do
       return true if ids.include?(current.id) && current.recordable_type == "Vault"
       return false if current.parent_id.nil?
 
       current = Recording.find_by(id: current.parent_id)
-      return false if current.nil? || current.bucket_id != projet.id || current.recordable_type != "Vault" || current.status == "trashed"
+      return false if current.nil? || current.bucket_id != project.id || current.recordable_type != "Vault" || current.status == "trashed"
     end
     false
   end

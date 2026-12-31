@@ -18,7 +18,7 @@ export function Poles() {
   const [params] = useSearchParams();
   const query = useFinancesPoles(params, lens === true);
   return (
-    <FinanceFrame titre="Qui fait vivre quoi" lentille={lens} query={query} sameEmpty>
+    <FinanceFrame title="Qui fait vivre quoi" lens={lens} query={query} sameEmpty>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );
@@ -34,7 +34,7 @@ function Content({ page }: { page: FinancesPoles }) {
           <Cascade waterfall={waterfall} />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {cards.map((c) => (
-              <Card key={c.id} carte={c} />
+              <Card key={c.id} card={c} />
             ))}
           </div>
           <SharedFees common={common} />
@@ -75,7 +75,7 @@ function Cascade({ waterfall }: { waterfall: NonNullable<FinancesPoles["waterfal
                   <div aria-hidden="true" className="pointer-events-none absolute -left-3 right-0 border-t border-encre/20" style={{ bottom: waterfall.zero }} />
                   <div aria-hidden="true" className={`absolute inset-x-2 rounded-md ${your}`} style={{ bottom: bar.bottom, height: bar.height }} />
                   <div className={`absolute inset-x-0 text-center text-sm font-bold tabular-nums ${text}`} style={{ bottom: bar.value_bottom }}>
-                    <PopoverCalculation calcul={bar.calcul} value={bar.value} />
+                    <PopoverCalculation calculation={bar.calculation} value={bar.value} />
                   </div>
                 </div>
               </li>
@@ -87,7 +87,7 @@ function Cascade({ waterfall }: { waterfall: NonNullable<FinancesPoles["waterfal
   );
 }
 
-function Card({ carte: card }: { carte: NonNullable<FinancesPoles["cards"]>[number] }) {
+function Card({ card: card }: { card: NonNullable<FinancesPoles["cards"]>[number] }) {
   const id = `finances-pole-${card.id}`;
   const tones = { revenues: "text-encre", direct: "text-encre", contribution: "text-encre" } as const;
   return (
@@ -105,13 +105,13 @@ function Card({ carte: card }: { carte: NonNullable<FinancesPoles["cards"]>[numb
           <div key={f.key} className="flex min-w-0 flex-col">
             <dt className={labelClass}>{f.label}</dt>
             <dd className={`m-0 text-xl font-semibold tabular-nums ${tones[f.key]}`}>
-              {f.value === "–" && !f.calcul ? (
+              {f.value === "–" && !f.calculation ? (
                 <>
                   <span aria-hidden="true">–</span>
                   <span className="sr-only">aucun</span>
                 </>
               ) : (
-                <PopoverCalculation calcul={f.calcul} value={f.value} align="left" />
+                <PopoverCalculation calculation={f.calculation} value={f.value} align="left" />
               )}
             </dd>
           </div>
@@ -145,7 +145,7 @@ function Card({ carte: card }: { carte: NonNullable<FinancesPoles["cards"]>[numb
                   <span className="sr-only">aucun</span>
                 </>
               ) : (
-                <PopoverCalculation calcul={card.hours.per_hour_calculation} value={card.hours.per_hour} />
+                <PopoverCalculation calculation={card.hours.per_hour_calculation} value={card.hours.per_hour} />
               )}
             </span>
           </div>

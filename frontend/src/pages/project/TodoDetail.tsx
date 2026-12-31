@@ -42,7 +42,7 @@ import { useAlertText } from "../../lib/announce";
 import { FROM_ACADEMY, ACADEMY_TASKS, useFromAcademy } from "./fromAcademy";
 
 // Le seau de la tâche : son projet, ou la section « Tâches » du collectif.
-const bucketOf = (data: ProjectTodo): Bucket => (data.project.collectif ? COLLECTIVE : data.project.id);
+const bucketOf = (data: ProjectTodo): Bucket => (data.project.collective ? COLLECTIVE : data.project.id);
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
@@ -137,7 +137,7 @@ export function TodoDetail({ inModal = false }: { inModal?: boolean } = {}) {
   const location = useLocation();
   const arrived = useRef<string | null>(null);
   useEffect(() => {
-    const said = (location.state as { annonce?: string } | null)?.annonce;
+    const said = (location.state as { announcement?: string } | null)?.announcement;
     if (!said || !data || arrived.current === location.key) return;
     arrived.current = location.key;
     announce(said);
@@ -163,7 +163,7 @@ export function TodoDetail({ inModal = false }: { inModal?: boolean } = {}) {
         </Link>
         {data && (
           <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
-            {!data.project.collectif && data.project.name}
+            {!data.project.collective && data.project.name}
             {data.list && (
               <>
                 {" · "}
@@ -193,7 +193,7 @@ export function TodoDetail({ inModal = false }: { inModal?: boolean } = {}) {
               {fromAcademy ? "Voir les tâches d'Academy" : valid ? (isCollective(projectId) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
             </Link>
           </p>
-          {valid && !isCollective(projectId) && <TrashLink projetId={Number(projectId)} classe={quiet} />}
+          {valid && !isCollective(projectId) && <TrashLink projectId={Number(projectId)} classe={quiet} />}
         </>
       ) : data ? (
         <Page key={data.todo.id} data={data} heading={heading} announce={announce} fromAcademy={fromAcademy} />
@@ -312,7 +312,7 @@ function Page({
         <Subscribers ctx={ctx} />
       </article>
 
-      <ItemActions recordingId={todo.id} hubId={ctx.hubId} announce={ctx.announce} nom="cette tâche" />
+      <ItemActions recordingId={todo.id} hubId={ctx.hubId} announce={ctx.announce} name="cette tâche" />
 
       <Comments ctx={ctx} />
     </>
@@ -615,9 +615,9 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
         (editing ? (
           <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3">
             <PeopleChoice
-              titre={words.term}
+              title={words.term}
               textHelp={words.help}
-              proposable={offered.map((p) => ({ id: p.id, nom: p.name }))}
+              proposable={offered.map((p) => ({ id: p.id, name: p.name }))}
               chosen={chosen}
               onChange={setChosen}
             />
@@ -1393,7 +1393,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
               {archived ? "Restaurer" : "Archiver"}
             </button>
             {/* La section « Tâches » du collectif n'a pas encore de corbeille où la récupérer : on archive. */}
-            {!data.project.collectif && (
+            {!data.project.collective && (
               <button type="button" role="menuitem" onClick={() => pickPanel("trash")} className={menuItem}>
                 Mettre à la corbeille
               </button>
@@ -1415,16 +1415,16 @@ function Gestures({ ctx }: { ctx: Ctx }) {
       )}
       {open === "trash" && (
         <ConfirmationOnline
-          texte={`Mettre « ${data.todo.title} » à la corbeille ? Ses sous-tâches et commentaires partent avec elle ; elle se récupère depuis la corbeille du projet.`}
-          libelle="Mettre à la corbeille"
+          text={`Mettre « ${data.todo.title} » à la corbeille ? Ses sous-tâches et commentaires partent avec elle ; elle se récupère depuis la corbeille du projet.`}
+          label="Mettre à la corbeille"
           danger
-          envoi={trash.isPending}
+          sending={trash.isPending}
           onCancel={closePanel}
           onConfirm={() =>
             trash.mutate(
               { hubId: ctx.hubId, id: data.todo.id },
               {
-                onSuccess: () => navigate(ctx.fromAcademy ? ACADEMY_TASKS : taskScreen(bucketOf(data)), { state: { annonce: `« ${data.todo.title} » est à la corbeille.` } }),
+                onSuccess: () => navigate(ctx.fromAcademy ? ACADEMY_TASKS : taskScreen(bucketOf(data)), { state: { announcement: `« ${data.todo.title} » est à la corbeille.` } }),
                 onError: (x) => setError(failure(x, "La tâche n'a pas pu être mise à la corbeille.")),
               },
             )
@@ -1486,8 +1486,8 @@ function File({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDone:
       <SearchableList
         label="Ranger sous"
         visibleLabel={label}
-        options={[{ valeur: "", libelle: "Choisis une tâche" }, ...data.todo.nest_hosts.map((h) => ({ valeur: String(h.id), libelle: h.title }))]}
-        valeur={host}
+        options={[{ value: "", label: "Choisis une tâche" }, ...data.todo.nest_hosts.map((h) => ({ value: String(h.id), label: h.title }))]}
+        value={host}
         onChoose={(v) => {
           setHost(v);
           setError(null);
@@ -1544,13 +1544,13 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
     const where = labelOf(target);
     const group = groups.find((g) => g.entries.some((e) => String(e.id) === target));
     // La section « Tâches » du collectif est un seau à part, comme un autre projet.
-    const elsewhere: Bucket | undefined = group && (group.project.collectif ? COLLECTIVE : group.project.id);
+    const elsewhere: Bucket | undefined = group && (group.project.collective ? COLLECTIVE : group.project.id);
     const options = {
       onSuccess: () => {
         const said = mode === "move" ? `Tâche déplacée dans ${where}.` : `Tâche copiée dans ${where}.`;
         // Moved to another project: the page follows the to-do there.
         if (mode === "move" && elsewhere && elsewhere !== bucketOf(data)) {
-          navigate(`${bucketPages(elsewhere)}/todos/${data.todo.id}`, { replace: true, state: { annonce: said } });
+          navigate(`${bucketPages(elsewhere)}/todos/${data.todo.id}`, { replace: true, state: { announcement: said } });
           return;
         }
         ctx.announce(said);
@@ -1590,7 +1590,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
           >
             <option value="">Choisis une liste</option>
             {groups.map((g) => (
-              <optgroup key={`${g.project.collectif ? "c" : "p"}-${g.project.id}`} label={g.project.name}>
+              <optgroup key={`${g.project.collective ? "c" : "p"}-${g.project.id}`} label={g.project.name}>
                 {g.entries.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.label}
@@ -1726,7 +1726,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
             <button type="submit" aria-disabled={comment.isPending || undefined} className={primary}>
               {comment.isPending ? "Publication…" : "Commenter"}
             </button>
-            {note.possible && note.etat === "repos" && (
+            {note.possible && note.state === "repos" && (
               <button ref={note.refs.microphone} type="button" onClick={() => void note.start()} className={`${button} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale

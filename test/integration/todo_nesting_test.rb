@@ -30,11 +30,11 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
     @set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     @selected_list = Recording.compose!(bucket: @project, creator: @user, parent: @set,
                                 recordable: Todolist.new, title: "Sprint")
-    @host = tache("Réparer la clôture")
-    @task = tache("Commander le grillage")
+    @host = task("Réparer la clôture")
+    @task = task("Commander le grillage")
   end
 
-  def tache(title)
+  def task(title)
     Recording.compose!(bucket: @project, creator: @user, parent: @selected_list,
                        recordable: Todo.new, title: title)
   end
@@ -57,7 +57,7 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
 
   test "la profondeur est bornée à un cran : on ne range pas sous une sous-tâche" do
     @task.nest_under_todo!(@host, actor: @user)
-    third = tache("Tendre le fil")
+    third = task("Tendre le fil")
 
     assert_raises(ArgumentError) { third.nest_under_todo!(@task.reload, actor: @user) }
     assert_equal @selected_list.id, third.reload.parent_id
@@ -71,14 +71,14 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
   end
 
   test "une série ne s'imbrique pas — c'est un planning, pas du travail" do
-    series = tache("Arroser")
+    series = task("Arroser")
     series.recordable.update!(due_on: Date.current, recurrence: "weekly", recurrence_role: "series")
 
     assert_raises(ArgumentError) { series.nest_under_todo!(@host, actor: @user) }
   end
 
   test "une occurrence ne s'imbrique pas — elle appartient à sa série" do
-    occurrence = tache("Arroser lundi")
+    occurrence = task("Arroser lundi")
     occurrence.recordable.update!(recurrence_role: "instance")
 
     assert_raises(ArgumentError) { occurrence.nest_under_todo!(@host, actor: @user) }
@@ -153,7 +153,7 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
   # ── L'écran ne ment pas ─────────────────────────────────────────────────────
 
   test "les lignes disent ce que le modèle décidera — accueil et imbricabilité" do
-    bearer = tache("Porte déjà des sous-tâches")
+    bearer = task("Porte déjà des sous-tâches")
     post todo_subtasks_path(bearer), params: { todo: { title: "Une" } }
 
     get todoset_path(@set, ancienne: 1)

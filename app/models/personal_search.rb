@@ -28,24 +28,24 @@ class PersonalSearch
   CONTACTS_LIMIT = 20 # comme la v1, par hub
   CONVERSATIONS_LIMIT = SearchController::CONVERSATION_LIMIT # 50, comme la v1
 
-  attr_reader :user, :q, :outil, :tri, :periode, :without_chats, :archives
+  attr_reader :user, :q, :tool, :sort_order, :period, :without_chats, :archives
 
-  # `personne` : un id d'auteur ; `projets` : des ids de projets ; `portee`/`projet` : le
-  # `scope=current&project_id=` de la v1 (Maj+Entrée), qui REMPLACE `projets` ; `hub_id` : un
+  # `person` : un id d'auteur ; `projects` : des ids de projets ; `scope`/`project` : le
+  # `scope=current&project_id=` de la v1 (Maj+Entrée), qui REMPLACE `projects` ; `hub_id` : un
   # seul de mes hubs. Tout ce qui est inconnu ou hors de mes hubs tombe sans bruit.
-  def initialize(user, q:, outil: nil, tri: nil, periode: nil, personne: nil, without_chats: false,
-                 archives: false, projets: nil, portee: nil, projet: nil, hub_id: nil, contacts: true)
+  def initialize(user, q:, tool: nil, sort_order: nil, period: nil, person: nil, without_chats: false,
+                 archives: false, projects: nil, scope: nil, project: nil, hub_id: nil, contacts: true)
     @user = user
     @allowed_contacts = contacts
     @q = q.to_s.strip.first(Q_MAX)
-    @outil = TOOLS.key?(outil.to_s) ? outil.to_s : nil
-    @tri = SORTS.include?(tri.to_s) ? tri.to_s : "best_match"
-    @periode = PERIODS.include?(periode.to_s) ? periode.to_s : "last_12_months"
+    @tool = TOOLS.key?(tool.to_s) ? tool.to_s : nil
+    @sort_order = SORTS.include?(sort_order.to_s) ? sort_order.to_s : "best_match"
+    @period = PERIODS.include?(period.to_s) ? period.to_s : "last_12_months"
     @without_chats = ActiveModel::Type::Boolean.new.cast(without_chats) == true
     @archives = ActiveModel::Type::Boolean.new.cast(archives) == true
-    @requested_person = integer(personne)
+    @requested_person = integer(person)
     @requested_hub = integer(hub_id)
-    ids = portee.to_s == "current" && integer(projet) ? [ integer(projet) ] : Array(projets).flat_map { _1.to_s.split(",") }.filter_map { integer(_1) }
+    ids = scope.to_s == "current" && integer(project) ? [ integer(project) ] : Array(projects).flat_map { _1.to_s.split(",") }.filter_map { integer(_1) }
     @requested_projects = ids.uniq.first(MAX_PROJECTS)
   end
 
@@ -63,8 +63,8 @@ class PersonalSearch
   def hub_id = hubs.any? { _1.id == @requested_hub } ? @requested_hub : nil
 
   # Les personnes que je peux choisir : celles de mes hubs cherchés (la v1 : celles du hub).
-  def personnes
-    @people ||= User.joins(:memberships).where(memberships: { hub_id: searched_hubs.map(&:id) }).distinct.par_nom
+  def people
+    @people ||= User.joins(:memberships).where(memberships: { hub_id: searched_hubs.map(&:id) }).distinct.by_name
                        .map { { id: _1.id, name: _1.display_name } }
   end
 
@@ -73,7 +73,7 @@ class PersonalSearch
   def person_id
     return nil unless @requested_person
 
-    @person_id ||= personnes.any? { _1[:id] == @requested_person } ? @requested_person : nil
+    @person_id ||= people.any? { _1[:id] == @requested_person } ? @requested_person : nil
   end
 
   def ignored_person? = @requested_person.present? && person_id.nil?
@@ -94,13 +94,13 @@ class PersonalSearch
 
   def as_json(*)
     {
-      q: q, outil: outil, tri: tri, periode: periode,
-      personne: person_id, ignored_person: ignored_person?,
+      q: q, tool: tool, sort_order: sort_order, period: period,
+      person: person_id, ignored_person: ignored_person?,
       without_chats: without_chats, archives: archives, hub_id: hub_id,
-      projets: retained_projects.map { { id: _1.id, name: _1.name } },
+      projects: retained_projects.map { { id: _1.id, name: _1.name } },
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
-      outils: TOOLS.keys.map { |k| { key: k, label: I18n.t("ui.search_facet_#{k}") } },
-      resultats: resultats,
+      tools: TOOLS.keys.map { |k| { key: k, label: I18n.t("ui.search_facet_#{k}") } },
+      results: results,
       truncated: truncated?,
       found_projects: found_projects,
       conversations: conversations,
@@ -109,7 +109,7 @@ class PersonalSearch
     }
   end
 
-  def resultats
+  def results
     return [] if q.blank?
 
     @results ||= begin
@@ -126,7 +126,7 @@ class PersonalSearch
       @truncated = rows.size > LIMIT
       rows = rows.first(LIMIT)
       preload(rows.map(&:first))
-      rows.map { |r, hub| ligne(r, hub) }
+      rows.map { |r, hub| row(r, hub) }
     end
   end
 
@@ -148,7 +148,7 @@ class PersonalSearch
     return [] if q.blank? || without_chats
     # La facette d'outil est une restriction : sous « Messages » ou « Tâches » elles n'ont
     # rien à faire ; sous « Chats » elles sont le sujet.
-    return [] if outil.present? && outil != "chats"
+    return [] if tool.present? && tool != "chats"
 
     @conversations ||= searched_hubs.flat_map { |hub| chat_rows(hub) + (project_ids.any? ? [] : messages_directs(hub)) }
                                     .sort_by { -_1[:at].to_i }.first(CONVERSATIONS_LIMIT)
@@ -166,7 +166,7 @@ class PersonalSearch
         Contact.where(hub: hub)
                .where("first_name ILIKE :l OR last_name ILIKE :l OR organisation_name ILIKE :l OR email ILIKE :l", l: like)
                .limit(CONTACTS_LIMIT)
-               .map { { id: _1.id, nom: _1.display_name, email: _1.email, hub_id: hub.id } }
+               .map { { id: _1.id, name: _1.display_name, email: _1.email, hub_id: hub.id } }
       end
     end
   end
@@ -174,15 +174,15 @@ class PersonalSearch
   # Les listes des filtres : personnes de mes hubs cherchés, projets que je peux restreindre.
   # Rien de plus que ce que la v1 propose dans ses menus.
   def facets
-    return { personnes: [], projets: [] } if q.blank?
+    return { people: [], projects: [] } if q.blank?
 
-    { personnes: personnes,
-      projets: searched_hubs.flat_map { |hub| projects_of(hub).map { { id: _1.id, name: _1.name, hub_id: hub.id } } } }
+    { people: people,
+      projects: searched_hubs.flat_map { |hub| projects_of(hub).map { { id: _1.id, name: _1.name, hub_id: hub.id } } } }
   end
 
   # Plus de LIMITE résultats : l'écran le dit (« précise ta recherche »).
   def truncated?
-    resultats
+    results
     @truncated || false
   end
 
@@ -202,7 +202,7 @@ class PersonalSearch
     # Auteur, période et projets sont poussés DANS la requête : filtrer après le plafond
     # perdrait des résultats en silence.
     rows = rows.where(creator_id: person_id) if person_id
-    rows = rows.where("campfire_lines.created_at >= ?", 12.months.ago) if periode == "last_12_months"
+    rows = rows.where("campfire_lines.created_at >= ?", 12.months.ago) if period == "last_12_months"
     if project_ids.any?
       channels = Campfire.joins(:recording)
                        .where(recordings: { bucket_type: "Project", bucket_id: project_ids })
@@ -217,35 +217,35 @@ class PersonalSearch
       next unless channel # un salon sans recording n'a pas d'écran où mener
 
       conversation(:chat, row.body, row.creator, row.created_at, hub,
-                   lieu: "#{channel.title} · #{channel.bucket.name}",
-                   url: MessagingHub::Links.salon(channel, message: row.id, hub: hub.id))
+                   location: "#{channel.title} · #{channel.bucket.name}",
+                   url: MessagingHub::Links.room(channel, message: row.id, hub: hub.id))
     end
   end
 
   def messages_directs(hub)
     messages = PingMessage.visible_to(user, hub).search(q)
     messages = messages.where(creator_id: person_id) if person_id
-    messages = messages.where("ping_messages.created_at >= ?", 12.months.ago) if periode == "last_12_months"
+    messages = messages.where("ping_messages.created_at >= ?", 12.months.ago) if period == "last_12_months"
 
     messages.includes(:creator, ping_conversation: :participants)
             .order(created_at: :desc).limit(CONVERSATIONS_LIMIT)
             .map do |message|
       other = message.ping_conversation.participants.reject { _1.id == user.id }
       conversation(:ping, message.body, message.creator, message.created_at, hub,
-                   lieu: other.map(&:display_name).join(", ").presence || I18n.t("ui.search_ping_seul"),
+                   location: other.map(&:display_name).join(", ").presence || I18n.t("ui.search_ping_seul"),
                    url: MessagingHub::Links.direct(message.ping_conversation, message: message.id, hub: hub.id))
     end
   end
 
-  def conversation(kind, text, author, date, hub, lieu:, url:)
+  def conversation(kind, text, author, date, hub, location:, url:)
     { kind: kind.to_s, label: I18n.t("ui.search_kind_#{kind}"), excerpt: segments(text.to_s), author: author&.display_name,
-      date: date.iso8601, at: date, lieu: lieu, url: url, hub_id: hub.id }
+      date: date.iso8601, at: date, location: location, url: url, hub_id: hub.id }
   end
 
   # Un texte nu, en segments : l'écran surligne les `found` sans jamais injecter de HTML.
   def segments(text)
     pane = helpers.search_plain_excerpt(text, q, length: EXCERPT)
-    pane.split(/(#{Regexp.escape(q)})/i).reject(&:empty?).map { |chunk| { texte: chunk, found: chunk.casecmp?(q) } }
+    pane.split(/(#{Regexp.escape(q)})/i).reject(&:empty?).map { |chunk| { text: chunk, found: chunk.casecmp?(q) } }
   end
 
   # La requête de l'écran v1 (`SearchController#build_results`), ordre compris,
@@ -255,18 +255,18 @@ class PersonalSearch
                      .preload(:creator, :recordable, bucket: :hub, parent: [ :parent, :recordable ])
     scope = archives ? scope.where(status: %w[active archived]) : scope.active
     scope = scope.where(bucket_id: project_ids) if project_ids.any?
-    scope = scope.where(recordable_type: TOOLS[outil]) if outil
+    scope = scope.where(recordable_type: TOOLS[tool]) if tool
     scope = scope.where(creator_id: person_id) if person_id
     scope = scope.without_chats if without_chats
-    scope = scope.where("recordings.updated_at >= ?", 12.months.ago) if periode == "last_12_months"
-    scope.search_order(q, tri).limit(LIMIT + 1).to_a
+    scope = scope.where("recordings.updated_at >= ?", 12.months.ago) if period == "last_12_months"
+    scope.search_order(q, sort_order).limit(LIMIT + 1).to_a
   end
 
   # La fusion des hubs garde l'ordre de la v1 : le rang `match_rank` (titre
   # avant corps) calculé par la base, puis la fraîcheur.
   def sorted(rows)
     rows.sort_by do |r, _|
-      rank = tri == "best_match" ? r.match_rank.to_i : 0
+      rank = sort_order == "best_match" ? r.match_rank.to_i : 0
       [ rank, -r.updated_at.to_f, -r.id ]
     end
   end
@@ -280,38 +280,38 @@ class PersonalSearch
     ActiveRecord::Associations::Preloader.new(records: tasks, associations: :assignees).call if tasks.any?
   end
 
-  def ligne(recording, hub)
+  def row(recording, hub)
     {
       id: recording.id,
       hub_id: hub.id,
       type: recording.recordable_type,
       type_label: helpers.recordable_label(recording.recordable_type),
       title: recording.title.to_s,
-      annule: recording.recordable_type == "ScheduleEntry" && recording.recordable.cancelled?,
+      canceled: recording.recordable_type == "ScheduleEntry" && recording.recordable.cancelled?,
       contenant: helpers.search_holder_label(recording),
       excerpt: excerpt(recording),
-      projet: { id: recording.bucket.id, name: recording.bucket.name },
+      project: { id: recording.bucket.id, name: recording.bucket.name },
       author: recording.creator&.display_name,
       date: recording.updated_at.iso8601,
-      evenement: evenement(recording),
-      tache: tache(recording)
+      event: event(recording),
+      task: task(recording)
     }
   end
 
   # L'heure d'un événement, comme la v1 : début, ou journée entière.
-  def evenement(recording)
+  def event(recording)
     return nil unless recording.recordable_type == "ScheduleEntry"
 
     e = recording.recordable
-    { debut: e.starts_at&.iso8601, all_day: e.all_day? }
+    { start: e.starts_at&.iso8601, all_day: e.all_day? }
   end
 
   # L'état d'une tâche, comme la v1 : faite ou non, et ses assignés.
-  def tache(recording)
+  def task(recording)
     return nil unless recording.recordable_type == "Todo"
 
     t = recording.recordable
-    { faite: t.completed?, assigned: t.assignees.map(&:display_name) }
+    { done: t.completed?, assigned: t.assignees.map(&:display_name) }
   end
 
   # L'extrait de la v1 (`search_excerpt`), en segments : l'app web surligne les

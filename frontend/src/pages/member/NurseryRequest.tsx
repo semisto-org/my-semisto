@@ -17,7 +17,7 @@ const QUANTITY_MAX = 999;
 export function NurseryContact({ contact }: { contact: NonNullable<Nursery["contact"]> }) {
   const m = contact.member;
   return (
-    <Card titre="Contact" data-testid="nursery-contact">
+    <Card title="Contact" data-testid="nursery-contact">
       {m && (
         <div className="mb-3 flex items-center gap-3">
           <Avatar name={m.name} src={m.avatar_url} size={44} />
@@ -80,7 +80,7 @@ export function NurseryRequestForm({ ref, chosen, remove, setQuantity, clear, re
 
   return (
     <section ref={ref} tabIndex={-1} aria-label="Faire une demande" className="scroll-mt-4 focus:outline-none" data-testid="nursery-request">
-      <Card titre="Faire une demande" as="article">
+      <Card title="Faire une demande" as="article">
         <form noValidate onSubmit={submit} className="flex flex-col gap-4">
           {alert && (
             <p key={alertKey} ref={alertRef} tabIndex={-1} role="alert" className="m-0 rounded-champ bg-tuile-rose px-3 py-2 text-secondaire font-bold text-ton-erreur focus:outline-none">

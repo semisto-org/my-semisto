@@ -28,7 +28,7 @@ export const button = `inline-flex min-h-11 items-center justify-center rounded-
 export const inFailure = (query: { isError: boolean; errorUpdateCount: number; data: unknown; isPlaceholderData: boolean; isFetching: boolean }) =>
   query.isError || (query.errorUpdateCount > 0 && (query.data === undefined || query.isPlaceholderData) && query.isFetching);
 
-export function ReportFrame({ section, titre: title, intro, pret: ready, cle: key, busy = false, children }: { section: "figures" | "tasks"; titre: string; intro: string; pret: boolean; cle: string; busy?: boolean; children: ReactNode }) {
+export function ReportFrame({ section, title: title, intro, ready: ready, itemKey: key, busy = false, children }: { section: "figures" | "tasks"; title: string; intro: string; ready: boolean; itemKey: string; busy?: boolean; children: ReactNode }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   const finance = useFinanceLens() === true;
   useFocusToArrival(ready ? key : null, h1);
@@ -67,7 +67,7 @@ export const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDat
 
 // The open work, tasks and cards alike, one line each: what, where, for when and
 // on whom (faces first, as everywhere).
-export function WorkList({ items, vide: empty, nom: name }: { items: AssignedWork[]; vide: string; nom: string }) {
+export function WorkList({ items, empty: empty, name: name }: { items: AssignedWork[]; empty: string; name: string }) {
   if (items.length === 0) {
     return (
       <p className={`m-0 ${card} p-5 text-encre-douce`} data-testid="rapport-vide">

@@ -63,7 +63,7 @@ class FiscalYearReport
   def revenues_by_category = by_category(registered_revenues)
   def expenses_by_category = by_category(registered_expenses)
 
-  def pieces
+  def records
     @records ||= {
       "expenses" => record_span(registered_expenses, "expense"),
       "revenues" => record_span(registered_revenues, "revenue")
@@ -167,7 +167,7 @@ class FiscalYearReport
       "revenues_cents" => revenues_cents, "expenses_cents" => expenses_cents, "result_cents" => result_cents,
       "revenues_vat_cents" => revenues_vat_cents, "expenses_vat_cents" => expenses_vat_cents,
       "revenues_by_category" => revenues_by_category, "expenses_by_category" => expenses_by_category,
-      "pieces" => pieces,
+      "pieces" => records,
       "treasury" => accounts.map do |a|
         { "id" => a.id, "name" => a.name, "kind" => a.kind, "opening_cents" => a.opening_cents,
           "in_cents" => a.in_cents, "out_cents" => a.out_cents, "closing_cents" => a.closing_cents }

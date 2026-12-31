@@ -14,7 +14,7 @@ class AllComments
   # { id du recording => commentaire } pour les recordings qui sont des
   # commentaires ; les autres (une réponse de check-in…) restent des lignes
   # génériques.
-  def pour(recordings)
+  def for_record(recordings)
     comments = recordings.select { |r| r.recordable_type == "Comment" }
     return {} if comments.empty?
 
@@ -23,7 +23,7 @@ class AllComments
     ).call
     comments.group_by(&:bucket_id).flat_map do |_, batch|
       menu = CommentMenuFields.new(batch, viewer: @user, writable: @user.present? && batch.first.bucket.writable_by?(@user))
-      batch.map { |c| [ c.id, comment_as_hash(c, menu.for(c)).merge(pieces: pieces(c.recordable)) ] }
+      batch.map { |c| [ c.id, comment_as_hash(c, menu.for(c)).merge(records: records(c.recordable)) ] }
     end.to_h
   end
 
@@ -31,11 +31,11 @@ class AllComments
 
   # Les fichiers d'une réponse ENTRANTE (v1 `shared/_comment_line`) : rien
   # d'autre n'en attache, la question ne se pose que là.
-  def pieces(comment)
+  def records(comment)
     return [] unless comment.inbound?
 
     comment.attachments.map do |a|
-      { nom: a.filename.to_s, taille: a.byte_size, type: a.content_type.to_s,
+      { name: a.filename.to_s, size: a.byte_size, type: a.content_type.to_s,
         url: Rails.application.routes.url_helpers.rails_blob_path(a, disposition: "attachment", only_path: true) }
     end
   end

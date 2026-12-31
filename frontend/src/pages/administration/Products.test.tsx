@@ -19,21 +19,21 @@ const LABELS = { name: "Nom", sku: "Référence", vat_rate: "TVA", price: "Prix 
 
 const product = (id: number, name: string, extra: Partial<ProductRow> = {}): ProductRow => ({
   id, name, sku: null, vat_rate: "6 %", price: 1250, stock: 4, in_stock: true, value: 5000, stock_kind: "En propre", active: true, description: null,
-  valeurs: { name, sku: "", price_euros: "12,50", vat_rate: "6", stock_quantity: "4", stock_kind: "owned", active: "true", description: "" },
+  field_values: { name, sku: "", price_euros: "12,50", vat_rate: "6", stock_quantity: "4", stock_kind: "owned", active: "true", description: "" },
   ...extra,
 });
 
 const LIST: ProductList = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
-  barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" }, groupes: [], reglages: [] },
-  colonnes: { table: "products", order: Object.keys(LABELS), hidden: ["value", "stock_kind", "description"], required: ["name"], defaut: true, labels: LABELS },
-  lignes: [product(1, "Pommier Reinette"), product(2, "Terreau 40 L", { stock: 0, in_stock: false, value: 0, vat_rate: "21 %" })],
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: null, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: false },
+  bar: { home: { key: "overview", label: "Accueil", url: "/app/administration" }, groups: [], settings: [] },
+  columns: { table: "products", order: Object.keys(LABELS), hidden: ["value", "stock_kind", "description"], required: ["name"], default: true, labels: LABELS },
+  rows: [product(1, "Pommier Reinette"), product(2, "Terreau 40 L", { stock: 0, in_stock: false, value: 0, vat_rate: "21 %" })],
   total: 2,
-  totaux: { stock: 4, value: 5000 },
+  totals: { stock: 4, value: 5000 },
   options: {
-    rate: [{ cle: "6", libelle: "6 %" }, { cle: "21", libelle: "21 %" }],
-    types_stock: [{ cle: "owned", libelle: "En propre" }, { cle: "consignment", libelle: "Dépôt-vente" }],
-    states: [{ cle: "true", libelle: "Actif" }, { cle: "false", libelle: "Inactif" }],
+    rate: [{ key: "6", label: "6 %" }, { key: "21", label: "21 %" }],
+    types_stock: [{ key: "owned", label: "En propre" }, { key: "consignment", label: "Dépôt-vente" }],
+    states: [{ key: "true", label: "Actif" }, { key: "false", label: "Inactif" }],
     default_rate: "21",
   },
 } as unknown as ProductList;
@@ -41,7 +41,7 @@ const LIST: ProductList = {
 type Call = { url: string; method: string; body?: string };
 type Writing = (url: string, init: RequestInit) => Promise<Response> | undefined;
 
-function stub({ grants = ["administratio"], liste: list = LIST, write: write }: { grants?: string[]; liste?: ProductList; write?: Writing } = {}) {
+function stub({ grants = ["administratio"], list = LIST, write }: { grants?: string[]; list?: ProductList; write?: Writing } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -100,7 +100,7 @@ describe("Administratif, Produits", () => {
       write: (url, init) => {
         if (!url.endsWith("/my/administration/products/1/field")) return undefined;
         fields.push(JSON.parse(init.body as string));
-        return Promise.resolve(new Response(JSON.stringify({ ligne: product(1, "Pommier Reinette", { price: 123450 }) })));
+        return Promise.resolve(new Response(JSON.stringify({ row: product(1, "Pommier Reinette", { price: 123450 }) })));
       },
     });
     renderPage("/administration/products");
@@ -126,7 +126,7 @@ describe("Administratif, Produits", () => {
           first = false;
           return refusal({ price_euros: ["n'est pas un montant lisible"] }, ["Prix TTC n'est pas un montant lisible"]);
         }
-        return Promise.resolve(new Response(JSON.stringify({ produit: product(3, "Sureau") }), { status: 201 }));
+        return Promise.resolve(new Response(JSON.stringify({ product: product(3, "Sureau") }), { status: 201 }));
       },
     });
     const router = renderPage("/administration/products");
@@ -176,7 +176,7 @@ describe("Administratif, Produits", () => {
   });
 
   it("aucun produit : la liste vide le dit", async () => {
-    stub({ liste: { ...LIST, lignes: [], total: 0, totaux: { stock: 0, value: 0 } } });
+    stub({ list: { ...LIST, rows: [], total: 0, totals: { stock: 0, value: 0 } } });
     renderPage("/administration/products");
     expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun produit");
   });

@@ -21,18 +21,18 @@ class Administratio::ListingView
     }
   end
 
-  def initialize(hub:, structure:, annee:)
+  def initialize(hub:, structure:, year:)
     @hub = hub
-    @listing = ClientListing.new(hub, annee, structure: structure)
+    @listing = ClientListing.new(hub, year, structure: structure)
   end
 
   def as_json(*)
     self.class.json(@listing).merge(
       years: ClientListing.years_for(@hub),
-      structure: (@listing.structure && { id: @listing.structure.id, nom: @listing.structure.name }),
+      structure: (@listing.structure && { id: @listing.structure.id, name: @listing.structure.name }),
       # Pourquoi le fichier n'est pas prêt, en français (« néant » n'est pas une panne).
       locks: @listing.blockers.map { |k| I18n.t("administratio.tva.listing.blockers.#{k}", structure: @listing.structure&.name) },
-      fichier: (Administratio::ReactLinks.listing_file(year: @listing.year, structure_id: @listing.structure&.id) if @listing.ready?)
+      file: (Administratio::ReactLinks.listing_file(year: @listing.year, structure_id: @listing.structure&.id) if @listing.ready?)
     )
   end
 end

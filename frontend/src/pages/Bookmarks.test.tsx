@@ -14,10 +14,10 @@ const bookmark = (id: number, title: string | null, type_label: string, project:
   detail: null,
   project,
   project_id: 4,
-  lien: link,
+  link: link,
 });
 
-function stub(bookmarks: Bookmark[], { refus: refusal = false, disparu: gone = 0 } = {}) {
+function stub(bookmarks: Bookmark[], { refusal = false, gone = 0 } = {}) {
   const calls: { url: string; method: string }[] = [];
   let list = [...bookmarks];
   vi.stubGlobal(
@@ -113,7 +113,7 @@ describe("Signets", () => {
   });
 
   it("un retrait qui échoue le dit dans une alerte et garde le signet", async () => {
-    stub([bookmark(7, "Commander du BRF", "Message", "Pépinière")], { refus: true });
+    stub([bookmark(7, "Commander du BRF", "Message", "Pépinière")], { refusal: true });
     renderPage("/bookmarks");
     fireEvent.click(await screen.findByRole("button", { name: "Retirer « Commander du BRF » des signets" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Le signet n'a pas pu être retiré.");
@@ -122,7 +122,7 @@ describe("Signets", () => {
 
   it("un signet disparu (404) le dit, s'efface de la liste et pose le focus sur le voisin, jamais sur la page", async () => {
     stub([bookmark(7, "Commander du BRF", "Message", "Pépinière"), bookmark(8, "Taille des pommiers", "Tâche", "Verger"), bookmark(9, "Réunion", "Événement", "Pépinière")], {
-      disparu: 8,
+      gone: 8,
     });
     renderPage("/bookmarks");
     fireEvent.click(await screen.findByRole("button", { name: "Retirer « Commander du BRF » des signets" }));
@@ -137,7 +137,7 @@ describe("Signets", () => {
   });
 
   it("deux signets, le filtre n'en montre qu'un : un 404 sur lui pose le focus sur le titre (le filtre disparaît avec le second signet)", async () => {
-    stub([bookmark(7, "Commander du BRF", "Message", "Pépinière"), bookmark(8, "Taille des pommiers", "Tâche", "Verger")], { disparu: 7 });
+    stub([bookmark(7, "Commander du BRF", "Message", "Pépinière"), bookmark(8, "Taille des pommiers", "Tâche", "Verger")], { gone: 7 });
     renderPage("/bookmarks");
     fireEvent.change(await screen.findByLabelText("Chercher dans mes signets"), { target: { value: "brf" } });
     fireEvent.click(screen.getByRole("button", { name: "Retirer « Commander du BRF » des signets" }));

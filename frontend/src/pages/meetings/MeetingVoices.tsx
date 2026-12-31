@@ -72,22 +72,22 @@ function Voices({ id, data, canWrite }: { id: string; data: VoiceAttribution; ca
   const reader = useRef<HTMLAudioElement>(null);
 
   const base = useMemo<Option[]>(() => {
-    const present = data.people.filter((p) => p.attended).map((p) => ({ valeur: p.value, libelle: `${p.label} (présent·e)` }));
-    const guests = data.people.filter((p) => !p.attended).map((p) => ({ valeur: p.value, libelle: p.label }));
-    const contacts = data.contacts.map((c) => ({ valeur: c.value, libelle: `${c.label} (sans compte)` }));
+    const present = data.people.filter((p) => p.attended).map((p) => ({ value: p.value, label: `${p.label} (présent·e)` }));
+    const guests = data.people.filter((p) => !p.attended).map((p) => ({ value: p.value, label: p.label }));
+    const contacts = data.contacts.map((c) => ({ value: c.value, label: `${c.label} (sans compte)` }));
     return [...present, ...guests, ...contacts];
   }, [data.people, data.contacts]);
   const options = (v: VoiceSpeaker): Option[] => {
-    const all = [...base, ...added.filter((a) => !base.some((b) => b.valeur === a.valeur))];
+    const all = [...base, ...added.filter((a) => !base.some((b) => b.value === a.value))];
     // A voice already named by someone the list does not offer keeps its name.
     const current = designation(v);
-    if (current && !all.some((o) => o.valeur === current)) all.push({ valeur: current, libelle: v.display_name });
-    return [{ valeur: "", libelle: "Choisir un participant…" }, ...all];
+    if (current && !all.some((o) => o.value === current)) all.push({ value: current, label: v.display_name });
+    return [{ value: "", label: "Choisir un participant…" }, ...all];
   };
   const name = (v: VoiceSpeaker) => {
     const c = choice[v.id] ?? "";
     if (!c) return v.voice_label;
-    return options(v).find((o) => o.valeur === c)?.libelle.replace(/ \((présent·e|sans compte)\)$/, "") ?? v.display_name;
+    return options(v).find((o) => o.value === c)?.label.replace(/ \((présent·e|sans compte)\)$/, "") ?? v.display_name;
   };
   const nameOf = new Map(speakers.map((v) => [v.label, name(v)]));
   const assigned = speakers.filter((v) => (choice[v.id] ?? "") !== "").length;
@@ -114,7 +114,7 @@ function Voices({ id, data, canWrite }: { id: string; data: VoiceAttribution; ca
       },
     );
   };
-  const chosenName = (v: VoiceSpeaker, value: string) => options(v).find((o) => o.valeur === value)?.libelle.replace(/ \((présent·e|sans compte)\)$/, "") ?? "cette personne";
+  const chosenName = (v: VoiceSpeaker, value: string) => options(v).find((o) => o.value === value)?.label.replace(/ \((présent·e|sans compte)\)$/, "") ?? "cette personne";
 
   const play = (start: number) => {
     const a = reader.current;
@@ -181,8 +181,8 @@ function Voices({ id, data, canWrite }: { id: string; data: VoiceAttribution; ca
                 v={v}
                 id={id}
                 options={options(v)}
-                valeur={choice[v.id] ?? ""}
-                etat={states[v.id] ?? ""}
+                value={choice[v.id] ?? ""}
+                state={states[v.id] ?? ""}
                 excerpts={data.excerpts[String(v.id)] ?? []}
                 heard={audio}
                 canWrite={canWrite}
@@ -190,7 +190,7 @@ function Voices({ id, data, canWrite }: { id: string; data: VoiceAttribution; ca
                 onChoose={(value) => choose(v, value)}
                 onPlay={play}
                 onAdded={(value, label) => {
-                  setAdded((a) => [...a, { valeur: value, libelle: `${label} (sans compte)` }]);
+                  setAdded((a) => [...a, { value: value, label: `${label} (sans compte)` }]);
                   setChoice((c) => ({ ...c, [v.id]: value }));
                   say(v.id, "enregistré");
                 }}
@@ -215,7 +215,7 @@ function Voices({ id, data, canWrite }: { id: string; data: VoiceAttribution; ca
                     <span className="text-sm font-bold text-encre" data-testid="voices-line-speaker">
                       {nameOf.get(l.speaker) ?? l.speaker_name}
                     </span>
-                    {audio && l.start != null && <Listen debut={l.start} onPlay={play} />}
+                    {audio && l.start != null && <Listen start={l.start} onPlay={play} />}
                   </div>
                   <p className="m-0 mt-0.5 break-words text-sm leading-relaxed text-encre">{l.text}</p>
                 </li>
@@ -228,7 +228,7 @@ function Voices({ id, data, canWrite }: { id: string; data: VoiceAttribution; ca
   );
 }
 
-function Listen({ debut: start, onPlay }: { debut: number; onPlay: (start: number) => void }) {
+function Listen({ start: start, onPlay }: { start: number; onPlay: (start: number) => void }) {
   return (
     <button type="button" onClick={() => onPlay(start)} className={listenClass}>
       <span aria-hidden="true">▶&nbsp;</span>
@@ -242,8 +242,8 @@ type VoiceProps = {
   v: VoiceSpeaker;
   id: string;
   options: Option[];
-  valeur: string;
-  etat: string;
+  value: string;
+  state: string;
   excerpts: { text: string; start: number | null; rank: number }[];
   heard: boolean;
   canWrite: boolean;
@@ -254,7 +254,7 @@ type VoiceProps = {
   feedback: Feedback;
 };
 
-function Voice({ v, id, options, valeur: value, etat: state, excerpts, heard, canWrite, currentName, onChoose, onPlay, onAdded, feedback }: VoiceProps) {
+function Voice({ v, id, options, value: value, state: state, excerpts, heard, canWrite, currentName, onChoose, onPlay, onAdded, feedback }: VoiceProps) {
   return (
     <article className="flex flex-col gap-2 rounded-xl border border-encre/10 px-3.5 py-3" data-testid="voices-row" data-voice-label={v.label}>
       <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +266,7 @@ function Voice({ v, id, options, valeur: value, etat: state, excerpts, heard, ca
       </div>
       {canWrite ? (
         <>
-          <SearchableList label={`Personne qui parle : ${v.voice_label}`} visibleLabel="text-xs font-bold text-encre-douce" options={options} valeur={value} onChoose={onChoose} testId="voices-select" />
+          <SearchableList label={`Personne qui parle : ${v.voice_label}`} visibleLabel="text-xs font-bold text-encre-douce" options={options} value={value} onChoose={onChoose} testId="voices-select" />
           <PersonAddition v={v} id={id} onAdded={onAdded} feedback={feedback} />
         </>
       ) : (
@@ -278,7 +278,7 @@ function Voice({ v, id, options, valeur: value, etat: state, excerpts, heard, ca
         <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`Répliques de ${v.voice_label}`} data-testid="voices-excerpts">
           {excerpts.map((x) => (
             <li key={x.rank} className="rounded-lg bg-fond-vide px-3 py-2">
-              {heard && x.start != null && <Listen debut={x.start} onPlay={onPlay} />}
+              {heard && x.start != null && <Listen start={x.start} onPlay={onPlay} />}
               <p className="m-0 mt-1 break-words text-sm leading-relaxed text-encre">{x.text}</p>
             </li>
           ))}
@@ -297,14 +297,14 @@ function PersonAddition({ v, id, onAdded, feedback }: { v: VoiceSpeaker; id: str
   const [enteredName, setName] = useState("");
   const [email, setEmail] = useState("");
   // L'erreur se rattache au champ qui la cause : le nom, ou l'e-mail.
-  const [error, setError] = useState<{ champ: "nom" | "email"; texte: string } | null>(null);
+  const [error, setError] = useState<{ field: "nom" | "email"; text: string } | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const base = `voice-${v.id}`;
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (add.isPending) return;
     if (!enteredName.trim()) {
-      setError({ champ: "nom", texte: "Il faut un nom pour ajouter une personne sans compte." });
+      setError({ field: "nom", text: "Il faut un nom pour ajouter une personne sans compte." });
       nameRef.current?.focus();
       return;
     }
@@ -331,7 +331,7 @@ function PersonAddition({ v, id, onAdded, feedback }: { v: VoiceSpeaker; id: str
                   ? "Cette adresse e-mail n'est pas valable : corrige-la, ou laisse le champ vide."
                   : "Ce nom n'est pas valable : vérifie-le."
                 : refusal(err);
-          setError({ champ: field, texte: text });
+          setError({ field: field, text: text });
           (field === "email" ? emailRef : nameRef).current?.focus();
         },
       },
@@ -353,8 +353,8 @@ function PersonAddition({ v, id, onAdded, feedback }: { v: VoiceSpeaker; id: str
             }}
             placeholder="ex. John Cooper"
             autoComplete="off"
-            aria-invalid={error?.champ === "nom" ? true : undefined}
-            aria-describedby={error?.champ === "nom" ? `${base}-erreur` : undefined}
+            aria-invalid={error?.field === "nom" ? true : undefined}
+            aria-describedby={error?.field === "nom" ? `${base}-erreur` : undefined}
             className={`${fieldClass} font-normal`}
           />
         </label>
@@ -369,8 +369,8 @@ function PersonAddition({ v, id, onAdded, feedback }: { v: VoiceSpeaker; id: str
               setEmail(e.target.value);
               setError(null);
             }}
-            aria-invalid={error?.champ === "email" ? true : undefined}
-            aria-describedby={error?.champ === "email" ? `${base}-erreur` : undefined}
+            aria-invalid={error?.field === "email" ? true : undefined}
+            aria-describedby={error?.field === "email" ? `${base}-erreur` : undefined}
             placeholder="ex. john@exemple.be"
             autoComplete="off"
             className={`${fieldClass} font-normal`}
@@ -379,7 +379,7 @@ function PersonAddition({ v, id, onAdded, feedback }: { v: VoiceSpeaker; id: str
       </div>
       {error && (
         <p id={`${base}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {error.texte}
+          {error.text}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

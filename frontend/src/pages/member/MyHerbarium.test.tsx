@@ -23,30 +23,30 @@ const ME = {
 };
 
 const stamp = (key: string, title: string, extra: Partial<Stamp> = {}): Stamp => ({
-  cle: key,
+  key: key,
   pole: "academy",
-  titre: title,
+  title: title,
   date: "25 octobre",
-  annee: 2026,
+  year: 2026,
   plant: "pommier",
   inclinaison: 2,
   to_pick: false,
-  lien: `/my/academy/${key}`,
+  link: `/my/academy/${key}`,
   ...extra,
 });
 
 const HERBARIUM: MyHerbarium = {
-  vide: false,
-  compteurs: { cueillis: 3, depuis: 2025, to_pick: 1 },
+  empty: false,
+  counts: { cueillis: 3, since: 2025, to_pick: 1 },
   to_pick: [stamp("w", "Welcome Day", { to_pick: true, date: "à cueillir le 8 novembre" })],
-  annees: [
+  years: [
     {
-      annee: 2026,
-      stamps: [stamp("t", "Taille des petits fruits"), stamp("m", "Chantier de Rhisnes", { pole: "heroes", lien: null, date: "15 octobre" })],
+      year: 2026,
+      stamps: [stamp("t", "Taille des petits fruits"), stamp("m", "Chantier de Rhisnes", { pole: "heroes", link: null, date: "15 octobre" })],
     },
-    { annee: 2025, stamps: [stamp("g", "Greffer ses fruitiers", { annee: 2025, date: "15 mars" })] },
+    { year: 2025, stamps: [stamp("g", "Greffer ses fruitiers", { year: 2025, date: "15 mars" })] },
   ],
-  activites: true,
+  activities: true,
 };
 
 function stub(answer: MyHerbarium | number) {
@@ -106,7 +106,7 @@ describe("Mon herbier", () => {
   });
 
   it("l'herbier vide propose les activités et les missions", async () => {
-    stub({ vide: true, compteurs: { cueillis: 0, depuis: null, to_pick: 0 }, to_pick: [], annees: [], activites: false });
+    stub({ empty: true, counts: { cueillis: 0, since: null, to_pick: 0 }, to_pick: [], years: [], activities: false });
     renderPage();
     const empty = await screen.findByTestId("herbier-vide");
     expect(empty.textContent).toContain("Ton herbier attend son premier tampon");
@@ -117,7 +117,7 @@ describe("Mon herbier", () => {
   });
 
   it("l'herbier vide d'un·e participant·e mène à ses activités", async () => {
-    stub({ vide: true, compteurs: { cueillis: 0, depuis: null, to_pick: 0 }, to_pick: [], annees: [], activites: true });
+    stub({ empty: true, counts: { cueillis: 0, since: null, to_pick: 0 }, to_pick: [], years: [], activities: true });
     renderPage();
     const empty = await screen.findByTestId("herbier-vide");
     expect(within(empty).getByRole("link", { name: "Voir mes activités" }).getAttribute("href")).toBe("/member/activities");
@@ -132,6 +132,6 @@ describe("Mon herbier", () => {
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
     const { relacher } = stubRetainedFailure(ME);
     renderPage();
-    await probeRetry({ alerte: "Impossible de charger ton herbier.", chargement: "Chargement de ton herbier…", relacher });
+    await probeRetry({ alert: "Impossible de charger ton herbier.", loading: "Chargement de ton herbier…", relacher });
   });
 });

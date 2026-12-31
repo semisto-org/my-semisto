@@ -133,7 +133,7 @@ class HubExportJob < ApplicationJob
         "#{" <em>(archivé)</em>" if project.status == 'archived'}</li>"
     end.join("\n")
 
-    gabarit(I18n.t("exports.index_title", hub: hub.name), <<~HTML)
+    template(I18n.t("exports.index_title", hub: hub.name), <<~HTML)
       <h1>#{h(hub.name)}</h1>
       <p>#{h(I18n.t('exports.index_intro', date: I18n.l(Time.current.to_date, format: :long)))}</p>
       <ul>#{list}</ul>
@@ -147,7 +147,7 @@ class HubExportJob < ApplicationJob
         "<small>#{h(recording.recordable_type)} · #{h(recording.creator&.display_name)}</small></li>"
     end.join("\n")
 
-    gabarit(project.name, <<~HTML)
+    template(project.name, <<~HTML)
       <p><a href="../../index.html">#{h(I18n.t('exports.back_home'))}</a></p>
       <h1>#{h(project.name)}</h1>
       <ul>#{list}</ul>
@@ -163,7 +163,7 @@ class HubExportJob < ApplicationJob
       value.respond_to?(:to_s) ? value.to_s.presence : nil
     end.join("\n")
 
-    gabarit(recording.title.presence || recording.recordable_type, <<~HTML)
+    template(recording.title.presence || recording.recordable_type, <<~HTML)
       <p><a href="index.html">#{h(project.name)}</a></p>
       <h1>#{h(recording.title.presence || recording.recordable_type)}</h1>
       <p class="meta">#{h(recording.recordable_type)} · #{h(recording.creator&.display_name)} ·
@@ -175,7 +175,7 @@ class HubExportJob < ApplicationJob
   # Une page autonome : le style est DANS le fichier. Une feuille externe rendrait
   # l'archive dépendante de l'ordre de décompression, et une page nue à ouvrir
   # dix ans plus tard n'a personne pour l'habiller.
-  def gabarit(title, content)
+  def template(title, content)
     <<~HTML
       <!DOCTYPE html>
       <html lang="fr"><head><meta charset="utf-8"><title>#{h(title)}</title>

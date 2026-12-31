@@ -4,7 +4,7 @@
 #
 # 2026-11-01 (Michael) — la liste est un tableau « façon Airtable » : colonnes
 # choisies par personne, sans pagination, totaux en pied ; l'objet et l'échéance
-# d'un BROUILLON s'éditent en ligne (`champ`). Une facture s'ouvre dans le
+# d'un BROUILLON s'éditent en ligne (`field`). Une facture s'ouvre dans le
 # panneau latéral (`show` dans la frame) et un brouillon s'y modifie
 # (Administratio::DrawerEditing). Émise, elle est figée : une note de crédit la corrige.
 class Administratio::SalesInvoicesController < Administratio::BaseController
@@ -15,17 +15,17 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   # Le montant signé : une note de crédit se retranche.
   SIGN = "CASE WHEN sales_invoices.kind = 'credit_note' THEN -1 ELSE 1 END"
 
-  before_action :set_invoice, only: %i[show edit update destroy issue pdf deliver mark_sent unmark_sent refresh_delivery credit_note champ]
+  before_action :set_invoice, only: %i[show edit update destroy issue pdf deliver mark_sent unmark_sent refresh_delivery credit_note field]
   before_action :drafts_only, only: %i[edit update destroy]
   before_action :set_referentials, only: %i[new create edit update]
 
   def index
     @tab = params[:status].presence_in(TABS)
     @query = params[:q].presence
-    @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
+    @record = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
     # La liste est l'écran React (`/app/administration/invoices`) : mêmes onglets, même recherche, même facture
     # ouverte dans le tiroir. L'onglet est un onglet connu, la facture une facture du hub.
-    redirects_to_react(status: @tab, q: @query, record: @piece&.id)
+    redirects_to_react(status: @tab, q: @query, record: @record&.id)
   end
 
   # 2026-12-01 : les acomptes qu'on peut déduire pour ce client (JSON pour le
@@ -45,23 +45,23 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
 
   # L'objet ou l'échéance d'un brouillon, depuis sa cellule. Émise, la facture
   # est figée (la cellule le dit, et le serveur refuse).
-  def champ
+  def field
     field = params[:field].to_s
     return head :unprocessable_entity unless INLINE_FIELDS.include?(field)
     error = nil
     if !@invoice.draft?
-      error = { field: field, message: t("administratio.sales_invoices.tableau.figee"), valeur: params[:value] }
+      error = { field: field, message: t("administratio.sales_invoices.tableau.figee"), value: params[:value] }
     else
       value = params[:value].to_s.strip
       value = (value.presence && Date.iso8601(value) rescue :invalide) if field == "due_date"
       if value == :invalide || !@invoice.update(field => value)
         message = value == :invalide ? t("errors.messages.invalid") : @invoice.errors.messages_for(field.to_sym).to_sentence.presence || @invoice.errors.full_messages.to_sentence
-        error = { field: field, message: "#{t("administratio.sales_invoices.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] }
+        error = { field: field, message: "#{t("administratio.sales_invoices.tableau.colonnes.#{field}")} : #{message}", value: params[:value] }
         @invoice.reload
       end
     end
     stream = [ turbo_stream.replace(helpers.dom_id(@invoice, :rangee), partial: "rangee",
-                                  locals: { invoice: @invoice, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+                                  locals: { invoice: @invoice, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end

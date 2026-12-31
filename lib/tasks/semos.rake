@@ -1,7 +1,7 @@
 # OUVRIR LES SEMOS DANS UN HUB (epic #826, D9) — l'interrupteur.
 #
-#   bin/rails semos:ouvrir HUB=wallonie                          # SIMULATION — n'écrit rien
-#   CONFIRM=oui-ouvrir bin/rails semos:ouvrir HUB=wallonie       # écrit
+#   bin/rails semos:open HUB=wallonie                          # SIMULATION — n'écrit rien
+#   CONFIRM=oui-ouvrir bin/rails semos:open HUB=wallonie       # écrit
 #   DATE=2026-11-01 …                                            # entrée en vigueur (défaut : aujourd'hui)
 #
 # Un hub sans règle n'a pas de Semos. Cette tâche pose la PREMIÈRE règle du hub,
@@ -15,13 +15,13 @@
 # hub › Semos, jamais en réécrivant celle-ci (une règle en vigueur ne bouge plus).
 namespace :semos do
   desc "Ouvre les Semos dans un hub : première règle + comptes (simulation ; CONFIRM=oui-ouvrir pour écrire)"
-  task ouvrir: :environment do
+  task open: :environment do
     write = ENV["CONFIRM"] == "oui-ouvrir"
     hub = Hub.find_by(slug: ENV["HUB"].to_s)
-    abort "[semos:ouvrir] hub introuvable — HUB=<slug> parmi : #{Hub.order(:slug).pluck(:slug).join(', ')}" unless hub
+    abort "[semos:open] hub introuvable — HUB=<slug> parmi : #{Hub.order(:slug).pluck(:slug).join(', ')}" unless hub
     date = ENV["DATE"].present? ? Date.parse(ENV["DATE"]) : Date.current
 
-    puts "[semos:ouvrir] #{write ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'} — hub « #{hub.name} »"
+    puts "[semos:open] #{write ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'} — hub « #{hub.name} »"
     if hub.semos_policies.exists?
       puts "  ce hub a déjà une règle Semos (depuis le #{hub.semos_policies.minimum(:effective_from)}) : rien à faire."
       next
@@ -34,7 +34,7 @@ namespace :semos do
     puts "  comptes : émission, pot commun, fonte + #{hub.poles.count} portefeuille(s) de pôle"
     unless write
       puts
-      puts "Pour écrire : CONFIRM=oui-ouvrir bin/rails semos:ouvrir HUB=#{hub.slug}#{" DATE=#{date}" if ENV['DATE'].present?}"
+      puts "Pour écrire : CONFIRM=oui-ouvrir bin/rails semos:open HUB=#{hub.slug}#{" DATE=#{date}" if ENV['DATE'].present?}"
       next
     end
 
@@ -48,7 +48,7 @@ end
 
 # L'HISTORIQUE RECONNU D'UN HUB (epic #826 phase 8, D28, D35) — lecture seule.
 #
-#   bin/rails semos:historique HUB=wallonie
+#   bin/rails semos:history HUB=wallonie
 #
 # Ce que `SemosHistoryJob` créditera : pour chaque personne qui a pointé des
 # heures « Semos » avant l'ouverture, ses heures, ce qu'elle a déjà reçu, son
@@ -56,14 +56,14 @@ end
 # lui-même part tout seul, la nuit du 1er de chaque mois.
 namespace :semos do
   desc "Liste l'historique reconnu d'un hub (lecture seule) : heures d'avant l'ouverture, reçu, rythme mensuel"
-  task historique: :environment do
+  task history: :environment do
     hub = Hub.find_by(slug: ENV["HUB"].to_s)
-    abort "[semos:historique] hub introuvable — HUB=<slug> parmi : #{Hub.order(:slug).pluck(:slug).join(', ')}" unless hub
+    abort "[semos:history] hub introuvable — HUB=<slug> parmi : #{Hub.order(:slug).pluck(:slug).join(', ')}" unless hub
     history = Semos::History.new(hub)
     summary = history.summary
-    abort "[semos:historique] les Semos ne sont pas ouverts dans « #{hub.name} »." unless summary
+    abort "[semos:history] les Semos ne sont pas ouverts dans « #{hub.name} »." unless summary
 
-    puts "[semos:historique] hub « #{hub.name} » — heures « Semos » jusqu'au #{summary.cutoff_on}, " \
+    puts "[semos:history] hub « #{hub.name} » — heures « Semos » jusqu'au #{summary.cutoff_on}, " \
          "étalées sur #{summary.spread_months} mois à partir du #{summary.first_month}"
     history.people.each do |person|
       state = if person.wallet&.active? then "portefeuille actif"

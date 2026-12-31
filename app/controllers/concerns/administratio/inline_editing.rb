@@ -11,16 +11,16 @@
 module Administratio::InlineEditing
   extend ActiveSupport::Concern
 
-  def champ
+  def field
     record = inline_record
     field = params[:field].to_s
     return head :unprocessable_entity unless inline_fields.include?(field)
 
     apply_online(record, field, params[:value])
-    render_row(record.reload, enregistre: field)
+    render_row(record.reload, saved: field)
   rescue ActiveRecord::RecordInvalid => e
-    error = { field: field, message: online_message(e.record, field), valeur: params[:value] }
-    render_row(record.reload, erreur: error, status: :unprocessable_entity)
+    error = { field: field, message: online_message(e.record, field), value: params[:value] }
+    render_row(record.reload, error: error, status: :unprocessable_entity)
   end
 
   private
@@ -33,8 +33,8 @@ module Administratio::InlineEditing
   def apply_online(record, field, raw)
     writing = Administratio::RecordField.new(record, hub: current_hub)
     case field
-    when *Administratio::RecordField::AMOUNTS then writing.montant!(field, raw)
-    when "project_id" then writing.projet!(raw)
+    when *Administratio::RecordField::AMOUNTS then writing.amount!(field, raw)
+    when "project_id" then writing.project!(raw)
     else record.update!(field => inline_value(field, raw))
     end
   end
@@ -45,16 +45,16 @@ module Administratio::InlineEditing
   def inline_target(record) = helpers.dom_id(record, :rangee)
   def inline_stream(_record) = []
 
-  def inline_value(field, raw) = Administratio::RecordField.new(inline_record, hub: current_hub).valeur(field, raw)
+  def inline_value(field, raw) = Administratio::RecordField.new(inline_record, hub: current_hub).value(field, raw)
 
   def online_message(record, field) = Administratio::RecordField.message(record, field)
 
   def render_row(record, status: :ok, **state)
     stream = [ turbo_stream.replace(inline_target(record), partial: inline_partial(record),
-                                  locals: row_locals(record).merge(courante: params[:courante].present?,
-                                                                    sans_fournisseur: params[:sans_fournisseur].present?, **state)) ]
-    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) if state[:enregistre]
-    stream.concat(inline_stream(record)) if state[:enregistre]
+                                  locals: row_locals(record).merge(current: params[:courante].present?,
+                                                                    without_supplier: params[:sans_fournisseur].present?, **state)) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) if state[:saved]
+    stream.concat(inline_stream(record)) if state[:saved]
     render turbo_stream: stream, status: status
   end
 end

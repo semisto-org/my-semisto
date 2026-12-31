@@ -142,7 +142,7 @@ class ApiMeetingNotesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal "unreadable_docx", JSON.parse(response.body).dig("error", "code")
 
-    stub_singleton(WordImport, :taille, ->(_f) { WordImport::MAX_BYTES + 1 }) do
+    stub_singleton(WordImport, :size, ->(_f) { WordImport::MAX_BYTES + 1 }) do
       import(headers: @auth_one, file: docx)
     end
     assert_equal 413, response.status

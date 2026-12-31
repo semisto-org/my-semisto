@@ -54,11 +54,11 @@ export function RecordView() {
 
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane etapes={[{ libelle: "Annuaire", url: "/app/academy/directory" }]} courant={data?.contact.nom ?? "Contact"} />
+      <Ariane steps={[{ label: "Annuaire", url: "/app/academy/directory" }]} current={data?.contact.name ?? "Contact"} />
       {refuse ? (
         <BookedAccess />
       ) : notFound ? (
-        <Message titre="Contact introuvable">Ce contact n'est pas dans l'Annuaire de l'Academy de ce hub.</Message>
+        <Message title="Contact introuvable">Ce contact n'est pas dans l'Annuaire de l'Academy de ce hub.</Message>
       ) : query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de la fiche…
@@ -71,17 +71,17 @@ export function RecordView() {
           </button>
         </div>
       ) : data ? (
-        <Content d={data} titre={title} />
+        <Content d={data} title={title} />
       ) : null}
     </div>
   );
 }
 
-function Content({ d, titre: title }: { d: ContactRecord; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Content({ d, title }: { d: ContactRecord; title: React.RefObject<HTMLHeadingElement | null> }) {
   const c = d.contact;
   return (
     <>
-      <AcademyTabs onglets={d.onglets} />
+      <AcademyTabs tabs={d.tabs} />
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
@@ -89,7 +89,7 @@ function Content({ d, titre: title }: { d: ContactRecord; titre: React.RefObject
             aria-hidden="true"
             className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-lg font-bold text-white ${c.organisation ? "bg-prune" : "bg-encre"}`}
           >
-            {c.initiales}
+            {c.initials}
           </span>
           <div className="min-w-0">
             <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">{c.organisation ? "Organisation" : "Personne"}</p>
@@ -99,7 +99,7 @@ function Content({ d, titre: title }: { d: ContactRecord; titre: React.RefObject
               className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none"
              
             >
-              {c.nom}
+              {c.name}
             </h1>
           </div>
         </div>
@@ -112,9 +112,9 @@ function Content({ d, titre: title }: { d: ContactRecord; titre: React.RefObject
       </header>
 
       <Identity d={d} />
-      <History h={d.historique} />
+      <History h={d.history} />
       {d.commentable && <Comments d={d} />}
-      {d.commentable && <Activity activite={d.activite} />}
+      {d.commentable && <Activity activity={d.activity} />}
     </>
   );
 }
@@ -132,7 +132,7 @@ const textLinkClass = `inline-flex min-h-11 items-center text-prune underline un
 
 function Identity({ d }: { d: ContactRecord }) {
   const c = d.contact;
-  const fields = c.email || c.telephone || c.tva || c.linkedin || c.region || c.derniere_visite || c.stage || c.membership_declined;
+  const fields = c.email || c.phone || c.vat || c.linkedin || c.region || c.last_visit || c.stage || c.membership_declined;
   return (
     <article className={`${cardClass} flex flex-col gap-4 p-5 sm:p-6`} aria-label="Coordonnées">
       {fields ? (
@@ -144,16 +144,16 @@ function Identity({ d }: { d: ContactRecord }) {
               </a>
             </Field>
           )}
-          {c.telephone && (
+          {c.phone && (
             <Field term="Téléphone">
-              <a href={`tel:${c.telephone.replace(/[^\d+]/g, "")}`} className={textLinkClass}>
-                {c.telephone}
+              <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={textLinkClass}>
+                {c.phone}
               </a>
             </Field>
           )}
-          {c.tva && (
+          {c.vat && (
             <Field term="N° de TVA">
-              <span className="font-mono">{c.tva}</span>
+              <span className="font-mono">{c.vat}</span>
             </Field>
           )}
           {c.linkedin && (
@@ -164,9 +164,9 @@ function Identity({ d }: { d: ContactRecord }) {
             </Field>
           )}
           {c.region && <Field term="Région">{c.region}</Field>}
-          {c.derniere_visite && (
+          {c.last_visit && (
             <Field term="Dernière connexion à My Semisto" testId="derniere-visite">
-              {c.derniere_visite.le ? <time dateTime={c.derniere_visite.le}>{c.derniere_visite.libelle}</time> : c.derniere_visite.libelle}
+              {c.last_visit.le ? <time dateTime={c.last_visit.le}>{c.last_visit.label}</time> : c.last_visit.label}
             </Field>
           )}
           {c.stage && <Field term="Stage">{c.stage}</Field>}
@@ -184,20 +184,20 @@ function Identity({ d }: { d: ContactRecord }) {
         </ul>
       )}
 
-      {c.liees.contacts.length > 0 && (
+      {c.linked.contacts.length > 0 && (
         <section aria-labelledby="t-liees">
           <h2 id="t-liees" className={sectionTitleClass}>
-            {c.liees.titre}
+            {c.linked.title}
           </h2>
           <ul className="m-0 mt-1 list-none p-0 text-sm">
-            {c.liees.contacts.map((l) => (
+            {c.linked.contacts.map((l) => (
               <li key={l.id}>
                 {l.url ? (
                   <AppLink url={l.url} className={textLinkClass}>
-                    {l.nom}
+                    {l.name}
                   </AppLink>
                 ) : (
-                  <span className="inline-flex min-h-11 items-center">{l.nom}</span>
+                  <span className="inline-flex min-h-11 items-center">{l.name}</span>
                 )}
               </li>
             ))}
@@ -217,7 +217,7 @@ function Identity({ d }: { d: ContactRecord }) {
   );
 }
 
-export function History({ h }: { h: ContactRecord["historique"] }) {
+export function History({ h }: { h: ContactRecord["history"] }) {
   if (h.followed.length === 0 && h.led.length === 0) return null;
   return (
     <section aria-labelledby="t-academy" className="flex flex-col gap-3" data-testid="historique">
@@ -245,9 +245,9 @@ export function History({ h }: { h: ContactRecord["historique"] }) {
             {h.led.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1 text-sm" data-testid="animee">
                 <AppLink url={s.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-encre no-underline hover:underline ${focus}`}>
-                  {s.nom}
+                  {s.name}
                 </AppLink>
-                <span className="text-xs text-texte-discret">{shortRange(s.du, s.au) ?? "date à fixer"}</span>
+                <span className="text-xs text-texte-discret">{shortRange(s.from, s.until) ?? "date à fixer"}</span>
               </li>
             ))}
           </ul>
@@ -265,14 +265,14 @@ const BADGE: Record<string, string> = {
 };
 
 function Followed({ s }: { s: FollowedSession }) {
-  const details = [shortRange(s.du, s.au) ?? "date à fixer", s.status_label];
-  if (s.retours > 0) details.push(plural(s.retours, "retour", "retours"));
+  const details = [shortRange(s.from, s.until) ?? "date à fixer", s.status_label];
+  if (s.feedbacks > 0) details.push(plural(s.feedbacks, "retour", "retours"));
   return (
     <li className="px-4 py-2 text-sm" data-testid="suivie">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="min-w-0">
           <AppLink url={s.session.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-encre no-underline hover:underline ${focus}`}>
-            {s.session.nom}
+            {s.session.name}
           </AppLink>
           <span className="-mt-2 block text-xs text-texte-discret">{details.join(" · ")}</span>
         </span>
@@ -281,28 +281,28 @@ function Followed({ s }: { s: FollowedSession }) {
           {s.remainder_cents > 0 && <span className="block font-semibold text-ton-attention">Reste {euros(s.remainder_cents)}</span>}
         </span>
       </div>
-      {s.echeancier ? (
+      {s.schedule ? (
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-texte-discret" data-testid="echeancier">
           <span>Échéancier :</span>
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-            {s.echeancier.map((e) => (
-              <li key={e.id} className={`rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset ${BADGE[e.etat] ?? BADGE.upcoming}`}>
-                {e.etat === "paid" && <span aria-hidden="true">✓ </span>}
+            {s.schedule.map((e) => (
+              <li key={e.id} className={`rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset ${BADGE[e.state] ?? BADGE.upcoming}`}>
+                {e.state === "paid" && <span aria-hidden="true">✓ </span>}
                 {euros(e.amount_cents)}
-                {e.echeance && ` · ${shortDay(e.echeance)}`}
-                {` · ${[e.libelle, e.state_label].filter(Boolean).join(", ")}`}
+                {e.due_date && ` · ${shortDay(e.due_date)}`}
+                {` · ${[e.label, e.state_label].filter(Boolean).join(", ")}`}
               </li>
             ))}
           </ul>
-          {s.encaisser_url && (
-            <AppLink url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-prune underline underline-offset-2 ${focus}`}>
+          {s.collect_url && (
+            <AppLink url={s.collect_url} className={`inline-flex min-h-11 items-center font-semibold text-prune underline underline-offset-2 ${focus}`}>
               Gérer dans la formation
             </AppLink>
           )}
         </div>
-      ) : s.encaisser_url ? (
+      ) : s.collect_url ? (
         <div className="text-right text-xs">
-          <AppLink url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-prune underline underline-offset-2 ${focus}`}>
+          <AppLink url={s.collect_url} className={`inline-flex min-h-11 items-center font-semibold text-prune underline underline-offset-2 ${focus}`}>
             Proposer un échéancier
           </AppLink>
         </div>
@@ -318,7 +318,7 @@ function Comments({ d }: { d: ContactRecord }) {
   const [announcement, setAnnouncement] = useState("");
   const [focusLast, setFocusLast] = useState(false);
   const list = useRef<HTMLOListElement>(null);
-  useReachComment(d.commentaires);
+  useReachComment(d.comments);
 
   // Le commentaire publié, une fois la fiche relue : le focus va sur lui.
   useEffect(() => {
@@ -327,7 +327,7 @@ function Comments({ d }: { d: ContactRecord }) {
     if (!last) return;
     last.focus();
     setFocusLast(false);
-  }, [focusLast, d.commentaires.length]);
+  }, [focusLast, d.comments.length]);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -355,12 +355,12 @@ function Comments({ d }: { d: ContactRecord }) {
       <h2 id="t-commentaires" className={sectionTitleClass}>
         Commentaires
       </h2>
-      {d.commentaires.length === 0 ? (
+      {d.comments.length === 0 ? (
         <p className="m-0 text-encre-douce">Aucun commentaire.</p>
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
-          {d.commentaires.map((c) => {
-            const author = c.author?.nom ?? "Quelqu'un";
+          {d.comments.map((c) => {
+            const author = c.author?.name ?? "Quelqu'un";
             return (
               <li key={c.id} id={commentAnchor(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 ${focus}`}>
                 <span aria-hidden="true" className="flex-none">
@@ -409,7 +409,7 @@ function Comments({ d }: { d: ContactRecord }) {
   );
 }
 
-export function Activity({ activite: activity }: { activite: ContactRecord["activite"] }) {
+export function Activity({ activity }: { activity: ContactRecord["activity"] }) {
   if (activity.length === 0) return null;
   return (
     <section aria-labelledby="t-activite" className="flex flex-col gap-2">

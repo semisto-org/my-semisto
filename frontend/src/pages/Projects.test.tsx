@@ -18,21 +18,21 @@ const ME = {
 const it_y_to_two_days = new Date(Date.now() - 2 * 86_400_000).toISOString();
 
 const project = (id: number, name: string, extra: Partial<Project> = {}): Project => ({
-  id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
+  id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, opened: false, pole: null, digest: null, archived: false, hq: false,
   member: true, starred: false, read_only: false,
-  membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }, { id: 4, name: "Zoé" }], members_total: 5,
-  last_activity: it_y_to_two_days, nouveau: false, ...extra,
+  members: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }, { id: 4, name: "Zoé" }], members_total: 5,
+  last_activity: it_y_to_two_days, new_item: false, ...extra,
 });
 
 const MINE: MyProjects = {
-  vue: "mine",
+  view: "mine",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   types: [{ key: "circle", label: "Standard" }, { key: "design", label: "Design" }],
   folders: [],
-  accueil: { qg: [], featured: [], actifs: [], modeles: [], recents: [] },
-  projets: [
+  home: { qg: [], featured: [], active: [], templates: [], recent: [] },
+  projects: [
     project(1, "Verger des Sources", { starred: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } }),
-    project(2, "Forêt comestible d'Erpent", { nouveau: true, resume: "Plantation participative au printemps." }),
+    project(2, "Forêt comestible d'Erpent", { new_item: true, digest: "Plantation participative au printemps." }),
     project(3, "Coordination Europe", { hub_id: 2 }),
     project(4, "Ancien chantier", { archived: true }),
   ],
@@ -40,8 +40,8 @@ const MINE: MyProjects = {
 
 const ALL: MyProjects = {
   ...MINE,
-  vue: "all",
-  projets: [...MINE.projets, project(5, "Pépinière-école", { member: false, read_only: true })],
+  view: "all",
+  projects: [...MINE.projects, project(5, "Pépinière-école", { member: false, read_only: true })],
 };
 
 const FOLDERS: RowFolder[] = [
@@ -67,12 +67,12 @@ function stub(answers: { me?: typeof ME; mine?: MyProjects | null; all?: MyProje
       if (url.endsWith("/filing")) {
         const id = Number(url.match(/projects\/(\d+)\/filing/)?.[1]);
         const body = init.body ? JSON.parse(String(init.body)) : {};
-        for (const list of [mine?.projets ?? [], all.projets]) for (const p of list) if (p.id === id) p.folder_id = body.folder_id === "" ? null : body.folder_id;
+        for (const list of [mine?.projects ?? [], all.projects]) for (const p of list) if (p.id === id) p.folder_id = body.folder_id === "" ? null : body.folder_id;
         return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
       }
       if (url.includes("/star")) {
         const id = Number(url.match(/projects\/(\d+)\/star/)?.[1]);
-        for (const list of [mine?.projets ?? [], all.projets]) for (const p of list) if (p.id === id) p.starred = init.method === "PATCH";
+        for (const list of [mine?.projects ?? [], all.projects]) for (const p of list) if (p.id === id) p.starred = init.method === "PATCH";
         return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
       }
       const data = url.includes("view=all") ? all : mine;
@@ -171,7 +171,7 @@ describe("Projets", () => {
   });
 
   it("aucun projet à moi : on propose de voir tous les projets", async () => {
-    stub({ mine: { ...MINE, hubs: [{ id: 1, name: "Semisto Wallonie" }], projets: [] } });
+    stub({ mine: { ...MINE, hubs: [{ id: 1, name: "Semisto Wallonie" }], projects: [] } });
     renderPage("/projects");
     expect(await screen.findByText("Tu ne fais encore partie d'aucun projet.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Voir tous les projets" })).toBeInTheDocument();
@@ -179,7 +179,7 @@ describe("Projets", () => {
   });
 
   it("l'état vide de l'accueil v1 : la phrase du design et le geste « Nouveau projet »", async () => {
-    stub({ mine: { ...MINE, hubs: [{ id: 1, name: "Semisto Wallonie" }], projets: [] } });
+    stub({ mine: { ...MINE, hubs: [{ id: 1, name: "Semisto Wallonie" }], projects: [] } });
     renderPage("/projects");
     const empty = await screen.findByTestId("home-empty");
     expect(within(empty).getByText(/Un projet, c'est là que vit le travail d'un chantier, d'une formation ou d'une saison/)).toBeInTheDocument();
@@ -279,7 +279,7 @@ describe("Projets", () => {
 
   it("sortir d'un dossier : « Sans dossier » envoie un folder_id vide ; Échap referme et rend le focus", async () => {
     const mine = structuredClone(MINE);
-    mine.projets[1]!.folder_id = 11;
+    mine.projects[1]!.folder_id = 11;
     const calls = stub({ folders: FOLDERS, mine });
     renderPage("/projects");
     fireEvent.click(await screen.findByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" }));
@@ -309,7 +309,7 @@ describe("Projets", () => {
 
   it("glisser un projet sur un dossier du même hub le range ; « Sans dossier » apparaît pendant le geste", async () => {
     const mine = structuredClone(MINE);
-    mine.projets[1]!.folder_id = 11;
+    mine.projects[1]!.folder_id = 11;
     const calls = stub({ folders: FOLDERS, mine });
     renderPage("/projects");
     const card = (await screen.findByRole("link", { name: "Forêt comestible d'Erpent" })).closest("li")!;
@@ -352,18 +352,18 @@ describe("Projets", () => {
 
   // --- L'accueil v1 (`projects#index`) : QG, mis en avant, modèles (personnes actives → Accueil `/`) ---
 
-  const QG = project(20, "QG Semisto", { hq: true, membres: [{ id: 2, name: "Julie Dupont" }], members_total: 9, kind: "Quartier général", kind_key: "hq" });
+  const QG = project(20, "QG Semisto", { hq: true, members: [{ id: 2, name: "Julie Dupont" }], members_total: 9, kind: "Quartier général", kind_key: "hq" });
   const BEFORE = project(21, "Academy", { featured: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } });
 
   const WITH_HOME: MyProjects = {
     ...MINE,
-    projets: [...MINE.projets, QG, BEFORE],
-    accueil: {
+    projects: [...MINE.projects, QG, BEFORE],
+    home: {
       qg: [QG],
       featured: [BEFORE],
-      actifs: [{ hub_id: 1, total: 14, personnes: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }] }],
-      modeles: [{ id: 30, name: "Modèle verger", hub_id: 1 }, { id: 31, name: "Modèle catalan", hub_id: 2 }],
-      recents: [],
+      active: [{ hub_id: 1, total: 14, people: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }] }],
+      templates: [{ id: 30, name: "Modèle verger", hub_id: 1 }, { id: 31, name: "Modèle catalan", hub_id: 2 }],
+      recent: [],
     },
   };
 
@@ -416,9 +416,9 @@ describe("Projets", () => {
   it("l'annuaire : mes projets restent en tête dans leur groupe", async () => {
     const all: MyProjects = {
       ...WITH_HOME,
-      vue: "all",
+      view: "all",
       folders: [{ id: 11, hub_id: 1, name: "Vergers", icon: null }],
-      projets: [
+      projects: [
         project(1, "Zone humide", { folder_id: 11 }),
         project(2, "Allée des noyers", { folder_id: 11, member: false, read_only: true }),
         project(3, "Bosquet", { folder_id: 11, member: false, read_only: true }),
@@ -435,18 +435,18 @@ describe("Projets", () => {
   it("l'annuaire : « Tous les projets » range par dossier (alphabétique fr) puis par type, avec le compte, sans bandeaux", async () => {
     const all: MyProjects = {
       ...WITH_HOME,
-      vue: "all",
+      view: "all",
       folders: [
         { id: 11, hub_id: 1, name: "Vergers", icon: "🍎" },
         { id: 13, hub_id: 1, name: "Dossier vide", icon: null },
         { id: 12, hub_id: 2, name: "Europe", icon: null },
       ],
-      projets: [
+      projects: [
         project(1, "Verger des Sources", { folder_id: 11 }),
         project(2, "Forêt comestible d'Erpent", { folder_id: 11 }),
         project(3, "Coordination Europe", { hub_id: 2, folder_id: 12 }),
         project(5, "Pépinière-école", { member: false, read_only: true, kind: "Design", kind_key: "design" }),
-        project(6, "Haie de Ciney", { member: false, ouvert: true }),
+        project(6, "Haie de Ciney", { member: false, opened: true }),
         project(4, "Ancien chantier", { archived: true }),
       ],
     };

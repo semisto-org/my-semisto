@@ -16,11 +16,11 @@ const ME = {
 
 const TABLE_OF_CONTENTS: TableOfContents = {
   hub: { id: 1, name: "Semisto Wallonie" },
-  non_lus: [{ lieu: "canal", id: 40, nom: "Verger d'Erpent", projet_id: 4, non_lus: 3, sourdine: false }],
-  favoris: [{ lieu: "canal", id: 41, nom: "Forêt comestible de Namur", projet_id: 5, non_lus: 0, sourdine: false }],
-  qg: { titre: "Semisto HQ", canaux: [{ lieu: "canal", id: 42, nom: "général", projet_id: 6, non_lus: 0, sourdine: false }] },
-  sections: [{ cle: "sans_dossier", titre: null, couleur: null, canaux: [{ lieu: "canal", id: 43, nom: "Compta", projet_id: 7, non_lus: 0, sourdine: true }] }],
-  directs: [{ lieu: "direct", id: 9, nom: "Julie", groupe: false, participants: [{ id: 2, name: "Julie Exemple" }], non_lus: 0, sourdine: false }],
+  unread: [{ location: "canal", id: 40, name: "Verger d'Erpent", project_id: 4, unread: 3, mute: false }],
+  favorites: [{ location: "canal", id: 41, name: "Forêt comestible de Namur", project_id: 5, unread: 0, mute: false }],
+  qg: { title: "Semisto HQ", channels: [{ location: "canal", id: 42, name: "général", project_id: 6, unread: 0, mute: false }] },
+  sections: [{ key: "sans_dossier", title: null, color: null, channels: [{ location: "canal", id: 43, name: "Compta", project_id: 7, unread: 0, mute: true }] }],
+  directs: [{ location: "direct", id: 9, name: "Julie", group: false, participants: [{ id: 2, name: "Julie Exemple" }], unread: 0, mute: false }],
   no_channel: false,
   no_direct_message: false,
   guards_to_process: 2,
@@ -28,14 +28,14 @@ const TABLE_OF_CONTENTS: TableOfContents = {
 };
 
 const msg = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
-  id, corps: body, body_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
-  reponses: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, fichiers: [], voice_note: null,
-  boosts: [], reponse_a: null, editable: false, destroyable: false, apercus: [], preview_hideable: false, ...extra,
+  id, body: body, body_html: body ? `<p>${body.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>` : null, edit_body: null, author: { id: 2, name: "Julie Exemple" }, mine: false, created_at: `2026-12-01T10:${String(id % 60).padStart(2, "0")}:00Z`,
+  replies: 0, thread_of: null, root_thread_id: null, last_responders: [], last_answer_at: null, guard_id: null, files: [], voice_note: null,
+  boosts: [], reply_to: null, editable: false, destroyable: false, previews: [], preview_hideable: false, ...extra,
 });
 
 const THREAD: Pane = {
-  conversation: { lieu: "canal", id: 40, nom: "Verger d'Erpent", projet: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, sourdine: false},
-  messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { reponses: 2 }), msg(13, "J'apporte les tuteurs.", { fichiers: [{ id: 90, nom: "plan.pdf", type: "application/pdf", taille: 2048, genre: "pdf", url: "/rails/active_storage/blobs/x/plan.pdf?disposition=inline", download: "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment" }] })],
+  conversation: { location: "canal", id: 40, name: "Verger d'Erpent", project: { id: 4, name: "Verger d'Erpent" }, archive: false, read_only: false, mute: false},
+  messages: [msg(11, "On plante samedi ?"), msg(12, "Oui, à 9 h.", { replies: 2 }), msg(13, "J'apporte les tuteurs.", { files: [{ id: 90, name: "plan.pdf", type: "application/pdf", size: 2048, kind: "pdf", url: "/rails/active_storage/blobs/x/plan.pdf?disposition=inline", download: "/rails/active_storage/blobs/x/plan.pdf?disposition=attachment" }] })],
   older: true,
   boundary_id: 12,
 };
@@ -67,7 +67,7 @@ type Call = { url: string; method: string; body: unknown };
 
 type State = { calls: Call[]; data: Pane; posterLentement?: () => void };
 
-function stub({ fil: thread = THREAD, statusThread = 200, slow = false }: { fil?: Pane; statusThread?: number; slow?: boolean } = {}) {
+function stub({ thread: thread = THREAD, statusThread = 200, slow = false }: { thread?: Pane; statusThread?: number; slow?: boolean } = {}) {
   const calls: Call[] = [];
   const state: State = { calls, data: structuredClone(thread) };
   vi.stubGlobal(
@@ -77,10 +77,10 @@ function stub({ fil: thread = THREAD, statusThread = 200, slow = false }: { fil?
       calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined });
       const ok = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
       if (url.endsWith("/me")) return ok(ME);
-      if (url.endsWith("/my/messaging")) return ok({ messagerie: structuredClone(TABLE_OF_CONTENTS) });
+      if (url.endsWith("/my/messaging")) return ok({ messaging: structuredClone(TABLE_OF_CONTENTS) });
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.endsWith("/mentionables"))
-        return ok({ mentionnables: [{ nom: "Julie Exemple", insert: "Julie", cherche: "julie exemple", nombre: null, label: null, genre: "personne" }] });
+        return ok({ mentionables: [{ name: "Julie Exemple", insert: "Julie", searched: "julie exemple", number: null, label: null, kind: "personne" }] });
       if (url.endsWith("/messages") && method === "POST") {
         const rich = (JSON.parse(String(init.body)) as { rich_body: string }).rich_body;
         const body = rich.replace(/<[^>]+>/g, "");
@@ -206,7 +206,7 @@ describe("Messagerie", () => {
   it("le brouillon revient à la réouverture ; Maj + Entrée n'envoie pas", async () => {
     // Le HTML que Lexxy écrit en v1, script compris : il revient, assaini.
     window.localStorage.setItem("my-semisto:messaging-draft:1:ping:9", JSON.stringify({ html: "<p>À <b>demain</b></p><p>&lt;3</p><script>alert(1)</script><img src=x onerror=alert(2)>", at: Date.now() }));
-    const { calls } = stub({ fil: { ...THREAD, conversation: { ...THREAD.conversation, lieu: "direct", id: 9, nom: "Julie", projet: null} } });
+    const { calls } = stub({ thread: { ...THREAD, conversation: { ...THREAD.conversation, location: "direct", id: 9, name: "Julie", project: null} } });
     renderPage("/messaging/direct/9");
     const field = await screen.findByRole("textbox", { name: "Message à Julie" });
     expect(field.innerHTML).toBe("<p>À <b>demain</b></p><p>&lt;3</p>");
@@ -215,7 +215,7 @@ describe("Messagerie", () => {
   });
 
   it("un canal en lecture seule n'offre pas d'écrire", async () => {
-    stub({ fil: { ...THREAD, conversation: { ...THREAD.conversation, archive: true, read_only: true } } });
+    stub({ thread: { ...THREAD, conversation: { ...THREAD.conversation, archive: true, read_only: true } } });
     renderPage("/messaging/channel/40");
     expect(await screen.findByText(/Ce projet est archivé, son canal est en lecture seule/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -231,7 +231,7 @@ describe("Messagerie", () => {
 
   it("une relecture plus courte ne fait rien disparaître : la fenêtre de 40 reste, le trait aussi", async () => {
     const forty = Array.from({ length: 40 }, (_, i) => msg(100 + i, `Message ${i}`));
-    const state = stub({ fil: { ...THREAD, messages: forty, boundary_id: 105, older: false } });
+    const state = stub({ thread: { ...THREAD, messages: forty, boundary_id: 105, older: false } });
     const { client } = renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(within(region).getAllByRole("article")).toHaveLength(40);
@@ -348,7 +348,7 @@ describe("Messagerie", () => {
 
   it("plus de 30 messages entre deux lectures : pas de trou, le fil repart de la fenêtre et l'historique suit", async () => {
     const pane = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => msg(de + i, `M${de + i}`, { created_at: `2026-12-01T${String(Math.floor((de + i) / 60)).padStart(2, "0")}:${String((de + i) % 60).padStart(2, "0")}:00Z` }));
-    const state = stub({ fil: { ...THREAD, messages: pane(71, 100), boundary_id: null, older: true } });
+    const state = stub({ thread: { ...THREAD, messages: pane(71, 100), boundary_id: null, older: true } });
     const { client } = renderPage("/messaging/channel/40");
     const region = await screen.findByRole("region", { name: "Messages de Verger d'Erpent" });
     expect(within(region).getByText("M71")).toBeInTheDocument();

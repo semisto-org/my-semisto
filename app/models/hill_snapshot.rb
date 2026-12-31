@@ -25,13 +25,13 @@ class HillSnapshot < ProjectHill
     all = todoset.children.where(recordable_type: "Todolist").includes(:recordable).index_by(&:id)
     nb = Recording.active.where(parent_id: snapshot.id, recordable_type: "Comment").count
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived", writable: projet.writable_by?(user)
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        archived: project.status == "archived", writable: project.writable_by?(user)
       },
       todoset: { id: todoset.id, title: todoset.title },
       snapshot: snapshot_json(snapshot, all, snapshot.id => nb),
-      **fil(snapshot, user)
+      **thread(snapshot, user)
     }
   end
 end

@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SearchableList } from "./SearchableList";
 
 const OPTIONS = [
-  { valeur: "", libelle: "Personne" },
-  { valeur: "1", libelle: "Léa Martin" },
-  { valeur: "2", libelle: "Tom Exemple" },
+  { value: "", label: "Personne" },
+  { value: "1", label: "Léa Martin" },
+  { value: "2", label: "Tom Exemple" },
 ];
 
 function Form({ onSubmit }: { onSubmit: () => void }) {
@@ -18,7 +18,7 @@ function Form({ onSubmit }: { onSubmit: () => void }) {
         onSubmit();
       }}
     >
-      <SearchableList label="Porteur" options={OPTIONS} valeur={v} onChoose={setV} />
+      <SearchableList label="Porteur" options={OPTIONS} value={v} onChoose={setV} />
     </form>
   );
 }
@@ -50,13 +50,13 @@ describe("ListeCherchable", () => {
 
   it("montre les titres de groupe et ne les rend pas sélectionnables", () => {
     const options = [
-      { valeur: "", libelle: "Toutes" },
-      { valeur: "1", libelle: "Prochaine", groupe: "À venir" },
-      { valeur: "2", libelle: "Ancienne", groupe: "Passées" },
+      { value: "", label: "Toutes" },
+      { value: "1", label: "Prochaine", group: "À venir" },
+      { value: "2", label: "Ancienne", group: "Passées" },
     ];
     function WithGroups() {
       const [v, setV] = useState("");
-      return <SearchableList label="Session" options={options} valeur={v} onChoose={setV} />;
+      return <SearchableList label="Session" options={options} value={v} onChoose={setV} />;
     }
     render(<WithGroups />);
     fireEvent.click(screen.getByRole("combobox", { name: "Session" }));

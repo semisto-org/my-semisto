@@ -18,36 +18,36 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
     # sur l'autre hub des fixtures et l'écran serait vide pour la bonne raison.
     @patron.memberships.where.not(hub_id: @hub.id).delete_all
 
-    @active   = projet("Pepiniere ecole")
-    @archive = projet("Plantation Beauvechain")
+    @active   = project("Pepiniere ecole")
+    @archive = project("Plantation Beauvechain")
 
     # Le 10 et le 12 du mois COURANT : deux jours qui tombent toujours dans la
     # grille demandée, quel que soit le mois où le banc tourne.
     @day  = Date.current.beginning_of_month + 9
-    @debut = Date.current.beginning_of_month + 11
+    @start = Date.current.beginning_of_month + 11
 
-    evenement(@active,   "Bouturage de printemps", @day.to_time.change(hour: 9, min: 30))
-    evenement(@archive, "Chantier de plantation", @day.to_time.change(hour: 14))
+    event(@active,   "Bouturage de printemps", @day.to_time.change(hour: 9, min: 30))
+    event(@archive, "Chantier de plantation", @day.to_time.change(hour: 14))
     # Le multi-jours : c'est lui qui devient un bandeau de semaine.
-    evenement(@archive, "Semaine de chantier", @debut.to_time,
-              fin: (@debut + 2).to_time, all_day: true)
+    event(@archive, "Semaine de chantier", @start.to_time,
+              finish: (@start + 2).to_time, all_day: true)
     # ISC-1344 — annulé ET dans un projet archivé : les deux marqueurs, ensemble.
-    cancelled = evenement(@archive, "Reunion annulee", @day.to_time.change(hour: 16))
+    cancelled = event(@archive, "Reunion annulee", @day.to_time.change(hour: 16))
     cancelled.recordable.update!(cancelled_at: Time.current, cancelled_by: @patron)
 
     @archive.archive!
   end
 
-  def projet(name)
+  def project(name)
     p = Project.create!(hub: @hub, name: name, kind: "circle", access: "all_access", creator: @patron)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(project, title, start, fin: nil, all_day: false)
+  def event(project, title, start, finish: nil, all_day: false)
     Recording.compose!(bucket: project, creator: @patron,
                        parent: project.tools.find_by(kind: "schedule").root_recording,
-                       recordable: ScheduleEntry.new(starts_at: start, ends_at: fin || (start + 1.hour),
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: finish || (start + 1.hour),
                                                      all_day: all_day),
                        title: title)
   end

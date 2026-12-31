@@ -14,34 +14,34 @@
 class ProjectFile
   include RecordingThread
 
-  attr_reader :user, :projet, :hub, :fichier
+  attr_reader :user, :project, :hub, :file
 
   def initialize(user, project, hub, upload_id)
     @user = user
-    @projet = project
+    @project = project
     @hub = hub
-    @fichier = Recording.where(bucket: project, recordable_type: "Upload").where.not(status: "trashed")
+    @file = Recording.where(bucket: project, recordable_type: "Upload").where.not(status: "trashed")
                         .includes(:creator, recordable: [ :rich_text_notes, { file_attachment: :blob } ]).find(upload_id)
-    raise ActiveRecord::RecordNotFound unless ProjectVaults.new(project, hub).attached?(@fichier)
+    raise ActiveRecord::RecordNotFound unless ProjectVaults.new(project, hub).attached?(@file)
   end
 
   def as_json(*)
-    writable = projet.writable_by?(user)
-    upload = fichier.recordable
+    writable = project.writable_by?(user)
+    upload = file.recordable
     blob = upload.file.attached? ? upload.file.blob : nil
     previous, following = neighbours
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        archived: projet.status == "archived", writable: writable
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        archived: project.status == "archived", writable: writable
       },
-      dossier: { id: dossier.id, title: dossier.title },
-      fichier: {
-        id: fichier.id,
-        title: fichier.title,
-        status: fichier.status,
-        author: personne(fichier.creator),
-        created_at: fichier.created_at.iso8601,
+      folder: { id: folder.id, title: folder.title },
+      file: {
+        id: file.id,
+        title: file.title,
+        status: file.status,
+        author: person(file.creator),
+        created_at: file.created_at.iso8601,
         caption: upload.caption.presence,
         notes_html: html(upload.notes, "h1" => "h2"),
         file: blob && signed_file(blob),
@@ -49,17 +49,17 @@ class ProjectFile
       },
       versions: versions,
       neighbours: { previous: voisin(previous), following: voisin(following) },
-      **fil(fichier, user),
+      **thread(file, user),
       edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (html_source_with_attachments(upload.notes) if notes_editable?) } : nil)
     }
   end
 
   # La même règle garde le PATCH (`my_project_uploads#update`).
-  def notes_editable? = editable_source_with_attachments?(fichier.recordable.notes)
+  def notes_editable? = editable_source_with_attachments?(file.recordable.notes)
 
   private
 
-  def dossier = @dossier ||= Recording.find(fichier.parent_id)
+  def folder = @folder ||= Recording.find(file.parent_id)
 
   # Le lien de téléchargement signé, plus un lien « inline » pour l'aperçu
   # (image, PDF, audio, vidéo), signé et borné de la même façon.
@@ -76,11 +76,11 @@ class ProjectFile
   # « Voir toutes les versions » : les fichiers remplacés, le plus récent
   # d'abord, chacun avec son lien signé.
   def versions
-    fichier.recordable.upload_versions.includes(:author, file_attachment: :blob).map do |v|
+    file.recordable.upload_versions.includes(:author, file_attachment: :blob).map do |v|
       {
         id: v.id,
         filename: v.filename.presence,
-        author: personne(v.author),
+        author: person(v.author),
         created_at: v.created_at.iso8601,
         file: v.file.attached? ? FileDownload.payload(v.file.blob) : nil
       }
@@ -90,8 +90,8 @@ class ProjectFile
   # #970 : les fichiers voisins du même dossier, dans l'ordre de la v1
   # (`VaultOrdering`) ; la flèche s'arrête au bord du dossier.
   def neighbours
-    siblings = VaultOrdering.apply(dossier.children.active.where(recordable_type: "Upload")).to_a
-    rank = siblings.index { |r| r.id == fichier.id }
+    siblings = VaultOrdering.apply(folder.children.active.where(recordable_type: "Upload")).to_a
+    rank = siblings.index { |r| r.id == file.id }
     return [ nil, nil ] unless rank
 
     [ (siblings[rank - 1] if rank.positive?), siblings[rank + 1] ]

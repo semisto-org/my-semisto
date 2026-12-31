@@ -72,9 +72,9 @@ export function ProjectSettings() {
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <Breadcrumb
         items={[
-          { libelle: "Projets", to: "/projects" },
-          ...(valid ? [{ libelle: r?.projet.name ?? "Le projet", to: `/projects/${projectId}` }] : []),
-          { libelle: "Réglages" },
+          { label: "Projets", to: "/projects" },
+          ...(valid ? [{ label: r?.project.name ?? "Le projet", to: `/projects/${projectId}` }] : []),
+          { label: "Réglages" },
         ]}
       />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
@@ -113,7 +113,7 @@ function Settings({ r }: { r: Data }) {
   // Le retrait d'un outil (écran « Réglages de l'outil ») laisse son annonce ici.
   const location = useLocation();
   const navigate = useNavigate();
-  const arrival = (location.state as { annonce?: unknown } | null)?.annonce;
+  const arrival = (location.state as { announcement?: unknown } | null)?.announcement;
   useEffect(() => {
     if (typeof arrival !== "string" || !arrival) return;
     announce(arrival);
@@ -143,17 +143,17 @@ const IMAGE_MAX = 5 * 1024 * 1024;
 // GIF, 5 Mo au plus). Le fichier part en envoi direct, puis se pose par PATCH.
 function ProjectImage({ r, announce }: Section) {
   const ids = useId();
-  const image = useProjectImage(r.projet.id, r.projet.hub_id);
+  const image = useProjectImage(r.project.id, r.project.hub_id);
   const file = useRef<HTMLInputElement>(null);
   const choose = useRef<HTMLButtonElement>(null);
   const [sending, setSending] = useState(false);
   const [alert, setAlert, nAlert] = useAlert();
   const [broken, setBroken] = useState(false);
   const busy = sending || image.isPending;
-  const withIt = Boolean(r.projet.image_url) && !broken;
-  useEffect(() => setBroken(false), [r.projet.image_url]);
+  const withIt = Boolean(r.project.image_url) && !broken;
+  useEffect(() => setBroken(false), [r.project.image_url]);
 
-  const renderFocus = () => window.setTimeout(() => choose.current?.focus());
+  const returnFocus = () => window.setTimeout(() => choose.current?.focus());
 
   const chooseFile = async (f: File | undefined) => {
     if (file.current) file.current.value = "";
@@ -161,22 +161,22 @@ function ProjectImage({ r, announce }: Section) {
     setAlert(null);
     if (!TYPES_IMAGE.includes(f.type)) {
       setAlert("Image inchangée : choisis une image PNG, JPEG, WebP ou GIF.");
-      return renderFocus();
+      return returnFocus();
     }
     if (f.size > IMAGE_MAX) {
       setAlert("Image inchangée : elle dépasse 5 Mo.");
-      return renderFocus();
+      return returnFocus();
     }
     setSending(true);
     try {
-      const signedId = await sendFile(f, { hubId: r.projet.hub_id });
+      const signedId = await sendFile(f, { hubId: r.project.hub_id });
       await image.mutateAsync({ signedId });
       announce("Image du projet enregistrée.");
     } catch (e) {
       setAlert(refusal(e, "Image inchangée : elle n'a pas pu être envoyée. Réessaie."));
     } finally {
       setSending(false);
-      renderFocus();
+      returnFocus();
     }
   };
 
@@ -184,11 +184,11 @@ function ProjectImage({ r, announce }: Section) {
     if (busy) return;
     setAlert(null);
     image.mutate(
-      { retirer: true },
+      { remove: true },
       {
         onSuccess: () => {
           announce("Image du projet retirée.");
-          renderFocus();
+          returnFocus();
         },
         onError: (e) => setAlert(refusal(e, "L'image n'a pas pu être retirée. Réessaie.")),
       },
@@ -202,10 +202,10 @@ function ProjectImage({ r, announce }: Section) {
       </h2>
       <div className="flex flex-wrap items-center gap-4">
         {withIt ? (
-          <img src={r.projet.image_url ?? undefined} alt="" onError={() => setBroken(true)} className="h-16 w-16 flex-none rounded-xl object-cover" data-testid="project-icon-image" />
+          <img src={r.project.image_url ?? undefined} alt="" onError={() => setBroken(true)} className="h-16 w-16 flex-none rounded-xl object-cover" data-testid="project-icon-image" />
         ) : (
           <span aria-hidden="true" className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-encre text-2xl font-bold text-white" data-testid="project-icon-fallback">
-            {r.projet.name.trim().charAt(0).toUpperCase()}
+            {r.project.name.trim().charAt(0).toUpperCase()}
           </span>
         )}
         <div className="flex flex-wrap items-center gap-2">
@@ -220,9 +220,9 @@ function ProjectImage({ r, announce }: Section) {
             onChange={(e) => void chooseFile(e.target.files?.[0])}
           />
           <button ref={choose} type="button" aria-disabled={busy || undefined} onClick={() => !busy && file.current?.click()} className={secondaryButtonClass}>
-            {sending || image.isPending ? "Envoi…" : r.projet.image_url ? "Remplacer l'image" : "Choisir une image"}
+            {sending || image.isPending ? "Envoi…" : r.project.image_url ? "Remplacer l'image" : "Choisir une image"}
           </button>
-          {r.projet.image_url && (
+          {r.project.image_url && (
             <button type="button" aria-disabled={busy || undefined} onClick={remove} className={`${buttonClass} text-alerte underline`}>
               Retirer l'image
             </button>
@@ -241,19 +241,19 @@ function ProjectImage({ r, announce }: Section) {
 
 function NameAndDescription({ r, announce }: Section) {
   const ids = useId();
-  const edit = useEditProject(r.projet.id, r.projet.hub_id);
+  const edit = useEditProject(r.project.id, r.project.hub_id);
   const editor = useRef<EditorHandle>(null);
   const nameField = useRef<HTMLInputElement>(null);
   // La description ne part que si on l'a touchée : la renvoyer telle quelle la
   // ferait passer par l'assainisseur de l'éditeur, qui perdrait ce qu'il ne sait
   // pas relire (un simple renommage ne doit rien abîmer).
   const descriptionTouched = useRef(false);
-  const [name, setName] = useState(r.projet.name);
-  const [start, setStart] = useState(r.projet.starts_on ?? "");
-  const [end, setEnd] = useState(r.projet.ends_on ?? "");
-  const [pole, setPole] = useState(r.projet.pole_id ? String(r.projet.pole_id) : "");
-  const [folder, setFolder] = useState(r.projet.folder_id ? String(r.projet.folder_id) : "");
-  const [eve, setEve] = useState(r.projet.nova_watch);
+  const [name, setName] = useState(r.project.name);
+  const [start, setStart] = useState(r.project.starts_on ?? "");
+  const [end, setEnd] = useState(r.project.ends_on ?? "");
+  const [pole, setPole] = useState(r.project.pole_id ? String(r.project.pole_id) : "");
+  const [folder, setFolder] = useState(r.project.folder_id ? String(r.project.folder_id) : "");
+  const [eve, setEve] = useState(r.project.nova_watch);
   const [endError, setEndError] = useState<string | null>(null);
   const endField = useRef<HTMLInputElement>(null);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -278,7 +278,7 @@ function NameAndDescription({ r, announce }: Section) {
     setNameError(null);
     // Comme un message : un fichier encore en route n'est pas joint, enregistrer
     // maintenant le perdrait.
-    if (r.projet.description_editable && editor.current?.inProgress()) {
+    if (r.project.description_editable && editor.current?.inProgress()) {
       setAlert("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
       return;
     }
@@ -290,12 +290,12 @@ function NameAndDescription({ r, announce }: Section) {
     setEndError(null);
     const fields: ProjectFields = { name: name.trim() };
     // Seuls les réglages touchés partent ; une date vidée efface la date.
-    if (start !== (r.projet.starts_on ?? "")) fields.starts_on = start;
-    if (end !== (r.projet.ends_on ?? "")) fields.ends_on = end;
-    if (pole !== (r.projet.pole_id ? String(r.projet.pole_id) : "")) fields.pole_id = pole ? Number(pole) : null;
-    if (folder !== (r.projet.folder_id ? String(r.projet.folder_id) : "")) fields.folder_id = folder ? Number(folder) : null;
-    if (eve !== r.projet.nova_watch) fields.nova_watch = eve;
-    const withDescription = r.projet.description_editable && descriptionTouched.current;
+    if (start !== (r.project.starts_on ?? "")) fields.starts_on = start;
+    if (end !== (r.project.ends_on ?? "")) fields.ends_on = end;
+    if (pole !== (r.project.pole_id ? String(r.project.pole_id) : "")) fields.pole_id = pole ? Number(pole) : null;
+    if (folder !== (r.project.folder_id ? String(r.project.folder_id) : "")) fields.folder_id = folder ? Number(folder) : null;
+    if (eve !== r.project.nova_watch) fields.nova_watch = eve;
+    const withDescription = r.project.description_editable && descriptionTouched.current;
     if (withDescription) {
       const html = editor.current?.html() ?? "";
       fields.description = emptyBody(html) ? "" : html;
@@ -343,13 +343,13 @@ function NameAndDescription({ r, announce }: Section) {
             </p>
           )}
         </div>
-        {r.projet.description_editable ? (
+        {r.project.description_editable ? (
           <Body
             ids={ids}
             editor={editor}
-            initial={r.projet.description_source_html ?? r.projet.description_html ?? ""}
-            libelle="Description"
-            upload={(f) => sendFile(f, { hubId: r.projet.hub_id })}
+            initial={r.project.description_source_html ?? r.project.description_html ?? ""}
+            label="Description"
+            upload={(f) => sendFile(f, { hubId: r.project.hub_id })}
             onChange={() => {
               descriptionTouched.current = true;
             }}
@@ -357,15 +357,15 @@ function NameAndDescription({ r, announce }: Section) {
         ) : (
           <div className="flex flex-col gap-1">
             <p className="m-0 text-sm text-encre-douce">La description porte un élément que cet écran ne sait pas garder (une image dont l'adresse n'est pas sûre, par exemple) : elle reste telle quelle.</p>
-            {r.projet.description_html && <RichText html={r.projet.description_html} data-testid="description-lecture" />}
+            {r.project.description_html && <RichText html={r.project.description_html} data-testid="description-lecture" />}
           </div>
         )}
         {r.poles.length > 0 && (
           <SearchableList
             label="Pôle"
             visibleLabel={labelClass}
-            options={[{ valeur: "", libelle: "Aucun pôle" }, ...r.poles.map((p) => ({ valeur: String(p.id), libelle: p.label }))]}
-            valeur={pole}
+            options={[{ value: "", label: "Aucun pôle" }, ...r.poles.map((p) => ({ value: String(p.id), label: p.label }))]}
+            value={pole}
             onChoose={setPole}
           />
         )}
@@ -373,8 +373,8 @@ function NameAndDescription({ r, announce }: Section) {
           <SearchableList
             label="Dossier"
             visibleLabel={labelClass}
-            options={[{ valeur: "", libelle: "Aucun dossier" }, ...r.folders.map((f) => ({ valeur: String(f.id), libelle: f.name }))]}
-            valeur={folder}
+            options={[{ value: "", label: "Aucun dossier" }, ...r.folders.map((f) => ({ value: String(f.id), label: f.name }))]}
+            value={folder}
             onChoose={setFolder}
           />
         )}
@@ -425,7 +425,7 @@ function NameAndDescription({ r, announce }: Section) {
           <button type="submit" aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
             {busy ? "Enregistrement…" : "Enregistrer"}
           </button>
-          <Link to={`/projects/${r.projet.id}`} className={subtleLinkClass}>
+          <Link to={`/projects/${r.project.id}`} className={subtleLinkClass}>
             Revenir au projet
           </Link>
         </div>
@@ -436,9 +436,9 @@ function NameAndDescription({ r, announce }: Section) {
 
 function Access({ r, announce }: Section) {
   const ids = useId();
-  const edit = useEditProject(r.projet.id, r.projet.hub_id);
+  const edit = useEditProject(r.project.id, r.project.hub_id);
   const [alert, setAlert, nAlert] = useAlert();
-  const open = r.projet.access === "all_access";
+  const open = r.project.access === "all_access";
 
   const toggle = () => {
     if (edit.isPending) return;
@@ -461,7 +461,7 @@ function Access({ r, announce }: Section) {
         Ce projet est <strong>{open ? "accessible à tout le hub" : "sur invitation"}</strong>.{" "}
         {open ? "Tous les membres du hub y ont accès." : "Seules les personnes du projet y ont accès."}
       </p>
-      {r.projet.hq ? (
+      {r.project.hq ? (
         <p className={helpClass}>L'Agenda et le fil du hub y vivent : son accès ne se change pas.</p>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
@@ -483,23 +483,23 @@ function Access({ r, announce }: Section) {
 function EndOfLife({ r, announce }: Section) {
   const ids = useId();
   const navigate = useNavigate();
-  const edit = useEditProject(r.projet.id, r.projet.hub_id);
-  const discard = useDiscardProject(r.projet.id, r.projet.hub_id);
+  const edit = useEditProject(r.project.id, r.project.hub_id);
+  const discard = useDiscardProject(r.project.id, r.project.hub_id);
   const [confirm, setConfirm] = useState<"archiver" | "jeter" | null>(null);
   const [alert, setAlert, nAlert] = useAlert();
   // Le focus suit le geste, dans un effet à compteur : une confirmation
   // refermée le rend au bouton qui l'a ouverte ; archiver le pose sur
   // « Désarchiver », désarchiver sur « Archiver ».
-  const [target, setTarget] = useState<{ bouton: "archiver" | "desarchiver" | "jeter"; n: number } | null>(null);
-  const aim = (button: "archiver" | "desarchiver" | "jeter") => setTarget((x) => ({ bouton: button, n: (x?.n ?? 0) + 1 }));
+  const [target, setTarget] = useState<{ button: "archiver" | "desarchiver" | "jeter"; n: number } | null>(null);
+  const aim = (button: "archiver" | "desarchiver" | "jeter") => setTarget((x) => ({ button: button, n: (x?.n ?? 0) + 1 }));
   const archiveButton = useRef<HTMLButtonElement>(null);
   const unarchiveButton = useRef<HTMLButtonElement>(null);
   const discardButton = useRef<HTMLButtonElement>(null);
-  const archive = r.projet.archived;
+  const archive = r.project.archived;
   useEffect(() => {
     if (!target) return;
     const refs = { archiver: archiveButton, desarchiver: unarchiveButton, jeter: discardButton };
-    refs[target.bouton].current?.focus();
+    refs[target.button].current?.focus();
   }, [target, archive]);
 
   const close = (action: "archiver" | "jeter") => {
@@ -527,7 +527,7 @@ function EndOfLife({ r, announce }: Section) {
     if (discard.isPending) return;
     setAlert(null);
     discard.mutate(undefined, {
-      onSuccess: () => navigate("/projects", { state: { annonce: `« ${r.projet.name} » est à la corbeille.` } }),
+      onSuccess: () => navigate("/projects", { state: { announcement: `« ${r.project.name} » est à la corbeille.` } }),
       onError: (e) => setAlert(refusal(e, "Le projet n'a pas pu être mis à la corbeille.")),
     });
   };
@@ -540,11 +540,11 @@ function EndOfLife({ r, announce }: Section) {
       {r.can_archive && (
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm text-encre-douce">
-            {r.projet.archived
+            {r.project.archived
               ? "Ce projet est archivé : il sort des listes du quotidien et reste lisible."
               : "Un projet archivé sort des listes du quotidien. Il reste lisible et se désarchive à tout moment."}
           </p>
-          {r.projet.archived ? (
+          {r.project.archived ? (
             <div>
               <button
                 ref={unarchiveButton}
@@ -558,9 +558,9 @@ function EndOfLife({ r, announce }: Section) {
             </div>
           ) : confirm === "archiver" ? (
             <ConfirmationOnline
-              texte="Archiver ce projet ?"
-              libelle="Archiver"
-              envoi={edit.isPending}
+              text="Archiver ce projet ?"
+              label="Archiver"
+              sending={edit.isPending}
               onConfirm={() => changeStatus("archived")}
               onCancel={() => close("archiver")}
               namedByQuestion
@@ -578,10 +578,10 @@ function EndOfLife({ r, announce }: Section) {
         <div className="flex flex-col gap-2 border-t border-encre/10 pt-4">
           {confirm === "jeter" ? (
             <ConfirmationOnline
-              texte={`Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant ${r.trash_days} jours ; après quoi il sera supprimé pour de bon.`}
-              libelle="Mettre à la corbeille"
+              text={`Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant ${r.trash_days} jours ; après quoi il sera supprimé pour de bon.`}
+              label="Mettre à la corbeille"
               danger
-              envoi={discard.isPending}
+              sending={discard.isPending}
               onConfirm={putToTrash}
               onCancel={() => close("jeter")}
               namedByQuestion

@@ -43,11 +43,11 @@ export function MyProfile() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6 pb-10" data-testid="mon-profil">
       <div>
-        <ProfileHeader h1={h1} courant="profile" carte={p?.asbl_member ?? false} />
+        <ProfileHeader h1={h1} current="profile" card={p?.asbl_member ?? false} />
       </div>
       {failure ? (
         (memberRefusal(code, "Ton profil vit dans l'Espace Membre, réservé aux membres de l'association.") ?? (
-          <Failure quoi="ton profil" query={query} testId="profile-echec" />
+          <Failure what="ton profil" query={query} testId="profile-echec" />
         ))
       ) : !p ? (
         <p role="status" className="m-0 text-texte-discret">
@@ -68,23 +68,23 @@ export function MyProfile() {
 // Un geste d'interrupteur : il se dit (ou dit son refus) dans une région à lui.
 function useSaysAction() {
   const [announcement, announce] = useAnnouncer();
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const say = (notice: string) => {
     setRefusal(null);
     announce(notice);
   };
-  const refuse = (e: unknown, defaultValue: string) => setRefusal((r) => ({ texte: messageOf(e, defaultValue), n: (r?.n ?? 0) + 1 }));
+  const refuse = (e: unknown, defaultValue: string) => setRefusal((r) => ({ text: messageOf(e, defaultValue), n: (r?.n ?? 0) + 1 }));
   const zone = (
     <>
-      <Review texte={announcement} />
+      <Review text={announcement} />
       {refusal && (
         <p key={refusal.n} role="alert" className="m-0 mt-3 text-sm font-semibold text-alerte">
-          {refusal.texte}
+          {refusal.text}
         </p>
       )}
     </>
   );
-  return { say, refuser: refuse, zone };
+  return { say, refuse: refuse, zone };
 }
 
 function BookIcon() {
@@ -116,16 +116,16 @@ function TreeIcon() {
 
 function Visibility({ p }: { p: MemberProfile }) {
   const action = useDirectoryVisibility();
-  const { say, refuser: refuse, zone } = useSaysAction();
+  const { say, refuse, zone } = useSaysAction();
   // Comme la v1, l'interrupteur bascule tout de suite et dit « Enregistrement… » ;
   // un refus le remet où il était.
   const [wanted, setWanted] = useState<boolean | null>(null);
   const active = wanted ?? p.visible_in_directory;
   return (
     <Switch
-      titre="Visible dans l'annuaire"
-      etat={action.isPending ? "Enregistrement…" : active ? "Ton profil apparaît dans l'annuaire Semisto" : "Ton profil n'est pas visible dans l'annuaire"}
-      actif={active}
+      title="Visible dans l'annuaire"
+      state={action.isPending ? "Enregistrement…" : active ? "Ton profil apparaît dans l'annuaire Semisto" : "Ton profil n'est pas visible dans l'annuaire"}
+      active={active}
       busy={action.isPending}
       onToggle={() => {
         setWanted(!active);
@@ -145,12 +145,12 @@ function Visibility({ p }: { p: MemberProfile }) {
 
 function Stage({ stage }: { stage: NonNullable<MemberProfile["internship"]> }) {
   const action = useInternship();
-  const { say, refuser: refuse, zone } = useSaysAction();
+  const { say, refuse, zone } = useSaysAction();
   return (
     <Switch
-      titre="Stage au Design Labs"
-      etat={stage.status}
-      actif={stage.available}
+      title="Stage au Design Labs"
+      state={stage.status}
+      active={stage.available}
       busy={action.isPending}
       onToggle={() =>
         action.mutate(!stage.available, {
@@ -177,12 +177,12 @@ function Stage({ stage }: { stage: NonNullable<MemberProfile["internship"]> }) {
 
 function Heroes({ heroes }: { heroes: NonNullable<MemberProfile["heroes"]> }) {
   const action = useHeroesShown();
-  const { say, refuser: refuse, zone } = useSaysAction();
+  const { say, refuse, zone } = useSaysAction();
   return (
     <Switch
-      titre="Mon prénom dans « Qui a semé »"
-      etat={heroes.status}
-      actif={heroes.shown}
+      title="Mon prénom dans « Qui a semé »"
+      state={heroes.status}
+      active={heroes.shown}
       busy={action.isPending}
       onToggle={() =>
         action.mutate(!heroes.shown, {
@@ -215,7 +215,7 @@ function RecordView({ p }: { p: MemberProfile }) {
   const bio = useRef<string>(p.bio_html);
   const editor = useRef<EditorHandle>(null);
   const [errors, setErrors] = useState<{ fields: Partial<Record<Field, string>>; n: number }>({ fields: {}, n: 0 });
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const [announcement, announce] = useAnnouncer();
   const [saved, setSaved] = useState(false);
   // L'avis d'un enregistrement réussi se voit (le flash de la v1) ; un refus,
@@ -262,7 +262,7 @@ function RecordView({ p }: { p: MemberProfile }) {
         const known = ORDER.filter((c) => fields[c]);
         setErrors((er) => ({ fields: fields, n: er.n + 1 }));
         setOkReview(false);
-        if (known.length === 0) setRefusal((r) => ({ texte: messageOf(x, "Ton profil n'a pas pu être enregistré. Réessaie dans un instant."), n: (r?.n ?? 0) + 1 }));
+        if (known.length === 0) setRefusal((r) => ({ text: messageOf(x, "Ton profil n'a pas pu être enregistré. Réessaie dans un instant."), n: (r?.n ?? 0) + 1 }));
         else announce(`Ton profil n'est pas enregistré : ${known.map((c) => errorsOf(x)[c]).join(" ")}`);
       },
     });
@@ -342,7 +342,7 @@ function RecordView({ p }: { p: MemberProfile }) {
               placeholder="Présente-toi en quelques mots..."
               initial={p.bio_html}
               minimal
-              hauteur="min-h-28"
+              height="min-h-28"
               onChange={(html) => {
                 bio.current = html;
                 setSaved(false);
@@ -454,21 +454,21 @@ function RecordView({ p }: { p: MemberProfile }) {
 
         <Skills
           id={id}
-          valeurs={skills}
+          field_values={skills}
           onChange={(c) => {
             setSkills(c);
             setSaved(false);
           }}
-          erreur={err("expertise")}
+          error={err("expertise")}
           fieldRef={(el) => refs.current.set("expertise", el)}
         />
 
         {refusal && (
           <p key={refusal.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="profile-refus">
-            {refusal.texte}
+            {refusal.text}
           </p>
         )}
-        <Review texte={announcement} visible={okReview} testId="profile-annonce" />
+        <Review text={announcement} visible={okReview} testId="profile-annonce" />
         <div>
           <button type="submit" aria-disabled={save.isPending || undefined} className={fullButtonClass} data-testid="profile-submit">
             {saved && (
@@ -488,15 +488,15 @@ function RecordView({ p }: { p: MemberProfile }) {
 // bouton), retirées une à une ; le focus ne se perd jamais sous le doigt.
 function Skills({
   id,
-  valeurs: values,
+  field_values: values,
   onChange,
-  erreur: error,
+  error,
   fieldRef,
 }: {
   id: string;
-  valeurs: string[];
+  field_values: string[];
   onChange: (v: string[]) => void;
-  erreur?: string;
+  error?: string;
   fieldRef: (el: HTMLInputElement | null) => void;
 }) {
   const [input, setInput] = useState("");
@@ -592,7 +592,7 @@ function Photo({ p }: { p: MemberProfile }) {
   const [sending, setSending] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [announcement, announce] = useAnnouncer();
-  const [refusal, setRefusal] = useState<{ texte: string; n: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ text: string; n: number } | null>(null);
   const fileId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
@@ -605,7 +605,7 @@ function Photo({ p }: { p: MemberProfile }) {
     deleteRef.current?.focus();
   }, [confirm]);
 
-  const refuse = (text: string) => setRefusal((r) => ({ texte: text, n: (r?.n ?? 0) + 1 }));
+  const refuse = (text: string) => setRefusal((r) => ({ text: text, n: (r?.n ?? 0) + 1 }));
 
   const choose = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -680,10 +680,10 @@ function Photo({ p }: { p: MemberProfile }) {
       </div>
       {confirm && (
         <ConfirmationOnline
-          texte="Supprimer ta photo de profil ?"
-          libelle="Supprimer la photo"
+          text="Supprimer ta photo de profil ?"
+          label="Supprimer la photo"
           danger
-          envoi={destroy.isPending}
+          sending={destroy.isPending}
           onConfirm={remove}
           onCancel={() => {
             renderDelete.current = true;
@@ -695,10 +695,10 @@ function Photo({ p }: { p: MemberProfile }) {
       <p className="m-0 text-xs text-texte-discret">PNG, JPEG, WebP ou GIF, 5 Mo maximum. Sans photo, tes initiales s'affichent.</p>
       {refusal && (
         <p key={refusal.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="profile-avatar-error">
-          {refusal.texte}
+          {refusal.text}
         </p>
       )}
-      <Review texte={announcement} testId="profile-photo-annonce" />
+      <Review text={announcement} testId="profile-photo-annonce" />
     </section>
   );
 }

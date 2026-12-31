@@ -44,13 +44,13 @@ module Financio
         lo, hi = [ from, running ].minmax
         { label: step.kind == :pole ? step.label : t("#{S}.waterfall.#{step.kind}"), kind: step.kind.to_s, value: eur(step.cents, signed: true),
           negative: step.cents.negative?, bottom: px.(lo), height: [ px.(hi) - px.(lo), 2 ].max, value_bottom: px.(hi) + 4,
-          calcul: calculation_json(calculations.calcul_marche(@poles, step, period)) }
+          calculation: calculation_json(calculations.market_calculation(@poles, step, period)) }
       end
       result = @poles.result_cents
       lo, hi = [ result, 0 ].minmax
       bars << { label: t("#{S}.waterfall.result"), kind: "result", value: eur(result, signed: true), negative: result.negative?,
                 bottom: px.(lo), height: [ px.(hi) - px.(lo), 2 ].max, value_bottom: px.(hi) + 4,
-                calcul: calculation_json(calculations.calcul_resultat_poles(@poles)) }
+                calculation: calculation_json(calculations.poles_result_calculation(@poles)) }
       { title: t("#{S}.waterfall.title"), hint: t("#{S}.waterfall.hint"), height: CHART_PX, zero: px.(0),
         coverage: [ coverage_text(coverage.revenues_without_pole_ratio, "revenues_without_pole"),
                     coverage_text(coverage.expenses_without_pole_ratio, "expenses_without_pole") ].compact,
@@ -66,11 +66,11 @@ module Financio
       { id: card.pole.id, label: card.pole.label, unlinked: unlinked, unlinked_text: (t("#{S}.card.unlinked") if unlinked),
         figures: [
           { key: "revenues", label: t("#{S}.card.revenues"), value: unlinked ? "–" : eur(card.revenues_cents),
-            calcul: (calculation_json(calculations.calcul_pole_recettes(@poles, card, period)) unless unlinked) },
+            calculation: (calculation_json(calculations.pole_revenues_calculation(@poles, card, period)) unless unlinked) },
           { key: "direct", label: t("#{S}.card.direct"), value: eur(card.direct_expenses_cents.positive? ? card.direct_expenses_cents : 0),
-            calcul: (calculation_json(calculations.calcul_pole_depenses(@poles, card, period)) if card.direct_expenses_cents.positive?) },
+            calculation: (calculation_json(calculations.pole_expenses_calculation(@poles, card, period)) if card.direct_expenses_cents.positive?) },
           { key: "contribution", label: t("#{S}.card.contribution"), value: unlinked ? "–" : eur(card.contribution_cents, signed: true),
-            calcul: (calculation_json(calculations.calcul_pole_contribution(card)) unless unlinked) }
+            calculation: (calculation_json(calculations.pole_contribution_calculation(card)) unless unlinked) }
         ],
         hours: (hours_json(card, unlinked) if card.hours.positive?) }
     end
@@ -81,7 +81,7 @@ module Financio
         billable_bar: (card.billable_hours / card.hours * 100).round(1), semos_bar: (card.semos_hours / card.hours * 100).round(1),
         per_hour_label: t("#{S}.card.per_hour"),
         per_hour: unlinked ? "–" : t("#{S}.card.per_hour_value", amount: eur(card.contribution_per_hour_cents)),
-        per_hour_calculation: (calculation_json(calculations.calcul_pole_par_heure(card)) unless unlinked) }
+        per_hour_calculation: (calculation_json(calculations.pole_per_hour_calculation(card)) unless unlinked) }
     end
 
     def common_json

@@ -19,9 +19,9 @@ const reason = (code: string) =>
   code === "too_large" ? `plus de ${readableSize(MAX_SIZE)}` : code === "read_only_project" ? "projet en lecture seule" : "envoi interrompu";
 
 const added = (n: number) => (n === 1 ? "1 fichier ajouté." : `${n} fichiers ajoutés.`);
-const rates = (failures: UploadResult["echecs"]) =>
+const rates = (failures: UploadResult["failures"]) =>
   `${failures.length === 1 ? "Ce fichier n'a pas pu être ajouté" : `Ces ${failures.length} fichiers n'ont pas pu être ajoutés`} : ${failures
-    .map((e) => `${e.nom} (${reason(e.code)})`)
+    .map((e) => `${e.name} (${reason(e.code)})`)
     .join(", ")}.`;
 
 export function SendFiles() {
@@ -41,9 +41,9 @@ export function SendFiles() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          lien={valid ? `/projects/${projectId}/documents` : "/projects"}
+          link={valid ? `/projects/${projectId}/documents` : "/projects"}
           labelLink={valid ? "Voir les documents du projet" : "Voir les projets"}
-          texte={
+          text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y envoyer de fichier."
               : "Ce dossier est introuvable, ou tu n'y as pas accès."
@@ -51,20 +51,20 @@ export function SendFiles() {
         />
       ) : c ? (
         <>
-          <Header retour={back} labelBack={c.vault.title} projet={c.project.name} titre="Envoyer des fichiers" h1={h1} />
-          <Form projetId={projectId} retour={back} composer={c} />
+          <Header return_to={back} labelBack={c.vault.title} project={c.project.name} title="Envoyer des fichiers" h1={h1} />
+          <Form projectId={projectId} return_to={back} composer={c} />
         </>
       ) : (
         <>
-          <Header retour={back} labelBack="Documents" titre="Envoyer des fichiers" h1={h1} />
-          <Loading texte="Chargement du dossier…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={back} labelBack="Documents" title="Envoyer des fichiers" h1={h1} />
+          <Loading text="Chargement du dossier…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
   );
 }
 
-function Form({ projetId: projectId, retour: back, composer }: { projetId: number; retour: string; composer: DocumentComposer }) {
+function Form({ projectId, return_to: back, composer }: { projectId: number; return_to: string; composer: DocumentComposer }) {
   const ids = useId();
   const navigate = useNavigate();
   const drop = useDropFiles(projectId);
@@ -113,19 +113,19 @@ function Form({ projetId: projectId, retour: back, composer }: { projetId: numbe
       {
         vaultId: composer.vault.id,
         hubId: composer.project.hub_id,
-        fichiers: files,
+        files: files,
         caption: caption.trim(),
         signal: check.signal,
-        progres: (i, x) => setProgress((p) => p.map((v, j) => (j === i ? x : v))),
-        etape: (i, t) => setPreparation((p) => p.map((v, j) => (j === i ? t === "empreinte" : v))),
+        progress: (i, x) => setProgress((p) => p.map((v, j) => (j === i ? x : v))),
+        step: (i, t) => setPreparation((p) => p.map((v, j) => (j === i ? t === "empreinte" : v))),
       },
       {
         onSuccess: (r) => {
-          if (r.poses.length > 0) {
-            navigate(back, { state: { annonce: r.echecs.length > 0 ? `${added(r.poses.length)} ${rates(r.echecs)}` : added(r.poses.length) } });
+          if (r.placed.length > 0) {
+            navigate(back, { state: { announcement: r.failures.length > 0 ? `${added(r.placed.length)} ${rates(r.failures)}` : added(r.placed.length) } });
             return;
           }
-          setAlert(rates(r.echecs));
+          setAlert(rates(r.failures));
         },
         onError: (err) => {
           if (check.signal.aborted) {
@@ -196,7 +196,7 @@ function Form({ projetId: projectId, retour: back, composer }: { projetId: numbe
                   {f.size > MAX_SIZE && ` : plus de ${readableSize(MAX_SIZE)}`}
                 </span>
               </span>
-              {busy && <SendingBar nom={f.name} fraction={progress[i] ?? 0} preparation={preparation[i] ?? false} announce={announce} />}
+              {busy && <SendingBar name={f.name} fraction={progress[i] ?? 0} preparation={preparation[i] ?? false} announce={announce} />}
             </li>
           ))}
         </ul>

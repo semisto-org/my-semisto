@@ -12,14 +12,14 @@ const ME = {
   me: {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea.martin@exemple.org", kind: "member",
     current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
-    grants: [], espace_membre: false,
+    grants: [], member_space: false,
   },
 };
 
 const event = (id: number, title: string, starts: string, ends: string | null, extra: Record<string, unknown> = {}) => ({
   id, title, starts_at: starts, ends_at: ends, all_day: false, location: null, cancelled: false, project: "Verger", project_id: 3,
   archived: false, hub_id: 1, pole: "transversal", organizers: [], participants: 1, mine: true, organizes: false, openable: true,
-  website_url: null, en_cours: false, ended: false, video_url: null, ...extra,
+  website_url: null, in_progress: false, ended: false, video_url: null, ...extra,
 });
 
 const BAR = {
@@ -44,11 +44,11 @@ const TASKS = {
   my_tasks: {
     date: "2026-12-01",
     hubs: [{ id: 1, name: "Semisto Wallonie" }],
-    taches: [
-      { id: 101, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-30", project: "Chantier fictif", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, lien: "/projects/3/todos/101" },
-      { id: 102, title: "Vérifier le budget", type: "Todo", due_on: "2026-12-01", project: "Verger", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, lien: "/projects/3/todos/102" },
-      { id: 103, title: "Relire la lettre", type: "Todo", due_on: null, project: "Verger", project_id: 3, hub_id: 1, list: null, priority: true, completable: true, in_todoset: true, lien: "/projects/3/todos/103" },
-      { id: 104, title: "Préparer samedi", type: "Todo", due_on: "2026-12-04", project: "Verger", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, lien: "/projects/3/todos/104" },
+    tasks: [
+      { id: 101, title: "Confirmer les outils", type: "Todo", due_on: "2026-11-30", project: "Chantier fictif", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, link: "/projects/3/todos/101" },
+      { id: 102, title: "Vérifier le budget", type: "Todo", due_on: "2026-12-01", project: "Verger", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, link: "/projects/3/todos/102" },
+      { id: 103, title: "Relire la lettre", type: "Todo", due_on: null, project: "Verger", project_id: 3, hub_id: 1, list: null, priority: true, completable: true, in_todoset: true, link: "/projects/3/todos/103" },
+      { id: 104, title: "Préparer samedi", type: "Todo", due_on: "2026-12-04", project: "Verger", project_id: 3, hub_id: 1, list: null, priority: false, completable: true, in_todoset: true, link: "/projects/3/todos/104" },
     ],
     reminders: [],
   },
@@ -72,7 +72,7 @@ function stubFetch() {
       if (u.includes("/recordings/")) return reply({});
       if (u.endsWith("/my/bookmarks"))
         return reply({
-          bookmarks: [{ bookmark_id: 5, id: 55, detail: null, type: "Message", type_label: "Message", title: "Plan de plantation", project: "Verger", project_id: 3, lien: "/projects/3/messages/55" }],
+          bookmarks: [{ bookmark_id: 5, id: 55, detail: null, type: "Message", type_label: "Message", title: "Plan de plantation", project: "Verger", project_id: 3, link: "/projects/3/messages/55" }],
         });
       if (u.endsWith("/my/timesheets/form")) return reply({ timesheet_form: { today: "2026-12-01", note_max: 200, designer_url: "https://exemple.org", groups: [], today_entries: [{ id: 9, project: "Verger", hours: 2.5, nature: "volunteer" }] } });
       if (u.endsWith("/my/notes") && init.method === "PUT")
@@ -91,7 +91,7 @@ function stubFetch() {
 }
 
 function forYouBar(total: number): ForYouBar {
-  return { ouvert: false, ouvrir: () => {}, close: () => {}, total, wide: true };
+  return { opened: false, open_action: () => {}, close: () => {}, total, wide: true };
 }
 
 function renderBar({ docked = false, notifications }: { docked?: boolean; notifications?: number } = {}) {
@@ -216,7 +216,7 @@ describe("the My Bar", () => {
 
   it("shows the Semos balance, which opens the wallet", async () => {
     window.localStorage.setItem(EXPANDED_KEY, "1");
-    const semos = { my_semos: { etat: "portefeuille", today: "2026-12-01", portefeuille: { balance_cents: 1250 }, activation: null } };
+    const semos = { my_semos: { state: "portefeuille", today: "2026-12-01", wallet_card: { balance_cents: 1250 }, activation: null } };
     const rest = globalThis.fetch;
     vi.stubGlobal(
       "fetch",

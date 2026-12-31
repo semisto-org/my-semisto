@@ -34,11 +34,11 @@ export function MySemos() {
   }, []);
   const data = query.data;
   const restricted = query.error instanceof ApiError && query.error.code === "asbl_members_only";
-  const activation = data?.etat === "activation";
+  const activation = data?.state === "activation";
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <Breadcrumb items={[{ libelle: activation ? "Activer mon portefeuille" : "Mes Semos" }]} />
+      <Breadcrumb items={[{ label: activation ? "Activer mon portefeuille" : "Mes Semos" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activation ? "Activer mon portefeuille" : "Mes Semos"}
@@ -61,9 +61,9 @@ export function MySemos() {
             Réessayer
           </button>
         </div>
-      ) : data.etat === "portefeuille" && data.portefeuille ? (
-        <Open data={data} p={data.portefeuille} />
-      ) : data.etat === "activation" && data.activation ? (
+      ) : data.state === "portefeuille" && data.wallet_card ? (
+        <Open data={data} p={data.wallet_card} />
+      ) : data.state === "activation" && data.activation ? (
         <Activation credit={data.activation.initial_credit_cents} />
       ) : (
         <section className={cardClass} data-testid="semos-pas-ouvert">
@@ -134,15 +134,15 @@ function Open({ data, p }: { data: Data; p: Wallet }) {
         )}
         {font && (
           <p className="m-0 text-sm text-white/80">
-            {`Prochaine fonte le ${dateSemos(font.on, { annee: false })}${NON_BREAKING}: environ ${amount(font.amount_cents)} Semos, à ton solde d'aujourd'hui.`}
+            {`Prochaine fonte le ${dateSemos(font.on, { year: false })}${NON_BREAKING}: environ ${amount(font.amount_cents)} Semos, à ton solde d'aujourd'hui.`}
           </p>
         )}
         {p.status === "frozen" && <p className="m-0 mt-1 text-sm font-semibold text-white">{`Ton portefeuille est gelé${NON_BREAKING}: il ne peut plus dépenser.`}</p>}
       </section>
 
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
-        <CardLink to="/marketplace?filter=semisto" titre="Dépenser mes Semos" help={`Dans la marketplace${NON_BREAKING}: plants, places aux activités et visites proposés par les pôles`} />
-        <CardLink to="/semos/send" titre="Envoyer des Semos" help="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
+        <CardLink to="/marketplace?filter=semisto" title="Dépenser mes Semos" help={`Dans la marketplace${NON_BREAKING}: plants, places aux activités et visites proposés par les pôles`} />
+        <CardLink to="/semos/send" title="Envoyer des Semos" help="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
       </ul>
 
       {p.recognized_history && <Recognized h={p.recognized_history} today={data.today} />}
@@ -162,7 +162,7 @@ function Open({ data, p }: { data: Data; p: Wallet }) {
 }
 
 // `to` : un écran v2, par le routeur ; `href` : la v1, par un rechargement.
-function CardLink({ href, to, titre: title, help: help }: { href?: string; to?: string; titre: string; help: string }) {
+function CardLink({ href, to, title: title, help: help }: { href?: string; to?: string; title: string; help: string }) {
   const classe =
     "block font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
   return (
@@ -192,9 +192,9 @@ function Recognized({ h, today: today }: { h: RecognizedHistory; today: string }
   let next: string | null = null;
   if (h.next_on === null) next = h.left_cents === 0 ? "Ton historique est entièrement reconnu." : null;
   else if (h.next_on === nextDay(today)) next = `Prochain crédit cette nuit${NON_BREAKING}: +${amount(h.next_cents)} Semos.`;
-  else next = `Prochain crédit le ${dateSemos(h.next_on, { annee: false })}${NON_BREAKING}: +${amount(h.next_cents)} Semos.`;
+  else next = `Prochain crédit le ${dateSemos(h.next_on, { year: false })}${NON_BREAKING}: +${amount(h.next_cents)} Semos.`;
   const progress =
-    h.months_elapsed > 0 ? `mois ${h.months_elapsed} sur ${h.spread_months}` : h.next_on ? `premier crédit le ${dateSemos(h.next_on, { annee: false })}` : null;
+    h.months_elapsed > 0 ? `mois ${h.months_elapsed} sur ${h.spread_months}` : h.next_on ? `premier crédit le ${dateSemos(h.next_on, { year: false })}` : null;
 
   return (
     <section aria-labelledby="t-reconnu" className={`${cardClass} flex flex-col gap-3`}>
@@ -224,7 +224,7 @@ function Recognized({ h, today: today }: { h: RecognizedHistory; today: string }
 function Statement() {
   const statement = useStatement(true);
   const title = useRef<HTMLHeadingElement>(null);
-  const rows = (statement.data?.pages ?? []).flatMap((page) => page.lignes);
+  const rows = (statement.data?.pages ?? []).flatMap((page) => page.rows);
   // Une ligne arrivée entre deux pages décale le relevé : on ne la montre qu'une fois.
   const views = new Set<number>();
   const unique = rows.filter((l) => (views.has(l.id) ? false : (views.add(l.id), true)));

@@ -119,18 +119,18 @@
 <%# ── Le journal et les visites ──────────────────────────────────────────── %>
 <div class="mt-4 grid gap-4 lg:grid-cols-2">
   <% [ [ "intervention", @interventions, Intervention::KINDS, "journal", "intervention_kinds" ],
-       [ "visit", @visits, FollowUpVisit::KINDS, "visits", "visit_kinds" ] ].each do |entry, lignes, kinds, key, kinds_key| %>
+       [ "visit", @visits, FollowUpVisit::KINDS, "visits", "visit_kinds" ] ].each do |entry, rows, kinds, key, kinds_key| %>
     <section class="rounded-xl border border-loam-200 bg-white p-4" data-testid="<%= key %>">
       <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("conceptio.followup.#{key}_title") %></h2>
 
-      <% if lignes.any? %>
+      <% if rows.any? %>
         <ul class="mt-2 flex flex-col gap-1.5">
-          <% lignes.each do |recording| %>
-            <% ligne = recording.recordable %>
+          <% rows.each do |recording| %>
+            <% row = recording.recordable %>
             <li class="flex flex-wrap items-baseline gap-2 text-sm" data-testid="<%= entry %>-<%= recording.id %>">
-              <span class="font-mono text-xs text-loam-400"><%= l(ligne.happened_on, format: :short) %></span>
-              <span class="font-semibold text-loam-700"><%= t("conceptio.followup.#{kinds_key}.#{ligne.kind}") %></span>
-              <span class="min-w-0 flex-1 text-loam-600"><%= ligne.notes %></span>
+              <span class="font-mono text-xs text-loam-400"><%= l(row.happened_on, format: :short) %></span>
+              <span class="font-semibold text-loam-700"><%= t("conceptio.followup.#{kinds_key}.#{row.kind}") %></span>
+              <span class="min-w-0 flex-1 text-loam-600"><%= row.notes %></span>
               <%= button_to t("conceptio.followup.delete"), project_follow_up_entry_path(@design, recording), method: :delete,
                             class: "text-xs text-loam-400 underline hover:text-red-600",
                             data: { turbo_confirm: t("conceptio.followup.confirm_delete"), testid: "delete-#{entry}-#{recording.id}" } %>

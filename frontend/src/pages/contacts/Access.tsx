@@ -56,15 +56,15 @@ const message = (x: unknown, defaultValue: string) => (x instanceof ApiError && 
 
 // Une alerte qui prend le focus ; la même deux fois de suite se relit.
 function useAlert() {
-  const [error, setError] = useState<{ texte: string; n: number } | null>(null);
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error) ref.current?.focus();
   }, [error]);
-  const set = (text: string | null) => setError((a) => (text ? { texte: text, n: (a?.n ?? 0) + 1 } : null));
+  const set = (text: string | null) => setError((a) => (text ? { text: text, n: (a?.n ?? 0) + 1 } : null));
   const render = error ? (
     <p key={error.n} ref={ref} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-encre focus:outline-none">
-      {error.texte}
+      {error.text}
     </p>
   ) : null;
   return [render, set] as const;
@@ -109,13 +109,13 @@ export function Access({ id }: { id: number }) {
 }
 
 function Block({
-  titre: title,
+  title: title,
   titleRef,
   id,
   children,
   testId,
 }: {
-  titre: string;
+  title: string;
   titleRef?: RefObject<HTMLHeadingElement | null>;
   id: string;
   children: ReactNode;
@@ -143,13 +143,13 @@ function MySemisto({ a, announce }: Props) {
   const trigger = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const [alert, setError] = useAlert();
-  const state = a.my_semisto.etat;
+  const state = a.my_semisto.state;
 
   const launchPromotion = () =>
     promote.mutate(a.contact.id, {
       onSuccess: () => {
         setConfirm(false);
-        announce(`${a.contact.nom} est maintenant membre de l'ASBL.`);
+        announce(`${a.contact.name} est maintenant membre de l'ASBL.`);
         // Le bouton disparaît avec la confirmation : le focus va au titre du bloc.
         title.current?.focus();
         void client.invalidateQueries({ queryKey: accessKey(a.contact.id) });
@@ -177,7 +177,7 @@ function MySemisto({ a, announce }: Props) {
         }
         if (tab) tab.location.href = r.url;
         else window.open(r.url, "_blank", "noopener");
-        announce(`My Semisto s'ouvre au nom de ${a.contact.prenom} dans un nouvel onglet, pour ${Math.round(r.expires_in / 60)} minutes.`);
+        announce(`My Semisto s'ouvre au nom de ${a.contact.first_name} dans un nouvel onglet, pour ${Math.round(r.expires_in / 60)} minutes.`);
       },
       onError: (x) => {
         tab?.close();
@@ -187,7 +187,7 @@ function MySemisto({ a, announce }: Props) {
   };
 
   return (
-    <Block titre="Espace membre My Semisto" id="t-acces-my-semisto" titleRef={title} testId="acces-my-semisto">
+    <Block title="Espace membre My Semisto" id="t-acces-my-semisto" titleRef={title} testId="acces-my-semisto">
       {state === "membre" ? (
         <p className="m-0 text-encre">
           <span className="font-bold text-ton-succes">Membre de l'ASBL.</span> Son espace membre est ouvert.
@@ -211,9 +211,9 @@ function MySemisto({ a, announce }: Props) {
           </div>
           {confirm && (
             <ConfirmationOnline
-              texte={`Promouvoir ${a.contact.nom} en membre de l'ASBL ? L'adhésion est offerte et un e-mail de bienvenue lui est envoyé.`}
-              libelle="Promouvoir"
-              envoi={promote.isPending}
+              text={`Promouvoir ${a.contact.name} en membre de l'ASBL ? L'adhésion est offerte et un e-mail de bienvenue lui est envoyé.`}
+              label="Promouvoir"
+              sending={promote.isPending}
               testId="confirmer-promotion"
               onConfirm={launchPromotion}
               onCancel={() => {
@@ -232,17 +232,17 @@ function MySemisto({ a, announce }: Props) {
               onClick={openInSonName}
               aria-disabled={takeover.isPending || undefined}
               aria-label={
-                team ? `Ouvrir My Semisto au nom de ${a.contact.prenom}` : `Ouvrir My Semisto au nom de ${a.contact.prenom}, dans un nouvel onglet`
+                team ? `Ouvrir My Semisto au nom de ${a.contact.first_name}` : `Ouvrir My Semisto au nom de ${a.contact.first_name}, dans un nouvel onglet`
               }
               className={secondaryClass}
               data-testid="prise-identite"
             >
-              {takeover.isPending ? "Ouverture…" : `Ouvrir My Semisto au nom de ${a.contact.prenom}`}
+              {takeover.isPending ? "Ouverture…" : `Ouvrir My Semisto au nom de ${a.contact.first_name}`}
             </button>
           </div>
           <p className="m-0 text-sm text-texte-discret" data-testid="prise-identite-aide">
             {team
-              ? `Tu vois tout ce que ${a.contact.prenom} voit, et tu agis à sa place. Noté dans l'activité de la fiche ; « Quitter » y met fin.`
+              ? `Tu vois tout ce que ${a.contact.first_name} voit, et tu agis à sa place. Noté dans l'activité de la fiche ; « Quitter » y met fin.`
               : a.impersonation.partielle
                 ? `Son espace membre seulement : l'application de l'équipe ne s'ouvre en son nom que pour un superadmin. Un lien valable 5 minutes, noté dans l'activité de la fiche.`
                 : "Un lien valable 5 minutes, noté dans l'activité de la fiche."}
@@ -282,9 +282,9 @@ function Hub({ a, announce }: Props) {
       onSuccess: (r) => {
         setConfirm(null);
         announce(
-          r.invite
-            ? `${a.contact.nom} est invité·e dans le hub : l'invitation est partie par e-mail.`
-            : `${a.contact.nom} est maintenant actif·ve dans le hub.`,
+          r.invitee
+            ? `${a.contact.name} est invité·e dans le hub : l'invitation est partie par e-mail.`
+            : `${a.contact.name} est maintenant actif·ve dans le hub.`,
         );
         title.current?.focus();
       },
@@ -300,7 +300,7 @@ function Hub({ a, announce }: Props) {
       {
         onSuccess: () => {
           setConfirm(null);
-          announce(v === "admin" ? `${a.contact.nom} est admin du hub.` : `${a.contact.nom} est membre du hub.`);
+          announce(v === "admin" ? `${a.contact.name} est admin du hub.` : `${a.contact.name} est membre du hub.`);
           roleCheckbox.current?.focus();
         },
         onError: (x) => setError(`Rôle inchangé. ${message(x, "Le rôle n'a pas pu être changé. Réessaie.")}`),
@@ -315,7 +315,7 @@ function Hub({ a, announce }: Props) {
     setProjectsAccess.mutate(
       { id: h.membership_id, projectsAccess: level },
       {
-        onSuccess: () => announce(`Projets de ${a.contact.nom} : ${PROJECTS_ACCESS_LABELS[level]}.`),
+        onSuccess: () => announce(`Projets de ${a.contact.name} : ${PROJECTS_ACCESS_LABELS[level]}.`),
         onError: (x) => setError(`Niveau inchangé. ${message(x, "Le niveau Projets n'a pas pu être changé. Réessaie.")}`),
       },
     );
@@ -327,7 +327,7 @@ function Hub({ a, announce }: Props) {
     remove.mutateAsync(h.membership_id).then(
       () => {
         setConfirm(null);
-        announce(`${a.contact.nom} a été retiré·e du hub.`);
+        announce(`${a.contact.name} a été retiré·e du hub.`);
         title.current?.focus();
       },
       (x: unknown) => setError(`Pas retiré·e. ${message(x, "La personne n'a pas pu être retirée. Réessaie.")}`),
@@ -339,25 +339,25 @@ function Hub({ a, announce }: Props) {
     setError(null);
     announce("");
     link.mutate(h.membership_id, {
-      onSuccess: () => announce(`Lien de connexion envoyé à ${a.contact.nom}.`),
+      onSuccess: () => announce(`Lien de connexion envoyé à ${a.contact.name}.`),
       onError: () => setError("Le lien de connexion n'est pas parti. Réessaie."),
     });
   };
 
   return (
-    <Block titre={`Hub ${h.nom}`} id="t-acces-hub" titleRef={title} testId="acces-hub">
-      {!h.actif ? (
+    <Block title={`Hub ${h.name}`} id="t-acces-hub" titleRef={title} testId="acces-hub">
+      {!h.active ? (
         <>
-          <p className="m-0 text-encre-douce">{a.compte ? "A un compte My Semisto, mais n'est pas actif·ve dans ce hub." : "Pas encore de compte My Semisto."}</p>
-          {a.activer.possible ? (
+          <p className="m-0 text-encre-douce">{a.account ? "A un compte My Semisto, mais n'est pas actif·ve dans ce hub." : "Pas encore de compte My Semisto."}</p>
+          {a.enable.possible ? (
             <>
               <div>
                 <button
                   ref={trigger}
                   type="button"
-                  aria-expanded={a.activer.new_account ? confirm === "activer" : undefined}
+                  aria-expanded={a.enable.new_account ? confirm === "activer" : undefined}
                   aria-disabled={busy || undefined}
-                  onClick={() => (a.activer.new_account ? setConfirm((c) => (c === "activer" ? null : "activer")) : launchActivation())}
+                  onClick={() => (a.enable.new_account ? setConfirm((c) => (c === "activer" ? null : "activer")) : launchActivation())}
                   className={mainClass}
                   data-testid="activer"
                 >
@@ -366,9 +366,9 @@ function Hub({ a, announce }: Props) {
               </div>
               {confirm === "activer" && (
                 <ConfirmationOnline
-                  texte={`Créer le compte de ${a.contact.nom} et lui envoyer une invitation par e-mail ?`}
-                  libelle="Créer et inviter"
-                  envoi={enable.isPending}
+                  text={`Créer le compte de ${a.contact.name} et lui envoyer une invitation par e-mail ?`}
+                  label="Créer et inviter"
+                  sending={enable.isPending}
                   testId="confirmer-activation"
                   onConfirm={launchActivation}
                   onCancel={() => close()}
@@ -396,7 +396,7 @@ function Hub({ a, announce }: Props) {
                   if (h.only_admin || changeRole.isPending) return;
                   const v = e.target.checked ? "admin" : "member";
                   // Se retirer soi-même le rôle d'admin ferme cet onglet : on le confirme.
-                  if (h.moi && v === "member") setConfirm("role");
+                  if (h.me && v === "member") setConfirm("role");
                   else role(v);
                 }}
                 className="h-5 w-5 accent-vert-action"
@@ -439,16 +439,16 @@ function Hub({ a, announce }: Props) {
             )}
             {confirm === "role" && (
               <ConfirmationOnline
-                texte="Redevenir membre ? Tu ne pourras plus ouvrir les réglages du hub ni cet onglet."
-                libelle="Redevenir membre"
-                envoi={changeRole.isPending}
+                text="Redevenir membre ? Tu ne pourras plus ouvrir les réglages du hub ni cet onglet."
+                label="Redevenir membre"
+                sending={changeRole.isPending}
                 onConfirm={() => role("member")}
                 onCancel={() => close(roleCheckbox)}
               />
             )}
           </div>
           {h.membership_id !== undefined && (
-            <LenseAccess membershipId={h.membership_id} nom={a.contact.nom} granted={h.lenses ?? []} lenses={a.lenses} announce={announce} />
+            <LenseAccess membershipId={h.membership_id} name={a.contact.name} granted={h.lenses ?? []} lenses={a.lenses} announce={announce} />
           )}
           <div className="flex flex-wrap gap-2 border-t border-encre/10 pt-3">
             <button type="button" onClick={sendLink} aria-disabled={busy || undefined} className={secondaryClass} data-testid="lien-connexion">
@@ -467,10 +467,10 @@ function Hub({ a, announce }: Props) {
           </div>
           {confirm === "retirer" && (
             <ConfirmationOnline
-              texte={`Retirer ${a.contact.nom} de ce hub ? Ses accès au hub et à ses projets sont coupés ; son compte et ce qu'elle a écrit restent.`}
-              libelle="Retirer du hub"
+              text={`Retirer ${a.contact.name} de ce hub ? Ses accès au hub et à ses projets sont coupés ; son compte et ce qu'elle a écrit restent.`}
+              label="Retirer du hub"
               danger
-              envoi={remove.isPending}
+              sending={remove.isPending}
               testId="confirmer-retrait-hub"
               onConfirm={launchRemoval}
               onCancel={() => close()}
@@ -505,31 +505,31 @@ function Projects({ a, announce }: Props) {
     add.mutate(project.id, {
       onSuccess: () => {
         setChoice("");
-        announce(`${a.contact.nom} est ajouté·e au projet « ${project.nom} ».`);
+        announce(`${a.contact.name} est ajouté·e au projet « ${project.name} ».`);
       },
       onError: (x) => setError(message(x, "L'ajout n'a pas abouti. Réessaie.")),
     });
   };
 
-  const changeRole = (p: AccessContact["projets"][number], role: ProjectRole) => {
+  const changeRole = (p: AccessContact["projects"][number], role: ProjectRole) => {
     if (busy || !a.hub.user_id) return;
     setError(null);
     announce("");
     setProjectRole.mutate(
       { projectId: p.id, userId: a.hub.user_id, role },
       {
-        onSuccess: () => announce(`${a.contact.nom} : ${PROJECT_ROLE_LABELS[role]} de « ${p.nom} ».`),
+        onSuccess: () => announce(`${a.contact.name} : ${PROJECT_ROLE_LABELS[role]} de « ${p.name} ».`),
         onError: (x) => setError(`Rôle inchangé. ${message(x, "Le rôle n'a pas pu être changé. Réessaie.")}`),
       },
     );
   };
 
-  const launchRemoval = (p: AccessContact["projets"][number]) => {
+  const launchRemoval = (p: AccessContact["projects"][number]) => {
     if (busy) return;
     setError(null);
     remove.mutate(p.id, {
       onSuccess: () => {
-        announce(`${a.contact.nom} est retiré·e du projet « ${p.nom} ».`);
+        announce(`${a.contact.name} est retiré·e du projet « ${p.name} ».`);
         title.current?.focus();
       },
       onError: (x) => setError(message(x, "Le retrait n'a pas abouti. Réessaie.")),
@@ -537,20 +537,20 @@ function Projects({ a, announce }: Props) {
   };
 
   return (
-    <Block titre="Projets" id="t-acces-projets" titleRef={title} testId="acces-projets">
-      {!a.hub.actif ? (
+    <Block title="Projets" id="t-acces-projets" titleRef={title} testId="acces-projets">
+      {!a.hub.active ? (
         <p className="m-0 text-encre-douce">Active la personne dans le hub pour l'ajouter à des projets.</p>
       ) : (
         <>
-          {a.projets.length === 0 ? (
+          {a.projects.length === 0 ? (
             <p className="m-0 text-encre-douce">Dans aucun projet du hub.</p>
           ) : (
             <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
-              {a.projets.map((p) => {
+              {a.projects.map((p) => {
                 const reason = p.last_human
                   ? "Dernière personne du projet."
-                  : p.groupes.length > 0
-                    ? `Porté·e par ${p.groupes.length > 1 ? "les groupes" : "le groupe"} ${p.groupes.join(", ")}.`
+                  : p.groups.length > 0
+                    ? `Porté·e par ${p.groups.length > 1 ? "les groupes" : "le groupe"} ${p.groups.join(", ")}.`
                     : null;
                 return (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2" data-testid="acces-projet">
@@ -559,7 +559,7 @@ function Projects({ a, announce }: Props) {
                         url={p.url}
                         className={`inline-flex min-h-11 items-center font-bold text-encre underline-offset-2 hover:underline ${focus} [overflow-wrap:anywhere]`}
                       >
-                        {p.nom}
+                        {p.name}
                       </AppLink>
                       {p.archive && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Archivé</span>}
                       {reason && (
@@ -570,7 +570,7 @@ function Projects({ a, announce }: Props) {
                     </span>
                     <span className="flex flex-wrap items-center gap-2">
                       <label htmlFor={`acces-role-${p.id}`} className="sr-only">
-                        Rôle dans {p.nom}
+                        Rôle dans {p.name}
                       </label>
                       <select
                         id={`acces-role-${p.id}`}
@@ -592,7 +592,7 @@ function Projects({ a, announce }: Props) {
                         }
                         aria-disabled={busy || reason !== null || undefined}
                         aria-describedby={reason ? `raison-${p.id}` : undefined}
-                        aria-label={`Retirer du projet ${p.nom}`}
+                        aria-label={`Retirer du projet ${p.name}`}
                         className={secondaryClass}
                       >
                         Retirer
@@ -607,8 +607,8 @@ function Projects({ a, announce }: Props) {
             <div className="flex flex-wrap items-center gap-2 border-t border-encre/10 pt-3">
               <SearchableList
                 label="Ajouter à un projet"
-                options={[{ valeur: "", libelle: "Choisir un projet…" }, ...a.addable_projects.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
-                valeur={choice}
+                options={[{ value: "", label: "Choisir un projet…" }, ...a.addable_projects.map((p) => ({ value: String(p.id), label: p.name }))]}
+                value={choice}
                 onChoose={setChoice}
                 testId="projet-a-ajouter"
                 className="min-w-48 flex-1 basis-56"
@@ -628,21 +628,21 @@ function Projects({ a, announce }: Props) {
 // « Ce que X voit » : un résumé, en lecture, de ce que ces accès lui ouvrent.
 function Sees({ a }: { a: AccessContact }) {
   const v = a.sees;
-  const rows: { oui: boolean; texte: string }[] = [
-    { oui: v.espace_membre, texte: v.espace_membre ? "Son espace membre My Semisto" : "Pas d'espace membre" },
-    { oui: v.application, texte: v.application ? `L'application de l'équipe du hub ${a.hub.nom}` : `Rien du hub ${a.hub.nom}` },
+  const rows: { yes: boolean; text: string }[] = [
+    { yes: v.member_space, text: v.member_space ? "Son espace membre My Semisto" : "Pas d'espace membre" },
+    { yes: v.application, text: v.application ? `L'application de l'équipe du hub ${a.hub.name}` : `Rien du hub ${a.hub.name}` },
   ];
   if (v.application) {
-    rows.push({ oui: v.projets > 0, texte: plural(v.projets, "projet comme membre", "projets comme membre", "Aucun projet comme membre") });
+    rows.push({ yes: v.projects > 0, text: plural(v.projects, "projet comme membre", "projets comme membre", "Aucun projet comme membre") });
     rows.push({
-      oui: v.readable_projects > 0,
-      texte: plural(v.readable_projects, "projet du hub en lecture", "projets du hub en lecture", "Aucun projet du hub en lecture"),
+      yes: v.readable_projects > 0,
+      text: plural(v.readable_projects, "projet du hub en lecture", "projets du hub en lecture", "Aucun projet du hub en lecture"),
     });
     rows.push({
-      oui: v.lenses.length > 0,
-      texte: v.lenses.length > 0 ? `${v.lenses.length > 1 ? "Les lentilles" : "La lentille"} ${v.lenses.join(", ")}` : "Aucune lentille",
+      yes: v.lenses.length > 0,
+      text: v.lenses.length > 0 ? `${v.lenses.length > 1 ? "Les lentilles" : "La lentille"} ${v.lenses.join(", ")}` : "Aucune lentille",
     });
-    rows.push({ oui: v.admin, texte: v.admin ? "Les réglages du hub" : "Pas les réglages du hub" });
+    rows.push({ yes: v.admin, text: v.admin ? "Les réglages du hub" : "Pas les réglages du hub" });
   }
   return (
     <aside
@@ -651,15 +651,15 @@ function Sees({ a }: { a: AccessContact }) {
       data-testid="acces-voit"
     >
       <h2 id="t-acces-voit" className="m-0 text-base font-black text-encre">
-        Ce que {a.contact.prenom} voit
+        Ce que {a.contact.first_name} voit
       </h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
         {rows.map((l) => (
-          <li key={l.texte} className={`flex items-start gap-2 ${l.oui ? "text-encre" : "text-texte-discret"}`}>
-            <span aria-hidden="true" className={`mt-0.5 flex-none font-bold ${l.oui ? "text-ton-succes" : "text-texte-discret"}`}>
-              {l.oui ? "✓" : "–"}
+          <li key={l.text} className={`flex items-start gap-2 ${l.yes ? "text-encre" : "text-texte-discret"}`}>
+            <span aria-hidden="true" className={`mt-0.5 flex-none font-bold ${l.yes ? "text-ton-succes" : "text-texte-discret"}`}>
+              {l.yes ? "✓" : "–"}
             </span>
-            <span className="[overflow-wrap:anywhere]">{l.texte}</span>
+            <span className="[overflow-wrap:anywhere]">{l.text}</span>
           </li>
         ))}
       </ul>

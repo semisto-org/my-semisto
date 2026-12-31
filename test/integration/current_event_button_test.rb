@@ -67,7 +67,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   end
 
   test "pendant l'événement, le bouton est rendu sur une page quelconque" do
-    recording = evenement(titre: "Chantier à la pépinière")
+    recording = event(title: "Chantier à la pépinière")
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -89,7 +89,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # 2026-11-27 (Michael) — la pastille vit DANS la My Bar, elle ne flotte plus
   # au-dessus de la page.
   test "la pastille est rendue dans la rangée de la My Bar" do
-    evenement
+    event
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar] .tn-my-bar-rangee > [data-testid=current-event-dock] a[data-testid=current-event-link]"
     assert_select "[data-testid=current-event-dock]", 1
@@ -98,7 +98,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # 2026-11-27 (Michael) — « Ça affiche "En cours" même lorsque l'événement n'a
   # pas encore commencé. » Dans les 20 minutes d'avance, elle dit « Bientôt ».
   test "avant l'heure prévue, dans la fenêtre d'avance, la pastille dit Bientôt" do
-    recording = evenement(debut: 10.minutes.from_now, fin: 70.minutes.from_now, titre: "Réunion de 12h10")
+    recording = event(start: 10.minutes.from_now, finish: 70.minutes.from_now, title: "Réunion de 12h10")
 
     get root_path(ancienne: 1)
     assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |links|
@@ -114,7 +114,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   end
 
   test "le bouton est un LIEN, pas un bouton JS" do
-    evenement
+    event
     get root_path(ancienne: 1)
     assert_select "[data-testid=current-event-dock] a[href]"
     assert_select "[data-testid=current-event-dock] button", 0
@@ -126,7 +126,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # sur le même écran voit donc le bouton apparaître tout seul à H-20, sans
   # rechargement et sans un seul sondage réseau.
   test "avant la fenêtre, le lien est rendu mais masqué — c'est l'horloge locale qui l'ouvrira" do
-    recording = evenement(debut: 3.hours.from_now, fin: 4.hours.from_now)
+    recording = event(start: 3.hours.from_now, finish: 4.hours.from_now)
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -136,7 +136,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   end
 
   test "après la fin, plus rien du tout dans le HTML — une fenêtre refermée ne rouvre pas" do
-    evenement(debut: 4.hours.ago, fin: 3.hours.ago)
+    event(start: 4.hours.ago, finish: 3.hours.ago)
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -146,8 +146,8 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # 2026-11-27 (Michael) — « faire ressortir visuellement l'événement en cours »
   # dans le panneau Agenda de la My Bar et sur le calendrier.
   test "le panneau Agenda de la My Bar fait ressortir l'événement en cours" do
-    evenement(titre: "Réunion en cours")
-    evenement(debut: 3.hours.from_now, fin: 4.hours.from_now, titre: "Plus tard")
+    event(title: "Réunion en cours")
+    event(start: 3.hours.from_now, finish: 4.hours.from_now, title: "Plus tard")
 
     get my_events_tray_path
     assert_response :success
@@ -158,8 +158,8 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   end
 
   test "le calendrier fait ressortir l'événement en cours, en agenda comme en grille" do
-    evenement(titre: "Réunion en cours")
-    evenement(debut: 3.hours.from_now, fin: 4.hours.from_now, titre: "Plus tard")
+    event(title: "Réunion en cours")
+    event(start: 3.hours.from_now, finish: 4.hours.from_now, title: "Plus tard")
 
     get calendar_path(view: "agenda", month: "2026-03", ancienne: 1)
     assert_response :success
@@ -176,9 +176,9 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # ── ISC-1270 — un seul bouton visible, jamais une pile ──────────────────────
 
   test "trois événements en cours : UN seul lien visible, celui commencé le plus récemment" do
-    evenement(debut: 3.hours.ago, fin: 2.hours.from_now, titre: "Le plus ancien")
-    recent = evenement(debut: 5.minutes.ago, fin: 2.hours.from_now, titre: "Le plus récent")
-    evenement(debut: 1.hour.ago, fin: 2.hours.from_now, titre: "Celui du milieu")
+    event(start: 3.hours.ago, finish: 2.hours.from_now, title: "Le plus ancien")
+    recent = event(start: 5.minutes.ago, finish: 2.hours.from_now, title: "Le plus récent")
+    event(start: 1.hour.ago, finish: 2.hours.from_now, title: "Celui du milieu")
 
     get root_path(ancienne: 1)
     assert_response :success
@@ -198,7 +198,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # rend le même bouton que le layout `application`.
   test "pendant l'événement, le bouton est rendu dans une lentille aussi" do
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    recording = evenement(titre: "Réunion d'équipe")
+    recording = event(title: "Réunion d'équipe")
 
     get edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde"), ancienne: 1)
     assert_response :success
@@ -208,7 +208,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # ── ISC-1273 — là où il ne vit pas ──────────────────────────────────────────
 
   test "AUCUN bouton sur l'écran de connexion" do
-    evenement
+    event
     delete session_path
 
     get new_session_path
@@ -259,9 +259,9 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1) # première visite : caches de schéma et de vue chauds
     without_event, _ = measure { get root_path(ancienne: 1) }
 
-    evenement(titre: "Première")
-    evenement(debut: 5.minutes.ago, fin: 40.minutes.from_now, titre: "Deuxième")
-    evenement(debut: 2.hours.from_now, fin: 3.hours.from_now, titre: "Troisième")
+    event(title: "Première")
+    event(start: 5.minutes.ago, finish: 40.minutes.from_now, title: "Deuxième")
+    event(start: 2.hours.from_now, finish: 3.hours.from_now, title: "Troisième")
     with_events, queries = measure { get root_path(ancienne: 1) }
 
     assert_select "[data-testid=current-event-dock]", 1, "le décor doit bien rendre le bouton"
@@ -283,12 +283,12 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # `require`.
   def instant = Time.zone.parse(INSTANT)
 
-  def evenement(debut: 10.minutes.ago, fin: 50.minutes.from_now, titre: "Réunion d'équipe")
+  def event(start: 10.minutes.ago, finish: 50.minutes.from_now, title: "Réunion d'équipe")
     recording = write_as(@user) do
       Recording.compose!(
         bucket: @project, creator: @user, parent: @schedule,
-        recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin),
-        title: titre
+        recordable: ScheduleEntry.new(starts_at: start, ends_at: finish),
+        title: title
       )
     end
     recording.recordable.schedule_entry_participants.create!(user: @user)

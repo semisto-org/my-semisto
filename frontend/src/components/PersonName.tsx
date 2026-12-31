@@ -26,9 +26,9 @@ export function PersonName({ id, name, hubId, className = "" }: Props) {
   const frame = useRef<HTMLSpanElement>(null);
   const panel = useId();
 
-  const close = (renderFocus: boolean) => {
+  const close = (returnFocus: boolean) => {
     setOpen(false);
-    if (renderFocus) button.current?.focus();
+    if (returnFocus) button.current?.focus();
   };
 
   useEffect(() => {
@@ -71,7 +71,7 @@ export function PersonName({ id, name, hubId, className = "" }: Props) {
   );
 }
 
-function RecordView({ id, name, hubId, panel, close: close }: { id: number; name: string; hubId: number; panel: string; close: () => void }) {
+function RecordView({ id, name, hubId, panel, close }: { id: number; name: string; hubId: number; panel: string; close: () => void }) {
   const query = usePersonRecord(id, hubId, true);
   const f = query.data;
   const title = useRef<HTMLParagraphElement>(null);
@@ -101,7 +101,7 @@ function RecordView({ id, name, hubId, panel, close: close }: { id: number; name
     if (open.isPending) return;
     setPingRefusal(null);
     open.mutate(
-      { personnes: [id] },
+      { people: [id] },
       {
         onSuccess: (c) => navigate(messagingLink("direct", c.id, hubId), { state: { focusTitre: true } }),
         onError: (e) =>

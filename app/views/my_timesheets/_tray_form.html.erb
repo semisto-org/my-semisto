@@ -11,8 +11,8 @@
 
     locals : projects · saisie (un Timesheet refusé dont on repeuple les champs,
              ou nil) · selected_project_id · erreur (message, ou nil) %>
-<% saisie = local_assigns[:saisie] %>
-<% erreur = local_assigns[:erreur] %>
+<% input = local_assigns[:input] %>
+<% error = local_assigns[:error] %>
 <%# #883 — LA CONFIRMATION. Michael, 2026-08-24 : « quand c'est enregistré,
     affiche une notification précisant que le timesheet a été enregistré, pour
     que l'utilisateur soit bien au courant. »
@@ -32,11 +32,11 @@
     est ouvert faisait donc échouer la saisie EN SILENCE — précisément le défaut
     que cette issue corrige, survivant du côté erreur. Le message est désormais
     hors de la condition : un refus se dit, quoi qu'il reste à afficher dessous. %>
-<% if erreur.present? || confirmation.present? %>
+<% if error.present? || confirmation.present? %>
   <div class="px-6 pt-5">
-    <% if erreur.present? %>
+    <% if error.present? %>
       <p class="rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-600"
-         role="alert" data-testid="tray-timesheet-error"><%= erreur %></p>
+         role="alert" data-testid="tray-timesheet-error"><%= error %></p>
     <% end %>
     <%# `role="status"` et non `role="alert"` : une réussite s'annonce sans
         interrompre. Un lecteur d'écran la lit à la fin de l'énoncé en cours. %>
@@ -100,11 +100,11 @@
         </h3>
         <ul class="mt-2 flex flex-col gap-1.5">
           <% today.each do |ts| %>
-            <% projet = ts.recording&.bucket %>
+            <% project = ts.recording&.bucket %>
             <li class="flex items-center gap-2 text-sm" data-testid="tray-timesheet-today-row">
-              <span class="h-2 w-2 flex-none rounded-full" style="background: <%= projet&.color.presence || "var(--color-brand-600)" %>" aria-hidden="true"></span>
+              <span class="h-2 w-2 flex-none rounded-full" style="background: <%= project&.color.presence || "var(--color-brand-600)" %>" aria-hidden="true"></span>
               <span class="min-w-0 flex-1 truncate">
-                <span class="font-medium text-loam-900"><%= projet&.name %></span>
+                <span class="font-medium text-loam-900"><%= project&.name %></span>
                 <% if ts.description.present? %><span class="text-loam-500"> · <%= ts.description %></span><% end %>
               </span>
               <span class="flex-none rounded-md px-1.5 text-xs font-semibold leading-5 <%= ts.billable ? "bg-brand-100 text-brand-700" : "bg-humus-100 text-humus-700" %>">
@@ -152,7 +152,7 @@
       <div class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <label class="col-span-2 block sm:col-span-1">
           <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_date") %></span>
-          <%= date_field_tag "timesheet[worked_on]", (saisie&.worked_on || Date.current),
+          <%= date_field_tag "timesheet[worked_on]", (input&.worked_on || Date.current),
                 class: "input w-full", required: true,
                 "aria-label": t("ui.tray_timesheet_date"),
                 data: { testid: "tray-timesheet-date" } %>
@@ -168,7 +168,7 @@
         <label class="block">
           <span class="tn-pointage-libelle"><%= t("ui.heures") %></span>
           <span class="relative block">
-            <%= number_field_tag "timesheet[hours]", saisie&.hours,
+            <%= number_field_tag "timesheet[hours]", input&.hours,
                   step: "0.25", min: "0.25", required: true,
                   class: "input w-full pr-8 tabular-nums",
                   data: { testid: "tray-timesheet-hours" } %>
@@ -178,7 +178,7 @@
         <label class="block">
           <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_km_libelle") %></span>
           <span class="relative block">
-            <%= number_field_tag "timesheet[kilometers]", saisie&.kilometers.presence,
+            <%= number_field_tag "timesheet[kilometers]", input&.kilometers.presence,
                   step: 1, min: 0, placeholder: "0", class: "input w-full pr-10 tabular-nums",
                   "aria-label": t("ui.kilometres"),
                   data: { testid: "tray-timesheet-km" } %>
@@ -222,7 +222,7 @@
         <%= select_tag "project_id",
               tag.option(t("ui.tray_timesheet_projet_choisir"), value: "", selected: projet_choisi.blank?,
                          data: { placeholder: true }) +
-              grouped_options_for_select(projects.map { |libelle, liste| [ libelle, liste.map { |p| [ p.name, p.id ] } ] },
+              grouped_options_for_select(projects.map { |label, list| [ label, list.map { |p| [ p.name, p.id ] } ] },
                                          projet_choisi),
               required: true,
               class: "select-sm w-full", "aria-label": t("ui.tray_timesheet_projet"),
@@ -290,7 +290,7 @@
           du modèle : le navigateur et le serveur ne peuvent pas diverger. %>
       <label class="block">
         <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_note") %></span>
-        <%= text_field_tag "timesheet[description]", saisie&.description,
+        <%= text_field_tag "timesheet[description]", input&.description,
               maxlength: Timesheet::NOTE_MAX, class: "input-sm w-full",
               placeholder: t("ui.tray_timesheet_note_placeholder"),
               data: { testid: "tray-timesheet-note" } %>
@@ -324,7 +324,7 @@
           valeurs `1`/`0`, testids inchangés. %>
       <%# Semos PAR DÉFAUT (Michael, 2026-10-28) : une saisie neuve part sur
           « Semos » ; seule une saisie refusée qu'on repeuple garde sa nature. %>
-      <% semos = saisie.nil? || !saisie.billable? %>
+      <% semos = input.nil? || !input.billable? %>
       <%# ISC-1236 (#1242) — le segment et sa case « hors forfait » vivent sous
           UN MÊME contrôleur : la case ne veut rien dire sur du Semos, elle ne
           se montre donc que quand « Facturable » est retenu, et le retour au
@@ -337,11 +337,11 @@
         <div class="tn-segbar inline-flex w-full gap-1 rounded-xl border border-loam-300 p-1 text-base"
              role="radiogroup" aria-label="<%= t("ui.tray_timesheet_nature") %>">
           <% [ [ "1", t("ui.facturable_maj"), !semos, "billable" ],
-               [ "0", t("ui.semos"), semos, "volunteer" ] ].each do |valeur, libelle, actif, cle| %>
+               [ "0", t("ui.semos"), semos, "volunteer" ] ].each do |value, label, active, key| %>
             <label class="tn-seg flex-1 cursor-pointer rounded-lg px-3 py-2.5 text-center transition">
-              <%= radio_button_tag "timesheet[billable]", valeur, actif, class: "sr-only",
-                    data: { testid: "tray-timesheet-#{cle}", timesheet_nature_target: "radio" } %>
-              <span><%= libelle %></span>
+              <%= radio_button_tag "timesheet[billable]", value, active, class: "sr-only",
+                    data: { testid: "tray-timesheet-#{key}", timesheet_nature_target: "radio" } %>
+              <span><%= label %></span>
             </label>
           <% end %>
         </div>
@@ -357,7 +357,7 @@
         <div class="flex items-start gap-2" data-timesheet-nature-target="beyond"
              data-testid="tray-timesheet-beyond-row">
           <label class="flex items-start gap-2.5 text-base text-loam-700">
-            <%= check_box_tag "timesheet[beyond_package]", "1", saisie&.beyond_package?,
+            <%= check_box_tag "timesheet[beyond_package]", "1", input&.beyond_package?,
                   class: "mt-0.5 h-4 w-4 flex-none rounded border-loam-300",
                   data: { testid: "tray-timesheet-beyond", timesheet_nature_target: "beyondCheckbox" } %>
             <span><%= t("ui.hors_forfait_client") %></span>

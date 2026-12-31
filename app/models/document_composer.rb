@@ -16,7 +16,7 @@ class DocumentComposer
     @user = user
     @project = project
     @hub = hub
-    @vault = ProjectVaults.new(project, hub).dossier!(vault_id)
+    @vault = ProjectVaults.new(project, hub).folder!(vault_id)
     raise NotWritable unless project.writable_by?(user)
   end
 

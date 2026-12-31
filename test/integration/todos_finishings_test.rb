@@ -118,7 +118,7 @@ class TodosFinishingsTest < ActionDispatch::IntegrationTest
     end
     task = @task.recordable.reload
     assert task.completed?
-    assert_equal @user, task.completer, "c'est complete! qui a joué, pas un update! muet"
+    assert_equal @user, task.completer, "c'est completer! qui a joué, pas un update! muet"
 
     patch todo_path(@task), params: { todo: { title: @task.title, completed: "0" }, contexte: "todoset" }
     assert_not @task.recordable.reload.completed?, "décocher rouvre"

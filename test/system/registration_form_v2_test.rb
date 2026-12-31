@@ -9,17 +9,17 @@ class RegistrationFormV2Test < ApplicationSystemTestCase
   setup do
     @hub = hubs(:wallonie)
     @me = users(:one)
-    @projet = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me)
-    @projet.project_memberships.create!(user: @me)
-    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
-    @event = Recording.compose!(bucket: @projet, creator: @me, parent: agenda,
+    @project = Project.create!(hub: @hub, name: "Chantiers", kind: "circle", creator: @me)
+    @project.project_memberships.create!(user: @me)
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @me).root_recording
+    @event = Recording.compose!(bucket: @project, creator: @me, parent: agenda,
       recordable: ScheduleEntry.new(starts_at: 10.days.from_now.change(hour: 9)), title: "Chantier participatif")
   end
 
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   def write_in_react(field, text)

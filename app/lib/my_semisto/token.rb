@@ -25,13 +25,13 @@ module MySemisto
     module_function
 
     # Verifier dédié (salt :member_login) — dérivé de secret_key_base.
-    def verifier
+    def check
       Rails.application.message_verifier(:member_login)
     end
 
     # Lien de connexion classique (demande par email). 72 h par défaut.
     def login_link(member, expires_in: LOGIN_TTL)
-      verifier.generate({ member_id: member.id }, purpose: LOGIN_PURPOSE, expires_in: expires_in)
+      check.generate({ member_id: member.id }, purpose: LOGIN_PURPOSE, expires_in: expires_in)
     end
 
     # Lien « un clic » 21 j embarqué dans les emails Academio (redirect vers une
@@ -39,12 +39,12 @@ module MySemisto
     def generate_one_click_token(member, redirect: nil)
       payload = { member_id: member.id }
       payload[:redirect] = redirect if redirect.present?
-      verifier.generate(payload, purpose: LOGIN_PURPOSE, expires_in: ONE_CLICK_TTL)
+      check.generate(payload, purpose: LOGIN_PURPOSE, expires_in: ONE_CLICK_TTL)
     end
 
     # Impersonation admin (émission = It.6). La vérification est déjà branchée.
     def generate_impersonation_token(member)
-      verifier.generate({ member_id: member.id }, purpose: IMPERSONATION_PURPOSE, expires_in: IMPERSONATION_TTL)
+      check.generate({ member_id: member.id }, purpose: IMPERSONATION_PURPOSE, expires_in: IMPERSONATION_TTL)
     end
 
     # Retourne le Member résolu LIVE, ou nil si jeton absent/invalide/expiré/
@@ -88,7 +88,7 @@ module MySemisto
     end
 
     def verify_with_purpose(token, purpose)
-      verifier.verify(token, purpose: purpose)
+      check.verify(token, purpose: purpose)
     rescue ActiveSupport::MessageVerifier::InvalidSignature
       nil
     end

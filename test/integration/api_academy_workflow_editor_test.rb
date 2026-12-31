@@ -40,25 +40,25 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/types/#{@type.id}/workflow"
     assert_response :success
     w = JSON.parse(response.body)["academy_workflow"]
-    step = w["phases"].find { |p| p["cle"] == "before" }["etapes"].first
-    assert_equal({ "phase" => "before", "anchor" => "first_day", "offset" => -7, "heure" => "09:00" }, step.slice("phase", "anchor", "offset", "heure"))
+    step = w["phases"].find { |p| p["key"] == "before" }["steps"].first
+    assert_equal({ "phase" => "before", "anchor" => "first_day", "offset" => -7, "hour" => "09:00" }, step.slice("phase", "anchor", "offset", "hour"))
     a = step["actions"].sole
     assert_equal action.id, a["id"]
-    assert_equal %w[participants trainers], a["destinataires"]
-    assert_equal "On se voit {prenom}", a["objet"]
+    assert_equal %w[participants trainers], a["recipients"]
+    assert_equal "On se voit {prenom}", a["subject"]
     assert_includes a["message"], "Bonjour {prenon}"
     assert_not_includes a["message"], "trix-content", "le HTML de l'éditeur, sans l'enveloppe du rendu"
-    assert_equal "review", a["envoi"]
-    assert a["rattrapage"]
+    assert_equal "review", a["sending"]
+    assert a["catch_up"]
     assert_equal [ "prenon" ], a["unknown_variables"]
 
-    assert_equal [ { "id" => other.id, "nom" => "Greffe" } ], w["copy_from"], "seulement les types qui ont un workflow, pas lui-même"
-    coordination = w["roles"].find { |r| r["cle"] == "coordination" }
+    assert_equal [ { "id" => other.id, "name" => "Greffe" } ], w["copy_from"], "seulement les types qui ont un workflow, pas lui-même"
+    coordination = w["roles"].find { |r| r["key"] == "coordination" }
     assert_equal users(:two).id, coordination["chosen"]
-    assert_equal "Qui a créé la session", coordination["vide"]
-    assert_equal "Comme la coordination", w["roles"].find { |r| r["cle"] == "trainers" }["vide"]
-    assert_includes w["personnes"].map { |p| p["id"] }, @me.id
-    assert_equal WorkflowStep::ANCHORS, w.dig("options", "anchors").map { |x| x["cle"] }
+    assert_equal "Qui a créé la session", coordination["empty"]
+    assert_equal "Comme la coordination", w["roles"].find { |r| r["key"] == "trainers" }["empty"]
+    assert_includes w["people"].map { |p| p["id"] }, @me.id
+    assert_equal WorkflowStep::ANCHORS, w.dig("options", "anchors").map { |x| x["key"] }
     assert_equal WorkflowAction::VARIABLES, w.dig("options", "variables")
     assert_equal "each_block", w.dig("options", "anchors_by_phase", "before")
   end

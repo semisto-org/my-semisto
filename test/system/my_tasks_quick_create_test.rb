@@ -8,13 +8,13 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
     @user = users(:one)
     @other_one = users(:two)
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user)
-    schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @project.install_tool!(kind: "todoset", name: "À faire", creator: @user)
+    schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     type = @hub.meeting_types.create!(name: "Cercle Pépinière")
     at_time = 3.days.from_now.change(hour: 14)
-    @meeting = Recording.compose!(bucket: @projet, creator: @user, parent: schedule,
+    @meeting = Recording.compose!(bucket: @project, creator: @user, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 2.hours, meeting_type: type),
       title: "Cercle Pépinière de novembre").recordable
     @meeting.designate_organizers!([ @user.id ])

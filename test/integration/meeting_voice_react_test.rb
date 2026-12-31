@@ -33,7 +33,7 @@ class MeetingVoiceReactTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
 
   def transcript!
-    MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: [
+    MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: [
       { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud.", "start" => 12 },
       { "speaker" => "speaker_1", "text" => "Le devis est arrivé.", "start" => 40 }
     ])
@@ -121,7 +121,7 @@ class MeetingVoiceReactTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écoute redirige vers l'enregistrement" do
-    MeetingTranscript.drop_audio!(entry: @entry, by: @organizer, fichier: audio)
+    MeetingTranscript.drop_audio!(entry: @entry, by: @organizer, file: audio)
     get "#{base}/audio", headers: @auth
     assert_response :redirect
   end
@@ -144,7 +144,7 @@ class MeetingVoiceReactTest < ActionDispatch::IntegrationTest
   # ── La fiche dit ce que l'écran offre ──────────────────────────────────────
 
   test "la fiche : relancer après un échec avec enregistrement, détail technique aux seuls admins" do
-    transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @organizer, fichier: audio)
+    transcript = MeetingTranscript.drop_audio!(entry: @entry, by: @organizer, file: audio)
     transcript.mark_failed!("ffmpeg_failed", "moov atom not found")
 
     get "/api/v1/my/meetings/#{@recording.id}", headers: request_headers(@organizer)

@@ -17,13 +17,13 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
 
   def refuse(url, dns = {}, &transport)
     f, calls = fetcher(dns, &transport)
-    assert_raises(LinkPreview::Fetcher::Refusal, url) { f.get(url, accepte: PAGE, max_bytes: 1000) }
+    assert_raises(LinkPreview::Fetcher::Refusal, url) { f.get(url, accepted: PAGE, max_bytes: 1000) }
     calls
   end
 
   test "une page publique passe, et la connexion vise l'adresse VÉRIFIÉE" do
     f, calls = fetcher
-    answer = f.get("https://exemple.org/page", accepte: PAGE, max_bytes: 1000)
+    answer = f.get("https://exemple.org/page", accepted: PAGE, max_bytes: 1000)
     assert_equal "text/html", answer.content_type
     assert_equal "utf-8", answer.charset
     assert_equal [ [ "https://exemple.org/page", "93.184.216.34" ] ], calls
@@ -55,10 +55,10 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
     resolved = []
     f = LinkPreview::Fetcher.new(resolveur: ->(host) { resolved << host; [ "93.184.216.34" ] }, transport: ->(*) { HTML.call })
     [ "http://#{"a" * 64}.exemple.org/", "http://#{([ "abc" ] * 70).join(".")}.org/" ].each do |url|
-      assert_raises(LinkPreview::Fetcher::Refusal, url) { f.get(url, accepte: PAGE, max_bytes: 1000) }
+      assert_raises(LinkPreview::Fetcher::Refusal, url) { f.get(url, accepted: PAGE, max_bytes: 1000) }
     end
     assert_empty resolved
-    assert f.get("https://#{"a" * 63}.exemple.org/", accepte: PAGE, max_bytes: 1000)
+    assert f.get("https://#{"a" * 63}.exemple.org/", accepted: PAGE, max_bytes: 1000)
   end
 
   test "schéma et port : http(s) sur 80/443 seulement" do
@@ -85,7 +85,7 @@ class LinkPreview::FetcherTest < ActiveSupport::TestCase
   test "un type de contenu inattendu est refusé, et le corps est borné" do
     refuse("https://exemple.org/fichier.zip") { [ 200, { "content-type" => "application/zip" }, "PK" ] }
     f, = fetcher { [ 200, { "content-type" => "text/html" }, "x" * 5000 ] }
-    assert_equal 1000, f.get("https://exemple.org/", accepte: PAGE, max_bytes: 1000).corps.bytesize
+    assert_equal 1000, f.get("https://exemple.org/", accepted: PAGE, max_bytes: 1000).body.bytesize
   end
 
   test "une erreur HTTP est un refus" do

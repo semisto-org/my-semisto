@@ -124,8 +124,8 @@ function stub({
   list = LIST,
   retro = RETRO,
   refusal,
-  gestes: actions = ACTIONS,
-}: { list?: RetrospectivesPage; retro?: RetrospectivePage; refusal?: { status: number; code: string }; gestes?: RecordingActions } = {}) {
+  gestures: actions = ACTIONS,
+}: { list?: RetrospectivesPage; retro?: RetrospectivePage; refusal?: { status: number; code: string }; gestures?: RecordingActions } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -342,7 +342,7 @@ describe("Rétrospectives", () => {
   it("a reader keeps the bookmark, the link and the history, and gets neither archive nor trash", async () => {
     stub({
       retro: { ...RETRO, project: { ...PROJECT, writable: false }, members: [] },
-      gestes: { ...ACTIONS, writable: false, movable: false, copyable: false, notified: null },
+      gestures: { ...ACTIONS, writable: false, movable: false, copyable: false, notified: null },
     });
     renderPage("/projects/7/retrospectives/61");
     await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });

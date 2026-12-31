@@ -21,7 +21,7 @@ export type EverythingItem = {
   created_at: string;
   completed: boolean | null;
   excerpt: string | null;
-  lien: EverythingLink;
+  link: EverythingLink;
   // Une tâche ou une carte.
   assignees?: { id: number; name: string | null }[];
   due_on?: string | null;
@@ -31,9 +31,9 @@ export type EverythingItem = {
   // Un message.
   category?: string | null;
   // Un commentaire : tout ce que lit sa carte (corps, réactions, droits du menu •••).
-  commentaire?: AllComment;
+  comment?: AllComment;
   // Un fichier, un document ou un lien.
-  fichier?: AllFile;
+  file?: AllFile;
 };
 export type AllComment = CommentMenuData & {
   author: { id: number | null; name: string | null } | null;
@@ -42,22 +42,22 @@ export type AllComment = CommentMenuData & {
   voice_note: VoiceNote | null;
   source_html: string | null;
   // Les fichiers d'une réponse reçue par e-mail.
-  pieces: { nom: string; taille: number; type: string; url: string }[];
+  records: { name: string; size: number; type: string; url: string }[];
 };
 export type AllFile = {
-  genre: "upload" | "document" | "lien";
+  kind: "upload" | "document" | "lien";
   can_write: boolean;
   // Un fichier envoyé (les champs suivants manquent s'il est sans pièce).
-  legende?: string | null;
-  nom?: string;
+  caption?: string | null;
+  name?: string;
   type?: string;
-  taille?: number;
-  apercu?: "image" | "pdf" | null;
+  size?: number;
+  preview?: "image" | "pdf" | null;
   thumb?: string | null;
   preview_url?: string | null;
   download_url?: string;
   // Un lien : son adresse et son service.
-  adresse?: string;
+  address?: string;
   service?: string | null;
 };
 export type EverythingScreen = EverythingScreenInfo & {

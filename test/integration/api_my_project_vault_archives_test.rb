@@ -25,10 +25,10 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
-  def projet(name, membres: [ @me ], hub: @hub)
+  def project(name, members: [ @me ], hub: @hub)
     Current.set(user: @other_one, hub: hub) do
       p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other_one, access: "invite_only")
-      ([ @other_one ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      ([ @other_one ] + members).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       vault = p.install_tool!(kind: "vault", creator: @other_one).root_recording
       [ p, vault ]
     end
@@ -39,10 +39,10 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
   end
 
   def archive_path(p, folder) = "/api/v1/my/projects/#{p.id}/vaults/#{folder.id}/archive"
-  def erreur = JSON.parse(response.body).dig("error", "code")
+  def error = JSON.parse(response.body).dig("error", "code")
 
   test "une sélection part en archive : horodatée, ancienne archive purgée, seulement les éléments du dossier" do
-    p, vault = projet("Verger")
+    p, vault = project("Verger")
     a = document(p, vault, "Plan")
     b = document(p, vault, "Coupe")
     vault.recordable.archive.attach(io: StringIO.new("vieux"), filename: "vieux.zip", content_type: "application/zip")
@@ -60,30 +60,30 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
   end
 
   test "un lecteur est refusé : rien n'est enfilé, l'archive attachée reste, la demande n'est pas horodatée" do
-    p, vault = projet("Lecture", membres: [])
+    p, vault = project("Lecture", members: [])
     a = document(p, vault, "Plan")
     vault.recordable.archive.attach(io: StringIO.new("vieux"), filename: "vieux.zip", content_type: "application/zip")
     assert_no_enqueued_jobs(only: VaultZipJob) do
       post archive_path(p, vault), params: { ids: [ a.id ] }, headers: @auth, as: :json
     end
     assert_response :forbidden
-    assert_equal "read_only_project", erreur
+    assert_equal "read_only_project", error
     assert vault.recordable.reload.archive.attached?
     assert_nil vault.recordable.archive_requested_at
   end
 
   test "un élément d'un autre projet ou d'un autre hub ne rejoint pas l'archive" do
-    p, vault = projet("Verger")
-    other, other_vault = projet("Ailleurs")
+    p, vault = project("Verger")
+    other, other_vault = project("Ailleurs")
     elsewhere = document(other, other_vault, "Intrus")
-    foreign, foreign_vault = projet("Catalan", hub: hubs(:catalunya), membres: [])
+    foreign, foreign_vault = project("Catalan", hub: hubs(:catalunya), members: [])
     far = document(foreign, foreign_vault, "Loin")
 
     assert_no_enqueued_jobs(only: VaultZipJob) do
       post archive_path(p, vault), params: { ids: [ elsewhere.id, far.id ] }, headers: @auth, as: :json
     end
     assert_response :unprocessable_content
-    assert_equal "empty_selection", erreur
+    assert_equal "empty_selection", error
     assert_not vault.recordable.reload.archive_preparing?
 
     # Un dossier d'un autre projet : introuvable.
@@ -92,13 +92,13 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans session ni jeton : 401" do
-    p, vault = projet("Verger")
+    p, vault = project("Verger")
     post archive_path(p, vault), params: { ids: [ 1 ] }, as: :json
     assert_response :unauthorized
   end
 
   test "ranger à la main : l'ordre est écrit pour qui écrit" do
-    p, vault = projet("Verger")
+    p, vault = project("Verger")
     a = document(p, vault, "A")
     b = document(p, vault, "B")
     patch "/api/v1/vaults/#{vault.id}/reorder", params: { ids: [ b.id, a.id ] }, headers: @auth, as: :json
@@ -107,13 +107,13 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
   end
 
   test "ranger à la main : un lecteur est refusé et rien ne bouge" do
-    p, vault = projet("Lecture", membres: [])
+    p, vault = project("Lecture", members: [])
     a = document(p, vault, "A")
     b = document(p, vault, "B")
     before = [ a.position, b.position ]
     patch "/api/v1/vaults/#{vault.id}/reorder", params: { ids: [ b.id, a.id ] }, headers: @auth, as: :json
     assert_response :forbidden
-    assert_equal "read_only_project", erreur
+    assert_equal "read_only_project", error
     assert_equal before, [ a.reload.position, b.reload.position ]
   end
 end

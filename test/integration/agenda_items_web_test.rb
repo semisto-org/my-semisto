@@ -23,7 +23,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     @entry.designate_organizers!([ @organizer.id ])
   end
 
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
+  def flow = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
 
   # ── L'organisateur ──────────────────────────────────────────────────────────
 
@@ -32,14 +32,14 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     assert_difference -> { @entry.agenda_items.count }, 1 do
-      assert_broadcasts flux, 1 do
+      assert_broadcasts flow, 1 do
         post schedule_entry_agenda_items_path(@recording),
              params: { agenda_item: { kind: "point", title: "Météo et tour d'ouverture", owner_id: @organizer.id, duration_minutes: 15 } }
       end
     end
     assert_response :success
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       post schedule_entry_agenda_items_path(@recording),
            params: { agenda_item: { kind: "pause", duration_minutes: 45 } }
     end
@@ -68,13 +68,13 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     sign_in_as @organizer
     post switch_hub_path(@hub)
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       patch schedule_entry_agenda_item_path(@recording, a), params: { agenda_item: { title: "A bis", duration_minutes: 20 } }
     end
     assert_equal "A bis", a.reload.title
 
     # Trois lignes bougent, UNE diffusion : la section se rejoue entière.
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       patch reorder_schedule_entry_agenda_items_path(@recording),
             params: { order: [ { id: pause.id, position: 0 }, { id: b.id, position: 1 }, { id: a.id, position: 2 } ] },
             as: :json
@@ -82,7 +82,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_equal [ pause.id, b.id, a.id ], @entry.agenda_items.reload.map(&:id)
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       delete schedule_entry_agenda_item_path(@recording, b)
     end
     assert_not AgendaItem.exists?(b.id)
@@ -160,7 +160,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     sign_in_as @organizer
     post switch_hub_path(@hub)
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       post schedule_entry_agenda_items_path(@recording),
            params: { agenda_item: { kind: "point", title: "Budget 2026",
                                     description: "<p>On arbitre la pépinière avant l'hiver.</p>" } }
@@ -191,7 +191,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     sign_in_as @organizer
     post switch_hub_path(@hub)
 
-    assert_broadcasts flux, 1 do
+    assert_broadcasts flow, 1 do
       patch schedule_entry_agenda_item_path(@recording, item),
             params: { agenda_item: { description: "<p>Second jet, plus clair.</p>" } }
     end

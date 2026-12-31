@@ -23,7 +23,7 @@ const item = (id: number, extra: Partial<EverythingItem> = {}): EverythingItem =
   created_at: "2026-12-02T10:00:00Z",
   completed: false,
   excerpt: null,
-  lien: { app: `/projects/4/todos/${id}` },
+  link: { app: `/projects/4/todos/${id}` },
   ...extra,
 });
 
@@ -32,7 +32,7 @@ const PEOPLE = [
   { id: 3, name: "Noé Dubois" },
 ];
 
-function stub(byPerson: Record<string, EverythingItem[]>, { limit = 50, refus: refusal = false, statutRefus: refusalStatus = 500, retenir: retain = null as Promise<void> | null } = {}) {
+function stub(byPerson: Record<string, EverythingItem[]>, { limit = 50, refusal = false, refusalStatus = 500, retain = null as Promise<void> | null } = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -99,7 +99,7 @@ describe("Tout", () => {
     stub({
       "": [
         item(7, { completed: true, assignees: [{ id: 3, name: "Noé Dubois" }], due_on: "2026-12-24", comments_count: 2, subtasks: { total: 3, done: 1 } }),
-        item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, lien: { v1: "/open/recording/8" } }),
+        item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, link: { v1: "/open/recording/8" } }),
       ],
     });
     renderPage("/everything/tasks");
@@ -121,7 +121,7 @@ describe("Tout", () => {
   });
 
   it("un message dit sa catégorie et ses commentaires", async () => {
-    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, lien: { app: "/projects/4/messages/5" } })] });
+    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, link: { app: "/projects/4/messages/5" } })] });
     renderPage("/everything/messages");
     const link = await screen.findByRole("link", { name: /Plantation/ });
     expect(link).toHaveTextContent("Annonce");
@@ -176,7 +176,7 @@ describe("Tout", () => {
   it("« Réessayer » reste monté pendant le nouvel essai, et garde le focus après un nouvel échec", async () => {
     let relacher: () => void = () => {};
     const retain = new Promise<void>((r) => (relacher = r));
-    stub({}, { refus: true, statutRefus: 422, retenir: retain });
+    stub({}, { refusal: true, refusalStatus: 422, retain: retain });
     renderPage("/everything/tasks");
     const button = await screen.findByRole("button", { name: "Réessayer" });
     button.focus();
@@ -214,7 +214,7 @@ describe("Tout", () => {
   });
 
   it("un échec se dit, avec « Réessayer » ; un écran inconnu est introuvable", async () => {
-    stub({}, { refus: true });
+    stub({}, { refusal: true });
     renderPage("/everything/tasks");
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger cette liste.");
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();

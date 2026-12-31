@@ -28,9 +28,9 @@ export function Promote() {
   const query = usePromotion(lens === true);
   return (
     <AdministrationFrame
-      titre="Promouvoir des contacts"
+      title="Promouvoir des contacts"
       screen="members"
-      lentille={lens}
+      lens={lens}
       query={query}
       subtitle={(p) => (p.contacts ? `Contacts du hub avec un e-mail, pas encore membres · ${contacts(p.contacts.length)}` : "Contacts du hub")}
     >
@@ -53,7 +53,7 @@ export function Promote() {
   );
 }
 
-function Selection({ contacts: all, untilTo }: { contacts: { id: number; nom: string; email: string }[]; untilTo: string }) {
+function Selection({ contacts: all, untilTo }: { contacts: { id: number; name: string; email: string }[]; untilTo: string }) {
   const client = useQueryClient();
   const searchId = useId();
   const errorId = useId();
@@ -78,7 +78,7 @@ function Selection({ contacts: all, untilTo }: { contacts: { id: number; nom: st
   const ids = useMemo(() => new Set(all.map((c) => c.id)), [all]);
   const selection = [...chosen].filter((id) => ids.has(id));
   const q = normalize(search.trim());
-  const visible = q ? all.filter((c) => normalize(`${c.nom} ${c.email}`).includes(q)) : all;
+  const visible = q ? all.filter((c) => normalize(`${c.name} ${c.email}`).includes(q)) : all;
   const allChosenVisible = visible.length > 0 && visible.every((c) => chosen.has(c.id));
 
   const toggle = (id: number) =>
@@ -181,7 +181,7 @@ function Selection({ contacts: all, untilTo }: { contacts: { id: number; nom: st
                     <label className="flex min-h-11 min-w-0 items-center gap-3 px-2 py-1.5 hover:bg-survol-liste">
                       <input type="checkbox" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} className="h-5 w-5 flex-none" />
                       <span className="flex min-w-0 flex-col">
-                        <span className="break-words font-bold text-encre">{c.nom}</span>
+                        <span className="break-words font-bold text-encre">{c.name}</span>
                         <span className="break-all text-sm text-texte-discret">{c.email}</span>
                       </span>
                     </label>

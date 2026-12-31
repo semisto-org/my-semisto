@@ -292,9 +292,9 @@ function RequestsPage() {
           </p>
         </div>
       ) : initialFailure(list) ? (
-        <Failure quoi="les demandes" query={list} />
+        <Failure what="les demandes" query={list} />
       ) : !d ? (
-        <Skeleton lignes={6} label="Chargement des demandes" />
+        <Skeleton rows={6} label="Chargement des demandes" />
       ) : (
         <>
           <Filters
@@ -399,13 +399,13 @@ function Filters({
             compact
             label="Pôle"
             options={[
-              { valeur: "", libelle: "Pôle : tous" },
+              { value: "", label: "Pôle : tous" },
               ...d.options.poles.map((p) => ({
-                valeur: String(p.id),
-                libelle: p.label,
+                value: String(p.id),
+                label: p.label,
               })),
             ]}
-            valeur={address.get("pole_id") ?? ""}
+            value={address.get("pole_id") ?? ""}
             onChoose={(v) => set({ pole_id: v || null })}
           />
         </div>
@@ -414,18 +414,18 @@ function Filters({
             compact
             label="Porteur·euse"
             options={[
-              { valeur: "", libelle: "Porteur·euse : tous" },
-              { valeur: String(d.options.me), libelle: "À moi" },
-              { valeur: "none", libelle: "Sans porteur·euse" },
+              { value: "", label: "Porteur·euse : tous" },
+              { value: String(d.options.me), label: "À moi" },
+              { value: "none", label: "Sans porteur·euse" },
               ...d.options.people
                 .filter((p) => p.id !== d.options.me)
                 .map((p) => ({
-                  valeur: String(p.id),
-                  libelle: p.name,
-                  groupe: "L'équipe",
+                  value: String(p.id),
+                  label: p.name,
+                  group: "L'équipe",
                 })),
             ]}
-            valeur={address.get("owner_id") ?? ""}
+            value={address.get("owner_id") ?? ""}
             onChoose={(v) => set({ owner_id: v || null })}
           />
         </div>
@@ -434,13 +434,13 @@ function Filters({
             compact
             label="Origine"
             options={[
-              { valeur: "", libelle: "Origine : toutes" },
+              { value: "", label: "Origine : toutes" },
               ...d.options.origins.map((o) => ({
-                valeur: o.value,
-                libelle: o.label,
+                value: o.value,
+                label: o.label,
               })),
             ]}
-            valeur={address.get("origin") ?? ""}
+            value={address.get("origin") ?? ""}
             onChoose={(v) => set({ origin: v || null })}
           />
         </div>
@@ -696,14 +696,14 @@ function RequestDrawer({ id, onClose }: { id: number; onClose: () => void }) {
           <>
             <DrawerHead titleId={titleId} title="Demande" onClose={onClose} />
             <div className="px-4 py-5 md:px-7">
-              <Failure quoi="la demande" query={one} />
+              <Failure what="la demande" query={one} />
             </div>
           </>
         ) : !one.data ? (
           <>
             <DrawerHead titleId={titleId} title="Demande" onClose={onClose} />
             <div className="px-4 py-5 md:px-7">
-              <Skeleton lignes={6} label="Chargement de la demande" />
+              <Skeleton rows={6} label="Chargement de la demande" />
             </div>
           </>
         ) : (
@@ -838,8 +838,8 @@ function RequestBody({
             compact
             options={options.statuses
               .filter((s) => s.value !== "lost")
-              .map((s) => ({ valeur: s.value, libelle: s.label }))}
-            valeur={r.status === "lost" ? "" : r.status}
+              .map((s) => ({ value: s.value, label: s.label }))}
+            value={r.status === "lost" ? "" : r.status}
             onChoose={(v) =>
               v && v !== r.status && change({ status: v as RequestStatus })
             }
@@ -849,13 +849,13 @@ function RequestBody({
             visibleLabel={LABEL}
             compact
             options={[
-              { valeur: "", libelle: "Personne pour l'instant" },
+              { value: "", label: "Personne pour l'instant" },
               ...options.people.map((p) => ({
-                valeur: String(p.id),
-                libelle: p.name,
+                value: String(p.id),
+                label: p.name,
               })),
             ]}
-            valeur={r.owner ? String(r.owner.id) : ""}
+            value={r.owner ? String(r.owner.id) : ""}
             onChoose={(v) => change({ owner_id: v ? Number(v) : null })}
           />
           <SearchableList
@@ -863,10 +863,10 @@ function RequestBody({
             visibleLabel={LABEL}
             compact
             options={options.origins.map((o) => ({
-              valeur: o.value,
-              libelle: o.label,
+              value: o.value,
+              label: o.label,
             }))}
-            valeur={r.origin}
+            value={r.origin}
             onChoose={(v) => v !== r.origin && change({ origin: v })}
           />
           <TextField
@@ -885,13 +885,13 @@ function RequestBody({
               visibleLabel={LABEL}
               compact
               options={[
-                { valeur: "", libelle: "Sans pôle" },
+                { value: "", label: "Sans pôle" },
                 ...options.poles.map((p) => ({
-                  valeur: String(p.id),
-                  libelle: p.label,
+                  value: String(p.id),
+                  label: p.label,
                 })),
               ]}
-              valeur={r.pole ? String(r.pole.id) : ""}
+              value={r.pole ? String(r.pole.id) : ""}
               onChoose={(v) => change({ pole_id: v ? Number(v) : null })}
             />
           </div>
@@ -1160,7 +1160,7 @@ export function NoteFollowUp({
         label="Ce qui s'est dit"
         placeholder="Ce qui s'est dit, la suite convenue…"
         initial=""
-        hauteur="min-h-20"
+        height="min-h-20"
         fixedBar
         invalid={empty}
       />
@@ -1212,7 +1212,7 @@ function LossReason({
         placeholder="Budget, calendrier, une autre structure…"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        erreur={
+        error={
           tried && !reason.trim()
             ? "Donne la raison : elle sert à comprendre ce qu'on perd."
             : undefined
@@ -1284,8 +1284,8 @@ function NewRequestDrawer({
           <Field label="Qui demande">
             <SearchedChoice
               label="Qui demande"
-              valeur={contact.id}
-              libelle={contact.label}
+              value={contact.id}
+              chosenLabel={contact.label}
               search={searchContacts}
               invalid={tried && !contact.id}
               onChoose={(id, label) => setContact({ id, label })}
@@ -1302,7 +1302,7 @@ function NewRequestDrawer({
             placeholder="Formation pour l'équipe, plants pour une haie…"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            erreur={
+            error={
               tried && !title.trim()
                 ? "Dis en quelques mots ce qui est demandé."
                 : undefined
@@ -1314,10 +1314,10 @@ function NewRequestDrawer({
               visibleLabel={LABEL}
               compact
               options={options.origins.map((o) => ({
-                valeur: o.value,
-                libelle: o.label,
+                value: o.value,
+                label: o.label,
               }))}
-              valeur={origin}
+              value={origin}
               onChoose={setOrigin}
             />
             <SearchableList
@@ -1325,13 +1325,13 @@ function NewRequestDrawer({
               visibleLabel={LABEL}
               compact
               options={[
-                { valeur: "", libelle: "Sans pôle" },
+                { value: "", label: "Sans pôle" },
                 ...options.poles.map((p) => ({
-                  valeur: String(p.id),
-                  libelle: p.label,
+                  value: String(p.id),
+                  label: p.label,
                 })),
               ]}
-              valeur={pole}
+              value={pole}
               onChoose={setPole}
             />
           </div>
@@ -1340,13 +1340,13 @@ function NewRequestDrawer({
             visibleLabel={LABEL}
             compact
             options={[
-              { valeur: "", libelle: "Personne pour l'instant" },
+              { value: "", label: "Personne pour l'instant" },
               ...options.people.map((p) => ({
-                valeur: String(p.id),
-                libelle: p.id === options.me ? `${p.name} (moi)` : p.name,
+                value: String(p.id),
+                label: p.id === options.me ? `${p.name} (moi)` : p.name,
               })),
             ]}
-            valeur={owner}
+            value={owner}
             onChoose={setOwner}
           />
           <p className="m-0 text-secondaire text-texte-discret">

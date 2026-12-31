@@ -38,32 +38,32 @@ const FEEDBACK: Record<GroupAction, (c: number) => string> = {
 export type UploadTarget = { id: number; title: string };
 
 export function SelectionBar({
-  projetId: projectId,
+  projectId,
   vaultId,
   hubId,
   ids,
   nbFolders,
-  nom: name,
+  name,
   subfolders,
   parent,
-  tout: all,
+  all,
   onAll,
   onFinished,
   onCancel,
   announce,
 }: {
-  projetId: number;
+  projectId: number;
   vaultId: number;
   hubId: number;
   ids: number[];
   // Combien de dossiers dans la sélection (la couleur n'existe que sur eux).
   nbFolders: number;
   // Le titre du seul élément sélectionné, à proposer pour « Renommer ».
-  nom: string | null;
+  name: string | null;
   subfolders: UploadTarget[];
   parent: UploadTarget | null;
   // Tout est-il déjà sélectionné ?
-  tout: boolean;
+  all: boolean;
   onAll: () => void;
   // Après un geste réussi : la sélection est rendue, avec la phrase à dire.
   onFinished: (sentence: string) => void;
@@ -78,36 +78,36 @@ export function SelectionBar({
   const [color, setColor] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [toLibrary, setToLibrary] = useState(false);
-  const [error, setError] = useState<{ sentence: string; champ: "titre" | null } | null>(null);
+  const [error, setError] = useState<{ sentence: string; field: "titre" | null } | null>(null);
   const titleField = useRef<HTMLInputElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const trashButton = useRef<HTMLButtonElement>(null);
   // « Annuler » démonte la confirmation : le focus revient au bouton qui l'a ouverte.
-  const renderFocus = useRef(false);
+  const returnFocus = useRef(false);
   const empty = ids.length === 0;
 
   // Le nom proposé suit la sélection : un seul élément, son nom actuel.
   useEffect(() => setTitle(name ?? ""), [name]);
   useEffect(() => {
-    if (!confirm && renderFocus.current) {
-      renderFocus.current = false;
+    if (!confirm && returnFocus.current) {
+      returnFocus.current = false;
       trashButton.current?.focus();
     }
   }, [confirm]);
   useEffect(() => {
-    if (error && !error.champ) alert.current?.focus();
+    if (error && !error.field) alert.current?.focus();
   }, [error]);
 
   const options = [
-    { valeur: "", libelle: "Ce dossier" },
-    ...(parent ? [{ valeur: String(parent.id), libelle: `Dossier parent : ${parent.title}` }] : []),
-    ...subfolders.map((d) => ({ valeur: String(d.id), libelle: d.title })),
+    { value: "", label: "Ce dossier" },
+    ...(parent ? [{ value: String(parent.id), label: `Dossier parent : ${parent.title}` }] : []),
+    ...subfolders.map((d) => ({ value: String(d.id), label: d.title })),
   ];
 
-  const launch = (action: GroupAction, more: { cible?: number | null; titre?: string; couleur?: string | null } = {}) => {
+  const launch = (action: GroupAction, more: { target?: number | null; title?: string; color?: string | null } = {}) => {
     if (gesture.isPending) return;
     if (empty) {
-      setError({ sentence: "Choisis au moins un élément.", champ: null });
+      setError({ sentence: "Choisis au moins un élément.", field: null });
       return;
     }
     setError(null);
@@ -128,7 +128,7 @@ export function SelectionBar({
                 : code === "empty_selection"
                   ? "Ces éléments ne sont plus dans ce dossier. Recharge la page."
                   : "Le geste n'a pas pu être fait. Rien n'a été changé.",
-            champ: null,
+            field: null,
           });
         },
       },
@@ -141,7 +141,7 @@ export function SelectionBar({
   const download = () => {
     if (gesture.isPending || zip.isPending) return;
     if (empty) {
-      setError({ sentence: "Choisis au moins un élément.", champ: null });
+      setError({ sentence: "Choisis au moins un élément.", field: null });
       return;
     }
     setError(null);
@@ -156,7 +156,7 @@ export function SelectionBar({
               code === "empty_selection"
                 ? "Ces éléments ne sont plus dans ce dossier. Recharge la page."
                 : "L'archive n'a pas pu être demandée. Réessaie.",
-            champ: null,
+            field: null,
           });
         },
       },
@@ -165,16 +165,16 @@ export function SelectionBar({
 
   const rename = () => {
     if (ids.length !== 1) {
-      setError({ sentence: "Pour renommer, choisis un seul élément.", champ: "titre" });
+      setError({ sentence: "Pour renommer, choisis un seul élément.", field: "titre" });
       titleField.current?.focus();
       return;
     }
     if (!title.trim()) {
-      setError({ sentence: "Écris le nouveau nom.", champ: "titre" });
+      setError({ sentence: "Écris le nouveau nom.", field: "titre" });
       titleField.current?.focus();
       return;
     }
-    launch("rename", { titre: title.trim() });
+    launch("rename", { title: title.trim() });
   };
 
   return (
@@ -196,14 +196,14 @@ export function SelectionBar({
           label="Dossier de destination"
           visibleLabel="text-sm font-bold text-encre"
           options={options}
-          valeur={target}
+          value={target}
           onChoose={setTarget}
           className="min-w-56"
         />
-        <button type="button" aria-disabled={gesture.isPending || undefined} onClick={() => launch("move", { cible: target ? Number(target) : null })} className={buttonClass}>
+        <button type="button" aria-disabled={gesture.isPending || undefined} onClick={() => launch("move", { target: target ? Number(target) : null })} className={buttonClass}>
           Déplacer
         </button>
-        <button type="button" aria-disabled={gesture.isPending || undefined} onClick={() => launch("copy", { cible: target ? Number(target) : null })} className={buttonClass}>
+        <button type="button" aria-disabled={gesture.isPending || undefined} onClick={() => launch("copy", { target: target ? Number(target) : null })} className={buttonClass}>
           Copier
         </button>
       </div>
@@ -211,14 +211,14 @@ export function SelectionBar({
       {toLibrary ? (
         <FileInLibrary
           ids={ids}
-          nom={ids.length === 1 ? "l'élément sélectionné" : `les ${ids.length} éléments sélectionnés`}
+          name={ids.length === 1 ? "l'élément sélectionné" : `les ${ids.length} éléments sélectionnés`}
           onCancel={() => setToLibrary(false)}
           onFinished={(ranges, folder) => {
             setToLibrary(false);
             onFinished(
               ranges.length === 1
-                ? `1 élément rangé dans la Bibliothèque : ${folder.chemin}.`
-                : `${ranges.length} éléments rangés dans la Bibliothèque : ${folder.chemin}.`,
+                ? `1 élément rangé dans la Bibliothèque : ${folder.path}.`
+                : `${ranges.length} éléments rangés dans la Bibliothèque : ${folder.path}.`,
             );
           }}
         />
@@ -228,7 +228,7 @@ export function SelectionBar({
             type="button"
             onClick={() => {
               if (empty) {
-                setError({ sentence: "Choisis au moins un élément.", champ: null });
+                setError({ sentence: "Choisis au moins un élément.", field: null });
                 return;
               }
               setError(null);
@@ -251,8 +251,8 @@ export function SelectionBar({
             ref={titleField}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            aria-invalid={error?.champ === "titre" || undefined}
-            aria-describedby={error?.champ === "titre" ? `${id}-erreur` : undefined}
+            aria-invalid={error?.field === "titre" || undefined}
+            aria-describedby={error?.field === "titre" ? `${id}-erreur` : undefined}
             className={`min-h-11 w-56 rounded-lg border border-filet-champ bg-white px-3 text-[15px] ${focus}`}
           />
         </div>
@@ -266,12 +266,12 @@ export function SelectionBar({
           <SearchableList
             label="Couleur des dossiers"
             visibleLabel="text-sm font-bold text-encre"
-            options={COLORS.map(([value, label]) => ({ valeur: value, libelle: label }))}
-            valeur={color}
+            options={COLORS.map(([value, label]) => ({ value: value, label: label }))}
+            value={color}
             onChoose={setColor}
             className="min-w-48"
           />
-          <button type="button" aria-disabled={gesture.isPending || undefined} onClick={() => launch("color", { couleur: color || null })} className={buttonClass}>
+          <button type="button" aria-disabled={gesture.isPending || undefined} onClick={() => launch("color", { color: color || null })} className={buttonClass}>
             Colorer
           </button>
         </div>
@@ -285,13 +285,13 @@ export function SelectionBar({
         )}
         {confirm ? (
           <ConfirmationOnline
-            texte="Mettre les éléments sélectionnés à la corbeille ?"
-            libelle="Mettre à la corbeille"
+            text="Mettre les éléments sélectionnés à la corbeille ?"
+            label="Mettre à la corbeille"
             danger
-            envoi={gesture.isPending}
+            sending={gesture.isPending}
             onConfirm={() => launch("trash")}
             onCancel={() => {
-              renderFocus.current = true;
+              returnFocus.current = true;
               setConfirm(false);
             }}
           />
@@ -306,7 +306,7 @@ export function SelectionBar({
               aria-disabled={gesture.isPending || undefined}
               onClick={() => {
                 if (empty) {
-                  setError({ sentence: "Choisis au moins un élément.", champ: null });
+                  setError({ sentence: "Choisis au moins un élément.", field: null });
                   return;
                 }
                 setError(null);

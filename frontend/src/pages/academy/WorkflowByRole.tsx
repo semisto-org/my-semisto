@@ -10,15 +10,15 @@ import { card as cardClass, focus } from "./Header";
 
 export const PARTICIPANTS = "participants";
 
-export type RoleRow = { cle: string; moment: string; texte: string; genre: "task" | "email" | "event"; tri: number };
-export type PhaseRole = { cle: string; libelle: string; lignes: RoleRow[] };
+export type RoleRow = { key: string; moment: string; text: string; kind: "task" | "email" | "event"; sort_order: number };
+export type PhaseRole = { key: string; label: string; rows: RoleRow[] };
 export type RoleJourney = {
-  cle: string;
-  libelle: string;
-  qui: string;
+  key: string;
+  label: string;
+  who: string;
   // Personne n'est choisi par défaut et le rôle retombe sur la coordination.
   retombe: boolean;
-  resume: string;
+  digest: string;
   phases: PhaseRole[];
 };
 
@@ -27,7 +27,7 @@ const plural = (n: number, a: string, several: string) => `${n} ${n > 1 ? severa
 // Le rang d'un moment dans sa phase : les jours comptés depuis le repère, puis
 // l'heure. Une étape « à la création » ou « à la publication » passe d'abord.
 const stepRank = (e: StepType) => {
-  const [h, m] = e.heure.split(":").map(Number);
+  const [h, m] = e.hour.split(":").map(Number);
   return e.offset * 1440 + (h ?? 0) * 60 + (m ?? 0);
 };
 // Un email déjà en place n'a que son moment en clair (« J-7 · chaque séance »,
@@ -50,24 +50,24 @@ function rowsFor(role: string, e: StepType): RoleRow[] {
   const sort = stepRank(e);
   const rows: RoleRow[] = [];
   for (const a of e.actions) {
-    const base = { moment: e.moment, tri: sort, genre: a.genre };
-    if (a.genre === "task" && taskRole(a) === role) {
-      rows.push({ ...base, cle: `a-${a.id}`, texte: a.titre });
-    } else if (a.genre === "email") {
-      const reread = a.envoi === "review";
+    const base = { moment: e.moment, sort_order: sort, kind: a.kind };
+    if (a.kind === "task" && taskRole(a) === role) {
+      rows.push({ ...base, key: `a-${a.id}`, text: a.title });
+    } else if (a.kind === "email") {
+      const reread = a.sending === "review";
       // L'email « à relire » attend « Envoyer » : une tâche le rappelle à la coordination.
-      if (reread && role === "coordination") rows.push({ ...base, genre: "task", cle: `r-${a.id}`, texte: `Relire et envoyer « ${a.titre} »` });
-      else if (a.destinataires.includes(role)) rows.push({ ...base, cle: `a-${a.id}`, texte: `Reçoit « ${a.titre} »` });
-    } else if (a.genre === "event" && (role === "coordination" || role === "trainers")) {
-      rows.push({ ...base, cle: `a-${a.id}`, texte: `Rendez-vous : ${a.titre}${duration(a.duration_minutes)}` });
+      if (reread && role === "coordination") rows.push({ ...base, kind: "task", key: `r-${a.id}`, text: `Relire et envoyer « ${a.title} »` });
+      else if (a.recipients.includes(role)) rows.push({ ...base, key: `a-${a.id}`, text: `Reçoit « ${a.title} »` });
+    } else if (a.kind === "event" && (role === "coordination" || role === "trainers")) {
+      rows.push({ ...base, key: `a-${a.id}`, text: `Rendez-vous : ${a.title}${duration(a.duration_minutes)}` });
     }
   }
   return rows;
 }
 
 function summary(phases: PhaseRole[]) {
-  const all = phases.flatMap((p) => p.lignes);
-  const n = (g: RoleRow["genre"]) => all.filter((l) => l.genre === g).length;
+  const all = phases.flatMap((p) => p.rows);
+  const n = (g: RoleRow["kind"]) => all.filter((l) => l.kind === g).length;
   const [tasks, emails, appointment] = [n("task"), n("email"), n("event")];
   if (all.length === 0) return "Rien pour ce rôle dans ce workflow.";
   if (tasks === 0 && appointment === 0) return `Reçoit ${plural(emails, "email", "emails")}. N'a rien à faire.`;
@@ -81,35 +81,35 @@ function summary(phases: PhaseRole[]) {
 }
 
 export function journeyByRole(w: WorkflowOfType): RoleJourney[] {
-  const name = (id: number | null) => w.personnes.find((p) => p.id === id)?.nom ?? null;
+  const name = (id: number | null) => w.people.find((p) => p.id === id)?.name ?? null;
   const roles = [
-    { cle: PARTICIPANTS, libelle: "Participant·e", qui: "Chaque personne inscrite", retombe: false },
+    { key: PARTICIPANTS, label: "Participant·e", who: "Chaque personne inscrite", retombe: false },
     ...w.roles.map((r) => ({
-      cle: r.cle,
-      libelle: r.libelle,
-      qui: name(r.chosen) ?? r.vide,
-      retombe: r.cle !== "coordination" && r.chosen === null,
+      key: r.key,
+      label: r.label,
+      who: name(r.chosen) ?? r.empty,
+      retombe: r.key !== "coordination" && r.chosen === null,
     })),
   ];
   return roles.map((r) => {
     const phases = w.phases
       .map((p) => {
-        const rows = p.etapes.flatMap((e) => rowsFor(r.cle, e));
-        if (r.cle === PARTICIPANTS) {
+        const rows = p.steps.flatMap((e) => rowsFor(r.key, e));
+        if (r.key === PARTICIPANTS) {
           for (const d of p.already_in_place) {
-            if (d.actif && !d.replaced)
-              rows.push({ cle: `d-${d.cle}`, moment: d.moment, texte: `Reçoit « ${d.libelle} »`, genre: "email", tri: textRank(d.moment) });
+            if (d.active && !d.replaced)
+              rows.push({ key: `d-${d.key}`, moment: d.moment, text: `Reçoit « ${d.label} »`, kind: "email", sort_order: textRank(d.moment) });
           }
         }
-        rows.sort((a, b) => a.tri - b.tri);
-        return { cle: p.cle, libelle: p.libelle, lignes: rows };
+        rows.sort((a, b) => a.sort_order - b.sort_order);
+        return { key: p.key, label: p.label, rows: rows };
       })
-      .filter((p) => p.lignes.length > 0);
-    return { ...r, retombe: r.retombe && phases.some((p) => p.lignes.some((l) => l.genre === "task")), resume: summary(phases), phases };
+      .filter((p) => p.rows.length > 0);
+    return { ...r, retombe: r.retombe && phases.some((p) => p.rows.some((l) => l.kind === "task")), digest: summary(phases), phases };
   });
 }
 
-export function ViewChoice({ vue: view, change }: { vue: "phases" | "roles"; change: (v: "phases" | "roles") => void }) {
+export function ViewChoice({ view: view, change }: { view: "phases" | "roles"; change: (v: "phases" | "roles") => void }) {
   const option = (v: "phases" | "roles", label: string) => (
     <button
       type="button"
@@ -132,7 +132,7 @@ export function ViewChoice({ vue: view, change }: { vue: "phases" | "roles"; cha
 
 export function ByRole({ workflow, role, choose }: { workflow: WorkflowOfType; role: string | null; choose: (r: string) => void }) {
   const journey = journeyByRole(workflow);
-  const chosen = journey.find((p) => p.cle === role) ?? journey[0]!;
+  const chosen = journey.find((p) => p.key === role) ?? journey[0]!;
   return (
     <div className="flex max-w-3xl min-w-0 flex-col gap-5">
       <div
@@ -142,15 +142,15 @@ export function ByRole({ workflow, role, choose }: { workflow: WorkflowOfType; r
       >
         {journey.map((p) => (
           <button
-            key={p.cle}
+            key={p.key}
             type="button"
-            aria-pressed={p.cle === chosen.cle}
-            onClick={() => choose(p.cle)}
+            aria-pressed={p.key === chosen.key}
+            onClick={() => choose(p.key)}
             className={`min-h-11 flex-none rounded-full border px-4 text-[15px] font-bold md:text-bouton ${focus} ${
-              p.cle === chosen.cle ? "border-encre bg-encre text-white" : "border-encre/12 bg-white text-encre hover:bg-canevas"
+              p.key === chosen.key ? "border-encre bg-encre text-white" : "border-encre/12 bg-white text-encre hover:bg-canevas"
             }`}
           >
-            {p.libelle}
+            {p.label}
           </button>
         ))}
       </div>
@@ -158,9 +158,9 @@ export function ByRole({ workflow, role, choose }: { workflow: WorkflowOfType; r
       <section aria-labelledby="parcours-titre" className={`${cardClass} flex flex-col gap-3 px-4 py-5 sm:px-6`}>
         <div className="flex flex-col gap-1">
           <h2 id="parcours-titre" className="m-0 text-lg font-black text-encre">
-            {chosen.libelle} <span className="text-sm font-normal text-texte-discret">· {chosen.qui}</span>
+            {chosen.label} <span className="text-sm font-normal text-texte-discret">· {chosen.who}</span>
           </h2>
-          <p className="m-0 text-encre-douce">{chosen.resume}</p>
+          <p className="m-0 text-encre-douce">{chosen.digest}</p>
           {chosen.retombe && (
             <p className="m-0 mt-1 rounded-xl bg-tuile-ble px-3 py-2 text-sm text-ton-attention">
               Personne n'est choisi pour ce rôle : ses tâches vont à la coordination. Chaque session peut nommer quelqu'un dans son onglet Workflow.
@@ -168,19 +168,19 @@ export function ByRole({ workflow, role, choose }: { workflow: WorkflowOfType; r
           )}
         </div>
         {chosen.phases.map((p) => (
-          <div key={p.cle} className="flex flex-col">
-            <h3 className="m-0 mt-2 mb-0.5 text-[11px] font-black uppercase tracking-[0.12em] text-texte-discret">{p.libelle}</h3>
+          <div key={p.key} className="flex flex-col">
+            <h3 className="m-0 mt-2 mb-0.5 text-[11px] font-black uppercase tracking-[0.12em] text-texte-discret">{p.label}</h3>
             <ul className="m-0 list-none p-0">
-              {p.lignes.map((l, i) => (
+              {p.rows.map((l, i) => (
                 <li
-                  key={l.cle}
+                  key={l.key}
                   className="flex flex-col gap-0.5 border-t border-encre/7 py-2.5 sm:grid sm:grid-cols-[13rem_minmax(0,1fr)] sm:items-baseline sm:gap-3"
                 >
                   {/* Le même moment que la ligne d'avant ne se répète pas : la liste se lit comme un agenda. */}
                   <span className="text-sm font-bold text-encre-douce tabular-nums">
-                    {i > 0 && p.lignes[i - 1]!.moment === l.moment ? <span className="sr-only">{l.moment}</span> : l.moment}
+                    {i > 0 && p.rows[i - 1]!.moment === l.moment ? <span className="sr-only">{l.moment}</span> : l.moment}
                   </span>
-                  <span className="text-[15px] leading-snug text-encre [overflow-wrap:anywhere]">{l.texte}</span>
+                  <span className="text-[15px] leading-snug text-encre [overflow-wrap:anywhere]">{l.text}</span>
                 </li>
               ))}
             </ul>

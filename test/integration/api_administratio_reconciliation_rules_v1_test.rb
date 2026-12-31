@@ -28,7 +28,7 @@ class ApiAdministratioReconciliationRulesV1Test < ActionDispatch::IntegrationTes
     file!
     assert_response :success
     row = file[tx.id]
-    proposal = row["propositions"].sole
+    proposal = row["proposals"].sole
     assert_equal "Facture terreau", proposal["title"]
     assert_equal (Date.current - 2).iso8601, proposal["date"]
     assert_equal 2, proposal["days_apart"].abs
@@ -47,9 +47,9 @@ class ApiAdministratioReconciliationRulesV1Test < ActionDispatch::IntegrationTes
                                       memo: "Caragana vendu aux Hortifolies")
     file!
     row = file[tx.id]
-    assert_equal 6, row["propositions"].size
-    assert_equal [ "faible" ], row["propositions"].map { _1["level"] }.uniq
-    assert row["propositions"].all? { |p| p["warnings"].any? { |a| a.start_with?("déjà encaissée le") } }
+    assert_equal 6, row["proposals"].size
+    assert_equal [ "faible" ], row["proposals"].map { _1["level"] }.uniq
+    assert row["proposals"].all? { |p| p["warnings"].any? { |a| a.start_with?("déjà encaissée le") } }
     assert_equal "faible", row.dig("hint", "level")
     assert_equal false, row["ready"]
   end
@@ -69,7 +69,7 @@ class ApiAdministratioReconciliationRulesV1Test < ActionDispatch::IntegrationTes
     tx = @cash_register.transactions.create!(date: Date.new(2026, 7, 23), amount_euros: "356.17", direction: "out",
                                       counterpart: "Recettes TVA 2026")
     file!
-    proposal = file[tx.id]["propositions"].sole
+    proposal = file[tx.id]["proposals"].sole
     assert_equal "vat_declaration", proposal["kind"]
     assert_match(/Déclaration TVA T2 2026/, proposal["title"])
     assert_includes proposal["url"], "quarter=2026-T2"

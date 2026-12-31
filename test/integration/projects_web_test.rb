@@ -171,7 +171,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     form = JSON.parse(response.body)["new_project"]
-    kinds = form["outils"].map { _1["kind"] }
+    kinds = form["tools"].map { _1["kind"] }
     %w[message_board todoset card_table].each { |kind| assert_includes kinds, kind }
   end
 

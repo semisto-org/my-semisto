@@ -16,14 +16,14 @@ class MeetingShareV2Test < ApplicationSystemTestCase
     @organizer = users(:one)
     @me = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Coordination de la forêt comestible", kind: "circle", creator: @organizer, access: "invite_only")
-    [ @organizer, @me ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
-    @agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
+    @project = Project.create!(hub: @hub, name: "Coordination de la forêt comestible", kind: "circle", creator: @organizer, access: "invite_only")
+    [ @organizer, @me ].each { |u| @project.project_memberships.find_or_create_by!(user: u) }
+    @agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
     @type = @hub.meeting_types.create!(name: "Réunion d'équipe")
   end
 
-  def reunion(title, start, finish, **attrs)
-    rec = Recording.compose!(bucket: @projet, creator: @organizer, parent: @agenda, title: title,
+  def meeting(title, start, finish, **attrs)
+    rec = Recording.compose!(bucket: @project, creator: @organizer, parent: @agenda, title: title,
                              recordable: ScheduleEntry.new(starts_at: start, ends_at: finish, meeting_type: @type, **attrs))
     rec.recordable.designate_organizers!([ @organizer.id ])
     rec.recordable.designate_participants!([ @organizer.id, @me.id ])
@@ -33,14 +33,14 @@ class MeetingShareV2Test < ApplicationSystemTestCase
   def switched_to_hub!
     visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-    assert_no_current_path hubs_path, wait: SERVER_WAIT
+    assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
   end
 
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "le lien public du compte rendu : l'obtenir, le lire sans compte, le désactiver et le réactiver" do
     day = 2.days.ago
-    rec = reunion("Réunion d'équipe : novembre", day.change(hour: 9), day.change(hour: 11))
+    rec = meeting("Réunion d'équipe : novembre", day.change(hour: 9), day.change(hour: 11))
     rec.recordable.update!(minutes: "<div>Décisions : on garde l'enveloppe.</div>",
                            meeting_started_at: day.change(hour: 9), meeting_ended_at: day.change(hour: 11))
     sign_in_as @me
@@ -76,11 +76,11 @@ class MeetingShareV2Test < ApplicationSystemTestCase
   end
 
   test "pendant le créneau : « Copier le lien » et « N en ligne » à côté de « Rejoindre »" do
-    rec = reunion("Réunion d'équipe : décembre", 10.minutes.ago, 50.minutes.from_now, location: "Salle du verger · #{MEET}")
+    rec = meeting("Réunion d'équipe : décembre", 10.minutes.ago, 50.minutes.from_now, location: "Salle du verger · #{MEET}")
     sign_in_as @me
     switched_to_hub!
     stub_singleton(GoogleMeet::Config, :available?, -> { true }) do
-      stub_singleton(GoogleMeet, :presents, ->(url) { url == MEET ? 3 : nil }) do
+      stub_singleton(GoogleMeet, :attendees, ->(url) { url == MEET ? 3 : nil }) do
         [ 1280, 390, 320 ].each do |width|
           on_mobile(largeur: width, hauteur: 900) do
             visit "/app/meetings/#{rec.id}"

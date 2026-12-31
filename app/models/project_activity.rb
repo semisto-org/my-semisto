@@ -18,7 +18,7 @@
 # menait à une page fermée ; l'API ne montre jamais plus que l'écran.
 #
 # Le projet étant fixé, le résumé de la journée n'a qu'un bloc : ses lignes
-# sont mises à plat (`lignes`), dans l'ordre de la v1 : les gestes sans objet
+# sont mises à plat (`rows`), dans l'ordre de la v1 : les gestes sans objet
 # (renommage, réglage), les replis (le plan, le Hill Chart), puis les objets
 # touchés, avec qui y a touché et ce qui s'y est passé.
 class ProjectActivity
@@ -55,9 +55,9 @@ class ProjectActivity
 
     {
       total: p.total.to_f, total_label: helps.hours_label(p.total),
-      lignes: p.lignes.map do |l|
+      rows: p.rows.map do |l|
         { id: l.user.id, name: l.user.display_name, first_name: helps.dash_first_name(l.user),
-          heures: l.hours.to_f, heures_label: helps.hours_label(l.hours) }
+          hours: l.hours.to_f, hours_label: helps.hours_label(l.hours) }
       end
     }
   end
@@ -73,27 +73,27 @@ class ProjectActivity
   # Les lignes d'une journée (gestes, replis, objets touchés), à partir des
   # blocs de `ActivityDays#wrap_up`. Partagé avec le fil du hub (`HubActivity`),
   # qui les rend par projet : une seule mise en forme pour les deux écrans.
-  def self.lignes(events, blocks, in_trash)
+  def self.rows(events, blocks, in_trash)
     by_target = events.select { |e| e.target_type == "Recording" }.group_by(&:target_id)
 
     blocks.flat_map do |block|
       actions = Array(block[:others]).map do |e|
-        { genre: "geste", id: "e#{e.id}", actor: e.actor&.display_name, texte: texte(helps.activity_summary(e)) }
+        { kind: "geste", id: "e#{e.id}", actor: e.actor&.display_name, text: text(helps.activity_summary(e)) }
       end
       fallbacks = Array(block[:folds]).reject { |r| in_trash.include?(r[:recording].id) }.map do |r|
-        { genre: "repli", id: "r#{r[:recording].id}", recording_id: r[:recording].id,
-          texte: I18n.t("activity.folded.#{r[:kind]}"),
+        { kind: "repli", id: "r#{r[:recording].id}", recording_id: r[:recording].id,
+          text: I18n.t("activity.folded.#{r[:kind]}"),
           actors: helps.activity_group_actors(r[:events]),
-          lien: lien(r[:recording]) }
+          link: link(r[:recording]) }
       end
       objects = Array(block[:targets]).reject { |c| in_trash.include?(c.id) }.map do |target|
         own = by_target[target.id] || []
-        { genre: "objet", id: "o#{target.id}", recording_id: target.id,
-          titre: target.title.presence,
+        { kind: "objet", id: "o#{target.id}", recording_id: target.id,
+          title: target.title.presence,
           type: helps.recordable_label(target.recordable_type),
-          resume: own.any? ? helps.activity_group_label(own) : nil,
+          digest: own.any? ? helps.activity_group_label(own) : nil,
           actors: own.any? ? helps.activity_group_actors(own) : nil,
-          lien: lien(target) }
+          link: link(target) }
       end
       actions + fallbacks + objects
     end
@@ -101,7 +101,7 @@ class ProjectActivity
 
   # Un élément dont l'écran React existe (`LinkV2`) s'ouvre là ; le reste dans
   # la v1, par la porte /ouvrir (qui pose le hub de l'élément dans la session).
-  def self.lien(recording)
+  def self.link(recording)
     app = LinkV2.app_path(recording)
     app ? { app: app } : { v1: "/open/recording/#{recording.id}" }
   end
@@ -110,34 +110,34 @@ class ProjectActivity
   # seul voyage, entités décodées, et React l'échappe à l'affichage. `squish`
   # remplace aussi les espaces insécables : on les remet dans les guillemets,
   # pour qu'un « ne reste jamais seul en fin de ligne à 320 px.
-  def self.texte(html)
+  def self.text(html)
     Nokogiri::HTML5.fragment(html.to_s).text.squish.gsub("« ", "«\u00A0").gsub(" »", "\u00A0»")
   end
 
-  attr_reader :user, :projet, :hub
+  attr_reader :user, :project, :hub
 
-  # `jours` : la sortie de `ActivityDays#build_days` ; `suite` : celle de
+  # `days` : la sortie de `ActivityDays#build_days` ; `more_available` : celle de
   # `EventCursor#next_event_cursor` ; `continuation` : `continuation_of?`.
-  def initialize(user, project, jours:, suite:, continuation:)
+  def initialize(user, project, days:, more_available:, continuation:)
     @user = user
-    @projet = project
+    @project = project
     @hub = project.hub
-    @days = jours
-    @next_part = suite
+    @days = days
+    @next_part = more_available
     @continuation = continuation
   end
 
   def as_json(*)
     {
-      projet: {
-        id: projet.id, name: projet.name, hub_id: projet.hub_id,
-        kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
-        pole: pole(projet.pole),
-        archived: projet.status == "archived"
+      project: {
+        id: project.id, name: project.name, hub_id: project.hub_id,
+        kind: I18n.t("enums.project_kind.#{project.kind}", default: project.kind),
+        pole: pole(project.pole),
+        archived: project.status == "archived"
       },
-      onglets: onglets,
-      jours: @days.each_with_index.map { |day, index| jour(day, suite: @continuation && index.zero?) },
-      suite: @next_part && { cursor_at: @next_part[:at], cursor_id: @next_part[:id], after_day: @next_part[:day] }
+      tabs: tabs,
+      days: @days.each_with_index.map { |day, index| day(day, more_available: @continuation && index.zero?) },
+      more_available: @next_part && { cursor_at: @next_part[:at], cursor_id: @next_part[:id], after_day: @next_part[:day] }
     }
   end
 
@@ -147,16 +147,16 @@ class ProjectActivity
 
   # Les onglets React voisins à proposer dans la barre (les mêmes conditions
   # que la barre de l'accueil v2 : un outil-onglet à racine active).
-  def onglets
-    tools = projet.tab_tools(hub).includes(:root_recording).to_a
+  def tabs
+    tools = project.tab_tools(hub).includes(:root_recording).to_a
     a = ->(kind) { tools.any? { |t| t.kind == kind && t.root_recording&.status == "active" } }
-    { messages: a.call("message_board"), taches: a.call("todoset"), documents: a.call("vault") }
+    { messages: a.call("message_board"), tasks: a.call("todoset"), documents: a.call("vault") }
   end
 
-  def jour(day, suite:)
+  def day(day, more_available:)
     events = day[:events]
     in_trash = self.class.discarded(events)
-    rows = lignes(events, Array(day[:wrap_up]), in_trash)
+    rows = rows(events, Array(day[:wrap_up]), in_trash)
     # Les personnes actives se comptent sur ce qui reste visible : une journée
     # dont tout est parti à la corbeille n'annonce personne au-dessus de
     # « Rien d'autre n'a bougé ». Même règle que `build_days` (acteurs uniques
@@ -167,19 +167,19 @@ class ProjectActivity
       date: day[:date].iso8601,
       # Une journée coupée par la frontière de tranche : ni date, ni compte, ni
       # pointage (ils ont été dits par la tranche précédente), comme `activity/_days`.
-      suite: suite,
+      more_available: more_available,
       silence: day[:silence].to_i,
-      actifs: visible.map(&:actor_id).uniq.size,
-      personnes: people.first(MAX_PEOPLE).map { |u| { id: u.id, name: u.display_name } },
-      clocking: suite ? nil : clocking(day[:clocking]),
-      lignes: rows
+      active: visible.map(&:actor_id).uniq.size,
+      people: people.first(MAX_PEOPLE).map { |u| { id: u.id, name: u.display_name } },
+      clocking: more_available ? nil : clocking(day[:clocking]),
+      rows: rows
     }
   end
 
   def clocking(p) = self.class.clocking(p)
 
-  def lignes(events, blocks, in_trash)
-    self.class.lignes(events, blocks, in_trash)
+  def rows(events, blocks, in_trash)
+    self.class.rows(events, blocks, in_trash)
   end
 
   def pole(pole) = self.class.pole(pole)

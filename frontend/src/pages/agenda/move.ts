@@ -14,7 +14,7 @@ export type Transaction = EventSchedules & { unchanged: boolean };
 
 export type Box = {
   zone: "heures" | "entete";
-  jour: string;
+  day: string;
   left: number;
   right: number;
   top: number;
@@ -23,7 +23,7 @@ export type Box = {
 
 export type Aimed = {
   zone: "heures" | "bande" | "dehors";
-  jour: string | null;
+  day: string | null;
   // Pointer minutes since midnight, before snap. Set only over the hour grid.
   minutes: number | null;
 };
@@ -139,9 +139,9 @@ export function scheduleMove(e: Event, day: string, minutes: number, snap: boole
 export function shiftDays(e: Event, delta: number): Transaction {
   if (delta === 0) return unchangedTransaction(e);
   if (e.all_day) {
-    const [du, to] = daysOf(e);
-    const span = gapInDays(to, du);
-    const newOf = addDays(du, delta);
+    const [from, to] = daysOf(e);
+    const span = gapInDays(to, from);
+    const newOf = addDays(from, delta);
     const newTo = addDays(newOf, span);
     const start = instantBruxelles(newOf, 0);
     const end = e.ends_at ? instantBruxelles(newTo, 0) : null;
@@ -175,9 +175,9 @@ export function shiftDays(e: Event, delta: number): Transaction {
 
 export function moveSentence(title: string, m: Transaction): string {
   if (m.all_day) {
-    const du = longDate(dayOf(m.cacheStarts));
+    const from = longDate(dayOf(m.cacheStarts));
     const toDay = m.cacheEnds ? dayOf(m.cacheEnds) : dayOf(m.cacheStarts);
-    const when = toDay === dayOf(m.cacheStarts) ? du : `${du} au ${longDate(toDay)}`;
+    const when = toDay === dayOf(m.cacheStarts) ? from : `${from} au ${longDate(toDay)}`;
     return `« ${title} » déplacé : ${when}, toute la journée.`;
   }
   const end = m.cacheEnds ? ` à ${hour(m.cacheEnds)}` : "";
@@ -191,8 +191,8 @@ export function targetDays(m: Transaction, days: string[], header: boolean): str
     const day = dayOf(m.cacheStarts);
     return days.includes(day) ? [day] : [];
   }
-  const [du, to] = daysOf({ starts_at: m.cacheStarts, ends_at: m.cacheEnds });
-  return days.filter((j) => j >= du && j <= to);
+  const [from, to] = daysOf({ starts_at: m.cacheStarts, ends_at: m.cacheEnds });
+  return days.filter((j) => j >= from && j <= to);
 }
 
 export function minutesIn(y: number, box: Box, hStart: number, endHour: number): number {
@@ -205,15 +205,15 @@ export function minutesIn(y: number, box: Box, hStart: number, endHour: number):
 // Which column the pointer is over. The band above the hours (day header and all-day row)
 // changes the day and keeps the clock time. Anywhere else outside a column is not a drop.
 export function aim(x: number, y: number, boxes: Box[], hStart: number, endHour: number): Aimed {
-  const outside: Aimed = { zone: "dehors", jour: null, minutes: null };
+  const outside: Aimed = { zone: "dehors", day: null, minutes: null };
   const hours = boxes.filter((b) => b.zone === "heures");
   const headers = boxes.filter((b) => b.zone === "entete");
   const hour = hours.find((b) => x >= b.left && x < b.right && y >= b.top && y < b.bottom);
-  if (hour) return { zone: "heures", jour: hour.jour, minutes: minutesIn(y, hour, hStart, endHour) };
+  if (hour) return { zone: "heures", day: hour.day, minutes: minutesIn(y, hour, hStart, endHour) };
   const header = headers.find((b) => x >= b.left && x < b.right);
   if (!header) return outside;
   const topStrip = Math.min(...headers.map((b) => b.top));
   const topHours = hours.length > 0 ? Math.min(...hours.map((b) => b.top)) : Math.max(...headers.map((b) => b.bottom));
-  if (y >= topStrip && y < topHours) return { zone: "bande", jour: header.jour, minutes: null };
+  if (y >= topStrip && y < topHours) return { zone: "bande", day: header.day, minutes: null };
   return outside;
 }

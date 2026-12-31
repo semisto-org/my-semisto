@@ -72,9 +72,9 @@ export function NewDocument() {
       {!valid || (!c && refusal && [403, 404].includes(refusal.status)) ? (
         <NotFound
           h1={h1}
-          lien={valid ? `/projects/${projectId}/documents` : "/projects"}
+          link={valid ? `/projects/${projectId}/documents` : "/projects"}
           labelLink={valid ? "Voir les documents du projet" : "Voir les projets"}
-          texte={
+          text={
             refusal?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y publier de document."
               : requestDraft
@@ -84,20 +84,20 @@ export function NewDocument() {
         />
       ) : c ? (
         <>
-          <Header retour={back} labelBack={c.vault.title} projet={c.project.name} titre={c.draft ? "Reprendre le brouillon" : "Nouveau document"} h1={h1} />
-          <NewForm projetId={projectId} retour={back} composer={c} />
+          <Header return_to={back} labelBack={c.vault.title} project={c.project.name} title={c.draft ? "Reprendre le brouillon" : "Nouveau document"} h1={h1} />
+          <NewForm projectId={projectId} return_to={back} composer={c} />
         </>
       ) : (
         <>
-          <Header retour={back} labelBack="Documents" titre="Nouveau document" h1={h1} />
-          <Loading texte="Chargement du composeur…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={back} labelBack="Documents" title="Nouveau document" h1={h1} />
+          <Loading text="Chargement du composeur…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
   );
 }
 
-function NewForm({ projetId: projectId, retour: back, composer }: { projetId: number; retour: string; composer: DocumentComposer }) {
+function NewForm({ projectId, return_to: back, composer }: { projectId: number; return_to: string; composer: DocumentComposer }) {
   const ids = useId();
   const navigate = useNavigate();
   const write = useWriteDocument(projectId);
@@ -123,8 +123,8 @@ function NewForm({ projetId: projectId, retour: back, composer }: { projetId: nu
     const html = editor.current?.html() ?? body;
     const empty = !textOf(html);
     const e: Errors = {};
-    if (action === "publish" && !title.trim()) e.titre = missingTitle("document");
-    if (action !== "publish" && empty) e.corps = missingBody("document");
+    if (action === "publish" && !title.trim()) e.title = missingTitle("document");
+    if (action !== "publish" && empty) e.body = missingBody("document");
     if (action === "schedule" && !date) e.date = MISSING_DATE;
     // Les erreurs d'une tentative précédente partent dès que les contrôles
     // passent : un refus du serveur ne redit jamais un titre déjà corrigé.
@@ -132,11 +132,11 @@ function NewForm({ projetId: projectId, retour: back, composer }: { projetId: nu
     if (Object.keys(e).length > 0) setNErrors((n) => n + 1);
     setAlert(null);
     voiceNote.setRefusal(null);
-    if (e.titre) return titleField.current?.focus();
-    if (e.corps) return editor.current?.focus();
+    if (e.title) return titleField.current?.focus();
+    if (e.body) return editor.current?.focus();
     if (e.date) return dateField.current?.focus();
     if (editor.current?.inProgress()) return setAlert("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
-    if (voiceNote.attente) return setAlert(voiceNote.attente);
+    if (voiceNote.waiting) return setAlert(voiceNote.waiting);
     if (action !== "publish" && voiceNote.signedId) {
       return setAlert("Une note vocale ne se garde pas dans un brouillon : publie le document, ou retire la note.");
     }
@@ -157,10 +157,10 @@ function NewForm({ projetId: projectId, retour: back, composer }: { projetId: nu
       {
         onSuccess: (r) => {
           if (action === "publish" && r.document) {
-            navigate(linkOfDocument(projectId, r.document.id), { state: { annonce: "Document publié." } });
+            navigate(linkOfDocument(projectId, r.document.id), { state: { announcement: "Document publié." } });
           } else {
             navigate(back, {
-              state: { annonce: action === "schedule" ? `Publication programmée pour le ${datePublication(date)}.` : "Brouillon enregistré." },
+              state: { announcement: action === "schedule" ? `Publication programmée pour le ${datePublication(date)}.` : "Brouillon enregistré." },
             });
           }
         },
@@ -191,23 +191,23 @@ function NewForm({ projetId: projectId, retour: back, composer }: { projetId: nu
       }}
       className={`${cardClass} flex flex-col gap-5`}
     >
-      <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={errors.titre} cle={nErrors} busy={busy} titleField={titleField} />
+      <TitleField ids={ids} title={title} setTitle={setTitle} error={errors.title} itemKey={nErrors} busy={busy} titleField={titleField} />
       <Body
         ids={ids}
         editor={editor}
         initial={b?.body ?? ""}
-        libelle="Document"
-        erreur={errors.corps}
-        cle={nErrors}
+        label="Document"
+        error={errors.body}
+        itemKey={nErrors}
         onChange={setBody}
         upload={(f) => sendFile(f, { hubId: composer.project.hub_id })}
       />
-      <VoiceNoteField etat={voiceNote} genre="document" publicationSingle />
+      <VoiceNoteField state={voiceNote} kind="document" publicationSingle />
 
       <NotificationChoice
         ids={ids}
         subscribers={composer.subscribers}
-        personnes={composer.people}
+        people={composer.people}
         mode={mode}
         setMode={setMode}
         chosen={chosen}
@@ -228,11 +228,11 @@ function NewForm({ projetId: projectId, retour: back, composer }: { projetId: nu
         </div>
         <SchedulingField
           ids={ids}
-          genre="document"
+          kind="document"
           date={date}
           setDate={setDate}
-          erreur={errors.date}
-          cle={nErrors}
+          error={errors.date}
+          itemKey={nErrors}
           busy={busy}
           inProgress={inProgress === "schedule"}
           dateField={dateField}
@@ -265,15 +265,15 @@ export function EditDocument() {
       {notFound ? (
         <NotFound
           h1={h1}
-          lien={valid ? `/projects/${projectId}/documents` : "/projects"}
+          link={valid ? `/projects/${projectId}/documents` : "/projects"}
           labelLink={valid ? "Voir les documents du projet" : "Voir les projets"}
-          texte="Ce document est introuvable, ou tu n'y as pas accès."
+          text="Ce document est introuvable, ou tu n'y as pas accès."
         />
       ) : d ? (
         <>
-          <Header retour={documentPage} labelBack={d.document.title} projet={d.projet.name} titre="Modifier le document" h1={h1} />
+          <Header return_to={documentPage} labelBack={d.document.title} project={d.project.name} title="Modifier le document" h1={h1} />
           {d.edit ? (
-            <EditForm projetId={projectId} documentId={docId} data={d} edit={d.edit} />
+            <EditForm projectId={projectId} documentId={docId} data={d} edit={d.edit} />
           ) : (
             <p className="m-0 text-encre-douce">
               Tu lis ce projet sans pouvoir y écrire.{" "}
@@ -285,8 +285,8 @@ export function EditDocument() {
         </>
       ) : (
         <>
-          <Header retour={documentPage} labelBack="Le document" titre="Modifier le document" h1={h1} />
-          <Loading texte="Chargement du document…" erreur={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
+          <Header return_to={documentPage} labelBack="Le document" title="Modifier le document" h1={h1} />
+          <Loading text="Chargement du document…" error={query.isError} retry={() => void query.refetch().finally(() => h1.current?.focus())} />
         </>
       )}
     </div>
@@ -294,12 +294,12 @@ export function EditDocument() {
 }
 
 function EditForm({
-  projetId: projectId,
+  projectId,
   documentId,
   data,
   edit,
 }: {
-  projetId: number;
+  projectId: number;
   documentId: number;
   data: ProjectDocument;
   edit: NonNullable<ProjectDocument["edit"]>;
@@ -316,7 +316,7 @@ function EditForm({
   const [errors, setErrors] = useState<Errors>({});
   const [nErrors, setNErrors] = useState(0);
   const [alert, setAlert, nAlert] = useAlert();
-  const voiceNote = useBodyNote(data.projet.hub_id, "document");
+  const voiceNote = useBodyNote(data.project.hub_id, "document");
   const busy = applyEdit.isPending;
   const documentPage = linkOfDocument(projectId, documentId);
 
@@ -324,7 +324,7 @@ function EditForm({
     e.preventDefault();
     if (busy) return;
     if (!title.trim()) {
-      setErrors({ titre: missingTitle("document") });
+      setErrors({ title: missingTitle("document") });
       setNErrors((n) => n + 1);
       setAlert(null);
       voiceNote.setRefusal(null);
@@ -338,15 +338,15 @@ function EditForm({
       setAlert("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
       return;
     }
-    if (voiceNote.attente) {
-      setAlert(voiceNote.attente);
+    if (voiceNote.waiting) {
+      setAlert(voiceNote.waiting);
       return;
     }
     const html = edit.body_editable ? (editor.current?.html() ?? initial) : undefined;
     applyEdit.mutate(
-      { title: title.trim(), body: html === undefined ? undefined : emptyBody(html) ? "" : html, noteVocale: voiceNote.signedId, retirerNote: voiceNote.retirer },
+      { title: title.trim(), body: html === undefined ? undefined : emptyBody(html) ? "" : html, noteVocale: voiceNote.signedId, retirerNote: voiceNote.remove },
       {
-        onSuccess: () => navigate(documentPage, { state: { annonce: "Document mis à jour." } }),
+        onSuccess: () => navigate(documentPage, { state: { announcement: "Document mis à jour." } }),
         onError: (err) =>
           noteRefusal(err) ? voiceNote.setRefusal(serverRefusal(err, "Le document n'a pas pu être enregistré. Ton texte est gardé.", "document")) : setAlert(serverRefusal(err, "Le document n'a pas pu être enregistré. Ton texte est gardé.", "document")),
       },
@@ -355,15 +355,15 @@ function EditForm({
 
   return (
     <form noValidate onSubmit={save} className={`${cardClass} flex flex-col gap-5`}>
-      <TitleField ids={ids} titre={title} setTitle={setTitle} erreur={errors.titre} cle={nErrors} busy={busy} titleField={titleField} />
+      <TitleField ids={ids} title={title} setTitle={setTitle} error={errors.title} itemKey={nErrors} busy={busy} titleField={titleField} />
       {edit.body_editable ? (
-        <Body ids={ids} editor={editor} initial={initial} libelle="Document" upload={(f) => sendFile(f, { hubId: data.projet.hub_id })} />
+        <Body ids={ids} editor={editor} initial={initial} label="Document" upload={(f) => sendFile(f, { hubId: data.project.hub_id })} />
       ) : (
         <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
           <p className="m-0">Ce document porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le titre se modifie quand même.</p>
         </div>
       )}
-      <VoiceNoteField etat={voiceNote} existing={data.document.voice_note} genre="document" />
+      <VoiceNoteField state={voiceNote} existing={data.document.voice_note} kind="document" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={busy || undefined} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
           {busy ? "Enregistrement…" : "Enregistrer"}

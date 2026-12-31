@@ -9,9 +9,9 @@ import { FinanceFrame, useFinanceLens } from "./FinancesLayout";
 const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
 const title2Class = "m-0 text-lg font-semibold text-encre";
 const STATES = {
-  fresh: { point: "bg-ton-succes", texte: "text-encre-douce" },
-  stale: { point: "bg-point-miel ring-[1.5px] ring-encre", texte: "text-ton-attention" },
-  never: { point: "bg-piste-switch", texte: "text-encre-douce" },
+  fresh: { point: "bg-ton-succes", text: "text-encre-douce" },
+  stale: { point: "bg-point-miel ring-[1.5px] ring-encre", text: "text-ton-attention" },
+  never: { point: "bg-piste-switch", text: "text-encre-douce" },
 } as const;
 
 export function Method() {
@@ -19,7 +19,7 @@ export function Method() {
   const [params] = useSearchParams();
   const query = useFinancesMethod(params.get("structure_id"), lens === true);
   return (
-    <FinanceFrame titre="Comment lire ces chiffres" lentille={lens} query={query} sameEmpty>
+    <FinanceFrame title="Comment lire ces chiffres" lens={lens} query={query} sameEmpty>
       {(page) => <Content page={page} />}
     </FinanceFrame>
   );
@@ -58,7 +58,7 @@ function Content({ page }: { page: FinancesMethod }) {
             >
               <span className="font-semibold text-encre">{s.name}</span>
               <span className="text-sm leading-relaxed text-encre-douce">{s.what}</span>
-              <span className={`inline-flex items-center gap-2 text-sm sm:justify-end ${STATES[s.state].texte}`}>
+              <span className={`inline-flex items-center gap-2 text-sm sm:justify-end ${STATES[s.state].text}`}>
                 <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${STATES[s.state].point}`} />
                 {s.last}
               </span>

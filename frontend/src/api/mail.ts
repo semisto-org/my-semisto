@@ -722,8 +722,8 @@ export function useMailPresence(id: number, writing: boolean) {
     const say = () => {
       if (document.visibilityState !== "visible") return;
       void api<{ presences: MailPresence[]; notifications_read: number }>(`/mail/conversations/${id}/presence`, { method: "PUT", body: { writing } })
-        .then(({ presences: attendances, notifications_read }) => {
-          client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, presences: attendances });
+        .then(({ presences: presences, notifications_read }) => {
+          client.setQueryData<Opened>(conversationKey(id), (o) => o && { ...o, presences: presences });
           // What the bell said about it has been seen.
           if (notifications_read > 0) void Promise.all([client.invalidateQueries({ queryKey: ["my-notifications"] }), client.invalidateQueries({ queryKey: homeQueryKey })]);
         })

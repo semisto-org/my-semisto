@@ -24,7 +24,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     project
   end
 
-  def entrees(export)
+  def entries(export)
     Tempfile.create([ "export", ".zip" ]) do |f|
       f.binmode
       f.write(export.archive.download)
@@ -33,7 +33,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def contenu(export, name)
+  def content(export, name)
     Tempfile.create([ "export", ".zip" ]) do |f|
       f.binmode
       f.write(export.archive.download)
@@ -55,18 +55,18 @@ class HubExportTest < ActionDispatch::IntegrationTest
     assert export.archive.attached?
     assert_equal 4, export.recordings_count, "deux tableaux de messages + deux messages"
 
-    names = entrees(export)
+    names = entries(export)
     assert_includes names, "index.html", "une porte d'entrée à la racine"
     assert names.any? { |n| n.match?(%r{\Aprojets/\d+-verger-nord/index\.html\z}) }
     assert names.any? { |n| n.match?(%r{\Aprojets/\d+-cursus-2027/index\.html\z}) }
 
-    root = contenu(export, "index.html")
+    root = content(export, "index.html")
     assert_includes root, "Verger nord"
     assert_includes root, "Cursus 2027"
 
     page = names.find { |n| n.include?("plan-de-plantation") }
     assert page, "le message a sa page"
-    assert_includes contenu(export, page), "Plan de plantation"
+    assert_includes content(export, page), "Plan de plantation"
   end
 
   # LE test d'isolation : une archive qui contiendrait le contenu d'un autre hub
@@ -78,8 +78,8 @@ class HubExportTest < ActionDispatch::IntegrationTest
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
 
-    names = entrees(export.reload).join("\n")
-    body = names.split("\n").select { |n| n.end_with?(".html") }.map { |n| contenu(export, n) }.join("\n")
+    names = entries(export.reload).join("\n")
+    body = names.split("\n").select { |n| n.end_with?(".html") }.map { |n| content(export, n) }.join("\n")
 
     assert_no_match(/horta/i, names)
     assert_no_match(/Secret catalan/, body)
@@ -96,7 +96,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
 
-    names = entrees(export.reload).join("\n")
+    names = entries(export.reload).join("\n")
     assert_match(/-actif\//, names)
     assert_match(/-range\//, names, "un projet rangé fait partie de ce que l'association a produit")
     assert_no_match(/-jete\//, names, "ce qu'on a jeté ne ressort pas")
@@ -112,7 +112,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     export = @hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
 
-    names = entrees(export.reload).join("\n")
+    names = entries(export.reload).join("\n")
     assert_match(/garde/, names)
     assert_no_match(/jete-a-la-corbeille/, names)
   end
@@ -129,9 +129,9 @@ class HubExportTest < ActionDispatch::IntegrationTest
 
     export.reload
     assert_equal 1, export.attachments_count
-    file = entrees(export).find { |n| n.include?("/fichiers/") && n.end_with?("cadastre.txt") }
+    file = entries(export).find { |n| n.include?("/fichiers/") && n.end_with?("cadastre.txt") }
     assert file, "le fichier est dans le dossier « fichiers » de son projet"
-    assert_equal "des octets", contenu(export, file)
+    assert_equal "des octets", content(export, file)
   end
 
   # ── Le cycle de vie ─────────────────────────────────────────────────────────

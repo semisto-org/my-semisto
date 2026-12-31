@@ -196,7 +196,7 @@ describe("L'entrée « Espace formateur » du menu", () => {
         "fetch",
         vi.fn().mockImplementation((url: string) => {
           if (url.endsWith("/me"))
-            return Promise.resolve(new Response(JSON.stringify({ me: { ...ME.me, espace_membre: true, trainer_space: flag } }), { status: 200 }));
+            return Promise.resolve(new Response(JSON.stringify({ me: { ...ME.me, member_space: true, trainer_space: flag } }), { status: 200 }));
           const tableOfContents = answerEmptyTableOfContents(url);
           if (tableOfContents) return tableOfContents;
           return Promise.resolve(new Response(JSON.stringify({ trainer_space: SPACE }), { status: 200 }));

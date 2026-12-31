@@ -12,7 +12,7 @@
       <%= nursery_order_status_label(@order.status) %>
     </span>
     <h1 class="my-serif mt-2 text-3xl text-[#1B4332]"><%= @order.order_number %></h1>
-    <p class="mt-1 text-loam-600"><%= t("my_semisto.nursery.votre_commande", statut: nursery_order_status_phrase(@order, number: false)) %></p>
+    <p class="mt-1 text-loam-600"><%= t("my_semisto.nursery.votre_commande", status: nursery_order_status_phrase(@order, number: false)) %></p>
   </header>
 
   <%# ── Résumé (confirmation) ────────────────────────────────────────────────── %>

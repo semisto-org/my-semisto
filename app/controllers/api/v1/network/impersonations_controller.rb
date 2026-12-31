@@ -62,7 +62,7 @@ module Api
         def create
           target = User.find(params.require(:user_id))
           hub = Hub.find(params.require(:hub_id))
-          if (refusal = ImpersonationSession.refus(superadmin: Current.user, target: target, hub: hub))
+          if (refusal = ImpersonationSession.refusal(superadmin: Current.user, target: target, hub: hub))
             return render_error(refusal.to_s, :unprocessable_content, message: I18n.t("network.impersonation.#{refusal}"))
           end
 

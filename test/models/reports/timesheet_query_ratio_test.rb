@@ -16,7 +16,7 @@ class Reports::TimesheetQueryRatioTest < ActiveSupport::TestCase
     p
   end
 
-  def heure(hours:, billable:, worked_on: Date.current, rate_cents: nil, user: @user, project: @project)
+  def hour(hours:, billable:, worked_on: Date.current, rate_cents: nil, user: @user, project: @project)
     Recording.compose!(bucket: project, creator: user, parent: nil,
                        recordable: Timesheet.new(user: user, hours: hours, billable: billable,
                                                  worked_on: worked_on, rate_cents: rate_cents),
@@ -32,9 +32,9 @@ class Reports::TimesheetQueryRatioTest < ActiveSupport::TestCase
   end
 
   test "part facturée, heures des deux côtés, et valorisation des seules heures tarifées" do
-    heure(hours: 6, billable: true, rate_cents: 5_000)   # 6 h × 50 € = 300 €
-    heure(hours: 2, billable: true)                       # facturable SANS taux
-    heure(hours: 2, billable: false)                      # bénévole
+    hour(hours: 6, billable: true, rate_cents: 5_000)   # 6 h × 50 € = 300 €
+    hour(hours: 2, billable: true)                       # facturable SANS taux
+    hour(hours: 2, billable: false)                      # bénévole
 
     q = request_query
     assert_equal 10.0, q.total_hours
@@ -54,24 +54,24 @@ class Reports::TimesheetQueryRatioTest < ActiveSupport::TestCase
   end
 
   test "100 % facturé, puis 100 % bénévole — jamais de division par zéro" do
-    heure(hours: 4, billable: true)
+    hour(hours: 4, billable: true)
     assert_equal 100, request_query.billable_share
 
     Recording.where(recordable_type: "Timesheet").find_each(&:destroy)
-    heure(hours: 4, billable: false)
+    hour(hours: 4, billable: false)
     assert_equal 0, request_query.billable_share
   end
 
   test "aucune entrée tarifée : pas de ligne € du tout" do
-    heure(hours: 4, billable: true)
+    hour(hours: 4, billable: true)
     q = request_query
     assert_not q.valued?, "« 0 € » sur du travail non chiffré dirait qu'il ne vaut rien"
     assert_equal 0, q.billable_value_cents
   end
 
   test "la PLAGE borne les agrégats" do
-    heure(hours: 5, billable: true, worked_on: Date.current)
-    heure(hours: 5, billable: false, worked_on: 18.months.ago.to_date)
+    hour(hours: 5, billable: true, worked_on: Date.current)
+    hour(hours: 5, billable: false, worked_on: 18.months.ago.to_date)
 
     q = request_query(from: 1.month.ago.to_date, to: Date.current)
     assert_equal 5.0, q.total_hours
@@ -79,8 +79,8 @@ class Reports::TimesheetQueryRatioTest < ActiveSupport::TestCase
   end
 
   test "#112 — un projet au suivi du temps DÉSACTIVÉ ne compte nulle part" do
-    heure(hours: 5, billable: true)
-    heure(hours: 99, billable: false, project: followed_project("Sans suivi", tracking: false))
+    hour(hours: 5, billable: true)
+    hour(hours: 99, billable: false, project: followed_project("Sans suivi", tracking: false))
 
     assert_equal 5.0, request_query.total_hours,
       "les heures d'un projet au suivi coupé ne fuient pas dans le ratio du membre"
@@ -89,8 +89,8 @@ class Reports::TimesheetQueryRatioTest < ActiveSupport::TestCase
   end
 
   test "la personne borne les agrégats" do
-    heure(hours: 5, billable: true)
-    heure(hours: 100, billable: false, user: @other_one)
+    hour(hours: 5, billable: true)
+    hour(hours: 100, billable: false, user: @other_one)
     assert_equal 5.0, request_query(person: @user).total_hours
   end
 end

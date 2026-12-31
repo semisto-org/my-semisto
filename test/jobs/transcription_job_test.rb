@@ -27,7 +27,7 @@ class TranscriptionJobTest < ActiveSupport::TestCase
     @entry.designate_participants!([ @first_one.id, @second_one.id ])
     @transcript = MeetingTranscript.drop_audio!(
       entry: @entry, by: @first_one,
-      fichier: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
+      file: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
     )
   end
 
@@ -70,7 +70,7 @@ class TranscriptionJobTest < ActiveSupport::TestCase
     TranscriptionJob.perform_now(@transcript.id)
 
     transcript = MeetingTranscript.drop_json!(entry: @entry, by: @first_one,
-      contenu: [ { "speaker" => "Michael", "text" => "On attaque la parcelle sud." } ])
+      content: [ { "speaker" => "Michael", "text" => "On attaque la parcelle sud." } ])
     assert transcript.ready?
     assert_equal 1, transcript.voices_total
   end

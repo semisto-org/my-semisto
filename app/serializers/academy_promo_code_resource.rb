@@ -8,15 +8,15 @@
 class AcademyPromoCodeResource
   include Alba::Resource
 
-  Page = Data.define(:code, :utilisations, :activites)
+  Page = Data.define(:code, :uses, :activities)
 
-  root_key :academy_code_promo
+  root_key :academy_promo_code
 
-  attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
-  attribute(:sous_onglets) { |_| AcademyActivitiesResource.sous_onglets(:settings) }
-  attribute(:retour) { |_| Academio::ReactLinks.promo_codes }
-  attribute(:utilisations, &:utilisations)
-  attribute(:offerable_activities) { |p| p.activites.map { |a| { id: a.id, nom: a.name } } }
+  attribute(:tabs) { |_| AcademyActivitiesResource.tabs }
+  attribute(:subtabs) { |_| AcademyActivitiesResource.subtabs(:settings) }
+  attribute(:return_to) { |_| Academio::ReactLinks.promo_codes }
+  attribute(:uses, &:uses)
+  attribute(:offerable_activities) { |p| p.activities.map { |a| { id: a.id, name: a.name } } }
 
   attribute :code do |p|
     code = p.code
@@ -25,16 +25,16 @@ class AcademyPromoCodeResource
     {
       id: code.id,
       code: code.code,
-      libelle: code.label.to_s,
-      genre: code.discount_kind,
-      pourcentage: code.percent_off.to_s,
+      label: code.label.to_s,
+      kind: code.discount_kind,
+      percentage: code.percent_off.to_s,
       removed_amount: (AcademyPromoCodeResource.euros(code) if code.discount_kind == "amount").to_s,
       target_price: (AcademyPromoCodeResource.euros(code) if code.discount_kind == "price").to_s,
-      du: code.starts_on.to_s,
-      au: code.ends_on.to_s,
+      from: code.starts_on.to_s,
+      until: code.ends_on.to_s,
       max_uses: code.max_uses.to_s,
-      actif: code.active ? true : false,
-      activites: code.promo_code_activities.map(&:project_id),
+      active: code.active ? true : false,
+      activities: code.promo_code_activities.map(&:project_id),
       # Un code déjà servi ne se supprime pas (les inscriptions le citent) : on le désactive.
       deletable: code.participants.none?
     }

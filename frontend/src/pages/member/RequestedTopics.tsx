@@ -31,13 +31,13 @@ export function RequestedTopics() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="carnet-requests">
       <NotebookTitle
-        titre="Sujets demandés"
+        title="Sujets demandés"
         h1={title}
         intro="Les sujets sur lesquels des membres aimeraient lire un carnet. Vote pour ceux qui t'intéressent : les plus demandés montent, et l'équipe sait quoi chercher. Tu connais le sujet ? Propose ton carnet."
       />
       {!d ? (
         initialFailure(query) ? (
-          <ClosedNotebooks query={query} quoi="les sujets demandés" />
+          <ClosedNotebooks query={query} what="les sujets demandés" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement des sujets…
@@ -77,11 +77,11 @@ export function RequestedTopics() {
                 testId="carnet-request-form"
                 inProgress={askFor.isPending}
                 labels={{
-                  sujet: "Le sujet",
+                  topic: "Le sujet",
                   example: "Ex. Tailler un jeune fruitier les trois premières années",
                   descriptif: "Descriptif",
                   help: "Ce que tu aimerais y trouver : tes questions, ton contexte.",
-                  bouton: "Demander ce sujet",
+                  button: "Demander ce sujet",
                 }}
                 send_out={(body) =>
                   askFor.mutateAsync(body).then((r) => {
@@ -99,13 +99,13 @@ export function RequestedTopics() {
             </div>
           </details>
 
-          {d.ouvertes.length === 0 ? (
+          {d.opened.length === 0 ? (
             <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="carnet-requests-empty">
               Aucun sujet demandé pour l'instant. Lance le premier avec « Demander un sujet ».
             </p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="carnet-requests-list">
-              {d.ouvertes.map((request) => (
+              {d.opened.map((request) => (
                 <Request key={request.id} request={request} announce={announce} alert={setAlert} afterRemoval={() => title.current?.focus()} />
               ))}
             </ul>
@@ -119,13 +119,13 @@ export function RequestedTopics() {
               <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
                 {d.done.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 text-sm text-encre-douce">
-                    <span className="font-medium text-encre">{r.titre}</span>
+                    <span className="font-medium text-encre">{r.title}</span>
                     {r.carnet && (
                       <>
                         <span aria-hidden="true">→</span>
                         <Link to={`/member/notebooks/${r.carnet.id}`} className="inline-flex min-h-11 items-center font-medium text-prune hover:underline">
                           <span className="sr-only">Lire le carnet </span>
-                          {r.carnet.titre}
+                          {r.carnet.title}
                         </Link>
                       </>
                     )}
@@ -158,17 +158,17 @@ function Request({
   const [confirm, setConfirm] = useState(false);
   // Après une confirmation refermée (annulée ou refusée), « Retirer ma demande »
   // revient : il reprend le focus une fois remonté.
-  const { lier: link, focus } = useFocusAfterRender<"retirer">();
+  const { link, focus } = useFocusAfterRender<"retirer">();
   const titleId = `demande-${request.id}-titre`;
 
   const perform = (what: "voter" | "retirer_vote" | "retirer") => {
     if (action.isPending) return;
     alert(null);
     action.mutate(
-      { quoi: what, id: request.id },
+      { what: what, id: request.id },
       {
         onSuccess: (r) => {
-          announce(r.message ?? (what === "voter" ? `Ton vote est compté pour « ${request.titre} ».` : `Ton vote est retiré de « ${request.titre} ».`));
+          announce(r.message ?? (what === "voter" ? `Ton vote est compté pour « ${request.title} ».` : `Ton vote est retiré de « ${request.title} ».`));
           // La demande retirée quitte la liste : le focus revient au titre de la page.
           if (what === "retirer") afterRemoval();
         },
@@ -199,23 +199,23 @@ function Request({
         </span>
         {/* Un nom qui ne change pas : aria-pressed dit si mon vote est posé. */}
         <span className="sr-only">
-          Je veux le lire aussi : « {request.titre} », {request.votes} {request.votes <= 1 ? "vote" : "votes"}
+          Je veux le lire aussi : « {request.title} », {request.votes} {request.votes <= 1 ? "vote" : "votes"}
         </span>
       </button>
       <div className="min-w-0 flex-1">
         <h2 id={titleId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]" data-testid="carnet-request-title">
-          {request.titre}
+          {request.title}
         </h2>
         <p className="m-0 mt-0.5 text-xs text-texte-discret">{request.requested}</p>
         {request.description_html && <RichText html={request.description_html} className="mt-2 text-sm text-encre-douce" />}
-        {request.retirer &&
+        {request.remove &&
           (confirm ? (
             <div className="mt-2">
               <ConfirmationOnline
-                texte="Retirer ta demande ?"
-                libelle="Retirer ma demande"
+                text="Retirer ta demande ?"
+                label="Retirer ma demande"
                 danger
-                envoi={action.isPending}
+                sending={action.isPending}
                 testId="carnet-request-withdraw-confirm"
                 onConfirm={() => perform("retirer")}
                 onCancel={() => {
@@ -226,7 +226,7 @@ function Request({
             </div>
           ) : (
             <button ref={link("retirer")} type="button" className={`${subtleLinkClass} mt-1 -ml-2`} onClick={() => setConfirm(true)} data-testid="carnet-request-withdraw">
-              Retirer ma demande<span className="sr-only"> « {request.titre} »</span>
+              Retirer ma demande<span className="sr-only"> « {request.title} »</span>
             </button>
           ))}
       </div>

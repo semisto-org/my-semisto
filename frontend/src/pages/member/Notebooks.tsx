@@ -49,7 +49,7 @@ export function NotebooksPage() {
             </a>
           </p>
         ) : initialFailure(query) ? (
-          <Failure quoi="les carnets" query={query} testId="carnets-echec" />
+          <Failure what="les carnets" query={query} testId="carnets-echec" />
         ) : (
           <p role="status" className="m-0 text-texte-discret">
             Chargement des carnets…
@@ -86,12 +86,12 @@ export function NotebooksPage() {
                 </span>
               )}
             </Link>
-            {d.atelier !== null && (
+            {d.workshop !== null && (
               <Link to="/member/notebooks/workshop" className={lightPillClass} data-testid="carnets-workshop">
                 Atelier des carnets
-                {d.atelier > 0 && (
+                {d.workshop > 0 && (
                   <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs text-ton-succes">
-                    {d.atelier}
+                    {d.workshop}
                     <span className="sr-only"> en attente</span>
                   </span>
                 )}
@@ -102,30 +102,30 @@ export function NotebooksPage() {
         <img src={oxalis} alt="" className="mp-hero__pic" width={210} height={262} />
       </section>
 
-      {d.carnets.length === 0 ? (
+      {d.notebooks.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-encre/10 bg-white p-8 text-center text-sm text-texte-discret" data-testid="carnets-empty">
           Aucun carnet n'est encore en ligne. Les premiers arrivent bientôt.
         </p>
       ) : (
         <>
           <p className="mt-6 text-sm font-medium text-texte-discret" data-testid="carnets-count">
-            {d.carnets.length <= 1 ? `${d.carnets.length} carnet` : `${d.carnets.length} carnets`}
+            {d.notebooks.length <= 1 ? `${d.notebooks.length} carnet` : `${d.notebooks.length} carnets`}
           </p>
           <ul className="mt-3 grid list-none gap-4 p-0 md:grid-cols-2" data-testid="carnets-list">
-            {d.carnets.map((c) => (
+            {d.notebooks.map((c) => (
               <NotebookTile key={c.id} c={c} />
             ))}
           </ul>
         </>
       )}
 
-      {d.propositions.length > 0 && (
+      {d.proposals.length > 0 && (
         <section className="mt-10" aria-labelledby="mes-propositions" data-testid="my-proposals">
           <h2 id="mes-propositions" className="m-0 text-2xl font-medium text-[var(--mh-prune-ink)] [font-family:var(--font-display)]">
             Mes propositions
           </h2>
           <ul className="mt-3 flex list-none flex-col gap-3 p-0">
-            {d.propositions.map((p) => (
+            {d.proposals.map((p) => (
               <MemberProposal key={p.id} p={p} announce={announce} afterRemoval={() => title.current?.focus()} />
             ))}
           </ul>
@@ -151,8 +151,8 @@ function NotebookTile({ c }: { c: NotebookCard }) {
           className="flex h-32 w-24 flex-none items-center justify-center overflow-hidden rounded-md border border-encre/10 bg-tuile-lavande text-encre hover:border-prune"
           data-testid="carnet-cover"
         >
-          {c.couverture ? (
-            <img src={c.couverture} alt="" loading="lazy" className="h-full w-full object-cover object-top" data-testid="carnet-cover-image" />
+          {c.cover ? (
+            <img src={c.cover} alt="" loading="lazy" className="h-full w-full object-cover object-top" data-testid="carnet-cover-image" />
           ) : (
             <Leaf />
           )}
@@ -166,7 +166,7 @@ function NotebookTile({ c }: { c: NotebookCard }) {
               to={link}
               className="inline-flex min-h-11 min-w-0 max-w-full items-center hover:underline focus-visible:outline-2 focus-visible:outline-prune"
             >
-              <span className="min-w-0 [overflow-wrap:anywhere]">{c.titre}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{c.title}</span>
             </Link>
           </h2>
           {c.authors && (
@@ -174,14 +174,14 @@ function NotebookTile({ c }: { c: NotebookCard }) {
               {c.authors}
             </p>
           )}
-          <p className="m-0 mt-0.5 text-xs text-texte-discret">{c.en_ligne}</p>
+          <p className="m-0 mt-0.5 text-xs text-texte-discret">{c.online}</p>
         </div>
       </div>
       {c.description_html && <RichText html={c.description_html} className="mt-3 text-sm text-encre-douce" data-testid="carnet-description" />}
       <div className="mt-auto pt-4">
         <Link to={link} className={fullPillClass} data-testid="carnet-read">
           <Book />
-          Lire<span className="sr-only"> « {c.titre} »</span>
+          Lire<span className="sr-only"> « {c.title} »</span>
         </Link>
       </div>
     </li>
@@ -199,7 +199,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
   const [confirm, setConfirm] = useState(false);
   const [alert, setAlert, alertKey] = useAlertText();
   const fileField = useRef<HTMLInputElement>(null);
-  const { lier: link, focus } = useFocusAfterRender<"retirer" | "alerte">();
+  const { link, focus } = useFocusAfterRender<"retirer" | "alerte">();
 
   // (R)envoyer son document : l'envoi direct, puis le geste ; le serveur dit sa phrase.
   const sendDocument = () => {
@@ -213,7 +213,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
     setFileError(null);
     setProgress(0);
     send.mutate(
-      { id: p.id, fichier: file, progres: setProgress },
+      { id: p.id, file: file, progress: setProgress },
       {
         onSuccess: (r) => {
           setProgress(null);
@@ -249,14 +249,14 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
   };
 
   return (
-    <li id={`proposition-${p.id}`} className="min-w-0 rounded-2xl border border-encre/10 bg-white p-5" data-testid="my-proposal" data-stage={p.etape}>
-      <p className="m-0 break-words font-semibold text-encre [overflow-wrap:anywhere]">{p.titre}</p>
+    <li id={`proposition-${p.id}`} className="min-w-0 rounded-2xl border border-encre/10 bg-white p-5" data-testid="my-proposal" data-stage={p.step}>
+      <p className="m-0 break-words font-semibold text-encre [overflow-wrap:anywhere]">{p.title}</p>
       <p className="m-0 mt-0.5 text-sm text-texte-discret" data-testid="my-proposal-state">
-        {p.etat}
+        {p.state}
       </p>
-      {p.etapes && p.reached !== null && (
+      {p.steps && p.reached !== null && (
         <ol className="m-0 mt-3 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0 text-xs" aria-label="Les étapes" data-testid="my-proposal-steps">
-          {p.etapes.map((e, i) => (
+          {p.steps.map((e, i) => (
             <li key={e} className="flex items-center gap-2" aria-current={i === p.reached ? "step" : undefined}>
               <span className={`flex items-center gap-1.5 ${i <= p.reached! ? "font-semibold text-ton-succes" : "text-texte-discret"}`}>
                 <span
@@ -266,7 +266,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
                 {e}
                 {i < p.reached! && <span className="sr-only"> (faite)</span>}
               </span>
-              {i < p.etapes!.length - 1 && (
+              {i < p.steps!.length - 1 && (
                 <span aria-hidden="true" className="text-filet-champ">
                   ·
                 </span>
@@ -275,9 +275,9 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
           ))}
         </ol>
       )}
-      {p.mot && (
+      {p.word && (
         <p className="m-0 mt-3 rounded-lg bg-fond-vide px-3 py-2 text-sm text-encre-douce" data-testid="my-proposal-note">
-          <span className="font-semibold">Le mot du comité :</span> « {p.mot} »
+          <span className="font-semibold">Le mot du comité :</span> « {p.word} »
         </p>
       )}
       {alert && (
@@ -285,7 +285,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
           {alert}
         </p>
       )}
-      {p.envoi && (
+      {p.sending && (
         <form
           noValidate
           className="mt-3 flex flex-col gap-2"
@@ -296,13 +296,13 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
           }}
         >
           <label htmlFor={`${id}-document`} className="text-sm font-semibold text-encre">
-            Mon document<span className="sr-only"> pour « {p.titre} »</span>
+            Mon document<span className="sr-only"> pour « {p.title} »</span>
           </label>
           <input
             ref={fileField}
             id={`${id}-document`}
             type="file"
-            accept={p.envoi.accept}
+            accept={p.sending.accept}
             aria-invalid={fileError ? true : undefined}
             aria-describedby={`${id}-aide${fileError ? ` ${id}-erreur` : ""}`}
             className="block min-h-11 text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:text-sm file:font-semibold file:text-prune"
@@ -313,7 +313,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
             data-testid="my-proposal-manuscript-file"
           />
           <p id={`${id}-aide`} className="m-0 text-xs text-texte-discret">
-            {p.envoi.help}
+            {p.sending.help}
           </p>
           {fileError && (
             <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-alerte">
@@ -322,7 +322,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
           )}
           <div>
             <button type="submit" aria-disabled={send.isPending || undefined} className={`${fullPillClass} aria-disabled:opacity-60`} data-testid="my-proposal-manuscript-submit">
-              {send.isPending ? `Envoi en cours${progress !== null ? ` (${Math.round(progress * 100)} %)` : "…"}` : p.envoi.bouton}
+              {send.isPending ? `Envoi en cours${progress !== null ? ` (${Math.round(progress * 100)} %)` : "…"}` : p.sending.button}
             </button>
           </div>
           {sent && (
@@ -332,14 +332,14 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
           )}
         </form>
       )}
-      {p.retirer &&
+      {p.remove &&
         (confirm ? (
           <div className="mt-3">
             <ConfirmationOnline
-              texte="Retirer cette proposition ? Elle sera supprimée, avec ton document s'il y en a un."
-              libelle="Retirer ma proposition"
+              text="Retirer cette proposition ? Elle sera supprimée, avec ton document s'il y en a un."
+              label="Retirer ma proposition"
               danger
-              envoi={remove.isPending}
+              sending={remove.isPending}
               testId="my-proposal-withdraw-confirm"
               onConfirm={removeProposal}
               onCancel={() => {
@@ -356,7 +356,7 @@ function MemberProposal({ p, announce, afterRemoval }: { p: Proposal; announce: 
             className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-texte-discret hover:text-alerte focus-visible:outline-2 focus-visible:outline-prune"
             data-testid="my-proposal-withdraw"
           >
-            Retirer<span className="sr-only"> la proposition « {p.titre} »</span>
+            Retirer<span className="sr-only"> la proposition « {p.title} »</span>
           </button>
         ))}
     </li>

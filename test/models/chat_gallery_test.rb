@@ -14,29 +14,29 @@ class ChatGalleryTest < ActiveSupport::TestCase
   test "un salon : ses images, réponses de fil comprises, de la plus ancienne à la plus récente" do
     channel = channel_of("Verger")
     rows = channel.lines
-    root = rows.create!(creator: @user, body: "Haie", attachment: fichier("haie.png", "image/png"), created_at: 3.days.ago)
-    rows.create!(creator: @user, body: "Offre", attachment: fichier("offre.pdf", "application/pdf"), created_at: 2.days.ago)
-    rows.create!(creator: @user, body: "Réponse", thread_parent: root, attachment: fichier("mare.jpg", "image/jpeg"), created_at: 1.day.ago)
-    channel_of("Ailleurs").lines.create!(creator: @user, body: "Pas ici", attachment: fichier("ailleurs.png", "image/png"))
+    root = rows.create!(creator: @user, body: "Haie", attachment: file("haie.png", "image/png"), created_at: 3.days.ago)
+    rows.create!(creator: @user, body: "Offre", attachment: file("offre.pdf", "application/pdf"), created_at: 2.days.ago)
+    rows.create!(creator: @user, body: "Réponse", thread_parent: root, attachment: file("mare.jpg", "image/jpeg"), created_at: 1.day.ago)
+    channel_of("Ailleurs").lines.create!(creator: @user, body: "Pas ici", attachment: file("ailleurs.png", "image/png"))
 
-    assert_equal %w[haie.png mare.jpg], ChatGallery.pour(channel).map { |a| a.filename.to_s }
+    assert_equal %w[haie.png mare.jpg], ChatGallery.for_record(channel).map { |a| a.filename.to_s }
   end
 
   test "la borne garde les plus récentes" do
     channel = channel_of("Verger")
     %w[a b c].each_with_index do |name, i|
-      channel.lines.create!(creator: @user, body: name, attachment: fichier("#{name}.png", "image/png"), created_at: (3 - i).days.ago)
+      channel.lines.create!(creator: @user, body: name, attachment: file("#{name}.png", "image/png"), created_at: (3 - i).days.ago)
     end
 
-    assert_equal %w[b.png c.png], ChatGallery.pour(channel, limit: 2).map { |a| a.filename.to_s }
+    assert_equal %w[b.png c.png], ChatGallery.for_record(channel, limit: 2).map { |a| a.filename.to_s }
   end
 
   test "un message direct : les images de ses messages" do
     conversation = PingConversation.one_on_one(hub: @hub, users: [ @user, @other_one ])
     message = conversation.ping_messages.create!(creator: @user, body: "Photos")
-    message.files.attach([ fichier("un.png", "image/png"), fichier("notes.txt", "text/plain"), fichier("deux.png", "image/png") ])
+    message.files.attach([ file("un.png", "image/png"), file("notes.txt", "text/plain"), file("deux.png", "image/png") ])
 
-    assert_equal %w[un.png deux.png], ChatGallery.pour(conversation).map { |a| a.filename.to_s }
+    assert_equal %w[un.png deux.png], ChatGallery.for_record(conversation).map { |a| a.filename.to_s }
   end
 
   private
@@ -47,7 +47,7 @@ class ChatGalleryTest < ActiveSupport::TestCase
       tool.root_recording.recordable
     end
 
-    def fichier(name, type)
+    def file(name, type)
       { io: StringIO.new("contenu #{name}"), filename: name, content_type: type, identify: false }
     end
 end

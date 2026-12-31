@@ -4,19 +4,19 @@ module Api
     # (`PersonalSearch`). Même index et même portée que l'écran v1, hub
     # par hub ; `q` vide rend une liste vide (l'écran affiche alors un conseil).
     #
-    # Les filtres de la page v1 : `outil`, `tri`, `periode`, `personne`,
-    # `without_chats`, `archives`, `projets` (ou `portee=current&projet=`), plus
+    # Les filtres de la page v1 : `tool`, `sort_order`, `period`, `person`,
+    # `without_chats`, `archives`, `projects` (ou `scope=current&projet=`), plus
     # `hub_id` pour la ramener à un seul de mes hubs. Les sections projets,
     # conversations et contacts suivent la même règle d'accès que la v1.
     class MySearchController < BaseController
       before_action -> { require_scope!(:projecto) }
 
       def index
-        search = PersonalSearch.new(Current.user, q: params[:q], outil: params[:tool],
-                                                           tri: params[:sort], periode: params[:period],
-                                                           personne: params[:person], without_chats: params[:without_chats],
-                                                           archives: params[:archived], projets: projets,
-                                                           portee: params[:portee], projet: params[:project],
+        search = PersonalSearch.new(Current.user, q: params[:q], tool: params[:tool],
+                                                           sort_order: params[:sort], period: params[:period],
+                                                           person: params[:person], without_chats: params[:without_chats],
+                                                           archives: params[:archived], projects: projects,
+                                                           scope: params[:scope], project: params[:project],
                                                            hub_id: params[:hub_id], contacts: allowed_contacts?)
         render json: { my_search: search.as_json }
       end
@@ -29,8 +29,8 @@ module Api
         screen_session? || @current_api_token.scope?(:contacto, Current.hub)
       end
 
-      # `projets=1,2` ou `projets[]=1&projets[]=2` : des chaînes seulement, jamais un objet.
-      def projets
+      # `projects=1,2` ou `projects[]=1&projets[]=2` : des chaînes seulement, jamais un objet.
+      def projects
         raw = params[:projects]
         raw.is_a?(Array) ? raw.select { _1.is_a?(String) } : (raw.is_a?(String) ? [ raw ] : [])
       end

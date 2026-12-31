@@ -94,7 +94,7 @@ export function FileQuestion({ conversation, onClose, onFiled }: { conversation:
       {preview.isError ? (
         <p className="m-0 text-corps text-encre">{problemOf(preview.error)}</p>
       ) : !n ? (
-        <Skeleton lignes={3} label="Recherche des numéros déjà reçus" />
+        <Skeleton rows={3} label="Recherche des numéros déjà reçus" />
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           <Point icon="newsletter" title={others ? `${n.issues} numéros déjà reçus sont rangés` : "Ce numéro est rangé"}>

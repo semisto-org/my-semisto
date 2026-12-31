@@ -19,33 +19,33 @@ export function Network() {
   return (
     <Frame
       subtab="directory"
-      lentille={lens}
+      lens={lens}
       query={query}
       actions={(d) => (
-        <AppLink url={d.actions.ajouter} className={createButtonClass}>
+        <AppLink url={d.actions.add} className={createButtonClass}>
           <span aria-hidden="true">+</span>Nouveau contact
         </AppLink>
       )}
     >
-      {(d) => <Content d={d} set={set} chargement={query.isPlaceholderData} />}
+      {(d) => <Content d={d} set={set} loading={query.isPlaceholderData} />}
     </Frame>
   );
 }
 
-function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: string, value: string) => void; chargement: boolean }) {
-  const f = d.filtres;
+function Content({ d, set, loading }: { d: NetworkData; set: (key: string, value: string) => void; loading: boolean }) {
+  const f = d.filters;
   const filter = Boolean(f.q || f.tag_id);
   const add = useAddToNetwork();
   const [announcement, setAnnouncement] = useState("");
   // La personne ajoutée, et la liste telle qu'elle était avant l'ajout : on
   // attend la liste relue pour y chercher la personne.
-  const [added, setAdded] = useState<{ id: number; avant: NetworkData } | null>(null);
+  const [added, setAdded] = useState<{ id: number; before: NetworkData } | null>(null);
   const status = useRef<HTMLParagraphElement>(null);
 
   // Après « Ajouter à Academy », le focus va sur la personne, désormais dans
   // la liste du Réseau (sinon sur l'annonce) : jamais perdu sur la page.
   useEffect(() => {
-    if (added === null || loading || d === added.avant) return;
+    if (added === null || loading || d === added.before) return;
     const link = document.querySelector<HTMLElement>(`[data-contact-id="${added.id}"] [data-testid=contact-nom]`);
     (link ?? status.current)?.focus();
     setAdded(null);
@@ -53,14 +53,14 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
 
   return (
     <>
-      <FilterBar actifs={filter}>
+      <FilterBar active={filter}>
         <Search onSearch={(q) => set("q", q)} testId="reseau-q" />
         <SearchableList
           label="Filtrer par étiquette"
           testId="reseau-etiquette"
           className="w-full sm:w-64"
-          valeur={f.tag_id ? String(f.tag_id) : ""}
-          options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...f.labels.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
+          value={f.tag_id ? String(f.tag_id) : ""}
+          options={[{ value: "", label: "Toutes les étiquettes" }, ...f.labels.map((t) => ({ value: String(t.id), label: t.name }))]}
           onChoose={(v) => set("tag_id", v)}
         />
       </FilterBar>
@@ -75,14 +75,14 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
       {d.contacts.length > 0 ? (
         <>
           <Table
-            nom="Réseau Academy"
+            name="Réseau Academy"
             testId="reseau-tableau"
             headers={[
-              { libelle: "Contact" },
-              { libelle: "Étiquettes" },
-              { libelle: "Membre ASBL" },
-              { libelle: "My Semisto" },
-              { libelle: "Commentaires", right: true },
+              { label: "Contact" },
+              { label: "Étiquettes" },
+              { label: "Membre ASBL" },
+              { label: "My Semisto" },
+              { label: "Commentaires", right: true },
             ]}
           >
             {d.contacts.map((c) => (
@@ -101,9 +101,9 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
                     <span className="text-xs text-texte-discret">Aucune</span>
                   )}
                 </td>
-                <IndicatorCells membre={c.membre_asbl} visit={c.derniere_visite} />
-                <td className={`whitespace-nowrap px-3 py-2 text-right align-top text-xs tabular-nums ${c.commentaires > 0 ? "font-semibold text-encre" : "text-texte-discret"}`} data-testid="contact-commentaires">
-                  {c.commentaires}
+                <IndicatorCells member={c.asbl_member} visit={c.last_visit} />
+                <td className={`whitespace-nowrap px-3 py-2 text-right align-top text-xs tabular-nums ${c.comments > 0 ? "font-semibold text-encre" : "text-texte-discret"}`} data-testid="contact-commentaires">
+                  {c.comments}
                 </td>
               </tr>
             ))}
@@ -116,9 +116,9 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
           Personne dans le Réseau Academy ne correspond à « {f.q} ».
         </p>
       ) : f.tag_id ? (
-        <EmptyState titre="Aucun contact trouvé" texte="Aucun contact ne correspond à ces filtres." />
+        <EmptyState title="Aucun contact trouvé" text="Aucun contact ne correspond à ces filtres." />
       ) : (
-        <EmptyState titre="L'annuaire est vide" texte="Ajoute un contact, ou pose l'étiquette « academy » sur un contact existant." />
+        <EmptyState title="L'annuaire est vide" text="Ajoute un contact, ou pose l'étiquette « academy » sur un contact existant." />
       )}
 
       {d.outside_directory && (
@@ -126,12 +126,12 @@ function Content({ d, set, chargement: loading }: { d: NetworkData; set: (key: s
           q={f.q}
           elsewhere={d.outside_directory}
           inProgress={add.isPending ? add.variables : null}
-          erreur={add.isError}
+          error={add.isError}
           onAdd={(id) =>
             add.mutate(id, {
               onSuccess: (r) => {
                 setAnnouncement(r.message);
-                setAdded({ id: r.contact.id, avant: d });
+                setAdded({ id: r.contact.id, before: d });
               },
             })
           }
@@ -145,13 +145,13 @@ function Elsewhere({
   q,
   elsewhere,
   inProgress,
-  erreur: error,
+  error,
   onAdd,
 }: {
   q: string;
   elsewhere: OutsideDirectory;
   inProgress: number | null | undefined;
-  erreur: boolean;
+  error: boolean;
   onAdd: (id: number) => void;
 }) {
   return (
@@ -174,8 +174,8 @@ function Elsewhere({
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2" data-testid="hors-annuaire-contact">
                 <span className="min-w-0 flex-1 basis-48">
-                  <span className="block break-words font-bold text-encre">{c.nom}</span>
-                  {(c.email || c.telephone) && <span className="block break-all text-xs text-texte-discret">{[c.email, c.telephone].filter(Boolean).join(" · ")}</span>}
+                  <span className="block break-words font-bold text-encre">{c.name}</span>
+                  {(c.email || c.phone) && <span className="block break-all text-xs text-texte-discret">{[c.email, c.phone].filter(Boolean).join(" · ")}</span>}
                   {c.labels.length > 0 && (
                     <span className="mt-0.5 flex flex-wrap gap-1">
                       {c.labels.map((e) => (
@@ -195,7 +195,7 @@ function Elsewhere({
                   className={`${buttonClass} border border-encre/20 text-encre aria-disabled:opacity-60`}
                 >
                   {during ? "Ajout…" : "Ajouter à Academy"}
-                  <span className="sr-only"> : {c.nom}</span>
+                  <span className="sr-only"> : {c.name}</span>
                 </button>
               </li>
             );

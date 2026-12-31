@@ -16,51 +16,51 @@
 class Administratio::MileageView
   CAP = 5_000
   # Réglable pour les tests ; PLAFOND en production.
-  class_attribute :plafond, default: CAP
+  class_attribute :cap, default: CAP
   TABLE = "mileage_claims".freeze
   FIELDS = Api::V1::Administratio::MileageClaimsController::FIELDS
 
-  attr_reader :hub, :user, :periode, :params
+  attr_reader :hub, :user, :period, :params
 
-  def initialize(hub:, user:, periode:, params:)
-    @hub, @user, @periode, @params = hub, user, periode, params
+  def initialize(hub:, user:, period:, params:)
+    @hub, @user, @period, @params = hub, user, period, params
   end
 
   def as_json(*)
     admin = hub.memberships.exists?(user_id: user.id, role: "admin")
     visible = on_fiscal_year(MileageClaim.visible_to(user, hub))
-    scope = visible.with_status(statut)
+    scope = visible.with_status(status)
     accounts = visible.group(:status).count
-    rows = scope.recent.includes(:user, :expense).limit(plafond).to_a
+    rows = scope.recent.includes(:user, :expense).limit(cap).to_a
     total = scope.count
     {
-      filtres: { status: statut },
-      onglets: [ { cle: nil, libelle: I18n.t("administratio.mileage_claims.filter_all"), nombre: accounts.values.sum } ] +
-               MileageClaim::STATUSES.map { |s| { cle: s, libelle: status_label(s), nombre: accounts[s].to_i } },
-      colonnes: Administratio::ExpensesView.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: rows.map { |c| ligne(c, admin) },
+      filters: { status: status },
+      tabs: [ { key: nil, label: I18n.t("administratio.mileage_claims.filter_all"), number: accounts.values.sum } ] +
+               MileageClaim::STATUSES.map { |s| { key: s, label: status_label(s), number: accounts[s].to_i } },
+      columns: Administratio::ExpensesView.columns_json(Administratio::TableColumns.for(user, TABLE), TABLE),
+      rows: rows.map { |c| row(c, admin) },
       total: total,
-      plafond: plafond,
-      truncated: total > plafond,
-      totaux: { amount: scope.sum(:amount_cents), kilometers: nombre(scope.sum(:kilometers)) },
+      cap: cap,
+      truncated: total > cap,
+      totals: { amount: scope.sum(:amount_cents), kilometers: number(scope.sum(:kilometers)) },
       admin: admin,
-      aucune: accounts.empty? && !MileageClaim.visible_to(user, hub).exists?,
+      none: accounts.empty? && !MileageClaim.visible_to(user, hub).exists?,
       review: I18n.t("administratio.mileage_claims.auto_notice")
     }
   end
 
-  def statut = params[:status].presence_in(MileageClaim::STATUSES)
+  def status = params[:status].presence_in(MileageClaim::STATUSES)
 
   private
 
   def on_fiscal_year(claims)
-    return claims unless periode
-    claims.where(created_at: periode.first.beginning_of_day..periode.last.end_of_day)
+    return claims unless period
+    claims.where(created_at: period.first.beginning_of_day..period.last.end_of_day)
   end
 
   def status_label(s) = I18n.t("administratio.mileage_claims.status_label.#{s}")
 
-  def nombre(decimal)
+  def number(decimal)
     d = decimal.to_d
     d.frac.zero? ? d.to_i : d.to_f
   end
@@ -68,7 +68,7 @@ class Administratio::MileageView
   # Une rangée du tableau v1 (`_rangee.html.erb`), et les cellules que la
   # personne peut corriger (mêmes refus que la v1 : note figée pour elle,
   # kilomètres d'une note liée à sa dépense, trajet sur plusieurs lignes).
-  def ligne(c, admin)
+  def row(c, admin)
     editable = c.editable_by?(user, hub_admin: admin)
     {
       id: c.id,
@@ -76,10 +76,10 @@ class Administratio::MileageView
       requester: c.requester_display_name.presence,
       period: c.period.presence,
       journey: c.journey.presence,
-      kilometers: nombre(c.kilometers),
+      kilometers: number(c.kilometers),
       rate_cents: c.rate_cents,
       amount_cents: c.amount_cents,
-      status: { cle: c.status, libelle: status_label(c.status) },
+      status: { key: c.status, label: status_label(c.status) },
       expense: c.expense && { id: c.expense.id, name: c.expense.name },
       created: c.created_at.to_date.iso8601,
       amount_locked: c.amount_locked?,

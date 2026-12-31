@@ -37,7 +37,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
     assert skill.enabled?
     assert_equal NovaSkill::KNOWLEDGE, skill.kind
     assert skill.usage.present?, "la ligne « quand l'utiliser » prépare le futur sommaire"
-    assert skill.corps.present?
+    assert skill.plain_body.present?
   end
 
   test "rejouer la tâche ne crée pas de doublon" do
@@ -60,8 +60,8 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
     semer
 
     assert_equal 1, NovaSkill.where(title: NovaSeedSkills::FONDATEUR, hub_id: nil).count
-    assert_not_includes skill.reload.corps, "rien à voir"
-    assert_includes skill.corps, "1. La carte."
+    assert_not_includes skill.reload.plain_body, "rien à voir"
+    assert_includes skill.plain_body, "1. La carte."
   end
 
   test "la tâche dit ce qu'elle a fait, et le second passage dit inchangé" do
@@ -79,13 +79,13 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   test "le corps tient sous 4 000 caractères de texte brut" do
     semer
 
-    length = fondateur.corps.length
+    length = fondateur.plain_body.length
     assert_operator length, :<, 4_000, "le corps fait #{length} caractères"
   end
 
   test "le corps couvre les six points du mode d'emploi" do
     semer
-    body = fondateur.corps
+    body = fondateur.plain_body
 
     [
       "1. La carte.",
@@ -102,7 +102,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # le plafond de la boucle, et la porte de sortie quand un savoir lui manque.
   test "le corps porte les faits qui font gagner des tours" do
     semer
-    body = fondateur.corps
+    body = fondateur.plain_body
 
     assert_includes body, "titres"
     assert_includes body, "projets dont tu es membre"
@@ -115,7 +115,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
 
     assert_equal 12, NovaBrain::MAX_TURNS,
       "le corps annonce « douze tours » — si MAX_TURNS bouge, le savoir ment"
-    assert_includes fondateur.corps, "douze tours"
+    assert_includes fondateur.plain_body, "douze tours"
   end
 
   # ── Le garde-fou des capacités ─────────────────────────────────────────────
@@ -127,7 +127,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   test "aucun nom d'outil cité n'est absent des capacités réelles de Nova" do
     semer
 
-    cites = fondateur.corps.scan(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/).uniq
+    cites = fondateur.plain_body.scan(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/).uniq
     assert_operator cites.size, :>=, 10, "le mode d'emploi doit nommer les outils, pas les paraphraser"
 
     unknown = cites - actual_capacities
@@ -137,7 +137,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
 
   test "les outils centraux du parcours sont bien nommés dans le corps" do
     semer
-    body = fondateur.corps
+    body = fondateur.plain_body
 
     %w[list_projects search_recordings read_document list_event_minutes create_document create_todo
        complete_todo update_todo]
@@ -150,7 +150,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # coûte autant.
   test "le corps ne décrit plus « cocher » et « modifier » comme des limites" do
     semer
-    body = fondateur.corps
+    body = fondateur.plain_body
 
     assert_not_includes body, "cocher ni modifier une tâche déjà créée"
     limits = body.lines.find { |row| row.include?("6. Tes limites") }.to_s

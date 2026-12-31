@@ -28,7 +28,7 @@ function useRereadMembers() {
 
 // ── Les demandes « devenir effectif » ────────────────────────────────────────
 
-export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
+export function HeadcountRequests({ list: list }: { list: MemberList }) {
   const reread = useRereadMembers();
   const titleId = useId();
   const title = useRef<HTMLHeadingElement>(null);
@@ -44,12 +44,12 @@ export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
   // Une demande décidée quitte la liste : le focus va à la demande qui prend
   // sa place (ou la précédente), sinon au titre de la section, une fois la
   // liste relue sans elle, et une seule fois par décision.
-  const [decided, setDecided] = useState<{ n: number; rang: number; id: number } | null>(null);
+  const [decided, setDecided] = useState<{ n: number; rank: number; id: number } | null>(null);
   const focusSet = useRef(0);
   const [processed, setProcessed] = useState(0);
   // « Annuler » sur un déclin rend le focus à son bouton « Décliner ».
   const [cancelled, setCancelled] = useState<{ n: number; id: number } | null>(null);
-  const requests = list.demandes;
+  const requests = list.requests;
 
   useEffect(() => {
     if (nbRefusal) alert.current?.focus();
@@ -58,7 +58,7 @@ export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
     if (!decided || focusSet.current === decided.n || requests.some((d) => d.id === decided.id)) return;
     focusSet.current = decided.n;
     const items = list_.current?.querySelectorAll<HTMLElement>(":scope > li") ?? [];
-    const target = items[Math.min(decided.rang, items.length - 1)];
+    const target = items[Math.min(decided.rank, items.length - 1)];
     (target?.querySelector<HTMLElement>("input, button") ?? title.current)?.focus();
   }, [decided, requests]);
   useEffect(() => {
@@ -78,7 +78,7 @@ export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
       setDeclin(null);
       setAnnouncement(success);
       setProcessed((n) => n + 1);
-      setDecided((x) => ({ n: (x?.n ?? 0) + 1, rang: rank, id: d.id }));
+      setDecided((x) => ({ n: (x?.n ?? 0) + 1, rank: rank, id: d.id }));
     } catch (e) {
       setAnnouncement("");
       setError(refusalMessage(refusalOf(e), defaultValue));
@@ -115,13 +115,13 @@ export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
               request={d}
               admin={list.admin}
               nextAg={list.next_ag}
-              envoi={sending === d.id}
+              sending={sending === d.id}
               declin={declin === d.id}
               dateError={withoutDate === d.id && error ? `${titleId}-erreur` : null}
               onMissingDate={() => {
                 setAnnouncement("");
                 setWithoutDate(d.id);
-                setError(`Choisis la date à partir de laquelle ${d.nom} devient membre effectif.`);
+                setError(`Choisis la date à partir de laquelle ${d.name} devient membre effectif.`);
                 setNbRefusal((n) => n + 1);
               }}
               declineId={`${titleId}-decliner-${d.id}`}
@@ -130,7 +130,7 @@ export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
                   d,
                   rank,
                   () => acceptRequest(d.id, date),
-                  `Demande acceptée : ${d.nom} devient membre effectif à partir du ${day(date)}.`,
+                  `Demande acceptée : ${d.name} devient membre effectif à partir du ${day(date)}.`,
                   "La demande n'a pas pu être acceptée. Réessaie.",
                 )
               }
@@ -140,7 +140,7 @@ export function HeadcountRequests({ liste: list }: { liste: MemberList }) {
                 setCancelled((x) => ({ n: (x?.n ?? 0) + 1, id: d.id }));
               }}
               onConfirmDeclin={() =>
-                void decide(d, rank, () => declineRequest(d.id), `Demande déclinée : ${d.nom} reste membre adhérent.`, "La demande n'a pas pu être déclinée. Réessaie.")
+                void decide(d, rank, () => declineRequest(d.id), `Demande déclinée : ${d.name} reste membre adhérent.`, "La demande n'a pas pu être déclinée. Réessaie.")
               }
             />
           ))}
@@ -159,7 +159,7 @@ function Request({
   request: d,
   admin,
   nextAg,
-  envoi: sending,
+  sending: sending,
   declin,
   dateError,
   onMissingDate,
@@ -172,7 +172,7 @@ function Request({
   request: HeadcountRequest;
   admin: boolean;
   nextAg: string | null;
-  envoi: boolean;
+  sending: boolean;
   declin: boolean;
   dateError: string | null;
   onMissingDate: () => void;
@@ -191,7 +191,7 @@ function Request({
   return (
     <li className="flex flex-col gap-2 py-3" data-testid="demande">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-bold text-encre">{d.nom}</span>
+        <span className="font-bold text-encre">{d.name}</span>
         <span className="text-xs text-texte-discret">demandée le {day(d.requested_on)}</span>
       </div>
       {d.motivation && <p className="m-0 whitespace-pre-line break-words text-sm italic text-encre-douce">« {d.motivation} »</p>}
@@ -199,7 +199,7 @@ function Request({
         <form
           noValidate
           className="flex flex-wrap items-end gap-2"
-          aria-label={`Décider la demande de ${d.nom}`}
+          aria-label={`Décider la demande de ${d.name}`}
           onSubmit={(e) => {
             e.preventDefault();
             if (sending) return;
@@ -229,7 +229,7 @@ function Request({
         </form>
       )}
       {admin && declin && (
-        <div role="group" aria-label={`Décliner la demande de ${d.nom}`} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
+        <div role="group" aria-label={`Décliner la demande de ${d.name}`} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
           <p className="m-0 text-sm text-encre-douce">Décliner cette demande ? La personne reste membre adhérent.</p>
           <div className="flex flex-wrap gap-2">
             <button ref={confirm} type="button" aria-disabled={sending || undefined} onClick={() => !sending && onConfirmDeclin()} className={`${buttonClass} bg-encre text-white aria-disabled:opacity-60`}>
@@ -248,12 +248,12 @@ function Request({
 // ── Les envois groupés ───────────────────────────────────────────────────────
 
 type DefinitionSending = {
-  cle: Sending;
-  titre: string;
+  key: Sending;
+  title: string;
   detail: string | null;
-  libelle: string;
+  label: string;
   question: string;
-  resultat: (n: number) => string;
+  result: (n: number) => string;
 };
 
 function definitionsSendings(list: MemberList): DefinitionSending[] {
@@ -261,33 +261,33 @@ function definitionsSendings(list: MemberList): DefinitionSending[] {
   const year = e.campagne.until_date.slice(0, 4);
   return [
     {
-      cle: "fee_campaign",
-      titre: `Demande de cotisation ${year}`,
-      detail: `${plural(e.campagne.nombre, "membre en cours d'adhésion n'est pas en ordre", "membres en cours d'adhésion ne sont pas en ordre")} jusqu'au ${day(e.campagne.until_date)}, sans demande en cours.`,
-      libelle: `Envoyer la demande de cotisation ${year} (${e.campagne.nombre})`,
-      question: `Envoyer la demande de cotisation ${year} à ${plural(e.campagne.nombre, "membre", "membres")} qui ne ${e.campagne.nombre === 1 ? "est" : "sont"} pas en ordre jusqu'au ${day(e.campagne.until_date)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
-      resultat: (n) =>
+      key: "fee_campaign",
+      title: `Demande de cotisation ${year}`,
+      detail: `${plural(e.campagne.number, "membre en cours d'adhésion n'est pas en ordre", "membres en cours d'adhésion ne sont pas en ordre")} jusqu'au ${day(e.campagne.until_date)}, sans demande en cours.`,
+      label: `Envoyer la demande de cotisation ${year} (${e.campagne.number})`,
+      question: `Envoyer la demande de cotisation ${year} à ${plural(e.campagne.number, "membre", "membres")} qui ne ${e.campagne.number === 1 ? "est" : "sont"} pas en ordre jusqu'au ${day(e.campagne.until_date)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
+      result: (n) =>
         n === 0 ? "Tout le monde est déjà en ordre (ou a une demande en cours) : aucun envoi." : `${plural(n, "demande de cotisation envoyée", "demandes de cotisation envoyées")}.`,
     },
     {
-      cle: "conversion_value_emails",
-      titre: "Adhésions offertes · 1. E-mail de valeur",
-      detail: `${plural(e.valeur, "membre ne l'a pas encore reçu", "membres ne l'ont pas encore reçu")}. Ni montant, ni lien de paiement.`,
-      libelle: `Envoyer l'e-mail de valeur (${e.valeur})`,
-      question: `Envoyer l'e-mail de valeur à ${plural(e.valeur, "membre", "membres")} dont l'adhésion a été offerte ? Il ne contient ni montant ni lien de paiement. Chaque membre ne le reçoit qu'une fois.`,
-      resultat: (n) => (n === 0 ? "Aucun e-mail de valeur à envoyer : tout le monde l'a déjà reçu." : `${plural(n, "e-mail de valeur envoyé", "e-mails de valeur envoyés")}.`),
+      key: "conversion_value_emails",
+      title: "Adhésions offertes · 1. E-mail de valeur",
+      detail: `${plural(e.value, "membre ne l'a pas encore reçu", "membres ne l'ont pas encore reçu")}. Ni montant, ni lien de paiement.`,
+      label: `Envoyer l'e-mail de valeur (${e.value})`,
+      question: `Envoyer l'e-mail de valeur à ${plural(e.value, "membre", "membres")} dont l'adhésion a été offerte ? Il ne contient ni montant ni lien de paiement. Chaque membre ne le reçoit qu'une fois.`,
+      result: (n) => (n === 0 ? "Aucun e-mail de valeur à envoyer : tout le monde l'a déjà reçu." : `${plural(n, "e-mail de valeur envoyé", "e-mails de valeur envoyés")}.`),
     },
     {
-      cle: "conversion_invitations",
-      titre: "Adhésions offertes · 2. Invitation à cotiser",
+      key: "conversion_invitations",
+      title: "Adhésions offertes · 2. Invitation à cotiser",
       detail: `${plural(e.invitation, "membre prêt", "membres prêts")} (e-mail de valeur reçu il y a au moins 7 jours)${
         e.invitation_pending ? ` ; ${plural(e.invitation_pending, "autre attend", "autres attendent")} encore la fin du délai` : ""
       }.`,
-      libelle: `Envoyer l'invitation à cotiser (${e.invitation})`,
+      label: `Envoyer l'invitation à cotiser (${e.invitation})`,
       question: `Envoyer l'invitation à cotiser à ${plural(e.invitation, "membre", "membres")} qui ont reçu l'e-mail de valeur il y a au moins 7 jours ? Chacun reçoit un lien de paiement, sans obligation. ${
         e.invitation_pending === 1 ? "1 autre attend" : `${e.invitation_pending} autres attendent`
       } encore la fin du délai.`,
-      resultat: (n) =>
+      result: (n) =>
         n === 0
           ? "Aucune invitation à envoyer pour l'instant (délai de 7 jours après l'e-mail de valeur, ou pas de barème)."
           : `${plural(n, "invitation à cotiser envoyée", "invitations à cotiser envoyées")}.`,
@@ -295,7 +295,7 @@ function definitionsSendings(list: MemberList): DefinitionSending[] {
   ];
 }
 
-export function GroupSendings({ liste: list }: { liste: MemberList }) {
+export function GroupSendings({ list: list }: { list: MemberList }) {
   const reread = useRereadMembers();
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -307,9 +307,9 @@ export function GroupSendings({ liste: list }: { liste: MemberList }) {
   const alert = useRef<HTMLParagraphElement>(null);
   const buttons = useRef<Partial<Record<Sending, HTMLButtonElement | null>>>({});
   // Après un envoi ou « Annuler », le focus revient au bouton de l'envoi.
-  const [backTo, setBack] = useState<{ n: number; cle: Sending } | null>(null);
+  const [backTo, setBack] = useState<{ n: number; key: Sending } | null>(null);
   useEffect(() => {
-    if (backTo) buttons.current[backTo.cle]?.focus();
+    if (backTo) buttons.current[backTo.key]?.focus();
   }, [backTo]);
   useEffect(() => {
     if (nbRefusal) alert.current?.focus();
@@ -317,18 +317,18 @@ export function GroupSendings({ liste: list }: { liste: MemberList }) {
 
   if (!list.sendings) return null;
   const sendings = definitionsSendings(list);
-  const back = (key: Sending) => setBack((x) => ({ n: (x?.n ?? 0) + 1, cle: key }));
+  const back = (key: Sending) => setBack((x) => ({ n: (x?.n ?? 0) + 1, key: key }));
 
   const send = async (d: DefinitionSending) => {
     if (sending) return;
     setSending(true);
     setError(null);
     try {
-      const n = await sendGroup(d.cle);
+      const n = await sendGroup(d.key);
       await reread();
       setConfirmed(null);
-      setAnnouncement(d.resultat(n));
-      back(d.cle);
+      setAnnouncement(d.result(n));
+      back(d.key);
     } catch (e) {
       setAnnouncement("");
       setError(refusalMessage(refusalOf(e), "L'envoi n'a pas abouti. Réessaie."));
@@ -362,17 +362,17 @@ export function GroupSendings({ liste: list }: { liste: MemberList }) {
       {open && (
         <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
           {sendings.map((d) => (
-            <li key={d.cle} className="flex flex-col gap-2 py-3">
-              <h3 className="m-0 text-sm font-black text-encre">{d.titre}</h3>
+            <li key={d.key} className="flex flex-col gap-2 py-3">
+              <h3 className="m-0 text-sm font-black text-encre">{d.title}</h3>
               {d.detail && <p className="m-0 text-sm text-encre-douce">{d.detail}</p>}
-              {confirmed === d.cle ? (
+              {confirmed === d.key ? (
                 <Confirm
-                  titre={d.titre}
-                  envoi={sending}
+                  title={d.title}
+                  sending={sending}
                   onConfirm={() => void send(d)}
                   onCancel={() => {
                     setConfirmed(null);
-                    back(d.cle);
+                    back(d.key);
                   }}
                 >
                   {d.question}
@@ -381,13 +381,13 @@ export function GroupSendings({ liste: list }: { liste: MemberList }) {
                 <div>
                   <button
                     ref={(b) => {
-                      buttons.current[d.cle] = b;
+                      buttons.current[d.key] = b;
                     }}
                     type="button"
-                    onClick={() => (setError(null), setAnnouncement(""), setConfirmed(d.cle))}
+                    onClick={() => (setError(null), setAnnouncement(""), setConfirmed(d.key))}
                     className={secondaryClass}
                   >
-                    {d.libelle}
+                    {d.label}
                   </button>
                 </div>
               )}
@@ -399,7 +399,7 @@ export function GroupSendings({ liste: list }: { liste: MemberList }) {
   );
 }
 
-function Confirm({ titre: title, envoi: sending, onConfirm, onCancel, children }: { titre: string; envoi: boolean; onConfirm: () => void; onCancel: () => void; children: ReactNode }) {
+function Confirm({ title: title, sending: sending, onConfirm, onCancel, children }: { title: string; sending: boolean; onConfirm: () => void; onCancel: () => void; children: ReactNode }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (

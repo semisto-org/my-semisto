@@ -244,7 +244,7 @@ module ActivityDays
   # branche cachée — et un banc de non-régression le prouve.
   #
   # LA RÈGLE DU SILENCE compte l'union elle-même, sans une ligne de plus : elle
-  # se calcule sur `groupes`, qui EST désormais l'union. Elle ne peut donc plus
+  # se calcule sur `groups`, qui EST désormais l'union. Elle ne peut donc plus
   # annoncer un vide de trois semaines qu'un jour pointé vient de rompre.
   #
   # `clockings` : `{ Date => Reports::TimesheetDaySummary::DayView }`, ou `nil`.

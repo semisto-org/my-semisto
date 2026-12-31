@@ -12,8 +12,8 @@
 class MessagingHub::ThreadsView
   LIMIT = 50
 
-  ThreadView = Data.define(:racine, :lieu, :non_lus) do
-    def derniere = racine.last_thread_reply_at || racine.created_at
+  ThreadView = Data.define(:root, :location, :unread) do
+    def latest = root.last_thread_reply_at || root.created_at
   end
 
   def initialize(user:, hub:, campfire_ids:, conversation_ids:)
@@ -23,12 +23,12 @@ class MessagingHub::ThreadsView
     @conversation_ids = conversation_ids
   end
 
-  def liste
+  def list
     @selected_list ||= (threads_of(CampfireLine, :campfire_id, @campfire_ids) + threads_of(PingMessage, :ping_conversation_id, @conversation_ids))
-               .sort_by { |f| -f.derniere.to_f }.first(LIMIT)
+               .sort_by { |f| -f.latest.to_f }.first(LIMIT)
   end
 
-  def non_lus = liste.sum(&:non_lus)
+  def unread = list.sum(&:unread)
 
   private
 
@@ -40,8 +40,8 @@ class MessagingHub::ThreadsView
     answered = within.where(creator_id: @user.id).where.not(thread_parent_id: nil).select(:thread_parent_id)
     cites = within.where(id: Mention.where(mentionable_type: template.name, mentioned_user_id: @user.id).select(:mentionable_id))
     roots = within.where(thread_parent_id: nil).where("#{table}.thread_replies_count > 0")
-                  .where("#{table}.creator_id = :moi OR #{table}.id IN (#{answered.to_sql}) OR #{table}.id IN (#{cites.select(:id).to_sql}) " \
-                         "OR #{table}.id IN (#{cites.where.not(thread_parent_id: nil).select(:thread_parent_id).to_sql})", moi: @user.id)
+                  .where("#{table}.creator_id = :me OR #{table}.id IN (#{answered.to_sql}) OR #{table}.id IN (#{cites.select(:id).to_sql}) " \
+                         "OR #{table}.id IN (#{cites.where.not(thread_parent_id: nil).select(:thread_parent_id).to_sql})", me: @user.id)
                   .order(last_thread_reply_at: :desc).limit(LIMIT)
                   .where.not(id: ThreadUnfollow.where(user_id: @user.id, root_type: template.name).select(:root_id))
                   .includes(:creator, thread_replies: :creator).to_a
@@ -49,7 +49,7 @@ class MessagingHub::ThreadsView
 
     readings = ThreadRead.where(user: @user, root_type: template.name, root_id: roots.map(&:id)).pluck(:root_id, :read_at).to_h
     roots.map do |root|
-      ThreadView.new(racine: root, lieu: venue_of(root), non_lus: unread_of(root, readings[root.id]))
+      ThreadView.new(root: root, location: venue_of(root), unread: unread_of(root, readings[root.id]))
     end
   end
 

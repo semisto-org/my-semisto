@@ -8,42 +8,42 @@ import type { PoleProject } from "./myProjects";
 export type ActivityLink = { app: string } | { v1: string };
 
 export type ActivityRow =
-  | { genre: "geste"; id: string; actor: string | null; texte: string }
-  | { genre: "repli"; id: string; recording_id: number; texte: string; actors: string; lien: ActivityLink }
+  | { kind: "geste"; id: string; actor: string | null; text: string }
+  | { kind: "repli"; id: string; recording_id: number; text: string; actors: string; link: ActivityLink }
   | {
-      genre: "objet";
+      kind: "objet";
       id: string;
       recording_id: number;
-      titre: string | null;
+      title: string | null;
       type: string;
-      resume: string | null;
+      digest: string | null;
       actors: string | null;
-      lien: ActivityLink;
+      link: ActivityLink;
     };
 
 export type DayClocking = {
   total: number;
   total_label: string;
-  lignes: { id: number; name: string; first_name: string; heures: number; heures_label: string }[];
+  rows: { id: number; name: string; first_name: string; hours: number; hours_label: string }[];
 };
 
 export type ActivityDay = {
   date: string; // AAAA-MM-JJ
-  suite: boolean; // la suite d'une journée commencée dans la tranche précédente
+  more_available: boolean; // la suite d'une journée commencée dans la tranche précédente
   silence: number; // jours pleins sans activité au-dessus de cette journée
-  actifs: number;
-  personnes: { id: number; name: string }[];
+  active: number;
+  people: { id: number; name: string }[];
   clocking: DayClocking | null;
-  lignes: ActivityRow[];
+  rows: ActivityRow[];
 };
 
 export type Cursor = { cursor_at: string; cursor_id: number; after_day: string };
 
 export type ProjectActivity = {
-  projet: { id: number; name: string; hub_id: number; kind: string; pole: PoleProject | null; archived: boolean };
-  onglets: { messages: boolean; taches: boolean; documents: boolean };
-  jours: ActivityDay[];
-  suite: Cursor | null;
+  project: { id: number; name: string; hub_id: number; kind: string; pole: PoleProject | null; archived: boolean };
+  tabs: { messages: boolean; tasks: boolean; documents: boolean };
+  days: ActivityDay[];
+  more_available: Cursor | null;
 };
 
 export function useProjectActivity(id: number) {
@@ -58,6 +58,6 @@ export function useProjectActivity(id: number) {
         : "";
       return api<{ project_activity: ProjectActivity }>(`/my/projects/${id}/activity${query}`, { signal }).then((r) => r.project_activity);
     },
-    getNextPageParam: (last) => last.suite ?? undefined,
+    getNextPageParam: (last) => last.more_available ?? undefined,
   });
 }

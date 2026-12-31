@@ -12,12 +12,12 @@ class ContactForVoiceTest < ActiveSupport::TestCase
     @elsewhere = hubs(:catalunya)
   end
 
-  def creer(name, email: nil, hub: @hub)
-    Contact.find_or_create_person!(hub: hub, nom: name, email: email)
+  def create(name, email: nil, hub: @hub)
+    Contact.find_or_create_person!(hub: hub, name: name, email: email)
   end
 
   test "un nom seul suffit — l'e-mail d'un invité de visio, on ne l'a presque jamais" do
-    contact = creer("Coralie Haddadi")
+    contact = create("Coralie Haddadi")
 
     assert contact.persisted?
     assert_equal "person", contact.kind
@@ -28,18 +28,18 @@ class ContactForVoiceTest < ActiveSupport::TestCase
   end
 
   test "deux personnes sans e-mail cohabitent — l'unicité de #1016 ne bloque pas le vide" do
-    creer("Coralie Haddadi")
+    create("Coralie Haddadi")
 
     assert_difference -> { @hub.contacts.count }, 1 do
-      creer("Bruno Sansmail")
+      create("Bruno Sansmail")
     end
   end
 
   test "le même nom ne crée pas un doublon par réunion" do
-    first = creer("Coralie Haddadi")
+    first = create("Coralie Haddadi")
 
     assert_no_difference -> { @hub.contacts.count } do
-      assert_equal first, creer("coralie   haddadi")
+      assert_equal first, create("coralie   haddadi")
     end
   end
 
@@ -47,20 +47,20 @@ class ContactForVoiceTest < ActiveSupport::TestCase
     existing = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi",
                                      email: "coralie@example.org")
 
-    assert_equal existing, creer("Coralie Dupont", email: "CORALIE@example.org")
+    assert_equal existing, create("Coralie Dupont", email: "CORALIE@example.org")
   end
 
   test "un nom composé garde tout ce qui suit le premier espace" do
-    contact = creer("Jean Pierre De La Fontaine")
+    contact = create("Jean Pierre De La Fontaine")
 
     assert_equal "Jean", contact.first_name
     assert_equal "Pierre De La Fontaine", contact.last_name
   end
 
   test "un contact du même nom dans un AUTRE hub n'est jamais réutilisé" do
-    elsewhere = creer("Coralie Haddadi", hub: @elsewhere)
+    elsewhere = create("Coralie Haddadi", hub: @elsewhere)
 
-    here = creer("Coralie Haddadi")
+    here = create("Coralie Haddadi")
     assert_not_equal elsewhere.id, here.id
     assert_equal @hub.id, here.hub_id
   end
@@ -68,11 +68,11 @@ class ContactForVoiceTest < ActiveSupport::TestCase
   test "une ORGANISATION du même nom n'est pas confondue avec une personne" do
     @hub.contacts.create!(kind: "organisation", organisation_name: "Coralie Haddadi")
 
-    contact = creer("Coralie Haddadi")
+    contact = create("Coralie Haddadi")
     assert contact.person?
   end
 
   test "un nom vide est un refus, pas un contact fantôme" do
-    assert_raises(ArgumentError) { creer("   ") }
+    assert_raises(ArgumentError) { create("   ") }
   end
 end

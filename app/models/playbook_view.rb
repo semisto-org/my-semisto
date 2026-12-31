@@ -10,8 +10,8 @@
 # devient le lecteur) sont ceux de la v1. Le fil de la page (commentaires,
 # abonnés) est celui des autres pages v2 (`RecordingThread`).
 #
-# Ce que la personne peut faire arrive dans `gestion` (admin du hub) et
-# `gestes` ; les écrans d'écriture lisent `PlaybookEdition`.
+# Ce que la personne peut faire arrive dans `management` (admin du hub) et
+# `gestures` ; les écrans d'écriture lisent `PlaybookEdition`.
 class PlaybookView
   include RecordingThread
   include ActionView::Helpers::TranslationHelper
@@ -41,34 +41,34 @@ class PlaybookView
   # L'accueil : les pages clés à lire, puis les chapitres et leurs pages.
   def accueil
     {
-      sommaire: sommaire,
-      to_read: to_read.map { { id: _1.id, titre: _1.title, lien: page_link(_1) } },
+      toc: toc,
+      to_read: to_read.map { { id: _1.id, title: _1.title, link: page_link(_1) } },
       to_read_title: to_read.any? ? t("playbook.a_lire.titre", count: to_read.size) : nil,
-      gestion: gestionnaire?
+      management: gestionnaire?
     }
   end
 
-  def chapitre(recording)
+  def chapter(recording)
     c = recording.recordable
     pages = pages_by_chapter[recording.id] || []
     {
-      sommaire: sommaire,
+      toc: toc,
       id: recording.id,
-      titre: recording.title,
+      title: recording.title,
       description_html: html(c.description),
       coauthors: c.coauthors.map { person_with_avatar(_1) },
       pages: pages.map do |p|
         page = p.recordable
         {
-          id: p.id, titre: p.title, lien: page_link(p),
-          statut: page.published? ? nil : statut(page),
-          cle: page.key_page,
+          id: p.id, title: p.title, link: page_link(p),
+          status: page.published? ? nil : status(page),
+          key: page.key_page,
           authors: page.authors.map(&:display_name).to_sentence
         }
       end,
       # Écrire une page et ordonner les pages : admin du hub ou co-auteur ;
       # modifier le chapitre (titre, co-auteurs, ordre, corbeille) : admin.
-      gestes: { write: c.editable_by?(user), modifier: gestionnaire? }
+      gestures: { write: c.editable_by?(user), edit: gestionnaire? }
     }
   end
 
@@ -82,58 +82,58 @@ class PlaybookView
     following = neighbours[i + 1] if i
     reading = page.reads.find_by(user: user)
     {
-      sommaire: sommaire,
+      toc: toc,
       id: recording.id,
-      titre: recording.title,
-      chapitre: { id: chapter.id, titre: chapter.title, lien: chapter_link(chapter) },
+      title: recording.title,
+      chapter: { id: chapter.id, title: chapter.title, link: chapter_link(chapter) },
       authors: page.authors.map { person_with_avatar(_1) },
-      mis_a_jour: t("playbook.mis_a_jour", date: I18n.l(page.updated_at.to_date, format: :long)),
-      historique: page.versions.any? ? { libelle: t("playbook.historique_lien", count: page.versions.size), lien: "#{page_link(recording)}/history" } : nil,
-      statut: page.published? ? nil : statut(page),
-      revision: editable && page.review_on ? { texte: t("playbook.revision_le", date: I18n.l(page.review_on, format: :long)), echue: page.review_on <= Date.current } : nil,
+      updated: t("playbook.mis_a_jour", date: I18n.l(page.updated_at.to_date, format: :long)),
+      history: page.versions.any? ? { label: t("playbook.historique_lien", count: page.versions.size), link: "#{page_link(recording)}/history" } : nil,
+      status: page.published? ? nil : status(page),
+      revision: editable && page.review_on ? { text: t("playbook.revision_le", date: I18n.l(page.review_on, format: :long)), overdue: page.review_on <= Date.current } : nil,
       # Le corps prêt à lire de la v1 : le rendu assaini d'ActionText, où seuls
       # des lecteurs vidéo à adresse reconstruite sont ajoutés. Ses titres
       # passent sous celui de la page, pour un plan juste au lecteur d'écran.
-      body_html: page.body.present? ? corps(page) : nil,
+      body_html: page.body.present? ? body(page) : nil,
       page_key: page.key_page && page.published? ? {
-        lue: reading ? t("playbook.lu_le", date: I18n.l(reading.created_at.to_date, format: :long)) : nil,
-        invite: t("playbook.page_cle_invite"),
+        read: reading ? t("playbook.lu_le", date: I18n.l(reading.created_at.to_date, format: :long)) : nil,
+        invitee: t("playbook.page_cle_invite"),
         # Qui l'a lue : pour les admins du hub, comme la v1.
-        lecteurs: gestionnaire? ? {
-          titre: t("playbook.lecteurs", count: page.reads.count),
-          noms: page.reads.includes(:user).order(:created_at).map { _1.user.display_name }.to_sentence.presence
+        readers: gestionnaire? ? {
+          title: t("playbook.lecteurs", count: page.reads.count),
+          names: page.reads.includes(:user).order(:created_at).map { _1.user.display_name }.to_sentence.presence
         } : nil
       } : nil,
-      previous: previous && { titre: previous.title, lien: page_link(previous) },
-      following: following && { titre: following.title, lien: page_link(following) },
+      previous: previous && { title: previous.title, link: page_link(previous) },
+      following: following && { title: following.title, link: page_link(following) },
       comment_prompt: t("playbook.invite_commentaire"),
       # Commenter et suivre écrivent dans le QG : comme la v1, qui le lit sans
       # pouvoir y écrire (QG `invite_only` dont on n'est pas membre) lit le fil
       # sans le composeur.
       open_thread: Playbook.bucket_for(hub).writable_by?(user),
       hub_id: hub.id,
-      fil: fil(recording, user),
-      gestes: { modifier: editable }
+      thread: thread(recording, user),
+      gestures: { edit: editable }
     }
   end
 
-  def historique(recording)
+  def history(recording)
     {
-      sommaire: sommaire,
+      toc: toc,
       id: recording.id,
-      titre: recording.title,
-      lien: page_link(recording),
+      title: recording.title,
+      link: page_link(recording),
       intro: t("playbook.historique_intro"),
-      vide: t("playbook.historique_vide"),
-      versions: PlaybookHistory.new(recording).entrees.map do |v|
+      empty: t("playbook.historique_vide"),
+      versions: PlaybookHistory.new(recording).entries.map do |v|
         {
           author: person_with_avatar(v.author),
-          libelle: t("playbook.modifie_par", nom: v.author.display_name, date: I18n.l(v.at_time, format: :long)),
-          titre: v.title_before == v.title_after ? nil : { avant: v.title_before, apres: v.title_after },
+          label: t("playbook.modifie_par", name: v.author.display_name, date: I18n.l(v.at_time, format: :long)),
+          title: v.title_before == v.title_after ? nil : { before: v.title_before, after: v.title_after },
           chunks: v.chunks.map do |m|
-            text = m.texte
-            text = "#{text.first(180)} … #{text.last(180)}" if m.genre == :egal && text.length > 400
-            { genre: m.genre.to_s, texte: text }
+            text = m.text
+            text = "#{text.first(180)} … #{text.last(180)}" if m.kind == :egal && text.length > 400
+            { kind: m.kind.to_s, text: text }
           end
         }
       end
@@ -159,27 +159,27 @@ class PlaybookView
   end
 
   # Le sommaire de gauche : les chapitres et les pages visibles par la personne.
-  def sommaire
+  def toc
     {
       chapters: chapters.map do |c|
         {
-          id: c.id, titre: c.title, lien: chapter_link(c),
+          id: c.id, title: c.title, link: chapter_link(c),
           pages: (pages_by_chapter[c.id] || []).map do |p|
-            { id: p.id, titre: p.title, lien: page_link(p), statut: p.recordable.published? ? nil : statut(p.recordable) }
+            { id: p.id, title: p.title, link: page_link(p), status: p.recordable.published? ? nil : status(p.recordable) }
           end
         }
       end,
-      gestion: gestionnaire?
+      management: gestionnaire?
     }
   end
 
-  def corps(page)
+  def body(page)
     fragment = Nokogiri::HTML5.fragment(playbook_body(page).to_s)
     fragment.css("h1").each { _1.name = "h2" }
     fragment.to_html
   end
 
-  def statut(page) = { cle: page.status, libelle: t("playbook.statuts.#{page.status}") }
+  def status(page) = { key: page.status, label: t("playbook.statuts.#{page.status}") }
 
   def chapter_link(r) = "/app/playbook/chapters/#{r.id}"
   def page_link(r) = "/app/playbook/pages/#{r.id}"
@@ -188,6 +188,6 @@ class PlaybookView
     avatar = if u.avatar.attached?
       u.avatar.variable? ? PATHS.rails_representation_path(u.avatar_variant, only_path: true) : PATHS.rails_blob_path(u.avatar, only_path: true)
     end
-    { id: u.id, nom: u.display_name, avatar_url: avatar }
+    { id: u.id, name: u.display_name, avatar_url: avatar }
   end
 end

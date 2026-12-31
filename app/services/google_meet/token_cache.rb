@@ -27,11 +27,11 @@ module GoogleMeet
     def fetch(fingerprint, now: Time.now.to_i)
       @lock.synchronize do
         entry = @entry
-        if entry && entry[:empreinte] == fingerprint && entry[:expires_on] > now + MARGIN
-          entry[:jeton]
+        if entry && entry[:fingerprint] == fingerprint && entry[:expires_on] > now + MARGIN
+          entry[:token]
         else
           token, duration = yield
-          @entry = { empreinte: fingerprint, jeton: token, expires_on: now + duration.to_i }
+          @entry = { fingerprint: fingerprint, token: token, expires_on: now + duration.to_i }
           token
         end
       end

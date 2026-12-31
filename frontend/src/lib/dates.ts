@@ -114,9 +114,9 @@ export function monthLast(iso: string): string {
 }
 
 // Les jours de `du` à `au` compris.
-export function daysBetween(du: string, to: string): string[] {
+export function daysBetween(from: string, to: string): string[] {
   const days: string[] = [];
-  for (let j = du; j <= to; j = addDays(j, 1)) days.push(j);
+  for (let j = from; j <= to; j = addDays(j, 1)) days.push(j);
   return days;
 }
 
@@ -130,9 +130,9 @@ export function yearMonth(iso: string): string {
 }
 
 // « 30 novembre – 6 décembre 2026 » sans tiret cadratin : « 30 nov. au 6 déc. 2026 ».
-export function range(du: string, to: string): string {
-  const sameMonth = du.slice(0, 7) === to.slice(0, 7);
-  const start = sameMonth ? fmt({ day: "numeric" }, du) : fmt({ day: "numeric", month: "long" }, du);
+export function range(from: string, to: string): string {
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+  const start = sameMonth ? fmt({ day: "numeric" }, from) : fmt({ day: "numeric", month: "long" }, from);
   return `${start} au ${fmt({ day: "numeric", month: "long", year: "numeric" }, to)}`;
 }
 
@@ -149,12 +149,12 @@ export function dayNumber(iso: string): number {
 // Les dates d'une session Academy, comme `academio_date_range` en v1, sans
 // tiret : « 5 sept. 2026 », « 23 au 24 janv. 2027 », « 19 sept. au 12 juin 2027 »,
 // « 19 sept. 2026 au 12 juin 2027 ». Jamais deux fois l'année quand une suffit.
-export function shortRange(du: string | null, to: string | null): string | null {
-  if (!du) return null;
+export function shortRange(from: string | null, to: string | null): string | null {
+  if (!from) return null;
   const full = (iso: string) => fmt({ day: "numeric", month: "short", year: "numeric" }, iso);
-  if (!to || to === du) return full(du);
-  if (du.slice(0, 4) !== to.slice(0, 4)) return `${full(du)} au ${full(to)}`;
-  const start = du.slice(0, 7) === to.slice(0, 7) ? fmt({ day: "numeric" }, du) : fmt({ day: "numeric", month: "short" }, du);
+  if (!to || to === from) return full(from);
+  if (from.slice(0, 4) !== to.slice(0, 4)) return `${full(from)} au ${full(to)}`;
+  const start = from.slice(0, 7) === to.slice(0, 7) ? fmt({ day: "numeric" }, from) : fmt({ day: "numeric", month: "short" }, from);
   return `${start} au ${full(to)}`;
 }
 

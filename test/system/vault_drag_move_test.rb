@@ -34,18 +34,18 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger de Purnode", kind: "circle", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    @dossier = item!(Vault.new, "Archives 2025")
+    @folder = item!(Vault.new, "Archives 2025")
     @doc = item!(Document.new, "Charte du collectif")
-    @lien = item!(CloudLink.new(url: "https://exemple.test/plan"), "Plan cadastral")
+    @link = item!(CloudLink.new(url: "https://exemple.test/plan"), "Plan cadastral")
     sign_in_as @user
   end
 
-  # Glisse la ligne `de` sur la ligne `vers`, avec une poussée horizontale de
-  # `pousse` pixels. Retourne la visibilité RÉELLE de la cible au moment du
+  # Glisse la ligne `de` sur la ligne `to`, avec une poussée horizontale de
+  # `sprout` pixels. Retourne la visibilité RÉELLE de la cible au moment du
   # lâcher — c'est ce qui prouve qu'une cible révélée pendant le seul glissement
   # l'était bien.
-  def drag(de, to, pousse: 0)
-    page.execute_script(<<~JS, find(de), to, pousse)
+  def drag(de, to, sprout: 0)
+    page.execute_script(<<~JS, find(de), to, sprout)
       const from = arguments[0], pousse = arguments[2]
       const dt = new DataTransfer()
       const depart = from.getBoundingClientRect()
@@ -65,20 +65,20 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     JS
   end
 
-  def ligne(recording) = "[data-testid=vault-item][data-id='#{recording.id}']"
+  def row(recording) = "[data-testid=vault-item][data-id='#{recording.id}']"
 
   # (a) Le tri par défaut — aucun réordonnancement n'y existe, donc survoler un
   # dossier suffit : pas de poussée à apprendre.
   test "un fichier glissé sur une ligne de dossier s'y range, dans le tri par défaut" do
     visit vault_path(@vault, ancienne: 1)
-    assert_selector ligne(@dossier)
+    assert_selector row(@folder)
 
-    drag ligne(@doc), ligne(@dossier)
-    assert_eventually(@dossier.id) { @doc.reload.parent_id }
+    drag row(@doc), row(@folder)
+    assert_eventually(@folder.id) { @doc.reload.parent_id }
 
     # ISC-1111 — la liste reflète le déplacement sans que personne ne recharge :
     # l'élément a quitté le niveau courant…
-    assert_no_selector ligne(@doc)
+    assert_no_selector row(@doc)
     # … et le dossier cible, ouvert, le montre ARRIVÉ (l'aperçu se charge à la
     # première ouverture, donc il ne peut pas servir un contenu périmé).
     # On ouvre le dossier par l'attribut plutôt qu'au clic : le `summary` porte
@@ -86,20 +86,20 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     # qui vise le centre, tombe sur le lien — on quitte la liste au lieu de la
     # déplier. `open` déclenche le même événement `toggle`, donc le même
     # chargement de la frame par `folder-expand`.
-    page.execute_script("arguments[0].open = true", find(ligne(@dossier)))
+    page.execute_script("arguments[0].open = true", find(row(@folder)))
     assert_selector "[data-testid=vault-apercu-item]", text: "Charte du collectif"
 
     # ISC-1108 — l'atterrissage, sans toast : la ligne du dossier qui a reçu
     # quelque chose pulse une fois.
-    assert_selector "#{ligne(@dossier)}.tn-landed"
+    assert_selector "#{row(@folder)}.tn-landed"
   end
 
   test "un dossier se range dans un autre dossier" do
     other = item!(Vault.new, "Photos")
     visit vault_path(@vault, ancienne: 1)
 
-    drag ligne(other), ligne(@dossier)
-    assert_eventually(@dossier.id) { other.reload.parent_id }
+    drag row(other), row(@folder)
+    assert_eventually(@folder.id) { other.reload.parent_id }
   end
 
   # ISC-1108 — le retour visuel pendant le geste, arrêté AU MILIEU : on part et
@@ -109,29 +109,29 @@ class VaultDragMoveTest < ApplicationSystemTestCase
     # #1350 — les deux captures sont DANS le bloc de reprise. Le geste s'arrête
     # avant le lâcher : il ne dépose rien, donc un rejeu ne déplace rien deux fois.
     sur_le_noeud_vivant!("glissement arrêté au survol du dossier") do
-      page.execute_script(DRAG_WITHOUT_RELEASE, find(ligne(@lien)), find(ligne(@dossier)))
+      page.execute_script(DRAG_WITHOUT_RELEASE, find(row(@link)), find(row(@folder)))
     end
 
-    assert_selector "#{ligne(@lien)}.tn-drag-lifted"
-    assert_selector "#{ligne(@dossier)}.tn-drop-host"
+    assert_selector "#{row(@link)}.tn-drag-lifted"
+    assert_selector "#{row(@folder)}.tn-drop-host"
     # Un document n'accueille rien : il ne s'allume donc jamais.
-    assert_no_selector "#{ligne(@doc)}.tn-drop-host"
+    assert_no_selector "#{row(@doc)}.tn-drop-host"
     screenshot("1177-glissement-en-cours")
   end
 
   # (b) ISC-1107 — « Remonter dans … » : invisible au repos, révélée pendant le
   # seul glissement, et elle remonte l'élément d'un niveau.
   test "dans un sous-dossier, la cible « Remonter dans … » sort le temps du geste" do
-    inside = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
+    inside = Recording.compose!(bucket: @project, creator: @user, parent: @folder,
                                 recordable: Document.new, title: "Devis clôture")
-    visit vault_path(@dossier, ancienne: 1)
+    visit vault_path(@folder, ancienne: 1)
 
     # Au repos, le coffre ne gagne aucun rectangle permanent.
     assert_no_selector "[data-testid=vault-move-up-dropzone]", visible: true
     zone = find("[data-testid=vault-move-up-dropzone]", visible: :all)
-    assert_equal I18n.t("ui.docs_move_up_to", dossier: @vault.title), zone.text(:all).squish
+    assert_equal I18n.t("ui.docs_move_up_to", folder: @vault.title), zone.text(:all).squish
 
-    assert drag(ligne(inside), "[data-testid=vault-move-up-dropzone]"),
+    assert drag(row(inside), "[data-testid=vault-move-up-dropzone]"),
            "la cible « Remonter dans … » devrait être révélée pendant le glissement"
     assert_eventually(@vault.id) { inside.reload.parent_id }
   end
@@ -139,11 +139,11 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # La même cible, ARRÊTÉE pendant qu'elle est révélée — c'est la capture qui la
   # montre, puisqu'au repos elle n'existe pas.
   test "la cible « Remonter dans … » se voit, allumée, pendant le geste" do
-    inside = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
+    inside = Recording.compose!(bucket: @project, creator: @user, parent: @folder,
                                 recordable: Document.new, title: "Devis clôture")
-    visit vault_path(@dossier, ancienne: 1)
+    visit vault_path(@folder, ancienne: 1)
 
-    page.execute_script(<<~JS, find(ligne(inside)))
+    page.execute_script(<<~JS, find(row(inside)))
       const from = arguments[0]
       const dt = new DataTransfer()
       const depart = from.getBoundingClientRect()
@@ -168,31 +168,31 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # la poussée horizontale qui tranche. Sans poussée : on réordonne, exactement
   # comme avant, et rien n'entre nulle part.
   test "en tri manuel, un glisser sans poussée réordonne et ne range rien dedans" do
-    [ @dossier, @doc, @lien ].each_with_index { |r, i| r.update!(position: i) }
+    [ @folder, @doc, @link ].each_with_index { |r, i| r.update!(position: i) }
     visit vault_path(@vault, sort: "manual", ancienne: 1)
-    assert_selector ligne(@lien)
+    assert_selector row(@link)
 
-    drag ligne(@lien), ligne(@dossier), pousse: 0
+    drag row(@link), row(@folder), sprout: 0
 
-    assert_eventually([ @lien.id, @dossier.id, @doc.id ]) do
+    assert_eventually([ @link.id, @folder.id, @doc.id ]) do
       @vault.children.active.order(:position).pluck(:id)
     end
-    assert_equal @vault.id, @lien.reload.parent_id, "sans poussée, rien n'entre dans le dossier"
+    assert_equal @vault.id, @link.reload.parent_id, "sans poussée, rien n'entre dans le dossier"
   end
 
   test "en tri manuel, une poussée vers la droite range dans le dossier" do
-    [ @dossier, @doc, @lien ].each_with_index { |r, i| r.update!(position: i) }
+    [ @folder, @doc, @link ].each_with_index { |r, i| r.update!(position: i) }
     visit vault_path(@vault, sort: "manual", ancienne: 1)
 
-    drag ligne(@lien), ligne(@dossier), pousse: 40
+    drag row(@link), row(@folder), sprout: 40
 
-    assert_eventually(@dossier.id) { @lien.reload.parent_id }
+    assert_eventually(@folder.id) { @link.reload.parent_id }
   end
 
   # Captures de la PR — l'écran au repos, desktop et mobile.
   test "le coffre au repos, desktop et mobile" do
     visit vault_path(@vault, ancienne: 1)
-    assert_selector ligne(@dossier)
+    assert_selector row(@folder)
     screenshot("1177-coffre")
   end
 

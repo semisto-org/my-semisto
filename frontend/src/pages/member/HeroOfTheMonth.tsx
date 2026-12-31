@@ -31,9 +31,9 @@ export function HeroOfTheMonth() {
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="hero-du-mois">
       <Breadcrumb
         items={[
-          { libelle: "Accueil", to: "/" },
-          { libelle: "Missions", to: "/member/missions" },
-          { libelle: d?.title ?? "Le Hero du mois" },
+          { label: "Accueil", to: "/" },
+          { label: "Missions", to: "/member/missions" },
+          { label: d?.title ?? "Le Hero du mois" },
         ]}
       />
       <header className="flex flex-col gap-1">
@@ -61,7 +61,7 @@ export function HeroOfTheMonth() {
           {d.open ? <Vote d={d} hubId={hubId} /> : <Result d={d} />}
         </>
       ) : initialFailure(query) ? (
-        (memberRefusal(code) ?? <Failure quoi="le Hero du mois" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
+        (memberRefusal(code) ?? <Failure what="le Hero du mois" reread={() => query.refetch()} inProgress={query.isFetching} attempt={query.errorUpdateCount} />)
       ) : (
         <p role="status" className="m-0 text-texte-discret">
           Chargement…

@@ -23,20 +23,20 @@ class NovaUsageReport
   end
 
   def as_json(*)
-    by_day = (start_date..end_date).map { |d| [ d, resume(rows_by_day[d] || []) ] }
+    by_day = (start_date..end_date).map { |d| [ d, digest(rows_by_day[d] || []) ] }
     {
       start_date: start_date.iso8601,
       end_date: end_date.iso8601,
       eur_per_usd: NovaPricing.eur_per_usd,
-      total: resume(rows),
+      total: digest(rows),
       by_day: by_day.map { |d, s| s.merge(date: d.iso8601) },
       peak_tokens: by_day.map { |_, s| s[:total_tokens] }.max.to_i,
-      by_project: groupe(rows.select(&:project_id), :project_id, ->(r) { r.project&.name }),
-      by_ping: groupe(rows.select(&:ping_conversation_id), :ping_conversation_id,
+      by_project: group(rows.select(&:project_id), :project_id, ->(r) { r.project&.name }),
+      by_ping: group(rows.select(&:ping_conversation_id), :ping_conversation_id,
                          ->(r) { r.ping_conversation&.name.presence || "Conversation ##{r.ping_conversation_id}" }),
-      by_model: groupe(rows, :model, ->(r) { r.model }),
-      by_task: groupe(rows.select { |r| r.task.present? }, :task, ->(r) { I18n.t("ui.nova_usage_taches.#{r.task}", default: r.task.to_s) }),
-      by_user: groupe(rows.select(&:user_id), :user_id, ->(r) { r.user&.display_name })
+      by_model: group(rows, :model, ->(r) { r.model }),
+      by_task: group(rows.select { |r| r.task.present? }, :task, ->(r) { I18n.t("ui.nova_usage_taches.#{r.task}", default: r.task.to_s) }),
+      by_user: group(rows.select(&:user_id), :user_id, ->(r) { r.user&.display_name })
     }
   end
 
@@ -58,7 +58,7 @@ class NovaUsageReport
     nil
   end
 
-  def resume(rows)
+  def digest(rows)
     {
       count: rows.size,
       input: rows.sum(&:input_tokens),
@@ -72,12 +72,12 @@ class NovaUsageReport
     }
   end
 
-  # Une ligne par clé, la plus chère d'abord ; `libelle` donne le nom depuis
+  # Une ligne par clé, la plus chère d'abord ; `label` donne le nom depuis
   # n'importe laquelle des lignes du groupe. Un nom introuvable reste nil (le
   # client écrit « (inconnu) »).
-  def groupe(rows, key, label)
+  def group(rows, key, label)
     rows.group_by(&key)
-          .map { |k, l| resume(l).merge(key: k, label: label.call(l.first)) }
+          .map { |k, l| digest(l).merge(key: k, label: label.call(l.first)) }
           .sort_by { |s| -s[:cost_eur] }
   end
 end

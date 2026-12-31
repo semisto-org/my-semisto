@@ -25,7 +25,7 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
 
   teardown { travel_back }
 
-  def recette(amount: 600_000, status: "received", paid_on: PAID_ON, project: nil, **attrs)
+  def revenue(amount: 600_000, status: "received", paid_on: PAID_ON, project: nil, **attrs)
     Revenue.create!(hub: @hub, structure: @structure, name: attrs.delete(:name) || "Facture d'acompte",
                     date: paid_on, received_at: (paid_on if status == "received"), status: status,
                     payment_method: "bank_transfer", vat_rate: "21", amount_excl_vat_cents: amount,
@@ -44,7 +44,7 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
   # ── La part des factures, au pot commun ──────────────────────────────────
 
   test "une recette encaissée verse 5 % de son HT au pot commun, au taux de 40 € le Semos" do
-    revenue = recette(name: "Jardin de l'école")
+    revenue = self.revenue(name: "Jardin de l'école")
     result = run!
 
     assert_equal 1, result.granted
@@ -57,28 +57,28 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
 
   test "la part ne va jamais au pôle qui facture ni à la personne qui a travaillé" do
     pole = @hub.poles.find_by(canonical_key: "design_lab") || @hub.poles.create!(label: "Design Lab", canonical_key: "design_lab")
-    recette(pole: pole)
+    revenue(pole: pole)
     run!
     assert_equal [ @pot.id ], fees.pluck(:credit_account_id)
   end
 
   test "les ventes de la pépinière-école sont des fournitures : 1 %" do
     nursery = @hub.poles.find_by(canonical_key: "nursery") || @hub.poles.create!(label: "Pépinière-école", canonical_key: "nursery")
-    recette(amount: 400_000, pole: nursery)
+    revenue(amount: 400_000, pole: nursery)
     run!
     assert_equal 100, @pot.balance_cents # 4 000 € × 1 % = 40 € = 1 Semos
   end
 
   test "un brouillon, une facture pas encore payée, un encaissement d'avant l'ouverture ou un avoir ne créent rien" do
-    recette(status: "draft")
-    recette(status: "confirmed")
-    recette(paid_on: OPENED_ON - 1)
-    recette(amount: -600_000, preserve_totals: true, total_incl_vat_cents: -726_000)
+    revenue(status: "draft")
+    revenue(status: "confirmed")
+    revenue(paid_on: OPENED_ON - 1)
+    revenue(amount: -600_000, preserve_totals: true, total_incl_vat_cents: -726_000)
     assert_equal 0, run!.granted
   end
 
   test "rejouer la nuit ne crée rien de plus" do
-    recette
+    revenue
     run!
     assert_no_difference -> { SemosEntry.count } do
       assert_equal Semos::InvoiceShares::Result.empty, run!
@@ -86,7 +86,7 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
   end
 
   test "corriger le montant : contre-passation visible, puis la bonne part" do
-    revenue = recette
+    revenue = self.revenue
     run!
     revenue.update!(amount_excl_vat_cents: 800_000)
 
@@ -98,8 +98,8 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
   end
 
   test "sortir une recette d'« Encaissée » ou la supprimer retire la part" do
-    unpaid = recette
-    deleted = recette(name: "Solde")
+    unpaid = revenue
+    deleted = revenue(name: "Solde")
     run!
     unpaid.update!(status: "confirmed")
     deleted.deletion_reason = "Doublon" # pièce numérotée (audit 2026-10-20)
@@ -111,9 +111,9 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
   end
 
   test "la règle du jour de l'encaissement fait foi : un nouveau taux ne recalcule pas le passé" do
-    recette
+    revenue
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 15), invoice_fee_rate_bp: 1_000))
-    recette(paid_on: Date.new(2026, 10, 15), name: "Solde")
+    revenue(paid_on: Date.new(2026, 10, 15), name: "Solde")
     run!
     assert_equal [ 750, 1_500 ], fees.order(:sequence).pluck(:amount_cents)
     assert_equal Semos::InvoiceShares::Result.empty, run!
@@ -122,7 +122,7 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
   # ── La part client, sur les projets de design ────────────────────────────
 
   test "le client d'un projet de design reçoit 5 % de ce qu'il paie, en Semos" do
-    recette(project: @design)
+    revenue(project: @design)
     wallet = client_wallet
     result = run!
 
@@ -134,16 +134,16 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
   end
 
   test "acompte puis solde : chaque facture payée donne sa part" do
-    recette(project: @design, amount: 200_000)
+    revenue(project: @design, amount: 200_000)
     wallet = client_wallet
     run!
-    recette(project: @design, amount: 400_000, name: "Solde")
+    revenue(project: @design, amount: 400_000, name: "Solde")
     run!
     assert_equal 500 + 750, wallet.balance_cents
   end
 
   test "sans portefeuille, la part attend ; elle arrive la nuit qui suit l'activation" do
-    recette(project: @design)
+    revenue(project: @design)
     run!
     assert_equal 0, shares.count
 
@@ -156,7 +156,7 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
   test "deux porteurs se partagent la part" do
     other = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Desmet", email: "paul@example.org")
     ProjectHolder.create!(project: @design, contact: other)
-    recette(project: @design)
+    revenue(project: @design)
     light = client_wallet
     paul = Semos::Wallet.activate!(other.reload.member, accepted_version: SemosCharter::VERSION)
     run!
@@ -165,16 +165,16 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
 
   test "une recette d'un autre projet que le chantier de design ne donne pas de part client" do
     circle = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    recette(project: @design, status: "confirmed") # l'adhésion offerte, pour pouvoir activer
+    revenue(project: @design, status: "confirmed") # l'adhésion offerte, pour pouvoir activer
     wallet = client_wallet
-    recette(project: circle)
+    revenue(project: circle)
     run!
     assert_equal 0, shares.count
     assert_equal 500, wallet.balance_cents
   end
 
   test "un porteur retiré du projet perd la part, contre-passée" do
-    recette(project: @design)
+    revenue(project: @design)
     wallet = client_wallet
     run!
     ProjectHolder.where(project: @design).destroy_all
@@ -188,7 +188,7 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
     %w[production development].each do |env|
       assert_equal "SemosInvoicesJob", config.dig(env, "semos_invoices", "class")
     end
-    recette
+    revenue
     assert_equal 1, SemosInvoicesJob.perform_now.granted
   end
 end

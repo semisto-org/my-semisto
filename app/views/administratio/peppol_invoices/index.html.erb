@@ -17,18 +17,18 @@
 <%= render "administratio/header", current: :peppol_invoices, title: t("#{pi}.title"), subtitle: t("#{pi}.subtitle"), actions: actions %>
 
 <div role="tablist" aria-label="<%= t("#{pi}.onglets_aria") %>" class="mt-5 inline-flex rounded-[10px] border border-loam-100 bg-loam-50 p-[3px]">
-  <% [ [ "a_traiter", t("#{pi}.onglet_a_traiter"), @count_pending ], [ "traitees", t("#{pi}.onglet_traitees"), @count_processed ] ].each do |vue, libelle, n| %>
-    <% actif = @vue == vue %>
-    <%= link_to administratio_peppol_invoices_path(vue: (vue == "a_traiter" ? nil : vue)),
-          role: "tab", aria: { selected: actif },
-          class: "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs transition #{actif ? "bg-white font-bold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"}",
-          data: { testid: "peppol-tab-#{vue}" } do %>
-      <%= libelle %> <span class="tabular-nums <%= actif ? "text-adm-ink" : "text-loam-400" %>"><%= n %></span>
+  <% [ [ "a_traiter", t("#{pi}.onglet_a_traiter"), @count_pending ], [ "traitees", t("#{pi}.onglet_traitees"), @count_processed ] ].each do |view, label, n| %>
+    <% active = @view == view %>
+    <%= link_to administratio_peppol_invoices_path(vue: (view == "a_traiter" ? nil : view)),
+          role: "tab", aria: { selected: active },
+          class: "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 text-xs transition #{active ? "bg-white font-bold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"}",
+          data: { testid: "peppol-tab-#{view}" } do %>
+      <%= label %> <span class="tabular-nums <%= active ? "text-adm-ink" : "text-loam-400" %>"><%= n %></span>
     <% end %>
   <% end %>
 </div>
 
-<% if @vue == "traitees" %>
+<% if @view == "traitees" %>
   <% if @rows.empty? %>
     <p class="mt-6 text-sm text-loam-500"><%= t("#{pi}.traitees_vide") %></p>
   <% else %>
@@ -125,7 +125,7 @@
           <dt class="text-xs font-semibold text-loam-500"><%= t("#{pi}.fournisseur") %></dt>
           <dd class="mt-0.5 text-loam-900">
             <span class="font-semibold"><%= inv.counterparty.presence || "–" %></span>
-            <% if inv.counterparty_vat.present? %><span class="block text-xs tabular-nums text-loam-600"><%= t("#{pi}.tva_numero", numero: inv.counterparty_vat) %></span><% end %>
+            <% if inv.counterparty_vat.present? %><span class="block text-xs tabular-nums text-loam-600"><%= t("#{pi}.tva_numero", number: inv.counterparty_vat) %></span><% end %>
             <% if inv.counterparty_email.present? %><span class="block truncate text-xs text-loam-600"><%= inv.counterparty_email %></span><% end %>
           </dd>
         </div>
@@ -142,7 +142,7 @@
                 </tbody>
               </table>
             <% else %>
-              <span class="text-xs tabular-nums text-loam-700"><%= t("#{pi}.totaux", ht: eur_cents(inv.amount_excl_vat_cents), tva: eur_cents(inv.vat_cents)) %></span>
+              <span class="text-xs tabular-nums text-loam-700"><%= t("#{pi}.totaux", ht: eur_cents(inv.amount_excl_vat_cents), vat: eur_cents(inv.vat_cents)) %></span>
             <% end %>
           </dd>
         </div>
@@ -153,8 +153,8 @@
         <h2 class="text-sm font-black text-loam-900"><%= t("#{pi}.rattacher_titre") %></h2>
         <p class="-mt-1.5 text-xs text-loam-600"><%= t("#{pi}.rattacher_texte") %></p>
         <% if @proposals.any? %>
-          <% @proposals.each_with_index do |proposition, i| %>
-            <%= render "proposition", invoice: inv, proposition: proposition, meilleure: i.zero? && !proposition.faible? %>
+          <% @proposals.each_with_index do |proposal, i| %>
+            <%= render "proposition", invoice: inv, proposal: proposal, best: i.zero? && !proposal.weak? %>
           <% end %>
         <% else %>
           <p class="text-sm text-loam-600" data-testid="peppol-no-proposition"><%= t("#{pi}.aucune_proposition") %></p>

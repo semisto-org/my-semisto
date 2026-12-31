@@ -23,36 +23,36 @@ const QUANTITY_ERROR = "Indique un nombre entier, 0 pour ne pas inclure ce tarif
 const people = (n: number) => (n > 1 ? `${n} personnes` : `${n} personne`);
 const selections = (n: number) => (n === 0 ? "Aucune sélection" : n === 1 ? "1 sélection" : `${n} sélections`);
 
-type Echos = (key: string) => { refus: string | null; ok: string };
+type Echos = (key: string) => { refusal: string | null; ok: string };
 
 // Pose le focus sur l'élément `id` au rendu suivant (une question qui apparaît,
 // un bouton qui revient).
 const focusOn = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
 
-export function PackBlock({ page, busy, agir: act, echos }: { page: PricePage; busy: boolean; agir: Act; echos: Echos }) {
+export function PackBlock({ page, busy, can_act: act, echos }: { page: PricePage; busy: boolean; can_act: Act; echos: Echos }) {
   const [open, setOpen] = useState(false);
   const creation = echos("pack-nouveau");
   const block = echos("packs");
   return (
     <Block
       id="prix-packs"
-      titre="Packs d'inscription"
-      enTete={
+      title="Packs d'inscription"
+      header={
         <button id="pack-nouveau-bouton" type="button" aria-expanded={open} aria-controls="pack-nouveau" onClick={() => setOpen((o) => !o)} className={mainClass}>
           Nouveau pack
         </button>
       }
     >
       <Done message={creation.ok || block.ok} />
-      <Refusal message={block.refus} />
+      <Refusal message={block.refusal} />
       {open && (
         <div id="pack-nouveau" className="rounded-xl border border-encre/10 p-3">
           <FormPack
             page={page}
             busy={busy}
             buttonLabel="Créer le pack"
-            refus={creation.refus}
-            onSend={(fields) => act({ geste: "pack", fields: fields }, CREATED, "pack-nouveau", "pack-nouveau-bouton", () => setOpen(false))}
+            refusal={creation.refusal}
+            onSend={(fields) => act({ gesture: "pack", fields: fields }, CREATED, "pack-nouveau", "pack-nouveau-bouton", () => setOpen(false))}
             onCancel={() => {
               setOpen(false);
               focusOn("pack-nouveau-bouton");
@@ -65,7 +65,7 @@ export function PackBlock({ page, busy, agir: act, echos }: { page: PricePage; b
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {page.packs.map((p) => (
-            <PackCard key={p.id} pack={p} page={page} busy={busy} agir={act} echos={echos(`pack-${p.id}`)} />
+            <PackCard key={p.id} pack={p} page={page} busy={busy} can_act={act} echos={echos(`pack-${p.id}`)} />
           ))}
         </ul>
       )}
@@ -81,7 +81,7 @@ function FormPack({
   pack,
   busy,
   buttonLabel,
-  refus: refusal,
+  refusal,
   onSend,
   onCancel,
 }: {
@@ -89,14 +89,14 @@ function FormPack({
   pack?: Pack;
   busy: boolean;
   buttonLabel: string;
-  refus: string | null;
+  refusal: string | null;
   onSend: (fields: PackFields) => void;
   onCancel: () => void;
 }) {
   const ids = useId();
   const rates = page.pack_rates;
-  const initialQuantity = (category: number) => pack?.composition.find((c) => c.category_id === category)?.quantite ?? 0;
-  const [name, setName] = useState(pack?.nom ?? "");
+  const initialQuantity = (category: number) => pack?.composition.find((c) => c.category_id === category)?.quantity ?? 0;
+  const [name, setName] = useState(pack?.name ?? "");
   const [price, setPrice] = useState(toField(pack?.price_cents ?? 0));
   const [deposit, setDeposit] = useState(toField(pack?.deposit_cents ?? 0));
   // Comme la v1 : à la création, le nombre de personnes au prix de base (2 par
@@ -135,18 +135,18 @@ function FormPack({
   };
   const quantity = (category: number) => correct(id(`q-${category}`), (v) => setQuantities((q) => ({ ...q, [category]: v })));
   return (
-    <form onSubmit={send} noValidate aria-label={pack ? `Modifier le pack ${pack.nom}` : "Nouveau pack"} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-      <Field id={id("nom")} libelle="Nom du pack" valeur={name} onChange={correct(id("nom"), setName)} erreur={errors[id("nom")]} placeholder={pack ? undefined : "Pack famille"} />
-      <Field id={id("prix")} libelle="Prix groupé (€)" inputMode="decimal" valeur={price} onChange={correct(id("prix"), setPrice)} erreur={errors[id("prix")]} />
-      <Field id={id("acompte")} libelle="Acompte (€)" inputMode="decimal" valeur={deposit} onChange={correct(id("acompte"), setDeposit)} erreur={errors[id("acompte")]} />
+    <form onSubmit={send} noValidate aria-label={pack ? `Modifier le pack ${pack.name}` : "Nouveau pack"} className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+      <Field id={id("nom")} label="Nom du pack" value={name} onChange={correct(id("nom"), setName)} error={errors[id("nom")]} placeholder={pack ? undefined : "Pack famille"} />
+      <Field id={id("prix")} label="Prix groupé (€)" inputMode="decimal" value={price} onChange={correct(id("prix"), setPrice)} error={errors[id("prix")]} />
+      <Field id={id("acompte")} label="Acompte (€)" inputMode="decimal" value={deposit} onChange={correct(id("acompte"), setDeposit)} error={errors[id("acompte")]} />
       {byPeople && first && (
         <Field
           id={id(`q-${first.category_id}`)}
-          libelle="Nombre de personnes"
+          label="Nombre de personnes"
           inputMode="numeric"
-          valeur={quantities[first.category_id] ?? ""}
+          value={quantities[first.category_id] ?? ""}
           onChange={quantity(first.category_id)}
-          erreur={errors[id(`q-${first.category_id}`)]}
+          error={errors[id(`q-${first.category_id}`)]}
         />
       )}
       {!byPeople && rates.length > 0 && (
@@ -157,11 +157,11 @@ function FormPack({
               <Field
                 key={t.category_id}
                 id={id(`q-${t.category_id}`)}
-                libelle={`${t.libelle} · ${euros(t.price_cents)}`}
+                label={`${t.label} · ${euros(t.price_cents)}`}
                 inputMode="numeric"
-                valeur={quantities[t.category_id] ?? ""}
+                value={quantities[t.category_id] ?? ""}
                 onChange={quantity(t.category_id)}
-                erreur={errors[id(`q-${t.category_id}`)]}
+                error={errors[id(`q-${t.category_id}`)]}
               />
             ))}
           </div>
@@ -186,7 +186,7 @@ function FormPack({
   );
 }
 
-function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: PricePage; busy: boolean; agir: Act; echos: { refus: string | null; ok: string } }) {
+function PackCard({ pack, page, busy, can_act: act, echos }: { pack: Pack; page: PricePage; busy: boolean; can_act: Act; echos: { refusal: string | null; ok: string } }) {
   const [editing, setEditing] = useState(false);
   const [confirmed, setConfirmed] = useState<"pack" | number | null>(null);
   const [participant, setParticipant] = useState("");
@@ -207,11 +207,11 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
       ? null
       : page.pack_rates.length === 1
         ? [people(pack.places), pack.instead_of_cents > 0 ? `au lieu de ${euros(pack.instead_of_cents)}` : null].filter(Boolean).join(" · ")
-        : pack.composition.map((c) => `${c.quantite} × ${c.libelle}`).join(" · ");
+        : pack.composition.map((c) => `${c.quantity} × ${c.label}`).join(" · ");
   const add = (e: FormEvent) => {
     e.preventDefault();
     if (busy || !participant) return;
-    act({ geste: "selection", id: pack.id, participant_id: Number(participant) }, SELECTION_ADDED, key, title, () => setParticipant(""));
+    act({ gesture: "selection", id: pack.id, participant_id: Number(participant) }, SELECTION_ADDED, key, title, () => setParticipant(""));
   };
   const cancelConfirmation = () => {
     const back = confirmed === "pack" ? remove : `pack-${pack.id}-retirer-${confirmed}`;
@@ -223,7 +223,7 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
     <li aria-labelledby={title} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/40 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 id={title} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre outline-none">
-          {pack.nom}
+          {pack.name}
         </h3>
         <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
           <span className="font-bold tabular-nums text-prune">{euros(pack.price_cents)}</span>
@@ -237,17 +237,17 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
 
       <div className="flex flex-col gap-2 border-t border-encre/10 pt-3">
         <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
-          {selections(pack.ventes)} · <span className="tabular-nums">{euros(pack.revenue_cents)}</span>
+          {selections(pack.sales)} · <span className="tabular-nums">{euros(pack.revenue_cents)}</span>
         </p>
         {pack.selections.length > 0 && (
-          <ul aria-label={`Sélections du pack ${pack.nom}`} className="m-0 flex list-none flex-wrap gap-2 p-0">
+          <ul aria-label={`Sélections du pack ${pack.name}`} className="m-0 flex list-none flex-wrap gap-2 p-0">
             {pack.selections.map((s) => (
               <li key={s.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-white pl-3 text-sm text-encre ring-1 ring-inset ring-encre/10">
-                <span className="min-w-0 break-words">{s.nom}</span>
+                <span className="min-w-0 break-words">{s.name}</span>
                 <button
                   id={`pack-${pack.id}-retirer-${s.id}`}
                   type="button"
-                  aria-label={`Retirer la sélection de ${s.nom}`}
+                  aria-label={`Retirer la sélection de ${s.name}`}
                   aria-disabled={busy}
                   onClick={() => setConfirmed(s.id)}
                   className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-tuile-rose hover:text-alerte ${focus}`}
@@ -266,7 +266,7 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
                 <option value="">Choisir un participant…</option>
                 {page.participants.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.nom}
+                    {p.name}
                   </option>
                 ))}
               </select>
@@ -289,8 +289,8 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
               aria-disabled={busy}
               onClick={() =>
                 confirmed === "pack"
-                  ? act({ geste: "pack_supprimer", id: pack.id }, DELETED, "packs", "prix-packs", () => setConfirmed(null))
-                  : act({ geste: "selection_retirer", id: pack.id, selection: confirmed }, SELECTION_REMOVED, key, title, () => setConfirmed(null))
+                  ? act({ gesture: "pack_supprimer", id: pack.id }, DELETED, "packs", "prix-packs", () => setConfirmed(null))
+                  : act({ gesture: "selection_retirer", id: pack.id, selection: confirmed }, SELECTION_REMOVED, key, title, () => setConfirmed(null))
               }
               className={danger}
             >
@@ -314,7 +314,7 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
         )}
         <Done message={echos.ok} />
       </div>
-      <Refusal message={echos.refus} />
+      <Refusal message={echos.refusal} />
       {editing && (
         <div id={`${ids}-edition`}>
           <FormPack
@@ -322,8 +322,8 @@ function PackCard({ pack, page, busy, agir: act, echos }: { pack: Pack; page: Pr
             pack={pack}
             busy={busy}
             buttonLabel="Enregistrer"
-            refus={null}
-            onSend={(fields) => act({ geste: "pack_modifier", id: pack.id, fields: fields }, HAS_DAY, key, toggle, () => setEditing(false))}
+            refusal={null}
+            onSend={(fields) => act({ gesture: "pack_modifier", id: pack.id, fields: fields }, HAS_DAY, key, toggle, () => setEditing(false))}
             onCancel={() => {
               setEditing(false);
               focusOn(toggle);

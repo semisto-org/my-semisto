@@ -17,57 +17,57 @@ const me = (grants: string[]) => ({
 });
 
 const FRAME = {
-  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
-  barre: {
-    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administration" },
-    groupes: [
+  context: { structures: [{ id: 1, name: "Semisto ASBL" }], structure: { id: 1, name: "Semisto ASBL" }, fiscal_year: 2026, fiscal_years: [{ year: 2026, closing: false }], admin: true },
+  bar: {
+    home: { key: "overview", label: "Accueil", url: "/app/administration" },
+    groups: [
       {
-        cle: "association",
-        libelle: "Association",
-        entrees: [
-          { cle: "general_assemblies", libelle: "Assemblées générales", url: "/app/administration/assemblies?fiscal_year=2026", badge: null },
-          { cle: "governance", libelle: "Gouvernance", url: "/app/administration/governance?fiscal_year=2026", badge: null },
+        key: "association",
+        label: "Association",
+        entries: [
+          { key: "general_assemblies", label: "Assemblées générales", url: "/app/administration/assemblies?fiscal_year=2026", badge: null },
+          { key: "governance", label: "Gouvernance", url: "/app/administration/governance?fiscal_year=2026", badge: null },
         ],
       },
     ],
-    reglages: [],
+    settings: [],
   },
 };
 
 const ag = (id: number, extra: Partial<Assembly> = {}): Assembly => ({
-  id, held_on: "2026-04-20", title: null, notes: null, structure: { id: 1, nom: "Semisto ASBL" }, documents: [], suppression: null, ...extra,
+  id, held_on: "2026-04-20", title: null, notes: null, structure: { id: 1, name: "Semisto ASBL" }, documents: [], deletion: null, ...extra,
 });
 
 const ASSEMBLIES: AssemblyList = {
   ...FRAME,
-  prochaine: { ...ag(3, { held_on: "2026-12-15", notes: "Ordre du jour : comptes", documents: [{ id: 9, nom: "convocation.pdf", url: "/rails/active_storage/blobs/x/convocation.pdf" }] }), jours: 12 },
-  lignes: [ag(2, { title: "AG ordinaire de printemps", suppression: "Cette AG a approuvé les comptes 2025 : elle ne se supprime pas." }), ag(1, { held_on: "2025-04-20" })],
-  aucune: false,
-  structures: [{ id: 1, nom: "Semisto ASBL" }],
+  next_one: { ...ag(3, { held_on: "2026-12-15", notes: "Ordre du jour : comptes", documents: [{ id: 9, name: "convocation.pdf", url: "/rails/active_storage/blobs/x/convocation.pdf" }] }), days: 12 },
+  rows: [ag(2, { title: "AG ordinaire de printemps", deletion: "Cette AG a approuvé les comptes 2025 : elle ne se supprime pas." }), ag(1, { held_on: "2025-04-20" })],
+  none: false,
+  structures: [{ id: 1, name: "Semisto ASBL" }],
   default_structure: 1,
 };
 
 const mandate = (id: number, extra: Partial<Mandate> = {}): Mandate => ({
-  id, full_name: `Maëlle Exemple ${id}`, role: { cle: "tresorier", libelle: "Trésorier·ère" }, member_id: null, starts_on: "2026-01-10", ends_on: "2027-01-10",
+  id, full_name: `Maëlle Exemple ${id}`, role: { key: "tresorier", label: "Trésorier·ère" }, member_id: null, starts_on: "2026-01-10", ends_on: "2027-01-10",
   ended_on: null, published_on: null, appointed_by_assembly_id: null, named_by: null, notes: null, alerts: [], ...extra,
 });
 
 const GOUV: Governance = {
   ...FRAME,
-  structure: { id: 1, nom: "Semisto ASBL" },
+  structure: { id: 1, name: "Semisto ASBL" },
   admin: true,
-  conseil: {
-    in_office: [mandate(1, { alerts: [{ cle: "to_publish", libelle: "À publier" }, { cle: "expiring", libelle: "À renouveler" }], named_by: "nommé·e par l'AG du 20/04/2026" })],
-    finished: [mandate(2, { full_name: "Ancien Exemple", role: { cle: "president", libelle: "Président·e" }, starts_on: "2022-01-01", ended_on: "2025-06-30" })],
+  board: {
+    in_office: [mandate(1, { alerts: [{ key: "to_publish", label: "À publier" }, { key: "expiring", label: "À renouveler" }], named_by: "nommé·e par l'AG du 20/04/2026" })],
+    finished: [mandate(2, { full_name: "Ancien Exemple", role: { key: "president", label: "Président·e" }, starts_on: "2022-01-01", ended_on: "2025-06-30" })],
   },
-  comptes: [{ id: 5, titre: "Exercice 2025", etape: "to_approve", texte: "À approuver en AG avant le 30 juin 2026.", en_retard: true, url: "/app/administration/fiscal-years?record=5" }],
-  ubo: { statut: "never", texte: "Aucune confirmation du registre UBO n'est encore inscrite.", confirmed_on: null, echeance: null },
-  registre: { full_members: 2, pdf: "/administratio/governance/registry?structure_id=1", without_home: [{ id: 7, nom: "Zoé Exemple", url: "/app/administration/members?record=7" }] },
+  accounts: [{ id: 5, title: "Exercice 2025", step: "to_approve", text: "À approuver en AG avant le 30 juin 2026.", overdue: true, url: "/app/administration/fiscal-years?record=5" }],
+  ubo: { status: "never", text: "Aucune confirmation du registre UBO n'est encore inscrite.", confirmed_on: null, due_date: null },
+  register: { full_members: 2, pdf: "/administratio/governance/registry?structure_id=1", without_home: [{ id: 7, name: "Zoé Exemple", url: "/app/administration/members?record=7" }] },
   options: {
-    roles: [{ cle: "president", libelle: "Président·e" }, { cle: "tresorier", libelle: "Trésorier·ère" }, { cle: "administrateur", libelle: "Administrateur·rice" }],
-    structures: [{ cle: "1", libelle: "Semisto ASBL" }],
-    membres: [{ cle: "11", libelle: "Bruno Exemple" }, { cle: "12", libelle: "Élise Exemple" }],
-    assemblees: [{ cle: "2", libelle: "AG ordinaire de printemps" }],
+    roles: [{ key: "president", label: "Président·e" }, { key: "tresorier", label: "Trésorier·ère" }, { key: "administrateur", label: "Administrateur·rice" }],
+    structures: [{ key: "1", label: "Semisto ASBL" }],
+    members: [{ key: "11", label: "Bruno Exemple" }, { key: "12", label: "Élise Exemple" }],
+    assemblies: [{ key: "2", label: "AG ordinaire de printemps" }],
   },
 };
 
@@ -75,9 +75,9 @@ type Call = { url: string; method: string; body?: string };
 
 function stub({
   gouv = GOUV,
-  assemblees: assemblies = ASSEMBLIES,
-  refus: refusal,
-}: { gouv?: Governance; assemblees?: AssemblyList; refus?: { code: string; messages?: string[]; fields?: Record<string, string[]> } } = {}) {
+  assemblies = ASSEMBLIES,
+  refusal,
+}: { gouv?: Governance; assemblies?: AssemblyList; refusal?: { code: string; messages?: string[]; fields?: Record<string, string[]> } } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -90,7 +90,7 @@ function stub({
       if (tableOfContents) return tableOfContents;
       if (method !== "GET" && refusal) return ok({ error: refusal }, 422);
       if (url.includes("/governance/ubo")) {
-        gouv = { ...gouv, ubo: { statut: "ok", texte: "Registre confirmé le 3 décembre 2026.", confirmed_on: "2026-12-03", echeance: "2027-12-03" } };
+        gouv = { ...gouv, ubo: { status: "ok", text: "Registre confirmé le 3 décembre 2026.", confirmed_on: "2026-12-03", due_date: "2027-12-03" } };
         return ok({ administration_governance: gouv });
       }
       if (url.includes("/administratio/mandates")) return method === "DELETE" ? ok(null, 204) : ok({ board_mandate: { id: 1 } }, method === "POST" ? 201 : 200);
@@ -153,14 +153,14 @@ describe("Administratif, Gouvernance", () => {
     expect(fiscalYear).toHaveAttribute("href", "/administration/fiscal-years?record=5");
     expect(fiscalYear).toHaveTextContent("Exercice 2025 En retard : À approuver en AG avant le 30 juin 2026.");
     expect(screen.getByTestId("ubo-texte")).toHaveTextContent("Aucune confirmation du registre UBO");
-    const registre = screen.getByTestId("registre");
-    expect(within(registre).getByText("2 membres effectifs")).toBeInTheDocument();
-    expect(within(registre).getByRole("link", { name: "Registre des membres (PDF)" })).toHaveAttribute("href", "/administratio/governance/registry?structure_id=1");
-    expect(within(registre).getByRole("link", { name: "Zoé Exemple" })).toHaveAttribute("href", "/administration/members?record=7");
+    const register = screen.getByTestId("registre");
+    expect(within(register).getByText("2 membres effectifs")).toBeInTheDocument();
+    expect(within(register).getByRole("link", { name: "Registre des membres (PDF)" })).toHaveAttribute("href", "/administratio/governance/registry?structure_id=1");
+    expect(within(register).getByRole("link", { name: "Zoé Exemple" })).toHaveAttribute("href", "/administration/members?record=7");
   });
 
   it("sans structure : un état vide, sans geste", async () => {
-    stub({ gouv: { ...GOUV, structure: null, ubo: null, registre: null, conseil: { in_office: [], finished: [] }, comptes: [], options: null } });
+    stub({ gouv: { ...GOUV, structure: null, ubo: null, register: null, board: { in_office: [], finished: [] }, accounts: [], options: null } });
     renderPage("/administration/governance");
     expect(await screen.findByTestId("sans-structure")).toHaveTextContent("Aucune structure pour l'instant");
     expect(screen.queryByRole("link", { name: "Nouveau mandat" })).toBeNull();
@@ -189,7 +189,7 @@ describe("Administratif, Gouvernance", () => {
   });
 
   it("l'UBO refusé : le champ est marqué, le message s'annonce, le focus y va", async () => {
-    stub({ refus: { code: "invalid", messages: ["Cette date n'est pas lisible."] } });
+    stub({ refusal: { code: "invalid", messages: ["Cette date n'est pas lisible."] } });
     renderPage("/administration/governance");
     const form = await screen.findByRole("form", { name: "Inscrire la confirmation UBO" });
     const field = within(form).getByLabelText("Confirmé le");
@@ -260,7 +260,7 @@ describe("Administratif, Gouvernance", () => {
   });
 
   it("un mandat refusé : l'alerte prend le focus, le champ en cause est marqué", async () => {
-    stub({ refus: { code: "invalid", messages: ["Fin effective ne peut pas précéder le début"], fields: { ended_on: ["ne peut pas précéder le début"] } } });
+    stub({ refusal: { code: "invalid", messages: ["Fin effective ne peut pas précéder le début"], fields: { ended_on: ["ne peut pas précéder le début"] } } });
     renderPage("/administration/governance?record=1");
     const record = await screen.findByTestId("fiche-mandat");
     fireEvent.click(within(record).getByRole("button", { name: "Enregistrer le mandat" }));
@@ -285,7 +285,7 @@ describe("Administratif, Assemblées générales", () => {
     expect(next).toHaveTextContent("mardi 15 décembre 2026");
     expect(within(next).getByRole("link", { name: "convocation.pdf" })).toHaveAttribute("href", "/rails/active_storage/blobs/x/convocation.pdf");
     const list = screen.getByTestId("assemblees");
-    expect(within(list).getAllByRole("listitem").filter((li) => li.dataset.cle).map((li) => li.dataset.cle)).toEqual(["2", "1"]);
+    expect(within(list).getAllByRole("listitem").filter((li) => li.dataset.key).map((li) => li.dataset.key)).toEqual(["2", "1"]);
     expect(within(list).getByText("AG ordinaire de printemps")).toBeInTheDocument();
   });
 
@@ -314,7 +314,7 @@ describe("Administratif, Assemblées générales", () => {
 
   it("deux structures : ouvrir ?record=new, choisir la seconde dans le sélecteur, le POST porte son structure_id", async () => {
     const calls = stub({
-      assemblees: { ...ASSEMBLIES, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }], default_structure: 1 },
+      assemblies: { ...ASSEMBLIES, structures: [{ id: 1, name: "Semisto ASBL" }, { id: 2, name: "Yggdrasil ASBL" }], default_structure: 1 },
     });
     renderPage("/administration/assemblies?record=new");
     const record = await screen.findByTestId("fiche-assemblee");

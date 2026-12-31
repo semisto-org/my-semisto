@@ -17,31 +17,31 @@ const ME = {
 };
 
 const tool = (id: number, kind: string, name: string, extra: Partial<HomeTool> = {}): HomeTool => ({
-  id, kind, name, description: null, racine: id * 10, url: null, apercu: [], ...extra,
+  id, kind, name, description: null, root: id * 10, url: null, preview: [], ...extra,
 });
 
 const DATA: ProjectHome = {
-  projet: {
+  project: {
     id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "Cercle",
     pole: { key: "heroes", label: "Food Forest Heroes", color: "#2f7d4f" },
     description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", access_request: null, manage: true,
-    star: false, membre: true, moi: 1, can_leave: true, can_make_template: true, hq: false,
+    star: false, member: true, me: 1, can_leave: true, can_make_template: true, hq: false,
   },
-  chat: { offered: true, actif: true, can_manage: true, salons: [{ id: 500, nom: "Général", non_lus: 3 }] },
-  outils: [
-    tool(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Odile" }] }),
-    tool(2, "todoset", "Tâches", { apercu: [{ id: 201, title: "Préparer le terrain", faites: 1, total: 3 }] }),
+  chat: { offered: true, active: true, can_manage: true, rooms: [{ id: 500, name: "Général", unread: 3 }] },
+  tools: [
+    tool(1, "message_board", "Messages", { preview: [{ id: 101, title: "Plantation samedi", detail: "Odile" }] }),
+    tool(2, "todoset", "Tâches", { preview: [{ id: 201, title: "Préparer le terrain", done: 1, total: 3 }] }),
     tool(3, "vault", "Docs et fichiers"),
-    tool(4, "card_table", "Suivi", { apercu: [{ id: 401, title: "À faire", total: 2 }] }),
-    tool(5, "external_link", "Carte du terrain", { racine: null, url: "https://exemple.org/carte" }),
+    tool(4, "card_table", "Suivi", { preview: [{ id: 401, title: "À faire", total: 2 }] }),
+    tool(5, "external_link", "Carte du terrain", { root: null, url: "https://exemple.org/carte" }),
     tool(6, "message_board", "Annonces"),
     tool(8, "questionnaire", "Questions"),
-    tool(9, "reporting", "Reporting", { racine: null }),
+    tool(9, "reporting", "Reporting", { root: null }),
     tool(10, "retrospective", "Rétrospectives"),
     tool(11, "inbox", "Transferts d'e-mails"),
   ],
   featured: [{ id: 300, title: "Règles du chantier", type: "Message" }],
-  membres: [{ id: 2, name: "Odile" }, { id: 3, name: "Tom" }],
+  members: [{ id: 2, name: "Odile" }, { id: 3, name: "Tom" }],
 };
 
 function stub(answer: ProjectHome | number = DATA) {
@@ -145,8 +145,8 @@ describe("Accueil d'un projet", () => {
 
   it("la carte Messages : avatar, « nouveau » pour un message non lu, extrait, commentaires et « + Nouveau message »", async () => {
     const data = structuredClone(DATA);
-    data.outils[0] = tool(1, "message_board", "Messages", {
-      apercu: [
+    data.tools[0] = tool(1, "message_board", "Messages", {
+      preview: [
         { id: 101, title: "Programme de samedi", detail: "Odile", author: { id: 2, name: "Odile" }, excerpt: "Rendez-vous 9h au parking.", comments_count: 4, read: false },
         { id: 102, title: "Bilan de la journée", detail: "Tom", author: { id: 3, name: "Tom" }, excerpt: "430 arbres en terre.", comments_count: 1, read: true },
       ],
@@ -177,8 +177,8 @@ describe("Accueil d'un projet", () => {
     const yesterday = dayOf(new Date(Date.now() - 86_400_000));
     const tomorrow = dayOf(new Date(Date.now() + 86_400_000));
     const data = structuredClone(DATA);
-    data.outils[1] = tool(2, "todoset", "Tâches", {
-      apercu: [{ id: 201, title: "Logistique", faites: 6, total: 9 }],
+    data.tools[1] = tool(2, "todoset", "Tâches", {
+      preview: [{ id: 201, title: "Logistique", done: 6, total: 9 }],
       for_me: [
         { id: 211, title: "Confirmer les outils", due_on: yesterday },
         { id: 212, title: "Arroser", due_on: tomorrow },
@@ -207,8 +207,8 @@ describe("Accueil d'un projet", () => {
   it("la carte Documents : tuiles typées sur les pastels dans l'ordre, qui et quand, « + Nouveau document »", async () => {
     const yesterday = dayOf(new Date(Date.now() - 86_400_000));
     const data = structuredClone(DATA);
-    data.outils[2] = tool(3, "vault", "Docs et fichiers", {
-      apercu: [
+    data.tools[2] = tool(3, "vault", "Docs et fichiers", {
+      preview: [
         { id: 301, title: "Plan de plantation", type: "Document", updated_at: `${yesterday}T12:00:00+01:00`, edited_by: "Odile" },
         { id: 302, title: "Liste des plants", type: "Upload", file_kind: "pdf", updated_at: `${yesterday}T12:00:00+01:00`, edited_by: null },
         { id: 303, title: "Journée du 21", type: "Upload", file_kind: "image", updated_at: `${yesterday}T12:00:00+01:00`, edited_by: "Tom" },
@@ -253,7 +253,7 @@ describe("Accueil d'un projet", () => {
 
   it("en lecture seule, les cartes n'offrent aucun geste de création", async () => {
     const data = structuredClone(DATA);
-    data.projet = { ...data.projet, read_only: true };
+    data.project = { ...data.project, read_only: true };
     stub(data);
     renderPage("/projects/7");
     const tools = await screen.findByRole("region", { name: "Outils" });
@@ -264,8 +264,8 @@ describe("Accueil d'un projet", () => {
 
   it("la carte d'un outil Participants mène à son écran quand le serveur donne son chemin, à la v1 sinon", async () => {
     const data = structuredClone(DATA);
-    data.outils.push(tool(12, "participant_list", "Participants", { chemin: "/projects/7/participants/120" }));
-    data.outils.push(tool(13, "participant_list", "Participants d'un gabarit", { chemin: null }));
+    data.tools.push(tool(12, "participant_list", "Participants", { path: "/projects/7/participants/120" }));
+    data.tools.push(tool(13, "participant_list", "Participants d'un gabarit", { path: null }));
     stub(data);
     renderPage("/projects/7");
     const tools = await screen.findByRole("region", { name: "Outils" });
@@ -290,8 +290,8 @@ describe("Accueil d'un projet", () => {
 
   it("lecture seule et archivé : pastilles et bandeau, rien à écrire", async () => {
     const data = structuredClone(DATA);
-    data.projet = {
-      ...data.projet, read_only: true, archived: true, access: "all_access", manage: false,
+    data.project = {
+      ...data.project, read_only: true, archived: true, access: "all_access", manage: false,
       access_request: "mailto:odile@exemple.org?subject=Acc%C3%A8s",
       can_make_template: false, can_leave: false,
     };

@@ -6,11 +6,11 @@ import { useEffect, useState, type RefObject } from "react";
 // un pseudo-élément y serait coupé, d'où une seule pastille en position fixe,
 // placée d'après l'entrée survolée (`data-tip`). Décorative : le nom accessible
 // reste l'aria-label de chaque entrée.
-type Bubble = { texte: string; x: number; y: number };
+type Bubble = { text: string; x: number; y: number };
 
 // `cote` : à droite de l'entrée (la barre latérale) ou à gauche (le bouton rond
 // de la Messagerie, collé au bord droit de l'écran).
-export function BarTooltip({ barre: bar, cote: side = "droite" }: { barre: RefObject<HTMLElement | null>; cote?: "droite" | "gauche" }) {
+export function BarTooltip({ bar: bar, side: side = "droite" }: { bar: RefObject<HTMLElement | null>; side?: "droite" | "gauche" }) {
   const [bubble, setBubble] = useState<Bubble | null>(null);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export function BarTooltip({ barre: bar, cote: side = "droite" }: { barre: RefOb
       const el = target instanceof Element ? target.closest<HTMLElement>("[data-tip]") : null;
       if (!el || !nav.contains(el)) return setBubble(null);
       const r = el.getBoundingClientRect();
-      setBubble({ texte: el.dataset.tip ?? "", x: side === "droite" ? r.right + 12 : r.left - 12, y: r.top + r.height / 2 });
+      setBubble({ text: el.dataset.tip ?? "", x: side === "droite" ? r.right + 12 : r.left - 12, y: r.top + r.height / 2 });
     };
     const onHover = (e: MouseEvent) => show(e.target);
     const onFocus = (e: FocusEvent) => {
@@ -58,7 +58,7 @@ export function BarTooltip({ barre: bar, cote: side = "droite" }: { barre: RefOb
     };
   }, [bar, side]);
 
-  if (!bubble?.texte) return null;
+  if (!bubble?.text) return null;
   return (
     <span
       aria-hidden="true"
@@ -66,7 +66,7 @@ export function BarTooltip({ barre: bar, cote: side = "droite" }: { barre: RefOb
       className={`pointer-events-none fixed z-40 -translate-y-1/2 ${side === "gauche" ? "-translate-x-full" : ""} whitespace-nowrap rounded-md bg-[#1a1a1a] px-2.5 py-1.5 text-[13px] leading-tight font-bold text-white shadow-[0_4px_12px_rgb(0_0_0/0.25)] print:hidden`}
       style={{ left: bubble.x, top: bubble.y }}
     >
-      {bubble.texte}
+      {bubble.text}
     </span>
   );
 }

@@ -16,7 +16,7 @@ class AdministratioSaleTableTest < ActionDispatch::IntegrationTest
     @product = @hub.shop_products.create!(name: "Pommier", price_euros: "40", vat_rate: "6", stock_quantity: 100)
   end
 
-  def vente(qty: 1, sold_at: Date.current, payment_method: "bank_card")
+  def sale(qty: 1, sold_at: Date.current, payment_method: "bank_card")
     @hub.shop_sales.create!(sold_at: sold_at, payment_method: payment_method,
                             items_attributes: [ { shop_product_id: @product.id, quantity: qty } ])
   end
@@ -30,7 +30,7 @@ class AdministratioSaleTableTest < ActionDispatch::IntegrationTest
   end
 
   test "la vente s'ouvre dans le panneau et s'y corrige" do
-    sale = vente
+    sale = self.sale
     get administratio_sale_path(sale), headers: FRAME
     assert_select "turbo-frame#document_modal [data-testid=sale-drawer]"
     assert_select "[data-testid=sale-drawer-edit]"
@@ -49,7 +49,7 @@ class AdministratioSaleTableTest < ActionDispatch::IntegrationTest
   end
 
   test "en ligne : date, paiement et note ; la recette suit" do
-    sale = vente
+    sale = self.sale
     patch champ_administratio_sale_path(sale), params: { field: "payment_method", value: "bank_transfer" }, headers: STREAM
     assert_response :success
     assert_equal "bank_transfer", sale.reload.payment_method
@@ -66,7 +66,7 @@ class AdministratioSaleTableTest < ActionDispatch::IntegrationTest
   end
 
   test "exercice clôturé : la correction en ligne est refusée" do
-    sale = vente(sold_at: Date.new(2025, 6, 1))
+    sale = self.sale(sold_at: Date.new(2025, 6, 1))
     year = @hub.fiscal_years.create!(structure: structures(:semisto_asbl), starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
     skip "la vente ne relève pas de la structure clôturée" unless sale.reload.fiscal_locked?

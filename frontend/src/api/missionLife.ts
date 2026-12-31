@@ -9,22 +9,22 @@ import type { Mission } from "./memberMissions";
 // l'écran la lit (`member_mission`) et la phrase de la v1 (`notice`).
 
 export type LifeAction =
-  | { geste: "nouvelle"; body: string; photo?: string }
-  | { geste: "supprimer_nouvelle"; id: number }
-  | { geste: "pause"; until: string }
-  | { geste: "reprendre" }
-  | { geste: "renouveler" }
-  | { geste: "relais"; note: string }
-  | { geste: "retirer"; assignmentId: number; reason: string }
-  | { geste: "accomplir" }
-  | { geste: "ecusson" }
-  | { geste: "remercier"; toMemberId: number; note: string };
+  | { gesture: "nouvelle"; body: string; photo?: string }
+  | { gesture: "supprimer_nouvelle"; id: number }
+  | { gesture: "pause"; until: string }
+  | { gesture: "reprendre" }
+  | { gesture: "renouveler" }
+  | { gesture: "relais"; note: string }
+  | { gesture: "retirer"; assignmentId: number; reason: string }
+  | { gesture: "accomplir" }
+  | { gesture: "ecusson" }
+  | { gesture: "remercier"; toMemberId: number; note: string };
 
 export type LifeAnswer = { mission: Mission; notice: string };
 
 function query(id: number, g: LifeAction): { path: string; method: "POST" | "DELETE"; body?: unknown } {
   const base = `/my/missions/${id}`;
-  switch (g.geste) {
+  switch (g.gesture) {
     case "nouvelle":
       return { path: `${base}/updates`, method: "POST", body: { body: g.body, ...(g.photo ? { photo: g.photo } : {}) } };
     case "supprimer_nouvelle":
@@ -58,7 +58,7 @@ export function useLifeAction(id: number) {
     // Un `crest_failed` (422) a écrit l'échec sur la mission : on la relit pour que la carte
     // de l'écusson le montre.
     onError: (e, g) => {
-      if (g.geste === "ecusson" && e instanceof ApiError && e.code === "crest_failed") {
+      if (g.gesture === "ecusson" && e instanceof ApiError && e.code === "crest_failed") {
         void client.invalidateQueries({ queryKey: ["member-missions", "one", String(id)] });
       }
     },

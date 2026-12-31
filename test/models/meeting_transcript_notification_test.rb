@@ -28,7 +28,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
     @transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @depositor, status: "processing")
   end
 
-  def lignes
+  def rows
     [ { "speaker" => "speaker_0", "text" => "On attaque la parcelle sud." },
       { "speaker" => "speaker_1", "text" => "Le goutte-à-goutte revient à 2 400 € posé." } ]
   end
@@ -39,7 +39,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
 
   test "une transcription PRÊTE prévient le déposant, une seule fois" do
     assert_difference -> { notifications("transcript_ready").count }, 1 do
-      @transcript.mark_ready!(lines: lignes)
+      @transcript.mark_ready!(lines: rows)
     end
 
     notif = notifications("transcript_ready").sole
@@ -93,14 +93,14 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
     @transcript.start_processing!
 
     assert_difference -> { notifications("transcript_ready").count }, 1 do
-      @transcript.mark_ready!(lines: lignes)
+      @transcript.mark_ready!(lines: rows)
     end
   end
 
   # ── Qui, et qui pas ────────────────────────────────────────────────────────
 
   test "personne d'autre que le déposant n'est prévenu — pas même les participants" do
-    @transcript.mark_ready!(lines: lignes)
+    @transcript.mark_ready!(lines: rows)
 
     assert_empty Notification.where(recipient: @other_one, recording: @recording),
                  "un participant qui n'a pas déposé l'audio n'a rien demandé"
@@ -109,7 +109,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
   test "le déposant est prévenu même quand ce n'est pas lui qui a créé la réunion" do
     @transcript.destroy!
     transcript = MeetingTranscript.create!(schedule_entry: @entry, created_by: @other_one, status: "processing")
-    transcript.mark_ready!(lines: lignes)
+    transcript.mark_ready!(lines: rows)
 
     assert_equal @other_one, notifications("transcript_ready").sole.recipient
   end
@@ -120,7 +120,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
     @transcript.destroy!
 
     assert_no_difference -> { Notification.where(recording: @recording).count } do
-      MeetingTranscript.drop_json!(entry: @entry, by: @depositor, contenu: lignes.to_json)
+      MeetingTranscript.drop_json!(entry: @entry, by: @depositor, content: rows.to_json)
     end
   end
 
@@ -128,7 +128,7 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
     @transcript.destroy!
 
     assert_no_difference -> { Notification.where(recording: @recording).count } do
-      MeetingTranscript.drop_audio!(entry: @entry, by: @depositor, fichier: audio_file)
+      MeetingTranscript.drop_audio!(entry: @entry, by: @depositor, file: audio_file)
     end
   end
 

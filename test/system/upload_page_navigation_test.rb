@@ -84,7 +84,7 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
     def choose_hub
       visit hubs_path(ancienne: 1)
       within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
-      assert_no_current_path hubs_path, wait: SERVER_WAIT
+      assert_no_current_path hubs_path, ignore_query: true, wait: SERVER_WAIT
     end
 
     def attach_upload(filename, content_type, caption:)

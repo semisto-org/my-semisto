@@ -14,7 +14,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def personne!(first_name, name, hub: @hub, **attrs)
+  def person!(first_name, name, hub: @hub, **attrs)
     hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, **attrs)
   end
 
@@ -28,7 +28,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body).fetch("contacts_list")
   end
 
-  def noms(list) = list["lignes"].map { |l| l["nom"] }
+  def names(list) = list["rows"].map { |l| l["name"] }
 
   def auth_for(user, scopes)
     token = ApiToken.create!(user: user, hub: @hub, name: "test", scopes: scopes)
@@ -51,101 +51,101 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "les personnes par défaut, les organisations sur demande, rien d'un autre hub" do
-    personne!("Alice", "Exemple", email: "alice@exemple.org")
+    person!("Alice", "Exemple", email: "alice@exemple.org")
     organisation!("Pépinière Exemple")
-    personne!("Bruno", "Ailleurs", hub: hubs(:catalunya))
+    person!("Bruno", "Ailleurs", hub: hubs(:catalunya))
 
     list = read
     assert_equal "person", list["type"]
-    assert_includes noms(list), "Alice EXEMPLE"
-    assert_not_includes noms(list), "Pépinière Exemple"
-    assert_not_includes noms(list), "Bruno AILLEURS"
+    assert_includes names(list), "Alice EXEMPLE"
+    assert_not_includes names(list), "Pépinière Exemple"
+    assert_not_includes names(list), "Bruno AILLEURS"
 
     orgs = read(type: "organisation")
     assert_equal "organisation", orgs["type"]
-    assert_includes noms(orgs), "Pépinière Exemple"
-    assert_not_includes noms(orgs), "Alice EXEMPLE"
-    assert_equal "/app/contacts/new?kind=organisation", orgs["liens"]["nouveau"]
+    assert_includes names(orgs), "Pépinière Exemple"
+    assert_not_includes names(orgs), "Alice EXEMPLE"
+    assert_equal "/app/contacts/new?kind=organisation", orgs["links"]["new_item"]
   end
 
   test "la recherche compte aussi ce qu'elle trouve dans l'autre famille" do
-    personne!("Alice", "Verger", email: "alice@exemple.org")
+    person!("Alice", "Verger", email: "alice@exemple.org")
     organisation!("Verger Exemple")
     list = read(q: "verger")
-    assert_equal [ "Alice VERGER" ], noms(list)
+    assert_equal [ "Alice VERGER" ], names(list)
     assert_equal 1, list["other_family"]
     assert_nil read["other_family"]
   end
 
   test "le filtre par étiquette, limité aux étiquettes du hub" do
-    alice = personne!("Alice", "Exemple")
-    personne!("Bruno", "Exemple")
+    alice = person!("Alice", "Exemple")
+    person!("Bruno", "Exemple")
     tag = @hub.tags.create!(name: "Bénévole")
     ContactTag.create!(contact: alice, tag: tag)
 
     list = read(tag_id: tag.id)
-    assert_equal [ "Alice EXEMPLE" ], noms(list)
-    assert_equal [ "Bénévole" ], list["lignes"].first["labels"]
-    assert_includes list["labels"], { "id" => tag.id, "nom" => "Bénévole" }
-    assert_equal tag.id, list["filtres"]["tag_id"]
+    assert_equal [ "Alice EXEMPLE" ], names(list)
+    assert_equal [ "Bénévole" ], list["rows"].first["labels"]
+    assert_includes list["labels"], { "id" => tag.id, "name" => "Bénévole" }
+    assert_equal tag.id, list["filters"]["tag_id"]
   end
 
   test "le filtre Accès My Semisto : on = membre ASBL, off = le reste ; personnes seulement" do
     member = Member.create!(email: "membre@exemple.org", name: "Mia Membre", locale: "fr")
     MemberEnrollment.create!(member: member, hub: @hub, status: "active", joined_on: Date.current)
-    personne!("Mia", "Membre", email: "Membre@exemple.org")
-    personne!("Noé", "Externe", email: "noe@exemple.org")
+    person!("Mia", "Membre", email: "Membre@exemple.org")
+    person!("Noé", "Externe", email: "noe@exemple.org")
 
-    assert_equal [ "Mia MEMBRE" ], noms(read(acces: "on"))
-    assert_equal [ "Noé EXTERNE" ], noms(read(acces: "off"))
-    assert_nil read(type: "organisation", acces: "on")["filtres"]["acces"]
+    assert_equal [ "Mia MEMBRE" ], names(read(access: "on"))
+    assert_equal [ "Noé EXTERNE" ], names(read(access: "off"))
+    assert_nil read(type: "organisation", access: "on")["filters"]["access"]
   end
 
   test "deux tris : Nom et Mise à jour (par défaut, décroissante)" do
-    a = personne!("Zoé", "Abeille")
-    b = personne!("Yves", "Bourdon")
+    a = person!("Zoé", "Abeille")
+    b = person!("Yves", "Bourdon")
     a.update_columns(updated_at: 2.days.ago)
     b.update_columns(updated_at: 1.day.ago)
 
-    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(read)
-    assert_equal "updated", read["filtres"]["tri"]
-    assert_equal [ "Zoé ABEILLE", "Yves BOURDON" ], noms(read(tri: "nom", direction: "asc"))
-    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], noms(read(tri: "nom", direction: "desc"))
-    assert_equal "updated", read(tri: "n'importe quoi")["filtres"]["tri"]
+    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], names(read)
+    assert_equal "updated", read["filters"]["sort_order"]
+    assert_equal [ "Zoé ABEILLE", "Yves BOURDON" ], names(read(sort: "nom", direction: "asc"))
+    assert_equal [ "Yves BOURDON", "Zoé ABEILLE" ], names(read(sort: "nom", direction: "desc"))
+    assert_equal "updated", read(sort: "n'importe quoi")["filters"]["sort_order"]
   end
 
   test "60 par page, la page demandée bornée" do
-    61.times { |i| personne!("P#{i}", "Exemple") }
+    61.times { |i| person!("P#{i}", "Exemple") }
     first = read
-    assert_equal 60, first["lignes"].size
+    assert_equal 60, first["rows"].size
     assert_equal 2, first["pages"]
     assert_equal 61, first["total"]
-    assert_equal 1, read(page: 2)["lignes"].size
+    assert_equal 1, read(page: 2)["rows"].size
     assert_equal 2, read(page: 99)["page"]
   end
 
   test "la cellule Accès n'est donnée qu'aux admins du hub, comme le partiel v1" do
     member = Member.create!(email: "membre@exemple.org", name: "Mia Membre", locale: "fr")
     MemberEnrollment.create!(member: member, hub: @hub, status: "active", joined_on: Date.current)
-    personne!("Mia", "Membre", email: "membre@exemple.org")
-    personne!("Noé", "Externe", email: "noe@exemple.org")
-    personne!("Sam", "Sansmail")
+    person!("Mia", "Membre", email: "membre@exemple.org")
+    person!("Noé", "Externe", email: "noe@exemple.org")
+    person!("Sam", "Sansmail")
 
-    list = read(tri: "nom")
+    list = read(sort: "nom")
     assert list["admin"]
     assert_equal({ "Mia MEMBRE" => "membre", "Noé EXTERNE" => "promouvoir", "Sam SANSMAIL" => "sans_email" },
-                 list["lignes"].to_h { |l| [ l["nom"], l["acces"] ] })
+                 list["rows"].to_h { |l| [ l["name"], l["access"] ] })
 
     sign_in_as @other_one
     post switch_hub_path(@hub)
     list = read
     assert_not list["admin"]
-    assert(list["lignes"].all? { |l| l["acces"].nil? })
+    assert(list["rows"].all? { |l| l["access"].nil? })
   end
 
   test "l'export CSV reprend le même filtre, sans pagination, et les mêmes colonnes" do
-    61.times { |i| personne!("P#{i}", "Exemple") }
-    alice = personne!("Alice", "Verger", email: "alice@exemple.org", phone: "+32 470 00 00 00")
+    61.times { |i| person!("P#{i}", "Exemple") }
+    alice = person!("Alice", "Verger", email: "alice@exemple.org", phone: "+32 470 00 00 00")
     organisation!("Verger Exemple")
     org = organisation!("Coopérative Exemple")
     ContactLink.create!(person: alice, organisation: org)
@@ -173,8 +173,8 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'export : rien d'un autre hub, et la cellule Accès vide pour un non-admin" do
-    personne!("Noé", "Externe", email: "noe@exemple.org")
-    personne!("Bruno", "Ailleurs", hub: hubs(:catalunya))
+    person!("Noé", "Externe", email: "noe@exemple.org")
+    person!("Bruno", "Ailleurs", hub: hubs(:catalunya))
 
     get "/api/v1/my/contacts/export"
     rows = CSV.parse(response.body.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";")
@@ -189,8 +189,8 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'export neutralise une cellule qui commencerait une formule" do
-    personne!("=HYPERLINK(\"x\")", "Exemple")
-    personne!("Pia", "Exemple", phone: "+SUM(1)")
+    person!("=HYPERLINK(\"x\")", "Exemple")
+    person!("Pia", "Exemple", phone: "+SUM(1)")
     get "/api/v1/my/contacts/export"
     rows = CSV.parse(response.body.force_encoding("UTF-8").delete_prefix("\uFEFF"), col_sep: ";")
     assert(rows.drop(1).any? { |r| r.first.start_with?("'=HYPERLINK") })
@@ -199,8 +199,8 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'export est plafonné : au-delà, un refus nommé que l'écran annonce d'avance" do
-    personne!("Léa", "Exemple")
-    personne!("Zoé", "Exemple")
+    person!("Léa", "Exemple")
+    person!("Zoé", "Exemple")
     assert_equal ContactsList::EXPORT_MAX, read["export_max"]
     ContactsList.export_max = 1
     assert_equal 1, read["export_max"]
@@ -229,20 +229,20 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   test "la dernière visite : le plus récent du portail et de l'app ; « jamais venu » pour un accès jamais utilisé ; « promouvoir » pour un non-membre" do
     member = Member.create!(email: "visiteuse@exemple.org", name: "Visiteuse Portail")
     member.update_column(:last_seen_at, 3.days.ago)
-    visitor = personne!("Visiteuse", "Portail", email: "visiteuse@exemple.org", member: member)
+    visitor = person!("Visiteuse", "Portail", email: "visiteuse@exemple.org", member: member)
     users(:two).member.update_column(:last_seen_at, 20.days.ago)
     users(:two).update_column(:last_seen_at, 2.hours.ago)
-    internal = personne!("Compte", "Interne", email: users(:two).member.email) # résolu par e-mail, sans lien
-    without = personne!("Sans", "Acces", email: "rien@exemple.org")
+    internal = person!("Compte", "Interne", email: users(:two).member.email) # résolu par e-mail, sans lien
+    without = person!("Sans", "Acces", email: "rien@exemple.org")
     never_member = Member.create!(email: "jamais@exemple.org", name: "Jamais Venue")
     MemberEnrollment.create!(member: never_member, hub: @hub, status: "active", joined_on: Date.current)
-    never = personne!("Jamais", "Venue", email: "jamais@exemple.org", member: never_member)
+    never = person!("Jamais", "Venue", email: "jamais@exemple.org", member: never_member)
 
-    rows = read["lignes"].index_by { |l| l["id"] }
-    assert_in_delta 3.days.ago.to_i, Time.zone.parse(rows[visitor.id]["derniere_visite"]).to_i, 60
-    assert_in_delta 2.hours.ago.to_i, Time.zone.parse(rows[internal.id]["derniere_visite"]).to_i, 60
-    assert_nil rows[without.id]["derniere_visite"], "le contact sans accès n'affiche pas de date"
-    assert_equal "promouvoir", rows[without.id]["acces"], "un non-membre avec e-mail : le bouton « Promouvoir en membre »"
+    rows = read["rows"].index_by { |l| l["id"] }
+    assert_in_delta 3.days.ago.to_i, Time.zone.parse(rows[visitor.id]["last_visit"]).to_i, 60
+    assert_in_delta 2.hours.ago.to_i, Time.zone.parse(rows[internal.id]["last_visit"]).to_i, 60
+    assert_nil rows[without.id]["last_visit"], "le contact sans accès n'affiche pas de date"
+    assert_equal "promouvoir", rows[without.id]["access"], "un non-membre avec e-mail : le bouton « Promouvoir en membre »"
     assert rows[never.id]["never_came"], "un membre avec accès qui n'est jamais venu : « Jamais »"
     assert_not rows[visitor.id]["never_came"]
   end

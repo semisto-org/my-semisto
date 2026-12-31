@@ -61,7 +61,7 @@ class UploadTranscription < ApplicationRecord
   # doit pas emporter la trace de ce qui l'a produit.
   belongs_to :document, optional: true
 
-  scope :recentes, -> { order(created_at: :desc, id: :desc) }
+  scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   after_commit :broadcast
 
@@ -127,7 +127,7 @@ class UploadTranscription < ApplicationRecord
   # Le titre du document produit. Dérivé du titre du fichier, pas du nom du
   # blob : c'est le titre que la personne a pu corriger (#816).
   def document_title
-    I18n.t("upload_transcription.document_titre", titre: upload.title.to_s.presence || upload.file.filename.to_s)
+    I18n.t("upload_transcription.document_titre", title: upload.title.to_s.presence || upload.file.filename.to_s)
   end
 
   # ── Le corps du document (ISC-1296) ────────────────────────────────────────
@@ -137,7 +137,7 @@ class UploadTranscription < ApplicationRecord
   # qui a fait naître la règle « `_stream` est user-agnostique ». Tout ce qui
   # vient du fichier est échappé — un nom de fichier est une donnée.
   def document_body
-    header = I18n.t("upload_transcription.document_entete", lien: link_to_file)
+    header = I18n.t("upload_transcription.document_entete", link: link_to_file)
     ([ "<p>#{header}</p>" ] + paragraphs).join("\n")
   end
 
@@ -162,7 +162,7 @@ class UploadTranscription < ApplicationRecord
 
       body = ERB::Util.html_escape(text)
       if prefixer
-        voice = I18n.t("upload_transcription.voix", numero: numbers[row["speaker"]] || 1)
+        voice = I18n.t("upload_transcription.voix", number: numbers[row["speaker"]] || 1)
         body = "<strong>#{ERB::Util.html_escape(voice)}</strong> #{body}"
       end
       "<p>#{body}</p>"

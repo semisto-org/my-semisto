@@ -18,14 +18,14 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     @other_one = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
-    @projet = Current.set(user: @other_one, hub: @hub) do
+    @project = Current.set(user: @other_one, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @other_one, access: "invite_only")
       p.project_memberships.find_or_create_by!(user: @other_one).update!(role: "admin")
       p.project_memberships.find_or_create_by!(user: @me).update!(role: "member")
       p
     end
-    @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording
-    @message = Recording.compose!(bucket: @projet, creator: @other_one, parent: @board, recordable: Message.new, title: "Plan de plantation")
+    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @other_one).root_recording
+    @message = Recording.compose!(bucket: @project, creator: @other_one, parent: @board, recordable: Message.new, title: "Plan de plantation")
     sign_in_as @me
   end
 
@@ -35,23 +35,23 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
   end
 
   test "la corbeille liste ce qui est jeté, du plus récent au plus ancien, avec le délai de purge" do
-    former = Recording.compose!(bucket: @projet, creator: @other_one, parent: @board, recordable: Message.new, title: "Ancien")
+    former = Recording.compose!(bucket: @project, creator: @other_one, parent: @board, recordable: Message.new, title: "Ancien")
     former.trash!
     travel 1.minute do
       @message.trash!
     end
-    r = read("/my/projects/#{@projet.id}/trash", "project_trash")
+    r = read("/my/projects/#{@project.id}/trash", "project_trash")
     assert_response :success
     assert_equal [ "Plan de plantation", "Ancien" ], r["elements"].map { _1["title"] }
     assert_equal TrashPurgeJob::RETENTION.in_days.to_i, r["retention_days"]
-    assert_equal @hub.id, r["projet"]["hub_id"]
+    assert_equal @hub.id, r["project"]["hub_id"]
     assert_not r["truncated"]
   end
 
   test "un élément actif ou archivé n'est pas dans la corbeille, et inversement" do
     @message.archive!
-    assert_empty read("/my/projects/#{@projet.id}/trash", "project_trash")["elements"]
-    assert_equal [ "Plan de plantation" ], read("/my/projects/#{@projet.id}/archived", "project_archived")["elements"].map { _1["title"] }
+    assert_empty read("/my/projects/#{@project.id}/trash", "project_trash")["elements"]
+    assert_equal [ "Plan de plantation" ], read("/my/projects/#{@project.id}/archived", "project_archived")["elements"].map { _1["title"] }
   end
 
   test "restaurer un élément jeté passe par la porte des recordings et le remet actif" do
@@ -59,7 +59,7 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     post "/api/v1/recordings/#{@message.id}/restore", headers: ORIGIN.merge("X-Hub-Id" => @hub.id.to_s), as: :json
     assert_response :success
     assert_equal "active", @message.reload.status
-    assert_empty read("/my/projects/#{@projet.id}/trash", "project_trash")["elements"]
+    assert_empty read("/my/projects/#{@project.id}/trash", "project_trash")["elements"]
   end
 
   test "un projet fermé à qui n'y a pas accès, ou d'un autre hub, est un 404" do
@@ -95,18 +95,18 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet à la corbeille n'a plus d'écran" do
-    @projet.trash!
-    get "/api/v1/my/projects/#{@projet.id}/trash"
+    @project.trash!
+    get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :not_found
   end
 
   test "les archivés : un élément parti avec son parent nomme ce parent" do
-    tool = @projet.install_tool!(kind: "card_table", name: "Tableau", creator: @other_one).root_recording
+    tool = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @other_one).root_recording
     column = tool.children.where(recordable_type: "CardColumn").find { _1.recordable.normal? }
-    Recording.compose!(bucket: @projet, creator: @other_one, parent: column, recordable: Card.new, title: "Carte A")
+    Recording.compose!(bucket: @project, creator: @other_one, parent: column, recordable: Card.new, title: "Carte A")
     column.archive_with_children!
 
-    items = read("/my/projects/#{@projet.id}/archived", "project_archived")["elements"]
+    items = read("/my/projects/#{@project.id}/archived", "project_archived")["elements"]
     card = items.find { _1["title"] == "Carte A" }
     assert_equal column.title, card["with_parent"]
     assert_nil items.find { _1["title"] == column.title }["with_parent"]
@@ -128,13 +128,13 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ "Géré", "Ouvert" ], r["archives"].map { _1["name"] }
     assert_equal [ true, false ], r["archives"].map { _1["can_unarchive"] }
-    assert_equal "Vergers", r["archives"].first["dossier"]
+    assert_equal "Vergers", r["archives"].first["folder"]
     assert_match(/\A#[0-9a-f]{6}\z/, r["archives"].first["pole_color"])
-    assert_empty r["corbeille"]
+    assert_empty r["trash"]
 
     filter = read("/my/project_archives?folder_id=#{folder.id}", "project_archives")
     assert_equal [ "Géré" ], filter["archives"].map { _1["name"] }
-    assert_equal folder.id, filter["dossier"]["id"]
+    assert_equal folder.id, filter["folder"]["id"]
 
     write = ->(id, status) { patch "/api/v1/projects/#{id}", params: { status: status }, headers: ORIGIN.merge("X-Hub-Id" => @hub.id.to_s), as: :json }
     write.call(managed.id, "active")
@@ -145,11 +145,11 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
   test "la corbeille des projets n'est visible que des admins du hub" do
     discarded = Current.set(user: @other_one, hub: @hub) { Project.create!(hub: @hub, name: "Jeté", kind: "circle", creator: @other_one, access: "all_access") }
     discarded.trash!
-    assert_empty read("/my/project_archives", "project_archives")["corbeille"]
+    assert_empty read("/my/project_archives", "project_archives")["trash"]
 
     memberships(:one_wallonie).update_column(:role, "admin")
     r = read("/my/project_archives", "project_archives")
-    assert_equal [ "Jeté" ], r["corbeille"].map { _1["name"] }
+    assert_equal [ "Jeté" ], r["trash"].map { _1["name"] }
     assert r["hub_admin"]
   end
 

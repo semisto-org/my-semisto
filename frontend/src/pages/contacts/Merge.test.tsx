@@ -19,7 +19,7 @@ const comparison = (p: URLSearchParams): Comparison | number => {
   return {
     duplicate_groups: 2,
     q: p.get("q") ?? "",
-    losing: { ...record(5, "Alice EXEMPLE", { gate: ["1 inscription"], weight: 1 }), transfer: { inscriptions: 1, labels: 2, liens: 0 } },
+    losing: { ...record(5, "Alice EXEMPLE", { gate: ["1 inscription"], weight: 1 }), transfer: { registrations: 1, labels: 2, links: 0 } },
     suggestions: [record(6, "Alice EXEMPLE", { email: "alice@exemple.org" })],
     candidates: [record(8, "Denis EXEMPLE")],
     total: 1,
@@ -103,7 +103,7 @@ describe("Contacts, fusionner deux fiches", () => {
     await waitFor(() => expect(done).toHaveFocus());
     const post = calls.filter((a) => a.method === "POST");
     expect(post).toHaveLength(1);
-    expect(post[0]!.corps).toEqual({ garder_id: 8, absorber_ids: [5] });
+    expect(post[0]!.body).toEqual({ keep_id: 8, absorbed_ids: [5] });
     expect(screen.getByRole("link", { name: "Ouvrir la fiche gardée" })).toHaveAttribute("href", "/contacto/contacts/8");
   });
 
@@ -115,7 +115,7 @@ describe("Contacts, fusionner deux fiches", () => {
   });
 
   it("un refus du serveur : dit, focalisé, rien n'est perdu à l'écran", async () => {
-    stub({ comparison, fusion: 422 });
+    stub({ comparison, merging: 422 });
     renderPage("/contacts/merge?contact_id=5");
     fireEvent.click(await screen.findByTestId("fusion-lancer"));
     fireEvent.click(await screen.findByTestId("confirmer-fusion-oui"));

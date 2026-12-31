@@ -41,8 +41,8 @@ const toggleList = (type: import("prosemirror-model").NodeType) => (state: Edito
 export const commands = {
   gras: toggleMark(schema.marks.strong!),
   italique: toggleMark(schema.marks.em!),
-  titre: toggleTitle,
-  liste: toggleList(schema.nodes.bullet_list!),
+  title: toggleTitle,
+  list: toggleList(schema.nodes.bullet_list!),
   numerotee: toggleList(schema.nodes.ordered_list!),
 };
 
@@ -57,11 +57,11 @@ export const active = (state: EditorState, name: Command) => {
       if (empty) return Boolean(mark.isInSet(state.storedMarks || $from.marks()));
       return state.doc.rangeHasMark(from, to, mark);
     }
-    case "titre":
+    case "title":
       return $from.parent.type === schema.nodes.heading;
-    case "liste":
+    case "list":
     case "numerotee": {
-      const type = name === "liste" ? schema.nodes.bullet_list! : schema.nodes.ordered_list!;
+      const type = name === "list" ? schema.nodes.bullet_list! : schema.nodes.ordered_list!;
       for (let d = $from.depth; d > 0; d--) if ($from.node(d).type === type) return true;
       return false;
     }
@@ -113,7 +113,7 @@ export const fromHtml = (html: string) => {
 
 export type CollabEditorHandle = {
   html: () => string;
-  vide: () => boolean;
+  empty: () => boolean;
   run: (name: Command) => void;
   provider: CableProvider;
   destroy: () => void;
@@ -184,7 +184,7 @@ export function moveUp({
   return {
     provider,
     html: () => toHtml(view.state.doc),
-    vide: () => view.state.doc.textContent.trim().length === 0,
+    empty: () => view.state.doc.textContent.trim().length === 0,
     run(name) {
       const command = commands[name];
       if (!command) return;

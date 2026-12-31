@@ -6,28 +6,28 @@
 class AcademyEventDayResource
   include Alba::Resource
 
-  root_key :academy_jour_j
+  root_key :academy_event_day
 
-  attribute(:session) { |page| AcademyAttendancesSupport.session(page, params[:lecture]) }
-  attribute(:entete) { |page| AcademyAttendancesSupport.entete(page, params[:lecture]) }
-  attribute(:seance) { |page| page.seance && AcademyAttendancesSupport.seance(page, page.seance) }
-  attribute(:class_sessions) { |page| page.class_sessions.map { |rec| AcademyAttendancesSupport.seance(page, rec) } }
+  attribute(:session) { |page| AcademyAttendancesSupport.session(page, params[:reading]) }
+  attribute(:header) { |page| AcademyAttendancesSupport.header(page, params[:reading]) }
+  attribute(:class_session) { |page| page.class_session && AcademyAttendancesSupport.class_session(page, page.class_session) }
+  attribute(:class_sessions) { |page| page.class_sessions.map { |rec| AcademyAttendancesSupport.class_session(page, rec) } }
 
-  attribute :personnes do |page|
-    page.personnes.map do |rec|
-      { id: rec.id, nom: rec.recordable.contact.display_name, remarks: rec.recordable.remarks.presence, arrived: page.arrived?(rec) }
+  attribute :people do |page|
+    page.people.map do |rec|
+      { id: rec.id, name: rec.recordable.contact.display_name, remarks: rec.recordable.remarks.presence, arrived: page.arrived?(rec) }
     end
   end
 
-  attribute(:arrived) { |page| page.seance ? page.arrived_count : 0 }
+  attribute(:arrived) { |page| page.class_session ? page.arrived_count : 0 }
 
   attribute :write_to_group do |page|
-    page.personnes.map { |rec| rec.recordable.contact.email }.compact_blank.uniq
+    page.people.map { |rec| rec.recordable.contact.email }.compact_blank.uniq
   end
 
-  attribute :formateurs do |page|
-    page.formateurs.map do |contact|
-      { id: contact.id, nom: contact.display_name, telephone: contact.phone.presence, email: contact.email.presence }
+  attribute :trainers do |page|
+    page.trainers.map do |contact|
+      { id: contact.id, name: contact.display_name, phone: contact.phone.presence, email: contact.email.presence }
     end
   end
 end

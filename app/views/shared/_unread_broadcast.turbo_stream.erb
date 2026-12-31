@@ -13,7 +13,7 @@
     entrés dans le cadre ; absent ailleurs, sa cible est un non-événement. %>
 <%= turbo_stream.replace "notifications_launcher_cadre",
       partial: "shared/notifications_launcher",
-      locals: { notifications: notifications, pings: pings, chats: chats, cadre: true } %>
+      locals: { notifications: notifications, pings: pings, chats: chats, framed: true } %>
 <%= turbo_stream.replace "my_bar_pings",
       partial: "shared/my_bar_pings",
       locals: { pings: pings, chats: chats } %>

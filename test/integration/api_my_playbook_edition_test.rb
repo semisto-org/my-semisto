@@ -53,7 +53,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/playbook/chapters/#{id}/edit"
     assert_response :success
     edit = json["playbook_chapter_edit"]
-    assert_equal({ "position" => 2, "total" => 2 }, edit["rang"])
+    assert_equal({ "position" => 2, "total" => 2 }, edit["rank"])
     assert edit["description"]["editable"]
     assert_match "Qui nous sommes", edit["description"]["source_html"]
     assert_equal "/playbook/chapters/#{id}/edit", edit["v1"], "toujours : c'est là qu'on ajoute une image"
@@ -66,13 +66,13 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     write :patch, "/chapters/#{id}/move", { direction: "up" }
     assert_response :success
     assert_equal [ "L'essence", "Notre gouvernance" ], Playbook.chapters(@hub).map(&:title)
-    assert_equal 1, json.dig("playbook_chapter_edit", "rang", "position")
+    assert_equal 1, json.dig("playbook_chapter_edit", "rank", "position")
     write :patch, "/chapters/#{id}/move", { direction: "sideways" }
     assert_response :unprocessable_content
 
     write :delete, "/chapters/#{id}"
     assert_response :success
-    assert_equal "/app/playbook", json["lien"]
+    assert_equal "/app/playbook", json["link"]
     assert_equal "trashed", chapter.reload.status
   end
 
@@ -137,8 +137,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_response :success
     form = json["playbook_page_new"]
     assert_equal [ @member.id ], form["authors"]
-    assert_equal %w[draft review published], form["statuses"].map { _1["cle"] }
-    assert_includes form["membres"].map { _1["id"] }, @admin.id
+    assert_equal %w[draft review published], form["statuses"].map { _1["key"] }
+    assert_includes form["members"].map { _1["id"] }, @admin.id
 
     write :post, "/chapters/#{@chapter.id}/pages", { title: "Le pôle Academy", body: "<p>Formations</p>", status: "bientôt" }
     assert_response :unprocessable_content
@@ -150,7 +150,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
            { title: "Le pôle Academy", body: "<p>Formations</p>", status: "published", key_page: true, review_on: "2027-03-01", author_ids: [ @member.id, 999_999 ] }
     assert_response :created
     page = Recording.where(recordable_type: "PlaybookPage").order(:id).last
-    assert_equal "/app/playbook/pages/#{page.id}", json["lien"]
+    assert_equal "/app/playbook/pages/#{page.id}", json["link"]
     assert_equal "Page créée.", json["notice"]
     assert_equal [ @member ], page.recordable.authors.to_a
     assert page.recordable.key_page
@@ -160,9 +160,9 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/playbook/pages/#{@published.id}/edit"
     assert_response :success
     edit = json["playbook_page_edit"]
-    assert_equal "published", edit["statut"]
-    assert edit["corps"]["editable"]
-    assert_match "consentement", edit["corps"]["source_html"]
+    assert_equal "published", edit["status"]
+    assert edit["body"]["editable"]
+    assert_match "consentement", edit["body"]["source_html"]
     assert_equal [ @admin.id ], edit["authors"]
 
     write :patch, "/pages/#{@published.id}", { title: "Décider ensemble", body: "<p>Nous décidons ensemble.</p>", status: "review" }
@@ -178,11 +178,11 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
 
     write :patch, "/pages/#{@second_one.id}/move", { direction: "up" }
     assert_response :success
-    assert_equal [ "Nos rôles", "Décider ensemble", "Le pôle Academy" ], json.dig("playbook_chapter", "pages").map { _1["titre"] }
+    assert_equal [ "Nos rôles", "Décider ensemble", "Le pôle Academy" ], json.dig("playbook_chapter", "pages").map { _1["title"] }
 
     write :delete, "/pages/#{page.id}"
     assert_response :success
-    assert_equal "/app/playbook/chapters/#{@chapter.id}", json["lien"]
+    assert_equal "/app/playbook/chapters/#{@chapter.id}", json["link"]
     assert_equal "trashed", page.reload.status
   end
 
@@ -192,8 +192,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     sign_in @admin
     get "/api/v1/my/playbook/pages/#{@published.id}/edit"
     edit = json["playbook_page_edit"]
-    assert edit["corps"]["editable"]
-    assert_includes edit["corps"]["source_html"], "sgid="
+    assert edit["body"]["editable"]
+    assert_includes edit["body"]["source_html"], "sgid="
 
     # Sans `body`, le corps et ses pièces jointes restent.
     write :patch, "/pages/#{@published.id}", { title: "Prise de décision", status: "published", key_page: false }
@@ -201,7 +201,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_equal [ blob ], @published.recordable.reload.body.body.attachables
 
     # Le texte corrigé, la pièce renvoyée : elle reste.
-    write :patch, "/pages/#{@published.id}", { body: edit["corps"]["source_html"].sub("Avant", "Après") }
+    write :patch, "/pages/#{@published.id}", { body: edit["body"]["source_html"].sub("Avant", "Après") }
     assert_response :success
     assert_equal [ blob ], @published.recordable.reload.body.body.attachables
 
@@ -217,8 +217,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     sign_in @admin
     get "/api/v1/my/playbook/pages/#{@published.id}/edit"
     edit = json["playbook_page_edit"]
-    assert_not edit["corps"]["editable"]
-    assert_nil edit["corps"]["source_html"]
+    assert_not edit["body"]["editable"]
+    assert_nil edit["body"]["source_html"]
   end
 
   test "un chapitre ou une page en lecture seule se refuse à l'écriture : 422 description_not_editable, body_not_editable" do
@@ -246,7 +246,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/playbook/trash"
     assert_response :success
     item = json.dig("playbook_trash", "elements").sole
-    assert_equal({ "id" => @second_one.id, "titre" => "Nos rôles", "genre" => "Page", "chapitre" => "Notre gouvernance" }, item.except("deleted_on"))
+    assert_equal({ "id" => @second_one.id, "title" => "Nos rôles", "kind" => "Page", "chapter" => "Notre gouvernance" }, item.except("deleted_on"))
 
     write :post, "/trash/#{@published.id}/restore"
     assert_response :not_found, "une page vivante ne se restaure pas"

@@ -87,13 +87,13 @@ class MeetingMaterialTest < ActiveSupport::TestCase
   # `define_singleton_method` tant que le pont n'existait pas : il prouvait la
   # place vide, et il a passé au vert pendant tout le temps où la place est
   # restée vide en production.
-  def drop_transcript!(statut: nil)
-    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, contenu: [
+  def drop_transcript!(status: nil)
+    transcript = MeetingTranscript.drop_json!(entry: @entry, by: @organizer, content: [
       { "speaker" => "SPEAKER_00", "text" => "On attaque la parcelle sud." },
       { "speaker" => "SPEAKER_01", "text" => "Le goutte-à-goutte revient à 2 400 € posé." }
     ])
     transcript.speakers.find_by(label: "SPEAKER_00").assign!(@organizer.id)
-    transcript.update!(status: statut) if statut
+    transcript.update!(status: status) if status
     @entry.reload
     transcript
   end
@@ -111,7 +111,7 @@ class MeetingMaterialTest < ActiveSupport::TestCase
 
   test "un transcript encore en travail n'entre pas dans la matière" do
     derouler!
-    drop_transcript!(statut: "processing")
+    drop_transcript!(status: "processing")
 
     material = MeetingMaterial.new(@entry)
     refute material.transcript?

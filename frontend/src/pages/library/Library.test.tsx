@@ -74,9 +74,9 @@ function stub(folder: LibraryFolder = FOLDER, refusal: Record<string, string> = 
       if (path === "/my/library/folders") return json({ folders: TREE });
       if (method === "PATCH" && path === `/my/library/folders/${state.id}`) {
         state.groups = GROUPS.filter((g) => (body.group_ids as number[]).includes(g.id)).map((g) => ({ id: g.id, name: g.name }));
-        return json({ bibliotheque: state });
+        return json({ library: state });
       }
-      if (path === `/my/library/folders/${state.id}`) return json({ bibliotheque: structuredClone(state) });
+      if (path === `/my/library/folders/${state.id}`) return json({ library: structuredClone(state) });
       if (method === "POST" && path === "/my/library/import")
         return json({ item: { id: body.recording_id, title: "Élément", type: "document", created_at: "", updated_at: "" } });
       return json({ error: { code: "not_found" } }, 404);
@@ -158,7 +158,7 @@ describe("Ranger dans la Bibliothèque", () => {
     const finished = vi.fn();
     render(
       <QueryClientProvider client={makeQueryClient()}>
-        <FileInLibrary ids={[301, 302]} nom="les 2 éléments sélectionnés" onFinished={finished} onCancel={() => {}} />
+        <FileInLibrary ids={[301, 302]} name="les 2 éléments sélectionnés" onFinished={finished} onCancel={() => {}} />
       </QueryClientProvider>,
     );
     const field = await screen.findByRole("combobox", { name: "Dossier de la Bibliothèque" });
@@ -172,14 +172,14 @@ describe("Ranger dans la Bibliothèque", () => {
       { recording_id: 301, parent_id: 21 },
       { recording_id: 302, parent_id: 21 },
     ]);
-    expect(finished.mock.calls[0]![1]).toEqual({ id: 21, chemin: "Bibliothèque › Gouvernance › PV" });
+    expect(finished.mock.calls[0]![1]).toEqual({ id: 21, path: "Bibliothèque › Gouvernance › PV" });
   });
 
   it("sans dossier choisi, le dit et n'envoie rien", async () => {
     const calls = stub();
     render(
       <QueryClientProvider client={makeQueryClient()}>
-        <FileInLibrary ids={[301]} nom="ce document" onFinished={() => {}} onCancel={() => {}} />
+        <FileInLibrary ids={[301]} name="ce document" onFinished={() => {}} onCancel={() => {}} />
       </QueryClientProvider>,
     );
     await screen.findByRole("combobox", { name: "Dossier de la Bibliothèque" });

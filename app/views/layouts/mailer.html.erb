@@ -41,7 +41,7 @@
                       </td>
                     <% end %>
                     <%# Le nom en TEXTE : images bloquées, il reste lisible. %>
-                    <td valign="middle" style="font-size:15px;font-weight:700;color:<%= tn_mail_color(:marque) %>;<%= tn_mail_font %>">
+                    <td valign="middle" style="font-size:15px;font-weight:700;color:<%= tn_mail_color(:brand) %>;<%= tn_mail_font %>">
                       <%= t("mailers.marque") %>
                     </td>
                   </tr>
@@ -49,7 +49,7 @@
               </td>
             </tr>
             <tr>
-              <td style="<%= tn_mail(:corps) %><%= tn_mail_font %>color:<%= tn_mail_color(:texte) %>;">
+              <td style="<%= tn_mail(:corps) %><%= tn_mail_font %>color:<%= tn_mail_color(:text) %>;">
                 <%= yield %>
               </td>
             </tr>

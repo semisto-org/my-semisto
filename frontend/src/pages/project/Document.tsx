@@ -58,7 +58,7 @@ export function Document() {
   useEffect(() => {
     if (!data || mark.current === data.document.id) return;
     mark.current = data.document.id;
-    markRead.mutate({ id: data.document.id, hubId: data.projet.hub_id });
+    markRead.mutate({ id: data.document.id, hubId: data.project.hub_id });
   }, [data, markRead]);
 
   // Des données déjà là restent affichées si un rechargement échoue.
@@ -72,16 +72,16 @@ export function Document() {
     focusSet.current = true;
     title.current?.focus();
   }, [ready]);
-  const back = data ? folderLink(projectId, data.dossier.id) : `/projects/${projectId}/documents`;
+  const back = data ? folderLink(projectId, data.folder.id) : `/projects/${projectId}/documents`;
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to={back} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
-          <span className="[overflow-wrap:anywhere]">{data ? data.dossier.title : "Documents"}</span>
+          <span className="[overflow-wrap:anywhere]">{data ? data.folder.title : "Documents"}</span>
         </Link>
-        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.projet.name}</span>}
+        {data && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{data.project.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -99,10 +99,10 @@ export function Document() {
               {valid ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valid && <TrashLink projetId={projectId} classe={`font-bold text-prune underline ${focus}`} />}
+          {valid && <TrashLink projectId={projectId} classe={`font-bold text-prune underline ${focus}`} />}
         </>
       ) : data ? (
-        <Page data={data} titre={title} announce={announce} texte={text} setText={setText} />
+        <Page data={data} title={title} announce={announce} text={text} setText={setText} />
       ) : query.isError ? (
         <>
           <h1 ref={title} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
@@ -126,20 +126,20 @@ export function Document() {
 
 type PropsPage = {
   data: ProjectDocument;
-  titre: React.RefObject<HTMLHeadingElement | null>;
+  title: React.RefObject<HTMLHeadingElement | null>;
   announce: Announce;
-  texte: string;
+  text: string;
   setText: (t: string) => void;
 };
 
-function Page({ data, titre: title, announce, texte: text, setText }: PropsPage) {
+function Page({ data, title, announce, text, setText }: PropsPage) {
   const { document: doc } = data;
   const author = doc.author?.name ?? "Quelqu'un";
   const target: Target = {
     ...data,
-    genre: "document",
+    kind: "document",
     recordingId: doc.id,
-    cles: [projectDocumentKey(data.projet.id, doc.id), ...DOCUMENTS_LISTS],
+    keys: [projectDocumentKey(data.project.id, doc.id), ...DOCUMENTS_LISTS],
   };
   return (
     <>
@@ -172,16 +172,16 @@ function Page({ data, titre: title, announce, texte: text, setText }: PropsPage)
         )}
         {doc.voice_note && <VoiceNoteReader note={doc.voice_note} />}
 
-        <Subscribers cible={target} announce={announce} />
+        <Subscribers target={target} announce={announce} />
       </article>
 
-      {data.projet.writable && <Actions data={data} titre={title} announce={announce} />}
+      {data.project.writable && <Actions data={data} title={title} announce={announce} />}
 
       {data.versions.length > 0 && <History versions={data.versions} />}
 
-      <ItemActions recordingId={doc.id} hubId={data.projet.hub_id} announce={announce} nom="ce document" />
+      <ItemActions recordingId={doc.id} hubId={data.project.hub_id} announce={announce} name="ce document" />
 
-      <Comments cible={target} announce={announce} texte={text} setText={setText} />
+      <Comments target={target} announce={announce} text={text} setText={setText} />
     </>
   );
 }
@@ -216,8 +216,8 @@ function History({ versions }: { versions: ProjectDocument["versions"] }) {
 // Les gestes du menu ••• de la v1, à plat : chacun dit son résultat au lecteur
 // d'écran. Un refus qui retire les gestes (projet passé en lecture seule entre
 // deux clics) rend le focus au titre du document.
-function Actions({ data, titre: title, announce }: { data: ProjectDocument; titre: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
-  const { projet: project, document: doc, dossier: folder } = data;
+function Actions({ data, title, announce }: { data: ProjectDocument; title: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
+  const { project, document: doc, folder } = data;
   const navigate = useNavigate();
   const keys = [projectDocumentKey(project.id, doc.id), ...DOCUMENTS_LISTS];
   const archiveIt = useArchiveRecording(doc.id, keys);
@@ -288,14 +288,14 @@ function Actions({ data, titre: title, announce }: { data: ProjectDocument; titr
       </ul>
       {confirm && (
         <ConfirmationOnline
-          texte="Mettre ce document à la corbeille ?"
-          libelle="Mettre à la corbeille"
+          text="Mettre ce document à la corbeille ?"
+          label="Mettre à la corbeille"
           namedByQuestion
           danger
-          envoi={trash.isPending}
+          sending={trash.isPending}
           onConfirm={() =>
             trash.mutate(project.hub_id, {
-              onSuccess: () => navigate(folderLink(project.id, folder.id), { state: { annonce: "Document mis à la corbeille." } }),
+              onSuccess: () => navigate(folderLink(project.id, folder.id), { state: { announcement: "Document mis à la corbeille." } }),
               onError: (e) => {
                 setConfirm(false);
                 failure(e, "Le document n'a pas pu être mis à la corbeille.");

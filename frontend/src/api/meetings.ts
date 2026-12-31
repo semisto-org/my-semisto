@@ -461,7 +461,7 @@ export function useMeetingLive(id: number | undefined) {
       { channel: "MeetingChannel", recording_id: id },
       {
         // Une slide qui avance porte sa position : on la pose sans tout relire.
-        recu: (data) => {
+        received: (data) => {
           const d = data as { type?: string; agenda_item_id?: number; index?: number; moved_by?: string | null; moved_by_id?: number | null } | null;
           if (d?.type === "slide" && typeof d.agenda_item_id === "number" && typeof d.index === "number") {
             setSlide(client, id, d.agenda_item_id, d.index, d.moved_by ?? null, d.moved_by_id ?? null);
@@ -472,7 +472,7 @@ export function useMeetingLive(id: number | undefined) {
           if (cut) reread();
           cut = false;
         },
-        deconnecte: () => {
+        disconnected: () => {
           cut = true;
           recordWithoutDirect();
         },
@@ -499,12 +499,12 @@ export function useMeetingPresenceBeat(id: number | undefined, active: boolean) 
     const subscription = c.subscribe(
       { channel: "MeetingPresenceChannel", recording_id: id },
       {
-        recu: () => {},
+        received: () => {},
         connecte: () => {
           clearInterval(beat);
           beat = setInterval(() => subscription.say?.("beat"), BEAT_MS);
         },
-        deconnecte: () => clearInterval(beat),
+        disconnected: () => clearInterval(beat),
       },
     );
     return () => {

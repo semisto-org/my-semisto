@@ -22,8 +22,8 @@ class ApiLastTimeTest < ActionDispatch::IntegrationTest
     @token = ApiToken.create!(user: @reader, hub: @hub, name: "cli-lecteur")
   end
 
-  def recording_of(title, at_time, projet: @project, calendrier: @schedule)
-    recording = Recording.compose!(bucket: projet, creator: @organizer, parent: calendrier,
+  def recording_of(title, at_time, project: @project, calendar: @schedule)
+    recording = Recording.compose!(bucket: project, creator: @organizer, parent: calendar,
                                    recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: @type),
                                    title: title)
     recording.recordable.designate_organizers!([ @organizer.id ])
@@ -111,7 +111,7 @@ class ApiLastTimeTest < ActionDispatch::IntegrationTest
                             access: "invite_only")
     closed.project_memberships.create!(user: @organizer)
     calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @organizer).root_recording
-    secret = edit!("Semisto Day — huis clos", 10.days.ago, projet: closed, calendrier: calendar)
+    secret = edit!("Semisto Day — huis clos", 10.days.ago, project: closed, calendar: calendar)
     hidden = action!(secret, "Ce que le porteur du jeton ne voit pas")
 
     # L'édition précédente VUE par le lecteur reste juin — la secrète n'existe pas pour lui.

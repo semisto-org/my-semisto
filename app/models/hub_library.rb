@@ -18,7 +18,7 @@ class HubLibrary
     raise ActiveRecord::RecordNotFound if @library.nil?
   end
 
-  def dossier!(id = nil)
+  def folder!(id = nil)
     return library.root_recording if id.blank?
 
     folder = Recording.where(bucket: library, recordable_type: "Vault").where.not(status: "trashed").find(id)
@@ -36,11 +36,11 @@ class HubLibrary
 
   # Une sélection d'éléments des dossiers, relue dans la Bibliothèque : seuls ceux
   # que la personne voit et peut modifier en font partie, jamais la racine.
-  def selection!(ids, statut: "active")
+  def selection!(ids, status: "active")
     ids = Array(ids).compact_blank.map(&:to_i).uniq.first(SELECTION_MAX)
     raise ActionController::ParameterMissing, :ids if ids.empty?
 
-    Recording.where(bucket: library, id: ids, recordable_type: TYPES_RANGES, status: statut)
+    Recording.where(bucket: library, id: ids, recordable_type: TYPES_RANGES, status: status)
              .where.not(id: library.root_recording_id).includes(:creator).to_a
              .select { |r| LibraryAccess.in_folders?(r) && LibraryAccess.can_write?(user, r) }
   end
@@ -66,7 +66,7 @@ class HubLibrary
 
   # Chercher par nom dans un dossier et tous ses sous-dossiers que la personne
   # voit. Hors des dossiers (Tâches, Discussions du collectif), rien n'est trouvé.
-  def recherche(term, folder)
+  def search_query(term, folder)
     term = term.to_s.strip
     return [] if term.length < 2
 
@@ -81,7 +81,7 @@ class HubLibrary
     parents = tree.to_h { |d| [ d[:id], d ] }
     found.map do |r|
       at = parents[r.parent_id]
-      as_json_item(r, contenu: accounts[r.id]).merge(
+      as_json_item(r, content: accounts[r.id]).merge(
         folder: { id: r.parent_id, title: titles[r.parent_id], path: at ? at[:path] : [] }
       )
     end
@@ -120,10 +120,10 @@ class HubLibrary
   def folder_items(folder)
     list = children(folder)
     accounts = contents(list.select { |r| r.recordable_type == "Vault" })
-    list.map { |r| as_json_item(r, contenu: accounts[r.id]) }
+    list.map { |r| as_json_item(r, content: accounts[r.id]) }
   end
 
-  def as_json_item(recording, contenu: nil)
+  def as_json_item(recording, content: nil)
     base = {
       id: recording.id,
       title: recording.title,
@@ -135,7 +135,7 @@ class HubLibrary
     case recording.recordable_type
     when "Vault"
       base.merge(color: recording.recordable.color, restricted: VaultGroupGrant.exists?(recording_id: recording.id),
-                 contents: contenu || contents([ recording ])[recording.id])
+                 contents: content || contents([ recording ])[recording.id])
     when "Upload"
       base.merge(file: file_json(recording.recordable))
     when "CloudLink"
@@ -159,8 +159,8 @@ class HubLibrary
       updated_at: recording.updated_at.iso8601,
       writable: LibraryAccess.can_write?(user, recording),
       parent_id: recording.parent_id,
-      **fiche(recording),
-      **fil(recording, user)
+      **record_sheet(recording),
+      **thread(recording, user)
     }
   end
 
@@ -179,8 +179,8 @@ class HubLibrary
       file: file_json(upload),
       writable: LibraryAccess.can_write?(user, recording),
       parent_id: recording.parent_id,
-      **fiche(recording),
-      **fil(recording, user)
+      **record_sheet(recording),
+      **thread(recording, user)
     }
   end
 
@@ -194,15 +194,15 @@ class HubLibrary
       notes_html: link.notes&.body&.to_s,
       writable: LibraryAccess.can_write?(user, recording),
       parent_id: recording.parent_id,
-      **fiche(recording),
-      **fil(recording, user)
+      **record_sheet(recording),
+      **thread(recording, user)
     }
   end
 
   # La fiche d'un élément (le panneau « Détails » de Claudy) : où il vit, qui
   # l'a ajouté, qui le voit, et ses voisins dans le dossier pour passer de l'un
   # à l'autre (dans l'ordre par nom de la liste).
-  def fiche(recording)
+  def record_sheet(recording)
     folder = recording.parent
     path = breadcrumb(folder)
     groups = VaultGroupGrant.where(recording_id: folder.id).includes(:group).map { |g| { id: g.group_id, name: g.group.name } }
@@ -226,7 +226,7 @@ class HubLibrary
   # La corbeille de la Bibliothèque : ce qui a été jeté des dossiers que la
   # personne voit. Un élément jeté AVEC son dossier ne se liste pas à part : il
   # revient avec lui.
-  def corbeille
+  def trash
     discarded = Recording.where(bucket: library, recordable_type: TYPES_RANGES, status: "trashed")
                      .includes(:creator, :parent).order(trashed_at: :desc).limit(500).to_a
     ids = discarded.to_set(&:id)

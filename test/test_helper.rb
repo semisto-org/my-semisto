@@ -113,7 +113,7 @@ module ActiveSupport
     WORKER_DATABASE = {}
     parallelize_setup do |worker|
       base = ActiveRecord::Base.connection_db_config.database
-      WORKER_DATABASE[:numero] = worker
+      WORKER_DATABASE[:number] = worker
       WORKER_DATABASE[:base] = base
       warn "[bases] worker #{worker} → #{base}" if ENV["TN_TRACE_BASES"]
       next if base.end_with?("_#{worker}")

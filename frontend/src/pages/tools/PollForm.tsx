@@ -22,23 +22,23 @@ const helpClass = "m-0 text-sm text-encre-douce";
 export function NewPoll() {
   const [params] = useSearchParams();
   const kind = params.get("kind");
-  const query = usePollForm({ sorte: kind });
-  return <Page titre="Nouveau sondage" query={query} />;
+  const query = usePollForm({ kind: kind });
+  return <Page title="Nouveau sondage" query={query} />;
 }
 
 export function EditPoll() {
   const { id } = useParams();
   const query = usePollForm({ id });
-  return <Page titre={query.data ? `Modifier « ${query.data.titre} »` : "Modifier le sondage"} query={query} />;
+  return <Page title={query.data ? `Modifier « ${query.data.title} »` : "Modifier le sondage"} query={query} />;
 }
 
-function Page({ titre: title, query }: { titre: string; query: ReturnType<typeof usePollForm> }) {
+function Page({ title: title, query }: { title: string; query: ReturnType<typeof usePollForm> }) {
   const d = query.data;
   const h1 = useRef<HTMLHeadingElement>(null);
   const error = query.error instanceof ApiError ? query.error : null;
   return (
     <div className="flex min-w-0 max-w-page flex-col gap-6">
-      <Ariane outils={d?.liens.outils ?? "/app/tools"}>
+      <Ariane tools={d?.links.tools ?? "/app/tools"}>
         <li>
           <Link to="/tools/polls" className={arianeLinkClass}>
             Sondages
@@ -72,10 +72,10 @@ function Page({ titre: title, query }: { titre: string; query: ReturnType<typeof
             Réessayer
           </button>
         </div>
-      ) : d.sorte === null ? (
+      ) : d.kind === null ? (
         <KindChoice d={d} />
       ) : (
-        <PollForm key={`${d.id ?? "nouveau"}-${d.sorte}`} d={d} sorte={d.sorte} h1={h1} />
+        <PollForm key={`${d.id ?? "nouveau"}-${d.kind}`} d={d} kind={d.kind} h1={h1} />
       )}
     </div>
   );
@@ -89,17 +89,17 @@ function KindChoice({ d }: { d: Form }) {
         Que veux-tu demander ?
       </h2>
       <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2" data-testid="choix-sorte">
-        {d.sortes.map((s) => (
-          <li key={s.cle} className={`${cardClass} relative flex flex-col gap-2 p-5 hover:bg-survol-liste`}>
+        {d.kinds.map((s) => (
+          <li key={s.key} className={`${cardClass} relative flex flex-col gap-2 p-5 hover:bg-survol-liste`}>
             <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-xl bg-tuile-lavande text-prune">
-              <Icon name={s.cle === "dates" ? "agenda" : "messaging"} size={22} />
+              <Icon name={s.key === "dates" ? "agenda" : "messaging"} size={22} />
             </span>
             <Link
-              to={`?kind=${s.cle}`}
+              to={`?kind=${s.key}`}
               className="text-lg font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-[22px] after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
-              data-testid={`sorte-${s.cle}`}
+              data-testid={`sorte-${s.key}`}
             >
-              {s.libelle}
+              {s.label}
             </Link>
             <p className={helpClass}>{s.help}</p>
           </li>
@@ -111,7 +111,7 @@ function KindChoice({ d }: { d: Form }) {
 
 const EMPTY_TITLE = "Donne un titre au sondage.";
 
-type LineRow = { cle: number; id: number | null; date: string; debut: string; fin: string; libelle: string };
+type LineRow = { key: number; id: number | null; date: string; start: string; finish: string; label: string };
 
 const nextDay = (iso: string) => {
   const day = new Date(`${iso}T12:00:00Z`);
@@ -119,20 +119,20 @@ const nextDay = (iso: string) => {
   return day.toISOString().slice(0, 10);
 };
 
-function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<HTMLHeadingElement | null> }) {
+function PollForm({ d, kind: kind, h1 }: { d: Form; kind: Kind; h1: RefObject<HTMLHeadingElement | null> }) {
   const navigate = useNavigate();
   const save = useSavePoll(d.id);
   const dates = kind === "dates";
   const t = d.texts!;
   const counter = useRef(0);
-  const fresh = (l?: Partial<LineRow>): LineRow => ({ cle: ++counter.current, id: null, date: "", debut: "", fin: "", libelle: "", ...l });
-  const [title, setTitle] = useState(d.titre);
+  const fresh = (l?: Partial<LineRow>): LineRow => ({ key: ++counter.current, id: null, date: "", start: "", finish: "", label: "", ...l });
+  const [title, setTitle] = useState(d.title);
   const [description, setDescription] = useState(d.description);
   const [rows, setRows] = useState<LineRow[]>(() =>
-    d.lignes.map((l) => fresh({ id: l.id, date: l.date ?? "", debut: l.debut, fin: l.fin, libelle: l.libelle })),
+    d.rows.map((l) => fresh({ id: l.id, date: l.date ?? "", start: l.start, finish: l.finish, label: l.label })),
   );
   const [limitedDate, setLimitedDate] = useState(d.limit_date ?? "");
-  const [guests, setGuests] = useState<number[]>(d.invites);
+  const [guests, setGuests] = useState<number[]>(d.invitees);
   const [errors, setErrors] = useState<string[]>([]);
   const alert = useRef<HTMLDivElement>(null);
   const first = useRef(new Map<number, HTMLInputElement>());
@@ -151,18 +151,18 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
     if (errors.length > 0) alert.current?.focus();
   }, [errors]);
 
-  const update = (key: number, field: keyof LineRow, value: string) => setRows((ls) => ls.map((l) => (l.cle === key ? { ...l, [field]: value } : l)));
+  const update = (key: number, field: keyof LineRow, value: string) => setRows((ls) => ls.map((l) => (l.key === key ? { ...l, [field]: value } : l)));
   const add = () => {
     const last = rows[rows.length - 1];
     // v1 : une date nouvelle reprend le lendemain de la dernière, et ses heures.
-    const r = dates && last?.date ? fresh({ date: nextDay(last.date), debut: last.debut, fin: last.fin }) : fresh();
+    const r = dates && last?.date ? fresh({ date: nextDay(last.date), start: last.start, finish: last.finish }) : fresh();
     setRows((ls) => [...ls, r]);
-    requestAnimationFrame(() => first.current.get(r.cle)?.focus());
+    requestAnimationFrame(() => first.current.get(r.key)?.focus());
   };
   const remove = (i: number) => {
     const next = rows[i + 1] ?? rows[i - 1];
     setRows((ls) => ls.filter((_, k) => k !== i));
-    requestAnimationFrame(() => (next ? first.current.get(next.cle) : addRef.current)?.focus());
+    requestAnimationFrame(() => (next ? first.current.get(next.key) : addRef.current)?.focus());
   };
 
   const show = (messages: string[]) => setErrors([...messages]);
@@ -184,13 +184,13 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
         closes_on: limitedDate,
         items: rows.map((l) =>
           dates
-            ? { ...(l.id ? { id: l.id } : {}), date: l.date, start_time: l.debut, end_time: l.fin }
-            : { ...(l.id ? { id: l.id } : {}), label: l.libelle },
+            ? { ...(l.id ? { id: l.id } : {}), date: l.date, start_time: l.start, end_time: l.finish }
+            : { ...(l.id ? { id: l.id } : {}), label: l.label },
         ),
         member_ids: guests,
       },
       {
-        onSuccess: (r) => void navigate(`/tools/polls/${r.sondage.id}`, { state: { message: r.message } }),
+        onSuccess: (r) => void navigate(`/tools/polls/${r.poll.id}`, { state: { message: r.message } }),
         onError: (err) => {
           const messages = err instanceof ApiError ? (err.details as { error?: { messages?: string[] } }).error?.messages : undefined;
           if (err instanceof ApiError && err.status === 403) return show(["Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier."]);
@@ -203,9 +203,9 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
   return (
     <form noValidate onSubmit={send} className={`${cardClass} flex max-w-3xl flex-col gap-6 p-5 sm:p-6`} data-testid="formulaire-sondage">
       <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">{d.kind_label}</p>
-      {d.avertissement && (
+      {d.warning && (
         <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="avertissement">
-          {d.avertissement}
+          {d.warning}
         </p>
       )}
       {errors.length > 0 && (
@@ -264,13 +264,13 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
       </div>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" aria-describedby="sondage-lignes-aide">
-        <legend className={`${labelClass} p-0`}>{t.lignes}</legend>
+        <legend className={`${labelClass} p-0`}>{t.rows}</legend>
         <p id="sondage-lignes-aide" className={helpClass}>
           {t.rows_help}
         </p>
         <ol className="m-0 flex list-none flex-col gap-3 p-0" data-testid="lignes">
           {rows.map((l, i) => (
-            <li key={l.cle} className="rounded-xl bg-fond-vide p-3" data-testid="ligne">
+            <li key={l.key} className="rounded-xl bg-fond-vide p-3" data-testid="ligne">
               <fieldset className="m-0 grid min-w-0 grid-cols-2 items-end gap-2 border-0 p-0 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_auto]">
                 <legend className="sr-only">{dates ? `Date ${i + 1}` : `Question ${i + 1}`}</legend>
                 {dates ? (
@@ -279,23 +279,23 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
                       <span className="text-sm text-encre-douce">Date</span>
                       <input
                         ref={(el) => {
-                          if (el) first.current.set(l.cle, el);
-                          else first.current.delete(l.cle);
+                          if (el) first.current.set(l.key, el);
+                          else first.current.delete(l.key);
                         }}
                         type="date"
                         value={l.date}
-                        onChange={(e) => update(l.cle, "date", e.target.value)}
+                        onChange={(e) => update(l.key, "date", e.target.value)}
                         className={fieldClass}
                         data-testid="ligne-date"
                       />
                     </label>
                     <label className="flex min-w-0 flex-col gap-1">
                       <span className="text-sm text-encre-douce">De</span>
-                      <input type="time" value={l.debut} onChange={(e) => update(l.cle, "debut", e.target.value)} className={fieldClass} data-testid="ligne-debut" />
+                      <input type="time" value={l.start} onChange={(e) => update(l.key, "start", e.target.value)} className={fieldClass} data-testid="ligne-debut" />
                     </label>
                     <label className="flex min-w-0 flex-col gap-1">
                       <span className="text-sm text-encre-douce">À</span>
-                      <input type="time" value={l.fin} onChange={(e) => update(l.cle, "fin", e.target.value)} className={fieldClass} data-testid="ligne-fin" />
+                      <input type="time" value={l.finish} onChange={(e) => update(l.key, "finish", e.target.value)} className={fieldClass} data-testid="ligne-fin" />
                     </label>
                   </>
                 ) : (
@@ -303,11 +303,11 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
                     <span className="text-sm text-encre-douce">Question</span>
                     <input
                       ref={(el) => {
-                        if (el) first.current.set(l.cle, el);
-                        else first.current.delete(l.cle);
+                        if (el) first.current.set(l.key, el);
+                        else first.current.delete(l.key);
                       }}
-                      value={l.libelle}
-                      onChange={(e) => update(l.cle, "libelle", e.target.value)}
+                      value={l.label}
+                      onChange={(e) => update(l.key, "label", e.target.value)}
                       maxLength={500}
                       placeholder="Ex. : Quel thème aimerais-tu approfondir ?"
                       className={fieldClass}
@@ -335,7 +335,7 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
           className={`inline-flex min-h-11 items-center self-start rounded-full border border-dashed border-encre/30 px-4 font-bold text-encre hover:bg-survol-liste ${focus}`}
           data-testid="ligne-ajouter"
         >
-          + {t.ajouter}
+          + {t.add}
         </button>
       </fieldset>
 
@@ -357,9 +357,9 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
       </div>
 
       <MultipleSearchField
-        libelle="Membres invités"
+        label="Membres invités"
         options={d.candidates}
-        valeurs={guests}
+        field_values={guests}
         onChange={setGuests}
         help="Facultatif : ils verront un rappel sur leur accueil My Semisto tant qu'ils n'ont pas répondu. Le lien reste ouvert à tout le monde."
         testid="invites"
@@ -375,7 +375,7 @@ function PollForm({ d, sorte: kind, h1 }: { d: Form; sorte: Kind; h1: RefObject<
         >
           {save.isPending ? "Enregistrement…" : d.id ? "Enregistrer" : "Créer le sondage"}
         </button>
-        <Link to={toApp(d.liens.retour)} className={`${buttonClass} border border-encre/20 text-encre`}>
+        <Link to={toApp(d.links.return_to)} className={`${buttonClass} border border-encre/20 text-encre`}>
           Annuler
         </Link>
       </div>

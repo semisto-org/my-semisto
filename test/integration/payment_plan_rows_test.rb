@@ -101,9 +101,9 @@ class PaymentPlanRowsTest < ActionDispatch::IntegrationTest
     assert first.reload.unmarkable?
 
     get "/api/v1/my/academy/sessions/#{@list.id}"
-    row = JSON.parse(response.body).dig("academy_session", "inscriptions").find { |l| l["id"] == @rec.id }
-    assert_equal [ true, false ], row.dig("echeancier", "echeances").map { |e| e["unmarkable"] }
-    assert_equal 30_000, row.dig("echeancier", "total_cents")
+    row = JSON.parse(response.body).dig("academy_session", "registrations").find { |l| l["id"] == @rec.id }
+    assert_equal [ true, false ], row.dig("schedule", "due_dates").map { |e| e["unmarkable"] }
+    assert_equal 30_000, row.dig("schedule", "total_cents")
 
     post "/api/v1/participants/#{@rec.id}/payment_plan/installments/#{first.id}/unmark_paid", headers: ORIGIN
     assert_response :success

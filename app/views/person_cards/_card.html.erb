@@ -7,9 +7,9 @@
 <% zone = ActiveSupport::TimeZone[person.timezone.to_s] if person.timezone.present? %>
 <% now = Time.current.in_time_zone(zone) if zone %>
 <% absence = person.away_from.present? && person.away_until.present? && person.away_until >= Date.current %>
-<% lien = "block rounded-lg px-3 py-1.5 text-center text-sm text-white/90 transition hover:bg-white/15 hover:text-white focus-visible:bg-white/15" %>
+<% link = "block rounded-lg px-3 py-1.5 text-center text-sm text-white/90 transition hover:bg-white/15 hover:text-white focus-visible:bg-white/15" %>
 <div class="w-[18.5rem] max-w-full overflow-hidden rounded-2xl bg-brand-600 text-white shadow-xl ring-1 ring-black/10"
-     role="dialog" aria-label="<%= t("person_card.titre", nom: person.full_name) %>"
+     role="dialog" aria-label="<%= t("person_card.titre", name: person.full_name) %>"
      data-testid="person-card" data-person-id="<%= person.id %>">
   <div class="flex flex-col items-center px-5 pb-4 pt-6 text-center">
     <div class="relative">
@@ -30,8 +30,8 @@
     <% end %>
     <% if now %>
       <p class="mt-1 text-sm text-white/75" data-testid="person-card-local-time">
-        <%= t("person_card.heure_locale", heure: now.strftime(Current.user&.time_format_pattern || "%H:%M"),
-              jour: l(now, format: "%A")) %>
+        <%= t("person_card.heure_locale", hour: now.strftime(Current.user&.time_format_pattern || "%H:%M"),
+              day: l(now, format: "%A")) %>
       </p>
     <% end %>
 
@@ -51,24 +51,24 @@
   <nav class="border-t border-white/15 px-2 py-2" data-testid="person-card-actions">
     <% if pingable %>
       <%= button_to pings_path, params: { user_id: person.id }, form: { data: { turbo_frame: "_top" } },
-            class: "#{lien} w-full font-semibold !text-white bg-white/10", data: { testid: "person-card-ping" } do %>
+            class: "#{link} w-full font-semibold !text-white bg-white/10", data: { testid: "person-card-ping" } do %>
         <%= t("person_card.autres.ping") %>
       <% end %>
     <% end %>
-    <% cle = moi ? "moi" : "autres" %>
-    <%= link_to t("person_card.#{cle}.activite", nom: person.display_name), person_activity_report_path(person_id: person.id),
-          class: lien, data: { turbo_frame: "_top", testid: "person-card-activity" } %>
-    <%= link_to t("person_card.#{cle}.taches", nom: person.display_name), person_assignments_report_path(person_id: person.id),
-          class: lien, data: { turbo_frame: "_top", testid: "person-card-assignments" } %>
-    <%= link_to t("person_card.#{cle}.fichiers", nom: person.display_name), everything_files_path(person_id: person.id),
-          class: lien, data: { turbo_frame: "_top", testid: "person-card-files" } %>
+    <% key = me ? "moi" : "autres" %>
+    <%= link_to t("person_card.#{key}.activite", name: person.display_name), person_activity_report_path(person_id: person.id),
+          class: link, data: { turbo_frame: "_top", testid: "person-card-activity" } %>
+    <%= link_to t("person_card.#{key}.taches", name: person.display_name), person_assignments_report_path(person_id: person.id),
+          class: link, data: { turbo_frame: "_top", testid: "person-card-assignments" } %>
+    <%= link_to t("person_card.#{key}.fichiers", name: person.display_name), everything_files_path(person_id: person.id),
+          class: link, data: { turbo_frame: "_top", testid: "person-card-files" } %>
   </nav>
 
-  <% if moi %>
+  <% if me %>
     <nav class="border-t border-white/15 px-2 py-2" data-testid="person-card-self">
-      <%= link_to t("person_card.moi.modifier"), account_path, class: lien, data: { turbo_frame: "_top", testid: "person-card-edit" } %>
+      <%= link_to t("person_card.moi.modifier"), account_path, class: link, data: { turbo_frame: "_top", testid: "person-card-edit" } %>
       <%= link_to (absence ? t("person_card.moi.absence_modifier") : t("person_card.moi.absence")), preferences_account_path(anchor: "absence"),
-            class: lien, data: { turbo_frame: "_top", testid: "person-card-away-link" } %>
+            class: link, data: { turbo_frame: "_top", testid: "person-card-away-link" } %>
     </nav>
   <% end %>
 </div>

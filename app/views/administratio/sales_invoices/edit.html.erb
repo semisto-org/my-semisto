@@ -3,7 +3,7 @@
       tableau (Administratio::DrawerEditing). La fiche du client s'ouvre dans la
       frame `buyer_modal` de la liste, hors du formulaire. %>
   <%= render layout: "administratio/tiroir_piece",
-        locals: { labelledby: "sales-invoice-edit-title", testid: "sales-invoice-edit-drawer", piece_id: @invoice.id,
+        locals: { labelledby: "sales-invoice-edit-title", testid: "sales-invoice-edit-drawer", record_id: @invoice.id,
                   url: administratio_sales_invoice_path(@invoice) } do %>
     <%= render layout: "administratio/drawer_form",
           locals: { title: t("administratio.sales_invoices.edit"), title_id: "sales-invoice-edit-title", testid: "sales-invoice-edit",

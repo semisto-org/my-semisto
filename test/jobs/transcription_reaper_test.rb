@@ -3,7 +3,7 @@ require "test_helper"
 # #1092 — UN WORKER TUÉ NE LAISSE PLUS UN TRANSCRIPT « EN COURS » POUR TOUJOURS.
 #
 # Mesuré en prod le 2026-09-03 : transcription en file à 22 h 30, déploiement
-# Coolify, conteneur remplacé, processus mort — `statut=processing code=nil
+# Coolify, conteneur remplacé, processus mort — `status=processing code=nil
 # lignes=0`, définitivement. Aucun `rescue` ne tourne dans un processus tué par
 # signal : personne ne pose l'état terminal, il faut le poser de l'extérieur.
 #
@@ -31,7 +31,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   # ── Le plafond, dérivé du fichier ───────────────────────────────────────────
 
   test "le plafond se dérive de la durée de l'audio, jamais d'une constante unique" do
-    transcript = en_cours!(duration: nil)
+    transcript = in_progress!(duration: nil)
     assert_equal 30 * 60, transcript.processing_allowance,
       "sans durée connue (avant le plan de coupe), le socle est toute l'allocation"
 
@@ -48,7 +48,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   # ── Les trois cas qui décident ──────────────────────────────────────────────
 
   test "un transcript en cours depuis plus que son plafond, sans job vivant, devient un échec NOMMÉ" do
-    transcript = en_cours!(duration: 600, depuis: 10.hours.ago)
+    transcript = in_progress!(duration: 600, since: 10.hours.ago)
     transcript.slice_done!(0, segments: [], turns: [], embeddings: {}, seconds: 900)
 
     assert_equal [ transcript ], Transcription::Watchdog.balayer!
@@ -62,14 +62,14 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   end
 
   test "un transcript en cours depuis moins que son plafond n'est pas touché" do
-    transcript = en_cours!(duration: 19_800, depuis: 6.hours.ago)
+    transcript = in_progress!(duration: 19_800, since: 6.hours.ago)
 
     assert_empty Transcription::Watchdog.balayer!
     assert transcript.reload.processing?, "6 h sur un plafond de 17 h : c'est long, pas mort"
   end
 
   test "un transcript périmé dont le job est VIVANT n'est pas touché" do
-    transcript = en_cours!(duration: 600, depuis: 10.hours.ago)
+    transcript = in_progress!(duration: 600, since: 10.hours.ago)
     TranscriptionJob.perform_later(transcript.id)
 
     assert transcript.processing_overdue?, "l'horloge, seule, le condamnerait"
@@ -78,7 +78,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   end
 
   test "un transcript dont Solid Queue a CONSTATÉ la mort du job n'attend pas le plafond" do
-    transcript = en_cours!(duration: 19_800, depuis: 2.minutes.ago)
+    transcript = in_progress!(duration: 19_800, since: 2.minutes.ago)
     job = enqueue!(transcript)
     kill_worker!(job)
 
@@ -91,7 +91,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   # ── La serrure, mesurée sur l'état réel de la table ─────────────────────────
 
   test "Solid Queue relâche lui-même la serrure quand il élague un processus mort" do
-    transcript = en_cours!(duration: 600, depuis: 10.hours.ago)
+    transcript = in_progress!(duration: 600, since: 10.hours.ago)
     job = enqueue!(transcript)
     key = Transcription::Watchdog.lock_key
 
@@ -106,7 +106,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   end
 
   test "une serrure restée prise sans aucun job vivant est relâchée par le balayage" do
-    transcript = en_cours!(duration: 600, depuis: 10.hours.ago)
+    transcript = in_progress!(duration: 600, since: 10.hours.ago)
     key = Transcription::Watchdog.lock_key
     SolidQueue::Semaphore.create!(key: key, value: 0, expires_at: 12.hours.from_now)
 
@@ -118,7 +118,7 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   end
 
   test "une serrure prise par un travail VIVANT n'est jamais relâchée" do
-    transcript = en_cours!(duration: 600, depuis: 10.hours.ago)
+    transcript = in_progress!(duration: 600, since: 10.hours.ago)
     enqueue!(transcript)
     key = Transcription::Watchdog.lock_key
 
@@ -135,24 +135,24 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   end
 
   test "le job récurrent ramasse" do
-    transcript = en_cours!(duration: 600, depuis: 10.hours.ago)
+    transcript = in_progress!(duration: 600, since: 10.hours.ago)
     TranscriptionReaperJob.perform_now
     assert_equal "worker_lost", transcript.reload.error_code
   end
 
   private
 
-  # Un transcript EN COURS depuis `depuis`, avec son audio attaché — l'état
+  # Un transcript EN COURS depuis `since`, avec son audio attaché — l'état
   # exact du transcript 2 de la réunion 8395 le 03/09.
-  def en_cours!(duration:, depuis: Time.current)
+  def in_progress!(duration:, since: Time.current)
     recording = Recording.compose!(bucket: @project, creator: @first_one, parent: @schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Réunion #{SecureRandom.hex(3)}")
     transcript = MeetingTranscript.drop_audio!(
       entry: recording.recordable, by: @first_one,
-      fichier: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
+      file: Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/voice-note.webm"), "audio/webm")
     )
     transcript.start_processing!
-    transcript.update!(processing_started_at: depuis, duration_seconds: duration)
+    transcript.update!(processing_started_at: since, duration_seconds: duration)
     transcript
   end
 

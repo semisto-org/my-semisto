@@ -61,9 +61,9 @@ export function InvoiceTemplates() {
 
   return (
     <AdministrationFrame
-      titre="Message des factures"
+      title="Message des factures"
       screen="structures"
-      lentille={lens}
+      lens={lens}
       query={query}
       notFilter
       subtitle={() => "Le message qui accompagne une facture envoyée par courriel (client hors Peppol). Un pôle peut avoir le sien ; sinon, celui de la structure ; sinon, le texte par défaut."}
@@ -81,17 +81,17 @@ export function InvoiceTemplates() {
           {l.structures.map((s) => (
             <section key={s.id} aria-labelledby={`structure-${s.id}`} className={`${cardClass} p-4`}>
               <h2 id={`structure-${s.id}`} className="m-0 mb-2 text-base font-black text-encre">
-                {s.nom}
+                {s.name}
               </h2>
               <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
-                <Row libelle={`Toutes les factures de ${s.nom}`} etat={s.modele ? "Message propre" : "Texte par défaut"} to={withIt(params, { structure: String(s.id), pole: null })} nom={s.nom} />
+                <Row label={`Toutes les factures de ${s.name}`} state={s.template ? "Message propre" : "Texte par défaut"} to={withIt(params, { structure: String(s.id), pole: null })} name={s.name} />
                 {s.poles.map((p) => (
                   <Row
                     key={p.id}
-                    libelle={`Factures du pôle ${p.nom}`}
-                    etat={p.modele ? "Message propre" : s.modele ? "Message de la structure" : "Texte par défaut"}
+                    label={`Factures du pôle ${p.name}`}
+                    state={p.template ? "Message propre" : s.template ? "Message de la structure" : "Texte par défaut"}
                     to={withIt(params, { structure: String(s.id), pole: String(p.id) })}
-                    nom={p.nom}
+                    name={p.name}
                   />
                 ))}
               </ul>
@@ -100,7 +100,7 @@ export function InvoiceTemplates() {
           {structure !== null && (
             <TemplateDrawer
               key={`${structure}-${pole}`}
-              liste={l}
+              list={l}
               structure={structure}
               pole={pole}
               announce={setAnnouncement}
@@ -113,28 +113,28 @@ export function InvoiceTemplates() {
   );
 }
 
-function Row({ libelle: label, etat: state, to, nom: name }: { libelle: string; etat: string; to: string; nom: string }) {
+function Row({ label: label, state: state, to, name: name }: { label: string; state: string; to: string; name: string }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-1">
       <span className="min-w-0 text-[15px] text-encre">{label}</span>
       <span className="flex items-center gap-2">
         <span className="rounded-full bg-fond-vide px-2 py-0.5 text-xs font-bold text-encre-douce">{state}</span>
-        <OpenDetail to={to} nom={`message de ${name}`} />
+        <OpenDetail to={to} name={`message de ${name}`} />
       </span>
     </li>
   );
 }
 
-function scopeName(list: TemplateList, structure: number, pole: number | null): { nom: string; modele: TemplateScope["modele"] } {
+function scopeName(list: TemplateList, structure: number, pole: number | null): { name: string; template: TemplateScope["template"] } {
   const s = list.structures.find((x) => x.id === structure);
   const p = pole ? s?.poles.find((x) => x.id === pole) : null;
-  return { nom: p ? `${s?.nom} · ${p.nom}` : (s?.nom ?? "Message"), modele: (p ?? s)?.modele ?? null };
+  return { name: p ? `${s?.name} · ${p.name}` : (s?.name ?? "Message"), template: (p ?? s)?.template ?? null };
 }
 
-function TemplateDrawer({ liste: list, structure, pole, announce, onClose }: { liste: TemplateList; structure: number; pole: number | null; announce: (t: string) => void; onClose: () => void }) {
+function TemplateDrawer({ list: list, structure, pole, announce, onClose }: { list: TemplateList; structure: number; pole: number | null; announce: (t: string) => void; onClose: () => void }) {
   const titleId = useId();
   const query = useTemplate(structure, pole);
-  const { nom: name } = scopeName(list, structure, pole);
+  const { name: name } = scopeName(list, structure, pole);
   return (
     <SideDrawer titleId={titleId} onClose={onClose}>
       <div className="flex flex-col">
@@ -145,7 +145,7 @@ function TemplateDrawer({ liste: list, structure, pole, announce, onClose }: { l
           <Close onClose={onClose} />
         </header>
         {query.data ? (
-          <Editor modele={query.data} liste={list} structure={structure} pole={pole} announce={announce} onClose={onClose} />
+          <Editor template={query.data} list={list} structure={structure} pole={pole} announce={announce} onClose={onClose} />
         ) : (
           <p role={query.isError ? "alert" : "status"} className="m-0 px-6 py-5 text-texte-discret">
             {query.isError ? "Impossible de charger ce message." : "Chargement…"}
@@ -157,15 +157,15 @@ function TemplateDrawer({ liste: list, structure, pole, announce, onClose }: { l
 }
 
 function Editor({
-  modele: template,
-  liste: list,
+  template: template,
+  list: list,
   structure,
   pole,
   announce,
   onClose,
 }: {
-  modele: TemplateRecord;
-  liste: TemplateList;
+  template: TemplateRecord;
+  list: TemplateList;
   structure: number;
   pole: number | null;
   announce: (t: string) => void;
@@ -175,7 +175,7 @@ function Editor({
   const uid = useId();
   const [object, setObject] = useState(template.subject);
   const body = useRef(template.body);
-  const [preview, setPreview] = useState<Preview>(template.apercu);
+  const [preview, setPreview] = useState<Preview>(template.preview);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalid, setInvalid] = useState<Record<string, string[]>>({});
@@ -185,7 +185,7 @@ function Editor({
   useEffect(() => {
     if (error) alert.current?.focus();
   }, [error]);
-  const { modele: own } = scopeName(list, structure, pole);
+  const { template: own } = scopeName(list, structure, pole);
 
   const reread = () => client.invalidateQueries({ queryKey: ["administratif"] });
   const save = (e: FormEvent) => {
@@ -275,7 +275,7 @@ function Editor({
             Actualiser l'aperçu
           </button>
         </div>
-        <p className="m-0 text-xs text-encre-douce">{preview.facture ? `Avec ${preview.facture}.` : "Avec la dernière facture émise de ce périmètre, ou une facture fictive."}</p>
+        <p className="m-0 text-xs text-encre-douce">{preview.invoice ? `Avec ${preview.invoice}.` : "Avec la dernière facture émise de ce périmètre, ou une facture fictive."}</p>
         <p className="m-0 text-sm">
           <strong>Objet : </strong>
           <span data-testid="apercu-objet">{preview.subject}</span>
@@ -293,10 +293,10 @@ function Editor({
       {own &&
         (reinit ? (
           <ConfirmationOnline
-            texte="Supprimer ce message propre ? Les factures reprendront le message plus général."
-            libelle="Revenir au message par défaut"
+            text="Supprimer ce message propre ? Les factures reprendront le message plus général."
+            label="Revenir au message par défaut"
             danger
-            envoi={sending}
+            sending={sending}
             onConfirm={reset}
             onCancel={() => {
               setReinit(false);

@@ -15,10 +15,10 @@ class AcademySessionFinancesResource
       {
         academy_session_finances: {
           id: list.id,
-          entete: {
+          header: {
             session: AcademySessionResource.session(page_session),
-            onglets: AcademySessionResource.onglets(page_session, false),
-            reglages: "/app/academy/sessions/#{list.id}/settings"
+            tabs: AcademySessionResource.tabs(page_session, false),
+            settings: "/app/academy/sessions/#{list.id}/settings"
           },
           anything: report.anything?,
           summary: {

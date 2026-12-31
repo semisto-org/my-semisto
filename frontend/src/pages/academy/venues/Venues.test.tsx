@@ -43,7 +43,7 @@ function stub({ grants = ["academio"], sessions = SESSIONS, refuse = false, wide
     if (url.endsWith("/me")) return ok({ me: { id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }], grants } });
     const summary = answerEmptyTableOfContents(url);
     if (summary) return summary;
-    const tabs = { onglets: [], sous_onglets: [] };
+    const tabs = { tabs: [], subtabs: [] };
     if (method !== "GET" && refuse) return ok({ error: { code: "unprocessable", messages: ["Name est déjà pris"] } }, 422);
     if (/\/academio\/locations(\/\d+)?$/.test(url)) return ok({ location: { id: 1 } });
     if (/\/projects\/\d+\/training$/.test(url)) return ok({ training: {} });

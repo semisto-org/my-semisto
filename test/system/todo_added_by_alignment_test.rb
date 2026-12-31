@@ -85,13 +85,13 @@ class TodoAddedByAlignmentTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_nil measures["erreur"], "la sonde n'a pas trouvé ce qu'elle mesure : #{measures["erreur"]}"
+    assert_nil measures["error"], "la sonde n'a pas trouvé ce qu'elle mesure : #{measures["error"]}"
 
-    label_gap = (measures["nom"] - measures["libelle"]).abs
-    date_gap = (measures["nom"] - measures["date"]).abs
+    label_gap = (measures["name"] - measures["label"]).abs
+    date_gap = (measures["name"] - measures["date"]).abs
 
     puts format("  axe de la ligne — nom %.1f · « Ajoutée par » %.1f (écart %.1f) · date %.1f (écart %.1f)",
-                measures["nom"], measures["libelle"], label_gap, measures["date"], date_gap)
+                measures["name"], measures["label"], label_gap, measures["date"], date_gap)
 
     assert_operator label_gap, :<=, TOLERANCE,
       "le nom est décalé de #{label_gap.round(1)} px par rapport à « Ajoutée par » — " \

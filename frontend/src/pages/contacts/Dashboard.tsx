@@ -120,10 +120,10 @@ function DashboardPage() {
                 compact
                 label="Année"
                 options={d.years.map((y) => ({
-                  valeur: String(y),
-                  libelle: String(y),
+                  value: String(y),
+                  label: String(y),
                 }))}
-                valeur={String(d.year)}
+                value={String(d.year)}
                 onChoose={(v) => set("year", v)}
               />
             </div>
@@ -132,13 +132,13 @@ function DashboardPage() {
                 compact
                 label="Pôle"
                 options={[
-                  { valeur: "", libelle: "Pôle : tous" },
+                  { value: "", label: "Pôle : tous" },
                   ...d.poles.map((p) => ({
-                    valeur: String(p.id),
-                    libelle: p.label,
+                    value: String(p.id),
+                    label: p.label,
                   })),
                 ]}
-                valeur={address.get("pole_id") ?? ""}
+                value={address.get("pole_id") ?? ""}
                 onChoose={(v) => set("pole_id", v)}
               />
             </div>
@@ -155,9 +155,9 @@ function DashboardPage() {
           </p>
         </div>
       ) : initialFailure(board) ? (
-        <Failure quoi="le tableau de bord" query={board} />
+        <Failure what="le tableau de bord" query={board} />
       ) : !d ? (
-        <Skeleton lignes={6} label="Chargement du tableau de bord" />
+        <Skeleton rows={6} label="Chargement du tableau de bord" />
       ) : (
         <Board d={d} />
       )}
@@ -172,30 +172,30 @@ function Board({ d }: { d: ContactDashboard }) {
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          rang={1}
-          valeur={t.received}
-          legende={t.open > 0 ? `reçues, dont ${t.open} en cours` : "reçues"}
+          rank={1}
+          value={t.received}
+          caption={t.open > 0 ? `reçues, dont ${t.open} en cours` : "reçues"}
         />
         <StatTile
-          rang={4}
-          valeur={t.won}
-          legende={
+          rank={4}
+          value={t.won}
+          caption={
             t.won_rate === null
               ? "gagnées"
               : `gagnées, ${t.won_rate} % des ${plural(decided, "demande tranchée", "demandes tranchées")}`
           }
         />
         <StatTile
-          rang={2}
-          valeur={t.lost + t.dropped}
-          legende={
+          rank={2}
+          value={t.lost + t.dropped}
+          caption={
             t.dropped > 0 ? `perdues, dont ${t.dropped} sans suite` : "perdues"
           }
         />
         <StatTile
-          rang={3}
-          valeur={days(t.median_days_to_first_contact)}
-          legende={
+          rank={3}
+          value={days(t.median_days_to_first_contact)}
+          caption={
             t.waiting_first_contact > 0
               ? `avant le premier contact, ${t.waiting_first_contact} attendent encore`
               : "avant le premier contact (médiane)"
@@ -205,8 +205,8 @@ function Board({ d }: { d: ContactDashboard }) {
 
       <Card
         className="min-w-0"
-        titre="Par mois"
-        compteur={
+        title="Par mois"
+        counter={
           t.amount_won_cents > 0
             ? `${amount(t.amount_won_cents)} HTVA gagnés`
             : undefined
@@ -220,14 +220,14 @@ function Board({ d }: { d: ContactDashboard }) {
       </Card>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-        <Card className="min-w-0" titre="Par pôle">
+        <Card className="min-w-0" title="Par pôle">
           <Poles d={d} />
         </Card>
         <div className="flex min-w-0 flex-col gap-5">
           <Card
             className="min-w-0"
-            titre="Pourquoi on perd"
-            compteur={
+            title="Pourquoi on perd"
+            counter={
               t.lost + t.dropped > 0
                 ? plural(t.lost + t.dropped, "demande", "demandes")
                 : undefined
@@ -248,7 +248,7 @@ function Board({ d }: { d: ContactDashboard }) {
               />
             )}
           </Card>
-          <Card className="min-w-0" titre="D'où elles viennent">
+          <Card className="min-w-0" title="D'où elles viennent">
             {d.origins.length === 0 ? (
               <p className="m-0 text-encre-douce">
                 Aucune demande cette année-là.

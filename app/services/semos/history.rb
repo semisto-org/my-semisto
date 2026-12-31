@@ -234,7 +234,7 @@ module Semos
     def safely
       SemosEntry.transaction(requires_new: true) { yield }
     rescue Ledger::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
-      Rails.logger.warn("[semos:historique] hub #{hub.id} : #{e.class} — #{e.message}")
+      Rails.logger.warn("[semos:history] hub #{hub.id} : #{e.class} — #{e.message}")
       Result.one(:failed)
     end
   end

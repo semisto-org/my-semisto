@@ -14,15 +14,15 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        render json: { meeting: MeetingPageResource.call(reunion, viewer: Current.user) }
+        render json: { meeting: MeetingPageResource.call(meeting, viewer: Current.user) }
       end
 
       # « N en ligne » (v1 `meet_presences#count`) : le nombre de personnes dans
       # la visio Google Meet, null hors du créneau, sans Google branché, ou quand
       # Google ne répond pas. Jamais un « 0 » inventé. Même garde que la page.
       def meet_presence
-        entry = reunion.recordable
-        count = GoogleMeet.presents(entry.meeting_url) if entry.joinable? && entry.meet_presence_window?
+        entry = meeting.recordable
+        count = GoogleMeet.attendees(entry.meeting_url) if entry.joinable? && entry.meet_presence_window?
         render json: { meet_presence: { count: count } }
       end
 
@@ -32,7 +32,7 @@ module Api
       # actuel ; l'Agenda du hub (le QG) en tête, même sans Calendrier. Réservé à qui écrit dans le projet de départ. La liste est
       # entière, le filtre se fait à l'écran (un hub compte quelques dizaines de projets).
       def move_targets
-        recording = reunion
+        recording = meeting
         return render_read_only_project unless recording.bucket.writable_by?(Current.user)
         return render_error("not_movable", :unprocessable_content, type: recording.recordable_type) unless recording.movable?
 
@@ -44,7 +44,7 @@ module Api
       # projet, tous vivent dans l'Agenda du hub. Le geste est refusé en le nommant
       # (`not_movable`), après les mêmes gardes de lecture et d'écriture qu'avant.
       def move
-        recording = reunion
+        recording = meeting
         return render_read_only_project unless recording.bucket.writable_by?(Current.user)
 
         render_error("not_movable", :unprocessable_content, type: recording.recordable_type)
@@ -52,7 +52,7 @@ module Api
 
       private
 
-      def reunion
+      def meeting
         recording = openable_recordings.where(recordable_type: "ScheduleEntry").find(params[:id])
         raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
 

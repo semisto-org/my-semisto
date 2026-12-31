@@ -113,10 +113,10 @@ module ScheduleEntriesHelper
     day = entry.nova_minutes_at.to_date
     at_time = t("meeting_minutes.stamp",
               date: "#{month_day(day)} #{l(day, format: '%B')}",
-              heure: entry.nova_minutes_at.strftime("%H h %M"))
+              hour: entry.nova_minutes_at.strftime("%H h %M"))
     return at_time if entry.nova_minutes_template.blank?
 
-    "#{at_time} · #{t('meeting_minutes.stamp_gabarit', gabarit: entry.nova_minutes_template)}"
+    "#{at_time} · #{t('meeting_minutes.stamp_gabarit', template: entry.nova_minutes_template)}"
   end
 
   # « Retouché par Maëlle le 26 octobre à 14 h 05 » — la dernière main humaine
@@ -126,9 +126,9 @@ module ScheduleEntriesHelper
     at_time = entry.minutes_edited_at
     day = at_time.to_date
     t("meeting_minutes.#{key}",
-      qui: entry.minutes_edited_by&.display_name || t("meeting_minutes.quelquun"),
+      who: entry.minutes_edited_by&.display_name || t("meeting_minutes.quelquun"),
       date: "#{month_day(day)} #{l(day, format: '%B')}",
-      heure: at_time.strftime("%H h %M"))
+      hour: at_time.strftime("%H h %M"))
   end
 
   # « ← Semisto Day — été · 5 juin » / « Semisto Day — hiver · 4 décembre → » —

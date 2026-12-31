@@ -14,12 +14,12 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    @projet.project_memberships.create!(user: @user)
-    @vault = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     @doc = item(Document.new, "Devis clôture")
-    @dossier = item(Vault.new, "Archives")
-    @lien = item(CloudLink.new(url: "https://exemple.test/plan"), "Plan cadastral")
+    @folder = item(Vault.new, "Archives")
+    @link = item(CloudLink.new(url: "https://exemple.test/plan"), "Plan cadastral")
   end
 
   test "le tri « rangés à la main » est offert" do
@@ -28,7 +28,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   end
 
   test "en tri manuel, les types se mêlent dans une seule liste ordonnée" do
-    ranger([ @lien, @doc, @dossier ])
+    ranger([ @link, @doc, @folder ])
 
     get vault_path(@vault, sort: "manual", ancienne: 1)
     assert_response :success
@@ -43,7 +43,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   end
 
   test "les autres tris gardent le regroupement par type" do
-    ranger([ @lien, @doc, @dossier ])
+    ranger([ @link, @doc, @folder ])
 
     get vault_path(@vault, sort: "kind", ancienne: 1)
     body = response.body[response.body.index("vault-list")..]
@@ -52,17 +52,17 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   end
 
   test "ranger écrit l'ordre pour tout le monde" do
-    patch reorder_vault_path(@vault), params: { ids: [ @lien.id, @doc.id, @dossier.id ] }
+    patch reorder_vault_path(@vault), params: { ids: [ @link.id, @doc.id, @folder.id ] }
     assert_response :no_content
 
-    assert_equal [ 0, 1, 2 ], [ @lien, @doc, @dossier ].map { |r| r.reload.position }
+    assert_equal [ 0, 1, 2 ], [ @link, @doc, @folder ].map { |r| r.reload.position }
   end
 
   # Le bornage : un id glissé dans la requête ne doit pas déplacer un recording
   # d'un autre coffre.
   test "on ne range que ce qui est dans ce coffre" do
-    other_vault = @projet.install_tool!(kind: "vault", name: "Autre", creator: @user).root_recording
-    foreign = Recording.compose!(bucket: @projet, creator: @user, parent: other_vault,
+    other_vault = @project.install_tool!(kind: "vault", name: "Autre", creator: @user).root_recording
+    foreign = Recording.compose!(bucket: @project, creator: @user, parent: other_vault,
                                   recordable: Document.new, title: "Ailleurs")
     foreign.update!(position: 42)
 
@@ -142,7 +142,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   # Un élément jamais rangé passe après ceux qui l'ont été, plutôt que de
   # remonter en tête sur une position nulle.
   test "ce qui n'a jamais été rangé attend à la fin" do
-    ranger([ @doc, @dossier ])
+    ranger([ @doc, @folder ])
     new = item(Document.new, "Arrivé après")
 
     get vault_path(@vault, sort: "manual", ancienne: 1)
@@ -155,7 +155,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   private
 
   def item(recordable, title)
-    Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: recordable, title: title)
+    Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: recordable, title: title)
   end
 
   def ranger(recordings)

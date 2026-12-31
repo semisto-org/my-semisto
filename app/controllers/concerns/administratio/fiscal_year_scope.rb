@@ -76,7 +76,7 @@ module Administratio::FiscalYearScope
 
   def fiscal_year_read? = @fiscal_year_read == true
 
-  # Filtre un scope sur l'exercice choisi (colonne date `colonne`).
+  # Filtre un scope sur l'exercice choisi (colonne date `column`).
   def by_fiscal_year(scope, column = :date)
     period = fiscal_year_period
     period ? scope.where(column => period) : scope

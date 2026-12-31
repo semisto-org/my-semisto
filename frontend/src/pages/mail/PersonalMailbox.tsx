@@ -25,7 +25,7 @@ export function ConnectPersonal({ className, children }: { className: string; ch
     <>
       <button type="button" className={className} onClick={() => setAsking(true)}>{children}</button>
       {asking && (
-        <ConfirmationModal titre="Connecter ta boîte personnelle ?" libelle={leaving ? "Ouverture de Google…" : "Continuer avec Google"} primary envoi={leaving} onCancel={() => setAsking(false)} onConfirm={go}>
+        <ConfirmationModal title="Connecter ta boîte personnelle ?" label={leaving ? "Ouverture de Google…" : "Continuer avec Google"} primary sending={leaving} onCancel={() => setAsking(false)} onConfirm={go}>
           <p className="m-0 text-courant text-encre-douce">
             Tes emails sont copiés dans My Semisto. Toi seul·e les vois, pas même les admins du hub. L'équipe ne lira que ceux que tu transfères vers une boîte partagée.
           </p>
@@ -62,7 +62,7 @@ export function PersonalMenu({ address }: { address: string }) {
         )}
       </Popover>
       {asking && (
-        <ConfirmationModal titre="Déconnecter ta boîte ?" libelle={remove.isPending ? "Déconnexion…" : "Déconnecter"} danger envoi={remove.isPending} onCancel={() => setAsking(false)} onConfirm={onRemove}>
+        <ConfirmationModal title="Déconnecter ta boîte ?" label={remove.isPending ? "Déconnexion…" : "Déconnecter"} danger sending={remove.isPending} onCancel={() => setAsking(false)} onConfirm={onRemove}>
           <p className="m-0 text-courant text-encre-douce">
             La copie de {address} est effacée de My Semisto. Rien ne change dans Gmail, et ce que tu as transféré reste dans les boîtes partagées.
           </p>

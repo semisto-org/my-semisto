@@ -16,7 +16,7 @@ const RAIN_DURATION_MS = 5200;
 const ANNOUNCEMENT_DURATION_MS = 9000;
 export const FRUITS = ["🍎", "🍐", "🍒", "🍓", "🫐", "🍑", "🍊", "🍋", "🍇", "🥝", "🍏", "🌰"];
 
-type Celebration = { lignes: NotifRow[] };
+type Celebration = { rows: NotifRow[] };
 
 function news(rows: NotifRow[], already: number | null, currentNow: number) {
   return rows.filter((l) => {
@@ -46,7 +46,7 @@ function write(userId: number, id: number) {
 const reducedTransaction = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function RegistrationCelebration({ userId, actif: active }: { userId: number | undefined; actif: boolean }) {
+export function RegistrationCelebration({ userId, active: active }: { userId: number | undefined; active: boolean }) {
   const forYou = useForYou(active);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [rain, setRain] = useState(false);
@@ -63,7 +63,7 @@ export function RegistrationCelebration({ userId, actif: active }: { userId: num
     const max = Math.max(already ?? 0, ...registrations.flatMap((l) => l.ids));
     write(userId, max);
     if (to_celebrate.length === 0) return;
-    setCelebration({ lignes: to_celebrate });
+    setCelebration({ rows: to_celebrate });
     if (!reducedTransaction()) setRain(true);
   }, [active, userId, registrations]);
 
@@ -77,21 +77,21 @@ export function RegistrationCelebration({ userId, actif: active }: { userId: num
   return (
     <>
       {rain && <FruitRain />}
-      <Announcement lignes={celebration.lignes} onEnd={() => setCelebration(null)} />
+      <Announcement rows={celebration.rows} onEnd={() => setCelebration(null)} />
     </>
   );
 }
 
 // ~40 fruits, each with its own column, size, delay, speed, sway and spin.
 // Seeded once per party, so a re-render never reshuffles them mid-fall.
-export function FruitRain({ nombre: number = 40 }: { nombre?: number }) {
+export function FruitRain({ number: number = 40 }: { number?: number }) {
   const fruits = useMemo(
     () =>
       Array.from({ length: number }, (_, i) => ({
         fruit: FRUITS[i % FRUITS.length]!,
         left: Math.random() * 100,
-        taille: 22 + Math.random() * 18,
-        retard: Math.random() * 1400,
+        size: 22 + Math.random() * 18,
+        delay: Math.random() * 1400,
         duration: 2600 + Math.random() * 1800,
         drift: (Math.random() - 0.5) * 120,
         tour: (Math.random() - 0.5) * 720,
@@ -107,8 +107,8 @@ export function FruitRain({ nombre: number = 40 }: { nombre?: number }) {
           style={
             {
               left: `${f.left}%`,
-              fontSize: `${f.taille}px`,
-              animationDelay: `${f.retard}ms`,
+              fontSize: `${f.size}px`,
+              animationDelay: `${f.delay}ms`,
               animationDuration: `${f.duration}ms`,
               "--derive": `${f.drift}px`,
               "--tour": `${f.tour}deg`,
@@ -122,7 +122,7 @@ export function FruitRain({ nombre: number = 40 }: { nombre?: number }) {
   );
 }
 
-export function Announcement({ lignes: rows, onEnd }: { lignes: NotifRow[]; onEnd: () => void }) {
+export function Announcement({ rows: rows, onEnd }: { rows: NotifRow[]; onEnd: () => void }) {
   const [pause, setPause] = useState(false);
   useEffect(() => {
     if (pause) return;

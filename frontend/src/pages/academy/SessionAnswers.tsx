@@ -17,7 +17,7 @@ export function SessionAnswers() {
 
   return (
     <div className="flex max-w-page flex-col gap-6">
-      <SessionThread id={id} nom={page.data?.entete.session.nom} page="Réponses" />
+      <SessionThread id={id} name={page.data?.header.session.name} page="Réponses" />
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des réponses…
@@ -35,7 +35,7 @@ export function SessionAnswers() {
         )
       ) : (
         <>
-          <SessionHeader entete={page.data.entete} actif="answers" />
+          <SessionHeader header={page.data.header} active="answers" />
           <Answers d={page.data} />
         </>
       )}
@@ -74,20 +74,20 @@ function Answers({ d }: { d: SessionAnswers }) {
         )}
       </div>
 
-      {d.reponses.length === 0 ? (
+      {d.replies.length === 0 ? (
         <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Personne n'a encore répondu.</p>
       ) : (
         <ul className={`${cardClass} m-0 list-none divide-y divide-encre/7 p-0`} data-testid="answers-list">
-          {d.reponses.map((r) => (
+          {d.replies.map((r) => (
             <li key={r.id} className="px-5 py-4" data-testid="answer-row">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <AppLink url={r.fiche} className={`inline-flex min-h-11 items-center break-words font-bold text-encre underline hover:text-encre ${focus}`}>
-                  {r.nom}
+                <AppLink url={r.record_sheet} className={`inline-flex min-h-11 items-center break-words font-bold text-encre underline hover:text-encre ${focus}`}>
+                  {r.name}
                 </AppLink>
                 <span className="text-sm text-texte-discret">Inscrit·e le {r.date_label}</span>
               </div>
-              {r.reponse ? (
-                <p className="m-0 whitespace-pre-line break-words text-encre">{r.reponse}</p>
+              {r.reply ? (
+                <p className="m-0 whitespace-pre-line break-words text-encre">{r.reply}</p>
               ) : (
                 (d.question || r.question_asked) && <p className="m-0 italic text-texte-discret">Pas de réponse</p>
               )}

@@ -23,26 +23,26 @@ class PlaybookEdition
   end
 
   # Le chapitre à modifier (admins) : titre, présentation, co-auteurs, rang.
-  def chapitre(recording)
+  def chapter(recording)
     c = recording.recordable
     ranks = Playbook.chapters(hub).map(&:id)
     coauthors = c.coauthorships.includes(:user).map(&:user)
     {
       id: recording.id,
-      titre: recording.title,
-      lien: "/app/playbook/chapters/#{recording.id}",
+      title: recording.title,
+      link: "/app/playbook/chapters/#{recording.id}",
       description: rich_text(c.description),
       v1: PATHS.edit_playbook_chapter_path(recording),
-      coauthors: coauthors.map { personne(_1) },
-      candidates: (membres - coauthors).map { personne(_1) },
-      rang: { position: ranks.index(recording.id).to_i + 1, total: ranks.size }
+      coauthors: coauthors.map { person(_1) },
+      candidates: (members - coauthors).map { person(_1) },
+      rank: { position: ranks.index(recording.id).to_i + 1, total: ranks.size }
     }
   end
 
   # Le formulaire d'une nouvelle page : l'auteur proposé est la personne.
   def new_page(recording_chapter)
     {
-      chapitre: { id: recording_chapter.id, titre: recording_chapter.title, lien: "/app/playbook/chapters/#{recording_chapter.id}" },
+      chapter: { id: recording_chapter.id, title: recording_chapter.title, link: "/app/playbook/chapters/#{recording_chapter.id}" },
       **shared_settings,
       authors: [ user.id ]
     }
@@ -53,12 +53,12 @@ class PlaybookEdition
     chapter = recording.parent
     {
       id: recording.id,
-      titre: recording.title,
-      lien: "/app/playbook/pages/#{recording.id}",
-      chapitre: { id: chapter.id, titre: chapter.title, lien: "/app/playbook/chapters/#{chapter.id}" },
-      corps: rich_text(page.body),
+      title: recording.title,
+      link: "/app/playbook/pages/#{recording.id}",
+      chapter: { id: chapter.id, title: chapter.title, link: "/app/playbook/chapters/#{chapter.id}" },
+      body: rich_text(page.body),
       v1: PATHS.edit_playbook_page_path(recording),
-      statut: page.status,
+      status: page.status,
       page_key: page.key_page,
       reviewed_on: page.review_on&.iso8601,
       authors: page.page_authors.map(&:user_id),
@@ -68,18 +68,18 @@ class PlaybookEdition
 
   # La corbeille du Playbook (admins) : chapitres et pages supprimés, sans
   # limite de temps.
-  def corbeille
+  def trash
     discarded = Playbook.recordings(hub, %w[PlaybookPage PlaybookChapter])
                     .where(status: "trashed").includes(:parent).order(trashed_at: :desc, id: :desc)
     {
       intro: t("playbook.corbeille_intro"),
-      vide: t("playbook.corbeille_vide"),
+      empty: t("playbook.corbeille_vide"),
       elements: discarded.map do |r|
         {
           id: r.id,
-          titre: r.title,
-          genre: t(r.recordable_type == "PlaybookChapter" ? "playbook.genre_chapitre" : "playbook.genre_page"),
-          chapitre: r.parent&.title,
+          title: r.title,
+          kind: t(r.recordable_type == "PlaybookChapter" ? "playbook.genre_chapitre" : "playbook.genre_page"),
+          chapter: r.parent&.title,
           deleted_on: t("playbook.supprime_le", date: I18n.l(r.trashed_at || r.updated_at, format: :short))
         }
       end
@@ -94,14 +94,14 @@ class PlaybookEdition
     ids.presence || [ user.id ]
   end
 
-  def membres = @members ||= hub.users.where(kind: "human").par_nom.to_a
+  def members = @members ||= hub.users.where(kind: "human").by_name.to_a
 
   private
 
   def shared_settings
     {
-      statuses: PlaybookPage::STATUSES.map { { cle: _1, libelle: t("playbook.statuts.#{_1}") } },
-      membres: membres.map { personne(_1) }
+      statuses: PlaybookPage::STATUSES.map { { key: _1, label: t("playbook.statuts.#{_1}") } },
+      members: members.map { person(_1) }
     }
   end
 
@@ -109,5 +109,5 @@ class PlaybookEdition
     { editable: editable_source_with_attachments?(rich), source_html: editable_source_with_attachments?(rich) ? html_source_with_attachments(rich) : nil }
   end
 
-  def personne(u) = { id: u.id, nom: u.full_name.presence || u.display_name }
+  def person(u) = { id: u.id, name: u.full_name.presence || u.display_name }
 end

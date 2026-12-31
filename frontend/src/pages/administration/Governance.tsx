@@ -30,7 +30,7 @@ const withoutAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
 // Les listes du formulaire viennent entières avec l'écran : on cherche dedans.
 const searcher = (options: Option[]) => (q: string) => {
   const t = withoutAccents(q.trim());
-  return Promise.resolve<OptionGroup[]>([{ libelle: null, options: t ? options.filter((o) => withoutAccents(o.libelle).includes(t)) : options }]);
+  return Promise.resolve<OptionGroup[]>([{ label: null, options: t ? options.filter((o) => withoutAccents(o.label).includes(t)) : options }]);
 };
 const finishedMandates = (n: number) => (n === 1 ? "1 mandat terminé" : `${n} mandats terminés`);
 const effective = (n: number) => (n === 0 ? "Aucun membre effectif" : n === 1 ? "1 membre effectif" : `${n} membres effectifs`);
@@ -40,7 +40,7 @@ const withoutHome = (n: number) => (n === 1 ? "1 membre effectif sans domicile a
 type Outfit = GovernanceData & {
   structure: NonNullable<GovernanceData["structure"]>;
   ubo: NonNullable<GovernanceData["ubo"]>;
-  registre: NonNullable<GovernanceData["registre"]>;
+  register: NonNullable<GovernanceData["register"]>;
 };
 
 const ALERT_TONES: Record<string, string> = { expiring: "bg-tuile-ble text-ton-attention" };
@@ -49,7 +49,7 @@ const yourAlert = (key: string) => ALERT_TONES[key] ?? "bg-tuile-rose text-ton-e
 // Rend le focus au lien d'un mandat, où qu'il soit passé (en fonction ou dans
 // l'historique, qu'on déplie alors).
 function mandateLink(id: number | null): HTMLElement | null {
-  const link = id === null ? null : document.querySelector<HTMLElement>(`[data-cle="${id}"] [data-opens-drawer]`);
+  const link = id === null ? null : document.querySelector<HTMLElement>(`[data-key="${id}"] [data-opens-drawer]`);
   const details = link?.closest("details");
   if (details && !details.open) details.open = true;
   return link ?? document.querySelector<HTMLElement>("main h1");
@@ -68,13 +68,13 @@ export function Governance() {
 
   return (
     <AdministrationFrame
-      titre="Gouvernance"
+      title="Gouvernance"
       screen="governance"
-      lentille={lens}
+      lens={lens}
       query={query}
       structureRequired
       subtitle={(g) =>
-        g.structure ? `Ce que ${g.structure.nom} doit tenir à côté de ses comptes : son conseil d'administration, son registre UBO et son registre des membres.` : "Le conseil d'administration, le registre UBO et le registre des membres d'une structure."
+        g.structure ? `Ce que ${g.structure.name} doit tenir à côté de ses comptes : son conseil d'administration, son registre UBO et son registre des membres.` : "Le conseil d'administration, le registre UBO et le registre des membres d'une structure."
       }
       actions={(g) =>
         g.admin &&
@@ -86,15 +86,15 @@ export function Governance() {
       }
     >
       {(g) => {
-        if (!g.structure || !g.ubo || !g.registre)
+        if (!g.structure || !g.ubo || !g.register)
           return (
             <div className={`${cardClass} p-6`} data-testid="sans-structure">
               <h2 className="m-0 text-xl font-black text-encre">Aucune structure pour l'instant</h2>
               <p className="mb-0 mt-2 text-encre-douce">La gouvernance se tient par structure : son conseil, son registre UBO et son registre des membres.</p>
             </div>
           );
-        const data = { ...g, structure: g.structure, ubo: g.ubo, registre: g.registre };
-        const all = [...g.conseil.in_office, ...g.conseil.finished];
+        const data = { ...g, structure: g.structure, ubo: g.ubo, register: g.register };
+        const all = [...g.board.in_office, ...g.board.finished];
         const current = record === "new" ? null : (all.find((m) => m.id === Number(record)) ?? null);
         return (
           <div className="flex min-w-0 flex-col gap-8" aria-busy={query.isPlaceholderData || undefined}>
@@ -123,7 +123,7 @@ export function Governance() {
                   backAfter.current = ids[i + 1] ?? ids[i - 1] ?? null;
                   close();
                 }}
-                retour={() => {
+                return_to={() => {
                   const target = backAfter.current;
                   if (target === undefined) return null;
                   backAfter.current = undefined;
@@ -141,7 +141,7 @@ export function Governance() {
 // ── Le conseil d'administration ──────────────────────────────────────────────
 
 function Advice({ g, params }: { g: GovernanceData; params: URLSearchParams }) {
-  const { in_office: in_function, finished: finished } = g.conseil;
+  const { in_office: in_function, finished } = g.board;
   return (
     <section aria-labelledby="gouv-conseil" className="flex flex-col gap-3" data-testid="conseil">
       <div>
@@ -159,11 +159,11 @@ function Advice({ g, params }: { g: GovernanceData; params: URLSearchParams }) {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Mandats en fonction" data-testid="mandats-en-fonction">
           {in_function.map((m) => (
-            <li key={m.id} data-cle={m.id} className={`${cardClass} flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between`}>
+            <li key={m.id} data-key={m.id} className={`${cardClass} flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between`}>
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="m-0 flex flex-wrap items-baseline gap-x-2">
                   <span className="break-words font-bold text-encre">{m.full_name}</span>
-                  <span className="text-sm text-encre-douce">{m.role.libelle}</span>
+                  <span className="text-sm text-encre-douce">{m.role.label}</span>
                 </p>
                 <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm text-encre-douce">
                   <dt className="text-texte-discret">Depuis le</dt>
@@ -181,8 +181,8 @@ function Advice({ g, params }: { g: GovernanceData; params: URLSearchParams }) {
                 {m.alerts.length > 0 && (
                   <ul className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="À faire">
                     {m.alerts.map((a) => (
-                      <li key={a.cle} data-alerte={a.cle} className={`rounded-full px-2 py-0.5 text-xs font-bold ${yourAlert(a.cle)}`}>
-                        {a.libelle}
+                      <li key={a.key} data-alerte={a.key} className={`rounded-full px-2 py-0.5 text-xs font-bold ${yourAlert(a.key)}`}>
+                        {a.label}
                       </li>
                     ))}
                   </ul>
@@ -202,9 +202,9 @@ function Advice({ g, params }: { g: GovernanceData; params: URLSearchParams }) {
           <summary className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg font-bold text-encre-douce ${focus}`}>{finishedMandates(finished.length)}</summary>
           <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 text-encre-douce">
             {finished.map((m) => (
-              <li key={m.id} data-cle={m.id} className="flex flex-wrap items-center gap-x-2">
+              <li key={m.id} data-key={m.id} className="flex flex-wrap items-center gap-x-2">
                 <span className="break-words">
-                  {m.full_name} · {m.role.libelle} · {day(m.starts_on)} au {day(m.ended_on ?? m.ends_on ?? m.starts_on)}
+                  {m.full_name} · {m.role.label} · {day(m.starts_on)} au {day(m.ended_on ?? m.ends_on ?? m.starts_on)}
                 </span>
                 {g.admin && (
                   <Link
@@ -232,22 +232,22 @@ function Accounts({ g }: { g: Outfit }) {
       <h2 id="gouv-comptes" className="m-0 text-lg font-black text-encre">
         Approbation des comptes
       </h2>
-      {g.comptes.length === 0 ? (
+      {g.accounts.length === 0 ? (
         <p className={`${cardClass} m-0 p-4 text-sm text-encre-douce`}>Aucun exercice terminé pour l'instant.</p>
       ) : (
         <ul className={`${cardClass} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
-          {g.comptes.map((y) => (
+          {g.accounts.map((y) => (
             <li key={y.id}>
               <AppLink
                 url={y.url}
-                data-step={y.etape}
+                data-step={y.step}
                 className={`flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm no-underline hover:bg-survol-liste ${focus}`}
               >
-                <span className="font-bold text-encre">{y.titre}</span>
+                <span className="font-bold text-encre">{y.title}</span>
                 {" "}
-                <span className={y.en_retard ? "font-bold text-ton-erreur" : y.etape === "filed" ? "text-ton-succes" : "text-encre-douce"}>
-                  {y.en_retard && <span className="sr-only">En retard : </span>}
-                  {y.texte}
+                <span className={y.overdue ? "font-bold text-ton-erreur" : y.step === "filed" ? "text-ton-succes" : "text-encre-douce"}>
+                  {y.overdue && <span className="sr-only">En retard : </span>}
+                  {y.text}
                 </span>
               </AppLink>
             </li>
@@ -290,16 +290,16 @@ function Ubo({ g, announce }: { g: Outfit; announce: (t: string) => void }) {
     }
   };
 
-  const ok = g.ubo.statut === "ok";
+  const ok = g.ubo.status === "ok";
   return (
-    <section aria-labelledby="gouv-ubo" className="flex flex-col gap-3" data-testid="ubo" data-standing={g.ubo.statut}>
+    <section aria-labelledby="gouv-ubo" className="flex flex-col gap-3" data-testid="ubo" data-standing={g.ubo.status}>
       <h2 id="gouv-ubo" className="m-0 text-lg font-black text-encre">
         Registre UBO
       </h2>
       <div className={`${cardClass} flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between`}>
         <div className="max-w-2xl">
           <p className={`m-0 text-sm font-bold ${ok ? "text-ton-succes" : "text-ton-erreur"}`} data-testid="ubo-texte">
-            {g.ubo.texte}
+            {g.ubo.text}
           </p>
           <p className="m-0 mt-1 text-sm text-texte-discret">
             Les bénéficiaires effectifs d'une ASBL sont ses administrateurs et ses représentants. Le registre se confirme chaque année sur MyMinfin et se met à jour dans
@@ -339,7 +339,7 @@ function Ubo({ g, announce }: { g: Outfit; announce: (t: string) => void }) {
 // ── Le registre des membres ──────────────────────────────────────────────────
 
 function Registre({ g }: { g: Outfit }) {
-  const missing = g.registre.without_home;
+  const missing = g.register.without_home;
   return (
     <section aria-labelledby="gouv-registre" className="flex flex-col gap-3" data-testid="registre">
       <h2 id="gouv-registre" className="m-0 text-lg font-black text-encre">
@@ -348,13 +348,13 @@ function Registre({ g }: { g: Outfit }) {
       <div className={`${cardClass} flex flex-col gap-3 p-4`}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-2xl">
-            <p className="m-0 text-sm font-bold text-encre">{effective(g.registre.full_members)}</p>
+            <p className="m-0 text-sm font-bold text-encre">{effective(g.register.full_members)}</p>
             <p className="m-0 mt-1 text-sm text-texte-discret">
               Les membres effectifs avec leur domicile, leur date d'admission et, s'ils sont sortis, la décision et sa date. Le registre se tient au siège et se montre à
               tout membre qui le demande.
             </p>
           </div>
-          <a href={g.registre.pdf} className={`${buttonClass} self-start whitespace-nowrap bg-encre text-white hover:bg-encre-douce`} data-testid="registre-pdf">
+          <a href={g.register.pdf} className={`${buttonClass} self-start whitespace-nowrap bg-encre text-white hover:bg-encre-douce`} data-testid="registre-pdf">
             Registre des membres (PDF)
           </a>
         </div>
@@ -367,7 +367,7 @@ function Registre({ g }: { g: Outfit }) {
               {missing.map((r) => (
                 <li key={r.id}>
                   <AppLink url={r.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                    {r.nom}
+                    {r.name}
                   </AppLink>
                 </li>
               ))}
@@ -388,7 +388,7 @@ function MandateDrawer({
   announce,
   onFinished,
   onDeleted,
-  retour: back,
+  return_to: back,
 }: {
   mandate: Mandate | null;
   g: Outfit;
@@ -396,7 +396,7 @@ function MandateDrawer({
   announce: (text: string) => void;
   onFinished: (id: number | null) => void;
   onDeleted: (id: number) => void;
-  retour: () => HTMLElement | null;
+  return_to: () => HTMLElement | null;
 }) {
   const client = useQueryClient();
   const titleId = useId();
@@ -406,7 +406,7 @@ function MandateDrawer({
     structure_id: String(g.structure.id),
     member_id: mandate?.member_id ? String(mandate.member_id) : "",
     full_name: mandate?.full_name ?? "",
-    role: mandate?.role.cle ?? options.roles[0]?.cle ?? "",
+    role: mandate?.role.key ?? options.roles[0]?.key ?? "",
     starts_on: mandate?.starts_on ?? today(),
     ends_on: mandate?.ends_on ?? "",
     appointed_by_assembly_id: mandate?.appointed_by_assembly_id ? String(mandate.appointed_by_assembly_id) : "",
@@ -414,12 +414,12 @@ function MandateDrawer({
     ended_on: mandate?.ended_on ?? "",
     notes: mandate?.notes ?? "",
   });
-  const labelOf = (list: Option[], key: string) => list.find((o) => o.cle === key)?.libelle ?? null;
+  const labelOf = (list: Option[], key: string) => list.find((o) => o.key === key)?.label ?? null;
   // Les AG proposées sont celles de la structure regardée ; un mandat d'une
   // autre structure se nomme depuis son écran.
-  const assemblies = v.structure_id === String(g.structure.id) ? options.assemblees : [];
+  const assemblies = v.structure_id === String(g.structure.id) ? options.assemblies : [];
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ texte: string; fields: Record<string, string[]> } | null>(null);
+  const [error, setError] = useState<{ text: string; fields: Record<string, string[]> } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const alert = useRef<HTMLParagraphElement>(null);
   const title = useRecordTitle();
@@ -428,18 +428,18 @@ function MandateDrawer({
   useEffect(() => {
     if (nbRefusal) alert.current?.focus();
   }, [nbRefusal]);
-  const [renderFocus, setRenderFocus] = useState(0);
+  const [returnFocus, setRenderFocus] = useState(0);
   useEffect(() => {
-    if (renderFocus) trigger.current?.focus();
-  }, [renderFocus]);
+    if (returnFocus) trigger.current?.focus();
+  }, [returnFocus]);
 
   const reread = () => Promise.all([client.invalidateQueries({ queryKey: ["administratif", "gouvernance"] }), client.invalidateQueries({ queryKey: ["administratif", "accueil"] })]);
   const refusal = (e: unknown, defaultValue: string) => {
     const r = refusalOf(e);
-    setError({ texte: refusalMessage(r, defaultValue), fields: r.fields ?? {} });
+    setError({ text: refusalMessage(r, defaultValue), fields: r.fields ?? {} });
     setNbRefusal((n) => n + 1);
   };
-  const name = () => v.full_name.trim() || labelOf(options.membres, v.member_id) || mandate?.full_name || "";
+  const name = () => v.full_name.trim() || labelOf(options.members, v.member_id) || mandate?.full_name || "";
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -468,7 +468,7 @@ function MandateDrawer({
         x
           ? {
               ...x,
-              conseil: { in_office: x.conseil.in_office.filter((m) => m.id !== mandate.id), finished: x.conseil.finished.filter((m) => m.id !== mandate.id) },
+              board: { in_office: x.board.in_office.filter((m) => m.id !== mandate.id), finished: x.board.finished.filter((m) => m.id !== mandate.id) },
             }
           : x,
       );
@@ -489,7 +489,7 @@ function MandateDrawer({
   };
 
   return (
-    <SideDrawer titleId={titleId} onClose={onClose} retour={back}>
+    <SideDrawer titleId={titleId} onClose={onClose} return_to={back}>
       <article className="flex flex-col" data-testid="fiche-mandat">
         <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex justify-end">
@@ -500,7 +500,7 @@ function MandateDrawer({
           </h2>
           {error && (
             <p id={`${titleId}-erreur`} ref={alert} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-alerte focus:outline-none">
-              {error.texte}
+              {error.text}
             </p>
           )}
         </header>
@@ -511,10 +511,10 @@ function MandateDrawer({
                 <span id={`${uid}-membre`}>Membre</span>
                 <SearchedChoice
                   label="Membre"
-                  valeur={v.member_id}
-                  libelle={labelOf(options.membres, v.member_id)}
-                  search={searcher(options.membres)}
-                  vide="Pas un membre inscrit ici"
+                  value={v.member_id}
+                  chosenLabel={labelOf(options.members, v.member_id)}
+                  search={searcher(options.members)}
+                  empty="Pas un membre inscrit ici"
                   onChoose={(key) => setV({ ...v, member_id: key })}
                   invalid={Boolean(error?.fields.member?.length)}
                   describedBy={error?.fields.member?.length ? `${titleId}-erreur` : undefined}
@@ -536,8 +536,8 @@ function MandateDrawer({
                 Fonction
                 <select value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} className={`${fieldClass} border-filet-champ`} {...invalid("role")}>
                   {options.roles.map((o) => (
-                    <option key={o.cle} value={o.cle}>
-                      {o.libelle}
+                    <option key={o.key} value={o.key}>
+                      {o.label}
                     </option>
                   ))}
                 </select>
@@ -552,8 +552,8 @@ function MandateDrawer({
                     {...invalid("structure")}
                   >
                     {options.structures.map((o) => (
-                      <option key={o.cle} value={o.cle}>
-                        {o.libelle}
+                      <option key={o.key} value={o.key}>
+                        {o.label}
                       </option>
                     ))}
                   </select>
@@ -576,10 +576,10 @@ function MandateDrawer({
                 <span>Nommé·e par l'AG</span>
                 <SearchedChoice
                   label="Nommé·e par l'AG"
-                  valeur={v.appointed_by_assembly_id}
-                  libelle={labelOf(assemblies, v.appointed_by_assembly_id)}
+                  value={v.appointed_by_assembly_id}
+                  chosenLabel={labelOf(assemblies, v.appointed_by_assembly_id)}
                   search={searcher(assemblies)}
-                  vide="Pas de décision d'AG (cooptation…)"
+                  empty="Pas de décision d'AG (cooptation…)"
                   onChoose={(key) => setV({ ...v, appointed_by_assembly_id: key })}
                   invalid={Boolean(error?.fields.appointed_by_assembly?.length)}
                   describedBy={error?.fields.appointed_by_assembly?.length ? `${titleId}-erreur` : undefined}
@@ -635,9 +635,9 @@ function MandateDrawer({
               </p>
               {confirm ? (
                 <Confirmation
-                  texte={`Supprimer le mandat de ${mandate.full_name} ? Il disparaîtra de l'historique du conseil.`}
-                  libelle="Supprimer le mandat"
-                  envoi={sending}
+                  text={`Supprimer le mandat de ${mandate.full_name} ? Il disparaîtra de l'historique du conseil.`}
+                  label="Supprimer le mandat"
+                  sending={sending}
                   onCancel={() => {
                     setConfirm(false);
                     setRenderFocus((n) => n + 1);
@@ -668,7 +668,7 @@ function MandateDrawer({
   );
 }
 
-function Confirmation({ texte: text, libelle: label, envoi: sending, onCancel, onConfirm }: { texte: string; libelle: string; envoi: boolean; onCancel: () => void; onConfirm: () => void }) {
+function Confirmation({ text, label, sending, onCancel, onConfirm }: { text: string; label: string; sending: boolean; onCancel: () => void; onConfirm: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
