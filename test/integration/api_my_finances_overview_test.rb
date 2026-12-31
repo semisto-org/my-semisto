@@ -72,6 +72,7 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
       assert_includes items.dig("late", "title"), "en retard"
       assert items.dig("late", "url").start_with?("/app/finances/treasury?")
       assert_equal "Donner un pôle à une dépense", items.dig("without_pole", "title")
+      items.each_value { assert_match %r{\A/app/finances/[a-z-]+\?}, _1["url"] }
       assert_includes items.dig("without_pole", "url"), "pole=none"
       assert_includes items.dig("budget", "title"), (Date.current.year + 1).to_s
     end

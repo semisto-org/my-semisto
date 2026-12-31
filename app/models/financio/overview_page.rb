@@ -155,8 +155,8 @@ module Financio
       [
         (decide_item(:late, v2(:treasury), count: late[:count], amount: eur(late[:amount_cents])) if late),
         (decide_item(:quotes, v2(:decide), count: quotes[:count], amount: eur(quotes[:amount_cents])) if quotes),
-        (decide_item(:documents, v2(:pieces, kind: "expenses"), count: documents[:count]) if documents),
-        (decide_item(:without_pole, v2(:pieces, kind: "expenses", pole: "none"), count: without_pole) if without_pole.positive?),
+        (decide_item(:documents, v2(:records, kind: "expenses"), count: documents[:count]) if documents),
+        (decide_item(:without_pole, v2(:records, kind: "expenses", pole: "none"), count: without_pole) if without_pole.positive?),
         (decide_item(:budget, v2(:unit_costs), count: 1, year: @today.year + 1, from: @today.year) if BUDGET_SEASON.cover?(@today.month))
       ].compact
     end
@@ -165,7 +165,7 @@ module Financio
       { key: key.to_s, title: t("#{H}.decide.#{key}.title", **options), detail: t("#{H}.decide.#{key}.detail", **options), url: url }
     end
 
-    def v2(key, **filters) = "#{V2[key]}?#{{ structure_id: structure_param, **filters }.to_query}"
+    def v2(key, **filters) = "#{V2.fetch(key)}?#{{ structure_id: structure_param, **filters }.to_query}"
 
     # The hours of the last month that has some, this one or the one before.
     def time_json

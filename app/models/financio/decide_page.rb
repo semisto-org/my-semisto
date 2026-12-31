@@ -53,7 +53,7 @@ module Financio
       )
     end
 
-    def v2(key) = "#{V2[key]}?#{{ structure_id: structure_param }.to_query}"
+    def v2(key) = "#{V2.fetch(key)}?#{{ structure_id: structure_param }.to_query}"
 
     # Le point de départ du brouillon, en centimes : la projection de la
     # Trésorerie et le seuil. Sans seuil, ou sans comptes, pas de brouillon (v1).
