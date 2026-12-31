@@ -11,7 +11,7 @@
 <% semos = card.semos_cents if my_semisto_semos_open? %>
 
 <div class="mx-auto max-w-5xl">
-  <%= render "my_semisto/profile/entete", courant: :card %>
+  <%= render "my_semisto/profile/heading", current: :card %>
 
   <div class="mc-page" data-controller="member-card"
        data-member-card-file-value="<%= t("my_semisto.card.file_name") %>"

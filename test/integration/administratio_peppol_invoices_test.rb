@@ -63,7 +63,7 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
     stub_singleton(RecommandConfig, :configured?, -> { true }) do
       stub_singleton(SalesInvoiceDelivery, :company_id_for, ->(_s) { "c_42" }) do
         stub_singleton(RecommandClient, :from_config, ->(**) { client }) do
-          post recuperer_administratio_peppol_invoices_path
+          post fetch_administratio_peppol_invoices_path
         end
       end
     end
@@ -83,7 +83,7 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
 
   test "récupérer : sans configuration Recommand, le dire" do
     stub_singleton(RecommandConfig, :configured?, -> { false }) do
-      post recuperer_administratio_peppol_invoices_path
+      post fetch_administratio_peppol_invoices_path
     end
     assert_equal I18n.t("flash.administratio_peppol_invoices.non_configure"), flash[:alert]
   end
@@ -152,7 +152,7 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
     stub_singleton(RecommandConfig, :configured?, -> { true }) do
       stub_singleton(SalesInvoiceDelivery, :company_id_for, ->(_s) { "c_42" }) do
         stub_singleton(RecommandClient, :from_config, ->(**) { client }) do
-          post recuperer_administratio_peppol_invoices_path
+          post fetch_administratio_peppol_invoices_path
         end
       end
     end

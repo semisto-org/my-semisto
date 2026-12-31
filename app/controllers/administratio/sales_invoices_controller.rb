@@ -60,7 +60,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
         @invoice.reload
       end
     end
-    stream = [ turbo_stream.replace(helpers.dom_id(@invoice, :rangee), partial: "rangee",
+    stream = [ turbo_stream.replace(helpers.dom_id(@invoice, :row), partial: "row",
                                   locals: { invoice: @invoice, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)

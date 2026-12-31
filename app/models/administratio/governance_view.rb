@@ -38,7 +38,7 @@ class Administratio::GovernanceView
       ubo: ubo,
       register: {
         full_members: register.current_rows.size,
-        pdf: PATHS.registre_administratio_governance_path(structure_id: structure.id),
+        pdf: PATHS.registry_administratio_governance_path(structure_id: structure.id),
         without_home: register.missing_address.map do |row|
           { id: row.enrollment.id, name: row.name,
             url: Administratio::ReactLinks.member(row.enrollment.id, structure_id: structure.id) }

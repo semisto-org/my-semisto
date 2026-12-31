@@ -268,7 +268,7 @@ class AdministrationVatResource
     }
   end
 
-  # La cellule « Pièce » de la v1 (`administratio/_cellule_justificatif`) : les
+  # La cellule « Pièce » de la v1 (`administratio/_document_cell`) : les
   # justificatifs joints (la forme de la fiche d'A2, le premier s'ouvre), s'il en
   # faut un, et l'origine interne (comptoir, inscription, cotisation) qui fait le
   # badge « Interne » : l'app est elle-même la pièce.

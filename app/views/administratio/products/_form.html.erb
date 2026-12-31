@@ -51,7 +51,7 @@
   <div class="flex items-center gap-3">
     <%= f.submit local_assigns.fetch(:submit_label, t("administratio.products.create")), class: "btn btn-primary", data: { testid: "product-submit" } %>
     <% if local_assigns[:drawer] %>
-      <button type="button" class="text-sm text-loam-500 transition hover:text-brand-700" data-action="piece-drawer#close"><%= t("ui.annuler") %></button>
+      <button type="button" class="text-sm text-loam-500 transition hover:text-brand-700" data-action="record-drawer#close"><%= t("ui.annuler") %></button>
     <% else %>
       <%= link_to t("ui.annuler"), administratio_products_path, class: "text-sm text-loam-500 transition hover:text-brand-700" %>
     <% end %>

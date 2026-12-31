@@ -14,10 +14,10 @@
     fichier) : le premier rendu porte alors le bouton, jetons compris, et
     l'écran ne dépend pas d'un aller-retour pour montrer son affordance.
     Au broadcast il vaut false, et la frame arrive vide puis se remplit. %>
-<% avec_actions = local_assigns.fetch(:avec_actions, false) %>
+<% with_actions = local_assigns.fetch(:with_actions, false) %>
 <% transcriptions = upload.transcriptions.to_a %>
 <% current = transcriptions.first %>
-<% pretes = transcriptions.select { |t| t.ready? && t.document&.recording } %>
+<% ready_ones = transcriptions.select { |t| t.ready? && t.document&.recording } %>
 
 <div class="flex flex-wrap items-center gap-2.5" data-testid="upload-transcription-chips"
      data-status="<%= current&.status %>">
@@ -37,7 +37,7 @@
 
   <%= turbo_frame_tag dom_id(upload, :upload_transcription_actions),
         src: actions_upload_transcript_path(upload.recording), loading: "eager" do %>
-    <% if avec_actions %>
+    <% if with_actions %>
       <%= render "uploads/transcripts/actions", upload: upload, recording: upload.recording %>
     <% end %>
   <% end %>
@@ -65,9 +65,9 @@
 <%# D4 — quand un fichier porte PLUSIEURS transcriptions, il les liste, la plus
     récente en premier. La première est déjà la pastille ci-dessus ; cette liste
     est donc ce qu'on ne voit pas autrement. %>
-<% if pretes.size > 1 %>
+<% if ready_ones.size > 1 %>
   <ul class="mt-2 space-y-1 text-sm" data-testid="upload-transcript-list">
-    <% pretes.each do |transcription| %>
+    <% ready_ones.each do |transcription| %>
       <li>
         <%= link_to upload_transcription_entry_label(transcription),
               document_path(transcription.document.recording),

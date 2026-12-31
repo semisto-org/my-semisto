@@ -41,7 +41,7 @@ class UnreadBallTest < ApplicationSystemTestCase
     measures = page.evaluate_script(<<~JS)
       (() => {
         const barre = document.querySelector('footer.tn-my-bar')
-        return { barre: barre.scrollWidth, document: document.documentElement.scrollWidth }
+        return { bar: barre.scrollWidth, document: document.documentElement.scrollWidth }
       })()
     JS
     assert_kind_of Integer, measures["bar"], "la My Bar n'a pas été mesurée"

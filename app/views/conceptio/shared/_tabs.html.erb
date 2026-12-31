@@ -1,7 +1,7 @@
 <%# La navigation du Design Labs Dashboard.
     2026-10-28 (Michael) — le commutateur Demandes / Projets / Stagiaires
     devient une barre d'ONGLETS du même style que la lentille Academy
-    (`.tn-onglet`, soulignés à l'encre du pôle design), et gagne « Reporting »
+    (`.tn-tab`, soulignés à l'encre du pôle design), et gagne « Reporting »
     (ex-Finances › Design Lab) avant « Stagiaires ». Les compteurs restent :
     ils disent d'un coup d'œil où est la charge.
     locals : active (clé de `ConceptioHelper::CONCEPTIO_TABS`), et
@@ -14,12 +14,12 @@
     <% ConceptioHelper::CONCEPTIO_TABS.each do |key, spec| %>
       <% is_active = active == key %>
       <%= link_to public_send(spec[:path]),
-            class: "tn-onglet link-plain flex-none",
+            class: "tn-tab link-plain flex-none",
             data: { testid: "conceptio-tab-#{key}", action: "click->section-tabs#remember" }, "aria-current": (is_active ? "page" : nil) do %>
         <span class="<%= is_active ? "text-loam-700" : "text-loam-500" %>"><%= dash_icon(spec[:icon], size: 15) %></span>
         <%= t("conceptio.tabs.#{key}") %>
         <% if counts.key?(key) %>
-          <span class="tn-onglet-compte"><%= counts[key] %></span>
+          <span class="tn-tab-count"><%= counts[key] %></span>
         <% end %>
       <% end %>
     <% end %>

@@ -41,9 +41,9 @@
     <input type="text" autocomplete="off"
            placeholder="<%= placeholder %>"
            class="<%= input_class %>"
-           <%= tag.attributes(aria: { label: input_label }, data: { cellule_target: input_target }) %>
+           <%= tag.attributes(aria: { label: input_label }, data: { cell_target: input_target }) %>
            data-contact-picker-target="input"
-           data-action="input->contact-picker#search keydown->contact-picker#clavier"
+           data-action="input->contact-picker#search keydown->contact-picker#keyboard"
            data-testid="contact-picker-input">
     <div class="relative">
       <div class="absolute z-10 mt-1 hidden max-h-56 w-full overflow-y-auto rounded-xl border border-loam-200/70 bg-white py-1 shadow-lg"

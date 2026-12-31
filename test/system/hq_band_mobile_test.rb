@@ -57,9 +57,9 @@ class HqBandMobileTest < ApplicationSystemTestCase
         const nom = rangee.children[1].querySelector('div.truncate')
         return {
           viewport: window.innerWidth,
-          bandeau: Math.round(bandeau.getBoundingClientRect().width),
-          blocs: blocs,
-          texte: blocs[1].largeur,
+          banner: Math.round(bandeau.getBoundingClientRect().width),
+          blocks: blocs,
+          text: blocs[1].largeur,
           nomTronque: nom.scrollWidth > nom.clientWidth + 1
         }
       })(arguments[0])

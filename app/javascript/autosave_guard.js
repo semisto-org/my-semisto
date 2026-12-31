@@ -25,7 +25,7 @@
 // à lire — pas d'éditeur, ou un éditeur non hydraté. `null` n'est PAS la
 // chaîne vide : c'est toute la différence entre « l'utilisateur a effacé » et
 // « l'élément n'est pas prêt ».
-export function valeurDeLEditeur(root) {
+export function editorValue(root) {
   const editor = root.querySelector("lexxy-editor")
   if (!editor) return null
 
@@ -35,7 +35,7 @@ export function valeurDeLEditeur(root) {
 
 // « Ce HTML ne dit rien » — `<div><br></div>` est du vide habillé, et c'est
 // exactement ce qu'un éditeur rendu puis vidé produit.
-export function estVide(html) {
+export function isEmpty(html) {
   return String(html)
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
@@ -49,8 +49,8 @@ export function estVide(html) {
 //     elle n'a le droit d'écrire QUE du contenu. Jamais de vide.
 //   • `!touched` — personne n'a tapé et le champ se lit vide : c'est l'éditeur
 //     qui n'est pas prêt, pas un texte effacé.
-export function refuserDeVider({ value, background = false, touched = false }) {
-  if (!estVide(value)) return false
+export function refuseToEmpty({ value, background = false, touched = false }) {
+  if (!isEmpty(value)) return false
 
   return background || !touched
 }

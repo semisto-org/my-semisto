@@ -17,7 +17,7 @@
     <% if @drawer_saved %>
       <span class="inline-flex flex-none items-center gap-1 rounded-md bg-feuille-50 px-1.5 font-medium leading-5 text-feuille-700" role="status" data-testid="drawer-saved"><%= dash_icon("check", size: 11) %><%= t("administratio.drawer.saved_badge") %></span>
     <% end %>
-    <% if (who = expense.supplier.presence || expense.supplier_contact&.display_name) %><%= list_supplier_link(who, contact: expense.supplier_contact, name: expense.supplier, classe: "min-w-0 truncate", testid: "fiche-fournisseur") %><% end %>
+    <% if (who = expense.supplier.presence || expense.supplier_contact&.display_name) %><%= list_supplier_link(who, contact: expense.supplier_contact, name: expense.supplier, css_class: "min-w-0 truncate", testid: "fiche-fournisseur") %><% end %>
     <% if expense.cash? %>
       <span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.expenses.paid_cash") %></span>
     <% end %>
@@ -27,14 +27,14 @@
               class: "link-plain flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800",
               aria: { label: t("administratio.fiche.ouvrir_en_page") }, data: { turbo_frame: "_top", testid: "fiche-ouvrir-en-page" } do %><%= dash_icon("external-link", size: 16) %><% end %>
         <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
-                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+                data-action="record-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </span>
     <% end %>
   </div>
   <h2 id="expense-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none"
-      <%= "data-piece-drawer-target=title" if drawer %> data-testid="expense-detail-name"><%= expense.name.presence || "–" %></h2>
+      <%= "data-record-drawer-target=title" if drawer %> data-testid="expense-detail-name"><%= expense.name.presence || "–" %></h2>
   <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
     <div data-testid="expense-detail-amounts">
       <p class="text-2xl font-bold tabular-nums text-loam-900" data-testid="expense-detail-ttc"><%= eur_cents(expense.total_incl_vat_cents) %></p>
@@ -113,13 +113,13 @@
   </dl>
 
   <% if drawer %>
-    <%= render "administratio/fiche_justificatif", attachments: attachments, testid_prefix: "expense",
-          ajouter_path: edit_administratio_expense_path(expense) %>
+    <%= render "administratio/document_record", attachments: attachments, testid_prefix: "expense",
+          add_path: edit_administratio_expense_path(expense) %>
   <% end %>
 
   <%= render "administratio/document_transactions", transactions: transactions,
         reconciled_cents: reconciled_cents, total_cents: expense.total_incl_vat_cents %>
 
-  <%= render "administratio/piece_journal", record: expense %>
-  <%= render "administratio/piece_deletion", record: expense, path: administratio_expense_path(expense), kind: :piece %>
+  <%= render "administratio/record_journal", record: expense %>
+  <%= render "administratio/record_deletion", record: expense, path: administratio_expense_path(expense), kind: :piece %>
 </div>

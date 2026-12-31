@@ -43,18 +43,18 @@ export default class extends Controller {
 
     // Cherché DANS le fil, pas dans la page : une ancre qui ne désigne pas une
     // ligne de cette conversation ne doit rien déclencher.
-    const cible = this.element.querySelector(`#${CSS.escape(id)}`)
-    if (!cible) return
+    const target = this.element.querySelector(`#${CSS.escape(id)}`)
+    if (!target) return
 
     this.revealed = true
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    cible.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+    target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
     if (!this.hasFlashClass) return
 
     // Le signal se retire tout seul : un surlignage permanent survivrait à la
     // lecture et finirait par désigner le mauvais message.
-    cible.classList.add(this.flashClass)
+    target.classList.add(this.flashClass)
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => cible.classList.remove(this.flashClass), this.durationValue)
+    this.timer = setTimeout(() => target.classList.remove(this.flashClass), this.durationValue)
   }
 }

@@ -24,7 +24,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-loam-100">
-          <% max_heures = @by_project.map(&:hours).max.to_f %>
+          <% max_hours_value = @by_project.map(&:hours).max.to_f %>
           <% @by_project.each do |row| %>
             <% project = row.subject %>
             <tr data-testid="mes-heures-projet" data-project-id="<%= project.id %>">
@@ -38,7 +38,7 @@
                     s'y mesurent. %>
                 <div class="mt-1.5 w-full max-w-56" aria-hidden="true">
                 <div class="flex h-1.5 overflow-hidden rounded-full bg-loam-100" data-testid="projet-barre"
-                     style="width: <%= max_heures.positive? ? (row.hours / max_heures * 100).round(1) : 0 %>%">
+                     style="width: <%= max_hours_value.positive? ? (row.hours / max_hours_value * 100).round(1) : 0 %>%">
                   <% [ [ row.within_package_hours, "bg-brand-600" ], [ row.beyond_package_hours, "bg-brand-300" ],
                        [ row.volunteer_hours, "bg-humus-300" ] ].each do |hours, tint| %>
                     <% next unless hours.positive? && row.hours.positive? %>

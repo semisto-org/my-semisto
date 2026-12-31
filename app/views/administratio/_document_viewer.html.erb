@@ -4,14 +4,14 @@
     des onglets passent de l'une à l'autre sans recharger (document-pieces).
     Locals : attachments (pièces, dans l'ordre), testid_prefix (« expense » / « revenue »). %>
 <section class="flex min-h-[60dvh] min-w-0 flex-col bg-loam-50 lg:min-h-0"
-         data-controller="document-pieces" data-testid="<%= testid_prefix %>-detail-document">
+         data-controller="document-records" data-testid="<%= testid_prefix %>-detail-document">
   <% if attachments.size > 1 %>
     <div class="flex flex-wrap gap-1.5 border-b border-loam-200/70 bg-white px-4 py-2" role="tablist" data-testid="document-viewer-tabs">
       <% attachments.each_with_index do |attachment, index| %>
         <button type="button" role="tab" aria-selected="<%= index.zero? %>" title="<%= attachment.filename %>"
                 class="max-w-[12rem] truncate rounded-full border border-loam-200/70 bg-white px-2.5 py-1 text-xs font-medium text-loam-600 transition hover:text-brand-700 aria-selected:border-brand-600 aria-selected:bg-brand-600 aria-selected:text-white"
-                data-document-pieces-target="tab" data-index="<%= index %>"
-                data-action="document-pieces#show" data-testid="document-viewer-tab">
+                data-document-records-target="tab" data-index="<%= index %>"
+                data-action="document-records#show" data-testid="document-viewer-tab">
           <%= t("administratio.documents.piece_index", index: index + 1) %>
         </button>
       <% end %>
@@ -20,7 +20,7 @@
 
   <% attachments.each_with_index do |attachment, index| %>
     <% url = rails_blob_path(attachment, disposition: "inline") %>
-    <div class="flex min-h-0 flex-1 flex-col" data-document-pieces-target="panel"
+    <div class="flex min-h-0 flex-1 flex-col" data-document-records-target="panel"
          <%= "hidden" unless index.zero? %> data-testid="document-viewer-piece">
       <div class="flex items-center justify-between gap-2 border-b border-loam-200/70 bg-white px-4 py-2.5">
         <span class="flex min-w-0 items-center gap-2 text-sm font-semibold text-loam-700">

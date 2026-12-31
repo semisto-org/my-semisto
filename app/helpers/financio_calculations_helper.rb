@@ -1,5 +1,5 @@
 # « D'où vient ce chiffre ? » (CA du 2026-10-26) : le détail de chaque montant
-# calculé de la lentille Finances, survolé puis cliqué (`financio/_calcul`).
+# calculé de la lentille Finances, survolé puis cliqué (`financio/_calculation`).
 #
 # Les détails eux-mêmes vivent dans `Financio::Calculations`, hors de la vue, pour
 # que l'API de l'écran v2 serve les mêmes. Ce module les rend : chaque
@@ -7,7 +7,7 @@
 module FinancioCalculationsHelper
   # Le montant `value` (le bloc) devient survolable et cliquable.
   def financio_calculation(calculation, align: :right, testid: nil, &block)
-    render "financio/calcul", calculation: calculation, value: capture(&block), align: align, testid: testid
+    render "financio/calculation", calculation: calculation, value: capture(&block), align: align, testid: testid
   end
 
   # Hors de la lentille (le reporting du Design Labs Dashboard), pas de structure.

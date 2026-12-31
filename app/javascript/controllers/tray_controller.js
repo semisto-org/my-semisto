@@ -41,7 +41,7 @@ export default class extends Controller {
     if (frame && !frame.getAttribute("src")) frame.setAttribute("src", this.srcValue)
     if (this.hasDialogTarget && !this.dialogTarget.open) {
       this.dialogTarget.showModal()
-      // `.tn-modal` part à `opacity: 0` (motion/modales.css) : la classe d'état
+      // `.tn-modal` part à `opacity: 0` (motion/modals.css) : la classe d'état
       // s'ajoute après que la pose de départ a été peinte, comme dans
       // `modal_controller` — sinon pas de transition, ou pas d'apparition.
       requestAnimationFrame(() => requestAnimationFrame(() => this.dialogTarget.classList.add("is-open")))

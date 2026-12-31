@@ -1651,6 +1651,7 @@ fr:
     docs_select: Sélectionner
     docs_select_all: Tout sélectionner
     docs_selected: sélectionné(s)
+    docs_bulk_color: Couleur
     docs_bulk_trash: Mettre à la corbeille
     docs_bulk_confirm: Mettre les éléments sélectionnés à la corbeille ?
     # ISC-154 — actions de masse au complet.

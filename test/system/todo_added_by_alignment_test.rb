@@ -55,10 +55,10 @@ class TodoAddedByAlignmentTest < ApplicationSystemTestCase
         // La ligne : le span qui contient le nom du créateur, et ses voisins de texte.
         const nom = Array.from(document.querySelectorAll("span.font-semibold"))
           .find((n) => n.textContent.trim() === #{@user.display_name.to_json});
-        if (!nom) return { erreur: "nom introuvable" };
+        if (!nom) return { error: "nom introuvable" };
 
         const ligne = nom.closest("span.inline-flex")?.parentElement;
-        if (!ligne) return { erreur: "ligne introuvable" };
+        if (!ligne) return { error: "ligne introuvable" };
 
         // Le rectangle d'un nœud de texte nu, via un Range.
         const rectTexte = (node) => {
@@ -72,14 +72,14 @@ class TodoAddedByAlignmentTest < ApplicationSystemTestCase
           .filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0)
           .map(rectTexte)
           .filter(Boolean);
-        if (textes.length < 2) return { erreur: "il faut le libellé ET la date, trouvés: " + textes.length };
+        if (textes.length < 2) return { error: "il faut le libellé ET la date, trouvés: " + textes.length };
 
         const centre = (b) => b.top + b.height / 2;
         const boxNom = nom.getBoundingClientRect();
 
         return {
-          nom: centre(boxNom),
-          libelle: centre(textes[0]),
+          name: centre(boxNom),
+          label: centre(textes[0]),
           date: centre(textes[textes.length - 1]),
         };
       })()

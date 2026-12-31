@@ -16,13 +16,13 @@ module Contacto
     def create
       kept = current_hub.contacts.find(params.require(:keep_id))
       absorbed = current_hub.contacts.where(id: Array(params[:absorbed_ids])).where.not(id: kept.id).to_a
-      return redirect_to(contacto_doublons_path, alert: t("contacto_doublons.rien_coche")) if absorbed.empty?
+      return redirect_to(contacto_duplicates_path, alert: t("contacto_doublons.rien_coche")) if absorbed.empty?
 
       Contact.replayable_transaction { absorbed.each { |c| kept.reload.merge_into!(c.reload, actor: Current.user) } }
-      redirect_to contacto_doublons_path(anchor: "groupes"),
+      redirect_to contacto_duplicates_path(anchor: "groupes"),
                   notice: t("contacto_doublons.fusionnes", count: absorbed.size, name: kept.display_name)
     rescue Contact::MergeError => e
-      redirect_to contacto_doublons_path, alert: e.message
+      redirect_to contacto_duplicates_path, alert: e.message
     end
   end
 end

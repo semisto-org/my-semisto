@@ -23,15 +23,15 @@ import { Controller } from "@hotwired/stimulus"
 //
 // POSITION : à droite de l'élément, sinon à gauche, sinon dessous (ou dessus
 // s'il n'y a pas la place dessous) — jamais hors de l'écran. Sous 768 px, la
-// bulle devient un panneau collé en bas (`data-sheet`, CSS `.tn-cal-bulle`).
+// bulle devient un panneau collé en bas (`data-sheet`, CSS `.tn-cal-bubble`).
 export default class extends Controller {
   static targets = [ "panel", "template" ]
-  static MARGE = 8
-  static ECART = 8
+  static EDGE_MARGIN = 8
+  static GAP = 8
   static MOBILE = 768
 
   connect() {
-    this.dehors = (event) => {
+    this.outside = (event) => {
       if (this.panelTarget.hidden) return
       if (this.panelTarget.contains(event.target)) return
       // Un clic sur un AUTRE déclencheur rouvre la bulle sur lui : c'est son
@@ -39,26 +39,26 @@ export default class extends Controller {
       if (event.target.closest?.("[data-calendar-bubble-id-param]")) return
       this.close()
     }
-    this.echap = (event) => {
+    this.escape = (event) => {
       if (event.key === "Escape" && !this.panelTarget.hidden) {
         event.preventDefault()
         this.close()
       }
     }
-    this.reposer = () => { if (!this.panelTarget.hidden) this.#placer() }
-    document.addEventListener("click", this.dehors, true)
-    document.addEventListener("keydown", this.echap)
-    window.addEventListener("resize", this.reposer)
+    this.putBack = () => { if (!this.panelTarget.hidden) this.#place() }
+    document.addEventListener("click", this.outside, true)
+    document.addEventListener("keydown", this.escape)
+    window.addEventListener("resize", this.putBack)
     // En capture : le défilement d'un ANCÊTRE déplace le déclencheur, et un
     // panneau `fixed` resterait planté en l'air.
-    document.addEventListener("scroll", this.reposer, true)
+    document.addEventListener("scroll", this.putBack, true)
   }
 
   disconnect() {
-    document.removeEventListener("click", this.dehors, true)
-    document.removeEventListener("keydown", this.echap)
-    window.removeEventListener("resize", this.reposer)
-    document.removeEventListener("scroll", this.reposer, true)
+    document.removeEventListener("click", this.outside, true)
+    document.removeEventListener("keydown", this.escape)
+    window.removeEventListener("resize", this.putBack)
+    document.removeEventListener("scroll", this.putBack, true)
   }
 
   open(event) {
@@ -66,18 +66,18 @@ export default class extends Controller {
     // un onglet. On laisse le lien faire son travail.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return
     const id = String(event.params.id)
-    const modele = this.templateTargets.find((t) => t.dataset.bubbleId === id)
-    if (!modele) return // pas de fiche : le lien navigue, comme sans JS
+    const template = this.templateTargets.find((t) => t.dataset.bubbleId === id)
+    if (!template) return // pas de fiche : le lien navigue, comme sans JS
 
     event.preventDefault()
     event.stopPropagation()
-    this.declencheur = event.currentTarget
-    this.panelTarget.replaceChildren(modele.content.cloneNode(true))
+    this.trigger = event.currentTarget
+    this.panelTarget.replaceChildren(template.content.cloneNode(true))
     this.panelTarget.dataset.bubbleId = id
     this.panelTarget.hidden = false
-    this.#placer()
-    const cible = this.panelTarget.querySelector("[data-calendar-bubble-focus]") || this.panelTarget
-    cible.focus({ preventScroll: true })
+    this.#place()
+    const target = this.panelTarget.querySelector("[data-calendar-bubble-focus]") || this.panelTarget
+    target.focus({ preventScroll: true })
   }
 
   close() {
@@ -87,41 +87,41 @@ export default class extends Controller {
     delete this.panelTarget.dataset.bubbleId
     // Le focus revient à l'élément qui a ouvert la bulle : sinon Échap
     // laisserait le clavier nulle part.
-    if (this.declencheur?.isConnected) this.declencheur.focus({ preventScroll: true })
-    this.declencheur = null
+    if (this.trigger?.isConnected) this.trigger.focus({ preventScroll: true })
+    this.trigger = null
   }
 
-  #placer() {
-    const panneau = this.panelTarget
-    const vue = { largeur: document.documentElement.clientWidth, hauteur: window.innerHeight }
-    for (const p of [ "left", "top", "right", "bottom" ]) panneau.style[p] = ""
+  #place() {
+    const panel = this.panelTarget
+    const viewportBox = { width: document.documentElement.clientWidth, height: window.innerHeight }
+    for (const p of [ "left", "top", "right", "bottom" ]) panel.style[p] = ""
 
-    if (vue.largeur < this.constructor.MOBILE) {
-      panneau.dataset.sheet = ""
+    if (viewportBox.width < this.constructor.MOBILE) {
+      panel.dataset.sheet = ""
       return
     }
-    delete panneau.dataset.sheet
-    if (!this.declencheur) return
+    delete panel.dataset.sheet
+    if (!this.trigger) return
 
-    const { MARGE, ECART } = this.constructor
-    const r = this.declencheur.getBoundingClientRect()
-    const largeur = panneau.offsetWidth
-    const hauteur = Math.min(panneau.offsetHeight, vue.hauteur - 2 * MARGE)
-    const bornerX = (x) => Math.min(Math.max(x, MARGE), vue.largeur - MARGE - largeur)
-    const bornerY = (y) => Math.min(Math.max(y, MARGE), vue.hauteur - MARGE - hauteur)
+    const { EDGE_MARGIN, GAP } = this.constructor
+    const r = this.trigger.getBoundingClientRect()
+    const width = panel.offsetWidth
+    const height = Math.min(panel.offsetHeight, viewportBox.height - 2 * EDGE_MARGIN)
+    const clampX = (x) => Math.min(Math.max(x, EDGE_MARGIN), viewportBox.width - EDGE_MARGIN - width)
+    const clampY = (y) => Math.min(Math.max(y, EDGE_MARGIN), viewportBox.height - EDGE_MARGIN - height)
 
-    let gauche, haut
-    if (r.right + ECART + largeur <= vue.largeur - MARGE) {
-      gauche = r.right + ECART                       // à droite
-      haut = bornerY(r.top)
-    } else if (r.left - ECART - largeur >= MARGE) {
-      gauche = r.left - ECART - largeur              // à gauche
-      haut = bornerY(r.top)
+    let left, top
+    if (r.right + GAP + width <= viewportBox.width - EDGE_MARGIN) {
+      left = r.right + GAP                       // à droite
+      top = clampY(r.top)
+    } else if (r.left - GAP - width >= EDGE_MARGIN) {
+      left = r.left - GAP - width              // à gauche
+      top = clampY(r.top)
     } else {
-      gauche = bornerX(r.left)                       // dessous, sinon dessus
-      haut = r.bottom + ECART + hauteur <= vue.hauteur - MARGE ? r.bottom + ECART : bornerY(r.top - ECART - hauteur)
+      left = clampX(r.left)                       // dessous, sinon dessus
+      top = r.bottom + GAP + height <= viewportBox.height - EDGE_MARGIN ? r.bottom + GAP : clampY(r.top - GAP - height)
     }
-    panneau.style.left = `${Math.round(gauche)}px`
-    panneau.style.top = `${Math.round(haut)}px`
+    panel.style.left = `${Math.round(left)}px`
+    panel.style.top = `${Math.round(top)}px`
   }
 }

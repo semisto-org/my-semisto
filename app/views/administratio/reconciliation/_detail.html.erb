@@ -6,8 +6,8 @@
     locals : tx, propositions, evidente, suivant, recherche, resultats, garder, modal (opt.). %>
 <% dv = "administratio.reconciliation.deux_volets" %>
 <% modal = local_assigns.fetch(:modal, false) %>
-<% visibles = proposals.reject(&:weak?) %>
-<% faibles = proposals.select(&:weak?) %>
+<% visible_items = proposals.reject(&:weak?) %>
+<% weak_ones = proposals.select(&:weak?) %>
 <% if tx.nil? %>
   <p class="p-8 text-sm text-loam-500"><%= t("#{dv}.choisir") %></p>
 <% else %>
@@ -30,29 +30,29 @@
   <%# Les pièces qui correspondent. %>
   <div class="flex flex-col gap-2.5" data-testid="reconcile-propositions">
     <h2 class="text-sm font-black text-loam-900"><%= t("#{dv}.pieces_titre") %></h2>
-    <% if visibles.any? %>
-      <% visibles.each do |p| %>
-        <%= render "administratio/reconciliation/proposition", tx: tx, proposal: p, best: evidente&.key == p.key %>
+    <% if visible_items.any? %>
+      <% visible_items.each do |p| %>
+        <%= render "administratio/reconciliation/proposal", tx: tx, proposal: p, best: obvious&.key == p.key %>
       <% end %>
-    <% elsif faibles.any? %>
-      <p class="text-sm text-loam-600" data-testid="reconcile-seulement-faibles"><%= t("#{dv}.seulement_faibles", count: faibles.size) %></p>
+    <% elsif weak_ones.any? %>
+      <p class="text-sm text-loam-600" data-testid="reconcile-seulement-faibles"><%= t("#{dv}.seulement_faibles", count: weak_ones.size) %></p>
     <% else %>
       <p class="text-sm text-loam-600" data-testid="reconcile-aucune-piste"><%= t("administratio.reconciliation.deux_volets.aucune_piste") %></p>
     <% end %>
 
-    <% if faibles.any? %>
-      <details class="group rounded-xl border border-dashed border-loam-200" data-testid="reconcile-faibles" <%= "open" if visibles.empty? && faibles.size <= 2 %>>
+    <% if weak_ones.any? %>
+      <details class="group rounded-xl border border-dashed border-loam-200" data-testid="reconcile-faibles" <%= "open" if visible_items.empty? && weak_ones.size <= 2 %>>
         <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm text-loam-600 transition hover:text-loam-900 [&::-webkit-details-marker]:hidden">
           <span class="transition group-open:rotate-90"><%= dash_icon("chevron-right", size: 14) %></span>
-          <% if visibles.any? %>
-            <%= t("#{dv}.autres_faibles", count: faibles.size) %>
+          <% if visible_items.any? %>
+            <%= t("#{dv}.autres_faibles", count: weak_ones.size) %>
           <% else %>
-            <%= t("#{dv}.voir_faibles", count: faibles.size) %>
+            <%= t("#{dv}.voir_faibles", count: weak_ones.size) %>
           <% end %>
         </summary>
         <div class="flex flex-col divide-y divide-loam-100 px-2 pb-2">
-          <% faibles.each do |p| %>
-            <%= render "administratio/reconciliation/proposition", tx: tx, proposal: p, best: false, compact: true %>
+          <% weak_ones.each do |p| %>
+            <%= render "administratio/reconciliation/proposal", tx: tx, proposal: p, best: false, compact: true %>
           <% end %>
         </div>
       </details>
@@ -68,12 +68,12 @@
            new_administratio_expense_path(from_transaction: tx.id, return_to: return_path) :
            new_administratio_revenue_path(from_transaction: tx.id, return_to: return_path) %>
       <% button = "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-loam-200 bg-white px-3.5 text-sm text-loam-800 transition hover:bg-loam-50" %>
-      <%= link_to create, class: button, data: { turbo_frame: "_top", rapprochement_target: "creer", testid: "reconcile-create-document" } do %>
+      <%= link_to create, class: button, data: { turbo_frame: "_top", reconciliation_target: "create", testid: "reconcile-create-document" } do %>
         <%= dash_icon("plus", size: 15) %><%= tx.debit? ? t("#{dv}.creer_depense") : t("#{dv}.creer_recette") %>
       <% end %>
       <%= button_to ignore_administratio_transaction_path(tx), method: :post,
             form: { data: { turbo_frame: "_top" }, class: "inline" }, class: button,
-            data: { testid: "ignore-movement", rapprochement_target: "ecarter" } do %>
+            data: { testid: "ignore-movement", reconciliation_target: "dismiss" } do %>
         <%= t("#{dv}.ecarter") %>
       <% end %>
     </div>
@@ -107,7 +107,7 @@
                       <div class="truncate text-sm font-semibold text-loam-900"><%= r.title %></div>
                       <div class="text-xs text-loam-600">
                         <span class="tabular-nums"><%= r.date.strftime("%d/%m/%Y") %></span> (<%= reconciliation_gap(r.date, tx.date) %>)<%
-                        %><% [ r.party, r.status ].compact_blank.each do |bout| %> · <%= bout %><% end %>
+                        %><% [ r.party, r.status ].compact_blank.each do |piece| %> · <%= piece %><% end %>
                       </div>
                     </div>
                     <span class="text-right">
@@ -135,7 +135,7 @@
     <div class="flex flex-wrap gap-x-4 gap-y-2 border-t border-loam-100 pt-3.5 text-xs text-loam-600" aria-label="<%= t("#{dv}.raccourcis_aria") %>" data-testid="reconcile-raccourcis">
       <% kbd = "rounded border border-loam-200 bg-white px-1.5 font-sans" %>
       <span><kbd class="<%= kbd %>">J</kbd> <kbd class="<%= kbd %>">K</kbd> <%= t("#{dv}.raccourci_suivant") %></span>
-      <% if evidente %><span><kbd class="<%= kbd %>"><%= t("#{dv}.touche_entree") %></kbd> <%= t("#{dv}.raccourci_entree") %></span><% end %>
+      <% if obvious %><span><kbd class="<%= kbd %>"><%= t("#{dv}.touche_entree") %></kbd> <%= t("#{dv}.raccourci_entree") %></span><% end %>
       <span><kbd class="<%= kbd %>">E</kbd> <%= t("#{dv}.raccourci_ecarter") %></span>
       <span><kbd class="<%= kbd %>">N</kbd> <%= t("#{dv}.raccourci_nouvelle") %></span>
     </div>

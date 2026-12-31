@@ -172,8 +172,8 @@ export default class extends Controller {
   // du composer est dans le panneau, invisible et non focusable tant qu'il est
   // `hidden`. On laisse un tour de boucle d'événements au panneau pour paraître.
   openPingComposer() {
-    const panneau = document.querySelector('[data-testid="notifications-sidebar"]')
-    if (panneau?.hidden) document.dispatchEvent(new CustomEvent("notifications-sidebar:toggle"))
+    const panel = document.querySelector('[data-testid="notifications-sidebar"]')
+    if (panel?.hidden) document.dispatchEvent(new CustomEvent("notifications-sidebar:toggle"))
 
     requestAnimationFrame(() => {
       const composer = document.querySelector('[data-testid="ping-composer-toggle"]')

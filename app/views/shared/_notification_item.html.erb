@@ -29,9 +29,9 @@
   <% end %>
   <%# ISC-1354 — UN SEUL enfant dans le flux : c'est ce qui permet à la sortie
       de se replier proprement (`grid-template-rows: 1fr → 0fr`, motion/
-      lignes_notif.css) sans qu'on ait à connaître la hauteur d'une ligne. Le
+      notification_lines.css) sans qu'on ait à connaître la hauteur d'une ligne. Le
       filet de non-lu et les actions sont en `absolute`, donc hors du flux. %>
-  <div class="tn-notif-corps">
+  <div class="tn-notif-body">
   <%# La ligne mène à CE dont parle la notification — le message, la tâche, la
       carte — pas à son projet. `everything_item_path` sait déjà faire ça.
       `open` marque LUE en passant (parité 2026-08-17) : une ligne consommée ne
@@ -46,12 +46,12 @@
         l'événement fait croire qu'il t'a écrit. Même règle pour les fins de
         transcription et l'export du hub — c'est le serveur qui a fini. %>
     <% reminder = n.kind == "reminder" %>
-    <% avec_acteur = n.actor.present? && !reminder %>
-    <%# ISC-1347 — LA TUILE DE FAMILLE. `data-famille` est l'oracle du banc :
+    <% with_actor = n.actor.present? && !reminder %>
+    <%# ISC-1347 — LA TUILE DE FAMILLE. `data-family` est l'oracle du banc :
         six familles côte à côte doivent donner six valeurs distinctes. %>
     <span class="relative mt-0.5 shrink-0">
       <span data-testid="notif-tile"
-            data-famille="<%= notification_family(n.kind) %>"
+            data-family="<%= notification_family(n.kind) %>"
             title="<%= notification_family_label(n.kind) %>"
             class="grid h-8 w-8 place-items-center rounded-lg <%= notification_family_classes(n.kind) %> <%= "opacity-70" unless unread %>">
         <%= notification_glyph(n.kind, size: 17) %>
@@ -60,7 +60,7 @@
           2026-11-16 — le cerne épouse le cercle : le conteneur a la taille
           exacte de l'avatar (`flex`, 18 px). En ligne, il prenait la hauteur
           de ligne du texte et le cerne dessinait un carré arrondi. %>
-      <% if avec_acteur %>
+      <% if with_actor %>
         <span class="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] rounded-full ring-2 ring-white" data-testid="notif-avatar">
           <%= render "shared/avatar", user: n.actor, size: "h-[18px] w-[18px] text-glyph" %>
         </span>
@@ -106,7 +106,7 @@
         <%= notification_relative_time(n.created_at) %>
         <%# ISC-1353 — l'adresse de la confirmation INLINE d'un geste fait
             depuis le ••• (« Tu ne seras plus prévenu·e… »). Vide au chargement ; remplie par la réponse
-            `turbo_stream`, et elle s'efface toute seule (fiche `retours.css`).
+            `turbo_stream`, et elle s'efface toute seule (fiche `feedback.css`).
             Un `id` par ligne : c'est CETTE ligne qu'on vient de toucher. %>
         <span id="notif_confirmation_<%= n.id %>"></span>
       </span>

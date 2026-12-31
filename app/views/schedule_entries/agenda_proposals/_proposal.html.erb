@@ -6,9 +6,9 @@
     vers une modale par utilisateur) ou des boutons qui POSTent par le
     contrôleur `agenda-proposals` de la section avec le jeton CSRF de LA page —
     jamais un `button_to`, dont le jeton serait forgé hors session.
-    • `.proposition-orga` — valider, reporter, supprimer : révélés sous
+    • `.proposal-organizer` — valider, reporter, supprimer : révélés sous
       `[data-proposals-organizer="true"]` ;
-    • `.proposition-auteur` — retirer : révélé à l'auteur seul (`.is-mine`,
+    • `.proposal-author` — retirer : révélé à l'auteur seul (`.is-mine`,
       posé par le contrôleur), et jamais en double avec « Supprimer ».
     Au doigt (< lg), chaque geste fait 44 px de haut.
 
@@ -39,7 +39,7 @@
     <% unless entry.cancelled? %>
       <button type="button" data-action="agenda-proposals#accept"
               data-agenda-proposals-url-param="<%= accept_schedule_entry_agenda_proposal_path(recording, proposal) %>"
-              class="proposition-orga tn-orga-link tn-orga-outline <%= gesture %> border-2 bg-white"
+              class="proposal-organizer tn-orga-link tn-orga-outline <%= gesture %> border-2 bg-white"
               aria-label="<%= t("agenda_proposals.valider") %>" title="<%= t("agenda_proposals.valider") %>"
               data-testid="proposal-accept">
         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
@@ -50,19 +50,19 @@
       </button>
     <% end %>
     <%= link_to postponement_schedule_entry_agenda_proposal_path(recording, proposal),
-          class: "proposition-orga tn-orga-link #{gesture}",
+          class: "proposal-organizer tn-orga-link #{gesture}",
           data: { turbo_frame: target, testid: "proposal-postpone" } do %>
       <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M10 15h5M13 13l2 2-2 2"/></svg>
       <%= t("agenda_proposals.reporter") %>
     <% end %>
     <%= link_to deletion_schedule_entry_agenda_proposal_path(recording, proposal),
-          class: "proposition-orga tn-orga-link #{gesture}",
+          class: "proposal-organizer tn-orga-link #{gesture}",
           data: { turbo_frame: target, testid: "proposal-delete" } do %>
       <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
       <%= t("agenda_proposals.supprimer") %>
     <% end %>
     <%= link_to deletion_schedule_entry_agenda_proposal_path(recording, proposal),
-          class: "proposition-auteur #{gesture} text-loam-500 hover:bg-loam-100 hover:text-loam-700",
+          class: "proposal-author #{gesture} text-loam-500 hover:bg-loam-100 hover:text-loam-700",
           data: { turbo_frame: target, testid: "proposal-withdraw" } do %>
       <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       <%= t("agenda_proposals.retirer") %>

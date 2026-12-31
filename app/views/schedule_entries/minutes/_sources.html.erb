@@ -12,7 +12,7 @@
 <% points = Array(s["points"]) %>
 <% notes_points = points.count { |p| p["note"] } %>
 <% transcript = s["transcript"] %>
-<% puce = lambda do |present, text, testid| %>
+<% chip_for = lambda do |present, text, testid| %>
   <li class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs <%= present ? 'bg-brand-50 text-brand-800' : 'border border-loam-200 text-loam-500' %>"
       data-testid="<%= testid %>" data-present="<%= present %>">
     <% if present %>
@@ -26,23 +26,23 @@
 <div class="border-b border-loam-100 px-5 py-3" data-testid="meeting-minutes-sources">
   <p class="text-xs font-medium text-loam-600"><%= t("meeting_minutes.sources.titre") %></p>
   <ul class="mt-2 flex flex-wrap gap-1.5">
-    <% puce.call(s["audio"], t("meeting_minutes.sources.audio.#{s['audio'] ? 'oui' : 'non'}"), "meeting-minutes-source-audio") %>
+    <% chip_for.call(s["audio"], t("meeting_minutes.sources.audio.#{s['audio'] ? 'oui' : 'non'}"), "meeting-minutes-source-audio") %>
     <% if transcript %>
-      <% puce.call(true, t("meeting_minutes.sources.transcript.#{transcript['source'] == 'uploaded' ? 'deposee' : 'oui'}", count: transcript["lines"].to_i), "meeting-minutes-source-transcript") %>
+      <% chip_for.call(true, t("meeting_minutes.sources.transcript.#{transcript['source'] == 'uploaded' ? 'deposee' : 'oui'}", count: transcript["lines"].to_i), "meeting-minutes-source-transcript") %>
     <% else %>
-      <% puce.call(false, t("meeting_minutes.sources.transcript.non"), "meeting-minutes-source-transcript") %>
+      <% chip_for.call(false, t("meeting_minutes.sources.transcript.non"), "meeting-minutes-source-transcript") %>
     <% end %>
     <% if points.any? %>
-      <% puce.call(notes_points.positive?, notes_points.positive? ? t("meeting_minutes.sources.points.oui", n: notes_points, total: points.size) : t("meeting_minutes.sources.points.non"), "meeting-minutes-source-points") %>
+      <% chip_for.call(notes_points.positive?, notes_points.positive? ? t("meeting_minutes.sources.points.oui", n: notes_points, total: points.size) : t("meeting_minutes.sources.points.non"), "meeting-minutes-source-points") %>
     <% end %>
     <% if Array(s["notes_by"]).any? %>
-      <% puce.call(true, t("meeting_minutes.sources.notes_de", names: s["notes_by"].to_sentence), "meeting-minutes-source-notes") %>
+      <% chip_for.call(true, t("meeting_minutes.sources.notes_de", names: s["notes_by"].to_sentence), "meeting-minutes-source-notes") %>
     <% end %>
     <% if s["actions"].to_i.positive? %>
-      <% puce.call(true, t("meeting_minutes.sources.actions", count: s["actions"].to_i), "meeting-minutes-source-actions") %>
+      <% chip_for.call(true, t("meeting_minutes.sources.actions", count: s["actions"].to_i), "meeting-minutes-source-actions") %>
     <% end %>
     <% if s["comments"].to_i.positive? %>
-      <% puce.call(true, t("meeting_minutes.sources.commentaires", count: s["comments"].to_i), "meeting-minutes-source-comments") %>
+      <% chip_for.call(true, t("meeting_minutes.sources.commentaires", count: s["comments"].to_i), "meeting-minutes-source-comments") %>
     <% end %>
   </ul>
 

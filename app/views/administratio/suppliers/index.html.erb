@@ -5,8 +5,8 @@
 <%# 2026-11-01 (Michael) — tableau « façon Airtable » : colonnes choisies par
     personne, sans pagination, totaux en pied ; la ligne s'ouvre dans le panneau. %>
 <div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("suppliers") %>" data-table-columns-table-value="suppliers"
-     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
-     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+     data-table-columns-count-one-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-count-many-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
 <%= table_columns_style("suppliers") %>
 <%= render "administratio/header", current: :suppliers,
       title: t("administratio.fournisseurs.titre"), subtitle: t("administratio.fournisseurs.sous_titre"),
@@ -39,14 +39,14 @@
     </div>
   </details>
 <% end %>
-<%= render "administratio/liste_filtres", path: administratio_suppliers_path,
+<%= render "administratio/list_filters", path: administratio_suppliers_path,
       keep: keep.except(:q, :annee),
       search_query: { value: @query, placeholder: t("administratio.fournisseurs.recherche") },
       selects: [
         { name: :annee, label: t("administratio.fournisseurs.annee"), selected: @year, testid: "fournisseurs-annee",
           options: [ [ t("administratio.fournisseurs.toutes_annees"), "" ] ] + @years.map { |a| [ a.to_s, a ] } }
       ],
-      bascules: [], pastilles: pastille_roles,
+      toggles: [], list_chips: pastille_roles,
       reset_path: administratio_suppliers_path(keep.slice(:structure_id, :tri, :direction)), active: filtre_actif, digest: digest %>
 
 <% if @rows.any? %>
@@ -56,26 +56,26 @@
         <% th = "lg:sticky lg:top-14 z-10 whitespace-nowrap bg-white px-3 py-2 text-left text-xs font-medium text-loam-500 shadow-[inset_0_-1px_0_var(--color-loam-100)] first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
         <%# 2026-11-01 — un clic trie la colonne, le plus lourd ou le plus récent
             d'abord ; un second clic inverse. La flèche dit le tri en cours. %>
-        <% trier = lambda do |key|
+        <% sort_link = lambda do |key|
              active = @sort_order == key
              direction = active && @direction == "desc" ? "asc" : "desc"
-             fleche = active ? dash_icon("chevron-down", size: 12, css: (@direction == "asc" ? "rotate-180" : "")) : nil
-             link_to administratio_suppliers_path(request.query_parameters.except("page").merge("tri" => cle, "direction" => direction)),
+             arrow = active ? dash_icon("chevron-down", size: 12, css: (@direction == "asc" ? "rotate-180" : "")) : nil
+             link_to administratio_suppliers_path(request.query_parameters.except("page").merge("tri" => key, "direction" => direction)),
                      class: "link-plain inline-flex items-center gap-1 transition hover:text-loam-900 #{active ? "text-adm-ink" : ""}",
                      aria: { sort: (active ? (@direction == "asc" ? "ascending" : "descending") : nil) }, data: { testid: "fournisseurs-tri-#{key}" } do
-               safe_join([ t("administratio.fournisseurs.colonnes.#{AdministratioSupplier::SORTED_COLUMNS.fetch(key)}"), fleche ].compact)
+               safe_join([ t("administratio.fournisseurs.colonnes.#{AdministratioSupplier::SORTED_COLUMNS.fetch(key)}"), arrow ].compact)
              end
            end %>
         <%# Un en-tête se glisse pour réordonner les colonnes (2026-11-01). %>
-        <% header = ->(col, content, droite = false) {
-             tag.th(content, class: "#{th}#{" text-right" if droite}", draggable: "true",
+        <% header = ->(col, content, right_aligned = false) {
+             tag.th(content, class: "#{th}#{" text-right" if right_aligned}", draggable: "true",
                     data: { col: col, testid: "table-head-#{col}",
-                            action: "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" })
+                            action: "dragstart->table-columns#grabHeading dragover->table-columns#hoverHeading drop->table-columns#dropHeading dragend->table-columns#endHeading" })
            } %>
         <% heads = Administratio::TableColumns::TABLES["suppliers"][:columns].index_with { |col| header.(col, table_column_label(col, "suppliers")) } %>
         <% heads["pieces"] = header.("pieces", table_column_label("pieces", "suppliers"), true) %>
         <% heads["semos"] = header.("semos", table_column_label("semos", "suppliers"), true) %>
-        <% AdministratioSupplier::SORTED_COLUMNS.each { |key, col| heads[col] = header.(col, trier.call(key), true) } %>
+        <% AdministratioSupplier::SORTED_COLUMNS.each { |key, col| heads[col] = header.(col, sort_link.call(key), true) } %>
         <tr>
           <%= table_open_head(th) %>
           <%= table_columns_cells(:suppliers, heads) %>
@@ -84,7 +84,7 @@
       </thead>
       <tbody>
         <% @rows.each do |l| %>
-          <%= render "rangee", l: l, period: period, current: false %>
+          <%= render "row", l: l, period: period, current: false %>
         <% end %>
       </tbody>
       <%= render "administratio/table_columns_footer", table: "suppliers", count: @total_count,
@@ -94,7 +94,7 @@
     </table>
   </div>
 <% else %>
-  <%= render "administratio/liste_vide", none: !filtre_actif,
+  <%= render "administratio/empty_list", none: !filtre_actif,
         heading: t("administratio.fournisseurs.vide.titre"), body: t("administratio.fournisseurs.vide.corps"),
         filter: t("administratio.fournisseurs.vide.filtre"),
         reset_path: (filtre_actif ? administratio_suppliers_path(keep.slice(:structure_id)) : nil) %>

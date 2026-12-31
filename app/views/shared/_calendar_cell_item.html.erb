@@ -66,7 +66,7 @@
     d'un `entry.participants.include?(...)` recopié ici : une seule définition,
     trois lecteurs. %>
 <% mine = item[:mine] %>
-<% autrui = mine == false %>
+<% someone_else = mine == false %>
 <%# ── ISC-1337 (#1273) — « CE CHANTIER EST RANGÉ » ──────────────────────────
     Décision Michael, 2026-09-17 : le calendrier global est aussi l'HISTORIQUE du
     collectif, donc les événements d'un projet archivé y reviennent toujours. Sans
@@ -105,10 +105,10 @@
     ci-dessous ne sert plus qu'au calendrier de projet, inchangée. %>
 <% if hub %>
 <%= render "shared/calendar_hub_chip", item: item, href: href, color: color, recording: recording,
-      canceled: canceled, mine: mine, autrui: autrui, archive: archive, in_progress: in_progress, infobulle: infobulle %>
+      canceled: canceled, mine: mine, someone_else: someone_else, archive: archive, in_progress: in_progress, infobulle: infobulle %>
 <% else %>
 <%= link_to href,
-      class: "block rounded px-1.5 py-1 text-xs leading-tight transition hover:brightness-95 #{"opacity-70" if archive} #{canceled ? "bg-loam-50 text-loam-400" : in_progress ? "bg-feuille-50 text-feuille-700 ring-2 ring-inset ring-feuille-500" : (mine ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-300" : (autrui ? "bg-loam-50 text-loam-600" : "bg-loam-100 text-loam-700"))}",
+      class: "block rounded px-1.5 py-1 text-xs leading-tight transition hover:brightness-95 #{"opacity-70" if archive} #{canceled ? "bg-loam-50 text-loam-400" : in_progress ? "bg-feuille-50 text-feuille-700 ring-2 ring-inset ring-feuille-500" : (mine ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-300" : (someone_else ? "bg-loam-50 text-loam-600" : "bg-loam-100 text-loam-700"))}",
       style: (color ? "border-left: 3px solid #{color};" : nil),
       title: infobulle,
       "aria-label": infobulle,
@@ -124,7 +124,7 @@
       #887 a mesuré que la largeur du titre est le bien le plus rare de la case
       (un test système garde ≥ 90 % de la puce). Le marqueur va donc à la ligne
       secondaire, et la couleur de fond fait le reste. %>
-  <span class="line-clamp-2 <%= autrui ? "font-medium" : "font-semibold" %> <%= "line-through" if canceled %>" data-testid="cal-event-title"><%= recording&.title %></span>
+  <span class="line-clamp-2 <%= someone_else ? "font-medium" : "font-semibold" %> <%= "line-through" if canceled %>" data-testid="cal-event-title"><%= recording&.title %></span>
   <%# `overflow-hidden` : la ligne secondaire porte désormais des visages de
       taille fixe (ISC-1412). Dans une case de 55 px — la grille à 390 px —
       trois avatars et un « +2 » dépassent la puce ; ils se coupent ici, dans

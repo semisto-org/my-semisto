@@ -26,12 +26,12 @@
 
   <% [ [ :overdue, t("mailers.weekly_tasks.section_late"), true ],
        [ :priority, t("mailers.weekly_tasks.section_priority"), false ],
-       [ :this_week, t("mailers.weekly_tasks.section_week"), false ] ].each do |key, intitule, alert| %>
+       [ :this_week, t("mailers.weekly_tasks.section_week"), false ] ].each do |key, caption_text, alert| %>
     <%# Boucle « emails utiles » (2026-09-27) — dix lignes par pile, puis un lien :
         l'email montre par où commencer, l'écran « Mes tâches » tient la liste. %>
     <% rows = sections[key].first(10) %>
     <% next if rows.empty? %>
-    <p style="<%= tn_mail(:section) %><%= "color:#{tn_mail_color(:alert)};" if alert %>"><%= intitule %></p>
+    <p style="<%= tn_mail(:section) %><%= "color:#{tn_mail_color(:alert)};" if alert %>"><%= caption_text %></p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <% rows.each do |r| %>
         <tr>

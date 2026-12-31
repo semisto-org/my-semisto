@@ -1,7 +1,7 @@
 <% if drawer_request? %>
   <%# 2026-11-01 (Michael) — modifié DANS le panneau latéral du tableau
       (Administratio::DrawerEditing). %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "subsidy-edit-title", testid: "subsidy-edit-drawer", record_id: @subsidy.id, url: administratio_subsidy_path(@subsidy) } do %>
     <%= render layout: "administratio/drawer_form",
           locals: { title: t("administratio.subsidies.edit"), title_id: "subsidy-edit-title", testid: "subsidy-edit",

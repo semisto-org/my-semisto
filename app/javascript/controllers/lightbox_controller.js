@@ -20,12 +20,12 @@ export default class extends Controller {
   // dans `strip`). Tant qu'elle est ouverte, ← / → et le compteur parcourent
   // les vignettes, pas les PDF : les images ne sont pas des `trigger`.
   static targets = ["modal", "panel", "image", "frame", "page", "title", "trigger", "nav", "counter", "fullsize", "fullsizeLabel", "download",
-                    "photo", "strip", "vignette", "modele"]
+                    "photo", "strip", "thumbnail", "template"]
   static values = { reverse: Boolean }
 
   connect() {
     this.index = 0
-    this.galerie = false
+    this.gallery = false
     this.refreshNav()
   }
 
@@ -34,7 +34,7 @@ export default class extends Controller {
 
   // Les flèches et le compteur n'ont pas de sens sur un aperçu isolé.
   refreshNav() {
-    const several = (this.galerie ? this.vignetteTargets : this.triggerTargets).length > 1
+    const several = (this.gallery ? this.thumbnailTargets : this.triggerTargets).length > 1
     this.navTargets.forEach((el) => { el.hidden = !several })
     if (this.hasCounterTarget) this.counterTarget.hidden = !several
   }
@@ -63,48 +63,48 @@ export default class extends Controller {
   openPhoto(event) {
     if (!this.hasStripTarget || event.metaKey || event.ctrlKey || event.shiftKey) return
     event.preventDefault()
-    this.completerGalerie()
+    this.completeGallery()
     this.setGalerie(true)
-    const cle = event.currentTarget.dataset.lightboxCle
-    const from = this.vignetteTargets.findIndex((v) => v.dataset.key === cle)
-    this.showVignette(from >= 0 ? from : 0)
+    const key = event.currentTarget.dataset.lightboxKey
+    const from = this.thumbnailTargets.findIndex((v) => v.dataset.key === key)
+    this.showThumbnail(from >= 0 ? from : 0)
     this.reveal()
   }
 
-  choisir(event) {
-    this.showVignette(this.vignetteTargets.indexOf(event.currentTarget))
+  choose(event) {
+    this.showThumbnail(this.thumbnailTargets.indexOf(event.currentTarget))
   }
 
   // Une image arrivée en direct (diffusion Turbo) n'était pas dans la galerie
   // rendue avec la page : elle y entre, au bout, dans l'ordre de lecture.
-  completerGalerie() {
-    if (!this.hasModeleTarget) return
-    const connues = new Set(this.vignetteTargets.map((v) => v.dataset.key))
+  completeGallery() {
+    if (!this.hasTemplateTarget) return
+    const known = new Set(this.thumbnailTargets.map((v) => v.dataset.key))
     const photos = this.reverseValue ? [...this.photoTargets].reverse() : this.photoTargets
     photos.forEach((photo) => {
-      const { lightboxCle: cle, lightboxUrl: url, lightboxTitle: title, lightboxDownload: download } = photo.dataset
-      if (connues.has(cle)) return
-      connues.add(cle)
-      const vignette = this.modeleTarget.content.firstElementChild.cloneNode(true)
-      Object.assign(vignette.dataset, { cle, url, title: title || "", download: download || "" })
-      vignette.title = title || ""
-      vignette.setAttribute("aria-label", photo.querySelector("img")?.alt || title || "")
-      vignette.querySelector("img").src = url
-      this.stripTarget.appendChild(vignette)
+      const { lightboxCle: key, lightboxUrl: url, lightboxTitle: title, lightboxDownload: download } = photo.dataset
+      if (known.has(key)) return
+      known.add(key)
+      const thumbnail = this.templateTarget.content.firstElementChild.cloneNode(true)
+      Object.assign(thumbnail.dataset, { key, url, title: title || "", download: download || "" })
+      thumbnail.title = title || ""
+      thumbnail.setAttribute("aria-label", photo.querySelector("img")?.alt || title || "")
+      thumbnail.querySelector("img").src = url
+      this.stripTarget.appendChild(thumbnail)
     })
   }
 
   setGalerie(on) {
-    this.galerie = on
-    if (this.hasStripTarget) this.stripTarget.hidden = !on || this.vignetteTargets.length < 2
+    this.gallery = on
+    if (this.hasStripTarget) this.stripTarget.hidden = !on || this.thumbnailTargets.length < 2
     this.refreshNav()
   }
 
-  showVignette(i) {
-    const vignette = this.vignetteTargets[i]
-    if (!vignette) return
+  showThumbnail(i) {
+    const thumbnail = this.thumbnailTargets[i]
+    if (!thumbnail) return
     this.index = i
-    const { url, title, download } = vignette.dataset
+    const { url, title, download } = thumbnail.dataset
     if (this.hasTitleTarget) this.titleTarget.textContent = title || ""
     if (this.hasPanelTarget) this.panelTarget.removeAttribute("data-pdf")
     if (this.hasPageTarget) { this.pageTarget.hidden = true; this.pageTarget.src = "" }
@@ -119,9 +119,9 @@ export default class extends Controller {
       this.downloadTarget.href = download || url
       this.downloadTarget.hidden = !download
     }
-    if (this.hasCounterTarget) this.counterTarget.textContent = `${i + 1} / ${this.vignetteTargets.length}`
-    this.vignetteTargets.forEach((v, j) => v.setAttribute("aria-current", j === i ? "true" : "false"))
-    vignette.scrollIntoView({ block: "nearest", inline: "center" })
+    if (this.hasCounterTarget) this.counterTarget.textContent = `${i + 1} / ${this.thumbnailTargets.length}`
+    this.thumbnailTargets.forEach((v, j) => v.setAttribute("aria-current", j === i ? "true" : "false"))
+    thumbnail.scrollIntoView({ block: "nearest", inline: "center" })
   }
 
   reveal() {
@@ -188,10 +188,10 @@ export default class extends Controller {
 
   // Navigation cyclique : au bout de la grille on revient au premier aperçu.
   step(delta) {
-    const n = (this.galerie ? this.vignetteTargets : this.triggers).length
+    const n = (this.gallery ? this.thumbnailTargets : this.triggers).length
     if (n < 2) return
     const i = (this.index + delta + n) % n
-    if (this.galerie) this.showVignette(i)
+    if (this.gallery) this.showThumbnail(i)
     else this.show(i)
   }
 

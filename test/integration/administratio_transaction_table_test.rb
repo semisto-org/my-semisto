@@ -30,31 +30,31 @@ class AdministratioTransactionTableTest < ActionDispatch::IntegrationTest
 
   test "édition en ligne : contrepartie, catégorie, et le montant qui change de côté" do
     tx = transaction
-    patch champ_administratio_transaction_path(tx), params: { field: "counterpart", value: " Brico Namur " }, headers: STREAM
+    patch field_administratio_transaction_path(tx), params: { field: "counterpart", value: " Brico Namur " }, headers: STREAM
     assert_response :success
     assert_equal "Brico Namur", tx.reload.counterpart
     assert_match "Brico Namur", response.body
 
-    patch champ_administratio_transaction_path(tx), params: { field: "category", value: "Matériel" }, headers: STREAM
+    patch field_administratio_transaction_path(tx), params: { field: "category", value: "Matériel" }, headers: STREAM
     assert_equal "Matériel", tx.reload.category
 
-    patch champ_administratio_transaction_path(tx), params: { field: "credit", value: "12,50" }, headers: STREAM
+    patch field_administratio_transaction_path(tx), params: { field: "credit", value: "12,50" }, headers: STREAM
     assert_equal 1250, tx.reload.amount_cents, "saisi dans Entrée : le mouvement devient une entrée"
 
-    patch champ_administratio_transaction_path(tx), params: { field: "debit", value: "abc" }, headers: STREAM
+    patch field_administratio_transaction_path(tx), params: { field: "debit", value: "abc" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal 1250, tx.reload.amount_cents
 
-    patch champ_administratio_transaction_path(tx), params: { field: "status", value: "ignored" }, headers: STREAM
+    patch field_administratio_transaction_path(tx), params: { field: "status", value: "ignored" }, headers: STREAM
     assert_response :unprocessable_entity
   end
 
   test "un mouvement venu de la banque garde sa date et son montant" do
     tx = transaction(bank_ref: "REF-1")
-    patch champ_administratio_transaction_path(tx), params: { field: "debit", value: "99" }, headers: STREAM
+    patch field_administratio_transaction_path(tx), params: { field: "debit", value: "99" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal(-1000, tx.reload.amount_cents)
-    patch champ_administratio_transaction_path(tx), params: { field: "memo", value: "Facture 42" }, headers: STREAM
+    patch field_administratio_transaction_path(tx), params: { field: "memo", value: "Facture 42" }, headers: STREAM
     assert_response :success
     assert_equal "Facture 42", tx.reload.memo
   end
@@ -71,7 +71,7 @@ class AdministratioTransactionTableTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ "Nouveau nom", "Note", 2000 ], tx.reload.values_at(:counterpart, :memo, :amount_cents)
     assert_match "movement-detail-saved", response.body
-    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(tx, :rangee)}"), response.body
+    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(tx, :row)}"), response.body
 
     # Sans le cadre : l'écran React ouvre la fiche dans son tiroir.
     get administratio_transaction_path(tx)
@@ -82,7 +82,7 @@ class AdministratioTransactionTableTest < ActionDispatch::IntegrationTest
     other = CashAccount.cash_register_for(hubs(:catalunya)).transactions.create!(date: Date.current, amount_euros: "1", direction: "in")
     get administratio_transaction_path(other), headers: FRAME
     assert_response :not_found
-    patch champ_administratio_transaction_path(other), params: { field: "memo", value: "x" }, headers: STREAM
+    patch field_administratio_transaction_path(other), params: { field: "memo", value: "x" }, headers: STREAM
     assert_response :not_found
   end
 end

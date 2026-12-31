@@ -1,0 +1,68 @@
+<%# 2026-11-01 (Michael) — une ligne du répertoire des fournisseurs « façon
+    Airtable » : cellules dans l'ordre choisi (`table_columns`), la ligne
+    s'ouvre dans le panneau latéral. Le n° de TVA et l'e-mail d'un CONTACT
+    s'éditent en ligne ; un nom seulement tapé n'a pas de fiche.
+    Locals : l (AdministratioSupplier::Row), periode ({ structure_id:, annee: }),
+    courante, enregistre / erreur (retour de `champ`). %>
+<% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
+<% c = l.contact %>
+<% path = c ? administratio_supplier_path(c, period) : by_name_administratio_suppliers_path(period.merge(nom: l.name)) %>
+<% empty = empty_cell %>
+<% amount = ->(cents, nb, col, testid) {
+     tag.td((nb.zero? ? "–" : eur_cents(cents)), data: { col: col, testid: testid },
+            class: "#{td} whitespace-nowrap text-right tabular-nums #{cents.zero? ? "text-loam-300" : "font-semibold text-loam-900"}")
+   } %>
+<% cells = {} %>
+<% cells["name"] = capture do %>
+  <td class="<%= td %> max-w-80" data-col="name">
+    <span class="flex items-center gap-2">
+      <%= link_to l.name, path, class: "link-plain truncate font-medium text-loam-900 hover:text-adm-ink", data: { turbo_frame: "document_modal", testid: "fournisseur-open" } %>
+      <% unless c %>
+        <span class="flex-none text-loam-300" title="<%= t("administratio.fournisseurs.sans_contact") %>"><%= dash_icon("pencil", size: 12) %></span>
+      <% end %>
+      <%= link_to path, class: "link-plain flex-none text-loam-300 opacity-0 transition hover:text-adm-ink group-hover:opacity-100 focus-visible:opacity-100",
+            title: t("administratio.fournisseurs.tiroir.page_complete"), aria: { label: t("administratio.fournisseurs.tiroir.page_complete") },
+            data: { turbo_frame: "_top", testid: "fournisseur-page" } do %><%= dash_icon("external-link", size: 12) %><% end %>
+    </span>
+  </td>
+<% end %>
+<% cells["role"] = tag.td(t("administratio.fournisseurs.role.#{l.role}"), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "role" }) %>
+<% cells["pieces"] = tag.td(l.nb, class: "#{td} text-right tabular-nums text-loam-600", data: { col: "pieces" }) %>
+<% cells["depenses"] = amount.(l.expenses_excl_vat, l.expenses_count, "depenses", "fournisseur-depenses-ht") %>
+<% cells["recettes"] = amount.(l.revenues_excl_vat, l.revenues_count, "recettes", "fournisseur-recettes-ht") %>
+<% cells["a_payer"] = tag.td((l.to_pay.zero? ? "–" : eur_cents(l.to_pay)), class: "#{td} whitespace-nowrap text-right tabular-nums #{l.to_pay.zero? ? "text-loam-300" : "text-brand-700"}", data: { col: "a_payer" }) %>
+<% cells["derniere"] = tag.td((l.latest ? l(l.latest, format: "%d/%m/%Y") : "–"), class: "#{td} whitespace-nowrap text-right tabular-nums text-xs text-loam-600", data: { col: "derniere" }) %>
+<%# 2026-11-01 — membre cotisant de l'ASBL, et portefeuille Semos (lecture seule). %>
+<% cells["membre"] = capture do %>
+  <td class="<%= td %> whitespace-nowrap text-xs" data-col="membre" data-testid="fournisseur-membre">
+    <% case l.membership_fee %>
+    <% when "en_ordre" %>
+      <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700" title="<%= t("administratio.fournisseurs.membre.en_ordre_titre", date: l(l.membership_fee_until, format: "%d/%m/%Y")) %>"><%= t("administratio.fournisseurs.membre.en_ordre") %></span>
+    <% when "echue" %>
+      <span class="inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600" title="<%= l.membership_fee_until ? t("administratio.fournisseurs.membre.echue_titre", date: l(l.membership_fee_until, format: "%d/%m/%Y")) : t("administratio.fournisseurs.membre.jamais_titre") %>"><%= t("administratio.fournisseurs.membre.echue") %></span>
+    <% else %>
+      <span class="text-loam-300">–</span>
+    <% end %>
+  </td>
+<% end %>
+<% cells["semos"] = tag.td((l.semos_cents.nil? ? "–" : t("administratio.fournisseurs.semos", amount: Semos.amount(l.semos_cents))),
+      class: "#{td} whitespace-nowrap text-right tabular-nums text-xs #{l.semos_cents.nil? ? "text-loam-300" : (l.semos_cents.negative? ? "text-danger-700" : "text-loam-800")}",
+      data: { col: "semos", testid: "fournisseur-semos" }) %>
+<%# La fiche de facturation : éditable en ligne pour un contact. %>
+<% %w[vat_number email].each do |field| %>
+  <% if c %>
+    <% cells[field] = render("administratio/editable_cell", record: c, url: field_administratio_supplier_path(c, period), field: field, kind: :text, col: field,
+          saved: local_assigns[:saved], error: local_assigns[:error],
+          td_class: "#{td} max-w-48 text-xs #{field == "vat_number" ? "font-mono" : ""} text-loam-700", value: c.public_send(field), testid: "fournisseur-cell-#{field}",
+          shown_value: (c.public_send(field).present? ? tag.span(c.public_send(field), class: "block truncate") : empty)) %>
+  <% else %>
+    <% cells[field] = tag.td(empty_cell(:no_record), class: "#{td} text-xs", title: t("administratio.fournisseurs.tiroir.sans_contact_cellule"), data: { col: field }) %>
+  <% end %>
+<% end %>
+<% cells["city"] = tag.td((c&.city.presence || empty), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "city" }) %>
+<tr <%= tag.attributes(id: (dom_id(c, :row) if c), aria: { current: (local_assigns[:current] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="fournisseur-row"
+    data-controller="row-link" data-row-link-url-value="<%= path %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">
+  <%= table_open_cell(path, td) %>
+  <%= table_columns_cells(:suppliers, cells) %>
+  <td class="<%= td %>"></td>
+</tr>

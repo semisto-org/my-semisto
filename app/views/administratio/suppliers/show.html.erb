@@ -6,7 +6,7 @@
 <% content_for :title, f.name %>
 <% period = { structure_id: @filter_structure&.id }.compact %>
 <% ici = ->(extra = {}) { f.contact ? administratio_supplier_path(f.contact, period.merge(extra)) : by_name_administratio_suppliers_path(period.merge(nom: f.name).merge(extra)) } %>
-<% liste_q = { q: f.name }.merge(period) %>
+<% list_query = { q: f.name }.merge(period) %>
 
 <%= link_to administratio_suppliers_path(period.merge(annee: @year).compact),
       class: "link-plain mb-2 inline-flex items-center gap-1 text-xs font-medium text-loam-500 hover:text-loam-900", data: { testid: "fournisseur-retour" } do %>
@@ -65,7 +65,7 @@
     <% end %>
   </div>
   <% to_pay_count = f.to_pay.count %>
-  <%= link_to (to_pay_count.positive? ? administratio_expenses_path(liste_q.merge(status: "ready_for_payment")) : "#fournisseur-depenses"),
+  <%= link_to (to_pay_count.positive? ? administratio_expenses_path(list_query.merge(status: "ready_for_payment")) : "#fournisseur-depenses"),
         class: "link-plain block bg-white p-5 transition hover:bg-loam-50" do %>
     <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.a_payer") %></p>
     <p class="mt-1 text-2xl font-bold tabular-nums <%= f.to_pay_cents.positive? ? "text-brand-700" : "text-loam-300" %>" data-testid="kpi-fournisseur-a-payer"><%= eur_cents(f.to_pay_cents) %></p>
@@ -74,12 +74,12 @@
       <p class="mt-0.5 text-xs font-medium text-humus-700" data-testid="kpi-fournisseur-a-encaisser"><%= t("administratio.fournisseurs.page.kpis.a_encaisser", amount: eur_cents(f.to_collect_cents)) %></p>
     <% end %>
   <% end %>
-  <% manquants = f.without_receipt_count %>
-  <%= link_to (manquants.positive? ? administratio_expenses_path(liste_q.merge(receipt: "missing")) : "#fournisseur-depenses"),
+  <% missing_count = f.without_receipt_count %>
+  <%= link_to (missing_count.positive? ? administratio_expenses_path(list_query.merge(receipt: "missing")) : "#fournisseur-depenses"),
         class: "link-plain block bg-white p-5 transition hover:bg-loam-50" do %>
     <p class="text-xs font-medium text-loam-500"><%= t("administratio.fournisseurs.page.kpis.justificatifs") %></p>
-    <p class="mt-1 text-2xl font-bold tabular-nums <%= manquants.positive? ? "text-danger-600" : "text-loam-300" %>" data-testid="kpi-fournisseur-justificatifs"><%= manquants %></p>
-    <p class="mt-1 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.kpis.justificatifs_detail", count: manquants) %></p>
+    <p class="mt-1 text-2xl font-bold tabular-nums <%= missing_count.positive? ? "text-danger-600" : "text-loam-300" %>" data-testid="kpi-fournisseur-justificatifs"><%= missing_count %></p>
+    <p class="mt-1 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.kpis.justificatifs_detail", count: missing_count) %></p>
   <% end %>
 </div>
 
@@ -163,8 +163,8 @@
   </div>
 
   <%# ── Dépenses : les rangées de la liste (édition en ligne, panneau) ────── %>
-  <% [ [ :depenses, @expenses, f.expenses_count, "expenses", administratio_expenses_path(liste_q) ],
-       [ :recettes, @revenues, f.revenues_count, "revenues", administratio_revenues_path(liste_q) ] ].each do |key, records, total, folder, list| %>
+  <% [ [ :depenses, @expenses, f.expenses_count, "expenses", administratio_expenses_path(list_query) ],
+       [ :recettes, @revenues, f.revenues_count, "revenues", administratio_revenues_path(list_query) ] ].each do |key, records, total, folder, list| %>
     <% next if records.empty? && key == :recettes %>
     <section id="fournisseur-<%= key %>" class="mt-10" data-testid="fournisseur-<%= key %>">
       <div class="mb-1 flex items-baseline gap-2">
@@ -183,9 +183,9 @@
             <tbody>
               <% records.each do |record| %>
                 <% if key == :depenses %>
-                  <%= render "administratio/expenses/rangee", ex: record, reconciled_count: @expense_counts[record.id], reconciled_accounts: @expense_accounts[record.id], poles: @poles, current: false, without_supplier: true %>
+                  <%= render "administratio/expenses/row", ex: record, reconciled_count: @expense_counts[record.id], reconciled_accounts: @expense_accounts[record.id], poles: @poles, current: false, without_supplier: true %>
                 <% else %>
-                  <%= render "administratio/revenues/rangee", rev: record, reconciled_count: @revenue_counts[record.id], reconciled_accounts: @revenue_accounts[record.id], poles: @poles, current: false, without_supplier: true %>
+                  <%= render "administratio/revenues/row", rev: record, reconciled_count: @revenue_counts[record.id], reconciled_accounts: @revenue_accounts[record.id], poles: @poles, current: false, without_supplier: true %>
                 <% end %>
               <% end %>
             </tbody>

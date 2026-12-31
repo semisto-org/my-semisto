@@ -7,7 +7,7 @@ import { Controller } from "@hotwired/stimulus"
 // boîte) ferme, comme Esc. JS requis pour OUVRIR : sans JS le déclencheur est
 // inerte — assumé pour une app interne (même statut que le jump menu).
 //
-// Transition 06-modal (docs/design-motion.md ; CSS dans motion/modales.css,
+// Transition 06-modal (docs/design-motion.md ; CSS dans motion/modals.css,
 // classes .is-open / .is-closing) : le <dialog> natif ne laisse aucune prise
 // pour transitionner tout seul, dans les deux sens.
 //   - OUVERTURE — showModal() bascule [open] et affiche la boîte D'UN COUP (la
@@ -15,7 +15,7 @@ import { Controller } from "@hotwired/stimulus"
 //     intermédiaire, et rien ne transitionne si le style de départ n'a jamais
 //     été PEINT). On ajoute donc `.is-open` après un DOUBLE
 //     requestAnimationFrame plutôt qu'un seul : la première frame garantit que
-//     le navigateur a peint l'état de départ (scale/opacity de motion/modales.css),
+//     le navigateur a peint l'état de départ (scale/opacity de motion/modals.css),
 //     la seconde bascule vers l'état ouvert — avec un seul rAF, les deux
 //     changements se fondent parfois dans la même frame et rien ne bouge.
 //   - FERMETURE — dialog.close() natif retire [open] IMMÉDIATEMENT : l'élément
@@ -92,7 +92,7 @@ export default class extends Controller {
   }
 
   // « Réduire les animations » (OS) : l'état final doit être IMMÉDIAT, jamais
-  // « rien ne se passe » — motion/modales.css coupe déjà la transition visuelle
+  // « rien ne se passe » — motion/modals.css coupe déjà la transition visuelle
   // (transition: none !important), mais sans ce raccourci le <dialog> resterait
   // ouvert et piégerait le focus pendant --duration-quick sans plus rien montrer
   // à l'écran.

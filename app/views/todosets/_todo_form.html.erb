@@ -150,7 +150,7 @@
 
         `<details>` et non le contrôleur `disclosure`, pour la raison mesurée sur
         les tâches libres : cet écran est tout entier dans un `disclosure`, et
-        `motion/panneaux.css` referme par un sélecteur DESCENDANT. Le repli natif
+        `motion/panels.css` referme par un sélecteur DESCENDANT. Le repli natif
         marche aussi sans JavaScript, ce qui compte pour un champ de saisie.
 
         Une tâche qui PORTE déjà des notes s'ouvre dépliée : replier ce qui existe
@@ -196,16 +196,16 @@
         s'éditent sur place — libellé, état, retrait — par
         `todo[subtasks][<id>][…]` (`apply_subtask_edits`, borné aux enfants de
         CETTE tâche). %>
-    <% existantes = todo ? todo.children.where(recordable_type: "Todo").active.order(:position, :created_at) : [] %>
+    <% existing = todo ? todo.children.where(recordable_type: "Todo").active.order(:position, :created_at) : [] %>
     <%= render layout: "todos/field_row", locals: { label: t("ui.sous_taches") } do %>
       <%# Groupe NOMMÉ, même raison que les notes juste au-dessus. %>
-      <details class="group/sous" data-testid="<%= prefix %>-subtasks-fold" <%= "open" if existantes.any? %>>
+      <details class="group/sous" data-testid="<%= prefix %>-subtasks-fold" <%= "open" if existing.any? %>>
         <summary class="inline-flex cursor-pointer list-none items-center rounded-lg px-2 py-1.5 text-sm text-loam-400 transition hover:bg-loam-50 hover:text-loam-600 group-open/sous:hidden [&::-webkit-details-marker]:hidden"
                  data-testid="<%= prefix %>-subtasks-trigger"><%= t("ui.ajouter_sous_taches") %></summary>
       <div data-controller="subtask-rows" data-testid="<%= prefix %>-subtasks">
-        <% if existantes.any? %>
+        <% if existing.any? %>
           <ul class="mb-2 space-y-1" data-testid="<%= prefix %>-subtasks-existing">
-            <% existantes.each do |s| %>
+            <% existing.each do |s| %>
               <% sub = s.recordable %>
               <li class="flex items-center gap-2" data-testid="<%= prefix %>-subtask-existing">
                 <%# La case porte l'état RÉEL : cochée ici + Enregistrer achève

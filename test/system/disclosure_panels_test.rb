@@ -2,7 +2,7 @@ require "application_system_test_case"
 
 # ISC-991→993 (#1073) — LA RÈGLE DE FERMETURE D'UN PANNEAU, GELÉE AU DOM.
 #
-# `motion/panneaux.css` ferme un disclosure en visant son panneau. Le combinateur
+# `motion/panels.css` ferme un disclosure en visant son panneau. Le combinateur
 # employé décide de tout : un DESCENDANT referme aussi les panneaux imbriqués
 # plus bas dans le sous-arbre — c'est-à-dire ceux d'AUTRES disclosures, que leur
 # propre contrôleur vient peut-être d'ouvrir. Un ENFANT DIRECT (`>`) ne ferme que
@@ -24,7 +24,7 @@ require "application_system_test_case"
 class DisclosurePanelsTest < ApplicationSystemTestCase
   # Les 16 points d'appel, par fichier de vue. Le cliquet : si un 17e panneau
   # apparaît, ce banc échoue tant que son écran n'est pas venu se faire mesurer
-  # ci-dessous — le `>` de `motion/panneaux.css` n'est vrai que tant que la liste
+  # ci-dessous — le `>` de `motion/panels.css` n'est vrai que tant que la liste
   # l'est.
   PANEL_FILES = %w[
     app/views/my_tasks/_quick_add.html.erb
@@ -115,7 +115,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # 1. `[data-controller~="disclosure"]`, jamais `=`. Stimulus définit
   #    `data-controller` comme une LISTE ; un élément qui porte deux contrôleurs
   #    (`"agenda-current disclosure"`) échappait entièrement au balayage — et à
-  #    `motion/panneaux.css`, qui lisait le même sélecteur strict. Le `~=` ne
+  #    `motion/panels.css`, qui lisait le même sélecteur strict. Le `~=` ne
   #    peut qu'ajouter des éléments à mesurer.
   # 2. Les `.tn-acc-panel-inner` se comptent PAR PANNEAU, comme les panneaux se
   #    comptent déjà par disclosure (`aMoi`). Sans ça, un panneau qui en contient
@@ -133,7 +133,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
           : []
         return {
           nom: (el.dataset.testid || '') + '/' + String(el.className).slice(0, 24),
-          panneau: !!panneau,
+          panel: !!panneau,
           direct: panneau ? panneau.parentElement === el : false,
           parent: panneau ? panneau.parentElement.tagName + '.' + String(panneau.parentElement.className).slice(0, 40) : null,
           interneDirect: accordeon
@@ -272,7 +272,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
         assert d["panel"], "#{name} — un disclosure sans panneau : #{d.inspect}"
         assert d["direct"],
                "#{name} — le panneau de #{d['name'].inspect} n'est PAS enfant direct de son disclosure " \
-               "(parent : #{d['parent']}). Le `>` de motion/panneaux.css ne le fermerait plus."
+               "(parent : #{d['parent']}). Le `>` de motion/panels.css ne le fermerait plus."
         assert d["interneDirect"] != false,
                "#{name} — un `.tn-acc-panel-inner` de #{d['name'].inspect} n'est pas enfant direct de son panneau"
       end

@@ -130,7 +130,7 @@
     <section class="mt-4 print:hidden print-hide" data-testid="upload-transcription">
       <%= turbo_stream_from @upload.recordable, :transcription %>
       <div id="<%= dom_id(@upload.recordable, :upload_transcription_stream) %>">
-        <%= render "uploads/transcripts/stream", upload: @upload.recordable, avec_actions: true %>
+        <%= render "uploads/transcripts/stream", upload: @upload.recordable, with_actions: true %>
       </div>
     </section>
   <% end %>

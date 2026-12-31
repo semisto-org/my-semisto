@@ -14,7 +14,7 @@
     du même nom, lui, ne vaut que pour l'état déplié — c'est ce que les bancs
     d'ISC-239/240 mesurent depuis toujours, et ils restent vrais. %>
 <% if current_impersonation %>
-  <% nom_impersonne = current_impersonation.target_user.display_name %>
+  <% impersonated_name = current_impersonation.target_user.display_name %>
   <% if impersonation_banner_collapsed? %>
     <%# LA LANGUETTE. `fixed` — donc hors du flux : aucune hauteur volée à
         l'écran qui la porte (c'est tout le défaut d'ISC-1363). Pas de bouton
@@ -24,11 +24,11 @@
       <%= button_to impersonation_banner_path,
             method: :patch,
             class: "flex h-6 items-center gap-1.5 rounded-b-lg border border-t-0 border-amber-300 bg-amber-100 px-2.5 text-xs font-bold text-amber-900 transition hover:bg-amber-200",
-            title: t("network.impersonation.tab_title", name: nom_impersonne),
+            title: t("network.impersonation.tab_title", name: impersonated_name),
             aria: { label: t("network.impersonation.expand") },
             data: { testid: "impersonation-tab" } do %>
         <span class="flex-none" aria-hidden="true"><%= dash_icon("user", size: 12) %></span>
-        <span class="max-w-[9rem] truncate"><%= nom_impersonne %></span>
+        <span class="max-w-[9rem] truncate"><%= impersonated_name %></span>
       <% end %>
     </div>
   <% else %>
@@ -45,7 +45,7 @@
         </span>
         <p class="min-w-0 flex-1">
           <%= t("network.impersonation.banner_html",
-                name: content_tag(:strong, nom_impersonne),
+                name: content_tag(:strong, impersonated_name),
                 hub: content_tag(:span, current_impersonation.hub.name, class: "font-medium")) %>
         </p>
         <%= button_to t("network.impersonation.collapse"), impersonation_banner_path, method: :patch,

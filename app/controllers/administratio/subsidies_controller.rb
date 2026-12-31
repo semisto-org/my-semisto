@@ -51,7 +51,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
     end
     @subsidy.reload if message
     error = ({ field: field, message: "#{t("administratio.subsidies.tableau.colonnes.#{field}")} : #{message}", value: params[:value] } if message)
-    stream = [ turbo_stream.replace(helpers.dom_id(@subsidy, :rangee), partial: "rangee",
+    stream = [ turbo_stream.replace(helpers.dom_id(@subsidy, :row), partial: "row",
                                   locals: { subsidy: @subsidy, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)

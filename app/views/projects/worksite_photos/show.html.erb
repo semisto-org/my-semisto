@@ -321,7 +321,7 @@
                       done: scene.detections_batch["done"].to_i, total: scene.detections_batch["total"].to_i) %>
               </p>
             <% else %>
-              <% lot = [ @undetected_count, PlantDetectionBatchJob::LIMIT ].min %>
+              <% batch_item = [ @undetected_count, PlantDetectionBatchJob::LIMIT ].min %>
               <%# LE LIBELLÉ RESTE COURT, ET LE DÉTAIL DESCEND D'UNE LIGNE.
                   `.btn` porte `white-space: nowrap` : une phrase entière dans un
                   bouton ne se coupe pas, elle POUSSE — et à 390 px elle
@@ -329,11 +329,11 @@
                   a attrapé. Le bouton dit le geste et son nombre ; ce qui reste
                   à faire et ce que ça coûte se lisent en dessous, où le texte a
                   le droit de revenir à la ligne. %>
-              <%= button_to t("conceptio.worksite.detection.batch", count: lot),
+              <%= button_to t("conceptio.worksite.detection.batch", count: batch_item),
                             batch_conception_detections_path, params: { concept_id: @concept.id },
                             class: "btn btn-secondary btn-sm h-11 w-full md:h-8",
                             disabled: @undetected_count.zero?,
-                            form: { data: { turbo_confirm: t("conceptio.worksite.detection.batch_confirm", count: lot) } },
+                            form: { data: { turbo_confirm: t("conceptio.worksite.detection.batch_confirm", count: batch_item) } },
                             data: { testid: "detect-all" } %>
             <% end %>
             <p class="mt-1 text-xs text-loam-400" data-testid="detect-cost">

@@ -10,154 +10,154 @@ import { Controller } from "@hotwired/stimulus"
 //     de la colonne ; les rangées renvoyées par l'édition en ligne la suivent.
 //   - Réordonner : chaque rangée du tableau remet ses cellules `[data-col]`
 //     dans l'ordre ; la colonne des actions (sans `data-col`) reste en dernier,
-//     l'icône « Ouvrir le détail » (`data-col-tete`) en premier.
+//     l'icône « Ouvrir le détail » (`data-col-head`) en premier.
 export default class extends Controller {
-  static targets = ["style", "item", "liste", "compte", "appliquer", "table"]
-  static values = { url: String, table: String, compteUne: String, comptePlusieurs: String }
+  static targets = ["style", "item", "list", "count", "apply", "table"]
+  static values = { url: String, table: String, countOne: String, countMany: String }
 
   connect() {
-    if (this.hasAppliquerTarget) this.appliquerTarget.hidden = true
+    if (this.hasApplyTarget) this.applyTarget.hidden = true
   }
 
   // ── Afficher / masquer ───────────────────────────────────────────────────
-  basculer() {
-    this.appliquerStyle()
-    this.enregistrer()
+  toggle() {
+    this.applyStyle()
+    this.save()
   }
 
   // ── Réordonner depuis le menu ────────────────────────────────────────────
-  monter(event) { this.deplacerItem(event, -1) }
-  descendre(event) { this.deplacerItem(event, 1) }
+  moveUp(event) { this.moveItem(event, -1) }
+  moveDown(event) { this.moveItem(event, 1) }
 
-  deplacerItem(event, sens) {
+  moveItem(event, direction) {
     event.preventDefault()
     const item = event.currentTarget.closest("[data-table-columns-target=item]")
-    const voisin = sens < 0 ? item.previousElementSibling : item.nextElementSibling
-    if (!voisin) return
-    voisin.insertAdjacentElement(sens < 0 ? "beforebegin" : "afterend", item)
+    const neighbor = direction < 0 ? item.previousElementSibling : item.nextElementSibling
+    if (!neighbor) return
+    neighbor.insertAdjacentElement(direction < 0 ? "beforebegin" : "afterend", item)
     event.currentTarget.focus()
-    this.appliquerOrdre()
-    this.enregistrer()
+    this.applyOrder()
+    this.save()
   }
 
-  saisirItem(event) {
-    this.itemSaisi = event.currentTarget
+  grabItem(event) {
+    this.grabbedItem = event.currentTarget
     event.dataTransfer.effectAllowed = "move"
     event.dataTransfer.setData("text/plain", "") // Firefox exige une donnée
-    requestAnimationFrame(() => this.itemSaisi?.classList.add("opacity-40"))
+    requestAnimationFrame(() => this.grabbedItem?.classList.add("opacity-40"))
   }
 
-  survolItem(event) {
-    if (!this.itemSaisi) return
+  hoverItem(event) {
+    if (!this.grabbedItem) return
     event.preventDefault()
-    const cible = event.currentTarget
-    if (cible === this.itemSaisi) return
-    const rect = cible.getBoundingClientRect()
-    const apres = event.clientY > rect.top + rect.height / 2
-    cible.insertAdjacentElement(apres ? "afterend" : "beforebegin", this.itemSaisi)
+    const target = event.currentTarget
+    if (target === this.grabbedItem) return
+    const rect = target.getBoundingClientRect()
+    const after = event.clientY > rect.top + rect.height / 2
+    target.insertAdjacentElement(after ? "afterend" : "beforebegin", this.grabbedItem)
   }
 
-  lacherItem(event) { if (this.itemSaisi) event.preventDefault() }
+  dropItem(event) { if (this.grabbedItem) event.preventDefault() }
 
-  finItem() {
-    if (!this.itemSaisi) return
-    this.itemSaisi.classList.remove("opacity-40")
-    this.itemSaisi = null
-    this.appliquerOrdre()
-    this.enregistrer()
+  endItem() {
+    if (!this.grabbedItem) return
+    this.grabbedItem.classList.remove("opacity-40")
+    this.grabbedItem = null
+    this.applyOrder()
+    this.save()
   }
 
   // ── Réordonner en glissant un en-tête du tableau ─────────────────────────
-  saisirEntete(event) {
-    this.colonneSaisie = event.currentTarget.dataset.col
+  grabHeading(event) {
+    this.grabbedColumn = event.currentTarget.dataset.col
     event.dataTransfer.effectAllowed = "move"
     event.dataTransfer.setData("text/plain", "")
   }
 
-  survolEntete(event) {
-    if (!this.colonneSaisie) return
+  hoverHeading(event) {
+    if (!this.grabbedColumn) return
     event.preventDefault()
-    const cible = event.currentTarget
-    this.effacerCibles()
-    if (cible.dataset.col === this.colonneSaisie) return
-    cible.classList.add(this.apres(event, cible) ? "tn-colonne-cible-apres" : "tn-colonne-cible-avant")
+    const target = event.currentTarget
+    this.clearTargets()
+    if (target.dataset.col === this.grabbedColumn) return
+    target.classList.add(this.after(event, target) ? "tn-column-target-after" : "tn-column-target-before")
   }
 
-  lacherEntete(event) {
-    if (!this.colonneSaisie) return
+  dropHeading(event) {
+    if (!this.grabbedColumn) return
     event.preventDefault()
-    const cible = event.currentTarget
-    const saisie = this.itemTargets.find((i) => i.dataset.col === this.colonneSaisie)
-    const repere = this.itemTargets.find((i) => i.dataset.col === cible.dataset.col)
-    if (saisie && repere && saisie !== repere) {
-      repere.insertAdjacentElement(this.apres(event, cible) ? "afterend" : "beforebegin", saisie)
-      this.appliquerOrdre()
-      this.enregistrer()
+    const target = event.currentTarget
+    const input = this.itemTargets.find((i) => i.dataset.col === this.grabbedColumn)
+    const marker = this.itemTargets.find((i) => i.dataset.col === target.dataset.col)
+    if (input && marker && input !== marker) {
+      marker.insertAdjacentElement(this.after(event, target) ? "afterend" : "beforebegin", input)
+      this.applyOrder()
+      this.save()
     }
-    this.finEntete()
+    this.endHeading()
   }
 
-  finEntete() {
-    this.colonneSaisie = null
-    this.effacerCibles()
+  endHeading() {
+    this.grabbedColumn = null
+    this.clearTargets()
   }
 
-  apres(event, cible) {
-    const rect = cible.getBoundingClientRect()
+  after(event, target) {
+    const rect = target.getBoundingClientRect()
     return event.clientX > rect.left + rect.width / 2
   }
 
-  effacerCibles() {
-    this.element.querySelectorAll(".tn-colonne-cible-avant, .tn-colonne-cible-apres")
-      .forEach((th) => th.classList.remove("tn-colonne-cible-avant", "tn-colonne-cible-apres"))
+  clearTargets() {
+    this.element.querySelectorAll(".tn-column-target-before, .tn-column-target-after")
+      .forEach((th) => th.classList.remove("tn-column-target-before", "tn-column-target-after"))
   }
 
   // ── Revenir aux colonnes par défaut ──────────────────────────────────────
-  async retablir(event) {
+  async restore(event) {
     event.preventDefault()
-    await this.envoyer("DELETE")
+    await this.send("DELETE")
     window.Turbo ? window.Turbo.visit(window.location.href, { action: "replace" }) : window.location.reload()
   }
 
   // ── L'écran et le serveur ────────────────────────────────────────────────
-  get ordre() { return this.itemTargets.map((i) => i.dataset.col) }
+  get order() { return this.itemTargets.map((i) => i.dataset.col) }
 
-  get masquees() {
+  get hidden() {
     return this.itemTargets
       .filter((i) => { const c = i.querySelector("input[type=checkbox]"); return c && !c.disabled && !c.checked })
       .map((i) => i.dataset.col)
   }
 
-  appliquerStyle() {
-    const masquees = this.masquees
-    const selecteurs = masquees.map((c) => `[data-columns-table="${this.tableValue}"] [data-col="${c}"]`)
-    if (this.hasStyleTarget) this.styleTarget.textContent = selecteurs.length ? `${selecteurs.join(",")}{display:none}` : ""
-    if (this.hasCompteTarget) {
-      this.compteTarget.textContent = (masquees.length > 1 ? this.comptePlusieursValue : this.compteUneValue).replace("%{count}", masquees.length)
-      this.compteTarget.classList.toggle("hidden", masquees.length === 0)
+  applyStyle() {
+    const hidden = this.hidden
+    const selectors = hidden.map((c) => `[data-columns-table="${this.tableValue}"] [data-col="${c}"]`)
+    if (this.hasStyleTarget) this.styleTarget.textContent = selectors.length ? `${selectors.join(",")}{display:none}` : ""
+    if (this.hasCountTarget) {
+      this.countTarget.textContent = (hidden.length > 1 ? this.countManyValue : this.countOneValue).replace("%{count}", hidden.length)
+      this.countTarget.classList.toggle("hidden", hidden.length === 0)
     }
   }
 
-  appliquerOrdre() {
-    const ordre = this.ordre
+  applyOrder() {
+    const order = this.order
     this.tableTargets.forEach((table) => {
       table.querySelectorAll("tr").forEach((tr) => {
-        const cellules = Array.from(tr.children)
-        const parColonne = new Map(cellules.filter((c) => c.dataset.col).map((c) => [ c.dataset.col, c ]))
-        if (parColonne.size === 0) return
-        // 2026-11-27 : l'icône « Ouvrir le détail » (`data-col-tete`) reste en tête.
-        const tete = cellules.filter((c) => !c.dataset.col && "colTete" in c.dataset)
-        const reste = cellules.filter((c) => !c.dataset.col && !("colTete" in c.dataset))
-        tr.replaceChildren(...tete, ...ordre.map((c) => parColonne.get(c)).filter(Boolean), ...reste)
+        const cells = Array.from(tr.children)
+        const byColumn = new Map(cells.filter((c) => c.dataset.col).map((c) => [ c.dataset.col, c ]))
+        if (byColumn.size === 0) return
+        // 2026-11-27 : l'icône « Ouvrir le détail » (`data-col-head`) reste en tête.
+        const tete = cells.filter((c) => !c.dataset.col && "colTete" in c.dataset)
+        const remaining = cells.filter((c) => !c.dataset.col && !("colTete" in c.dataset))
+        tr.replaceChildren(...tete, ...order.map((c) => byColumn.get(c)).filter(Boolean), ...remaining)
       })
     })
   }
 
-  enregistrer() {
-    return this.envoyer("PATCH", { order: this.ordre, hidden: this.masquees })
+  save() {
+    return this.send("PATCH", { order: this.order, hidden: this.hidden })
   }
 
-  envoyer(method, body) {
+  send(method, body) {
     return fetch(this.urlValue, {
       method,
       headers: {

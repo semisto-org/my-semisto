@@ -174,7 +174,7 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
 
     sign_in_as @other_one
     post switch_hub_path(@hub)
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_match "a annulé", response.body
     assert_select "[data-testid=notif-cancel-reason]", text: "(Reporté au 12 octobre)"

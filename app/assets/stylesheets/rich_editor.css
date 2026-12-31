@@ -108,33 +108,33 @@ lexxy-toolbar.tn-editor-toolbar {
  * TRAVERS les boutons. z-index 10 : au-dessus du contenu de l'éditeur, sous
  * l'en-tête (z-30) et sous les panneaux flottants de la page.
  *
- * `--tn-entete-collante` est la hauteur de ce qui colle DÉJÀ en haut de
+ * `--tn-sticky-heading` est la hauteur de ce qui colle DÉJÀ en haut de
  * l'écran (l'en-tête du shell), posée plus bas. */
 .tn-editor > lexxy-toolbar.tn-editor-toolbar {
   position: sticky;
-  inset-block-start: var(--tn-entete-collante, 0px);
+  inset-block-start: var(--tn-sticky-heading, 0px);
   z-index: 10;
   background-color: var(--color-white);
 }
 
 /* L'en-tête du shell (layouts `application` et `interface`) : `h-12` + son
  * filet. Celui de My Semisto est `fixed`, `h-14` + filet, mobile seulement. */
-body:has(> header[data-tn-entete="shell"]) {
-  --tn-entete-collante: calc(3rem + 1px);
+body:has(> header[data-tn-heading="shell"]) {
+  --tn-sticky-heading: calc(3rem + 1px);
 }
 
 /* Refonte, étape 5/8 — sur un écran du cadre, l'en-tête du shell est replié
  * sur grand écran (`lg:hidden`) : rien ne colle plus en haut, la barre monte
  * jusqu'au bord. */
 @media (width >= 64rem) {
-  body:has(> header[data-tn-entete="shell"].lg\:hidden) {
-    --tn-entete-collante: 0px;
+  body:has(> header[data-tn-heading="shell"].lg\:hidden) {
+    --tn-sticky-heading: 0px;
   }
 }
 
 @media (width < 64rem) {
-  body:has(header[data-tn-entete="my-semisto"]) {
-    --tn-entete-collante: calc(3.5rem + 1px);
+  body:has(header[data-tn-heading="my-semisto"]) {
+    --tn-sticky-heading: calc(3.5rem + 1px);
   }
 }
 
@@ -144,7 +144,7 @@ body:has(> header[data-tn-entete="shell"]) {
  * plus proche — `overflow-hidden`/`clip` compris. */
 :is(dialog, .overflow-auto, .overflow-y-auto, .overflow-scroll, .overflow-y-scroll,
     .overflow-x-auto, .overflow-hidden, .overflow-y-hidden) {
-  --tn-entete-collante: 0px;
+  --tn-sticky-heading: 0px;
 }
 
 .tn-editor-format-button {

@@ -49,11 +49,11 @@
     <% if retro.actions_full? %>
       <p class="mt-3 text-sm font-medium text-feuille-700" data-testid="retro-actions-full"><%= t("retrospectives.show.decisions.full") %></p>
     <% else %>
-      <% pistes = RetroNote::KISS_KINDS.flat_map { |k| Array(notes[k]) }.select { |r| r.recordable.votes_count.positive? }
+      <% leads = RetroNote::KISS_KINDS.flat_map { |k| Array(notes[k]) }.select { |r| r.recordable.votes_count.positive? }
                                        .sort_by { |r| -r.recordable.votes_count }.first(5) %>
-      <% if pistes.any? %>
+      <% if leads.any? %>
         <p class="mt-4 text-sm text-loam-600"><%= t("retrospectives.show.decisions.top_voted") %>
-          <% pistes.each do |p| %>
+          <% leads.each do |p| %>
             <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-alerte-bg px-2 py-0.5 text-xs font-medium text-loam-800"><%= p.title %> <span class="text-loam-500">· <%= p.recordable.votes_count %></span></span>
           <% end %>
         </p>
@@ -64,7 +64,7 @@
           <span class="field-label"><%= t("retrospectives.show.decisions.action") %></span>
           <%= f.text_field :title, class: "input", required: true, placeholder: t("retrospectives.show.decisions.title_placeholder"),
                 list: "retro-pistes-#{recording.id}", autocomplete: "off" %>
-          <datalist id="retro-pistes-<%= recording.id %>"><% pistes.each do |p| %><option value="<%= p.title %>"></option><% end %></datalist>
+          <datalist id="retro-pistes-<%= recording.id %>"><% leads.each do |p| %><option value="<%= p.title %>"></option><% end %></datalist>
         </label>
         <%# 2026-10-31 — tout le hub sur un projet ouvert : un menu avec recherche. %>
         <div class="field">

@@ -75,7 +75,7 @@ end
 class MileageNotionResumptionTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
-    Rails.application.load_tasks unless Rake::Task.task_defined?("mileage:reprise_notion")
+    Rails.application.load_tasks unless Rake::Task.task_defined?("mileage:restore_from_notion")
     @km37 = @hub.expenses.create!(name: "Remboursement frais km KM-37 (historique)", supplier: "", vat_rate: "exempt",
                                   amount_excl_vat_cents: 6_627, invoice_date: Date.new(2026, 9, 28), status: "paid",
                                   payment_type: "bank_transfer")
@@ -96,7 +96,7 @@ class MileageNotionResumptionTest < ActiveSupport::TestCase
     file = Tempfile.new([ "km", ".json" ])
     file.write(rows.to_json)
     file.flush
-    task = Rake::Task["mileage:reprise_notion"]
+    task = Rake::Task["mileage:restore_from_notion"]
     task.reenable
     ENV["FICHIER"] = file.path
     ENV["CONFIRM"] = confirm

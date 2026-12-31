@@ -1,7 +1,7 @@
 module Api
   module V1
     # v2 : « Me déconnecter », dans l'en-tête de « Mon profil » (v1
-    # `my_semisto/profile/_entete`, DELETE /my/logout →
+    # `my_semisto/profile/_heading`, DELETE /my/logout →
     # `MySemisto::SessionsController#destroy`). Le même geste : les cookies du
     # portail sont purgés et, hors prise d'identité, la session de l'app de ce
     # navigateur se ferme avec (sinon le portail rouvrirait la porte par le pont).

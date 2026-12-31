@@ -15,13 +15,13 @@
 
     Chargée paresseusement dans la frame par utilisateur (patron popup « Mes
     tâches » #784) : elle s'ouvre seule à l'arrivée, se VIDE à la fermeture. %>
-<% naissance = !@action.promoted? %>
+<% is_new_todo = !@action.promoted? %>
 <%= turbo_frame_tag dom_id(@entry, :meeting_actions_promote) do %>
   <div data-controller="modal" data-modal-open-on-connect-value="true" data-modal-clear-on-close-value="true">
     <dialog class="tn-modal" data-modal-target="dialog" data-action="click->modal#backdropClose"
             aria-labelledby="meeting-action-promote-title" data-testid="meeting-actions-promote-modal">
       <div class="tn-modal-box">
-        <h3 id="meeting-action-promote-title" class="mb-3 font-sans text-lg font-semibold text-loam-900"><%= naissance ? t("meeting_actions.modal_titre") : t("meeting_actions.ranger_titre") %></h3>
+        <h3 id="meeting-action-promote-title" class="mb-3 font-sans text-lg font-semibold text-loam-900"><%= is_new_todo ? t("meeting_actions.modal_titre") : t("meeting_actions.ranger_titre") %></h3>
         <p class="mb-4 rounded-lg bg-loam-50 px-3 py-2.5 text-sm text-loam-700" data-testid="promote-recap"><%= @action.body %></p>
         <% if @action.todo_location %>
           <p class="mb-4 text-sm text-loam-600" data-testid="promote-current-location"><%= t("meeting_actions.ranger_actuel", location: @action.todo_location) %></p>
@@ -112,7 +112,7 @@
               <%# L'assigné et l'échéance ne se redemandent PAS sur un
                   déplacement : ils vivent déjà sur la tâche, et les réécrire
                   ici les écraserait en silence à chaque rangement. %>
-              <% if naissance %>
+              <% if is_new_todo %>
                 <div>
                   <label class="mb-1 block text-xs font-semibold text-loam-700" for="promote-assignee"><%= t("meeting_actions.modal_assigne") %></label>
                   <%= select_tag :assignee_id,
@@ -131,7 +131,7 @@
             </div>
             <div class="mt-5 flex items-center justify-end gap-3">
               <button type="button" class="btn btn-secondary" data-action="modal#close"><%= t("ui.annuler") %></button>
-              <%= f.submit naissance ? t("meeting_actions.modal_creer") : t("meeting_actions.ranger_confirmer"),
+              <%= f.submit is_new_todo ? t("meeting_actions.modal_creer") : t("meeting_actions.ranger_confirmer"),
                     class: "btn btn-primary", data: { testid: "promote-submit" } %>
             </div>
           <% end %>

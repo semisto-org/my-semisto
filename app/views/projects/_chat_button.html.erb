@@ -49,9 +49,9 @@
     <% end %>
   <% end %>
 <% else %>
-  <% un_seul = active.one? %>
+  <% only_one = active.one? %>
   <div class="relative inline-flex flex-none text-left" data-controller="overflow-menu" data-testid="project-chat" data-state="on">
-    <% if un_seul %>
+    <% if only_one %>
       <%# Un salon : le bouton y mène tout droit. %>
       <% room = active.first %>
       <%= link_to MessagingHub::Links.room(room.root_recording),
@@ -79,7 +79,7 @@
       </button>
     <% end %>
 
-    <% if !un_seul || !reading %>
+    <% if !only_one || !reading %>
       <div data-overflow-menu-target="panel" hidden role="menu" data-origin="top-left"
            class="tn-menu absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-xl border border-loam-200 bg-white shadow-lg ring-1 ring-black/5"
            data-testid="project-chat-panel">

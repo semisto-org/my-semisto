@@ -2,7 +2,7 @@
 # définir sur quel exercice comptable on travaille (directement dans la sidebar)
 # et que les données affichées partout ne concernent que cet exercice ».
 #
-# Le choix se fait dans la barre (`administratio/_barre_exercice`) : un lien
+# Le choix se fait dans la barre (`administratio/_bar_fiscal_year`) : un lien
 # `?exercice=2025` sur l'écran courant, ou `?exercice=all`. Il est retenu dans la
 # session, par hub, si bien qu'il tient d'écran en écran et d'une visite à
 # l'autre du même navigateur. Sans choix : l'exercice en cours (l'année civile).

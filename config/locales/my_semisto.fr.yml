@@ -1181,6 +1181,7 @@ fr:
       hardiness_hint: La Belgique se situe en zone 7 à 8.
       height_option: "Jusqu'à %{m} m"
       flags:
+        documented_only: Fiche documentée
         native_only: Indigène en Belgique
         exclude_invasive: Exclure les invasives
         with_varieties: Avec des variétés renseignées

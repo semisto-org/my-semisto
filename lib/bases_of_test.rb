@@ -425,13 +425,13 @@ module BasesOfTest
 
   # ── La passe elle-même ────────────────────────────────────────────────────
   class PastView
-    def initialize(root:, now: Time.now, connexion: nil, reason: PATTERN,
+    def initialize(root:, now: Time.now, connection: nil, reason: PATTERN,
                    days: nil, budget: nil, roots: nil, current_base: nil,
                    worktrees: nil)
       @root = root
       @now = now
-      @connection = connexion
-      @provided_connection = !connexion.nil?
+      @connection = connection
+      @provided_connection = !connection.nil?
       @pattern = reason
       @days = days || BasesOfTest.grace_days
       @budget = budget || BasesOfTest.budget_seconds
@@ -490,7 +490,7 @@ module BasesOfTest
     def collect_worktrees
       return @worktrees unless @worktrees == :auto
 
-      BasesOfTest::Worktrees.collect_garbage(upload: @root, now: @now)
+      BasesOfTest::Worktrees.collect_garbage(repository: @root, now: @now)
     rescue StandardError => e
       # ISC-1203, étendu : le ramassage des worktrees ne peut pas davantage
       # faire échouer une suite que celui des bases.

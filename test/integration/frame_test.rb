@@ -21,7 +21,7 @@ class FrameTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert Frame.active?(@teammate)
     assert_select "[data-testid=cadre]"
-    assert_select "body.tn-avec-cadre"
+    assert_select "body.tn-with-frame"
     assert_select "[data-testid=app-switcher-root]", 0
   end
 
@@ -29,8 +29,8 @@ class FrameTest < ActionDispatch::IntegrationTest
     sign_in_as @teammate
     post switch_hub_path(@hub)
     get root_path(ancienne: 1)
-    assert_select "body[data-controller~=cadre-tiroir]"
-    assert_select "header [data-testid=cadre-tiroir-ouvrir][data-action=?]", "cadre-tiroir#ouvrir"
+    assert_select "body[data-controller~=frame-drawer]"
+    assert_select "header [data-testid=cadre-tiroir-ouvrir][data-action=?]", "frame-drawer#open"
     assert_select "[data-testid=cadre-tiroir].hidden.lg\\:hidden" do
       assert_select "[data-testid=cadre-accueil][href=?]", "/"
       assert_select "[data-testid=cadre-tiroir-fermer]"
@@ -102,7 +102,7 @@ class FrameTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre] [data-testid=cadre-directory]", 0
     assert_select "[data-testid=cadre-activite][aria-current=page]"
     # « Agenda » s'appelle « Calendrier ».
-    assert_select "[data-testid=cadre] [data-testid=cadre-agenda][href=?][data-cadre-libelle=?]", "/app/agenda", "Calendrier"
+    assert_select "[data-testid=cadre] [data-testid=cadre-agenda][href=?][data-frame-label=?]", "/app/agenda", "Calendrier"
     # L'avatar ne vit que dans la barre de l'espace membre.
     assert_select "[data-testid=cadre] [data-testid=cadre-identity]", 0
   end
@@ -116,8 +116,8 @@ class FrameTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=cadre-interrupteur-membre][href=?]", "/my"
       assert_select "[data-testid=cadre-interrupteur-membre][aria-current]", 0
       # 2026-10-28 (Michael) — l'infobulle du côté hub nomme le hub courant.
-      assert_select "[data-testid=cadre-interrupteur-hub][data-cadre-libelle=?]", @hub.name
-      assert_select "[data-testid=cadre-interrupteur-membre][data-cadre-libelle=?]", "Espace membre (My Semisto)"
+      assert_select "[data-testid=cadre-interrupteur-hub][data-frame-label=?]", @hub.name
+      assert_select "[data-testid=cadre-interrupteur-membre][data-frame-label=?]", "Espace membre (My Semisto)"
     end
     # 2026-10-28 (Michael) : tout en bas de la barre, dans le pied qui ne
     # défile pas, après Feedback.
@@ -263,10 +263,10 @@ class FrameTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     cookies[:cadre_large] = "1"
     get root_path(ancienne: 1)
-    assert_select "html.tn-cadre-large", 0
+    assert_select "html.tn-frame-wide", 0
     assert_select "[data-testid=cadre-bascule]", 0
-    assert_select "[data-testid=cadre][data-controller~=cadre-infobulle]"
-    assert_select "[data-testid=cadre-agenda][data-cadre-libelle=?]", "Calendrier"
-    assert_select "[data-testid=cadre-accueil][data-cadre-libelle=?]", "Semisto Hub"
+    assert_select "[data-testid=cadre][data-controller~=frame-tooltip]"
+    assert_select "[data-testid=cadre-agenda][data-frame-label=?]", "Calendrier"
+    assert_select "[data-testid=cadre-accueil][data-frame-label=?]", "Semisto Hub"
   end
 end

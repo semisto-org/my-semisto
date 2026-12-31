@@ -112,6 +112,6 @@
 
 /* La fiche d'un membre (modale, ou page seule sur lien direct) : même encre
    prune que l'annuaire, plus de vert de l'ancien portail (2026-11-04). */
-.dm-fiche h2 { color: var(--mh-prune-ink); font-family: var(--font-display); font-weight: 500; }
-.dm-fiche .my-coord svg { color: var(--mh-prune); }
-.dm-fiche li p.font-medium { color: var(--mh-prune-ink); }
+.dm-record h2 { color: var(--mh-prune-ink); font-family: var(--font-display); font-weight: 500; }
+.dm-record .my-coord svg { color: var(--mh-prune); }
+.dm-record li p.font-medium { color: var(--mh-prune-ink); }

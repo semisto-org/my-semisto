@@ -14,8 +14,8 @@
     dépliant), pour qu'un événement ordinaire n'ait pas l'air d'une réunion.
 
     locals : entry (ScheduleEntry) · recording (Recording de l'événement). %>
-<% ma_note = entry.meeting_notes.find_by(user_id: Current.user&.id) %>
-<% notes_vivantes = entry.meeting_running? || entry.meeting_notes.any? %>
+<% my_note = entry.meeting_notes.find_by(user_id: Current.user&.id) %>
+<% live_notes = entry.meeting_running? || entry.meeting_notes.any? %>
 <%# ISC-1035 (#1113) — REPLIABLE : dépliée avant et pendant (on prend ses notes
     en séance), repliée après (elles ont nourri le compte rendu). L'en-tête dit
     combien il y en a. La règle vit dans `MeetingSectionsHelper`. %>
@@ -46,9 +46,9 @@
             disparaît ; les notes déjà prises restent lisibles, elles ont
             existé. %>
         <% if entry.cancelled? %>
-        <% elsif notes_vivantes %>
+        <% elsif live_notes %>
           <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= t("meeting_notes.mine_title") %></h2>
-          <%= render "schedule_entries/meeting_notes/editor", entry: entry, recording: recording, note: ma_note %>
+          <%= render "schedule_entries/meeting_notes/editor", entry: entry, recording: recording, note: my_note %>
         <% else %>
           <div data-controller="disclosure">
             <button type="button" data-action="disclosure#toggle" data-testid="meeting-notes-toggle"
@@ -58,7 +58,7 @@
             </button>
             <div data-disclosure-target="panel" class="tn-acc-panel">
               <div class="tn-acc-panel-inner">
-                <%= render "schedule_entries/meeting_notes/editor", entry: entry, recording: recording, note: ma_note %>
+                <%= render "schedule_entries/meeting_notes/editor", entry: entry, recording: recording, note: my_note %>
               </div>
             </div>
           </div>

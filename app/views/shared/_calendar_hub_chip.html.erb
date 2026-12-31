@@ -10,7 +10,7 @@
         puis les visages à droite, organisateurs d'abord et cerclés (ISC-1463),
         trois au plus et « +N ».
 
-    Les habits sont portés par des classes `tn-cal-puce` (application.css),
+    Les habits sont portés par des classes `tn-cal-chip` (application.css),
     pas par des utilitaires : la même puce change d'encre sur la tuile
     sombre d'aujourd'hui, et ça ne s'écrit bien qu'en CSS descendant.
       · `is-mine`      — j'y participe : carte blanche, filet prune, ombre ;
@@ -25,27 +25,27 @@
           end %>
 <% people = Array(item[:people]) %>
 <%= link_to href,
-      class: "tn-cal-puce #{state} #{"is-archived" if archive}",
+      class: "tn-cal-chip #{state} #{"is-archived" if archive}",
       style: (color ? "--tn-pole: #{color};" : nil),
       title: infobulle,
       "aria-label": infobulle,
       data: { calendar_item: "", testid: "cal-event", mine: (mine.nil? ? nil : mine.to_s), ongoing: (true if in_progress),
               action: "calendar-bubble#open", calendar_bubble_id_param: recording&.id } do %>
-  <span class="tn-cal-puce-titre line-clamp-2 <%= "line-through" if canceled %>" data-testid="cal-event-title"><% if color %><span class="tn-cal-pastille" data-testid="cal-event-pole-dot" aria-hidden="true"></span><% end %><%= recording&.title %></span>
-  <span class="tn-cal-puce-meta">
+  <span class="tn-cal-chip-title line-clamp-2 <%= "line-through" if canceled %>" data-testid="cal-event-title"><% if color %><span class="tn-cal-dot" data-testid="cal-event-pole-dot" aria-hidden="true"></span><% end %><%= recording&.title %></span>
+  <span class="tn-cal-chip-meta">
     <% if canceled %>
-      <span class="tn-cal-etiquette is-cancelled" data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
+      <span class="tn-cal-label is-cancelled" data-testid="cal-event-cancelled"><%= t("ui.event_cancelled_pill") %></span>
     <% end %>
     <% if archive %>
-      <span class="tn-cal-etiquette is-archived" data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
+      <span class="tn-cal-label is-archived" data-testid="cal-event-archived" title="<%= t("ui.event_archived_pill_title") %>"><%= t("ui.event_archived_pill") %></span>
     <% end %>
     <% if in_progress %>
-      <span class="tn-cal-etiquette is-live" title="<%= t("current_event.label") %>" data-testid="cal-event-ongoing"><%= t("current_event.label") %></span>
+      <span class="tn-cal-label is-live" title="<%= t("current_event.label") %>" data-testid="cal-event-ongoing"><%= t("current_event.label") %></span>
     <% end %>
     <% if item[:time_label] %>
       <span class="flex-none font-bold tabular-nums" data-testid="cal-event-time"><%= item[:time_label] %></span>
     <% end %>
-    <span class="tn-cal-puce-projet min-w-0 flex-1 truncate" data-testid="cal-event-project"><%= item[:project]&.name %></span>
+    <span class="tn-cal-chip-project min-w-0 flex-1 truncate" data-testid="cal-event-project"><%= item[:project]&.name %></span>
     <% if item[:minutes] %>
       <span class="flex-none text-feuille-600" data-testid="cal-event-minutes"
             title="<%= t("ui.cal_minutes_done_title") %>" aria-label="<%= t("ui.cal_minutes_done_title") %>">
@@ -59,7 +59,7 @@
           prune, sans liseré blanc. Le `p-0.5` loge cet anneau DANS la boîte : la
           ligne méta coupe ce qui dépasse (`overflow: hidden`), et l'anneau
           sortait rogné en haut, en bas et à droite. %>
-      <span class="tn-cal-visages ml-auto flex flex-none items-center gap-0.5 p-0.5" data-testid="cal-event-participants">
+      <span class="tn-cal-faces ml-auto flex flex-none items-center gap-0.5 p-0.5" data-testid="cal-event-participants">
         <% people.first(3).each do |u, organise| %>
           <%= render "shared/avatar", user: u,
                 title: (organise ? t("ui.cal_hub_organizes_suffix", name: u.display_name) : u.display_name),

@@ -8,7 +8,7 @@
 #
 # Le remède n'est pas d'attendre plus longtemps, c'est d'OBSERVER. Le magasin
 # tient depuis #1224 un état de rangement lisible du dehors
-# (`window.conceptioRangement`) : combien d'écritures le serveur a acquittées
+# (`window.conceptioSaves`) : combien d'écritures le serveur a acquittées
 # depuis le chargement de la page, et s'il reste quelque chose à ranger. Le banc
 # lit cet état au lieu de parier sur une durée.
 module ConceptioPrefsTestHelper
@@ -23,8 +23,8 @@ module ConceptioPrefsTestHelper
     wait_for_database!("aucune préférence de calques n'est arrivée au serveur") do
       page.evaluate_script(<<~JS)
         (() => {
-          const r = window.conceptioRangement
-          return !!(r && r.rangees >= #{minimum} && !r.enAttente())
+          const r = window.conceptioSaves
+          return !!(r && r.count >= #{minimum} && !r.isPending())
         })()
       JS
     end

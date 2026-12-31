@@ -1,6 +1,6 @@
 <% content_for :title, t("playbook.modifier_chapitre") %>
 <% chapter = @chapter.recordable %>
-<%= render layout: "playbook/mise_en_page", locals: { courant: @chapter } do %>
+<%= render layout: "playbook/page_layout", locals: { current: @chapter } do %>
   <div class="max-w-3xl">
     <%= link_to @chapter.title, playbook_chapter_path(@chapter), class: "text-xs font-semibold uppercase tracking-wide text-loam-400 hover:text-brand-700" %>
     <h1 class="mt-1 text-3xl font-semibold text-loam-900"><%= t("playbook.modifier_chapitre") %></h1>
@@ -39,8 +39,8 @@
 
     <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-loam-200 pt-5">
       <div class="flex gap-2">
-        <%= button_to t("playbook.monter"), deplacer_playbook_chapter_path(@chapter, direction: "haut"), method: :patch, class: "btn btn-secondary btn-sm" %>
-        <%= button_to t("playbook.descendre"), deplacer_playbook_chapter_path(@chapter, direction: "bas"), method: :patch, class: "btn btn-secondary btn-sm" %>
+        <%= button_to t("playbook.monter"), move_playbook_chapter_path(@chapter, direction: "haut"), method: :patch, class: "btn btn-secondary btn-sm" %>
+        <%= button_to t("playbook.descendre"), move_playbook_chapter_path(@chapter, direction: "bas"), method: :patch, class: "btn btn-secondary btn-sm" %>
       </div>
       <%= button_to t("playbook.supprimer_chapitre"), trash_recording_path(@chapter), method: :patch, class: "text-sm font-medium text-red-700 hover:underline",
             form: { data: { turbo_confirm: t("playbook.confirmer_suppression_chapitre") } } %>

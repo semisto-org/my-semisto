@@ -101,10 +101,10 @@
         L'ENRICHIT. La modale ne demande que l'épicentre (nom, genre, port) ;
         tout le reste vit dans Planto, et le lien y mène tant que la ligne est
         encore sous les yeux. %>
-    <% neuve = @palette_rows.find { |r| r.id == @palette_new_id } %>
-    <% if neuve && (record_sheet = neuve.recordable.variety || neuve.recordable.plant_species) %>
+    <% new_row = @palette_rows.find { |r| r.id == @palette_new_id } %>
+    <% if new_row && (record_sheet = new_row.recordable.variety || new_row.recordable.plant_species) %>
       <p class="flex flex-wrap items-baseline gap-2 text-xs text-loam-500" data-testid="palette-new-note">
-        <%= t("conceptio.editor.palette.catalogue.complete_hint", name: neuve.recordable.display_name) %>
+        <%= t("conceptio.editor.palette.catalogue.complete_hint", name: new_row.recordable.display_name) %>
         <%= link_to t("conceptio.editor.palette.catalogue.complete"),
                     record_sheet.is_a?(Plant::Variety) ? planto_variety_path(record_sheet) : planto_species_path(record_sheet),
                     class: "font-semibold text-brand-600 underline transition hover:text-brand-800",
@@ -129,10 +129,10 @@
             <%# #1323 (ISC-1361) — LA LIGNE QU'ON VIENT DE CRÉER SE VOIT. Sur un
                 tableur de 189 lignes triées par strate, la ligne neuve tombe au
                 milieu : sans l'anneau, « créé et ajouté » se prouve en
-                cherchant. L'anneau s'efface tout seul (motion/retours.css). %>
-            <% neuf = recording.id == @palette_new_id %>
-            <tr id="palette-row-<%= recording.id %>" class="<%= "t-row-new" if neuf %>"
-                data-testid="<%= neuf ? "palette-row-new" : "palette-row-#{recording.id}" %>">
+                cherchant. L'anneau s'efface tout seul (motion/feedback.css). %>
+            <% is_new = recording.id == @palette_new_id %>
+            <tr id="palette-row-<%= recording.id %>" class="<%= "t-row-new" if is_new %>"
+                data-testid="<%= is_new ? "palette-row-new" : "palette-row-#{recording.id}" %>">
               <% palette_columns(@palette_view).each do |key| %>
                 <td class="px-2 py-2 align-middle"><%= render "projects/conception_editors/palette_cell", recording: recording, key: key %></td>
               <% end %>

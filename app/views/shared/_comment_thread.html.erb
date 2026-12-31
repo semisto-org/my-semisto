@@ -25,20 +25,20 @@
         séparateur ne se rend que s'il SÉPARE : au moins un commentaire avant,
         au moins un après ; quand plusieurs bornes tombent entre deux
         commentaires, seule la dernière parle (les autres borderaient du vide). %>
-    <% bornes = Array(local_assigns[:separators]).sort_by { |s| s[:at] } %>
-    <% deja_rendu = false %>
+    <% bounds = Array(local_assigns[:separators]).sort_by { |s| s[:at] } %>
+    <% already_rendered = false %>
     <% comments.each do |c| %>
-      <% franchies = [] %>
-      <% franchies << bornes.shift while bornes.any? && c.created_at >= bornes.first[:at] %>
-      <% if franchies.any? && deja_rendu %>
+      <% passed_steps = [] %>
+      <% passed_steps << bounds.shift while bounds.any? && c.created_at >= bounds.first[:at] %>
+      <% if passed_steps.any? && already_rendered %>
         <div class="flex max-w-2xl items-center gap-3.5 py-0.5" data-testid="thread-separator">
           <span class="h-px flex-1 bg-loam-100" aria-hidden="true"></span>
-          <span class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= franchies.last[:label] %></span>
+          <span class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= passed_steps.last[:label] %></span>
           <span class="h-px flex-1 bg-loam-100" aria-hidden="true"></span>
         </div>
       <% end %>
       <%= render "shared/comment_line", comment: c, boxed: true %>
-      <% deja_rendu = true %>
+      <% already_rendered = true %>
     <% end %>
     <% if comments.empty? %><p class="text-loam-500" data-testid="comment-empty"><%= t("ui.aucun_commentaire") %></p><% end %>
   </div>

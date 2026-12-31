@@ -70,9 +70,9 @@
               </span>
             </div>
             <div class="-ml-2 flex flex-none items-center gap-1 sm:ml-0">
-              <% [ [ "up", i.zero?, "monter", "M6 15l6-6 6 6" ], [ "down", i == @links.size - 1, "descendre", "M6 9l6 6 6-6" ] ].each do |direction, bout, key, trace| %>
+              <% [ [ "up", i.zero?, "monter", "M6 15l6-6 6 6" ], [ "down", i == @links.size - 1, "descendre", "M6 9l6 6 6-6" ] ].each do |direction, piece, key, trace| %>
                 <%= button_to move_hub_settings_meeting_type_link_path(@type, link), method: :patch, params: { direction: direction },
-                      disabled: bout, title: t("meeting_type_links.admin.#{key}", label: link.label),
+                      disabled: piece, title: t("meeting_type_links.admin.#{key}", label: link.label),
                       "aria-label": t("meeting_type_links.admin.#{key}", label: link.label),
                       class: "flex h-9 w-9 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent",
                       form: { class: "inline-flex" }, data: { testid: "meeting-type-link-#{direction}" } do %>

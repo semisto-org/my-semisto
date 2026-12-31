@@ -86,7 +86,7 @@ class SubtaskNotificationsTest < ActionDispatch::IntegrationTest
     sign_in_as @watcher
     post switch_hub_path(@hub)
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-item]", minimum: 1
     assert_includes response.body, I18n.t("ui.notif_subtask_added")

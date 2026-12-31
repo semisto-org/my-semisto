@@ -25,9 +25,9 @@ const FRAGMENT = "prosemirror" // le nom du XmlFragment dans le Y.Doc
 
 // Une couleur stable par personne : la même dans tous les onglets, sans table.
 const PALETTE = [ "#3B82F6", "#D97706", "#059669", "#DC2626", "#7C3AED", "#DB2777", "#0891B2", "#65A30D" ]
-export const couleurDe = (id) => PALETTE[Math.abs(Number(id) || 0) % PALETTE.length]
+export const colorOf = (id) => PALETTE[Math.abs(Number(id) || 0) % PALETTE.length]
 
-const estDansListe = (state) => {
+const isInList = (state) => {
   const { $from } = state.selection
   for (let d = $from.depth; d > 0; d--) {
     if ($from.node(d).type === schema.nodes.list_item) return true
@@ -35,39 +35,39 @@ const estDansListe = (state) => {
   return false
 }
 
-const basculerTitre = (state, dispatch) => {
+const toggleHeading = (state, dispatch) => {
   const { $from } = state.selection
-  const deja = $from.parent.type === schema.nodes.heading
-  return setBlockType(deja ? schema.nodes.paragraph : schema.nodes.heading, deja ? {} : { level: 2 })(state, dispatch)
+  const already = $from.parent.type === schema.nodes.heading
+  return setBlockType(already ? schema.nodes.paragraph : schema.nodes.heading, already ? {} : { level: 2 })(state, dispatch)
 }
 
-const basculerListe = (type) => (state, dispatch) => {
-  if (estDansListe(state)) return liftListItem(schema.nodes.list_item)(state, dispatch)
+const toggleList = (type) => (state, dispatch) => {
+  if (isInList(state)) return liftListItem(schema.nodes.list_item)(state, dispatch)
   return wrapInList(type)(state, dispatch)
 }
 
-export const commandes = {
-  gras: toggleMark(schema.marks.strong),
-  italique: toggleMark(schema.marks.em),
-  titre: basculerTitre,
-  liste: basculerListe(schema.nodes.bullet_list),
-  numerotee: basculerListe(schema.nodes.ordered_list)
+export const commands = {
+  bold: toggleMark(schema.marks.strong),
+  italic: toggleMark(schema.marks.em),
+  heading: toggleHeading,
+  list: toggleList(schema.nodes.bullet_list),
+  numbered: toggleList(schema.nodes.ordered_list)
 }
 
 // « Ce bouton est-il allumé pour la sélection courante ? »
-export const actif = (state, nom) => {
+export const isActive = (state, name) => {
   const { from, $from, to, empty } = state.selection
-  switch (nom) {
-    case "gras":
-    case "italique": {
-      const mark = nom === "gras" ? schema.marks.strong : schema.marks.em
+  switch (name) {
+    case "bold":
+    case "italic": {
+      const mark = name === "bold" ? schema.marks.strong : schema.marks.em
       if (empty) return Boolean(mark.isInSet(state.storedMarks || $from.marks()))
       return state.doc.rangeHasMark(from, to, mark)
     }
-    case "titre": return $from.parent.type === schema.nodes.heading
-    case "liste":
-    case "numerotee": {
-      const type = nom === "liste" ? schema.nodes.bullet_list : schema.nodes.ordered_list
+    case "heading": return $from.parent.type === schema.nodes.heading
+    case "list":
+    case "numbered": {
+      const type = name === "list" ? schema.nodes.bullet_list : schema.nodes.ordered_list
       for (let d = $from.depth; d > 0; d--) if ($from.node(d).type === type) return true
       return false
     }
@@ -75,7 +75,7 @@ export const actif = (state, nom) => {
   }
 }
 
-const regles = inputRules({
+const rules = inputRules({
   rules: [
     wrappingInputRule(/^\s*([-*])\s$/, schema.nodes.bullet_list),
     wrappingInputRule(/^(\d+)\.\s$/, schema.nodes.ordered_list, (m) => ({ order: +m[1] }),
@@ -89,8 +89,8 @@ const touches = keymap({
   "Mod-z": undo,
   "Shift-Mod-z": redo,
   "Mod-y": redo,
-  "Mod-b": commandes.gras,
-  "Mod-i": commandes.italique,
+  "Mod-b": commands.bold,
+  "Mod-i": commands.italic,
   "Enter": splitListItem(schema.nodes.list_item),
   "Tab": sinkListItem(schema.nodes.list_item),
   "Shift-Tab": liftListItem(schema.nodes.list_item),
@@ -100,16 +100,16 @@ const touches = keymap({
   })
 })
 
-export const versHtml = (doc) => {
-  const conteneur = document.createElement("div")
-  conteneur.appendChild(DOMSerializer.fromSchema(schema).serializeFragment(doc.content))
-  return conteneur.innerHTML
+export const toHtml = (doc) => {
+  const container = document.createElement("div")
+  container.appendChild(DOMSerializer.fromSchema(schema).serializeFragment(doc.content))
+  return container.innerHTML
 }
 
-export const depuisHtml = (html) => {
-  const conteneur = document.createElement("div")
-  conteneur.innerHTML = html
-  return DOMParser.fromSchema(schema).parse(conteneur)
+export const fromHtml = (html) => {
+  const container = document.createElement("div")
+  container.innerHTML = html
+  return DOMParser.fromSchema(schema).parse(container)
 }
 
 // Monte l'éditeur dans `element`. `user` = { id, name } pour les curseurs.
@@ -117,14 +117,14 @@ export const depuisHtml = (html) => {
 // document (jamais pour ce qui arrive des autres) ; `onStatus(etat)` reçoit
 // connecting · online · offline · readonly · rejected ; `onSelection(state)`
 // suit la sélection pour la barre d'outils.
-export function monter({ element, subjectType, subjectId, user, onLocalChange, onStatus, onSelection }) {
+export function mount({ element, subjectType, subjectId, user, onLocalChange, onStatus, onSelection }) {
   const ydoc = new Y.Doc()
   const fragment = ydoc.getXmlFragment(FRAGMENT)
   const provider = new CableProvider(ydoc, { subjectType, subjectId })
-  provider.awareness.setLocalStateField("user", { name: user.name, color: couleurDe(user.id) })
-  provider.onStatus = (etat) => {
-    onStatus?.(etat)
-    if (view && etat === "readonly") view.setProps({ editable: () => false })
+  provider.awareness.setLocalStateField("user", { name: user.name, color: colorOf(user.id) })
+  provider.onStatus = (syncState) => {
+    onStatus?.(syncState)
+    if (view && syncState === "readonly") view.setProps({ editable: () => false })
   }
 
   // ISC-1439 — le semis, quand le serveur nous l'a confié : l'HTML ActionText
@@ -133,7 +133,7 @@ export function monter({ element, subjectType, subjectId, user, onLocalChange, o
   // serait identique) mais elle PART au serveur comme toute mise à jour.
   provider.onSeed = (html) => {
     if (fragment.length > 0) return
-    ydoc.transact(() => prosemirrorToYXmlFragment(depuisHtml(html), fragment), "seed")
+    ydoc.transact(() => prosemirrorToYXmlFragment(fromHtml(html), fragment), "seed")
   }
 
   const state = EditorState.create({
@@ -142,7 +142,7 @@ export function monter({ element, subjectType, subjectId, user, onLocalChange, o
       ySyncPlugin(fragment),
       yCursorPlugin(provider.awareness),
       yUndoPlugin(),
-      regles,
+      rules,
       touches,
       keymap(baseKeymap)
     ]
@@ -156,34 +156,34 @@ export function monter({ element, subjectType, subjectId, user, onLocalChange, o
     // de synchro Yjs dispatche DÈS la construction, avant que `view` existe
     // (mesuré : « Cannot access view before initialization »).
     dispatchTransaction(tr) {
-      const nouveau = this.state.apply(tr)
-      this.updateState(nouveau)
-      onSelection?.(nouveau)
+      const fresh = this.state.apply(tr)
+      this.updateState(fresh)
+      onSelection?.(fresh)
     }
   })
 
   // Une transaction LOCALE = une mise à jour Yjs dont l'origine n'est ni le
   // fournisseur (arrivée du réseau) ni le semis.
-  const surMiseAJour = (_update, origin) => {
+  const onUpdate = (_update, origin) => {
     if (origin === provider || origin === "seed") return
     onLocalChange?.(view.state.doc)
   }
-  ydoc.on("update", surMiseAJour)
+  ydoc.on("update", onUpdate)
 
   return {
     view,
     provider,
     ydoc,
-    html: () => versHtml(view.state.doc),
-    vide: () => view.state.doc.textContent.trim().length === 0,
-    executer(nom) {
-      const commande = commandes[nom]
-      if (!commande) return
-      commande(view.state, view.dispatch)
+    html: () => toHtml(view.state.doc),
+    empty: () => view.state.doc.textContent.trim().length === 0,
+    run(name) {
+      const command = commands[name]
+      if (!command) return
+      command(view.state, view.dispatch)
       view.focus()
     },
-    detruire() {
-      ydoc.off("update", surMiseAJour)
+    destroy() {
+      ydoc.off("update", onUpdate)
       provider.destroy()
       view.destroy()
       ydoc.destroy()

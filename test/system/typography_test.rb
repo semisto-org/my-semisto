@@ -32,14 +32,14 @@ class TypographyTest < ApplicationSystemTestCase
         .map(h => {
           const s = getComputedStyle(h)
           return { tag: h.tagName, family: s.fontFamily, style: s.fontStyle,
-                   grand_titre: h.tagName === 'H1' && h.classList.contains('tn-titre-page'),
+                   grand_titre: h.tagName === 'H1' && h.classList.contains('tn-page-title'),
                    text: (h.textContent || '').trim().slice(0, 40) }
         })
     JS
   end
 
   # Redesign 2026-10-24 — Michael : « on garde la police serif pour le grand
-  # titre, et Lato pour le reste ». Seul le h1 `.tn-titre-page` a droit à la
+  # titre, et Lato pour le reste ». Seul le h1 `.tn-page-title` a droit à la
   # serif (romaine) ; tout autre titre reste en Lato, et rien n'est en italique.
   test "seul le grand titre de page est en serif, et aucun titre n'est en italique" do
     [ [ root_path(ancienne: 1), "accueil" ],

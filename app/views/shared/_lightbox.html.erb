@@ -47,11 +47,11 @@
            class="flex gap-2 overflow-x-auto border-t border-loam-200 bg-white px-3 py-2" data-testid="lightbox-galerie">
         <% gallery.each do |image| %>
           <% thumb = image.variable? && attachment_blob_available?(image.blob) ? cached_representation_path(image.variant(resize_to_fill: [ 112, 112 ])) : rails_blob_path(image, disposition: "inline") %>
-          <%= render "shared/lightbox_vignette", key: image.id, thumb: thumb, title: image.filename.to_s,
+          <%= render "shared/lightbox_thumbnail", key: image.id, thumb: thumb, title: image.filename.to_s,
                 url: rails_blob_path(image, disposition: "inline"), download: rails_blob_path(image, disposition: "attachment") %>
         <% end %>
       </div>
-      <template data-lightbox-target="modele"><%= render "shared/lightbox_vignette", key: "", thumb: "", title: "", url: "", download: "" %></template>
+      <template data-lightbox-target="template"><%= render "shared/lightbox_thumbnail", key: "", thumb: "", title: "", url: "", download: "" %></template>
     <% end %>
 
     <div class="flex items-center justify-end gap-4 border-t border-loam-200 px-4 py-2.5 text-sm">

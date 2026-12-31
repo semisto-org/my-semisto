@@ -26,12 +26,12 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     sign_in @member
     {
       playbook_path => "/app/playbook",
-      playbook_corbeille_path => "/app/playbook/trash",
+      playbook_trash_path => "/app/playbook/trash",
       new_playbook_chapter_path => "/app/playbook/chapters/new",
       playbook_chapter_path(@chapter) => "/app/playbook/chapters/#{@chapter.id}",
       new_playbook_chapter_playbook_page_path(@chapter) => "/app/playbook/chapters/#{@chapter.id}/pages/new",
       playbook_page_path(@published) => "/app/playbook/pages/#{@published.id}",
-      historique_playbook_page_path(@published) => "/app/playbook/pages/#{@published.id}/history"
+      history_playbook_page_path(@published) => "/app/playbook/pages/#{@published.id}/history"
     }.each do |v1, v2|
       get v1
       assert_redirected_to v2
@@ -118,7 +118,7 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     delete playbook_chapter_coauthor_path(chapter, @member.id)
     assert_not chapter.recordable.reload.coauthor?(@member)
 
-    patch deplacer_playbook_chapter_path(chapter, direction: "haut")
+    patch move_playbook_chapter_path(chapter, direction: "haut")
     assert_equal [ "L'essence de Semisto", "Notre gouvernance" ], Playbook.chapters(@hub).map(&:title)
   end
 
@@ -152,7 +152,7 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     to_read = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "to_read").map { _1["title"] } }
     assert_equal [ "Prise de décision" ], to_read.call
 
-    post lu_playbook_page_path(@published)
+    post read_playbook_page_path(@published)
     assert @published.recordable.read_by?(@member)
     assert_equal [], to_read.call
   end

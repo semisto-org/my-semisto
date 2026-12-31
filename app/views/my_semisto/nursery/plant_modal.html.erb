@@ -9,7 +9,7 @@
 <% species = @group.species %>
 <%= turbo_frame_tag "ms-nursery-modal" do %>
   <div data-controller="my-semisto-modal" data-my-semisto-modal-open-on-connect-value="true">
-    <dialog class="my-fiche" data-testid="plant-fiche"
+    <dialog class="my-record" data-testid="plant-fiche"
             data-my-semisto-modal-target="dialog"
             data-action="click->my-semisto-modal#backdrop"
             aria-labelledby="plant-fiche-title">
@@ -18,7 +18,7 @@
       <% lead = @group.lead_photo %>
       <% silhouette_url = species.silhouette_illustration.attached? ? url_for(species.silhouette_illustration) : nil %>
       <div class="relative">
-        <div class="my-fiche-banner overflow-hidden <%= "is-photo" if lead %>" style="background: linear-gradient(135deg,#2D6A4F,#1B4332)">
+        <div class="my-record-banner overflow-hidden <%= "is-photo" if lead %>" style="background: linear-gradient(135deg,#2D6A4F,#1B4332)">
           <% if lead %>
             <%# Repli léger (Stimulus) : URL cassée → silhouette, sinon dégradé nu. %>
             <div class="relative h-full w-full" data-photo-frame

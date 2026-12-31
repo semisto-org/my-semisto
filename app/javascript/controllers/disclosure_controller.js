@@ -49,7 +49,7 @@ export default class extends Controller {
     // Le #hide() ci-dessus doit être INSTANTANÉ pour les panneaux qui démarrent
     // fermés (Idées, Lieux, Types, Congés…) : sans ce garde-fou, chaque
     // chargement de page jouerait une fermeture visible avant que quiconque
-    // ait cliqué. La classe n'arrive qu'à la frame suivante — motion/panneaux.css
+    // ait cliqué. La classe n'arrive qu'à la frame suivante — motion/panels.css
     // coupe toute transition tant qu'elle est absente.
     requestAnimationFrame(() => this.element.classList.add("tn-disclosure-ready"))
   }
@@ -77,7 +77,7 @@ export default class extends Controller {
   }
 
   // Le panneau reste dans le DOM (jamais `hidden`) : c'est ce qui permet à
-  // grid-template-rows d'animer sa hauteur (motion/panneaux.css, .tn-acc-panel).
+  // grid-template-rows d'animer sa hauteur (motion/panels.css, .tn-acc-panel).
   // `inert` retire son contenu du clavier/lecteur d'écran quand il est
   // replié — sans quoi un champ resterait atteignable par Tab sous 0px de
   // hauteur (piège relevé par le skill transitions-dev pour les accordéons).

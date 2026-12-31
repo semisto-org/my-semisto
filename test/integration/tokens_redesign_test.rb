@@ -65,6 +65,6 @@ class TokensRedesignTest < ActiveSupport::TestCase
     assert bar, "la règle de fond de la My Bar a disparu"
     assert_includes bar, "var(--color-bar)"
     assert_match(/\.tn-my-bar :focus-visible \{\s*outline: 2px solid #fff;/, @css)
-    assert_match(/@media \(width >= 90rem\) \{\s*\.tn-my-bar-libelle \{ display: inline; \}/, @css)
+    assert_match(/@media \(width >= 90rem\) \{\s*\.tn-my-bar-label \{ display: inline; \}/, @css)
   end
 end

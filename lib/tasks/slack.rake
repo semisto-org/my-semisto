@@ -48,34 +48,34 @@ namespace :slack do
   # leur nom). Mêmes EXPORT et CORRESPONDANCE que l'import ; à blanc, compte et
   # essaie UN téléchargement pour dire si les liens d'export marchent encore.
   #
-  #   bin/rails slack:fichiers EXPORT=… CORRESPONDANCE=…
-  #   CONFIRM=oui-rapatrier bin/rails slack:fichiers EXPORT=… CORRESPONDANCE=…
+  #   bin/rails slack:files EXPORT=… CORRESPONDANCE=…
+  #   CONFIRM=oui-rapatrier bin/rails slack:files EXPORT=… CORRESPONDANCE=…
   #
   # Si les liens sont révoqués : SLACK_TOKEN=xoxb-… (jeton d'app, portée files:read).
   desc "Rapatrie les fichiers joints des messages Slack importés. À blanc sans CONFIRM=oui-rapatrier."
-  task fichiers: :environment do
-    export = ENV["EXPORT"].presence or abort("[slack:fichiers] EXPORT=… (le ZIP de l'export Slack, ou son dossier décompressé)")
-    match = ENV["CORRESPONDANCE"].presence or abort("[slack:fichiers] CORRESPONDANCE=… (correspondance.json)")
-    abort("[slack:fichiers] export introuvable : #{export}") unless File.exist?(export)
-    abort("[slack:fichiers] correspondance introuvable : #{match}") unless File.exist?(match)
+  task files: :environment do
+    export = ENV["EXPORT"].presence or abort("[slack:files] EXPORT=… (le ZIP de l'export Slack, ou son dossier décompressé)")
+    match = ENV["CORRESPONDANCE"].presence or abort("[slack:files] CORRESPONDANCE=… (correspondance.json)")
+    abort("[slack:files] export introuvable : #{export}") unless File.exist?(export)
+    abort("[slack:files] correspondance introuvable : #{match}") unless File.exist?(match)
 
     hub =
       if ENV["HUB_SLUG"].present?
         Hub.find_by!(slug: ENV["HUB_SLUG"])
       else
         Hub.where("name ILIKE ? OR slug ILIKE ?", "%semisto%", "%semisto%").first ||
-          (Hub.count == 1 ? Hub.first : abort("[slack:fichiers] plusieurs hubs — préciser HUB_SLUG="))
+          (Hub.count == 1 ? Hub.first : abort("[slack:files] plusieurs hubs — préciser HUB_SLUG="))
       end
 
     dry_run = ENV["CONFIRM"] != "oui-rapatrier"
     importer = Legacy::SlackImporter.new(hub:, export:, correspondance: match)
     if importer.problems.any?
-      puts "[slack:fichiers] #{importer.problems.size} problème(s) — rien n'a été écrit :"
+      puts "[slack:files] #{importer.problems.size} problème(s) — rien n'a été écrit :"
       importer.problems.each { |p| puts "  - #{p}" }
       exit 1
     end
 
-    puts "[slack:fichiers] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-rapatrier pour écrire)" : "RAPATRIEMENT"}"
+    puts "[slack:files] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-rapatrier pour écrire)" : "RAPATRIEMENT"}"
     b = importer.repatriate_files!(dry_run: dry_run)
     puts "  #{b[:fichiers]} fichier(s) dans l'export · #{b[:deja_la]} déjà joint(s) · " \
          "#{b[:indisponibles]} indisponible(s) chez Slack · #{b[:sans_ligne]} sans ligne importée"

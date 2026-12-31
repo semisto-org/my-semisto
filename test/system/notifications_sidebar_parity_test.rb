@@ -341,12 +341,12 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     screenshot_responsive "notif-sidebar-05-silenced"
   end
 
-  # ---- motion/panneaux.css — fiche 07-panel-reveal --------------------------
+  # ---- motion/panels.css — fiche 07-panel-reveal --------------------------
 
   # Preuve que la sidebar GLISSE (transform + opacity, .tn-panel-slide) plutôt
   # que de basculer instantanément — et qu'elle repasse bien par `hidden` une
   # fois la fermeture jouée, pour ne pas rester dans l'arbre d'accessibilité.
-  test "la sidebar glisse à l'ouverture et à la fermeture (motion/panneaux.css)" do
+  test "la sidebar glisse à l'ouverture et à la fermeture (motion/panels.css)" do
     sign_in_as @user
     visit root_path(ancienne: 1)
 

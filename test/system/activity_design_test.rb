@@ -59,7 +59,7 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
       const c = chip.getBoundingClientRect(), b = corps.getBoundingClientRect()
       return { chipDroite: Math.round(c.right), corpsGauche: Math.round(b.left),
                chipBas: Math.round(c.bottom), corpsHaut: Math.round(b.top),
-               titre: chip.getAttribute('title') }
+               title: chip.getAttribute('title') }
     })()
   JS
 
@@ -116,10 +116,10 @@ class ActivityDesignSystemTest < ApplicationSystemTestCase
           const p = document.querySelector(sel)
           if (!p) return null
           const s = getComputedStyle(p)
-          return { fond: s.backgroundColor, texte: s.color, radius: s.borderTopLeftRadius }
+          return { background: s.backgroundColor, text: s.color, radius: s.borderTopLeftRadius }
         }
         return { pole: lu('[data-testid=wrapup-project-pill][data-pole=in_situ]'),
-                 neutre: lu('[data-testid=wrapup-project-pill][data-pole=none]') }
+                 neutral: lu('[data-testid=wrapup-project-pill][data-pole=none]') }
       })()
     JS
 

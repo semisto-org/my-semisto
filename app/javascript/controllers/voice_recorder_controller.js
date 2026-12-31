@@ -21,12 +21,12 @@ export default class extends Controller {
     this.chunks = []
     this.timer = null
     this.seconds = 0
-    this.annule = false
+    this.canceled = false
   }
 
   disconnect() {
     clearInterval(this.timer)
-    this.signalerEnregistrement(false)
+    this.signalSaved(false)
     this.releaseStream()
   }
 
@@ -46,7 +46,7 @@ export default class extends Controller {
       return
     }
     this.chunks = []
-    this.annule = false
+    this.canceled = false
     this.mediaRecorder = new MediaRecorder(this.stream)
     this.mediaRecorder.addEventListener("dataavailable", (e) => { if (e.data && e.data.size) this.chunks.push(e.data) })
     this.mediaRecorder.addEventListener("stop", () => this.finalize())
@@ -61,7 +61,7 @@ export default class extends Controller {
 
     // Le geste d'abandon naît AVEC l'enregistrement — c'est tout le sujet de #870.
     if (this.hasCancelTarget) this.cancelTarget.hidden = false
-    this.signalerEnregistrement(true)
+    this.signalSaved(true)
   }
 
   stop() {
@@ -71,7 +71,7 @@ export default class extends Controller {
     this.labelTarget.textContent = this.buttonTarget.dataset.recordLabel
     this.buttonTarget.classList.remove("text-red-600")
     if (this.hasCancelTarget) this.cancelTarget.hidden = true
-    this.signalerEnregistrement(false)
+    this.signalSaved(false)
     this.releaseStream()
   }
 
@@ -81,14 +81,14 @@ export default class extends Controller {
   // ce drapeau, l'enregistrement qu'on vient d'annuler serait quand même attaché
   // au formulaire — l'utilisateur enverrait ce qu'il croyait avoir jeté.
   cancel() {
-    this.annule = true
+    this.canceled = true
     this.stop()
     this.discard()
   }
 
   finalize() {
-    if (this.annule) {
-      this.annule = false
+    if (this.canceled) {
+      this.canceled = false
       this.chunks = []
       return
     }
@@ -106,25 +106,25 @@ export default class extends Controller {
     this.previewTarget.hidden = false
     this.discardTarget.hidden = false
     this.showStatus("")
-    this.annoncerChangement()
+    this.announceChange()
   }
 
   discard() {
     if (this.hasCancelTarget) this.cancelTarget.hidden = true
-    this.signalerEnregistrement(false)
+    this.signalSaved(false)
     this.inputTarget.value = ""
     this.previewTarget.hidden = true
     this.previewTarget.removeAttribute("src")
     this.discardTarget.hidden = true
     this.showStatus("")
-    this.annoncerChangement()
+    this.announceChange()
   }
 
   // Poser `files` par le code ne déclenche AUCUN `change` : le composer de chat
   // ne savait donc jamais qu'une note vocale attendait, et gardait « Envoyer »
   // inerte (Michael, 2026-10-05 : « ça enregistre, puis rien ne part »). On
   // émet l'événement que le navigateur aurait émis pour un fichier choisi.
-  annoncerChangement() {
+  announceChange() {
     this.inputTarget.dispatchEvent(new Event("change", { bubbles: true }))
   }
 
@@ -150,8 +150,8 @@ export default class extends Controller {
   // sidebar le lit sans avoir à connaître celui-ci, et sans couplage entre les
   // deux. Le composer plein écran le pose aussi — il ne coûte rien là où
   // personne ne le lit.
-  signalerEnregistrement(actif) {
-    if (actif) {
+  signalSaved(isActive) {
+    if (isActive) {
       document.body.dataset.voiceRecording = "true"
     } else {
       delete document.body.dataset.voiceRecording

@@ -5,10 +5,10 @@
 <% users = Array(local_assigns[:users]).compact %>
 <% max = local_assigns.fetch(:max, 4) %>
 <% size = { sm: "h-5 w-5 text-glyph", md: "h-7 w-7 text-xs", lg: "h-9 w-9 text-sm" }.fetch(local_assigns.fetch(:size, :md).to_sym) %>
-<% visibles, remaining = users.first(max), [users.size - max, 0].max %>
+<% visible_items, remaining = users.first(max), [users.size - max, 0].max %>
 <% if users.any? %>
   <span class="inline-flex items-center gap-1" role="img" aria-label="<%= avatar_group_label(users, max) %>" data-testid="avatar-group">
-    <% visibles.each do |u| %>
+    <% visible_items.each do |u| %>
       <%= render "shared/avatar", user: u, size: size %>
     <% end %>
     <% if remaining.positive? %>

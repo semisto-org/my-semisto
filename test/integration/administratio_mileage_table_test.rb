@@ -51,7 +51,7 @@ class AdministratioMileageTableTest < ActionDispatch::IntegrationTest
     patch administratio_mileage_claim_path(claim), params: { mileage_claim: { kilometers: "80", period: "04/2026" } }, headers: FRAME.merge(STREAM)
     assert_response :success
     assert_equal 80, claim.reload.kilometers
-    assert_match %(turbo-stream action="replace" target="#{ActionView::RecordIdentifier.dom_id(claim, :rangee)}"), response.body
+    assert_match %(turbo-stream action="replace" target="#{ActionView::RecordIdentifier.dom_id(claim, :row)}"), response.body
     assert_match "mileage-claim-drawer-saved", response.body
 
     patch administratio_mileage_claim_path(claim), params: { mileage_claim: { kilometers: "beaucoup" } }, headers: FRAME
@@ -62,18 +62,18 @@ class AdministratioMileageTableTest < ActionDispatch::IntegrationTest
   test "en ligne : période, trajet et kilomètres ; le montant suit" do
     claim = note
     enter(@admin)
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "kilometers", value: "95,5" }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "kilometers", value: "95,5" }, headers: STREAM
     assert_response :success
     assert_equal 95.5, claim.reload.kilometers.to_f
     assert_equal (95.5 * claim.rate_cents).round, claim.amount_cents
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "period", value: " 05/2026 " }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "period", value: " 05/2026 " }, headers: STREAM
     assert_equal "05/2026", claim.reload.period
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "journey", value: "Yvoir, Namur" }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "journey", value: "Yvoir, Namur" }, headers: STREAM
     assert_equal "Yvoir, Namur", claim.reload.journey
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "kilometers", value: "douze" }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "kilometers", value: "douze" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_select "[data-testid=cellule-erreur]", text: /Kilomètres/
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "status", value: "paid" }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "status", value: "paid" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "submitted", claim.reload.status
   end
@@ -83,16 +83,16 @@ class AdministratioMileageTableTest < ActionDispatch::IntegrationTest
     claim.approve!(by: @admin)
     enter(@member)
     # (La cellule figée dit pourquoi au survol dans l'écran React : `FraisKm.test.tsx`.)
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "period", value: "x" }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "period", value: "x" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "01-03/2026", claim.reload.period
 
     claim.mark_paid!(on: Date.current)
     assert claim.reload.amount_locked?
     enter(@admin)
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "kilometers", value: "1" }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "kilometers", value: "1" }, headers: STREAM
     assert_response :unprocessable_entity
-    patch champ_administratio_mileage_claim_path(claim), params: { field: "journey", value: "Corrigé" }, headers: STREAM
+    patch field_administratio_mileage_claim_path(claim), params: { field: "journey", value: "Corrigé" }, headers: STREAM
     assert_response :success
     assert_equal "Corrigé", claim.reload.journey
   end

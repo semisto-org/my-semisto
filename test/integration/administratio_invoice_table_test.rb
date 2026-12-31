@@ -33,14 +33,14 @@ class AdministratioInvoiceTableTest < ActionDispatch::IntegrationTest
 
   test "un brouillon s'édite en ligne ; une facture émise est figée" do
     draft = draft_invoice
-    patch champ_administratio_sales_invoice_path(draft), params: { field: "title", value: "Taille d'hiver" }, headers: STREAM
+    patch field_administratio_sales_invoice_path(draft), params: { field: "title", value: "Taille d'hiver" }, headers: STREAM
     assert_response :success
     assert_equal "Taille d'hiver", draft.reload.title
-    patch champ_administratio_sales_invoice_path(draft), params: { field: "due_date", value: "2026-12-15" }, headers: STREAM
+    patch field_administratio_sales_invoice_path(draft), params: { field: "due_date", value: "2026-12-15" }, headers: STREAM
     assert_equal Date.new(2026, 12, 15), draft.reload.due_date
 
     draft.issue!(@user)
-    patch champ_administratio_sales_invoice_path(draft), params: { field: "title", value: "Autre" }, headers: STREAM
+    patch field_administratio_sales_invoice_path(draft), params: { field: "title", value: "Autre" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "Taille d'hiver", draft.reload.title
     # (La cellule de l'objet porte son `title` dans l'écran React : `Factures.test.tsx`.)
@@ -60,7 +60,7 @@ class AdministratioInvoiceTableTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "Taille de printemps", draft.reload.title
     assert_match "sales-invoice-drawer-saved", response.body
-    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(draft, :rangee)}"), response.body
+    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(draft, :row)}"), response.body
 
     # Sans le cadre : la page complète est celle de l'écran React (tiroir `?piece=`) ; le PDF reste un lien v1.
     get administratio_sales_invoice_path(draft)

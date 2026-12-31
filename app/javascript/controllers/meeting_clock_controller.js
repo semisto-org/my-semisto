@@ -31,9 +31,9 @@ export default class extends Controller {
     const minutes = Math.max(0, Math.floor((Date.now() - new Date(this.sinceValue).getTime()) / 60000))
     this.element.textContent = this.labelValue.replace("{duration}", this.#format(minutes))
     if (this.limitMinutesValue > 0 && this.hasOverClassValue) {
-      const depasse = minutes > this.limitMinutesValue
-      this.element.classList.toggle(this.overClassValue, depasse)
-      if (this.hasWarnClassValue) this.element.classList.toggle(this.warnClassValue, !depasse && minutes >= this.warnMinutesValue)
+      const overflows = minutes > this.limitMinutesValue
+      this.element.classList.toggle(this.overClassValue, overflows)
+      if (this.hasWarnClassValue) this.element.classList.toggle(this.warnClassValue, !overflows && minutes >= this.warnMinutesValue)
     }
   }
 

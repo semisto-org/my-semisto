@@ -47,7 +47,7 @@
 
 <%# `section-tabs` : un clic d'onglet garde la position de défilement — seule la
     partie sous les onglets change (retour terrain du 2026-10-05). %>
-<%# Redesign 2026-10-24 (PR 8) — onglets SOULIGNÉS (`.tn-onglet`, redesign.css) :
+<%# Redesign 2026-10-24 (PR 8) — onglets SOULIGNÉS (`.tn-tab`, redesign.css) :
     une ligne, l'onglet courant souligné de 3 px à l'encre du pôle Academy. %>
 <nav class="mt-6 flex items-end gap-1.5 border-b border-line" aria-label="<%= t("academio.nav_label") %>" data-controller="section-tabs"
      style="--onglet: <%= section_tabs_color(:academy) %>">
@@ -55,7 +55,7 @@
     <% AcademioHelper::ACADEMIO_TABS.each do |key, spec| %>
       <% active = tab == key %>
       <%= link_to academio_section_path(key),
-            class: "tn-onglet link-plain flex-none",
+            class: "tn-tab link-plain flex-none",
             data: { testid: "academio-tab-#{key}", action: "click->section-tabs#remember" }, "aria-current": (active ? "page" : nil) do %>
         <span class="<%= active ? "text-loam-700" : "text-loam-500" %>"><%= dash_icon(spec[:icon], size: 15) %></span>
         <%= t("academio.tabs.#{key}") %>

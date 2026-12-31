@@ -32,7 +32,7 @@
             </div>
           </div>
 
-          <%= render "my_tasks/tabs", courant: @tab, q: @q, popup: true,
+          <%= render "my_tasks/tabs", current: @tab, q: @q, popup: true,
                 completed: params[:completed] %>
 
           <% if @tab == :assigned %>

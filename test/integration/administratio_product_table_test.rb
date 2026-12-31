@@ -35,7 +35,7 @@ class AdministratioProductTableTest < ActionDispatch::IntegrationTest
     patch administratio_product_path(product), params: { shop_product: { name: "Pommier Reinette", price_euros: "42" } }, headers: FRAME.merge(STREAM)
     assert_response :success
     assert_equal 4200, product.reload.price_cents
-    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(product, :rangee)}"), response.body
+    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(product, :row)}"), response.body
     assert_match "product-drawer-saved", response.body
 
     patch administratio_product_path(product), params: { shop_product: { name: "" } }, headers: FRAME
@@ -49,19 +49,19 @@ class AdministratioProductTableTest < ActionDispatch::IntegrationTest
       "price_euros" => [ "1 234,50 €", :price_cents, 123_450 ], "vat_rate" => [ "21", :vat_rate, "21" ],
       "stock_quantity" => [ "-2", :stock_quantity, -2 ], "stock_kind" => [ "consignment", :stock_kind, "consignment" ],
       "active" => [ "false", :active, false ] }.each do |field, (value, attr, expected)|
-      patch champ_administratio_product_path(product), params: { field: field, value: value }, headers: STREAM
+      patch field_administratio_product_path(product), params: { field: field, value: value }, headers: STREAM
       assert_response :success, field
       assert_equal expected, product.reload.public_send(attr), field
     end
-    patch champ_administratio_product_path(product), params: { field: "price_euros", value: "douze" }, headers: STREAM
+    patch field_administratio_product_path(product), params: { field: "price_euros", value: "douze" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_select "[data-testid=cellule-erreur]", text: /Prix TTC/
     assert_equal 123_450, product.reload.price_cents
-    patch champ_administratio_product_path(product), params: { field: "stock_quantity", value: "2,5" }, headers: STREAM
+    patch field_administratio_product_path(product), params: { field: "stock_quantity", value: "2,5" }, headers: STREAM
     assert_response :unprocessable_entity
-    patch champ_administratio_product_path(product), params: { field: "name", value: "" }, headers: STREAM
+    patch field_administratio_product_path(product), params: { field: "name", value: "" }, headers: STREAM
     assert_response :unprocessable_entity
-    patch champ_administratio_product_path(product), params: { field: "hub_id", value: "1" }, headers: STREAM
+    patch field_administratio_product_path(product), params: { field: "hub_id", value: "1" }, headers: STREAM
     assert_response :unprocessable_entity
   end
 end

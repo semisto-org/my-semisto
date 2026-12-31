@@ -1,6 +1,6 @@
 # Administratif façon Stripe, PR 1 (Michael, 2026-10-20 : « sa propre barre ») —
 # LA BARRE PROPRE À ADMINISTRATIF. Dans la section, elle remplace la barre de My
-# Semisto (`cadre/_barre`) : un espace de travail à part, comme le Stripe
+# Semisto (`frame/_bar`) : un espace de travail à part, comme le Stripe
 # Dashboard, avec un lien « Retour à My Semisto ». Les 13 pastilles de
 # `administratio/_nav` y deviennent cinq groupes.
 module AdministratioBarHelper

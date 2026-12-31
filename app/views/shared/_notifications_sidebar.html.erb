@@ -29,7 +29,7 @@
            leur `aside.sidebar` à 400 px de large. Sous 400 px (téléphone), `w-full`
            reprend la main et le panneau occupe l'écran — refermable par ✕ et Échap. %>
        <%# .tn-panel-slide : glisse depuis le bord droit à l'ouverture/fermeture
-           (motion/panneaux.css, fiche 07-panel-reveal) — translateX plutôt que le
+           (motion/panels.css, fiche 07-panel-reveal) — translateX plutôt que le
            translateY par défaut de la fiche, parce que ce panneau-ci est ancré au
            bord de l'écran, pas encarté dans une carte. %>
        <%# ISC-902 (#1037) — FOND BLANC FRANC, sur toute la hauteur. Le panneau
@@ -62,7 +62,7 @@
       étant `hidden`, il ne se charge qu'à l'ouverture, et une seule fois par
       page. Les flux qui visent ses listes (`notif_new_for_you_list`…) restent
       sans effet tant qu'il n'est pas chargé — il arrivera de toute façon à jour. %>
-  <%= turbo_frame_tag "notifications_sidebar_corps", src: panneau_notifications_path, loading: :lazy,
+  <%= turbo_frame_tag "notifications_sidebar_corps", src: panel_notifications_path, loading: :lazy,
         class: "relative block flex-1 overflow-y-auto", data: { testid: "notifications-sidebar-corps" } do %>
     <p class="px-4 py-6 text-center text-sm text-loam-400"><%= t("ui.chargement") %></p>
   <% end %>

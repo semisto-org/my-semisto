@@ -27,7 +27,7 @@
       elle est permanente, et c'est elle qui apprend le geste de la flèche. %>
   <p class="mt-3 text-sm text-loam-500" data-testid="up-next-blank"><%= t("ui.up_next_blank") %></p>
   <% if @groups_to_follow.present? %>
-    <%= render "my_tasks/group", groups: @groups_to_follow, popup: popup, dans_a_suivre: true %>
+    <%= render "my_tasks/group", groups: @groups_to_follow, popup: popup, in_up_next: true %>
   <% end %>
 </section>
 
@@ -41,8 +41,8 @@
       <span class="h-px flex-1 bg-loam-200"></span>
     </div>
     <div class="mt-2">
-      <% @reminders.each do |rappel| %>
-        <%= render "my_tasks/reminder_row", rappel: rappel, popup: popup %>
+      <% @reminders.each do |reminder_item| %>
+        <%= render "my_tasks/reminder_row", reminder_item: reminder_item, popup: popup %>
       <% end %>
     </div>
   </section>
@@ -77,8 +77,8 @@
         <% if @finished_reminders.any? %>
           <div class="mt-4" data-testid="my-reminders-completed">
             <p class="text-sm font-bold text-loam-800"><%= t("my_tasks.reminders.title") %></p>
-            <% @finished_reminders.each do |rappel| %>
-              <%= render "my_tasks/reminder_row", rappel: rappel, popup: popup %>
+            <% @finished_reminders.each do |reminder_item| %>
+              <%= render "my_tasks/reminder_row", reminder_item: reminder_item, popup: popup %>
             <% end %>
           </div>
         <% end %>

@@ -43,9 +43,9 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
       trigger = css_select("[data-testid=tray-toggle-#{key}]").sole
       assert_equal 1, trigger.css("svg").size, "#{key} : une icône et une seule"
       # Redesign 2026-10-24 (PR 5) — le libellé REVIENT, mais seulement là où il
-      # tient (`.tn-my-bar-libelle`, visible dès 1440 px) ; le bouton « Pointer »
+      # tient (`.tn-my-bar-label`, visible dès 1440 px) ; le bouton « Pointer »
       # a son propre mot. Ailleurs la barre reste en icônes, comme le voulait #741.
-      written = trigger.css(".tn-my-bar-libelle").map(&:text).join.strip
+      written = trigger.css(".tn-my-bar-label").map(&:text).join.strip
       remainder = trigger.text.strip
       if key == "timesheets"
         assert_includes remainder, I18n.t("my_bar.pointer")
@@ -72,7 +72,7 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
       assert_equal "a", button.name, "#{testid} : un lien vers la Messagerie"
       assert_equal MessagingHub::Links.accueil, button["href"], "la Messagerie de l'app React"
       assert_equal 1, button.css("svg").size, "#{testid} : une icône"
-      assert_equal button.css(".tn-my-bar-libelle").text.strip, button.text.strip,
+      assert_equal button.css(".tn-my-bar-label").text.strip, button.text.strip,
         "#{testid} : aucun texte hors du libellé large (redesign PR 5)"
       assert_equal I18n.t(n_i18_key), button["title"]
       assert_equal I18n.t(n_i18_key), button["aria-label"]
@@ -103,11 +103,11 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
 
   # 2026-10-24 (Michael) — au survol, « Mes tâches » devenait illisible : la
   # règle globale des liens (`a:not(…):hover`, encre prune soulignée) battait
-  # le blanc de `.tn-my-bar-entree:hover`. Prune sur prune. Les liens de la
+  # le blanc de `.tn-my-bar-entry:hover`. Prune sur prune. Les liens de la
   # barre portent donc `link-plain`, l'exception prévue par cette règle.
   test "les liens de la barre sombre échappent à l'encre des liens au survol" do
-    assert_select "a.tn-my-bar-entree", minimum: 1
-    assert_select "a.tn-my-bar-entree:not(.link-plain)", 0
+    assert_select "a.tn-my-bar-entry", minimum: 1
+    assert_select "a.tn-my-bar-entry:not(.link-plain)", 0
   end
 
   # 2026-10-27 (Michael) — les Notifications dans la My Bar, à droite de

@@ -66,20 +66,20 @@
       <div class="<%= "tn-acc-panel-inner" if plan %>">
         <% rows = plan ? plan.payment_installments.map { |i| { label: i.label, amount: format("%.2f", i.amount_cents / 100.0), due_on: i.due_on } } : [ { label: "", amount: nil, due_on: nil }, { label: "", amount: nil, due_on: nil } ] %>
         <%= form_with url: payment_plans_path(participant_recording_id: pr.id), method: :post, class: "mt-2 space-y-1.5",
-              data: { controller: "echeancier", echeancier_expected_value: pa.expected_cents,
-                      echeancier_total_label_value: t("echeancier.live.total"), echeancier_equal_label_value: t("echeancier.live.equal"),
-                      echeancier_due_label_value: t("echeancier.live.due"), testid: "plan-form" } do %>
-          <div data-echeancier-target="rows" class="space-y-1.5">
+              data: { controller: "installment-plan", installment_plan_expected_value: pa.expected_cents,
+                      installment_plan_total_label_value: t("echeancier.live.total"), installment_plan_equal_label_value: t("echeancier.live.equal"),
+                      installment_plan_due_label_value: t("echeancier.live.due"), testid: "plan-form" } do %>
+          <div data-installment-plan-target="rows" class="space-y-1.5">
             <% rows.each_with_index do |row, i| %>
               <%= render "participant_lists/payment_plan_row", index: i, row: row %>
             <% end %>
           </div>
-          <template data-echeancier-target="template">
+          <template data-installment-plan-target="template">
             <%= render "participant_lists/payment_plan_row", index: "INDEX", row: { label: "", amount: nil, due_on: nil } %>
           </template>
           <div class="flex flex-wrap items-center gap-2 pt-1">
-            <button type="button" data-action="echeancier#add" class="btn btn-ghost btn-sm" data-testid="plan-add-row"><%= t("echeancier.add_row") %></button>
-            <span class="text-xs text-loam-400 tabular-nums" data-echeancier-target="total" data-testid="plan-live-total"></span>
+            <button type="button" data-action="installment-plan#add" class="btn btn-ghost btn-sm" data-testid="plan-add-row"><%= t("echeancier.add_row") %></button>
+            <span class="text-xs text-loam-400 tabular-nums" data-installment-plan-target="total" data-testid="plan-live-total"></span>
             <%= submit_tag t("echeancier.save"), class: "btn btn-primary btn-sm ml-auto", data: { testid: "plan-save" } %>
           </div>
         <% end %>

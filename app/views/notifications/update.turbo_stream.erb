@@ -6,15 +6,15 @@
     2026-11-16 — « Nouveautés pour toi » est groupé par projet : le groupe de la
     ligne est re-rendu, ou retiré quand il n'a plus rien de non lu. %>
 <% key = @notification.group_key %>
-<% groupe_css = ".#{Notification.group_dom_id(key).tr('_', '-')}" %>
+<% group_selector = ".#{Notification.group_dom_id(key).tr('_', '-')}" %>
 <% group = Notification.new_for_you_group(Current.user, current_hub, key) %>
 <%= turbo_stream.remove_all("##{dom_id(@notification)}") %>
 <% if @read_one %>
   <% if group.any? %>
-    <%= turbo_stream.replace_all(groupe_css, partial: "shared/notif_group",
+    <%= turbo_stream.replace_all(group_selector, partial: "shared/notif_group",
           locals: { key: key, project: group.first.recording&.bucket, notifications: group, hub: current_hub }) %>
   <% else %>
-    <%= turbo_stream.remove_all(groupe_css) %>
+    <%= turbo_stream.remove_all(group_selector) %>
   <% end %>
   <%= turbo_stream.prepend_all(".notif-previous-list", partial: "shared/notification_item",
         locals: { n: @notification, unread: false, hub: current_hub }) %>

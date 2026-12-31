@@ -1,5 +1,5 @@
 # v2 : un fournisseur dans le TIROIR du répertoire (v1
-# `administratio/suppliers/tiroir`) : ses chiffres sur l'exercice choisi, sa
+# `administratio/suppliers/drawer`) : ses chiffres sur l'exercice choisi, sa
 # fiche de facturation (ce que lit une facture), ses dernières pièces et le
 # lien vers sa page complète. Lecture pure, quelques requêtes en tout.
 #

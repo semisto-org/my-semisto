@@ -187,7 +187,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     get new_password_path
     assert_select "#shell_messages", 0
     assert_select "footer.tn-my-bar", 0
-    assert_select "header[data-tn-entete]", 0
+    assert_select "header[data-tn-heading]", 0
   end
 
   private

@@ -22,19 +22,19 @@
         sous le pli, masquées par défaut — la liste système EST une liste pour
         le mécanisme du pli, seul l'écran la présente autrement. %>
     <% if @loose_done.any? %>
-      <% loose_deplie = completed_unfolded?(@loose_list) %>
+      <% loose_unfolded = completed_unfolded?(@loose_list) %>
       <ul class="mt-1">
         <li class="relative flex items-center gap-2 py-0.5 pl-5 transition hover:bg-loam-50 focus-within:bg-loam-50">
           <%= link_to toggle_completed_path(@todoset, @loose_list, q: @q, display: params[:display]),
                 class: "flex min-w-0 flex-1 items-center gap-2 text-loam-500 transition hover:text-loam-700",
-                aria: { expanded: loose_deplie.to_s }, data: { testid: "loose-completed-toggle" } do %>
+                aria: { expanded: loose_unfolded.to_s }, data: { testid: "loose-completed-toggle" } do %>
             <span class="flex h-5 w-5 flex-none items-center justify-center text-feuille-600">
-              <svg class="h-4 w-4 transition <%= "rotate-90" if loose_deplie %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              <svg class="h-4 w-4 transition <%= "rotate-90" if loose_unfolded %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </span>
-            <span class="truncate"><%= loose_deplie ? t("ui.masquer_accomplies") : t("ui.n_accomplies", count: @loose_done.size) %></span>
+            <span class="truncate"><%= loose_unfolded ? t("ui.masquer_accomplies") : t("ui.n_accomplies", count: @loose_done.size) %></span>
           <% end %>
         </li>
-        <% if loose_deplie %><%= render partial: "todosets/todo_line", collection: @loose_done, as: :todo %><% end %>
+        <% if loose_unfolded %><%= render partial: "todosets/todo_line", collection: @loose_done, as: :todo %><% end %>
       </ul>
     <% end %>
     <%# ── ISC-893 — LE GESTE DE BASECAMP, ET RIEN D'AUTRE ────────────────────
@@ -47,7 +47,7 @@
         même chose doivent se ressembler.
 
         `<details>` et non le contrôleur `disclosure` : au départ pour une raison
-        mesurée, aujourd'hui par simple économie. `motion/panneaux.css` refermait
+        mesurée, aujourd'hui par simple économie. `motion/panels.css` refermait
         par un sélecteur DESCENDANT
         (`[data-disclosure-open-value="false"]` suivi du panneau), et cet écran
         est TOUT ENTIER dans un `disclosure` (le panneau « Nouvelle liste ») : un
@@ -86,9 +86,9 @@
   <%# #792 — les listes ENTIÈREMENT terminées se replient par défaut.
       Quand on FILTRE, la recherche l'emporte : on a demandé ces listes-là
       explicitement, les masquer répondrait à côté de la question posée. %>
-  <% listes_terminees = filter ? [] : shown_lists.select { |l| @completed_list_ids.include?(l.id) } %>
-  <% shown_lists -= listes_terminees unless @show_completed_lists %>
-  <% if listes_terminees.any? %>
+  <% completed_lists = filter ? [] : shown_lists.select { |l| @completed_list_ids.include?(l.id) } %>
+  <% shown_lists -= completed_lists unless @show_completed_lists %>
+  <% if completed_lists.any? %>
     <%# La bascule porte le COMPTE : sans lui, on ne sait pas si l'on cache une
         liste ou quinze, donc on ne sait pas si cela vaut le clic. %>
     <div class="mt-4" data-testid="completed-lists-toggle">
@@ -96,8 +96,8 @@
                                completed_lists: @show_completed_lists ? "0" : "1",
                                completed_lists_for: (@todoset.id if @lens_tasks)),
             class: "inline-flex items-center gap-1.5 rounded-full border border-loam-200 px-3 py-1 text-xs font-medium text-loam-600 transition hover:border-brand-200 hover:text-brand-700" do %>
-        <%= @show_completed_lists ? t("ui.todoset_hide_completed_lists", count: listes_terminees.size)
-                                  : t("ui.todoset_show_completed_lists", count: listes_terminees.size) %>
+        <%= @show_completed_lists ? t("ui.todoset_hide_completed_lists", count: completed_lists.size)
+                                  : t("ui.todoset_show_completed_lists", count: completed_lists.size) %>
       <% end %>
     </div>
   <% end %>
@@ -306,20 +306,20 @@
           montre leur « 2 completed » replié (VISUAL-SPEC §15). Une tâche faite
           n'est plus de la matière à décider ; elle sert de preuve, et on va la
           chercher. %>
-      <% accomplies = todos.select { |t| t.recordable.completed? } %>
-      <% in_progress = todos - accomplies %>
-      <% deplie = completed_unfolded?(list) %>
+      <% completed_todos = todos.select { |t| t.recordable.completed? } %>
+      <% in_progress = todos - completed_todos %>
+      <% unfolded = completed_unfolded?(list) %>
       <%# #649 — les NON GROUPÉES d'abord, comme leurs `todos` hors
           `todolist__groups` : un groupe est un conteneur DANS la liste, il ne
           précède pas ce qui n'y est pas rangé. %>
-      <% hors_groupe = in_progress.select { |t| t.parent_id == list.id } %>
+      <% ungrouped = in_progress.select { |t| t.parent_id == list.id } %>
       <% groups = list.todo_groups.to_a %>
       <%# ISC-613 — le ul se rend même VIDE : c'est le réceptacle du drag
           (déposer dans une liste vide, ou hors des groupes), d'où le min-h qui
           lui garde une zone de lâcher quand il n'a aucune ligne. %>
-      <ul id="todo_container_<%= list.id %>" class="mt-1 <%= "min-h-7" if hors_groupe.empty? %>" data-todo-drag-container-id="<%= list.id %>"
+      <ul id="todo_container_<%= list.id %>" class="mt-1 <%= "min-h-7" if ungrouped.empty? %>" data-todo-drag-container-id="<%= list.id %>"
           data-action="dragover->todo-drag#containerDragOver drop->todo-drag#containerDrop">
-        <%= render partial: "todosets/todo_line", collection: hors_groupe, as: :todo %>
+        <%= render partial: "todosets/todo_line", collection: ungrouped, as: :todo %>
       </ul>
       <%# Dès qu'il y a des GROUPES, l'invitation d'ajout de la LISTE remonte
           ICI : posée en pied, elle suivait celle du dernier groupe — deux
@@ -342,21 +342,21 @@
           de liste de plus, à la densité des autres (28-29 px, `py-0.5`, même
           gouttière). Une liste sans accomplie n'en rend aucune — il n'y a rien
           à replier, et une ligne « 0 accomplie » serait du mobilier. %>
-      <% if accomplies.any? %>
+      <% if completed_todos.any? %>
         <ul class="mt-1">
           <%# Mêmes classes qu'une ligne de tâche, à `group` près : ce marqueur ne
               sert qu'à révéler le grip, et la ligne repliée n'en porte pas. %>
           <li class="relative flex items-center gap-2 py-0.5 pl-5 transition hover:bg-loam-50 focus-within:bg-loam-50">
             <%= link_to toggle_completed_path(@todoset, list, q: @q, display: params[:display]),
                   class: "flex min-w-0 flex-1 items-center gap-2 text-loam-500 transition hover:text-loam-700",
-                  aria: { expanded: deplie.to_s }, data: { testid: "todolist-completed-toggle-#{list.id}" } do %>
+                  aria: { expanded: unfolded.to_s }, data: { testid: "todolist-completed-toggle-#{list.id}" } do %>
               <span class="flex h-5 w-5 flex-none items-center justify-center text-feuille-600">
-                <svg class="h-4 w-4 transition <%= "rotate-90" if deplie %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                <svg class="h-4 w-4 transition <%= "rotate-90" if unfolded %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
               </span>
-              <span class="truncate"><%= deplie ? t("ui.masquer_accomplies") : t("ui.n_accomplies", count: accomplies.size) %></span>
+              <span class="truncate"><%= unfolded ? t("ui.masquer_accomplies") : t("ui.n_accomplies", count: completed_todos.size) %></span>
             <% end %>
           </li>
-          <% if deplie %><%= render partial: "todosets/todo_line", collection: accomplies, as: :todo %><% end %>
+          <% if unfolded %><%= render partial: "todosets/todo_line", collection: completed_todos, as: :todo %><% end %>
         </ul>
       <% end %>
       <%# T-k — l'état « liste vide » MESURÉ sur leur « List 1 » : leur liste

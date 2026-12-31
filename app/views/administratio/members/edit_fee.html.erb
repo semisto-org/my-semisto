@@ -22,7 +22,7 @@
 <% end %>
 <% if drawer_request? %>
   <%# 2026-11-01 (Michael) : dans le panneau latéral du tableau des membres. %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "member-fee-title", testid: "member-fee-drawer", record_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
     <%= render layout: "administratio/drawer_form",
           locals: { title: t("administratio.members.mark_fee_paid_title"), title_id: "member-fee-title", testid: "member-fee",

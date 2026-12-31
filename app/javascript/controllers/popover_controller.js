@@ -71,75 +71,75 @@ export default class extends Controller {
   // La MARGE DE SÉCURITÉ d'un panneau recalé : il ne se colle pas au bord de
   // l'écran, il s'en tient à distance de l'ombre qu'il porte (`shadow-lg`).
   // Même constante, même raison que dans `overflow_menu_controller`.
-  static MARGE = 8
+  static EDGE_MARGIN = 8
 
   connect() {
-    this.dehors = (event) => {
+    this.outside = (event) => {
       if (!this.element.open) return
       if (this.element.contains(event.target)) return
       this.element.open = false
     }
-    this.echap = (event) => {
+    this.escape = (event) => {
       if (event.key !== "Escape" || !this.element.open) return
       this.element.open = false
       // Le focus revient à la poignée : sinon Échap laisse le clavier nulle part.
       this.element.querySelector("summary")?.focus()
     }
-    this.bascule = () => { this.element.open ? this.#surveiller() : this.#relacher() }
-    this.reposer = () => {
-      if (this.trame) return
-      this.trame = requestAnimationFrame(() => { this.trame = null; this.#recadrer() })
+    this.toggle = () => { this.element.open ? this.#watch() : this.#release() }
+    this.putBack = () => {
+      if (this.frame) return
+      this.frame = requestAnimationFrame(() => { this.frame = null; this.#reframe() })
     }
-    document.addEventListener("click", this.dehors, true)
-    document.addEventListener("keydown", this.echap)
-    this.element.addEventListener("toggle", this.bascule)
+    document.addEventListener("click", this.outside, true)
+    document.addEventListener("keydown", this.escape)
+    this.element.addEventListener("toggle", this.toggle)
     // Un panneau garni à la demande (le ··· d'une ligne de la Messagerie) change
     // de taille en arrivant : on le remesure.
-    this.element.addEventListener("turbo:frame-load", this.reposer)
+    this.element.addEventListener("turbo:frame-load", this.putBack)
     // Un `<details open>` rendu ouvert par le serveur, ou réadopté par Turbo
     // déjà ouvert, n'émettra jamais son `toggle` : on le prend tel qu'il est.
-    if (this.element.open) this.#surveiller()
+    if (this.element.open) this.#watch()
   }
 
   disconnect() {
-    document.removeEventListener("click", this.dehors, true)
-    document.removeEventListener("keydown", this.echap)
-    this.element.removeEventListener("toggle", this.bascule)
-    this.element.removeEventListener("turbo:frame-load", this.reposer)
-    this.#relacher()
+    document.removeEventListener("click", this.outside, true)
+    document.removeEventListener("keydown", this.escape)
+    this.element.removeEventListener("toggle", this.toggle)
+    this.element.removeEventListener("turbo:frame-load", this.putBack)
+    this.#release()
   }
 
-  #surveiller() {
+  #watch() {
     // En capture : le défilement ne remonte pas, et c'est justement le
     // défilement d'un ANCÊTRE (le fil du salon) qui déplace le déclencheur.
-    document.addEventListener("scroll", this.reposer, true)
-    window.addEventListener("resize", this.reposer)
-    this.#recadrer()
+    document.addEventListener("scroll", this.putBack, true)
+    window.addEventListener("resize", this.putBack)
+    this.#reframe()
   }
 
-  #relacher() {
-    document.removeEventListener("scroll", this.reposer, true)
-    window.removeEventListener("resize", this.reposer)
-    if (this.trame) { cancelAnimationFrame(this.trame); this.trame = null }
-    const panneau = this.#panneau()
-    if (panneau) this.#rendre(panneau)
+  #release() {
+    document.removeEventListener("scroll", this.putBack, true)
+    window.removeEventListener("resize", this.putBack)
+    if (this.frame) { cancelAnimationFrame(this.frame); this.frame = null }
+    const panel = this.#panel()
+    if (panel) this.#render(panel)
   }
 
   // Le panneau flottant d'un `<details>` : son premier enfant direct, hors
   // `<summary>`, que la feuille de style positionne. Un `<details>` de
   // divulgation ordinaire (un accordéon) n'en a aucun — le contrôleur y serait
   // sans effet, ce qui est le comportement voulu.
-  #panneau() {
-    return Array.from(this.element.children).find((enfant) => {
-      if (enfant.tagName === "SUMMARY") return false
-      const position = getComputedStyle(enfant).position
+  #panel() {
+    return Array.from(this.element.children).find((child) => {
+      if (child.tagName === "SUMMARY") return false
+      const position = getComputedStyle(child).position
       return position === "absolute" || position === "fixed"
     }) || null
   }
 
-  #rendre(panneau) {
-    for (const propriete of [ "position", "left", "top", "right", "bottom", "margin", "maxHeight", "overflowY" ]) {
-      panneau.style[propriete] = ""
+  #render(panel) {
+    for (const property of [ "position", "left", "top", "right", "bottom", "margin", "maxHeight", "overflowY" ]) {
+      panel.style[property] = ""
     }
   }
 
@@ -148,89 +148,89 @@ export default class extends Controller {
   // n'est pas `visible` — et c'est bien deux axes qu'il faut lire : le fil du
   // salon ne déclare que `overflow-y: auto`, mais la spec en fait alors
   // `overflow-x: auto` aussi, et le panneau est coupé dans les deux sens.
-  #cadreDeCoupe(panneau) {
-    const marge = this.constructor.MARGE
-    const cadre = {
-      gauche: marge,
-      haut: marge,
-      droite: document.documentElement.clientWidth - marge,
-      bas: document.documentElement.clientHeight - marge
+  #clippingFrame(panel) {
+    const margin = this.constructor.EDGE_MARGIN
+    const frame = {
+      left: margin,
+      top: margin,
+      right: document.documentElement.clientWidth - margin,
+      bottom: document.documentElement.clientHeight - margin
     }
-    let noeud = panneau.parentElement
-    while (noeud && noeud !== document.body) {
-      const style = getComputedStyle(noeud)
+    let node = panel.parentElement
+    while (node && node !== document.body) {
+      const style = getComputedStyle(node)
       if (style.overflowX !== "visible" || style.overflowY !== "visible") {
-        const r = noeud.getBoundingClientRect()
-        cadre.gauche = Math.max(cadre.gauche, r.left)
-        cadre.haut = Math.max(cadre.haut, r.top)
-        cadre.droite = Math.min(cadre.droite, r.right)
-        cadre.bas = Math.min(cadre.bas, r.bottom)
+        const r = node.getBoundingClientRect()
+        frame.left = Math.max(frame.left, r.left)
+        frame.top = Math.max(frame.top, r.top)
+        frame.right = Math.min(frame.right, r.right)
+        frame.bottom = Math.min(frame.bottom, r.bottom)
       }
-      noeud = noeud.parentElement
+      node = node.parentElement
     }
-    return cadre
+    return frame
   }
 
-  #recadrer() {
+  #reframe() {
     if (!this.element.open) return
-    const panneau = this.#panneau()
+    const panel = this.#panel()
     const resume = this.element.querySelector("summary")
-    if (!panneau || !resume) return
+    if (!panel || !resume) return
 
     // On remet les styles en ligne à zéro AVANT de mesurer : sans ça, la
     // deuxième mesure porterait sur le recalage de la première et le
     // cumulerait. C'est aussi ce qui rend la méthode rejouable à chaque
     // défilement sans dériver.
-    this.#rendre(panneau)
+    this.#render(panel)
 
     // La boîte NATURELLE du panneau, celle que la vue a décidée. Le rognage ne
     // la change pas : `getBoundingClientRect` rend la boîte de mise en page,
     // pas la portion peinte — c'est pour ça qu'on peut lire l'ancrage voulu
     // alors même que 93 % du menu est invisible.
-    const p = panneau.getBoundingClientRect()
+    const p = panel.getBoundingClientRect()
     const s = resume.getBoundingClientRect()
-    const cadre = this.#cadreDeCoupe(panneau)
+    const frame = this.#clippingFrame(panel)
 
-    const tient = p.left >= cadre.gauche - 0.5 && p.right <= cadre.droite + 0.5 &&
-                  p.top >= cadre.haut - 0.5 && p.bottom <= cadre.bas + 0.5
-    if (tient) return // il y a la place : on ne touche à rien
+    const fits = p.left >= frame.left - 0.5 && p.right <= frame.right + 0.5 &&
+                  p.top >= frame.top - 0.5 && p.bottom <= frame.bottom + 0.5
+    if (fits) return // il y a la place : on ne touche à rien
 
-    const marge = this.constructor.MARGE
-    const vue = { largeur: document.documentElement.clientWidth, hauteur: document.documentElement.clientHeight }
-    const largeur = p.width
-    const hauteurNaturelle = p.height
-    const hauteur = Math.min(hauteurNaturelle, vue.hauteur - 2 * marge)
+    const margin = this.constructor.EDGE_MARGIN
+    const viewportBox = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }
+    const width = p.width
+    const naturalHeight = p.height
+    const height = Math.min(naturalHeight, viewportBox.height - 2 * margin)
 
     // L'écart que la vue a posé entre le déclencheur et le panneau (`mt-1`) :
     // il est rendu à l'identique de l'autre côté quand on retourne le panneau,
     // pour que rien ne saute à l'œil.
-    const ecart = Math.max(0, p.top - s.bottom)
+    const gap = Math.max(0, p.top - s.bottom)
 
-    let gauche = p.left
-    if (gauche + largeur > vue.largeur - marge) gauche = vue.largeur - marge - largeur
+    let left = p.left
+    if (left + width > viewportBox.width - margin) left = viewportBox.width - margin - width
     // La borne gauche est appliquée EN DERNIER, à dessein : un panneau plus
     // large que la fenêtre entière vaut mieux débordant par la droite (là où le
     // doigt le fera défiler) que par la gauche, où il n'existe plus.
-    if (gauche < marge) gauche = marge
+    if (left < margin) left = margin
 
-    let haut = p.top
-    if (haut + hauteur > vue.hauteur - marge) {
-      const auDessus = s.top - ecart - hauteur
-      haut = auDessus >= marge ? auDessus : vue.hauteur - marge - hauteur
+    let top = p.top
+    if (top + height > viewportBox.height - margin) {
+      const above = s.top - gap - height
+      top = above >= margin ? above : viewportBox.height - margin - height
     }
-    if (haut < marge) haut = marge
+    if (top < margin) top = margin
 
-    panneau.style.position = "fixed"
-    panneau.style.margin = "0"
-    panneau.style.right = "auto"
-    panneau.style.bottom = "auto"
-    panneau.style.left = `${Math.round(gauche)}px`
-    panneau.style.top = `${Math.round(haut)}px`
+    panel.style.position = "fixed"
+    panel.style.margin = "0"
+    panel.style.right = "auto"
+    panel.style.bottom = "auto"
+    panel.style.left = `${Math.round(left)}px`
+    panel.style.top = `${Math.round(top)}px`
     // Un panneau plus haut que la fenêtre ne peut pas « tenir » : il défile
     // sur lui-même plutôt que de sortir par le haut, où l'on ne le retrouve pas.
-    if (hauteur < hauteurNaturelle) {
-      panneau.style.maxHeight = `${Math.round(hauteur)}px`
-      panneau.style.overflowY = "auto"
+    if (height < naturalHeight) {
+      panel.style.maxHeight = `${Math.round(height)}px`
+      panel.style.overflowY = "auto"
     }
   }
 }

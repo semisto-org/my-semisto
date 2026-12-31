@@ -31,7 +31,7 @@ module MessagingHub::WriteAction
     recipients.where.not(id: author.id).where(kind: "human").find_each do |recipient|
       Turbo::StreamsChannel.broadcast_replace_to recipient, hub, :notifications,
                                                  target: "my_bar_pings_activite",
-                                                 partial: "shared/my_bar_pings_activite",
+                                                 partial: "shared/my_bar_pings_activity",
                                                  locals: { who: author.display_name }
       MessagingHub::Diffusion.written!(recipient, hub, location: location, id: id, author: author)
     end

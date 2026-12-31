@@ -2,7 +2,7 @@
     latéral : ses défraiements de l'année (notes km et forfaits), les contrôles
     du barème, et la suppression d'un forfait pas encore payé. %>
 <% row = @row %>
-<%= render layout: "administratio/tiroir_piece",
+<%= render layout: "administratio/record_drawer",
       locals: { labelledby: "volunteer-drawer-title", testid: "volunteer-drawer", record_id: row.key,
                 url: administratio_volunteer_person_path(key: row.key, structure_id: @filter_structure&.id) } do %>
   <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -10,12 +10,12 @@
       <span class="font-medium"><%= t("administratio.volunteers.tableau.annee", year: @year) %></span>
       <span class="ml-auto flex flex-none items-center gap-1">
         <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
-                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+                data-action="record-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </span>
     </div>
-    <h2 id="volunteer-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= row.name %></h2>
+    <h2 id="volunteer-drawer-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-record-drawer-target="title"><%= row.name %></h2>
     <% if row.email.present? %><p class="text-sm text-loam-500"><%= row.email %></p><% end %>
   </header>
   <div class="space-y-6 px-6 py-5">
@@ -31,7 +31,7 @@
       <% end %>
       <div class="col-span-2 text-xs">
         <dt class="font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.liste.colonnes.tables.volunteers.control") %></dt>
-        <dd class="mt-1"><%= render "administratio/volunteers/controle", row: row %></dd>
+        <dd class="mt-1"><%= render "administratio/volunteers/control", row: row %></dd>
       </div>
     </dl>
 

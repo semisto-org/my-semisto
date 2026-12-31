@@ -2,7 +2,7 @@
 # (v1 `administratio/expenses/_detail`) : le numéro, le statut, le fournisseur,
 # les montants, les lignes multi-taux, les dates, la catégorie, les pôles, la
 # structure, la ventilation, les justificatifs et les mouvements bancaires qui
-# la soldent, et le journal de la pièce (v1 `administratio/_piece_journal`).
+# la soldent, et le journal de la pièce (v1 `administratio/_record_journal`).
 # `deletion` dit si la pièce se supprime et à quelle condition (motif exigé
 # pour une pièce numérotée, refus si elle est rapprochée ou dans un exercice
 # clôturé), comme la fiche v1.

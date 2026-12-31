@@ -1,0 +1,10 @@
+<%# Une entrée du cadre (`Frame::Navigation::Entry`). local : entry. %>
+<% active = entry.active?(request.path) %>
+<%= link_to entry.path,
+      class: "my-nav-item #{'is-active' if active}",
+      style: "--accent: #{entry.color}",
+      aria: { current: (active ? "page" : nil) },
+      data: { testid: "cadre-#{entry.key}", frame_label: t(entry.label) } do %>
+  <span class="my-nav-icon"><%= icon_frame(entry.icon) %></span>
+  <span class="tn-frame-text min-w-0 truncate" title="<%= t(entry.label) %>"><%= t(entry.label) %></span>
+<% end %>

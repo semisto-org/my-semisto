@@ -48,7 +48,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
       const b = bloc.getBoundingClientRect()
       const p = plan.getBoundingClientRect()
       const c = courbe.getBoundingClientRect()
-      return { bloc: b.width, voie: p.width, courbe: c.width,
+      return { block: b.width, voie: p.width, courbe: c.width,
                sur_bloc: c.width / b.width, sur_voie: c.width / p.width,
                debordement: document.documentElement.scrollWidth - document.documentElement.clientWidth }
     })()
@@ -165,7 +165,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
   #
   # ON MESURE LA VISIBILITÉ, on ne relit pas le JavaScript : le piège du dépôt
   # est un repli imbriqué qui ne s'ouvre jamais parce qu'un sélecteur DESCENDANT
-  # de `motion/panneaux.css` le garde masqué. Un `assert_selector` sur un nœud
+  # de `motion/panels.css` le garde masqué. Un `assert_selector` sur un nœud
   # présent mais invisible passerait ; `visible: true` et `elementFromPoint` ne
   # passent pas.
 

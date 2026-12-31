@@ -12,7 +12,7 @@
       <span class="mh-star" style="left:<%= x %>%;top:<%= y %>%;animation-delay:<%= delay %>s" aria-hidden="true"></span>
     <% end %>
   <% end %>
-  <span class="mh-astre" aria-hidden="true"></span>
+  <span class="mh-star-body" aria-hidden="true"></span>
 
   <div class="mh-scene__inner">
     <div class="mh-hello">
@@ -32,11 +32,11 @@
       </div>
 
       <%# Les strates, en liste sur le téléphone (les épingles n'y tiennent pas). %>
-      <div class="mh-strates-list">
-        <% home.layers.each do |strate| %>
-          <%= link_to my_semisto_home_layer_path(strate), class: "link-plain" do %>
-            <b><%= t("my_semisto.home.strates.#{strate.key}.name") %></b>
-            <span><%= my_semisto_home_layer_detail(strate) %></span>
+      <div class="mh-strata-list">
+        <% home.layers.each do |stratum| %>
+          <%= link_to my_semisto_home_layer_path(stratum), class: "link-plain" do %>
+            <b><%= t("my_semisto.home.strates.#{stratum.key}.name") %></b>
+            <span><%= my_semisto_home_layer_detail(stratum) %></span>
           <% end %>
         <% end %>
       </div>
@@ -60,12 +60,12 @@
         <% end %>
       <% end %>
       <% pins = { canopee: [ 47, 12, false ], arbustes: [ 22, 44, true ], herbacees: [ 47, 74, false ] } %>
-      <% home.layers.each do |strate| %>
-        <% x, y, right = pins.fetch(strate.key) %>
-        <div class="mh-pin <%= "mh-pin--right" if right %>" style="left:<%= x %>%;top:<%= y %>%" data-testid="accueil-strate-<%= strate.key %>">
-          <%= link_to my_semisto_home_layer_path(strate), class: "mh-pin__label link-plain" do %>
-            <span class="mh-pin__name"><%= t("my_semisto.home.strates.#{strate.key}.name") %></span>
-            <%= my_semisto_home_layer_detail(strate) %>
+      <% home.layers.each do |stratum| %>
+        <% x, y, right = pins.fetch(stratum.key) %>
+        <div class="mh-pin <%= "mh-pin--right" if right %>" style="left:<%= x %>%;top:<%= y %>%" data-testid="accueil-strate-<%= stratum.key %>">
+          <%= link_to my_semisto_home_layer_path(stratum), class: "mh-pin__label link-plain" do %>
+            <span class="mh-pin__name"><%= t("my_semisto.home.strates.#{stratum.key}.name") %></span>
+            <%= my_semisto_home_layer_detail(stratum) %>
           <% end %>
           <span class="mh-pin__line" aria-hidden="true"></span>
           <span class="mh-pin__dot" aria-hidden="true"></span>
@@ -74,14 +74,14 @@
     </div>
   </div>
 
-  <div class="mh-sol" data-testid="accueil-racines">
+  <div class="mh-ground" data-testid="accueil-racines">
     <svg viewBox="0 0 520 84" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
       <path d="M260 0c-4 22-30 32-62 42s-60 24-72 42M260 0c6 24 36 28 70 40s58 28 66 44M260 0c0 28-4 50-14 84M200 44c-16 4-30 13-40 28M330 42c18 0 32 8 44 20M246 58c-16 9-22 18-26 26"/>
       <path d="M110 0c-2 18-20 30-40 40M110 0c4 20 22 28 38 42M430 0c-2 15-16 26-34 33M430 0c6 18 20 26 36 37" opacity=".7"/>
     </svg>
-    <p class="mh-sol__text">
-      <span class="mh-sol__label"><%= t("my_semisto.home.strates.racines.name") %></span>
-      <span class="mh-sol__main">
+    <p class="mh-ground__text">
+      <span class="mh-ground__label"><%= t("my_semisto.home.strates.racines.name") %></span>
+      <span class="mh-ground__main">
         <%= root.since ? t("my_semisto.home.roots.since", date: l(root.since, format: "%B %Y")) : t("my_semisto.home.roots.member") %>
       </span>
       <span>
@@ -91,7 +91,7 @@
       </span>
       <%# 2026-11-04 — les racines mènent à la carte de membre. %>
       <% if current_member.asbl_member? %>
-        <%= link_to my_semisto_path("/card"), class: "mh-sol__card link-plain", data: { testid: "accueil-carte" } do %>
+        <%= link_to my_semisto_path("/card"), class: "mh-ground__card link-plain", data: { testid: "accueil-carte" } do %>
           <%= t("my_semisto.home.roots.card") %><%= my_semisto_icon(:arrow_right, size: 14) %>
         <% end %>
       <% end %>

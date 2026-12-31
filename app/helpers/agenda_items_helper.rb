@@ -34,14 +34,14 @@ module AgendaItemsHelper
   end
 
   # Retouche Michael (2026-09-21) : le TON de la pilule du point courant à
-  # l'état initial — orange (`agenda-alerte`) à cinq minutes de la fin, rouge
-  # (`agenda-depassement`) au dépassement ; meeting-clock le garde vrai au tick.
+  # l'état initial — orange (`agenda-alert`) à cinq minutes de la fin, rouge
+  # (`agenda-overrun`) au dépassement ; meeting-clock le garde vrai au tick.
   def agenda_point_tone(entry, item)
     return "" if item.duration_minutes.blank? || entry.current_agenda_item_since.blank?
 
     elapsed = ((Time.current - entry.current_agenda_item_since) / 60).floor
-    return "agenda-depassement" if elapsed > item.duration_minutes
-    return "agenda-alerte" if elapsed >= [ item.duration_minutes - 5, 0 ].max
+    return "agenda-overrun" if elapsed > item.duration_minutes
+    return "agenda-alert" if elapsed >= [ item.duration_minutes - 5, 0 ].max
     ""
   end
 

@@ -65,7 +65,7 @@
         <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("administratio.sales.payment_method") %></span>
         <%= f.select :payment_method, Shop::Sale::PAYMENT_METHODS.map { |pm| [ t("administratio.sales.payment_label.#{pm}"), pm ] }, {}, class: "select w-full", data: { testid: "sale-payment-method" } %>
       </label>
-      <div class="sm:col-span-2"><%= render "administratio/sales/acheteur", f: f, sale: @sale %></div>
+      <div class="sm:col-span-2"><%= render "administratio/sales/buyer", f: f, sale: @sale %></div>
     </div>
 
     <p class="text-sm text-loam-500"><%= t("administratio.sales.cash_hint") %></p>

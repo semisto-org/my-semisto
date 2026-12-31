@@ -92,7 +92,7 @@ export default class extends Controller {
 
   // 2026-10-28 (Michael) — le voile flou derrière le panneau : le panneau
   // est un <dialog>, ouvert en modal dans la couche supérieure ; son
-  // ::backdrop floute toute la page (motion/menus.css, `.tn-recherche`) et
+  // ::backdrop floute toute la page (motion/menus.css, `.tn-search`) et
   // la page dessous devient inerte. Échap déclenche `cancel` : on prend la
   // main pour fermer avec la transition (closeOnEsc).
   showInTopLayer() {

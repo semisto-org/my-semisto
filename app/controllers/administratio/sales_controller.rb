@@ -40,7 +40,7 @@ class Administratio::SalesController < Administratio::BaseController
       end
     end
     error = ({ field: field, message: message, value: params[:value] } if message)
-    stream = [ turbo_stream.replace(helpers.dom_id(@sale, :rangee), partial: "rangee",
+    stream = [ turbo_stream.replace(helpers.dom_id(@sale, :row), partial: "row",
                                   locals: { sale: @sale, current: params[:courante].present?, saved: (field unless error), error: error }) ]
     stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
     render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)

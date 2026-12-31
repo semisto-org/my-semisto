@@ -46,7 +46,7 @@ module Authentication
     # Refonte, étape 4 — on arrive sur l'accueil choisi (membre ou travail), pas
     # sur la grille des projets.
     def after_authentication_url
-      session.delete(:return_to_after_authenticating) || accueil_url
+      session.delete(:return_to_after_authenticating) || home_url
     end
 
     def start_new_session_for(user)

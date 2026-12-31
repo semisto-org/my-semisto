@@ -20,7 +20,7 @@ class MobileBarTest < ApplicationSystemTestCase
         client: document.documentElement.clientWidth,
         scroll: document.documentElement.scrollWidth,
         inner: window.innerWidth,
-        barre: Math.round(nav.getBoundingClientRect().width),
+        bar: Math.round(nav.getBoundingClientRect().width),
         droite: Math.round(nav.getBoundingClientRect().right),
       };
     })()

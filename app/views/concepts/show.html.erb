@@ -269,10 +269,10 @@
     Les Concepts secondaires (scènes héritées de l'avant-D15) gardent la leur.
     Documents et Réunions, eux, ont chacun leur tuile dans le MÊME shell — les
     relister ici serait le doublon que cet epic supprime. %>
-<% autres_scenes = @plans.reject { |r| r.id == @concept.id } %>
+<% other_scenes = @plans.reject { |r| r.id == @concept.id } %>
 <% [ [ :palettes, @palettes, t("conceptio.palettes"), true ],
-     [ :plans, autres_scenes, t("conceptio.plans"), autres_scenes.any? ] ].each do |key, items, title, rendue| %>
-  <% next unless rendue %>
+     [ :plans, other_scenes, t("conceptio.plans"), other_scenes.any? ] ].each do |key, items, title, is_rendered| %>
+  <% next unless is_rendered %>
   <section class="mt-8" data-testid="design-<%= key %>">
     <h2 class="text-sm font-semibold uppercase tracking-wide text-loam-400"><%= title %></h2>
     <% if items.any? %>

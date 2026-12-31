@@ -7,7 +7,7 @@
 # (on ne détruit jamais un compte ici), puis l'adresse à garder en devient la
 # principale (« Rendre principale »).
 #
-# `oublier: true` — l'adresse absorbée ne reste PAS en secondaire : une boîte
+# `forget: true` — l'adresse absorbée ne reste PAS en secondaire : une boîte
 # fermée n'a pas à ouvrir la porte, et une @semisto.org doit pouvoir être
 # rendue à une future personne (mêmes initiales).
 class AddressMerge
@@ -15,13 +15,13 @@ class AddressMerge
 
   attr_reader :keep, :absorb
 
-  def initialize(garder_email:, absorber_email:, oublier: false, actor: nil)
-    @keep = Member.find_by_any_email(garder_email) or raise Error, "GARDER : aucune fiche avec #{garder_email}"
-    @absorb = Member.find_by(email: absorber_email.to_s.strip.downcase) or raise Error, "ABSORBER : aucune fiche avec l'adresse principale #{absorber_email}"
+  def initialize(kept_email:, absorbed_email:, forget: false, actor: nil)
+    @keep = Member.find_by_any_email(kept_email) or raise Error, "GARDER : aucune fiche avec #{kept_email}"
+    @absorb = Member.find_by(email: absorbed_email.to_s.strip.downcase) or raise Error, "ABSORBER : aucune fiche avec l'adresse principale #{absorbed_email}"
     raise Error, "les deux adresses désignent la même fiche" if @keep == @absorb
-    @kept_address = garder_email.to_s.strip.downcase
+    @kept_address = kept_email.to_s.strip.downcase
     @absorbed_address = @absorb.email
-    @forget = oublier
+    @forget = forget
     @actor = actor
   end
 

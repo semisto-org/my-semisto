@@ -28,10 +28,10 @@ class PageSpeedTest < ActionDispatch::IntegrationTest
     get drafts_path(v1: 1)
     assert_response :success
     assert_select "[data-testid=notifications-sidebar] turbo-frame#notifications_sidebar_corps[loading=lazy][src=?]",
-      panneau_notifications_path, 1
+      panel_notifications_path, 1
     assert_select "[data-testid=notif-item]", 0, "aucune ligne de notification dans la page elle-même"
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "turbo-frame#notifications_sidebar_corps [data-testid=notif-item]", 3
     assert_select "header", 0, "le corps seul, sans gabarit"

@@ -21,8 +21,8 @@ export default class extends Controller {
     // l'image d'ouverture.
     // ISC-534 — si le jardin est planté, on ouvre sur SON année, pas sur
     // l'année 1 théorique : la simulation rejoint le réel.
-    const reelle = this.payloadValue.current_year
-    this.firstFrame = Math.round((reelle ?? 1) / this.payloadValue.step)
+    const actual = this.payloadValue.current_year
+    this.firstFrame = Math.round((actual ?? 1) / this.payloadValue.step)
     this.frame = this.firstFrame
     this.playing = false
     this.buildCanopies()
@@ -131,7 +131,7 @@ export default class extends Controller {
       dx: 460 / Math.max(cols, 1), dy: 150 / Math.max(rows, 1),
       vscale: (maxZ - minZ) > 0 ? 90 / (maxZ - minZ) : 0,
       originX: 500 - ((cols - rows) * (460 / Math.max(cols, 1))) / 2,
-      originY: 120, minZ: minZ
+      originY: 120, minZ
     }
 
     const svgns = "http://www.w3.org/2000/svg"
@@ -143,8 +143,8 @@ export default class extends Controller {
         const altitudes = coins.map(([ cc, rr ]) => grid[rr][cc])
         if (altitudes.some((a) => a === null || a === undefined)) continue
         const points = coins.map(([ cc, rr ], i) => this.iso(cc, rr, altitudes[i]))
-        const moyenne = altitudes.reduce((a, b) => a + b, 0) / 4
-        const t = (maxZ - minZ) > 0 ? (moyenne - minZ) / (maxZ - minZ) : 0.5
+        const average = altitudes.reduce((a, b) => a + b, 0) / 4
+        const t = (maxZ - minZ) > 0 ? (average - minZ) / (maxZ - minZ) : 0.5
         const poly = document.createElementNS(svgns, "polygon")
         poly.setAttribute("points", points.map((p) => p.join(",")).join(" "))
         poly.setAttribute("fill", `hsl(95 28% ${(38 + t * 34).toFixed(0)}%)`)
@@ -262,12 +262,12 @@ export default class extends Controller {
 
   renderFill(i) {
     this.fillBarTargets.forEach((bar) => {
-      const serie = this.payloadValue.strata_fill[bar.dataset.strata] || []
-      bar.style.width = `${serie[i] || 0}%`
+      const series = this.payloadValue.strata_fill[bar.dataset.strata] || []
+      bar.style.width = `${series[i] || 0}%`
     })
     this.fillValueTargets.forEach((el) => {
-      const serie = this.payloadValue.strata_fill[el.dataset.strata] || []
-      el.textContent = `${serie[i] || 0}%`
+      const series = this.payloadValue.strata_fill[el.dataset.strata] || []
+      el.textContent = `${series[i] || 0}%`
     })
   }
 

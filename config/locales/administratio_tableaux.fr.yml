@@ -37,7 +37,7 @@ fr:
             person: "Personne"
             email: "E-mail"
             payments: "Défraiements"
-            forfait: "Forfaits"
+            flat_rate: "Forfaits"
             km: "Kilomètres"
             amount: "Montant"
             control: "Contrôle"

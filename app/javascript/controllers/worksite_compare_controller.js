@@ -120,13 +120,13 @@ export default class extends Controller {
   // LA SEULE ÉCRITURE DE LA CÉSURE. Bornée à 0..100 : un glissé qui déborde du
   // cadre rendrait un `inset()` négatif, que les navigateurs traitent
   // différemment.
-  place(pourcent) {
-    const valeur = Math.min(100, Math.max(0, Number.isFinite(pourcent) ? pourcent : 50))
-    const arrondi = Math.round(valeur)
+  place(percent) {
+    const value = Math.min(100, Math.max(0, Number.isFinite(percent) ? percent : 50))
+    const rounded = Math.round(value)
 
-    if (this.hasAfterTarget) this.afterTarget.style.clipPath = `inset(0 0 0 ${valeur}%)`
-    if (this.hasHandleTarget) this.handleTarget.style.left = `${valeur}%`
-    if (this.hasRangeTarget && Number(this.rangeTarget.value) !== arrondi) this.rangeTarget.value = arrondi
-    if (this.hasFrameTarget) this.frameTarget.setAttribute("data-worksite-compare-position", arrondi)
+    if (this.hasAfterTarget) this.afterTarget.style.clipPath = `inset(0 0 0 ${value}%)`
+    if (this.hasHandleTarget) this.handleTarget.style.left = `${value}%`
+    if (this.hasRangeTarget && Number(this.rangeTarget.value) !== rounded) this.rangeTarget.value = rounded
+    if (this.hasFrameTarget) this.frameTarget.setAttribute("data-worksite-compare-position", rounded)
   }
 }

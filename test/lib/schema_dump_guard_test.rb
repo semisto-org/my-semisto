@@ -11,7 +11,7 @@ class SchemaDumpGuardTest < ActiveSupport::TestCase
   Configuration = Struct.new(:database)
 
   test "le dump depuis la base de dév partagée est refusé, et le message dit quoi taper" do
-    message = SchemaDumpGuard.refusal(base_name: "terranova_2026_development", autorise: nil)
+    message = SchemaDumpGuard.refusal(base_name: "terranova_2026_development", allowed: nil)
 
     assert_not_nil message
     assert_includes message, "terranova_2026_development"
@@ -20,14 +20,14 @@ class SchemaDumpGuardTest < ActiveSupport::TestCase
   end
 
   test "le dump depuis une base jetable ou personnelle passe" do
-    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_test_wt_1250_ab12_schema", autorise: nil)
-    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_dev_michael", autorise: nil)
-    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_production", autorise: nil)
+    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_test_wt_1250_ab12_schema", allowed: nil)
+    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_dev_michael", allowed: nil)
+    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_production", allowed: nil)
   end
 
   test "TN_DUMP_SCHEMA_AUTORISE=1 lève le refus" do
-    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_development", autorise: "1")
-    assert_not_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_development", autorise: "0")
+    assert_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_development", allowed: "1")
+    assert_not_nil SchemaDumpGuard.refusal(base_name: "terranova_2026_development", allowed: "0")
   end
 
   # ── Le branchement ────────────────────────────────────────────────────────

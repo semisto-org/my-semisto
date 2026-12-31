@@ -68,7 +68,7 @@ module AdministratioListHelper
 
   # 2026-11-01 (Michael) : la rangée d'une pièce liée à un pôle prend un fond
   # léger de la couleur du pôle (le premier, s'il y en a plusieurs ; le liseré
-  # de tête dit les autres). La teinte se dose en CSS (`.tn-rangee-pole`).
+  # de tête dit les autres). La teinte se dose en CSS (`.tn-pole-row`).
   def list_pole_tint(poles)
     pole = Array(poles).compact.min_by(&:position)
     pole && "--tn-pole: #{pole_color_of(pole)}"
@@ -99,7 +99,7 @@ module AdministratioListHelper
   # 2026-11-27 (Michael) : en tête de chaque rangée, une icône ouvre le détail
   # dans le panneau latéral, sans devoir défiler jusqu'à la colonne des actions.
   # La cellule ne porte pas de `data-col` : elle ne se masque ni ne se déplace,
-  # et `data-col-tete` la garde en première place quand on réordonne.
+  # et `data-col-head` la garde en première place quand on réordonne.
   def table_open_head(th_class)
     tag.th(tag.span(t("administratio.liste.ouvrir_detail"), class: "sr-only"),
            class: "#{th_class.sub(/\bpx-\d\b/, "pr-0")} w-px", data: { header_column: "" })
@@ -136,12 +136,12 @@ module AdministratioListHelper
   # ouvre la page du contact ; un nom tapé, la page par nom (qui renvoie vers le
   # contact s'il n'y en a qu'un de ce nom). `_top` : depuis le panneau latéral,
   # la page remplace l'écran au lieu de s'ouvrir dans le cadre.
-  def list_supplier_link(label, contact: nil, name: nil, testid: nil, classe: "truncate")
+  def list_supplier_link(label, contact: nil, name: nil, testid: nil, css_class: "truncate")
     path = if contact then administratio_supplier_path(contact)
     elsif name.present? then by_name_administratio_suppliers_path(nom: name.squish)
     end
-    return tag.span(label, class: classe) unless path
-    link_to label, path, class: "link-plain #{classe} underline-offset-2 hover:text-adm-ink hover:underline",
+    return tag.span(label, class: css_class) unless path
+    link_to label, path, class: "link-plain #{css_class} underline-offset-2 hover:text-adm-ink hover:underline",
             data: { turbo_frame: "_top", testid: testid }
   end
 

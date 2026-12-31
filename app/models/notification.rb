@@ -248,11 +248,11 @@ class Notification < ApplicationRecord
     # l'inverse quand on la remet en non-lue. Un `remove` seul faisait disparaître
     # la ligne des autres onglets sans jamais la montrer arriver ailleurs — le
     # même geste, fait ici, la déplaçait. Un seul message porte les deux actions
-    # (cf. `shared/_lecture_broadcast`).
+    # (cf. `shared/_read_broadcast`).
     if saved_change_to_read_at? && !messaging?
       targets.each do |target|
         Turbo::StreamsChannel.broadcast_render_to recipient, target, :notifications,
-                                                  partial: "shared/lecture_broadcast",
+                                                  partial: "shared/read_broadcast",
                                                   locals: { n: self, unread: unread?, hub: target }
       end
     end

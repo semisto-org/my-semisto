@@ -30,19 +30,19 @@
 // module (`adapters = { logger: self.console, WebSocket: self.WebSocket }`).
 // Ce fichier est donc importé AVANT `@hotwired/turbo-rails` dans application.js.
 
-const ETATS = { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }
+const STATES = { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }
 
 const enumerables = () => {
-  const vues = []
-  for (const cle in globalThis.WebSocket) vues.push(cle)
-  return Object.keys(ETATS).every((etat) => vues.includes(etat))
+  const seen = []
+  for (const key in globalThis.WebSocket) seen.push(key)
+  return Object.keys(STATES).every((state) => seen.includes(state))
 }
 
 // Déjà énumérables (navigateur plus ancien, ou correctif amont) : on s'abstient.
 if (globalThis.WebSocket && !enumerables()) {
   class WebSocketEnumerable extends globalThis.WebSocket {}
-  for (const [ etat, valeur ] of Object.entries(ETATS)) {
-    Object.defineProperty(WebSocketEnumerable, etat, { value: valeur, enumerable: true, configurable: true })
+  for (const [ state, value ] of Object.entries(STATES)) {
+    Object.defineProperty(WebSocketEnumerable, state, { value, enumerable: true, configurable: true })
   }
   globalThis.WebSocket = WebSocketEnumerable
 }

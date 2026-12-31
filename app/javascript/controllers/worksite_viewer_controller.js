@@ -11,7 +11,7 @@ export default class extends Controller {
                     "stage", "box"]
 
   connect() {
-    this.medias = JSON.parse(this.dataTarget.dataset.media || "[]")
+    this.mediaItems = JSON.parse(this.dataTarget.dataset.media || "[]")
     this.index = 0
     this.onKey = (e) => this.key(e)
     // Échap ferme un <dialog> EN DIRECT, sans passer par notre `close()` : la
@@ -49,7 +49,7 @@ export default class extends Controller {
 
   // ISC-927 — `.tn-modal` N'EST PAS QU'UN STYLE, C'EST UNE MACHINE À ÉTATS.
   // La classe maison porte le `margin: auto` qui centre (le preflight Tailwind
-  // v4 écrase celui de la feuille UA), mais `motion/modales.css` la pose aussi à
+  // v4 écrase celui de la feuille UA), mais `motion/modals.css` la pose aussi à
   // `opacity: 0; transform: scale(…)` et n'en sort QUE sur `.is-open`. Prendre
   // la classe sans son pilote donnait une visionneuse parfaitement centrée et
   // parfaitement invisible — mesuré, pas supposé. On reprend donc le double
@@ -58,7 +58,7 @@ export default class extends Controller {
   // fondent parfois dans la même frame et rien ne bouge.
   open(event) {
     const id = event.currentTarget.dataset.mediaId
-    const found = this.medias.findIndex((m) => m.id === id)
+    const found = this.mediaItems.findIndex((m) => m.id === id)
     this.index = found >= 0 ? found : 0
     this.paint()
     if (this.closeTimeout) {
@@ -96,8 +96,8 @@ export default class extends Controller {
 
   closeDurationMs() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0
-    const brut = getComputedStyle(document.documentElement).getPropertyValue("--duration-quick")
-    const ms = parseFloat(brut)
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--duration-quick")
+    const ms = parseFloat(raw)
     return Number.isFinite(ms) ? ms : 150
   }
 
@@ -108,8 +108,8 @@ export default class extends Controller {
     this.videoTarget.load()
   }
 
-  next() { this.index = (this.index + 1) % this.medias.length; this.paint() }
-  prev() { this.index = (this.index - 1 + this.medias.length) % this.medias.length; this.paint() }
+  next() { this.index = (this.index + 1) % this.mediaItems.length; this.paint() }
+  prev() { this.index = (this.index - 1 + this.mediaItems.length) % this.mediaItems.length; this.paint() }
 
   key(event) {
     if (event.key === "ArrowRight") this.next()
@@ -118,7 +118,7 @@ export default class extends Controller {
   }
 
   paint() {
-    const m = this.medias[this.index]
+    const m = this.mediaItems[this.index]
     if (!m) return
 
     // ISC-928 — une vidéo se rend comme une vidéo. On échange les deux surfaces
@@ -138,12 +138,12 @@ export default class extends Controller {
 
     // ISC-929 — une photo sans légende le DIT (invite grise) au lieu de laisser
     // un vide dont on ne sait pas s'il est un blanc ou une panne.
-    const legende = (m.caption || "").trim()
-    this.captionTarget.textContent = legende || this.dataTarget.dataset.noCaptionLabel
-    this.captionTarget.classList.toggle("text-loam-800", legende !== "")
-    this.captionTarget.classList.toggle("font-semibold", legende !== "")
-    this.captionTarget.classList.toggle("text-loam-400", legende === "")
-    this.captionTarget.classList.toggle("italic", legende === "")
+    const caption = (m.caption || "").trim()
+    this.captionTarget.textContent = caption || this.dataTarget.dataset.noCaptionLabel
+    this.captionTarget.classList.toggle("text-loam-800", caption !== "")
+    this.captionTarget.classList.toggle("font-semibold", caption !== "")
+    this.captionTarget.classList.toggle("text-loam-400", caption === "")
+    this.captionTarget.classList.toggle("italic", caption === "")
 
     // ISC-929 — le lien vise l'ASSET : « Modifier la légende dans Immich » doit
     // tomber sur LA photo qu'on regarde, pas sur l'album.
@@ -152,7 +152,7 @@ export default class extends Controller {
     this.metaTarget.textContent = [ m.taken_at, m.duration, this.dataTarget.dataset.placedLabel ]
       .filter(Boolean).join(" · ")
     this.counterTarget.textContent = this.dataTarget.dataset.counterTemplate
-      .replace("{i}", this.index + 1).replace("{n}", this.medias.length)
+      .replace("{i}", this.index + 1).replace("{n}", this.mediaItems.length)
 
     this.paintLinks(m)
     this.paintDetections(m)
@@ -171,8 +171,8 @@ export default class extends Controller {
   // la feuille UA, donc une liste masquée ne prend ni place ni clic, et rien ne
   // dépend de l'ordre des couches Tailwind.
   paintLinks(media) {
-    this.linksTargets.forEach((liste) => {
-      liste.hidden = liste.dataset.assetId !== media.id
+    this.linksTargets.forEach((list) => {
+      list.hidden = list.dataset.assetId !== media.id
     })
     if (this.hasLinkAssetFieldTarget) this.linkAssetFieldTarget.value = media.id
   }
@@ -181,10 +181,10 @@ export default class extends Controller {
   // (une détection qu'on vient de lancer). Il arrive visible et à jour, mais le
   // libellé du bouton, lui, vit en dehors : sans ce rappel, il resterait sur
   // « Détecter les espèces » alors que la photo est désormais analysée.
-  detectionsTargetConnected(bloc) {
-    if (!this.medias) return
-    const courant = this.medias[this.index]
-    if (courant && bloc.dataset.assetId === courant.id) this.paintDetections(courant)
+  detectionsTargetConnected(block) {
+    if (!this.mediaItems) return
+    const current = this.mediaItems[this.index]
+    if (current && block.dataset.assetId === current.id) this.paintDetections(current)
   }
 
   // ── #1327 (ISC-1396) — LES DÉTECTIONS DE LA PHOTO COURANTE ──────────────
@@ -195,17 +195,17 @@ export default class extends Controller {
   // « Détecter » et CHOISIR son libellé parmi les deux que l'ERB lui a donnés en
   // `data-*`. Aucune chaîne de français ne vit dans ce fichier.
   paintDetections(media) {
-    let courant = null
-    this.detectionsTargets.forEach((bloc) => {
-      const sien = bloc.dataset.assetId === media.id
-      bloc.hidden = !sien
-      if (sien) courant = bloc
+    let current = null
+    this.detectionsTargets.forEach((block) => {
+      const sien = block.dataset.assetId === media.id
+      block.hidden = !sien
+      if (sien) current = block
     })
     if (this.hasDetectAssetFieldTarget) this.detectAssetFieldTarget.value = media.id
     if (this.hasDetectButtonTarget) {
-      const dejaFaite = courant && courant.dataset.detected === "true"
+      const alreadyDone = current && current.dataset.detected === "true"
       const d = this.detectButtonTarget.dataset
-      this.detectButtonTarget.value = dejaFaite ? d.rerunLabel : d.detectLabel
+      this.detectButtonTarget.value = alreadyDone ? d.rerunLabel : d.detectLabel
     }
     this.hideBox()
   }
@@ -220,12 +220,12 @@ export default class extends Controller {
   // peinte à partir du rapport naturel de l'image, ce que seul le navigateur
   // connaît.
   showBox(event) {
-    const brut = event.currentTarget.dataset.bbox
-    if (!brut || !this.hasBoxTarget || !this.hasStageTarget) return
-    const [x, y, w, h] = brut.split(",").map(Number)
+    const raw = event.currentTarget.dataset.bbox
+    if (!raw || !this.hasBoxTarget || !this.hasStageTarget) return
+    const [x, y, w, h] = raw.split(",").map(Number)
     if ([x, y, w, h].some((v) => !Number.isFinite(v))) return
 
-    this.boxDemandee = [x, y, w, h]
+    this.requestedBox = [x, y, w, h]
     this.drawBox()
   }
 
@@ -238,20 +238,20 @@ export default class extends Controller {
   // la dessine dès que l'image a chargé. Attrapé par le banc système au premier
   // passage à froid, pas déduit.
   drawBox() {
-    if (!this.boxDemandee || !this.hasBoxTarget) return
+    if (!this.requestedBox || !this.hasBoxTarget) return
 
-    const cadre = this.painted()
-    if (!cadre) {
+    const frame = this.painted()
+    if (!frame) {
       this.imageTarget.addEventListener("load", () => this.drawBox(), { once: true })
       return
     }
 
-    const [x, y, w, h] = this.boxDemandee
+    const [x, y, w, h] = this.requestedBox
     const box = this.boxTarget
-    box.style.left = `${cadre.left + x * cadre.width}px`
-    box.style.top = `${cadre.top + y * cadre.height}px`
-    box.style.width = `${Math.max(w * cadre.width, 4)}px`
-    box.style.height = `${Math.max(h * cadre.height, 4)}px`
+    box.style.left = `${frame.left + x * frame.width}px`
+    box.style.top = `${frame.top + y * frame.height}px`
+    box.style.width = `${Math.max(w * frame.width, 4)}px`
+    box.style.height = `${Math.max(h * frame.height, 4)}px`
     box.hidden = false
   }
 
@@ -259,7 +259,7 @@ export default class extends Controller {
   // finit de charger APRÈS que la souris est ressortie repeindrait un rectangle
   // que plus personne ne survole.
   hideBox() {
-    this.boxDemandee = null
+    this.requestedBox = null
     if (this.hasBoxTarget) this.boxTarget.hidden = true
   }
 
@@ -273,9 +273,9 @@ export default class extends Controller {
     const ch = img.clientHeight
     if (!nw || !nh || !cw || !ch) return null
 
-    const echelle = Math.min(cw / nw, ch / nh)
-    const width = nw * echelle
-    const height = nh * echelle
+    const scale = Math.min(cw / nw, ch / nh)
+    const width = nw * scale
+    const height = nh * scale
     return { left: img.offsetLeft + (cw - width) / 2, top: img.offsetTop + (ch - height) / 2, width, height }
   }
 }

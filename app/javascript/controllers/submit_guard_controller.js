@@ -36,18 +36,18 @@ export default class extends Controller {
   // Le geste d'un seul tenant : choisir le fichier APPLIQUE. C'est ce qui
   // supprime le clic dans le vide plutôt que de le rendre inoffensif.
   submitNow(event) {
-    const champ = event.target
-    if (champ.files && champ.files.length > 0) this.element.requestSubmit()
+    const field = event.target
+    if (field.files && field.files.length > 0) this.element.requestSubmit()
   }
 
   refresh() {
-    const rempli = this.fieldTargets.some((f) =>
+    const filled = this.fieldTargets.some((f) =>
       f.type === "file" ? f.files && f.files.length > 0 : f.value.trim() !== ""
     )
     this.submitTargets.forEach((b) => {
-      b.disabled = !rempli
-      b.classList.toggle("cursor-not-allowed", !rempli)
-      b.classList.toggle("opacity-50", !rempli)
+      b.disabled = !filled
+      b.classList.toggle("cursor-not-allowed", !filled)
+      b.classList.toggle("opacity-50", !filled)
     })
   }
 }

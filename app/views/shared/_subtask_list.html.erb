@@ -90,7 +90,7 @@
           <%# La MATIÈRE de la ligne — titre, assigné·e·s, échéance — est la même
               dans les deux cas : elle se capture une fois, puis se pose dans un
               `<summary>` (membre) ou dans une simple boîte (lecture seule). %>
-          <% contenu_ligne = capture do %>
+          <% line_content = capture do %>
               <span class="<%= st.completed? ? "text-loam-400" : "text-loam-800" %>"><%= s.title %></span>
               <% st.assignees.each do |a| %>
                 <span class="inline-flex flex-none items-center gap-1 rounded-full bg-loam-100 py-0.5 pl-0.5 pr-2 text-xs text-loam-700" title="<%= a.display_name %>"><%= render "shared/avatar", user: a, size: "h-4 w-4 text-glyph" %><span><%= a.display_name %></span></span>
@@ -102,11 +102,11 @@
               <% end %>
           <% end %>
           <% if reading %>
-          <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm" data-testid="subtask-row-lecture"><%= contenu_ligne %></div>
+          <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm" data-testid="subtask-row-lecture"><%= line_content %></div>
           <% else %>
           <details class="min-w-0 flex-1" data-testid="subtask-edit">
             <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-sm [&::-webkit-details-marker]:hidden">
-              <%= contenu_ligne %>
+              <%= line_content %>
               <%# L'affordance d'édition : un crayon qui s'allume au survol, à
                   droite. Le mot « Modifier » y prenait la place d'un libellé. %>
               <span class="ml-auto flex-none text-loam-300 opacity-0 transition group-hover:opacity-100" title="<%= t("ui.modifier") %>" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>

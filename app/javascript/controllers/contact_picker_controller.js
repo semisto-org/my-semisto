@@ -38,13 +38,13 @@ export default class extends Controller {
 
   // Entrée choisit le premier résultat proposé plutôt que de soumettre le
   // formulaire (ou d'enregistrer la cellule en ligne) avec l'ancien contact.
-  clavier(event) {
+  keyboard(event) {
     if (event.key !== "Enter") return
-    const premier = this.resultsTarget.classList.contains("hidden") ? null : this.resultsTarget.querySelector("button")
-    if (!premier) return
+    const first = this.resultsTarget.classList.contains("hidden") ? null : this.resultsTarget.querySelector("button")
+    if (!first) return
     event.preventDefault()
     event.stopPropagation()
-    premier.click()
+    first.click()
   }
 
   // Libellé courant du select → champ de recherche, pour que l'édition d'une pièce

@@ -16,11 +16,11 @@ export default class extends Controller {
 
   toggle() {
     const label = this.urlLabelsValue[this.kindTarget.value]
-    const avecUrl = label !== undefined
-    this.urlRowTarget.hidden = !avecUrl
-    this.urlInputTarget.required = avecUrl
-    if (!avecUrl) this.urlInputTarget.value = ""
-    const libelle = this.urlRowTarget.querySelector("label")
-    if (libelle && label) libelle.textContent = label
+    const withUrl = label !== undefined
+    this.urlRowTarget.hidden = !withUrl
+    this.urlInputTarget.required = withUrl
+    if (!withUrl) this.urlInputTarget.value = ""
+    const labelText = this.urlRowTarget.querySelector("label")
+    if (labelText && label) labelText.textContent = label
   }
 }

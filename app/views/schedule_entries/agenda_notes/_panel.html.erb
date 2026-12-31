@@ -7,7 +7,7 @@
 
     locals : entry (ScheduleEntry) · recording · item (AgendaItem ou nil) ·
              note (AgendaNote ou nil) · points (AgendaItem[] ordonnés, sans pause). %>
-<% courant = entry.current_agenda_item %>
+<% current = entry.current_agenda_item %>
 <div class="tn-collab-panel" data-notes-panel-target="panel"
      data-notes-panel-item="<%= item&.id %>" data-testid="agenda-note-panel">
   <div class="flex items-baseline justify-between gap-3">
@@ -20,7 +20,7 @@
     <div class="mt-2.5 flex flex-wrap gap-1.5" data-testid="agenda-note-panel-chips">
       <% points.each_with_index do |point, i| %>
         <% read = item&.id == point.id %>
-        <% in_progress = courant&.id == point.id %>
+        <% in_progress = current&.id == point.id %>
         <%= link_to schedule_entry_agenda_item_note_path(recording, point, panel: 1),
               class: "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition #{read ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-600 hover:bg-loam-50"}",
               title: point.display_title,

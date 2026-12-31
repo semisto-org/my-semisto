@@ -11,10 +11,10 @@ import { Controller } from "@hotwired/stimulus"
 // Le dernier battement vit au niveau du MODULE, pas du contrôleur : une visite
 // Turbo remplace le <body> et reconnecte le contrôleur ; repartir de zéro à
 // chaque page ferait qu'une personne qui navigue vite ne battrait jamais.
-let dernierBattement = 0
+let lastBeat = 0
 
 export default class extends Controller {
-  static values = { url: String, intervalle: { type: Number, default: 60000 } }
+  static values = { url: String, interval: { type: Number, default: 60000 } }
 
   connect() {
     this.onVisible = () => this.tick()
@@ -29,16 +29,16 @@ export default class extends Controller {
 
   tick() {
     if (document.visibilityState !== "visible") return
-    if (Date.now() - dernierBattement < this.intervalleValue) return
-    dernierBattement = Date.now()
-    this.battre()
+    if (Date.now() - lastBeat < this.intervalValue) return
+    lastBeat = Date.now()
+    this.beat()
   }
 
-  async battre() {
-    const pastilles = Array.from(document.querySelectorAll("[data-presence-user-id]"))
-    const ids = [...new Set(pastilles.map((p) => p.dataset.presenceUserId))]
+  async beat() {
+    const badges = Array.from(document.querySelectorAll("[data-presence-user-id]"))
+    const ids = [...new Set(badges.map((p) => p.dataset.presenceUserId))]
     try {
-      const reponse = await fetch(this.urlValue, {
+      const response = await fetch(this.urlValue, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -47,10 +47,10 @@ export default class extends Controller {
         },
         body: JSON.stringify({ ids })
       })
-      if (!reponse.ok) return
-      const { en_ligne: enLigne } = await reponse.json()
-      const allumes = new Set(enLigne.map(String))
-      pastilles.forEach((p) => { p.hidden = !allumes.has(p.dataset.presenceUserId) })
+      if (!response.ok) return
+      const { en_ligne: online } = await response.json()
+      const lit = new Set(online.map(String))
+      badges.forEach((p) => { p.hidden = !lit.has(p.dataset.presenceUserId) })
     } catch {
       // Réseau coupé : on garde l'affichage, le prochain battement corrigera.
     }

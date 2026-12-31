@@ -85,7 +85,7 @@ class MySemistoDatabaseTest < ActionDispatch::IntegrationTest
         headers: { "Turbo-Frame" => MySemisto::DatabaseController::MODAL_FRAME }
     assert_response :success
     assert_select "[data-testid=db-modal]"
-    assert_select "dialog[class~=my-fiche-wide]"
+    assert_select "dialog[class~=my-record-wide]"
 
     # La navigation directe sert toujours la page complète, qui se partage.
     get my_semisto_database_species_path(@amelanchier)

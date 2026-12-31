@@ -52,7 +52,7 @@ class AdministratioSupplierTableTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ "Namur", "compta@brico.exemple.be" ], @brico.reload.values_at(:city, :email)
     assert_match "fournisseur-tiroir-saved", response.body
-    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(@brico, :rangee)}"), response.body
+    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(@brico, :row)}"), response.body
 
     patch administratio_supplier_path(@brico, annee: ""), params: { contact: { vat_number: "BE0000000000" } }, headers: FRAME
     assert_response :unprocessable_content

@@ -1,7 +1,7 @@
 <%# Administratif (2026-11-01, Michael) — l'habit d'un FORMULAIRE dans le panneau
     latéral (Administratio::DrawerEditing) : en-tête collé (retour à la fiche,
     titre, ×), puis le formulaire (le bloc). S'emploie EN LAYOUT, à l'intérieur
-    de `administratio/tiroir_piece` :
+    de `administratio/record_drawer` :
 
       render layout: "administratio/drawer_form", locals: { ... } do
         render "form", ..., drawer: true
@@ -18,12 +18,12 @@
     <% if local_assigns[:meta].present? %><span class="min-w-0 truncate font-mono text-loam-500"><%= meta %></span><% end %>
     <span class="ml-auto flex flex-none items-center gap-1">
       <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
-              data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+              data-action="record-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </span>
   </div>
-  <h2 id="<%= title_id %>" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= title %></h2>
+  <h2 id="<%= title_id %>" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-record-drawer-target="title"><%= title %></h2>
 </header>
 
 <div class="px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5" data-controller="drawer-form">

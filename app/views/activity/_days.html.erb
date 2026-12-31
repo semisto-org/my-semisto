@@ -101,12 +101,12 @@
             <% if day[:events].any? %>
             <span class="ml-auto flex items-center gap-2">
               <span class="text-sm text-loam-400" data-testid="activity-actors"><%= t("ui.activity_actors", count: day[:actors]) %></span>
-              <% gens = Array(day[:people]) %>
-              <% if gens.any? %>
+              <% people_list = Array(day[:people]) %>
+              <% if people_list.any? %>
                 <span class="flex -space-x-1.5" data-testid="activity-actor-avatars">
                   <%# Cinq visages au plus : au-delà, la pile déborde la ligne à
                       390 px et le reste est déjà dit par le compte. %>
-                  <% gens.first(5).each do |person| %>
+                  <% people_list.first(5).each do |person| %>
                     <span class="inline-flex rounded-full ring-2 ring-white"><%= render "shared/avatar", user: person, size: "h-6 w-6 text-glyph" %></span>
                   <% end %>
                 </span>
@@ -133,7 +133,7 @@
             l'écran du hub, et le concern partagé ne remplit `pointage` que
             lorsqu'on le lui demande. %>
         <% if !more_available && day[:clocking] %>
-          <%= render "activity/pointage", clocking: day[:clocking] %>
+          <%= render "activity/check_in", clocking: day[:clocking] %>
         <% end %>
 
         <%# ISC-885 — L'ÉTAT HONNÊTE de la part « activité » d'une journée née
@@ -161,10 +161,10 @@
                     (`ProjectMembership.starred`), jamais une propriété du
                     projet : deux personnes qui étoilent différemment lisent deux
                     ordres différents, et la pastille doit le dire. %>
-                <% avec_pole = project.pole.present? %>
+                <% with_pole = project.pole.present? %>
                 <%= link_to project_path(project),
-                      class: "tn-project-pill#{" tn-project-pill--pole" if avec_pole}",
-                      style: (avec_pole ? "background-color: #{pole_soft_bg(project)}; color: #{pole_ink(project)}" : nil),
+                      class: "tn-project-pill#{" tn-project-pill--pole" if with_pole}",
+                      style: (with_pole ? "background-color: #{pole_soft_bg(project)}; color: #{pole_ink(project)}" : nil),
                       data: { testid: "wrapup-project-pill", pole: (project.pole&.canonical_key || "none") } do %>
                   <% if block[:starred] %>
                     <span class="flex-none text-humus-500" data-testid="wrapup-project-star"
@@ -198,16 +198,16 @@
                     côté, agrégés comme ailleurs dans le fil. Un jour où un seul
                     objet a bougé donne exactement la même ligne : c'est une
                     règle, pas une exception au-delà d'un seuil. %>
-                <% Array(block[:folds]).each do |repli| %>
+                <% Array(block[:folds]).each do |fold| %>
                   <li>
-                    <% path = activity_item_path_for(repli[:recording]) %>
+                    <% path = activity_item_path_for(fold[:recording]) %>
                     <%= content_tag(path ? :a : :div, href: path,
                           class: "flex items-start gap-2 rounded-lg px-2 py-1 text-sm#{" transition hover:bg-loam-50" if path}",
-                          data: { testid: "wrapup-fold", fold: repli[:kind] }) do %>
-                      <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= recordable_icon(repli[:recording].recordable_type, size: 16, css: "text-loam-400") %></span>
+                          data: { testid: "wrapup-fold", fold: fold[:kind] }) do %>
+                      <span class="mt-0.5 flex-none" data-testid="wrapup-item-icon"><%= recordable_icon(fold[:recording].recordable_type, size: 16, css: "text-loam-400") %></span>
                       <span class="min-w-0">
-                        <span class="text-loam-800"><%= t("activity.folded.#{repli[:kind]}") %></span>
-                        <span class="ml-1 text-xs text-loam-400" data-testid="wrapup-fold-actors"><%= activity_group_actors(repli[:events]) %></span>
+                        <span class="text-loam-800"><%= t("activity.folded.#{fold[:kind]}") %></span>
+                        <span class="ml-1 text-xs text-loam-400" data-testid="wrapup-fold-actors"><%= activity_group_actors(fold[:events]) %></span>
                       </span>
                     <% end %>
                   </li>

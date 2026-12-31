@@ -16,23 +16,23 @@ class ContactoDuplicatesTest < ActionDispatch::IntegrationTest
   end
 
   test "la page redirige vers l'écran React des doublons (groupes et fiche proposée : api_my_contacts_merge_test)" do
-    get contacto_doublons_path
+    get contacto_duplicates_path
     assert_redirected_to "/app/contacts/duplicates"
   end
 
   test "fusionner le groupe garde la fiche choisie et y range la recette" do
-    post contacto_doublons_path, params: { keep_id: @former.id, absorbed_ids: [ @stripe.id ] }
+    post contacto_duplicates_path, params: { keep_id: @former.id, absorbed_ids: [ @stripe.id ] }
 
-    assert_redirected_to contacto_doublons_path(anchor: "groupes")
+    assert_redirected_to contacto_duplicates_path(anchor: "groupes")
     assert_not Contact.exists?(@stripe.id)
     assert_equal @former.id, @revenue.reload.contact_id
     assert_equal "lc@example.org", @former.reload.email
   end
 
   test "rien de coché : rien ne bouge" do
-    post contacto_doublons_path, params: { keep_id: @former.id }
+    post contacto_duplicates_path, params: { keep_id: @former.id }
 
-    assert_redirected_to contacto_doublons_path
+    assert_redirected_to contacto_duplicates_path
     assert Contact.exists?(@stripe.id)
   end
 end

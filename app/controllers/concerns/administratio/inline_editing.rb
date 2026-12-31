@@ -41,8 +41,8 @@ module Administratio::InlineEditing
 
   # La rangée rendue et sa cible : celles de la liste par défaut ; la page TVA
   # a les siennes (`tva_pieces/_rangee_*`, `tva_<pièce>`).
-  def inline_partial(_record) = "rangee"
-  def inline_target(record) = helpers.dom_id(record, :rangee)
+  def inline_partial(_record) = "row"
+  def inline_target(record) = helpers.dom_id(record, :row)
   def inline_stream(_record) = []
 
   def inline_value(field, raw) = Administratio::RecordField.new(inline_record, hub: current_hub).value(field, raw)

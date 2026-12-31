@@ -20,38 +20,38 @@ import { Controller } from "@hotwired/stimulus"
 let pending = null
 
 export default class extends Controller {
-  static targets = ["rangee", "courant"]
+  static targets = ["row", "current"]
 
   connect() {
-    if (!this.hasRangeeTarget) return
-    this.fondu = () => this.majFondu()
-    this.rangeeTarget.addEventListener("scroll", this.fondu, { passive: true })
-    window.addEventListener("resize", this.fondu)
-    this.ramenerCourant()
-    this.majFondu()
+    if (!this.hasRowTarget) return
+    this.fade = () => this.updateFade()
+    this.rowTarget.addEventListener("scroll", this.fade, { passive: true })
+    window.addEventListener("resize", this.fade)
+    this.bringCurrentBack()
+    this.updateFade()
   }
 
   disconnect() {
-    if (!this.fondu) return
-    this.rangeeTarget?.removeEventListener("scroll", this.fondu)
-    window.removeEventListener("resize", this.fondu)
+    if (!this.fade) return
+    this.rowTarget?.removeEventListener("scroll", this.fade)
+    window.removeEventListener("resize", this.fade)
   }
 
   // Le fondu de droite n'a de sens que s'il reste des onglets cachés à droite.
-  majFondu() {
-    const r = this.rangeeTarget
-    this.element.dataset.fondu = String(r.scrollLeft + r.clientWidth < r.scrollWidth - 2)
+  updateFade() {
+    const r = this.rowTarget
+    this.element.dataset.fade = String(r.scrollLeft + r.clientWidth < r.scrollWidth - 2)
   }
 
-  ramenerCourant() {
-    if (!this.hasCourantTarget) return
-    const rangee = this.rangeeTarget
-    if (rangee.scrollWidth <= rangee.clientWidth) return
-    const onglet = this.courantTarget
-    if (onglet.offsetLeft < rangee.scrollLeft) {
-      rangee.scrollLeft = onglet.offsetLeft - 16
-    } else if (onglet.offsetLeft + onglet.offsetWidth > rangee.scrollLeft + rangee.clientWidth) {
-      rangee.scrollLeft = onglet.offsetLeft + onglet.offsetWidth - rangee.clientWidth + 32
+  bringCurrentBack() {
+    if (!this.hasCurrentTarget) return
+    const row = this.rowTarget
+    if (row.scrollWidth <= row.clientWidth) return
+    const tab = this.currentTarget
+    if (tab.offsetLeft < row.scrollLeft) {
+      row.scrollLeft = tab.offsetLeft - 16
+    } else if (tab.offsetLeft + tab.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollLeft = tab.offsetLeft + tab.offsetWidth - row.clientWidth + 32
     }
   }
 

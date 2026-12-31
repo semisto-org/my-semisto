@@ -53,7 +53,7 @@ class AdministratioMemberTableTest < ActionDispatch::IntegrationTest
                                                     headers: FRAME.merge(STREAM)
     assert_response :success
     assert_equal "effectif", e.reload.membership_type
-    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(e, :rangee)}"), response.body
+    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(e, :row)}"), response.body
     assert_match "member-drawer-saved", response.body
 
     get edit_fee_administratio_member_path(e), headers: FRAME
@@ -72,21 +72,21 @@ class AdministratioMemberTableTest < ActionDispatch::IntegrationTest
 
   test "en ligne : date d'adhésion et domicile, avec leurs refus" do
     e = member("emile@example.com")
-    patch champ_administratio_member_path(e), params: { field: "joined_on", value: "2025-09-20" }, headers: STREAM
+    patch field_administratio_member_path(e), params: { field: "joined_on", value: "2025-09-20" }, headers: STREAM
     assert_response :success
     assert_equal Date.new(2025, 9, 20), e.reload.joined_on
-    patch champ_administratio_member_path(e), params: { field: "address", value: " Place 1, Namur " }, headers: STREAM
+    patch field_administratio_member_path(e), params: { field: "address", value: " Place 1, Namur " }, headers: STREAM
     assert_response :success
     assert_equal "Place 1, Namur", e.member.reload.address
 
-    patch champ_administratio_member_path(e), params: { field: "joined_on", value: "hier" }, headers: STREAM
+    patch field_administratio_member_path(e), params: { field: "joined_on", value: "hier" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_select "[data-testid=cellule-erreur]", text: /Membre depuis/
     e.member.update!(address: "Rue 1\n5000 Namur")
-    patch champ_administratio_member_path(e), params: { field: "address", value: "Ailleurs" }, headers: STREAM
+    patch field_administratio_member_path(e), params: { field: "address", value: "Ailleurs" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "Rue 1\n5000 Namur", e.member.reload.address
-    patch champ_administratio_member_path(e), params: { field: "membership_type", value: "effectif" }, headers: STREAM
+    patch field_administratio_member_path(e), params: { field: "membership_type", value: "effectif" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal Date.new(2025, 9, 20), e.reload.joined_on
   end

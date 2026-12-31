@@ -45,7 +45,7 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
 
     fy = FiscalYear.ensure_for(@structure).find { |y| y.starts_on.year == @year }
     # L'annexe est un tiroir de l'écran React : sa page v1 y mène, l'API donne le texte pré-rempli des subsides.
-    get annexe_administratio_fiscal_year_path(fy)
+    get annex_administratio_fiscal_year_path(fy)
     assert_redirected_to "/app/administration/fiscal-years?mode=annex&record=#{fy.id}&structure_id=#{@structure.id}"
     get "/api/v1/my/administration/fiscal-years/#{fy.id}"
     assert_response :success

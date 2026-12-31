@@ -8,7 +8,7 @@ require_relative "../config/environment"
 require "rails/test_help"
 # Doit être chargé AVANT le premier `parallelize` ci-dessous : c'est lui qui
 # enveloppe l'exécuteur pour que la suite annonce toujours son mode (#1083).
-require_relative "test_helpers/parallelisme"
+require_relative "test_helpers/parallelism"
 require_relative "test_helpers/session_test_helper"
 require_relative "test_helpers/nurserio_test_helper"
 require_relative "test_helpers/web_push_test_helper"
@@ -80,7 +80,7 @@ module ActiveSupport
 
     # Run tests in parallel with specified workers.
     # Le nombre effectif, sa raison et le fichier qui l'a fixé sont IMPRIMÉS au
-    # démarrage du run — voir `test_helpers/parallelisme.rb` (#1083).
+    # démarrage du run — voir `test_helpers/parallelism.rb` (#1083).
     parallelize(workers: :number_of_processors)
 
     # ── #1042 (ISC-914) — CHAQUE WORKER SUR SA PROPRE BASE, VÉRIFIÉ ────────────

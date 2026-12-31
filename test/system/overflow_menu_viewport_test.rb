@@ -98,7 +98,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
         const el = document.elementFromPoint(x, y)
         recu[nom] = {
           dedans: !!el && panneau.contains(el),
-          quoi: el ? (el.getAttribute('data-testid') ||
+          what: el ? (el.getAttribute('data-testid') ||
                       (el.tagName.toLowerCase() + '.' + String(el.className || '').split(' ')[0])) : 'rien',
           x: x, y: y
         }
@@ -107,7 +107,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
       return {
         x: Math.round(r.left), droite: Math.round(r.right), largeur: Math.round(r.width),
         haut: Math.round(r.top), bas: Math.round(r.bottom),
-        vue: document.documentElement.clientWidth, fenetre: window.innerWidth,
+        view: document.documentElement.clientWidth, fenetre: window.innerWidth,
         declencheurGauche: Math.round(t.left), declencheurDroite: Math.round(t.right),
         recu: recu
       }

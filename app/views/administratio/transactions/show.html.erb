@@ -5,9 +5,9 @@
     payée en espèces garde sa date, son compte et son montant.
     Locals : enregistre (le panneau suit un enregistrement réussi). %>
 <% tx = @transaction %>
-<% fige = frozen_transaction(tx) %>
+<% locked_reason = frozen_transaction(tx) %>
 <% lock = tx.closed_fiscal_year %>
-<%= render layout: "administratio/tiroir_piece",
+<%= render layout: "administratio/record_drawer",
       locals: { labelledby: "movement-detail-title", testid: "movement-detail-modal", record_id: tx.id,
                 url: administratio_transaction_path(tx) } do %>
   <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -18,12 +18,12 @@
       <span><%= t("administratio.transactions.tableau.sources.#{tx.cash_generated? ? "cash" : (tx.bank_ref.present? ? "bank" : "manual")}") %></span>
       <span class="ml-auto flex flex-none items-center gap-1">
         <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
-                data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+                data-action="record-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </span>
     </div>
-    <h2 id="movement-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title" data-testid="movement-detail-name">
+    <h2 id="movement-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-record-drawer-target="title" data-testid="movement-detail-name">
       <%= tx.counterpart.presence || tx.memo.presence || "–" %>
     </h2>
     <p class="mt-2 text-2xl font-bold" data-testid="movement-detail-amount"><%= tx_amount(tx) %></p>
@@ -38,8 +38,8 @@
     <% end %>
     <% if lock %>
       <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500"><%= dash_icon("lock", size: 12) %><%= t("administratio.liste.en_ligne.verrouillee", label: lock.label) %></p>
-    <% elsif fige %>
-      <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500" data-testid="movement-detail-fige"><%= dash_icon("lock", size: 12) %><%= fige %></p>
+    <% elsif locked_reason %>
+      <p class="mb-4 flex items-center gap-1.5 text-xs text-loam-500" data-testid="movement-detail-fige"><%= dash_icon("lock", size: 12) %><%= locked_reason %></p>
     <% end %>
 
     <%# Le rapprochement : la pièce liée, ou écarté. %>
@@ -54,7 +54,7 @@
 
     <%= tn_form_with model: tx, url: administratio_transaction_path(tx), method: :patch, class: "space-y-3", data: { testid: "movement-drawer-form" } do |f| %>
       <%= hidden_field_tag :tiroir, "1" %>
-      <% bloque = fige.present? || lock.present? %>
+      <% bloque = locked_reason.present? || lock.present? %>
       <%= f.select_row :cash_account_id, @accounts.map { |a| [ a.name, a.id ] }, label: t("administratio.transactions.account"), disabled: bloque, data: { testid: "drawer-tx-account" } %>
       <div class="grid grid-cols-2 gap-3">
         <%= f.select_row :direction, Transaction::DIRECTIONS.map { |d| [ t("administratio.transactions.dir.#{d}"), d ] },
@@ -72,8 +72,8 @@
     <% end %>
 
     <div id="suppression">
-      <%= render "administratio/piece_journal", record: tx %>
-      <%= render "administratio/piece_deletion", record: tx, path: administratio_transaction_path(tx), kind: :movement %>
+      <%= render "administratio/record_journal", record: tx %>
+      <%= render "administratio/record_deletion", record: tx, path: administratio_transaction_path(tx), kind: :movement %>
     </div>
   </div>
 <% end %>

@@ -113,7 +113,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
       (() => {
         const n = document.querySelector("[data-testid=cal-event] [data-testid=cal-event-pole-dot]")
         const s = getComputedStyle(n)
-        return { largeur: s.width, couleur: s.backgroundColor,
+        return { largeur: s.width, color: s.backgroundColor,
                  dansLeTitre: !!n.closest("[data-testid=cal-event-title]") }
       })()
     JS

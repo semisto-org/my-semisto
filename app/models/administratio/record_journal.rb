@@ -1,5 +1,5 @@
 # v2 : le journal d'une pièce (dépense, recette), tel que le tiroir le montre
-# (v1 `administratio/_piece_journal`) : l'action, quand, qui, par quel chemin,
+# (v1 `administratio/_record_journal`) : l'action, quand, qui, par quel chemin,
 # ce qui a changé, le motif et les justificatifs (même lecture que
 # `FinanceJournalHelper`). Le tiret long de la v1 devient un tiret court.
 module Administratio::RecordJournal

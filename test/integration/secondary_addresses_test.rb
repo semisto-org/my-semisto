@@ -55,7 +55,7 @@ class SecondaryAddressesTest < ActionDispatch::IntegrationTest
     assert me.reload.confirmed?
 
     post session_path, params: { email_address: @gmail, password: "password" }
-    assert_redirected_to accueil_path
+    assert_redirected_to home_path
     assert cookies[:session_id]
   end
 
@@ -75,7 +75,7 @@ class SecondaryAddressesTest < ActionDispatch::IntegrationTest
     code = mail.text_part.body.decoded[/^(\d{6})$/, 1]
 
     post code_login_code_path, params: { email_address: @gmail, code: code }
-    assert_redirected_to accueil_path
+    assert_redirected_to home_path
   end
 
   test "mot de passe oublié avec la secondaire : le lien part à la secondaire" do

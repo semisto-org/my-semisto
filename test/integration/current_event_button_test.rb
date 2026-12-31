@@ -91,7 +91,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   test "la pastille est rendue dans la rangée de la My Bar" do
     event
     get root_path(ancienne: 1)
-    assert_select "[data-testid=my-bar] .tn-my-bar-rangee > [data-testid=current-event-dock] a[data-testid=current-event-link]"
+    assert_select "[data-testid=my-bar] .tn-my-bar-row > [data-testid=current-event-dock] a[data-testid=current-event-link]"
     assert_select "[data-testid=current-event-dock]", 1
   end
 

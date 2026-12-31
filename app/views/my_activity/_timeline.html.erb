@@ -72,9 +72,9 @@
               <%# La phrase EST le lien vers l'objet (art. 1162, comme le fil du
                   hub) — sauf pour une fournée, dont chaque élément porte le sien :
                   un <a> dans un <a> ne se clique pas. %>
-              <% phrase_liante = path && !(group.size > 1 && latest.action.to_s == "created") %>
-              <%= content_tag(phrase_liante ? :a : :div, href: (path if phrase_liante),
-                    class: "flex flex-wrap items-baseline gap-x-1.5 text-sm#{" rounded transition hover:text-brand-700" if phrase_liante}",
+              <% linking_sentence = path && !(group.size > 1 && latest.action.to_s == "created") %>
+              <%= content_tag(linking_sentence ? :a : :div, href: (path if linking_sentence),
+                    class: "flex flex-wrap items-baseline gap-x-1.5 text-sm#{" rounded transition hover:text-brand-700" if linking_sentence}",
                     data: { testid: "my-activity-link" }.compact) do %>
                 <%= render "shared/avatar", user: latest.actor, size: "h-5 w-5 text-glyph" %>
                 <%# La phrase. Une FOURNÉE (créations consécutives du même type,

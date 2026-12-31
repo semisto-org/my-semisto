@@ -47,7 +47,7 @@ class FinancioCalculationsTest < ActionDispatch::IntegrationTest
 
   test "le Reporting du Design Labs Dashboard garde sa bulle et son panneau" do
     get conceptio_reporting_path
-    assert_select "[data-testid=financio-calcul][data-controller~=financio-calcul] > details[data-controller~=popover]", minimum: 1
+    assert_select "[data-testid=financio-calcul][data-controller~=financio-calculation] > details[data-controller~=popover]", minimum: 1
     assert_select "[data-testid=financio-calcul] > details > summary + [data-testid=financio-calcul-panel]", { minimum: 1 },
                   "le panneau doit suivre le résumé (le contrôleur popover recadre le premier panneau)"
     assert_select "[data-testid=financio-calcul] > details + [data-testid=financio-calcul-bulle][hidden]", minimum: 1

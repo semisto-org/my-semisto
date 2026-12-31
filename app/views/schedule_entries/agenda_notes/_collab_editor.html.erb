@@ -6,13 +6,13 @@
 
     locals : item (AgendaItem, un POINT) · recording (Recording de l'événement)
              · note (AgendaNote ou nil) · testid (préfixe, défaut « agenda-note »). %>
-<% prefixe = local_assigns[:testid].presence || "agenda-note" %>
-<% boutons = [
-     [ "gras", t("collab_editor.gras"), "M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z" ],
-     [ "italique", t("collab_editor.italique"), "M10 4h8M6 20h8M14 4l-4 16" ],
-     [ "titre", t("collab_editor.titre"), "M5 5v14M13 5v14M5 12h8M17 12h3v7" ],
-     [ "liste", t("collab_editor.liste"), "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" ],
-     [ "numerotee", t("collab_editor.numerotee"), "M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 17h2l-2 2h2M4 11h2l-2 2h2" ]
+<% id_prefix = local_assigns[:testid].presence || "agenda-note" %>
+<% buttons = [
+     [ "bold", t("collab_editor.gras"), "M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z" ],
+     [ "italic", t("collab_editor.italique"), "M10 4h8M6 20h8M14 4l-4 16" ],
+     [ "heading", t("collab_editor.titre"), "M5 5v14M13 5v14M5 12h8M17 12h3v7" ],
+     [ "list", t("collab_editor.liste"), "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" ],
+     [ "numbered", t("collab_editor.numerotee"), "M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 17h2l-2 2h2M4 11h2l-2 2h2" ]
    ] %>
 <div class="tn-collab" data-controller="collab-note"
      data-collab-note-subject-type-value="AgendaItem"
@@ -24,12 +24,12 @@
      data-collab-note-connecting-label-value="<%= t("collab_editor.connexion") %>"
      data-collab-note-offline-label-value="<%= t("collab_editor.hors_ligne") %>"
      data-collab-note-readonly-label-value="<%= t("collab_editor.lecture_seule") %>"
-     data-testid="<%= prefixe %>-collab">
+     data-testid="<%= id_prefix %>-collab">
   <div class="tn-collab-toolbar" role="toolbar" aria-label="<%= t("collab_editor.barre") %>">
-    <% boutons.each do |name, label, trace| %>
+    <% buttons.each do |name, label, trace| %>
       <button type="button" class="tn-collab-btn" title="<%= label %>" aria-label="<%= label %>" aria-pressed="false"
               data-action="mousedown->collab-note#command" data-collab-note-command-param="<%= name %>"
-              data-collab-note-target="button" data-testid="<%= prefixe %>-<%= name %>">
+              data-collab-note-target="button" data-testid="<%= id_prefix %>-<%= name %>">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= trace %>"/></svg>
       </button>
     <% end %>
@@ -37,16 +37,16 @@
   <%# Le champ : ProseMirror se monte DEDANS (import dynamique). Tant qu'il
       n'est pas monté, la note existante se lit déjà — le texte n'attend pas
       le réseau. %>
-  <div class="tn-collab-field" data-collab-note-target="editor" data-testid="<%= prefixe %>-editor"
+  <div class="tn-collab-field" data-collab-note-target="editor" data-testid="<%= id_prefix %>-editor"
        data-placeholder="<%= t("agenda_notes.placeholder") %>">
-    <div class="trix-content tn-collab-static" data-testid="<%= prefixe %>-static"><%= note&.content? ? note.body : "" %></div>
+    <div class="trix-content tn-collab-static" data-testid="<%= id_prefix %>-static"><%= note&.content? ? note.body : "" %></div>
   </div>
   <div class="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-loam-400">
-    <span data-collab-note-target="status" data-state="connecting" data-testid="<%= prefixe %>-status"><%=
+    <span data-collab-note-target="status" data-state="connecting" data-testid="<%= id_prefix %>-status"><%=
       note&.persisted? ? t("agenda_notes.enregistre_il_y_a", delay: time_ago_in_words(note.updated_at)) : t("agenda_notes.autosave_hint")
     %></span>
     <span><%= t("collab_editor.ensemble") %></span>
   </div>
-  <p data-collab-note-target="error" hidden role="alert" data-testid="<%= prefixe %>-error"
+  <p data-collab-note-target="error" hidden role="alert" data-testid="<%= id_prefix %>-error"
      class="mt-1 text-sm text-red-700"><%= t("agenda_notes.save_error") %></p>
 </div>

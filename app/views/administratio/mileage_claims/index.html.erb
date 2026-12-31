@@ -14,8 +14,8 @@
   <%= render "administratio/table_columns_menu", table: "mileage_claims" %>
 <% end %>
 <div data-controller="table-columns" data-table-columns-url-value="<%= administratio_table_columns_path("mileage_claims") %>" data-table-columns-table-value="mileage_claims"
-     data-table-columns-compte-une-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
-     data-table-columns-compte-plusieurs-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
+     data-table-columns-count-one-value="<%= t("administratio.liste.colonnes.masquees", count: 1) %>"
+     data-table-columns-count-many-value="<%= t("administratio.liste.colonnes.masquees", count: 2).sub("2", "%{count}") %>">
 <%= table_columns_style("mileage_claims") %>
 <%= render "administratio/header", current: :mileage_claims,
       title: t("administratio.mileage_claims.title"), subtitle: t("administratio.mileage_claims.subtitle"), actions: actions %>
@@ -26,7 +26,7 @@
 
 <% tabs = [ [ nil, t("administratio.mileage_claims.filter_all"), @count_all ] ] +
      MileageClaim::STATUSES.map { |s| [ s, t("administratio.mileage_claims.status_label.#{s}"), @counts_by_status[s] ] } %>
-<%= render "administratio/liste_onglets", path: ->(p) { administratio_mileage_claims_path(p) }, current: @status, tabs: tabs, keep: {}, testid: "mileage-status-filters" %>
+<%= render "administratio/list_tabs", path: ->(p) { administratio_mileage_claims_path(p) }, current: @status, tabs: tabs, keep: {}, testid: "mileage-status-filters" %>
 <p class="mt-3 text-xs text-loam-500" data-testid="mileage-total">
   <%= t("administratio.mileage_claims.tableau.notes", count: @total_count) %> ·
   <%= t("administratio.mileage_claims.total") %> <span class="font-semibold tabular-nums text-loam-800"><%= eur_cents(@total_cents) %></span>
@@ -40,7 +40,7 @@
         <% heads = Administratio::TableColumns::TABLES["mileage_claims"][:columns].index_with do |col|
              tag.th(table_column_label(col, "mileage_claims"), class: "#{th}#{" text-right" if %w[kilometers rate amount].include?(col)}", draggable: "true",
                     data: { col: col, testid: "table-head-#{col}",
-                            action: "dragstart->table-columns#saisirEntete dragover->table-columns#survolEntete drop->table-columns#lacherEntete dragend->table-columns#finEntete" })
+                            action: "dragstart->table-columns#grabHeading dragover->table-columns#hoverHeading drop->table-columns#dropHeading dragend->table-columns#endHeading" })
            end %>
         <tr>
           <%= table_open_head(th) %>
@@ -50,7 +50,7 @@
       </thead>
       <tbody>
         <% @claims.each do |claim| %>
-          <%= render "rangee", claim: claim, current: false %>
+          <%= render "row", claim: claim, current: false %>
         <% end %>
       </tbody>
       <%= render "administratio/table_columns_footer", table: "mileage_claims", count: @total_count, label_col: "reference",

@@ -135,7 +135,7 @@ module Frame
         (portal_entry(:academy, "/academy", "my_semisto.nav.academy") if the_member && formations?),
         (portal_entry(:trainer, "/trainer", "my_semisto.nav.trainer") if the_member && trainer?),
         # 2026-10-23 — les carnets écrits par des membres, à télécharger.
-        (portal_entry(:notebooks, "/notebooks", "my_semisto.nav.carnets") if the_member),
+        (portal_entry(:notebooks, "/notebooks", "my_semisto.nav.notebooks") if the_member),
         # 2026-10-28 — la marketplace des membres.
         (portal_entry(:marketplace, "/marketplace", "my_semisto.nav.marketplace") if the_member),
         # 2026-11-03 — les missions bénévoles des Food Forest Heroes.

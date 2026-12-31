@@ -5,11 +5,11 @@
 <% finished = local_assigns.fetch(:finished, false) %>
 <% item = recording.recordable %>
 <% card = recording.recordable_type == "Card" %>
-<% dans_a_suivre = local_assigns.fetch(:dans_a_suivre, false) %>
+<% in_up_next = local_assigns.fetch(:in_up_next, false) %>
 <%# Le testid dit à quelle SECTION la ligne appartient — « Tâches prioritaires » est une
     liste choisie, pas un tri, et les bancs la distinguent depuis #1178. %>
 <div class="flex flex-wrap items-center gap-2 py-1 text-sm"
-     data-testid="<%= dans_a_suivre ? "up-next-item" : (finished ? "my-task-completed" : "my-task") %>"
+     data-testid="<%= in_up_next ? "up-next-item" : (finished ? "my-task-completed" : "my-task") %>"
      data-kind="<%= recording.recordable_type.underscore %>">
   <% if card %>
     <%# ISC-122/132 — une carte n'a PAS de case à cocher : sa complétion est
@@ -58,7 +58,7 @@
         archiver. Ils partagent le même patron de retour (voir `_archive_toggle`). %>
     <span class="ml-auto flex items-center gap-0.5">
       <%= render "my_tasks/up_next_toggle", recording: recording,
-            dans_la_liste: dans_a_suivre, popup: popup %>
+            in_list: in_up_next, popup: popup %>
       <% if TaskMove.movable?(recording) %>
         <%= render "my_tasks/move_toggle", key: "todo-#{recording.id}", popup: popup %>
       <% end %>

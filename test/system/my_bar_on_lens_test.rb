@@ -177,7 +177,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
             const barre = document.querySelector(".tn-my-bar").getBoundingClientRect()
             const principal = document.querySelector("main")
             const style = getComputedStyle(principal)
-            return { barre: barre.toJSON(), reserve: parseFloat(style.paddingBottom) }
+            return { bar: barre.toJSON(), reserve: parseFloat(style.paddingBottom) }
           })()
         JS
         assert_in_delta 390, measures["bar"]["width"], 1, "#{path} : la barre ne fait pas la largeur de l'écran"

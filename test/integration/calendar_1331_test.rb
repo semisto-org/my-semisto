@@ -166,7 +166,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "calendar", ancienne: 1)
     classes = bullet_of("Comite de pilotage")["class"].split
-    # « Carnet de saison » (2026-11-27) : l'habit vit dans `.tn-cal-puce.is-other`
+    # « Carnet de saison » (2026-11-27) : l'habit vit dans `.tn-cal-chip.is-other`
     # (encre loam-600, sans cadre) ; le contraste peint se mesure au banc système.
     assert_includes classes, "is-other"
     assert_not_includes classes, "is-cancelled",

@@ -82,7 +82,7 @@
     <% end %>
   <% else %>
     <div class="mt-5 overflow-hidden rounded-xl border border-loam-100 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
-         data-controller="rapprochement" data-testid="reconcile-deux-volets">
+         data-controller="reconciliation" data-testid="reconcile-deux-volets">
       <%# ── La file ── %>
       <section aria-label="<%= t("#{dv}.file_aria") %>" class="min-w-0 border-b border-loam-100 lg:border-b-0 lg:border-r">
         <ul class="max-h-[60vh] overflow-y-auto lg:max-h-[calc(100vh-16rem)]" data-testid="reconcile-queue">
@@ -97,8 +97,8 @@
       </section>
 
       <%# ── Le mouvement choisi ── %>
-      <%= turbo_frame_tag "reconcile_detail", class: "block min-w-0", data: { rapprochement_target: "detail" } do %>
-        <%= render "detail", tx: @selected, proposals: @proposals, evidente: @obvious,
+      <%= turbo_frame_tag "reconcile_detail", class: "block min-w-0", data: { reconciliation_target: "detail" } do %>
+        <%= render "detail", tx: @selected, proposals: @proposals, obvious: @obvious,
               following: @following, search_query: @search_query, results: @results, keep: keep %>
       <% end %>
     </div>

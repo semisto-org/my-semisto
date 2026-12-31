@@ -134,7 +134,7 @@ module BasesOfTest
     # dans le journal même quand on ne supprime pas : un ramassage qui ne dit
     # pas pourquoi il a épargné quelque chose est un ramassage qu'on ne peut
     # pas déboguer à 3 h du matin.
-    Verdict = Struct.new(:path, :branch, :ramassable, :reason, :a_deverrouiller, keyword_init: true)
+    Verdict = Struct.new(:path, :branch, :removable, :reason, :needs_unlock, keyword_init: true)
 
     ReportView = Struct.new(:examines, :candidates, :deleted, :failures, :stopped, keyword_init: true) do
       def something_to_say? = deleted.any? || failures.any?
@@ -187,8 +187,8 @@ module BasesOfTest
 
     # `git worktree list --porcelain` : des blocs séparés par une ligne vide.
     # Le PREMIER bloc est toujours le répertoire de travail principal.
-    def self.read(upload)
-      ok, output = git("worktree", "list", "--porcelain", chdir: upload)
+    def self.read(repository)
+      ok, output = git("worktree", "list", "--porcelain", chdir: repository)
       return [] unless ok
 
       blocks = output.split(/\n{2,}/).reject { |b| b.strip.empty? }
@@ -330,7 +330,7 @@ module BasesOfTest
     # seul qui compte vraiment, et il ne doit PAS se confondre avec le premier :
     # un défaut qui retomberait sur la vraie sonde ferait passer pour « personne
     # ne travaille ici » un banc qui voulait justement éprouver l'aveuglement.
-    def self.assess(upload:, now: Time.now, cwds: :auto, hours: nil, states: nil)
+    def self.assess(repository:, now: Time.now, cwds: :auto, hours: nil, states: nil)
       cwds = occupied_cwds if cwds == :auto
       raise ArgumentError, "sonde des processus indisponible" if cwds.nil?
 
@@ -338,8 +338,8 @@ module BasesOfTest
       reason = path_pattern
       pane = hours * 3600
 
-      (states || read(upload)).map do |state|
-        Verdict.new(path: state.path, branch: state.branch, ramassable: false, a_deverrouiller: false)
+      (states || read(repository)).map do |state|
+        Verdict.new(path: state.path, branch: state.branch, removable: false, needs_unlock: false)
           .tap { |v| rule_on(v, state, reason, cwds, now, pane) }
       end
     end
@@ -366,25 +366,25 @@ module BasesOfTest
       return verdict.reason = "dernier signe de vie illisible" if sign.nil?
       return verdict.reason = "actif il y a moins de #{(pane / 3600).round} h" if (now - sign) < pane
 
-      verdict.ramassable = true
-      verdict.a_deverrouiller = state.locked
+      verdict.removable = true
+      verdict.needs_unlock = state.locked
       verdict.reason = "terminé : propre, entièrement poussé, sans session, inactif depuis " \
                       "#{((now - sign) / 3600).floor} h#{" (verrou d'un pid mort : #{pid})" if state.locked}"
     end
     private_class_method :rule_on
 
     # ── La passe ──────────────────────────────────────────────────────────────
-    def self.collect_garbage(upload:, now: Time.now, hours: nil, cwds: :auto, states: nil, sec: false)
+    def self.collect_garbage(repository:, now: Time.now, hours: nil, cwds: :auto, states: nil, sec: false)
       return ReportView.new(examines: 0, candidates: [], deleted: [], failures: [], stopped: "désactivé (TN_PURGE_WORKTREES=0)") unless active?
 
       begin
-        verdicts = assess(upload: upload, now: now, cwds: cwds, hours: hours, states: states)
+        verdicts = assess(repository: repository, now: now, cwds: cwds, hours: hours, states: states)
       rescue ArgumentError => e
         BasesOfTest.record_log("worktrees : passe abandonnée — #{e.message}", now: now)
         return ReportView.new(examines: 0, candidates: [], deleted: [], failures: [], stopped: e.message)
       end
 
-      candidates = verdicts.select(&:ramassable)
+      candidates = verdicts.select(&:removable)
       # À sec (`script/purge_bases_test.rb`) : on juge, on rend le verdict, et
       # on n'écrit RIEN — ni dans le journal, ni sur le disque. Un rapport qu'on
       # relance dix fois ne doit pas remplir le journal de trente-cinq lignes
@@ -395,7 +395,7 @@ module BasesOfTest
 
       deleted, failures = [], []
       candidates.each do |verdict|
-        reason = remove(upload, verdict)
+        reason = remove(repository, verdict)
         if reason.nil?
           deleted << verdict.path
           BasesOfTest.record_log("  worktree retiré : #{verdict.path} — #{verdict.reason}", now: now)
@@ -411,17 +411,17 @@ module BasesOfTest
       # `git worktree list` continue d'annoncer des répertoires disparus — le
       # bruit exact qui a fait croire, le 2026-09-15, que 135 répertoires de
       # travail étaient vivants.
-      git("worktree", "prune", chdir: upload)
+      git("worktree", "prune", chdir: repository)
 
       ReportView.new(examines: verdicts.size, candidates: candidates, deleted: deleted, failures: failures, stopped: nil)
     end
 
     # `remove` NU. Le refus de git est le dernier verrou, et il relit le disque
     # à l'instant du geste — pas l'état qu'on a mesuré dix secondes plus tôt.
-    def self.remove(upload, verdict)
-      git("worktree", "unlock", verdict.path, chdir: upload) if verdict.a_deverrouiller
+    def self.remove(repository, verdict)
+      git("worktree", "unlock", verdict.path, chdir: repository) if verdict.needs_unlock
 
-      ok, detail = git("worktree", "remove", verdict.path, chdir: upload, errors: true)
+      ok, detail = git("worktree", "remove", verdict.path, chdir: repository, errors: true)
       return nil if ok && !Dir.exist?(verdict.path)
 
       detail.to_s.lines.first.to_s.strip.presence ||
@@ -430,12 +430,12 @@ module BasesOfTest
     private_class_method :remove
 
     def self.tracer(verdicts, now, hours)
-      retained = verdicts.count(&:ramassable)
+      retained = verdicts.count(&:removable)
       BasesOfTest.record_log(
         "worktrees : #{verdicts.size} examinés, #{retained} terminés (fenêtre #{hours} h)",
         now: now
       )
-      verdicts.reject(&:ramassable).each do |v|
+      verdicts.reject(&:removable).each do |v|
         BasesOfTest.record_log("  worktree épargné : #{v.path} — #{v.reason}", now: now)
       end
     end

@@ -76,16 +76,16 @@
       et resserrer les icônes de bureau serait une régression visuelle gratuite.
       Ce n'est PAS un réglage cosmétique — le banc `my_bar_overflow_1269_test`
       gèle la mesure, parce qu'une classe utilitaire suffit à la défaire. %>
-  <div class="tn-my-bar-rangee relative mx-auto flex max-w-6xl items-center gap-1 px-4 py-2.5 text-sm sm:gap-2">
+  <div class="tn-my-bar-row relative mx-auto flex max-w-6xl items-center gap-1 px-4 py-2.5 text-sm sm:gap-2">
     <%# 1149 — menu avatar « Mon compte » (parité Basecamp art. 1149) : ouvre vers le haut. %>
     <details class="group relative">
-      <summary class="tn-my-bar-moi flex cursor-pointer list-none items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 [&::-webkit-details-marker]:hidden" title="<%= t("my_bar.my_account") %>" data-testid="my-bar-moi">
+      <summary class="tn-my-bar-me flex cursor-pointer list-none items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 [&::-webkit-details-marker]:hidden" title="<%= t("my_bar.my_account") %>" data-testid="my-bar-moi">
         <%= render "shared/avatar", user: Current.user, size: "h-8 w-8 rounded-full text-xs ring-2 ring-white" %>
         <%# Le nom est masqué sous `sm` : l'avatar suffit à désigner le menu,
             et c'est lui qu'on vise du pouce. La seconde ligne n'apparaît que
             pour une absence déclarée ; la réunion qui approche allume la
             boule d'« Agenda » (2026-10-28, Michael). %>
-        <span class="tn-my-bar-qui hidden min-w-0 flex-col leading-tight sm:flex">
+        <span class="tn-my-bar-who hidden min-w-0 flex-col leading-tight sm:flex">
           <span class="font-semibold text-bar-fg"><%= Current.user.display_name %></span>
           <% if (subtitle = my_bar_subtitle(Current.user)) %>
             <span class="max-w-56 truncate text-xs text-bar-fg2" data-testid="my-bar-sous-titre"><%= subtitle %></span>
@@ -129,17 +129,17 @@
         popup ne part se chercher qu'au clic. %>
     <span class="mx-1 hidden h-6 w-px bg-white/15 sm:block" aria-hidden="true"></span>
     <%= link_to my_tasks_popup_path,
-          class: "tn-my-bar-entree link-plain",
+          class: "tn-my-bar-entry link-plain",
           title: t("my_bar.tasks"), aria: { label: t("my_bar.tasks") },
           data: { turbo_frame: "my-tasks-popup", testid: "tray-toggle-tasks",
                   controller: "tray-closer", action: "tray-closer#closeTrays" } do %>
       <%= dash_icon("check-square", size: 18) %>
-      <span class="tn-my-bar-libelle"><%= t("my_bar.tasks") %></span>
+      <span class="tn-my-bar-label"><%= t("my_bar.tasks") %></span>
     <% end %>
     <% meeting = my_bar_upcoming_meeting %>
     <%= render "shared/my_bar_tray", key: "events", icon: "calendar", label: t("my_bar.events"),
           src: my_events_tray_path, path: calendar_path(view: "agenda"),
-          boule: (t("my_bar.prochain", title: meeting.title.truncate(28), hour: when_hour(meeting.starts_at)) if meeting) %>
+          dot_label: (t("my_bar.prochain", title: meeting.title.truncate(28), hour: when_hour(meeting.starts_at)) if meeting) %>
     <%# #883 — un SIGNET, pas une étoile. Le geste s'appelle « Bookmark »
         partout dans l'app et se dessinait ici autrement : deux symboles
         pour un même sens apprennent qu'il s'agit de deux gestes.
@@ -172,7 +172,7 @@
         effacerait l'activité en cours à chaque message lu ailleurs. %>
     <span class="relative inline-flex">
       <%= render "shared/my_bar_pings" %>
-      <%= render "shared/my_bar_pings_activite" %>
+      <%= render "shared/my_bar_pings_activity" %>
     </span>
     <%# #770 — Timesheets QUITTE la file des liens simples et devient le sixième
         panneau. Pointer ses heures est précisément le geste qu'on veut faire
@@ -194,7 +194,7 @@
     <%# 2026-10-27 (Michael) — les Notifications REVIENNENT dans la My Bar, à
         droite de « Timesheet + » : une cloche, un petit cercle rouge s'il y a
         quelque chose à lire, et la cloche se secoue toutes les 20 secondes tant
-        que c'est le cas (my_semisto.css, `.tn-my-bar-cloche`). C'est
+        que c'est le cas (my_semisto.css, `.tn-my-bar-bell`). C'est
         l'exemplaire « cadre » du lanceur (même `id`, que les diffusions
         remplacent) : il a quitté la barre latérale. Dans Administratif, la
         barre du haut porte déjà le sien — deux exemplaires d'un même `id`
@@ -202,7 +202,7 @@
     <% unless administratio_shell? %>
       <%# Sous `lg`, l'en-tête du haut reste là et porte son lanceur : la cloche
           ne s'y double pas, et la rangée tient à 390 px (#1269). %>
-      <span class="tn-my-bar-cloche hidden lg:inline-flex" data-testid="my-bar-cloche">
+      <span class="tn-my-bar-bell hidden lg:inline-flex" data-testid="my-bar-cloche">
         <%= render "shared/notifications_launcher", framed: true %>
       </span>
     <% end %>

@@ -569,7 +569,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert_not_includes headers[0]["class"], "text-brand-600"
     assert_no_match(/semaine \d|week-number|S\d{2}\b/i, css_select("[data-testid=calendar-grid]").to_s)
 
-    assert_includes css_select("[data-testid=day-cell-2026-08-31]").first["class"], "tn-cal-hors-mois"
+    assert_includes css_select("[data-testid=day-cell-2026-08-31]").first["class"], "tn-cal-outside-month"
     assert_equal "true", css_select("[data-testid=day-cell-2026-09-26]").first["data-weekend"]
     assert_includes css_select("[data-testid=day-cell-2026-09-26]").first["class"].split, "bg-loam-50"
     past = css_select("[data-testid=day-cell-2026-09-09]").first
@@ -577,7 +577,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert_includes past.css("[data-testid=day-items]").first["class"], "opacity-60"
     assert_includes past.css("[data-testid=day-number]").first["class"], "text-loam-300"
     auj = css_select("[data-testid=day-cell-2026-09-22]").first
-    assert_includes auj["class"], "is-today", "« Carnet de saison » : la tuile du jour, prune foncé (`.tn-cal-tuile.is-today`)"
+    assert_includes auj["class"], "is-today", "« Carnet de saison » : la tuile du jour, prune foncé (`.tn-cal-tile.is-today`)"
     assert_includes auj.css("[data-testid=day-number]").first["class"], "text-white"
 
     addition = css_select("[data-testid=day-cell-2026-09-24] [data-testid=cal-add]").first

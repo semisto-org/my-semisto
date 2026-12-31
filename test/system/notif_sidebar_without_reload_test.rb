@@ -185,7 +185,7 @@ class NotifSidebarWithoutReloadTest < ApplicationSystemTestCase
 
     assert_selector "[data-testid=notif-section-new-for-you] [data-testid=notif-tile]", count: 6
     families = page.all("[data-testid=notif-section-new-for-you] [data-testid=notif-tile]")
-                   .map { |t| t["data-famille"] }
+                   .map { |t| t["data-family"] }
     assert_equal 6, families.uniq.size,
       "six familles côte à côte : #{families.inspect} — c'est le critère de Michael, " \
       "distinguer sans lire le verbe"

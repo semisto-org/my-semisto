@@ -161,7 +161,7 @@ class MySemistoHomeTest < ActionDispatch::IntegrationTest
     sign_in_portal
     get "/my"
     assert_select "[data-testid=accueil-mercis]", 0
-    assert_select ".mh-duo [data-testid=accueil-nouveaux].mh-commu--compact"
+    assert_select ".mh-duo [data-testid=accueil-nouveaux].mh-community--compact"
   end
 
   # ── Le bocal ────────────────────────────────────────────────────────────

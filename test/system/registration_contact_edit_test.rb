@@ -40,6 +40,7 @@ class RegistrationContactEditTest < ApplicationSystemTestCase
     js_submit "[data-testid=coord-submit]"
 
     # Retour sur la fiche : la valeur corrigée est DANS le champ, pas dans le texte.
+    wait_for_database!("le téléphone corrigé n'est pas enregistré") { @contact.reload.phone == "0470 12 34 56" }
     assert_field "contact[phone]", with: "0470 12 34 56"
     assert_equal "0470 12 34 56", @contact.reload.phone
     assert_equal "Namur", @contact.region

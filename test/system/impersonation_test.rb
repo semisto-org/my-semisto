@@ -45,7 +45,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       debord = page.evaluate_script(<<~JS)
         (() => {
           const li = document.querySelector('[data-testid=prise-identite-candidat]')
-          return { ligne: li.scrollWidth - li.clientWidth,
+          return { row: li.scrollWidth - li.clientWidth,
                    document: document.documentElement.scrollWidth - document.documentElement.clientWidth }
         })()
       JS
@@ -250,13 +250,13 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       measure = page.evaluate_script(<<~JS)
         (() => {
           const z = document.querySelector('[data-testid=canvas-zoom]')
-          if (!z) return { erreur: 'pas de bande basse' }
+          if (!z) return { error: 'pas de bande basse' }
           const r = z.getBoundingClientRect()
           const y = r.bottom - 3
           const el = document.elementFromPoint(r.x + r.width / 2, y)
           return { bas: Math.round(r.bottom),
-                   fenetre: Math.round(window.innerHeight),
-                   atteint: !!(el && el.closest('[data-testid=canvas-zoom]')) }
+                   pane: Math.round(window.innerHeight),
+                   reached: !!(el && el.closest('[data-testid=canvas-zoom]')) }
         })()
       JS
       assert_nil measure["error"], "#{context} : #{measure['error']}"
@@ -283,7 +283,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       measure = page.evaluate_script(<<~JS)
         (() => {
           const tab = document.querySelector('[data-testid=impersonation-tab]')
-          if (!tab) return { erreur: 'pas de languette' }
+          if (!tab) return { error: 'pas de languette' }
           const t = tab.getBoundingClientRect()
           const croise = (r) => !(r.right <= t.left || r.left >= t.right || r.bottom <= t.top || r.top >= t.bottom)
           const chevauches = []

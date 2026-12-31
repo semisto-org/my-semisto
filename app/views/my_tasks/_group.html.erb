@@ -4,9 +4,9 @@
 
     locals : groupes (le tableau [projet, [[libellé, recordings], …]]) · popup ·
     dans_a_suivre (bool) · termine (bool) %>
-<% dans_a_suivre = local_assigns.fetch(:dans_a_suivre, false) %>
+<% in_up_next = local_assigns.fetch(:in_up_next, false) %>
 <% finished = local_assigns.fetch(:finished, false) %>
-<% groups.each do |project, sous_groupes| %>
+<% groups.each do |project, subgroups| %>
   <div class="mt-4" data-testid="my-tasks-project">
     <%# #884 (C) — le libellé de projet porte LA COULEUR DE SON PÔLE. Michael,
         2026-08-24 : « pour les labels des noms de projets, utilise leur couleur
@@ -29,7 +29,7 @@
           style: "background: #{pole_soft_bg(project)}; color: #{pole_color(project)}",
           data: { turbo_frame: "_top", testid: "my-tasks-project-name",
                   pole: project.pole&.canonical_key || "default" } %>
-    <% sous_groupes.each do |label, rows| %>
+    <% subgroups.each do |label, rows| %>
       <div class="mt-2">
         <% location = my_tasks_sublist_path(rows.first) %>
         <p class="text-sm font-bold text-loam-800" data-testid="my-tasks-sublist">
@@ -42,7 +42,7 @@
         <div class="mt-0.5">
           <% rows.each do |r| %>
             <%= render "my_tasks/row", recording: r, popup: popup,
-                  dans_a_suivre: dans_a_suivre, finished: finished %>
+                  in_up_next: in_up_next, finished: finished %>
           <% end %>
         </div>
       </div>

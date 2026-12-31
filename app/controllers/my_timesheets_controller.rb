@@ -56,7 +56,7 @@ class MyTimesheetsController < ApplicationController
   end
 
   # Demande Michael du 2026-10-24 — la liste des heures « façon Airtable » : UN
-  # champ à la fois, depuis la cellule (`cellule_controller`, le même que les
+  # champ à la fois, depuis la cellule (`cell_controller`, le même que les
   # listes de l'Administratif, #1599).
   #
   #   PATCH /my/timesheets/:id/field  (field, value, from, to, preset)

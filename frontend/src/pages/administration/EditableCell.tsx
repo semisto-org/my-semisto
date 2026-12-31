@@ -5,7 +5,7 @@ import { SearchedChoice, type Searcher } from "./SearchSelect";
 import { Empty } from "../../ui/Empty";
 
 // Une cellule du tableau qui se modifie sur place (v1 « façon Airtable »,
-// `administratio/_cellule_editable`) : la valeur est un bouton ; il ouvre,
+// `administratio/_editable_cell`) : la valeur est un bouton ; il ouvre,
 // juste sous la cellule, un petit panneau avec le champ, « Enregistrer » et
 // « Annuler ». Rien ne part tant qu'on n'a pas enregistré (Entrée ou le
 // bouton) ; Échap annule. Le focus revient à la cellule, l'enregistrement est

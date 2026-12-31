@@ -1,0 +1,61 @@
+<%# « Mes heures » (2026-10-24) — une cellule ÉDITABLE en ligne de la liste, sur le
+    modèle de l'Administratif (`administratio/_editable_cell`, #1599) et avec le
+    MÊME contrôleur Stimulus (`cellule`) : au repos, la valeur ; au clic (ou
+    Entrée) dès md, le contrôle natif à sa place ; Entrée, un choix ou la sortie
+    enregistrent, Échap annule. Sous md, la cellule ne fait rien.
+
+    Locals : recording, field, kind (:text, :number, :date, :select), td_class,
+    shown_value (HTML), valeur, testid ; options ([[libellé, valeur]], :select) ;
+    verrou (message : la cellule est figée) ; enregistre / erreur (retour de
+    `my_timesheets#champ`, chacun { id:, field: … }). %>
+<% is_mine = ->(state) { state && state[:id] == recording.id && state[:field] == field } %>
+<% own_error = (local_assigns[:error] if is_mine.(local_assigns[:error])) %>
+<% just_saved = is_mine.(local_assigns[:saved]) %>
+<% label = t("ui.mes_heures_champs.#{field}") %>
+<% if local_assigns[:lock] %>
+  <td class="<%= td_class %> group/cellule" title="<%= lock %>" data-testid="<%= testid %>" data-locked="true">
+    <span class="inline-flex items-center gap-1"><%= shown_value %><span class="text-loam-300 transition group-hover/cellule:text-loam-500" aria-hidden="true"><%= dash_icon("lock", size: 11) %></span></span>
+  </td>
+<% else %>
+  <td class="<%= td_class %>" data-testid="<%= testid %>"
+      data-controller="cell" data-cell-field-value="<%= field %>"
+      data-action="click->cell#open keydown->cell#keyboard"
+      <%= tag.attributes(data: { cell_rejected: (own_error ? own_error[:value].to_s : nil), cell_error: (own_error ? "1" : nil) }) %>>
+    <div class="relative">
+      <div data-cell-target="display" tabindex="0" role="button" title="<%= t("ui.mes_heures_modifier_cellule", field: label) %>"
+           class="tn-cell inline-flex max-w-full items-center gap-1 whitespace-nowrap <%= "tn-cell-saved" if just_saved %> <%= kind == :select ? "md:cursor-pointer" : "md:cursor-text" %>">
+        <%= shown_value %>
+        <% if just_saved %><span class="absolute left-full top-1/2 ml-0.5 -translate-y-1/2 text-lichen-700" data-testid="cellule-enregistree" aria-hidden="true"><%= dash_icon("check", size: 12) %></span><% end %>
+      </div>
+      <%= form_with url: field_my_timesheet_path(recording), method: :patch, html: { hidden: true },
+            class: "tn-cell-form absolute -inset-y-1 -left-1.5 z-10 min-w-full #{{ text: "w-64", number: "w-24" }.fetch(kind, "w-36")}",
+            data: { cell_target: "form", action: "focusout->cell#quit change->cell#change turbo:submit-end->cell#end" } do %>
+        <%= hidden_field_tag :field, field, id: nil %>
+        <%= hidden_field_tag :courante, "", id: nil, data: { cell_target: "current" } %>
+        <%# La plage voyage avec l'édition : le résumé et la liste reviennent sur
+            CE qu'on regardait, pas sur la plage par défaut. %>
+        <%= hidden_field_tag :from, @from, id: nil %>
+        <%= hidden_field_tag :to, @to, id: nil %>
+        <%= hidden_field_tag :preset, @preset, id: nil %>
+        <% check = "tn-cell-control #{"tn-cell-control-error" if own_error}" %>
+        <% case kind %>
+        <% when :text %>
+          <%= text_field_tag :value, value, id: nil, autocomplete: "off", maxlength: local_assigns[:maxlength], class: check,
+                aria: { label: label }, data: { cell_target: "control" } %>
+        <% when :number %>
+          <%= text_field_tag :value, value, id: nil, autocomplete: "off", inputmode: "decimal", class: "#{check} text-right tabular-nums",
+                aria: { label: label }, data: { cell_target: "control" } %>
+        <% when :date %>
+          <%= date_field_tag :value, value, id: nil, class: check, aria: { label: label }, data: { cell_target: "control" } %>
+        <% when :select %>
+          <%= select_tag :value, options_for_select(options, value), id: nil, class: check,
+                aria: { label: label }, data: { cell_target: "control", send_on_choice: true } %>
+        <% end %>
+      <% end %>
+    </div>
+    <% if own_error %>
+      <p class="mt-1 w-36 whitespace-normal text-left text-xs text-danger-600" data-testid="cellule-erreur" role="alert"><%= own_error[:message] %></p>
+    <% end %>
+    <p class="mt-1 hidden max-w-56 whitespace-normal text-xs text-danger-600" data-cell-target="network" role="alert"><%= t("ui.mes_heures_reseau") %></p>
+  </td>
+<% end %>

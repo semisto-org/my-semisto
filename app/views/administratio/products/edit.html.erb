@@ -1,19 +1,19 @@
 <% if drawer_request? %>
   <%# 2026-11-01 (Michael) — le produit ouvert et modifié DANS le panneau latéral
       du tableau (Administratio::DrawerEditing). Enregistré, il y reste, à jour. %>
-  <%= render layout: "administratio/tiroir_piece",
+  <%= render layout: "administratio/record_drawer",
         locals: { labelledby: "product-edit-title", testid: "product-drawer", record_id: @product.id, url: edit_administratio_product_path(@product) } do %>
     <header class="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div class="flex items-center gap-2 text-xs text-loam-600">
         <% if @product.sku.present? %><span class="font-mono text-loam-500"><%= @product.sku %></span><% end %>
         <span class="ml-auto flex flex-none items-center gap-1">
           <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg text-loam-500 transition hover:bg-loam-100 hover:text-loam-800"
-                  data-action="piece-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
+                  data-action="record-drawer#close" aria-label="<%= t("ui.fermer") %>" data-testid="modal-close">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </span>
       </div>
-      <h2 id="product-edit-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title"><%= @product.name_was.presence || @product.name %></h2>
+      <h2 id="product-edit-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-record-drawer-target="title"><%= @product.name_was.presence || @product.name %></h2>
     </header>
     <div class="px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5" data-controller="drawer-form">
       <% if @drawer_saved %>

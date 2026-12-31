@@ -29,7 +29,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
     # La frame part VIDE, avec sa source en attente : elle se charge à la
     # première ouverture. Un `src` posé d'emblée chargerait les trois dossiers
     # d'un coffre à chaque affichage, sans que personne n'en ouvre un.
-    assert_select "[data-testid=vault-apercu-frame][data-src=?]", apercu_vault_path(@folder), 1
+    assert_select "[data-testid=vault-apercu-frame][data-src=?]", preview_vault_path(@folder), 1
     assert_select "[data-testid=vault-apercu-frame][src]", 0
   end
 
@@ -42,7 +42,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: @folder,
                        recordable: Vault.new, title: "Zone humide")
 
-    get apercu_vault_path(@folder)
+    get preview_vault_path(@folder)
     assert_response :success
 
     assert_select "[data-testid=vault-apercu-item]", 2
@@ -52,7 +52,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   end
 
   test "un dossier vide le dit" do
-    get apercu_vault_path(@folder)
+    get preview_vault_path(@folder)
     assert_select "[data-testid=vault-apercu-empty]", 1
   end
 
@@ -62,7 +62,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
                               recordable: Document.new, title: "Ancien devis")
     discarded.trash!
 
-    get apercu_vault_path(@folder)
+    get preview_vault_path(@folder)
     assert_select "[data-testid=vault-apercu-item]", 0
   end
 
@@ -83,7 +83,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
     end
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
-    get apercu_vault_path(folder)
+    get preview_vault_path(folder)
     assert_response :success
     assert_not closed.writable_by?(@user)
   end

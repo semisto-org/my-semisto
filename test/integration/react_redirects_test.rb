@@ -105,7 +105,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
       [ "contacto/contacts#show", contacto_contact_path(@contact), "/app/contacts/#{@contact.id}" ],
       [ "contacto/contacts#new", new_contacto_contact_path(kind: "organisation"), "/app/contacts/new?kind=organisation" ],
       [ "contacto/merges#new", new_contacto_merge_path(contact_id: @contact.id, q: "lea"), "/app/contacts/merge?contact_id=#{@contact.id}&q=lea" ],
-      [ "contacto/duplicates#index", contacto_doublons_path, "/app/contacts/duplicates" ],
+      [ "contacto/duplicates#index", contacto_duplicates_path, "/app/contacts/duplicates" ],
       [ "administratio/budgets#show", administratio_budget_path(structure_id: @structure.id, year: Date.current.year),
         "/app/administration/budget?structure_id=#{@structure.id}&year=#{Date.current.year}" ],
       [ "administratio/coda_imports#index", administratio_coda_imports_path, "/app/administration/coda" ],
@@ -169,7 +169,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
         "/app/administration/assemblies?record=#{@assembly.id}&structure_id=#{@structure.id}" ],
       [ "administratio/fiscal_years#show", administratio_fiscal_year_path(@fiscal_year),
         "/app/administration/fiscal-years?record=#{@fiscal_year.id}&structure_id=#{@structure.id}" ],
-      [ "administratio/fiscal_years#annex", annexe_administratio_fiscal_year_path(@fiscal_year),
+      [ "administratio/fiscal_years#annex", annex_administratio_fiscal_year_path(@fiscal_year),
         "/app/administration/fiscal-years?mode=annex&record=#{@fiscal_year.id}&structure_id=#{@structure.id}" ],
       # Le reste d'Administratif : Exercices (la liste), Échéancier, Subsides, Factures de vente, Frais km. La structure est celle que
       # la garde retient, l'exercice celui de la session ; la pièce ouverte une pièce du hub.
@@ -2252,7 +2252,7 @@ class ReactRedirectsTest < ActionDispatch::IntegrationTest
       edit_academio_contact_path(other), academio_type_workflow_path(type), contacto_contact_path(other), edit_academio_experience_slot_path(slot),
       new_contacto_merge_path(contact_id: other.id), administratio_coda_import_path(@import),
       administratio_expense_path(expense_elsewhere), administratio_revenue_path(revenue_elsewhere),
-      administratio_fiscal_year_path(fiscal_year_elsewhere), annexe_administratio_fiscal_year_path(fiscal_year_elsewhere) ].each do |path|
+      administratio_fiscal_year_path(fiscal_year_elsewhere), annex_administratio_fiscal_year_path(fiscal_year_elsewhere) ].each do |path|
       get path
       assert_response :not_found, path
     end

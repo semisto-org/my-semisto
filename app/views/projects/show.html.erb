@@ -23,10 +23,10 @@
     l'écran qui se renomme. Le libellé suit le mode d'accès et change avec lui.
     `pt-project-access` reste posé sur le libellé (avec son `state`) : c'est la
     même information au même endroit, elle change seulement de porteur. %>
-<% acces_invite_only = @project.access == "invite_only" %>
+<% invite_only_access = @project.access == "invite_only" %>
 <% perma_toolbar left: capture { %>
   <%= link_to project_people_path(@project),
-        title: t(acces_invite_only ? "ui.pp_access_mode_invite_only" : "ui.pp_access_mode_all"),
+        title: t(invite_only_access ? "ui.pp_access_mode_invite_only" : "ui.pp_access_mode_all"),
         class: "group/acces flex flex-none items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-loam-600 transition hover:bg-loam-100 hover:text-loam-800",
         data: { testid: "pt-project-people" } do %>
     <span class="flex -space-x-1.5">
@@ -51,10 +51,10 @@
         une seule affordance. La pastille garde son vocabulaire de couleur
         (ambre = sur invitation, brand = tout le hub) et réagit au survol du
         BLOC entier, jamais du seul libellé. %>
-    <span class="inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition <%= acces_invite_only ? "bg-amber-50 text-amber-700 group-hover/acces:bg-amber-100" : "bg-brand-50 text-brand-700 group-hover/acces:bg-brand-100" %>"
+    <span class="inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition <%= invite_only_access ? "bg-amber-50 text-amber-700 group-hover/acces:bg-amber-100" : "bg-brand-50 text-brand-700 group-hover/acces:bg-brand-100" %>"
           data-testid="pt-project-access" data-state="<%= @project.access %>">
-      <%= nav_icon(acces_invite_only ? "lock" : "globe", size: 12) %>
-      <span><%= t(acces_invite_only ? "ui.pt_access_invite_only" : "ui.pt_access_all") %></span>
+      <%= nav_icon(invite_only_access ? "lock" : "globe", size: 12) %>
+      <span><%= t(invite_only_access ? "ui.pt_access_invite_only" : "ui.pt_access_all") %></span>
     </span>
   <% end %>
   <%# Le chat du projet (2026-10-05) : il ne vit plus dans la grille d'outils,
@@ -85,9 +85,9 @@
         existe deja, on ne batit rien a cote. A defaut d'interlocuteur
         identifiable, le lien n'est pas rendu, parce que proposer un geste qui ne
         mene nulle part est pire que ne rien proposer. %>
-    <% destinataire = project_access_contact(@project) %>
-    <% if destinataire&.email_address.present? %>
-      <%= link_to t("ui.projet_demander_l_acces"), project_access_request_mailto(@project, destinataire),
+    <% addressee = project_access_contact(@project) %>
+    <% if addressee&.email_address.present? %>
+      <%= link_to t("ui.projet_demander_l_acces"), project_access_request_mailto(@project, addressee),
             class: "flex-none font-semibold text-amber-900 underline underline-offset-2 transition hover:text-amber-700",
             data: { testid: "project-request-access" } %>
     <% end %>

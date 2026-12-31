@@ -84,7 +84,7 @@ module ScheduleEntries
     def refusal(error)
       @message = t("meeting_notes.import.#{ERRORS.fetch(error.class, :unreadable_error)}")
       respond_to do |format|
-        format.turbo_stream { render :import_refuse, status: :unprocessable_entity }
+        format.turbo_stream { render :import_refused, status: :unprocessable_entity }
         format.any { redirect_to schedule_entry_path(@recording), alert: @message }
       end
     end

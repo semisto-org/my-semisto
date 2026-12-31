@@ -7,22 +7,22 @@
       <p class="mt-3 text-sm text-loam-500"><%= t("my_semisto.semos_outlets.redemptions_empty") %></p>
     <% else %>
       <ul class="mt-3 divide-y divide-loam-200/70">
-        <% @redemptions.each do |bon| %>
-          <li id="bon-<%= bon.code %>" class="flex items-start gap-3 py-3" data-testid="semos-redemption">
+        <% @redemptions.each do |redemption| %>
+          <li id="bon-<%= redemption.code %>" class="flex items-start gap-3 py-3" data-testid="semos-redemption">
             <div class="min-w-0 flex-1">
-              <p class="text-sm font-medium text-loam-800"><%= bon.quantity %> × <%= bon.title %></p>
-              <p class="mt-0.5 text-xs text-loam-500"><%= bon.outlet.pole.label %> · <%= l(bon.created_at.to_date, format: "%-d %B %Y") %> · <%= t("my_semisto.semos.amount", amount: Semos.amount(bon.amount_cents)) %></p>
-              <% bon.promo_codes.sort_by(&:id).each do |promo| %>
+              <p class="text-sm font-medium text-loam-800"><%= redemption.quantity %> × <%= redemption.title %></p>
+              <p class="mt-0.5 text-xs text-loam-500"><%= redemption.outlet.pole.label %> · <%= l(redemption.created_at.to_date, format: "%-d %B %Y") %> · <%= t("my_semisto.semos.amount", amount: Semos.amount(redemption.amount_cents)) %></p>
+              <% redemption.promo_codes.sort_by(&:id).each do |promo| %>
                 <p class="mt-1 text-xs text-loam-600" data-testid="semos-redemption-promo">
-                  <%= t("my_semisto.semos_outlets.promo_code", activity: bon.outlet.training_type&.name, amount: number_to_currency(promo.amount_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) %> :
+                  <%= t("my_semisto.semos_outlets.promo_code", activity: redemption.outlet.training_type&.name, amount: number_to_currency(promo.amount_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) %> :
                   <span class="font-mono font-semibold tracking-wider text-loam-800 <%= "line-through text-loam-400" if promo.uses_count.positive? %>"><%= promo.code %></span>
                   <% if promo.uses_count.positive? %><span class="text-loam-400">(<%= t("my_semisto.semos_outlets.promo_used") %>)</span><% end %>
                 </p>
               <% end %>
             </div>
             <div class="flex-none text-right">
-              <p class="font-mono text-sm font-semibold tracking-widest text-loam-800" data-testid="semos-redemption-code"><%= bon.code %></p>
-              <p class="mt-0.5 text-xs <%= bon.pending? ? "font-semibold text-[var(--my-brand)]" : "text-loam-400" %>"><%= t("my_semisto.semos_outlets.statuses.#{bon.status}") %></p>
+              <p class="font-mono text-sm font-semibold tracking-widest text-loam-800" data-testid="semos-redemption-code"><%= redemption.code %></p>
+              <p class="mt-0.5 text-xs <%= redemption.pending? ? "font-semibold text-[var(--my-brand)]" : "text-loam-400" %>"><%= t("my_semisto.semos_outlets.statuses.#{redemption.status}") %></p>
             </div>
           </li>
         <% end %>

@@ -12,18 +12,18 @@ import { Controller } from "@hotwired/stimulus"
 // On ne colle QUE si l'on était déjà en bas : quelqu'un qui remonte lire un
 // message ancien ne doit pas être ramené de force à chaque arrivée. Le seuil de
 // 40 px absorbe les hauteurs de ligne fractionnaires du zoom navigateur.
-const SEUIL = 40
+const THRESHOLD = 40
 
 export default class extends Controller {
   connect() {
-    this.colle = true
-    this.onScroll = () => { this.colle = this.enBas() }
+    this.stuck = true
+    this.onScroll = () => { this.stuck = this.atBottom() }
     this.element.addEventListener("scroll", this.onScroll, { passive: true })
 
-    this.observer = new MutationObserver(() => { if (this.colle) this.versLeBas() })
+    this.observer = new MutationObserver(() => { if (this.stuck) this.downward() })
     this.observer.observe(this.element, { childList: true })
 
-    this.versLeBas()
+    this.downward()
   }
 
   disconnect() {
@@ -31,12 +31,12 @@ export default class extends Controller {
     this.observer?.disconnect()
   }
 
-  enBas() {
+  atBottom() {
     const el = this.element
-    return el.scrollHeight - el.scrollTop - el.clientHeight <= SEUIL
+    return el.scrollHeight - el.scrollTop - el.clientHeight <= THRESHOLD
   }
 
-  versLeBas() {
+  downward() {
     this.element.scrollTop = this.element.scrollHeight
   }
 }

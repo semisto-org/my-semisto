@@ -1,0 +1,60 @@
+<%# 2026-10-22 (Michael) — l'EXERCICE de travail, sous la structure : chaque
+    écran qui le lit ne montre que ses données (`Administratio::FiscalYearScope`). Le
+    choix réécrit l'adresse courante (`exercice=2025`, filtres de période
+    retirés) et la session le retient. Un écran qui l'ignore le dit. %>
+<% drawer = local_assigns.fetch(:drawer, false) %>
+<% year = fiscal_year_year %>
+<% statuses = fiscal_year_statuses %>
+<% read = fiscal_year_read? %>
+<% label = year ? t("administratio.barre.exercice.annee", year: year) : t("administratio.barre.exercice.tous") %>
+<% subline = if !read
+                  t("administratio.barre.exercice.non_filtre")
+                elsif year && statuses[year] == "closed"
+                  t("administratio.barre.exercice.cloture")
+                elsif year && year == Date.current.year
+                  t("administratio.barre.exercice.en_cours")
+                elsif year
+                  t("administratio.barre.exercice.ouvert")
+                else
+                  t("administratio.barre.exercice.tous_detail")
+                end %>
+<%# Dans la barre d'icônes : l'icône et l'année courte, le reste en infobulle. %>
+<% help = [ label, (read ? subline : t("administratio.barre.exercice.non_filtre_long")) ].join(" · ") %>
+<details class="group relative" data-controller="menu-details" data-action="toggle->menu-details#toggle" data-testid="administratio-exercice">
+  <summary title="<%= t("administratio.barre.exercice.non_filtre_long") if drawer && !read %>"
+           data-frame-label="<%= help %>" aria-label="<%= help %>"
+           class="adm-bar-choice flex h-10 w-full cursor-pointer list-none items-center gap-2.5 rounded-md border border-loam-200 bg-white px-2 transition hover:border-loam-300 [&::-webkit-details-marker]:hidden">
+    <span class="flex h-7 w-7 flex-none items-center justify-center rounded-md bg-loam-100 text-loam-600" aria-hidden="true">
+      <%= dash_icon(year && statuses[year] == "closed" ? "lock" : "calendar", size: 15) %>
+    </span>
+    <span class="adm-bar-year" aria-hidden="true" data-testid="administratio-exercice-court"><%= year || t("administratio.barre.exercice.tous_court") %></span>
+    <span class="tn-frame-text flex min-w-0 flex-1 flex-col text-left leading-tight">
+      <span class="truncate text-sm font-semibold text-loam-900" data-testid="administratio-exercice-nom"><%= label %></span>
+      <span class="truncate text-xs text-loam-500"><%= subline %></span>
+    </span>
+    <svg class="adm-bar-chevron flex-none text-loam-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+  </summary>
+  <div class="adm-bar-menu absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-lg bg-white p-1 shadow-card ring-1 ring-loam-200" role="menu">
+    <% (fiscal_year_years + [ nil ]).each do |choice| %>
+      <% active = choice == year %>
+      <%= link_to administratio_bar_to_fiscal_year(choice), role: "menuitem",
+            class: "link-plain flex h-8 items-center gap-2 rounded-md px-2.5 text-sm text-loam-800 hover:bg-loam-100",
+            data: { testid: "administratio-exercice-choix" } do %>
+        <span class="min-w-0 flex-1 truncate <%= "font-semibold" if active %>">
+          <%= choice ? t("administratio.barre.exercice.annee", year: choice) : t("administratio.barre.exercice.tous") %>
+        </span>
+        <% if choice && statuses[choice] == "closed" %>
+          <span class="text-xs text-loam-500"><%= t("administratio.barre.exercice.cloture_court") %></span>
+        <% elsif choice == Date.current.year %>
+          <span class="text-xs text-loam-500"><%= t("administratio.barre.exercice.en_cours_court") %></span>
+        <% end %>
+        <% if active %>
+          <svg class="text-adm" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <% end %>
+      <% end %>
+    <% end %>
+    <hr class="my-1 border-loam-100">
+    <%= link_to t("administratio.barre.exercice.gerer"), administratio_fiscal_years_path(administratio_bar_params), role: "menuitem",
+          class: "link-plain flex h-8 items-center rounded-md px-2.5 text-sm text-loam-600 hover:bg-loam-100" %>
+  </div>
+</details>

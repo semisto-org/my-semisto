@@ -64,23 +64,23 @@
       À l'impression, la feuille force déjà `body { background: #fff !important }` :
       une déclaration `!important` d'auteur bat un style en ligne ordinaire, donc
       la teinte ne part pas à l'imprimante. Vérifié, pas supposé (voir le test). %>
-  <% teinte_de_fond = Current.user&.background_tint_color %>
+  <% background_tint = Current.user&.background_tint_color %>
   <% chrome = Current.user %>
   <% framed = chrome && frame_active? %>
-  <body class="min-h-screen <%= framed ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-avec-cadre" if framed %>"
-        <%= tag.attributes(style: "background-color: #{teinte_de_fond}", data: { testid: "tinted-body" }) if teinte_de_fond %>
-        data-controller="keyboard<%= " cadre-tiroir" if framed %>"
+  <body class="min-h-screen <%= framed ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-with-frame" if framed %>"
+        <%= tag.attributes(style: "background-color: #{background_tint}", data: { testid: "tinted-body" }) if background_tint %>
+        data-controller="keyboard<%= " frame-drawer" if framed %>"
         data-keyboard-me-value="<%= Current.user&.id %>">
     <%# #131 — bandeau permanent d'impersonation, avant tout le chrome. %>
     <%= render "shared/impersonation_banner" %>
     <%# Refonte, étape 3 — le cadre unique, pour toute personne connectée : la
         barre groupée par rôle a remplacé le sélecteur d'apps. %>
-    <%= render "cadre/barre", fixe: true if framed %>
+    <%= render "frame/bar", fixed: true if framed %>
     <%# Étape 8 — et sur téléphone, la même navigation en tiroir. %>
-    <%= render "cadre/tiroir" if framed %>
+    <%= render "frame/drawer" if framed %>
     <% if chrome %>
       <%# print:hidden (#31) — le chrome du shell est retiré à l'impression (Basecamp 1135). %>
-      <header data-tn-entete="shell" class="<%= "lg:hidden" if framed && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
+      <header data-tn-heading="shell" class="<%= "lg:hidden" if framed && full_frame? %> sticky top-0 z-30 border-b border-loam-200/70 bg-canvas/85 shadow-sm backdrop-blur print:hidden">
         <%# Leur composition (2026-08-17) : Accueil de l'outil · nom de l'outil
             (→ menu de saut) · notifications. Une seule implémentation, partagée
             avec le layout des lentilles — le détail vit dans le partial. %>
@@ -92,9 +92,9 @@
         plus un fil de chat ne tiennent pas dans les 72 rem d'une page de projet.
         Et elle occupe TOUT l'espace entre la barre du haut et la My Bar, bord à
         bord (Michael : « full width, full height ») : ni marge ni réserve fixe
-        en bas — `.tn-plein-ecran` réserve la hauteur MESURÉE de la My Bar. %>
-    <% plein_ecran = content_for?(:pleine_largeur) %>
-    <main class="mx-auto w-full <%= plein_ecran ? "tn-plein-ecran max-w-none" : "max-w-6xl px-4 py-8" %> <%= "pb-24" if chrome && !plein_ecran %> <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>">
+        en bas — `.tn-full-screen` réserve la hauteur MESURÉE de la My Bar. %>
+    <% full_screen = content_for?(:pleine_largeur) %>
+    <main class="mx-auto w-full <%= full_screen ? "tn-full-screen max-w-none" : "max-w-6xl px-4 py-8" %> <%= "pb-24" if chrome && !full_screen %> <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>">
       <%# Le message MONTE en entrant (skill transitions-dev #22, cf. docs/
           design-motion.md) : `.t-toast` pose l'état de départ (invisible,
           translaté), `toast_controller` ajoute `.is-open` une frame après

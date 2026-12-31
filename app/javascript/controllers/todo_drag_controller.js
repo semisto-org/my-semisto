@@ -37,7 +37,7 @@ import { Turbo } from "@hotwired/turbo-rails"
 // Glisser au bureau ; au doigt, le déplacement ET l'imbrication passent par le
 // menu ··· (T-g), comme chez eux — un geste réservé à la souris n'est pas un
 // geste, c'est une option pour la moitié des gens.
-const SEUIL_IMBRICATION = 32   // un cran d'indentation
+const NESTING_THRESHOLD = 32   // un cran d'indentation
 const HYSTERESIS = 8           // le retour coûte 8 px de moins : sinon un tremblement fait clignoter l'intention
 
 export default class extends Controller {
@@ -72,13 +72,13 @@ export default class extends Controller {
 
     // L'intention, à l'hystérésis près.
     const dx = event.clientX - this.startX
-    const seuil = this.nesting ? SEUIL_IMBRICATION - HYSTERESIS : SEUIL_IMBRICATION
-    const pousse = dx >= seuil
+    const threshold = this.nesting ? NESTING_THRESHOLD - HYSTERESIS : NESTING_THRESHOLD
+    const push = dx >= threshold
 
     // Ce qui accueillerait : la ligne AU-DESSUS du trait.
-    const hote = after ? target : this.previousRow(target)
-    this.nesting = pousse && this.peutAccueillir(hote)
-    this.host = this.nesting ? hote : null
+    const host = after ? target : this.previousRow(target)
+    this.nesting = push && this.canHost(host)
+    this.host = this.nesting ? host : null
     this.placeIndicator(target, after)
   }
 
@@ -87,7 +87,7 @@ export default class extends Controller {
     event.preventDefault()
     event.stopPropagation() // sans quoi le ul parent rejouerait le drop en append
 
-    if (this.nesting && this.host) return this.imbriquer(this.host)
+    if (this.nesting && this.host) return this.nest(this.host)
 
     const target = event.currentTarget
     if (target !== this.dragging) {
@@ -136,7 +136,7 @@ export default class extends Controller {
   // la ligne déplacée s'en va, la ligne d'accueil se rejoue avec son tiroir
   // ouvert sur la nouvelle sous-tâche. On ne touche donc pas au DOM ici — un
   // réarrangement optimiste devrait être défait au moindre refus.
-  imbriquer(host) {
+  nest(host) {
     const id = this.dragging.dataset.todoDragId
     const hostId = host.dataset.todoDragId
     this.clearIndicators()
@@ -161,9 +161,9 @@ export default class extends Controller {
   // porteuse de sous-tâches. Le serveur tient les mêmes règles — c'est lui qui
   // décide ; l'écran ne fait que ne pas MENTIR en allumant une cible qui
   // refuserait ensuite.
-  peutAccueillir(hote) {
-    if (!hote || hote === this.dragging) return false
-    if (hote.dataset.todoHost !== "true") return false
+  canHost(host) {
+    if (!host || host === this.dragging) return false
+    if (host.dataset.todoHost !== "true") return false
     return this.dragging.dataset.todoNestable === "true"
   }
 

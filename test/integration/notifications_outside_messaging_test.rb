@@ -45,7 +45,7 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     note = Notification.where(recipient: @me).last
     assert note.messaging?, "prémisse : c'est un message de la Messagerie"
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-item]", 0
   end
@@ -53,7 +53,7 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
   test "le boost d'un message direct n'entre pas dans le panneau" do
     ping_boost!
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-item]", 0
   end
 
@@ -62,7 +62,7 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     ping_boost!
     ordinary = ordinary_notification!
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-item]", 1
     assert_select "##{ActionView::RecordIdentifier.dom_id(ordinary)}", 1
   end
@@ -85,7 +85,7 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     channel_row!
     ping_boost!
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-item]", 0
     get "/api/v1/my/notifications/history"

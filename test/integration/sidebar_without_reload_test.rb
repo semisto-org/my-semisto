@@ -162,7 +162,7 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
     n = notifier
     # L'écran « Hey ! » est en React : la ligne vit dans le corps de la sidebar du
     # shell, chargé à l'ouverture depuis la Vitesse (2026-10-19).
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "ul.notif-new-for-you-list", 1
     assert_select "ul.notif-previous-list", 1
     # Et les cibles par ID, celles de la diffusion, sont uniques.
@@ -180,8 +180,8 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
     notifier(kind: "reminder")
     notifier(kind: "document")
 
-    get panneau_notifications_path
-    families = css_select("[data-testid=notif-tile]").map { |t| t["data-famille"] }
+    get panel_notifications_path
+    families = css_select("[data-testid=notif-tile]").map { |t| t["data-family"] }
     assert_includes families, "discussion"
     assert_includes families, "agenda"
     assert_includes families, "docs"
@@ -191,7 +191,7 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
   test "ISC-1348 — le filet de non-lu remplace le point, et la ligne dit son heure" do
     notifier
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-item] [data-testid=notif-unread]", 1
     # `assert_select` et non `assert_match` sur le corps : l'apostrophe est
     # échappée en `&#39;` dans le HTML, et comparer des chaînes échappées est le
@@ -203,7 +203,7 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
   test "ISC-1349 — le ✕ vit SUR la ligne, le ••• garde « marquer non lue »" do
     notifier
 
-    get panneau_notifications_path
+    get panel_notifications_path
     # Le ✕ est un BOUTON (jamais un lien préchargeable — #872) et il n'est pas
     # dans le panneau du •••.
     assert_select "[data-testid=notif-item] form[action=?] [data-testid=notif-mark-read]",
@@ -217,7 +217,7 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
   test "ISC-1349 — sur une ligne LUE, le ••• porte « marquer non lue » et pas de ✕" do
     notifier(read: true)
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_select "[data-testid=notif-item] [data-testid=notif-mark-unread]", 1
     assert_select "[data-testid=notif-item] [data-testid=notif-mark-read]", 0
   end
@@ -236,7 +236,7 @@ class SidebarWithoutReloadTest < ActionDispatch::IntegrationTest
   test "ISC-1356 — les kinds sans clé i18n rendaient de l'anglais ; plus maintenant" do
     notifier(kind: "cloud_link")
 
-    get panneau_notifications_path
+    get panel_notifications_path
     assert_match I18n.t("notifications.kinds.cloud_link"), response.body
     assert_no_match(/Cloud link/, response.body,
       "le repli `humanize` rendait « Cloud link » en pleine interface française")

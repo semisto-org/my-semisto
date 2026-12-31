@@ -12,10 +12,10 @@
     salon — l'ouverture pose le « lu » et la ligne disparaît du prochain mail. %>
 <% if @digest.waiting.any? %>
   <p style="<%= tn_mail(:section) %>margin-top:8px;"><%= t("mailers.digest.waiting_heading") %></p>
-  <% plusieurs_hubs_attente = @digest.waiting.size > 1 %>
+  <% several_waiting_hubs = @digest.waiting.size > 1 %>
   <% @digest.waiting.each do |waiting| %>
     <% file = waiting[:queue] %>
-    <% if plusieurs_hubs_attente %>
+    <% if several_waiting_hubs %>
       <p style="margin:12px 0 0;<%= tn_mail(:meta) %>"><%= waiting[:hub].name %></p>
     <% end %>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -102,10 +102,10 @@
   <%# AILLEURS : les projets où je ne suis pas. Une mention, pas une liste — le
       corpus de prod y comptait jusqu'à 93 % des lignes d'un mail. %>
   <% if block[:others].any? && @digest.touched_count.positive? %>
-    <% montres = block[:others].first(6) %>
+    <% shown_others = block[:others].first(6) %>
     <p style="margin:20px 0 0;<%= tn_mail(:meta) %>">
       <%= t("mailers.digest.others_heading") %><%= " (#{block[:hub].name})" if several_hubs %> :
-      <% montres.each_with_index do |other, i| %><a href="<%= project_activity_url(other[:project]) %>" style="color:<%= tn_mail_color(:soft) %>;"><%= other[:project].name %></a> (<%= other[:total] %>)<%= ", " unless i == montres.size - 1 %><% end %><% if block[:others].size > montres.size %> <%= t("mailers.digest.others_more", count: block[:others].size - montres.size) %><% end %>
+      <% shown_others.each_with_index do |other, i| %><a href="<%= project_activity_url(other[:project]) %>" style="color:<%= tn_mail_color(:soft) %>;"><%= other[:project].name %></a> (<%= other[:total] %>)<%= ", " unless i == shown_others.size - 1 %><% end %><% if block[:others].size > shown_others.size %> <%= t("mailers.digest.others_more", count: block[:others].size - shown_others.size) %><% end %>
     </p>
   <% end %>
 <% end %>

@@ -24,7 +24,7 @@
     ci-dessous, et même raison que le 422 muet des pings — un geste dont le
     résultat est invisible n'est pas un geste terminé. %>
 <% confirmation = local_assigns[:confirmation] %>
-<% projet_choisi = local_assigns[:selected_project_id] %>
+<% chosen_project = local_assigns[:selected_project_id] %>
 <%# #883 — LE MESSAGE VIT AU-DESSUS DE TOUT, formulaire compris.
     Trouvé en écrivant le test système : `refuser` posait bien `@erreur`, mais
     elle n'était rendue QU'À L'INTÉRIEUR de la branche « il y a des projets ».
@@ -80,10 +80,10 @@
   <%# 2026-10-28 (Michael) — « donne-lui un peu d'air ». La carte vit dans une
       modale centrée (`shared/_my_bar_tray`) : chaque champ porte son libellé
       VISIBLE, les champs prennent le registre commun (48 px, corps de 17 px —
-      `.tn-pointage` élargit les variantes `-sm`, application.css), et les
+      `.tn-check-in` élargit les variantes `-sm`, application.css), et les
       rangées respirent (20 px entre elles au lieu de 8). Les champs, eux, ne
       changent pas. %>
-  <div class="tn-pointage px-6 pb-6 pt-5">
+  <div class="tn-check-in px-6 pb-6 pt-5">
     <%# 2026-10-28 (Michael) — LES TIMESHEETS DU JOUR, au-dessus du formulaire :
         on voit ce qui est déjà enregistré avant d'en ajouter un, ce qui évite
         les doublons. Rien à montrer, rien d'affiché : la modale reste nette.
@@ -151,7 +151,7 @@
           libellé. Sous 640 px, la date prend sa propre ligne. %>
       <div class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <label class="col-span-2 block sm:col-span-1">
-          <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_date") %></span>
+          <span class="tn-check-in-label"><%= t("ui.tray_timesheet_date") %></span>
           <%= date_field_tag "timesheet[worked_on]", (input&.worked_on || Date.current),
                 class: "input w-full", required: true,
                 "aria-label": t("ui.tray_timesheet_date"),
@@ -166,7 +166,7 @@
             « h » dit déjà ce qu'on attend. %>
 
         <label class="block">
-          <span class="tn-pointage-libelle"><%= t("ui.heures") %></span>
+          <span class="tn-check-in-label"><%= t("ui.heures") %></span>
           <span class="relative block">
             <%= number_field_tag "timesheet[hours]", input&.hours,
                   step: "0.25", min: "0.25", required: true,
@@ -176,7 +176,7 @@
           </span>
         </label>
         <label class="block">
-          <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_km_libelle") %></span>
+          <span class="tn-check-in-label"><%= t("ui.tray_timesheet_km_libelle") %></span>
           <span class="relative block">
             <%= number_field_tag "timesheet[kilometers]", input&.kilometers.presence,
                   step: 1, min: 0, placeholder: "0", class: "input w-full pr-10 tabular-nums",
@@ -203,7 +203,7 @@
           avantageusement le fait de deviner une place. %>
       <div class="relative" data-controller="select-search"
            data-testid="tray-timesheet-project-picker">
-        <span class="tn-pointage-libelle" aria-hidden="true"><%= t("ui.tray_timesheet_projet") %></span>
+        <span class="tn-check-in-label" aria-hidden="true"><%= t("ui.tray_timesheet_projet") %></span>
         <%# PAS DE PROJET PRÉSÉLECTIONNÉ (Michael, 2026-09-06, après la démo du
             Semisto Day). Le formulaire posait le premier projet de la liste comme
             choix par défaut — or le premier n'est pas « le bon », c'est juste le
@@ -220,10 +220,10 @@
             tant que rien n'est choisi. La valeur vide reste un vrai choix dans
             `shared/_project_field` (« tous les projets »), qui n'en porte pas. %>
         <%= select_tag "project_id",
-              tag.option(t("ui.tray_timesheet_projet_choisir"), value: "", selected: projet_choisi.blank?,
+              tag.option(t("ui.tray_timesheet_projet_choisir"), value: "", selected: chosen_project.blank?,
                          data: { placeholder: true }) +
               grouped_options_for_select(projects.map { |label, list| [ label, list.map { |p| [ p.name, p.id ] } ] },
-                                         projet_choisi),
+                                         chosen_project),
               required: true,
               class: "select-sm w-full", "aria-label": t("ui.tray_timesheet_projet"),
               data: { testid: "tray-timesheet-project", select_search_target: "select" } %>
@@ -289,7 +289,7 @@
           saisie (même règle que les kilomètres, #749). `maxlength` LIT la borne
           du modèle : le navigateur et le serveur ne peuvent pas diverger. %>
       <label class="block">
-        <span class="tn-pointage-libelle"><%= t("ui.tray_timesheet_note") %></span>
+        <span class="tn-check-in-label"><%= t("ui.tray_timesheet_note") %></span>
         <%= text_field_tag "timesheet[description]", input&.description,
               maxlength: Timesheet::NOTE_MAX, class: "input-sm w-full",
               placeholder: t("ui.tray_timesheet_note_placeholder"),

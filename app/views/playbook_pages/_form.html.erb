@@ -1,6 +1,6 @@
 <%# Le formulaire d'une page : titre, corps Lexxy, puis les réglages (statut,
     auteurs, page clé, date de révision). %>
-<% auteurs_ids = page.persisted? ? page.authors.map(&:id) : [ Current.user.id ] %>
+<% author_ids = page.persisted? ? page.authors.map(&:id) : [ Current.user.id ] %>
 <%= form_with model: page, scope: :playbook_page, url: url, method: method, builder: TnFormBuilder, class: "space-y-6", data: { testid: "playbook-page-form" } do |f| %>
   <%= f.text_row :title, label: t("playbook.champs.titre"), value: title, required: true, class: "text-lg" %>
   <%= f.rich_text_row :body, label: t("playbook.champs.contenu"), hint: t("playbook.champs.contenu_aide") %>
@@ -15,7 +15,7 @@
       <div class="mt-1 grid max-h-56 gap-1 overflow-y-auto rounded-lg border border-loam-200 p-2 sm:grid-cols-2" data-testid="playbook-choix-auteurs">
         <% members.each do |u| %>
           <label class="flex items-center gap-2 rounded px-1.5 py-1 hover:bg-loam-50">
-            <%= check_box_tag "playbook_page[author_ids][]", u.id, auteurs_ids.include?(u.id), id: "auteur_#{u.id}", class: "checkbox" %>
+            <%= check_box_tag "playbook_page[author_ids][]", u.id, author_ids.include?(u.id), id: "auteur_#{u.id}", class: "checkbox" %>
             <%= render "shared/avatar", user: u, size: "h-6 w-6 text-xs" %>
             <span class="text-sm text-loam-700"><%= u.full_name.presence || u.display_name %></span>
           </label>
@@ -28,6 +28,6 @@
 
   <div class="flex flex-wrap items-center gap-3">
     <%= f.submit t("playbook.enregistrer"), class: "btn btn-primary" %>
-    <%= link_to t("playbook.annuler"), annuler, class: "text-sm text-loam-500 hover:text-loam-700" %>
+    <%= link_to t("playbook.annuler"), cancel_href, class: "text-sm text-loam-500 hover:text-loam-700" %>
   </div>
 <% end %>
