@@ -20,15 +20,15 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
   test "le menu du projet mène à l'écran « Réglages du projet »" do
     get project_path(@project, ancienne: 1)
     assert_response :success
-    lien = css_select("[data-testid=project-rename]").sole
-    assert_equal edit_project_path(@project), lien["href"]
-    assert_equal I18n.t("ui.reglages_du_projet"), lien.text.squish
+    link = css_select("[data-testid=project-rename]").sole
+    assert_equal edit_project_path(@project), link["href"]
+    assert_equal I18n.t("ui.reglages_du_projet"), link.text.squish
     # Le glyphe est un vrai crayon, pas le `external_link` sur lequel `nav_icon`
     # retombe EN SILENCE quand la clé lui manque — le défaut que ce test attrape.
-    assert_equal 1, lien.css("svg").size
+    assert_equal 1, link.css("svg").size
     # Nokogiri normalise les balises auto-fermantes : on compare les tracés, pas
     # le HTML brut. Les deux `d` du crayon, et surtout PAS celui du lien externe.
-    traces = lien.css("svg path").map { |p| p["d"] }
+    traces = link.css("svg path").map { |p| p["d"] }
     assert_equal 2, traces.size
     assert traces.all? { |d| ApplicationHelper::NAV_ICONS["pencil"].include?(d) },
            "le glyphe n'est pas le crayon : #{traces.inspect}"

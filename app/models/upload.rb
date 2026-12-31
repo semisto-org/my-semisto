@@ -60,7 +60,7 @@ class Upload < ApplicationRecord
     return false if attached_to_document?
 
     type = file.blob&.content_type.to_s
-    UploadTranscription::MEDIA_PREFIXES.any? { |prefixe| type.start_with?(prefixe) }
+    UploadTranscription::MEDIA_PREFIXES.any? { |prefix| type.start_with?(prefix) }
   end
 
   # ISC-151 — "Replace with a new version". Archive the current blob as an

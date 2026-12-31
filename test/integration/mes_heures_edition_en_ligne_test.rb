@@ -51,15 +51,15 @@ class MesHeuresEditionEnLigneTest < ActionDispatch::IntegrationTest
   end
 
   test "la barre du projet le plus chargé prend toute la largeur" do
-    autre = Project.create!(hub: @hub, name: "Autre chantier", kind: "design", creator: users(:one),
+    other = Project.create!(hub: @hub, name: "Autre chantier", kind: "design", creator: users(:one),
                             time_tracking_enabled: true)
-    autre.project_memberships.find_or_create_by!(user: @user)
-    Recording.compose!(bucket: autre, creator: @user, parent: nil, title: "temps",
+    other.project_memberships.find_or_create_by!(user: @user)
+    Recording.compose!(bucket: other, creator: @user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: @user, hours: 1, billable: true, worked_on: Date.new(2026, 10, 3)))
     get my_timesheets_path(ancienne: 1, preset: "all")
-    largeurs = css_select("[data-testid=projet-barre]").map { |n| n["style"][/width: ([\d.]+)%/, 1].to_f }
-    assert_equal 100.0, largeurs.max
-    assert_operator largeurs.min, :<, 100.0
+    widths = css_select("[data-testid=projet-barre]").map { |n| n["style"][/width: ([\d.]+)%/, 1].to_f }
+    assert_equal 100.0, widths.max
+    assert_operator widths.min, :<, 100.0
   end
 
   test "les heures s'éditent en ligne, virgule comprise, et le résumé suit" do
@@ -109,10 +109,10 @@ class MesHeuresEditionEnLigneTest < ActionDispatch::IntegrationTest
   end
 
   test "les heures d'un autre ne s'éditent pas" do
-    autre = heure(hours: 2, billable: true, user: users(:one))
-    champ(autre, "hours", "9")
+    other = heure(hours: 2, billable: true, user: users(:one))
+    champ(other, "hours", "9")
     assert_response :not_found
-    assert_in_delta 2, autre.recordable.reload.hours.to_f
+    assert_in_delta 2, other.recordable.reload.hours.to_f
   end
 
   test "des kilomètres remboursés : la cellule est verrouillée, et le serveur les garde" do

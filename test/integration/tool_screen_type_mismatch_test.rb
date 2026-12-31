@@ -17,18 +17,18 @@ class ToolScreenTypeMismatchTest < ActionDispatch::IntegrationTest
   end
 
   test "un écran d'outil refuse l'id d'un recording visible d'un autre type" do
-    %w[schedules messages documents todolists cards vaults questions plans].each do |ecran|
-      get "/#{ecran}/#{@todoset.id}"
-      assert_response :not_found, "/#{ecran}/<Todoset> doit être un 404, pas une page plausible"
+    %w[schedules messages documents todolists cards vaults questions plans].each do |screen|
+      get "/#{screen}/#{@todoset.id}"
+      assert_response :not_found, "/#{screen}/<Todoset> doit être un 404, pas une page plausible"
     end
     get "/todosets/#{@schedule.id}"
     assert_response :not_found, "/todosets/<Schedule> doit être un 404"
   end
 
   test "l'écriture aussi : les params de l'écran A ne mutent jamais un recordable de type B" do
-    titre_avant = @todoset.title
+    title_before = @todoset.title
     patch "/messages/#{@todoset.id}", params: { message: { title: "Détourné" } }
     assert_response :not_found
-    assert_equal titre_avant, @todoset.reload.title, "le PATCH refusé ne doit rien écrire"
+    assert_equal title_before, @todoset.reload.title, "le PATCH refusé ne doit rien écrire"
   end
 end

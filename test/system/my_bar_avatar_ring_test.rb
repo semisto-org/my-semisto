@@ -15,8 +15,8 @@ class MyBarAvatarRingTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(*DESKTOP)
     visit root_path(ancienne: 1)
     style = sur_le_noeud_vivant!("lire le style de l'avatar") do
-      boite = find("[data-testid=my-bar-moi] > span[title]", match: :first)
-      page.evaluate_script(<<~JS, boite)
+      box = find("[data-testid=my-bar-moi] > span[title]", match: :first)
+      page.evaluate_script(<<~JS, box)
         ((n) => {
           const s = getComputedStyle(n)
           return { radius: s.borderTopLeftRadius, shadow: s.boxShadow }

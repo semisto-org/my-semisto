@@ -67,8 +67,8 @@ class TodoSeries
   def next_due_on(today: Date.current)
     return nil unless @series.series? && @series.recurring? && @series.due_on
 
-    derniere = instances.last&.recordable&.due_on
-    if derniere.nil?
+    last = instances.last&.recordable&.due_on
+    if last.nil?
       # Plus aucune occurrence vivante (série neuve, ou futures jetées par un
       # changement de règle) : on repart de l'ancre si elle est encore devant,
       # sinon de la première occurrence à venir — jamais dans le passé, sinon un
@@ -80,9 +80,9 @@ class TodoSeries
     # Une seule d'avance : tant que l'occurrence courante n'est pas échue, on
     # n'en crée pas. « Échue » = sa date est passée — c'est exactement le moment
     # où la suivante arrive et où l'oubliée devient en retard (art. 1077).
-    return nil if derniere >= today
+    return nil if last >= today
 
-    schedule.next_after(derniere, until_date: @series.recurrence_until)
+    schedule.next_after(last, until_date: @series.recurrence_until)
   end
 
   # L'AMORÇAGE, à la création de la série : la première occurrence tombe sur la

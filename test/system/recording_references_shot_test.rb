@@ -10,17 +10,17 @@ class RecordingReferencesShotTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     set = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: set,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: set,
                                recordable: Todolist.new, title: "Préparation du terrain")
-    @tache = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    @tache = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                 recordable: Todo.new, title: "Décompacter la bande nord")
 
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     { "Compte rendu du chantier de mars" => "Le décompactage reste à faire",
-      "Plan de plantation 2026" => "Dépend du décompactage" }.each do |titre, phrase|
+      "Plan de plantation 2026" => "Dépend du décompactage" }.each do |title, sentence|
       message = Recording.compose!(bucket: @project, creator: @user, parent: board,
-                                   recordable: Message.new, title: titre)
-      message.recordable.update!(body: %(<div>#{phrase} — voir <a href="/todos/#{@tache.id}">la tâche</a>.</div>))
+                                   recordable: Message.new, title: title)
+      message.recordable.update!(body: %(<div>#{sentence} — voir <a href="/todos/#{@tache.id}">la tâche</a>.</div>))
     end
   end
 

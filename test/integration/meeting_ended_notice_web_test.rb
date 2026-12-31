@@ -74,11 +74,11 @@ class MeetingEndedNoticeWebTest < ActionDispatch::IntegrationTest
 
   test "terminer PAR L'API diffuse pareil — la diffusion vient du modèle" do
     @entry.start_meeting!(@orga)
-    jeton = ApiToken.create!(user: @orga, hub: @hub, name: "banc", scopes: %w[projecto])
+    token = ApiToken.create!(user: @orga, hub: @hub, name: "banc", scopes: %w[projecto])
 
     assert_broadcasts flux_meeting, 1 do
       post "/api/v1/recordings/#{@recording.id}/meeting_end",
-           headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+           headers: { "Authorization" => "Bearer #{token.raw_token}" }
     end
     assert_response :success
     assert @entry.reload.meeting_ended?

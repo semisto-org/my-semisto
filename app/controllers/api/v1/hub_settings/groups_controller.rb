@@ -37,15 +37,15 @@ module Api
         end
 
         def add_members
-          lot = @group.ajouter_membres!(params.require(:user_ids))
-          render json: { group: group_json(@group.reload), added: lot.trouves.map(&:id), unknown: lot.inconnus }
+          batch = @group.ajouter_membres!(params.require(:user_ids))
+          render json: { group: group_json(@group.reload), added: batch.trouves.map(&:id), unknown: batch.inconnus }
         end
 
         def remove_member
-          lien = @group.group_memberships.find_by(user_id: params[:user_id])
-          return render_error("not_a_member", :not_found) if lien.nil?
-          unless lien.destroy
-            return render_error("member_protected", :unprocessable_content, messages: lien.errors.full_messages)
+          link = @group.group_memberships.find_by(user_id: params[:user_id])
+          return render_error("not_a_member", :not_found) if link.nil?
+          unless link.destroy
+            return render_error("member_protected", :unprocessable_content, messages: link.errors.full_messages)
           end
 
           head :no_content

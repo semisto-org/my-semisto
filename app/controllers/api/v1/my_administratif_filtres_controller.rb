@@ -17,10 +17,10 @@ module Api
 
       # `filtres` : les paramètres d'adresse de la liste. Vide : on oublie.
       def update
-        brut = params[:filtres]
-        brut = brut.respond_to?(:to_unsafe_h) ? brut.to_unsafe_h : {}
-        retenus = ::Administratio::MemoireFiltres.retenir(request.session, current_hub, params[:liste], brut)
-        render json: { filtres: retenus }
+        raw = params[:filtres]
+        raw = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : {}
+        retained = ::Administratio::MemoireFiltres.retenir(request.session, current_hub, params[:liste], raw)
+        render json: { filtres: retained }
       end
 
       private

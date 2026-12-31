@@ -21,59 +21,59 @@
 namespace :administratio do
   desc "Attache au contact qui a payé les recettes Stripe sans client (simulation ; CONFIRM=oui-relier pour écrire)"
   task clients_stripe: :environment do
-    ecrire = ENV["CONFIRM"] == "oui-relier"
-    puts "[administratio:clients_stripe] #{ecrire ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'}"
+    write = ENV["CONFIRM"] == "oui-relier"
+    puts "[administratio:clients_stripe] #{write ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'}"
     puts
 
     # [recette, contact existant ou nil, { email:, nom:, member: } pour le créer]
     plan = []
-    a_la_main = []
+    by_hand = []
 
     Transaction.where(reconciled_document_type: "Revenue").where("memo LIKE ?", "%[stripe-payment:%").find_each do |tx|
       payment_id = tx.memo[/\[stripe-payment:(\d+)\]/, 1] or next
       revenue = Revenue.find_by(id: tx.reconciled_document_id, contact_id: nil) or next
       payment = Payment.find_by(id: payment_id) or next
-      existant = StripeLedger.payer_contact_existant(payment, revenue.hub)
-      payeur = StripeLedger.payeur(payment)
-      if existant || payeur[:email].present?
-        plan << [ revenue, existant, payeur ]
+      existing = StripeLedger.payer_contact_existant(payment, revenue.hub)
+      payer = StripeLedger.payeur(payment)
+      if existing || payer[:email].present?
+        plan << [ revenue, existing, payer ]
       else
-        a_la_main << [ revenue, "paiement ##{payment.id} sans e-mail" ]
+        by_hand << [ revenue, "paiement ##{payment.id} sans e-mail" ]
       end
     end
 
     Revenue.where(contact_id: nil).where("name LIKE ?", "Inscription Stripe · %").find_each do |revenue|
-      morceau = revenue.name.split(" — ").last.to_s.strip.downcase
-      next unless morceau.include?("@")
+      chunk = revenue.name.split(" — ").last.to_s.strip.downcase
+      next unless chunk.include?("@")
 
-      if revenue.name.length < 120 && morceau.match?(/\A[^@\s]+@[^@\s]+\.[a-z]{2,}\z/)
-        existant = StripeLedger.contact_par_email(revenue.hub, email: morceau)
-        plan << [ revenue, existant, { email: morceau } ]
+      if revenue.name.length < 120 && chunk.match?(/\A[^@\s]+@[^@\s]+\.[a-z]{2,}\z/)
+        existing = StripeLedger.contact_par_email(revenue.hub, email: chunk)
+        plan << [ revenue, existing, { email: chunk } ]
       else
-        candidats = revenue.hub.contacts.people.where("LOWER(contacts.email) LIKE ?", "#{Contact.sanitize_sql_like(morceau)}%").to_a
-        if candidats.size == 1
-          plan << [ revenue, candidats.first, {} ]
+        candidates = revenue.hub.contacts.people.where("LOWER(contacts.email) LIKE ?", "#{Contact.sanitize_sql_like(chunk)}%").to_a
+        if candidates.size == 1
+          plan << [ revenue, candidates.first, {} ]
         else
-          a_la_main << [ revenue, "e-mail coupé « #{morceau}… » : #{candidats.size} contact(s) possible(s)" ]
+          by_hand << [ revenue, "e-mail coupé « #{chunk}… » : #{candidates.size} contact(s) possible(s)" ]
         end
       end
     end
 
     plan.sort_by! { |r, _, _| r.id }
     plan.each do |r, c, p|
-      cible = c ? "#{c.nom_civil}  (existant)" : "#{[ p[:nom].presence, "<#{p[:email]}>" ].compact.join(' ')}  (à créer)"
-      puts format("  %-12s %s  %s  →  %s", r.piece_reference || "R#{r.id}", r.date || "—", r.name.truncate(70), cible)
+      target = c ? "#{c.nom_civil}  (existant)" : "#{[ p[:nom].presence, "<#{p[:email]}>" ].compact.join(' ')}  (à créer)"
+      puts format("  %-12s %s  %s  →  %s", r.piece_reference || "R#{r.id}", r.date || "—", r.name.truncate(70), target)
     end
     puts
     puts "#{plan.size} recette(s) à relier, dont #{plan.count { |_, c, _| c.nil? }} contact(s) à créer"
-    if a_la_main.any?
+    if by_hand.any?
       puts
-      puts "#{a_la_main.size} recette(s) à relier à la main :"
-      a_la_main.each { |r, motif| puts format("  %-12s %s  %s  — %s", r.piece_reference || "R#{r.id}", r.date || "—", r.name.truncate(70), motif) }
+      puts "#{by_hand.size} recette(s) à relier à la main :"
+      by_hand.each { |r, reason| puts format("  %-12s %s  %s  — %s", r.piece_reference || "R#{r.id}", r.date || "—", r.name.truncate(70), reason) }
     end
 
-    if ecrire
-      faites = plan.count do |r, c, p|
+    if write
+      done = plan.count do |r, c, p|
         # Un même e-mail peut revenir plusieurs fois : le contact créé pour la
         # première recette est retrouvé pour les suivantes.
         contact = c || StripeLedger.contact_par_email(r.hub, email: p[:email], member: p[:member]) ||
@@ -85,7 +85,7 @@ namespace :administratio do
         puts "  ✗ #{r.piece_reference || "R#{r.id}"} : #{e.message}"
         false
       end
-      puts "→ #{faites} reliée(s)."
+      puts "→ #{done} reliée(s)."
     else
       puts "→ relire la liste, puis : CONFIRM=oui-relier bin/rails administratio:clients_stripe"
     end

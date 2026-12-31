@@ -68,10 +68,10 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
     end
     assert_response :created
     session = @hub.projects.order(:id).last
-    corps = JSON.parse(response.body)["session"]
-    assert_equal session.id, corps["id"]
-    assert_equal session.training_root.id, corps["session_id"]
-    assert_equal "/app/academy/sessions/#{session.training_root.id}/overview", corps["url"]
+    body = JSON.parse(response.body)["session"]
+    assert_equal session.id, body["id"]
+    assert_equal session.training_root.id, body["session_id"]
+    assert_equal "/app/academy/sessions/#{session.training_root.id}/overview", body["url"]
 
     assert_equal [ @type, @lieu, [ @formatrice.id ], 12, "invite", true ],
                  [ session.training_type, session.training_location, session.facilitator_ids, session.max_participants,
@@ -106,26 +106,26 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
       creer(training_type_id: @type.id, name: "", registration_mode: "open", days: [ { date: "2027-03-15", starts: "17:00", ends: "09:00" } ])
     end
     assert_response :unprocessable_content
-    erreur = JSON.parse(response.body)["error"]
-    assert_equal "invalid", erreur["code"]
-    assert(erreur["messages"].any? { |m| m.start_with?("La journée du ") && m.include?("finit avant de commencer") }, "le message commence par une majuscule")
+    error = JSON.parse(response.body)["error"]
+    assert_equal "invalid", error["code"]
+    assert(error["messages"].any? { |m| m.start_with?("La journée du ") && m.include?("finit avant de commencer") }, "le message commence par une majuscule")
   end
 
   test "isolation : type, lieu et animateur·rice d'un autre hub refusés ou ignorés" do
-    ailleurs = hubs(:catalunya).training_types.create!(name: "Poda")
-    lieu_ailleurs = hubs(:catalunya).training_locations.create!(name: "Lleida")
-    contact_ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pau", last_name: "Exemple", email: "pau@exemple.org")
+    elsewhere = hubs(:catalunya).training_types.create!(name: "Poda")
+    venue_elsewhere = hubs(:catalunya).training_locations.create!(name: "Lleida")
+    contact_elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pau", last_name: "Exemple", email: "pau@exemple.org")
 
-    assert_nil lire(type: ailleurs.id)["formulaire"]
+    assert_nil lire(type: elsewhere.id)["formulaire"]
     assert_not_includes response.body, "Poda"
 
     assert_no_difference -> { Project.count } do
-      creer(training_type_id: ailleurs.id, name: "Poda", registration_mode: "open")
+      creer(training_type_id: elsewhere.id, name: "Poda", registration_mode: "open")
     end
     assert_response :unprocessable_content
 
     creer(training_type_id: @type.id, name: "Ici", registration_mode: "open",
-          training_location_id: lieu_ailleurs.id, facilitator_ids: [ contact_ailleurs.id, @formatrice.id ])
+          training_location_id: venue_elsewhere.id, facilitator_ids: [ contact_elsewhere.id, @formatrice.id ])
     assert_response :created
     session = @hub.projects.order(:id).last
     assert_nil session.training_location

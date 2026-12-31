@@ -36,9 +36,9 @@ class VaultVisualParityTest < ActionDispatch::IntegrationTest
   test "le coffre est une liste, pas une grille de vignettes" do
     get vault_path(@vault, ancienne: 1)
 
-    liste = css_select("[data-testid=vault-list]").first
-    assert liste, "les éléments du coffre se rendent en liste"
-    classes = liste["class"].to_s
+    list = css_select("[data-testid=vault-list]").first
+    assert list, "les éléments du coffre se rendent en liste"
+    classes = list["class"].to_s
     assert_not_includes classes, "grid-cols", "leur coffre n'a pas de colonnes : une ligne par élément"
     assert_not_includes classes, "lg:grid-cols"
   end

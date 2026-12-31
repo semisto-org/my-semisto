@@ -137,12 +137,12 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "aucun geste d'écriture sur les écrans d'outil d'un projet lu sans en être membre" do
     connecter(@lecteur)
-    ecrans_doutil.each { |nom, chemin| assert_ecran_sans_geste(nom, chemin) }
+    ecrans_doutil.each { |name, path| assert_ecran_sans_geste(name, path) }
   end
 
   test "aucun geste d'écriture sur les écrans d'ÉLÉMENT d'un projet lu sans en être membre" do
     connecter(@lecteur)
-    ecrans_delement.each { |nom, chemin| assert_ecran_sans_geste(nom, chemin) }
+    ecrans_delement.each { |name, path| assert_ecran_sans_geste(name, path) }
   end
 
   test "aucun geste d'écriture sur la page du projet lui-même" do
@@ -160,20 +160,20 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "un membre du projet, lui, voit toujours ses gestes sur chaque écran d'outil" do
     connecter(@proprio)
-    ecrans_doutil(sauf: SANS_GESTE_MEME_POUR_UN_MEMBRE).each do |nom, chemin|
-      get chemin
-      assert_response :success, "#{nom} : #{chemin}"
+    ecrans_doutil(sauf: SANS_GESTE_MEME_POUR_UN_MEMBRE).each do |name, path|
+      get path
+      assert_response :success, "#{name} : #{path}"
       assert gestes_decriture(response.body).any?,
-             "#{nom} (#{chemin}) : un MEMBRE doit garder ses gestes — la lecture seule ne déborde pas"
+             "#{name} (#{path}) : un MEMBRE doit garder ses gestes — la lecture seule ne déborde pas"
     end
   end
 
   test "un membre du projet garde ses gestes sur les écrans d'élément" do
     connecter(@proprio)
-    ecrans_delement.each do |nom, chemin|
-      get chemin
-      assert_response :success, "#{nom} : #{chemin}"
-      assert gestes_decriture(response.body).any?, "#{nom} (#{chemin}) : les gestes d'un membre restent"
+    ecrans_delement.each do |name, path|
+      get path
+      assert_response :success, "#{name} : #{path}"
+      assert gestes_decriture(response.body).any?, "#{name} (#{path}) : les gestes d'un membre restent"
     end
   end
 
@@ -181,10 +181,10 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "le bookmark est rendu au lecteur non membre, sur chaque écran d'élément" do
     connecter(@lecteur)
-    ecrans_delement.each do |nom, chemin|
-      get chemin
+    ecrans_delement.each do |name, path|
+      get path
       assert_select "[data-testid=#{BOOKMARK}]", 1,
-                    "#{nom} : le bookmark est la seule action tolérée (Michael, 2026-09-09) — le masquer est une régression"
+                    "#{name} : le bookmark est la seule action tolérée (Michael, 2026-09-09) — le masquer est une régression"
     end
   end
 
@@ -219,8 +219,8 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
   # ── LA GARDE DE LA GARDE : le registre des écrans suit le registre des outils ─
 
   test "chaque type d'outil du produit a un écran dans ce banc" do
-    couverts = (ECRANS_PAR_KIND.keys + SANS_ECRAN + REDIRIGES).sort
-    assert_equal Tool::KINDS.sort, couverts,
+    covered = (ECRANS_PAR_KIND.keys + SANS_ECRAN + REDIRIGES).sort
+    assert_equal Tool::KINDS.sort, covered,
                  "un type d'outil est apparu dans Tool::KINDS sans entrer ici : ajoutez son écran " \
                  "(ou nommez-le dans SANS_ECRAN en disant pourquoi) — sinon la lecture seule n'y est plus prouvée"
   end
@@ -239,9 +239,9 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def composer(parent, recordable, titre)
+    def composer(parent, recordable, title)
       Recording.compose!(bucket: @projet, creator: @proprio, parent: parent,
-                         recordable: recordable, title: titre)
+                         recordable: recordable, title: title)
     end
 
     def connecter(user)
@@ -251,11 +251,11 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
     def ecrans_doutil(sauf: [])
       ECRANS_PAR_KIND.filter_map do |kind, helper|
-        racine = @racines[kind]
-        next unless racine
+        root = @racines[kind]
+        next unless root
         next if LECTURE_NON_OUVERTE.include?(kind) || sauf.include?(kind)
 
-        [ "outil #{kind}", send(helper, racine, ancienne: 1) ]
+        [ "outil #{kind}", send(helper, root, ancienne: 1) ]
       end
     end
 
@@ -281,14 +281,14 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
       }.to_a
     end
 
-    def assert_ecran_sans_geste(nom, chemin)
-      get chemin
+    def assert_ecran_sans_geste(name, path)
+      get path
       assert_response :success,
-                      "#{nom} (#{chemin}) : la LECTURE doit rester ouverte — un 404 ne « règle » pas un bouton de trop"
-      trouves = gestes_decriture(response.body)
-      assert_empty trouves,
-                   "#{nom} (#{chemin}) — geste(s) d'écriture rendu(s) à un lecteur non membre :\n  " +
-                   trouves.join("\n  ")
+                      "#{name} (#{path}) : la LECTURE doit rester ouverte — un 404 ne « règle » pas un bouton de trop"
+      found = gestes_decriture(response.body)
+      assert_empty found,
+                   "#{name} (#{path}) — geste(s) d'écriture rendu(s) à un lecteur non membre :\n  " +
+                   found.join("\n  ")
     end
 
     # Le balayage : DANS `<main>` seulement. L'en-tête, la My Bar et les tiroirs
@@ -299,30 +299,30 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
       main = Nokogiri::HTML(html).at("main")
       return [] unless main
 
-      main.css(SELECTEURS_ECRITURE.join(", ")).filter_map do |noeud|
-        next if bookmark?(noeud)
-        next if noeud.name == "form" && (noeud["method"] || "get").downcase == "get"
+      main.css(SELECTEURS_ECRITURE.join(", ")).filter_map do |node|
+        next if bookmark?(node)
+        next if node.name == "form" && (node["method"] || "get").downcase == "get"
         # `a[data-testid]` ratisse large exprès : on ne garde que ceux dont le NOM
         # dit un geste d'écriture. Les liens déjà pris par leur URL passent, eux,
         # par les sélecteurs précédents.
-        next if lien_nomme_sans_ecriture?(noeud)
+        next if lien_nomme_sans_ecriture?(node)
 
-        "<#{noeud.name}> #{noeud["action"] || noeud["href"]} #{"[#{noeud["data-testid"]}]" if noeud["data-testid"]}".squish
+        "<#{node.name}> #{node["action"] || node["href"]} #{"[#{node["data-testid"]}]" if node["data-testid"]}".squish
       end
     end
 
     # Un `<a>` retenu par le seul `data-testid` ne compte que si son NOM dit un
     # geste d'écriture ET que son URL ne l'a pas déjà dénoncé.
-    def lien_nomme_sans_ecriture?(noeud)
-      return false unless noeud.name == "a"
+    def lien_nomme_sans_ecriture?(node)
+      return false unless node.name == "a"
 
-      href = noeud["href"].to_s
-      return false if href.include?("/new") || href.end_with?("/edit") || noeud["data-turbo-method"]
+      href = node["href"].to_s
+      return false if href.include?("/new") || href.end_with?("/edit") || node["data-turbo-method"]
 
-      !noeud["data-testid"].to_s.match?(TESTID_DECRITURE)
+      !node["data-testid"].to_s.match?(TESTID_DECRITURE)
     end
 
-    def bookmark?(noeud)
-      noeud["data-testid"] == BOOKMARK || noeud.css("[data-testid=#{BOOKMARK}]").any?
+    def bookmark?(node)
+      node["data-testid"] == BOOKMARK || node.css("[data-testid=#{BOOKMARK}]").any?
     end
 end

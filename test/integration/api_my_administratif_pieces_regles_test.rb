@@ -24,39 +24,39 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
   def depenses(params = {}) = lire(DEPENSES, "administratif_depenses", params)
   def recettes(params = {}) = lire(RECETTES, "administratif_recettes", params)
 
-  def lire(url, cle, params)
+  def lire(url, key, params)
     get url, params: params
     assert_response :success
-    JSON.parse(response.body)[cle]
+    JSON.parse(response.body)[key]
   end
 
-  def noms(liste) = liste["lignes"].map { _1["name"] }
+  def noms(list) = list["lignes"].map { _1["name"] }
 
-  def rapprocher(piece, cents, memo, compte: @compte)
+  def rapprocher(record, cents, memo, compte: @compte)
     tx = compte.transactions.create!(amount_cents: cents, date: Date.current, source: "manual", memo: memo, currency: "EUR")
-    tx.reconcile_with!(piece)
+    tx.reconcile_with!(record)
     tx
   end
 
-  def recette(nom, euros: 10, status: "confirmed", pole: nil, **attrs)
-    @hub.revenues.create!(name: nom, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status, payment_method: "bank_transfer",
+  def recette(name, euros: 10, status: "confirmed", pole: nil, **attrs)
+    @hub.revenues.create!(name: name, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status, payment_method: "bank_transfer",
                           date: Date.current, pole: pole, **attrs)
   end
 
-  def depense(nom, euros: 10, status: "processing", date: Date.current, **attrs)
-    @hub.expenses.create!(name: nom, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status, payment_type: "bank_transfer",
+  def depense(name, euros: 10, status: "processing", date: Date.current, **attrs)
+    @hub.expenses.create!(name: name, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status, payment_type: "bank_transfer",
                           invoice_date: date, **attrs)
   end
 
   # ── Rapprochements ─────────────────────────────────────────────────────────
   test "une pièce non rapprochée n'a ni mouvement ni compte ; un mouvement donne un compte, deux donnent le nombre" do
-    ligne = depenses["lignes"].find { _1["id"] == @expense.id }
-    assert_equal [ 0, [] ], [ ligne["rapprochements"], ligne["comptes"] ]
+    row = depenses["lignes"].find { _1["id"] == @expense.id }
+    assert_equal [ 0, [] ], [ row["rapprochements"], row["comptes"] ]
 
     rapprocher(@expense, -5_000, "ACOMPTE 1")
-    ligne = depenses["lignes"].find { _1["id"] == @expense.id }
-    assert_equal 1, ligne["rapprochements"]
-    assert_equal [ "Compte courant" ], ligne["comptes"].map { _1["nom"] }
+    row = depenses["lignes"].find { _1["id"] == @expense.id }
+    assert_equal 1, row["rapprochements"]
+    assert_equal [ "Compte courant" ], row["comptes"].map { _1["nom"] }
 
     rapprocher(@expense, -7_100, "SOLDE")
     assert_equal 2, depenses["lignes"].find { _1["id"] == @expense.id }["rapprochements"]
@@ -68,16 +68,16 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     rapprocher(@expense, -12_100, "DELBARD", compte: triodos)
     assert_equal [ "triodos" ], depenses["lignes"].find { _1["id"] == @expense.id }["comptes"].map { _1["logo"] }
 
-    par_stripe = recette("Inscription Stripe", euros: 50, status: "received")
-    par_banque = recette("Virement commune", euros: 300, status: "received")
-    sans = recette("Pas encore payée", euros: 80)
-    rapprocher(par_stripe, 5_000, "ch_1", compte: stripe)
-    rapprocher(par_banque, 30_000, "VIR", compte: triodos)
-    liste = recettes
-    par_nom = liste["lignes"].index_by { _1["name"] }
-    assert_equal [ "stripe" ], par_nom["Inscription Stripe"]["comptes"].map { _1["logo"] }
-    assert_equal [ "triodos" ], par_nom["Virement commune"]["comptes"].map { _1["logo"] }
-    assert_equal [ 0, [] ], [ par_nom[sans.name]["rapprochements"], par_nom[sans.name]["comptes"] ]
+    by_stripe = recette("Inscription Stripe", euros: 50, status: "received")
+    by_bank = recette("Virement commune", euros: 300, status: "received")
+    without = recette("Pas encore payée", euros: 80)
+    rapprocher(by_stripe, 5_000, "ch_1", compte: stripe)
+    rapprocher(by_bank, 30_000, "VIR", compte: triodos)
+    list = recettes
+    by_name = list["lignes"].index_by { _1["name"] }
+    assert_equal [ "stripe" ], by_name["Inscription Stripe"]["comptes"].map { _1["logo"] }
+    assert_equal [ "triodos" ], by_name["Virement commune"]["comptes"].map { _1["logo"] }
+    assert_equal [ 0, [] ], [ by_name[without.name]["rapprochements"], by_name[without.name]["comptes"] ]
   end
 
   # ── Colonnes de la liste ───────────────────────────────────────────────────
@@ -87,22 +87,22 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
                           lines_attributes: [ { label: "Services", amount_euros: "100", vat_rate: "21" },
                                               { label: "Biens", amount_euros: "50", vat_rate: "6" },
                                               { label: "Transport", amount_euros: "10", vat_rate: "12" } ])
-    par_nom = depenses["lignes"].index_by { _1["name"] }
-    assert_equal [ "21 %", false ], [ par_nom["Terreau bio 40L"]["vat_rate"], par_nom["Terreau bio 40L"]["multi_taux"] ]
-    assert_equal [ "6 + 12 + 21 %", true ], [ par_nom["Facture mixte"]["vat_rate"], par_nom["Facture mixte"]["multi_taux"] ]
+    by_name = depenses["lignes"].index_by { _1["name"] }
+    assert_equal [ "21 %", false ], [ by_name["Terreau bio 40L"]["vat_rate"], by_name["Terreau bio 40L"]["multi_taux"] ]
+    assert_equal [ "6 + 12 + 21 %", true ], [ by_name["Facture mixte"]["vat_rate"], by_name["Facture mixte"]["multi_taux"] ]
   end
 
   test "la ventilation par projet : la case est pleine pour une pièce ventilée, vide sinon, et les projets sont nommés" do
-    projet = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
-    @expense.allocations.create!(project: projet, amount_cents: 10_000)
-    ventilee = recette("Facture design", euros: 100)
-    ventilee.allocations.create!(project: projet, amount_cents: 10_000)
+    project = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
+    @expense.allocations.create!(project: project, amount_cents: 10_000)
+    allocated = recette("Facture design", euros: 100)
+    allocated.allocations.create!(project: project, amount_cents: 10_000)
     recette("Don")
     d = depenses["lignes"].first
     assert_equal [ true, [ "Jardin Dupont" ] ], [ d["allocation"], d["project"] ]
-    par_nom = recettes["lignes"].index_by { _1["name"] }
-    assert_equal [ true, [ "Jardin Dupont" ] ], [ par_nom["Facture design"]["allocation"], par_nom["Facture design"]["project"] ]
-    assert_equal false, par_nom["Don"]["allocation"]
+    by_name = recettes["lignes"].index_by { _1["name"] }
+    assert_equal [ true, [ "Jardin Dupont" ] ], [ by_name["Facture design"]["allocation"], by_name["Facture design"]["project"] ]
+    assert_equal false, by_name["Don"]["allocation"]
   end
 
   test "les colonnes par défaut des recettes : date, pièce, ventilation, pôle, HTVA, catégorie, libellé, client" do
@@ -115,9 +115,9 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     recette("Formation", pole: academy)
     recette("Don")
     @expense.update!(pole_ids: [ nursery.id, academy.id ])
-    par_nom = recettes["lignes"].index_by { _1["name"] }
-    assert_equal [ "Academy", "#b01a19" ], [ par_nom["Formation"].dig("pole", "nom"), par_nom["Formation"].dig("pole", "couleur") ]
-    assert_nil par_nom["Don"]["pole"]
+    by_name = recettes["lignes"].index_by { _1["name"] }
+    assert_equal [ "Academy", "#b01a19" ], [ by_name["Formation"].dig("pole", "nom"), by_name["Formation"].dig("pole", "couleur") ]
+    assert_nil by_name["Don"]["pole"]
     assert_equal [ [ "Academy", "#b01a19" ], [ "Pépinière-école", "#ef9b0d" ] ],
                  depenses["lignes"].first["poles"].map { [ _1["nom"], _1["couleur"] ] }
   end
@@ -127,14 +127,14 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     academy = @hub.poles.create!(label: "Academy", canonical_key: "academy", position: 0, enabled: true)
     nursery = @hub.poles.create!(label: "Pépinière-école", canonical_key: "nursery", position: 1, enabled: true)
     @expense.update!(pole_ids: [ academy.id, nursery.id ])
-    seule = depense("Facture pépinière seule", euros: 40, pole_ids: [ nursery.id ])
-    payee = depense("Autre pièce Academy", euros: 40, status: "paid", pole_ids: [ academy.id ])
+    single = depense("Facture pépinière seule", euros: 40, pole_ids: [ nursery.id ])
+    paid = depense("Autre pièce Academy", euros: 40, status: "paid", pole_ids: [ academy.id ])
 
     l = depenses(pole_id: academy.id)
-    assert_equal [ @expense.name, payee.name ].sort, noms(l).sort
-    assert_not_includes noms(l), seule.name
+    assert_equal [ @expense.name, paid.name ].sort, noms(l).sort
+    assert_not_includes noms(l), single.name
     assert_equal 12_100 + 4_000, l.dig("totaux", "total_incl_vat")
-    assert_equal [ @expense.name, seule.name ].sort, noms(depenses(pole_id: nursery.id)).sort
+    assert_equal [ @expense.name, single.name ].sort, noms(depenses(pole_id: nursery.id)).sort
     assert_equal [ @expense.name ], noms(depenses(pole_id: academy.id, q: "Terreau", status: "processing"))
   end
 
@@ -144,10 +144,10 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     depense("Outils", status: "ready_for_payment")
     l = depenses(q: "Terreau")
     assert_equal [ 3, 1, 1, 0, 1 ], l["onglets"].map { _1["nombre"] }, "Terreau A, Terreau B et le terreau bio du setup"
-    vide = depenses(q: "Terreau", status: "planned")
-    assert_empty vide["lignes"]
-    assert vide.dig("filtres", "actifs")
-    assert_not vide["aucune"], "le hub a des dépenses : c'est le filtre qui vide la liste"
+    empty = depenses(q: "Terreau", status: "planned")
+    assert_empty empty["lignes"]
+    assert empty.dig("filtres", "actifs")
+    assert_not empty["aucune"], "le hub a des dépenses : c'est le filtre qui vide la liste"
   end
 
   test "les onglets des recettes : « À encaisser » vient en premier et compte dans les filtres" do
@@ -171,15 +171,15 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     assert_equal %w[Grande Moyenne], noms(l).sort
     assert_equal [ 10_000, 50_050 ], [ l.dig("filtres", "montant_min"), l.dig("filtres", "montant_max") ]
     assert_equal [ "Grande" ], noms(recettes(montant_min: "200"))
-    illisible = recettes(montant_min: "abc")
-    assert_equal 3, illisible["total"]
-    assert_nil illisible.dig("filtres", "montant_min")
-    assert_not illisible.dig("filtres", "actifs"), "une borne illisible n'est pas un filtre"
+    unreadable = recettes(montant_min: "abc")
+    assert_equal 3, unreadable["total"]
+    assert_nil unreadable.dig("filtres", "montant_min")
+    assert_not unreadable.dig("filtres", "actifs"), "une borne illisible n'est pas un filtre"
   end
 
   test "« Sans justificatif » ne garde que les pièces sans document, et compte dans les autres filtres seulement" do
-    avec = depense("Avec pièce")
-    avec.documents.attach(io: StringIO.new("%PDF-1.4"), filename: "f.pdf", content_type: "application/pdf")
+    with = depense("Avec pièce")
+    with.documents.attach(io: StringIO.new("%PDF-1.4"), filename: "f.pdf", content_type: "application/pdf")
     depense("Sans pièce")
     l = depenses(justificatif: "manquant")
     assert_includes noms(l), "Sans pièce"
@@ -191,12 +191,12 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
   end
 
   test "le filtre projet ventilé ne propose que les projets déjà ventilés, et ne garde que leurs pièces" do
-    jardin = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
+    garden = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
     Project.create!(hub: @hub, name: "Verger école", kind: "design", creator: @user)
-    sur_jardin = recette("Sur le jardin")
-    sur_jardin.allocations.create!(project: jardin, amount_cents: 1_000)
+    on_garden = recette("Sur le jardin")
+    on_garden.allocations.create!(project: garden, amount_cents: 1_000)
     recette("Sans projet")
-    assert_equal [ "Sur le jardin" ], noms(recettes(project_id: jardin.id))
+    assert_equal [ "Sur le jardin" ], noms(recettes(project_id: garden.id))
     assert recettes.dig("filtres", "options", "projets_ventiles")
     get "/api/v1/my/administration/projects", params: { allocated: "recettes" }
     assert_equal [ "Jardin Dupont" ], JSON.parse(response.body)["groupes"].flat_map { |g| g["options"].map { _1["libelle"] } }
@@ -204,10 +204,10 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
 
   test "la recherche trouve une recette par son numéro de pièce, en entier ou en partie, et par le nom complet du client" do
     r = recette("Inscription Focus")
-    autre = recette("Autre")
+    other = recette("Autre")
     assert_equal [ "Inscription Focus" ], noms(recettes(q: r.piece_reference))
     assert_equal [ "Inscription Focus" ], noms(recettes(q: r.piece_reference.downcase.delete_prefix("r-")))
-    assert_empty noms(recettes(q: autre.piece_reference.sub("R-", "D-")))
+    assert_empty noms(recettes(q: other.piece_reference.sub("R-", "D-")))
     r.update!(contact: @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Dubois"))
     l = recettes(q: "léa dubois")
     assert_equal [ "Inscription Focus" ], noms(l)
@@ -234,69 +234,69 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
 
   # ── Exercice ───────────────────────────────────────────────────────────────
   test "sans choix, l'exercice en cours borne la liste ; « tous » lève la borne ; le choix tient d'un écran à l'autre" do
-    annee = Date.current.year
-    depense("Facture de cette année", date: Date.new(annee, 2, 1))
-    depense("Facture de l'an passé", date: Date.new(annee - 1, 11, 1))
+    year = Date.current.year
+    depense("Facture de cette année", date: Date.new(year, 2, 1))
+    depense("Facture de l'an passé", date: Date.new(year - 1, 11, 1))
     assert_not_includes noms(depenses), "Facture de l'an passé"
     assert_includes noms(depenses), "Facture de cette année"
-    assert_equal [ "Facture de l'an passé" ], noms(depenses(exercice: annee - 1))
+    assert_equal [ "Facture de l'an passé" ], noms(depenses(exercice: year - 1))
     assert_includes noms(depenses(exercice: "tous")), "Facture de l'an passé"
     # Le choix fait sur les recettes est celui des dépenses (même session, retenu par l'API).
-    recettes(exercice: annee - 1)
-    assert_equal annee - 1, depenses.dig("contexte", "exercice")
+    recettes(exercice: year - 1)
+    assert_equal year - 1, depenses.dig("contexte", "exercice")
     assert_equal [ "Facture de l'an passé" ], noms(depenses)
   end
 
   test "le filtre trimestre ne propose que les trimestres de l'exercice" do
-    annee = Date.current.year
-    depense("Ancienne", date: Date.new(annee - 1, 5, 1))
-    cles = depenses(exercice: annee - 1).dig("filtres", "options", "trimestres").map { _1["cle"] }
-    assert_includes cles, "#{annee - 1}-T2"
-    assert_not_includes cles, "#{annee}-T1"
+    year = Date.current.year
+    depense("Ancienne", date: Date.new(year - 1, 5, 1))
+    keys = depenses(exercice: year - 1).dig("filtres", "options", "trimestres").map { _1["cle"] }
+    assert_includes keys, "#{year - 1}-T2"
+    assert_not_includes keys, "#{year}-T1"
   end
 
   test "un exercice clôturé se signale dans le contexte" do
-    annee = Date.current.year
+    year = Date.current.year
     structure = Structure.default_for(@hub)
-    FiscalYear.ensure_for(structure, through: Date.new(annee, 12, 31))
-    passe = structure.fiscal_years.find_by(starts_on: Date.new(annee - 1, 1, 1)) ||
-            FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(annee - 1, 1, 1), ends_on: Date.new(annee - 1, 12, 31))
-    passe.update_columns(status: "closed")
-    exercices = depenses(exercice: annee - 1).dig("contexte", "exercices")
-    assert_equal true, exercices.find { _1["annee"] == annee - 1 }["cloture"]
-    assert_equal false, exercices.find { _1["annee"] == annee }["cloture"]
+    FiscalYear.ensure_for(structure, through: Date.new(year, 12, 31))
+    past = structure.fiscal_years.find_by(starts_on: Date.new(year - 1, 1, 1)) ||
+            FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(year - 1, 1, 1), ends_on: Date.new(year - 1, 12, 31))
+    past.update_columns(status: "closed")
+    fiscal_years = depenses(exercice: year - 1).dig("contexte", "exercices")
+    assert_equal true, fiscal_years.find { _1["annee"] == year - 1 }["cloture"]
+    assert_equal false, fiscal_years.find { _1["annee"] == year }["cloture"]
   end
 
   test "chaque rangée dit son exercice clôturé et les champs qui y restent libres (v1 : cellule verrouillée)" do
-    annee = Date.current.year
+    year = Date.current.year
     structure = Structure.default_for(@hub)
-    FiscalYear.ensure_for(structure, through: Date.new(annee, 12, 31))
-    ancienne = depense("Facture 2025", date: Date.new(annee - 1, 5, 1))
-    ancienne_recette = @hub.revenues.create!(name: "Vente 2025", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed",
-                                              payment_method: "bank_transfer", date: Date.new(annee - 1, 5, 1))
-    passe = structure.fiscal_years.find_by(starts_on: Date.new(annee - 1, 1, 1)) ||
-            FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(annee - 1, 1, 1), ends_on: Date.new(annee - 1, 12, 31))
-    passe.update_columns(status: "closed")
+    FiscalYear.ensure_for(structure, through: Date.new(year, 12, 31))
+    former = depense("Facture 2025", date: Date.new(year - 1, 5, 1))
+    former_revenue = @hub.revenues.create!(name: "Vente 2025", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed",
+                                              payment_method: "bank_transfer", date: Date.new(year - 1, 5, 1))
+    past = structure.fiscal_years.find_by(starts_on: Date.new(year - 1, 1, 1)) ||
+            FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(year - 1, 1, 1), ends_on: Date.new(year - 1, 12, 31))
+    past.update_columns(status: "closed")
 
-    assert_nil depenses(exercice: annee)["lignes"].find { _1["id"] == @expense.id }["cloture"]
-    cloture = depenses(exercice: annee - 1)["lignes"].find { _1["id"] == ancienne.id }["cloture"]
-    assert_equal passe.label, cloture["exercice"]
-    assert_equal Expense::FISCAL_FREE_ATTRIBUTES, cloture["libres"]
-    assert_includes cloture["libres"], "status"
-    assert_not_includes cloture["libres"], "amount_excl_vat"
+    assert_nil depenses(exercice: year)["lignes"].find { _1["id"] == @expense.id }["cloture"]
+    closing = depenses(exercice: year - 1)["lignes"].find { _1["id"] == former.id }["cloture"]
+    assert_equal past.label, closing["exercice"]
+    assert_equal Expense::FISCAL_FREE_ATTRIBUTES, closing["libres"]
+    assert_includes closing["libres"], "status"
+    assert_not_includes closing["libres"], "amount_excl_vat"
 
-    ouverte = recette("Vente ouverte")
-    assert_nil recettes(exercice: annee)["lignes"].find { _1["id"] == ouverte.id }["cloture"]
-    ligne = recettes(exercice: annee - 1)["lignes"].find { _1["id"] == ancienne_recette.id }
-    assert_equal [ passe.label, Revenue::FISCAL_FREE_ATTRIBUTES ], ligne["cloture"].values_at("exercice", "libres")
-    assert ancienne.reload.fiscal_locked?
+    open = recette("Vente ouverte")
+    assert_nil recettes(exercice: year)["lignes"].find { _1["id"] == open.id }["cloture"]
+    row = recettes(exercice: year - 1)["lignes"].find { _1["id"] == former_revenue.id }
+    assert_equal [ past.label, Revenue::FISCAL_FREE_ATTRIBUTES ], row["cloture"].values_at("exercice", "libres")
+    assert former.reload.fiscal_locked?
   end
 
   test "une structure sans dépense, un hub sans dépense : le contexte le dit" do
-    autre = structures(:yggdrasil)
-    l = depenses(structure_id: autre.id)
+    other = structures(:yggdrasil)
+    l = depenses(structure_id: other.id)
     assert_empty l["lignes"]
-    assert_equal autre.id, l.dig("contexte", "structure", "id")
+    assert_equal other.id, l.dig("contexte", "structure", "id")
     assert_not l["aucune"]
     @hub.expenses.delete_all
     assert depenses["aucune"]
@@ -333,8 +333,8 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     assert_equal true, f.dig("suppression", "motif_requis")
     assert_equal true, f.dig("suppression", "possible")
 
-    brouillon = depense("Planifiée", status: "planned")
-    get "#{DEPENSES}/#{brouillon.id}"
+    draft = depense("Planifiée", status: "planned")
+    get "#{DEPENSES}/#{draft.id}"
     assert_equal false, JSON.parse(response.body).dig("depense", "suppression", "motif_requis")
   end
 
@@ -342,16 +342,16 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     @expense.documents.attach(io: StringIO.new("%PDF-1.4"), filename: "facture.pdf", content_type: "application/pdf")
     @expense.documents.attach(io: StringIO.new("x"), filename: "notes.txt", content_type: "text/plain")
     get "#{DEPENSES}/#{@expense.id}"
-    pieces = JSON.parse(response.body).dig("depense", "justificatifs")
-    assert_equal [ [ "facture.pdf", "application/pdf" ], [ "notes.txt", "text/plain" ] ], pieces.map { [ _1["nom"], _1["type"] ] }
-    assert pieces.all? { _1["url"].start_with?("/rails/active_storage/blobs/") }
+    records = JSON.parse(response.body).dig("depense", "justificatifs")
+    assert_equal [ [ "facture.pdf", "application/pdf" ], [ "notes.txt", "text/plain" ] ], records.map { [ _1["nom"], _1["type"] ] }
+    assert records.all? { _1["url"].start_with?("/rails/active_storage/blobs/") }
   end
 
   test "la fiche d'une recette : ses mouvements, sa ventilation, son lien de duplication" do
     r = recette("Formation", euros: 100)
     rapprocher(r, 10_000, "VIR FORMATION")
-    projet = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
-    r.allocations.create!(project: projet, amount_cents: 10_000)
+    project = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
+    r.allocations.create!(project: project, amount_cents: 10_000)
     get "#{RECETTES}/#{r.id}"
     f = JSON.parse(response.body)["recette"]
     assert_equal [ "VIR FORMATION" ], f["mouvements"].map { _1["libelle"] }
@@ -361,10 +361,10 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
   end
 
   test "le tiroir rouvre une pièce par son id, jamais celle d'un autre hub" do
-    ailleurs = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "paid", payment_type: "bank_transfer")
+    elsewhere = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "paid", payment_type: "bank_transfer")
     get "#{DEPENSES}/#{@expense.id}"
     assert_response :success
-    get "#{DEPENSES}/#{ailleurs.id}"
+    get "#{DEPENSES}/#{elsewhere.id}"
     assert_response :not_found
   end
   # ── Justificatif, fournisseur, TVA, numéro ─────────────────────────────────
@@ -372,16 +372,16 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     recette("Facture client")
     recette("Inscription Focus", origine_interne: "inscription")
     recette("Devis", status: "draft")
-    par_nom = recettes["lignes"].index_by { _1["name"] }
-    assert_equal "manquant", par_nom["Facture client"].dig("piece", "etat")
-    assert_equal [ "interne", "Pièce interne : paiement d'inscription" ], [ par_nom["Inscription Focus"].dig("piece", "etat"), par_nom["Inscription Focus"].dig("piece", "titre") ]
-    assert_equal "attendu", par_nom["Devis"].dig("piece", "etat")
+    by_name = recettes["lignes"].index_by { _1["name"] }
+    assert_equal "manquant", by_name["Facture client"].dig("piece", "etat")
+    assert_equal [ "interne", "Pièce interne : paiement d'inscription" ], [ by_name["Inscription Focus"].dig("piece", "etat"), by_name["Inscription Focus"].dig("piece", "titre") ]
+    assert_equal "attendu", by_name["Devis"].dig("piece", "etat")
     assert_equal 1, recettes["filtres"]["sans_justificatif"], "seule la facture client est à justifier : l'interne et le brouillon n'attendent rien"
 
     @expense.documents.attach(io: StringIO.new("%PDF"), filename: "facture.pdf", content_type: "application/pdf")
     @expense.documents.attach(io: StringIO.new("%PDF"), filename: "preuve.pdf", content_type: "application/pdf")
-    piece = depenses["lignes"].find { _1["id"] == @expense.id }["piece"]
-    assert_equal [ "present", 2 ], [ piece["etat"], piece["nombre"] ]
+    record = depenses["lignes"].find { _1["id"] == @expense.id }["piece"]
+    assert_equal [ "present", 2 ], [ record["etat"], record["nombre"] ]
   end
 
   test "le fournisseur d'une dépense et le client d'une recette mènent à la fiche du contact, ou à la recherche par nom" do
@@ -389,9 +389,9 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     depense("Facture", supplier: "Google")
     depense("Abonnement", supplier_contact: notion)
     recette("Vente", contact: notion)
-    par_nom = depenses["lignes"].index_by { _1["name"] }
-    assert_equal "/app/administration/suppliers?name=Google", par_nom["Facture"].dig("supplier", "url")
-    assert_equal "/app/administration/suppliers?contact=#{notion.id}", par_nom["Abonnement"].dig("supplier", "url")
+    by_name = depenses["lignes"].index_by { _1["name"] }
+    assert_equal "/app/administration/suppliers?name=Google", by_name["Facture"].dig("supplier", "url")
+    assert_equal "/app/administration/suppliers?contact=#{notion.id}", by_name["Abonnement"].dig("supplier", "url")
     assert_equal "/app/administration/suppliers?contact=#{notion.id}", recettes["lignes"].first.dig("client", "url")
   end
 
@@ -409,21 +409,21 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
 
   test "la liste ne fait pas de requête par ligne pour l'état de rapprochement" do
     rapprocher(@expense, -12_100, "VIREMENT")
-    requetes = lambda do |&bloc|
-      compte = 0
-      abonne = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
-        compte += 1 unless charge[:name].to_s.in?([ "SCHEMA", "TRANSACTION" ]) || charge[:cached]
+    queries = lambda do |&block|
+      account = 0
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+        account += 1 unless charge[:name].to_s.in?([ "SCHEMA", "TRANSACTION" ]) || charge[:cached]
       end
-      bloc.call
-      ActiveSupport::Notifications.unsubscribe(abonne)
-      compte
+      block.call
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      account
     end
-    base = requetes.call { depenses }
+    base = queries.call { depenses }
     8.times do |i|
       ex = depense("Pièce #{i}", euros: 10)
       rapprocher(ex, -1_000, "VIREMENT #{i}")
     end
-    grandi = requetes.call { depenses }
+    grandi = queries.call { depenses }
     assert_operator grandi, :<=, base + 2, "8 pièces rapprochées de plus ne doivent pas ajouter de requête par ligne (#{base} → #{grandi})"
   end
 end

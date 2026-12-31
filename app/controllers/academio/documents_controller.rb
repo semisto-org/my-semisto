@@ -39,10 +39,10 @@ module Academio
     def redirige_vers_l_ecran_react
       return false if turbo_frame_request? || (@dossier && !recording_du_coffre_lisible_en_react?(@dossier))
 
-      tri = VaultOrdering.normalize(params[:sort])
+      sort = VaultOrdering.normalize(params[:sort])
       type = params[:type] if VaultScreen::TYPES.include?(params[:type])
       extension = params[:file_type].to_s.downcase[/\A[a-z0-9]{1,12}\z/]
-      redirige_ecran_du_hub_vers_react(id: @dossier&.id, sort: (tri unless tri == VaultOrdering::DEFAULT), type: type, file_type: extension)
+      redirige_ecran_du_hub_vers_react(id: @dossier&.id, sort: (sort unless sort == VaultOrdering::DEFAULT), type: type, file_type: extension)
     end
 
     # 2026-10-28 — le dossier « Espace formateur », partagé avec les
@@ -50,27 +50,27 @@ module Academio
     # ici, là où l'équipe range ses documents, dès que quelqu'un qui peut écrire
     # dans le projet ouvre l'onglet.
     def dossier_formateurs
-      ressources = MySemisto::TrainerResources.new(current_hub)
-      return ressources.folder unless @projet.writable_by?(Current.user)
+      resources = MySemisto::TrainerResources.new(current_hub)
+      return resources.folder unless @projet.writable_by?(Current.user)
 
-      ressources.ensure!(creator: Current.user)
+      resources.ensure!(creator: Current.user)
     end
 
     # Pose `@absence` (:no_project, :no_vault, :no_access) quand il n'y a rien à
     # montrer : la page vide dit laquelle des trois, et donc quoi faire.
-    def racine_du_coffre(projet)
-      return absent(:no_project) unless projet
+    def racine_du_coffre(project)
+      return absent(:no_project) unless project
 
-      outil = projet.tools.visible.where(kind: "vault").ordered.first
-      return absent(:no_vault) unless outil&.root_recording_id
+      tool = project.tools.visible.where(kind: "vault").ordered.first
+      return absent(:no_vault) unless tool&.root_recording_id
 
-      visible_recording!("Vault", outil.root_recording_id)
+      visible_recording!("Vault", tool.root_recording_id)
     rescue ActiveRecord::RecordNotFound
       absent(:no_access)
     end
 
-    def absent(raison)
-      @absence = raison
+    def absent(reason)
+      @absence = reason
       nil
     end
 
@@ -79,14 +79,14 @@ module Academio
     def dossier_demande
       return nil if params[:dossier].blank? || params[:dossier].to_s == @racine.id.to_s
 
-      dossier = visible_recording!("Vault", params[:dossier])
-      dossier if sous_la_racine?(dossier)
+      folder = visible_recording!("Vault", params[:dossier])
+      folder if sous_la_racine?(folder)
     rescue ActiveRecord::RecordNotFound
       nil
     end
 
-    def sous_la_racine?(dossier)
-      parent = dossier.parent
+    def sous_la_racine?(folder)
+      parent = folder.parent
       while parent
         return true if parent.id == @racine.id
 

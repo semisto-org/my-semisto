@@ -10,8 +10,8 @@ class Reports::TimesheetQueryRatioTest < ActiveSupport::TestCase
     @project = projet_suivi("Chantier")
   end
 
-  def projet_suivi(nom, tracking: true)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, time_tracking_enabled: tracking)
+  def projet_suivi(name, tracking: true)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, time_tracking_enabled: tracking)
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end

@@ -47,16 +47,16 @@ class MyTasksMailer < ApplicationMailer
   # cette exclusion, une tâche en retard ET prioritaire serait comptée deux fois,
   # et l'e-mail annoncerait plus de travail qu'il n'y en a.
   def sections_pour(user, hub, recordings)
-    prioritaires_ids = UpNextItem.recordings_for(user, hub).map(&:id).to_set
+    priority_ids = UpNextItem.recordings_for(user, hub).map(&:id).to_set
 
-    en_retard = recordings.select { |r| en_retard?(r) }
-    reste = recordings - en_retard
-    prioritaires = reste.select { |r| prioritaires_ids.include?(r.id) }
-    reste -= prioritaires
-    cette_semaine = reste.select { |r| cette_semaine?(r) }
+    overdue = recordings.select { |r| en_retard?(r) }
+    remainder = recordings - overdue
+    priority = remainder.select { |r| priority_ids.include?(r.id) }
+    remainder -= priority
+    this_week = remainder.select { |r| cette_semaine?(r) }
 
-    { en_retard: trier(en_retard), prioritaires: trier(prioritaires), cette_semaine: trier(cette_semaine),
-      a_faire: en_retard.size + prioritaires.size + cette_semaine.size, total: recordings.size }
+    { en_retard: trier(overdue), prioritaires: trier(priority), cette_semaine: trier(this_week),
+      a_faire: overdue.size + priority.size + this_week.size, total: recordings.size }
   end
 
   # Le sujet dit la semaine, pas l'inventaire : « 3 tâches pour ta semaine, dont
@@ -77,13 +77,13 @@ class MyTasksMailer < ApplicationMailer
 
   # D'ici dimanche soir, aujourd'hui compris — la semaine du lundi où l'email part.
   def cette_semaine?(recording)
-    echeance = recording.recordable.try(:due_on)
-    echeance.present? && echeance.between?(Date.current, Date.current.end_of_week)
+    due_date = recording.recordable.try(:due_on)
+    due_date.present? && due_date.between?(Date.current, Date.current.end_of_week)
   end
 
   def en_retard?(recording)
-    echeance = recording.recordable.try(:due_on)
-    echeance.present? && echeance < Date.current
+    due_date = recording.recordable.try(:due_on)
+    due_date.present? && due_date < Date.current
   end
 
   # Ce qui presse en tête, le sans-date à la fin — l'ordre de l'écran.

@@ -48,16 +48,16 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   test "PUT écrit, GET relit — et la dernière plume voyage avec" do
     put chemin, headers: @auth_participant, params: { body_html: "<div>Trois cents plants commandés</div>" }
     assert_response :success
-    ecrit = JSON.parse(response.body)["agenda_note"]
-    assert_equal true, ecrit["has_note"]
-    assert_equal "Trois cents plants commandés", ecrit["body_text"]
-    assert_equal @participant.id, ecrit.dig("last_author", "id")
+    written = JSON.parse(response.body)["agenda_note"]
+    assert_equal true, written["has_note"]
+    assert_equal "Trois cents plants commandés", written["body_text"]
+    assert_equal @participant.id, written.dig("last_author", "id")
 
     get chemin, headers: @auth
-    relu = JSON.parse(response.body)["agenda_note"]
-    assert_equal "Trois cents plants commandés", relu["body_text"]
-    assert_includes relu["body_html"], "Trois cents plants commandés"
-    assert_equal "Trois cents plants commandés", relu["excerpt"]
+    reread = JSON.parse(response.body)["agenda_note"]
+    assert_equal "Trois cents plants commandés", reread["body_text"]
+    assert_includes reread["body_html"], "Trois cents plants commandés"
+    assert_equal "Trois cents plants commandés", reread["excerpt"]
   end
 
   test "PUT est un UPSERT : jamais deux notes sur un point" do
@@ -97,9 +97,9 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "404 — un point d'un AUTRE hub, et un point qui n'existe pas" do
-    dehors = User.create!(email_address: "dehors@example.com", password: "password123")
-    @autre_hub.memberships.create!(user: dehors)
-    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: dehors, hub: @autre_hub, name: 'cli-cat').raw_token}" }
+    outside = User.create!(email_address: "dehors@example.com", password: "password123")
+    @autre_hub.memberships.create!(user: outside)
+    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: outside, hub: @autre_hub, name: 'cli-cat').raw_token}" }
 
     get chemin, headers: auth
     assert_response :not_found
@@ -114,8 +114,8 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   end
 
   test "403 sans le scope projecto" do
-    jeton = ApiToken.create!(user: @orga, hub: @hub, name: "cli-etroit", scopes: [ "academio" ])
-    get chemin, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @orga, hub: @hub, name: "cli-etroit", scopes: [ "academio" ])
+    get chemin, headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
@@ -137,11 +137,11 @@ class ApiAgendaNotesTest < ActionDispatch::IntegrationTest
   test "les deux routes sont DANS l'OpenAPI servi" do
     get "/api/v1/openapi", headers: @auth
     assert_response :success
-    chemins = JSON.parse(response.body)["paths"]
-    entree = chemins["/recordings/{recording_id}/agenda_items/{agenda_item_id}/note"]
-    assert entree, "la note de point doit être documentée"
-    assert entree["get"]["summary"].present?
-    assert entree["put"]["summary"].present?
-    assert_includes entree["put"]["summary"], "pause_has_no_note"
+    paths = JSON.parse(response.body)["paths"]
+    entry = paths["/recordings/{recording_id}/agenda_items/{agenda_item_id}/note"]
+    assert entry, "la note de point doit être documentée"
+    assert entry["get"]["summary"].present?
+    assert entry["put"]["summary"].present?
+    assert_includes entry["put"]["summary"], "pause_has_no_note"
   end
 end

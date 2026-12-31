@@ -40,34 +40,34 @@ class ActiviteDuHub
       filtres: @filtres,
       projets: @projets.map { |p| { id: p.id, name: p.name, pole: ActiviteDuProjet.pole(p.pole) } },
       personnes: @personnes.map { |u| { id: u.id, name: u.display_name } },
-      jours: @jours.each_with_index.map { |jour, index| jour(jour, suite: @continuation && index.zero?) },
+      jours: @jours.each_with_index.map { |day, index| jour(day, suite: @continuation && index.zero?) },
       suite: @suite && { cursor_at: @suite[:at], cursor_id: @suite[:id], after_day: @suite[:day] }
     }
   end
 
   private
 
-  def jour(jour, suite:)
-    evenements = jour[:events]
-    a_la_corbeille = ActiviteDuProjet.jetes(evenements)
-    groupes = Array(jour[:wrap_up]).filter_map do |bloc|
-      projet = bloc[:project]
-      lignes = ActiviteDuProjet.lignes(evenements, [ bloc ], a_la_corbeille)
-      next if projet.nil? || lignes.empty?
+  def jour(day, suite:)
+    events = day[:events]
+    in_trash = ActiviteDuProjet.jetes(events)
+    groups = Array(day[:wrap_up]).filter_map do |block|
+      project = block[:project]
+      rows = ActiviteDuProjet.lignes(events, [ block ], in_trash)
+      next if project.nil? || rows.empty?
 
-      { id: projet.id, name: projet.name, pole: ActiviteDuProjet.pole(projet.pole), starred: bloc[:starred] == true, lignes: lignes }
+      { id: project.id, name: project.name, pole: ActiviteDuProjet.pole(project.pole), starred: block[:starred] == true, lignes: rows }
     end
     # Les personnes actives se comptent sur ce qui reste visible (corbeille exclue).
-    visibles = groupes.empty? ? [] : evenements.reject { |e| e.target_type == "Recording" && a_la_corbeille.include?(e.target_id) }
-    gens = visibles.map(&:actor).compact.uniq
+    visible = groups.empty? ? [] : events.reject { |e| e.target_type == "Recording" && in_trash.include?(e.target_id) }
+    people = visible.map(&:actor).compact.uniq
     {
-      date: jour[:date].iso8601,
+      date: day[:date].iso8601,
       suite: suite,
-      silence: jour[:silence].to_i,
-      actifs: visibles.map(&:actor_id).uniq.size,
-      personnes: gens.first(PERSONNES_MAX).map { |u| { id: u.id, name: u.display_name } },
-      pointage: suite ? nil : ActiviteDuProjet.pointage(jour[:pointage]),
-      projets: groupes
+      silence: day[:silence].to_i,
+      actifs: visible.map(&:actor_id).uniq.size,
+      personnes: people.first(PERSONNES_MAX).map { |u| { id: u.id, name: u.display_name } },
+      pointage: suite ? nil : ActiviteDuProjet.pointage(day[:pointage]),
+      projets: groups
     }
   end
 end

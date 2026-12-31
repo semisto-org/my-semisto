@@ -20,21 +20,21 @@ module SemistoDesigner
     end
 
     def as_json
-      carte = @transport.call_tool("get_map", { map_id: @map_id })
-      strates = Array(carte["palette"]).to_h { |p| [ p["species_id"], p["strata"] ] }
+      card = @transport.call_tool("get_map", { map_id: @map_id })
+      layers = Array(card["palette"]).to_h { |p| [ p["species_id"], p["strata"] ] }
       {
-        "id" => carte["id"],
-        "name" => carte["name"].to_s,
-        "url" => carte["url"],
-        "stage" => (carte["stage"] if STAGES.include?(carte["stage"])),
-        "area_m2" => carte["area_m2"],
-        "updated_at" => carte["updated_at"],
-        "boundary" => anneaux(carte["boundary"]),
-        "palette" => Array(carte["palette"]).map { |p| p["strata"].presence || "shrub" }.tally,
-        "placed" => carte.dig("elements", "by_layer", "plants", "active").to_i,
-        "plants" => plantes(strates),
+        "id" => card["id"],
+        "name" => card["name"].to_s,
+        "url" => card["url"],
+        "stage" => (card["stage"] if STAGES.include?(card["stage"])),
+        "area_m2" => card["area_m2"],
+        "updated_at" => card["updated_at"],
+        "boundary" => anneaux(card["boundary"]),
+        "palette" => Array(card["palette"]).map { |p| p["strata"].presence || "shrub" }.tally,
+        "placed" => card.dig("elements", "by_layer", "plants", "active").to_i,
+        "plants" => plantes(layers),
         "water" => eau,
-        "offer" => offre(carte["offer"])
+        "offer" => offre(card["offer"])
       }
     end
 
@@ -44,42 +44,42 @@ module SemistoDesigner
     # la dernière version acceptée, avec son budget et ses heures prévues — ce
     # que le Reporting du projet met face aux heures prestées. Le Designer ne
     # la donne qu'à l'équipe qui la prépare : sans elle, nil.
-    def offre(offre)
-      return nil unless offre.is_a?(Hash)
+    def offre(offer)
+      return nil unless offer.is_a?(Hash)
 
-      acceptee = offre["accepted"]
-      { "url" => offre["url"], "versions" => Array(offre["versions"]).size,
-        "accepted" => (acceptee.slice(*OFFER_FIELDS) if acceptee.is_a?(Hash)) }
+      accepted = offer["accepted"]
+      { "url" => offer["url"], "versions" => Array(offer["versions"]).size,
+        "accepted" => (accepted.slice(*OFFER_FIELDS) if accepted.is_a?(Hash)) }
     end
 
     # Les anneaux extérieurs d'un Polygon / MultiPolygon, allégés.
     def anneaux(geom)
       return [] unless geom.is_a?(Hash)
 
-      anneaux =
+      rings =
         case geom["type"]
         when "Polygon" then [ geom["coordinates"]&.first ]
         when "MultiPolygon" then Array(geom["coordinates"]).map(&:first)
         else []
         end
-      anneaux.compact.map { |a| alleger(a) }
+      rings.compact.map { |a| alleger(a) }
     end
 
-    def plantes(strates)
+    def plantes(layers)
       points = []
-      apres = nil
+      after = nil
       while points.size < PLANT_LIMIT
         page = @transport.call_tool("list_features", { map_id: @map_id, layer: "plants", status: "active",
-                                                      limit: PAGE, after_id: apres }.compact)
+                                                      limit: PAGE, after_id: after }.compact)
         Array(page["features"]).each do |f|
           point = centre(f["geometry"])
           next unless point
 
-          strate = strates[f.dig("properties", "species_id").to_i] || "shrub"
-          points << [ *point, strate ]
+          layer = layers[f.dig("properties", "species_id").to_i] || "shrub"
+          points << [ *point, layer ]
         end
-        apres = page["next_after_id"]
-        break unless apres
+        after = page["next_after_id"]
+        break unless after
       end
       points.first(PLANT_LIMIT)
     end
@@ -113,10 +113,10 @@ module SemistoDesigner
 
     def alleger(points)
       points = Array(points).select { |p| p.is_a?(Array) && p.size >= 2 }
-      pas = (points.size / RING_LIMIT.to_f).ceil.clamp(1, Float::INFINITY)
-      echantillon = points.each_slice(pas).map(&:first)
-      echantillon << points.last if pas > 1 && points.any?
-      echantillon.map { |p| [ p[0].to_f.round(6), p[1].to_f.round(6) ] }
+      no = (points.size / RING_LIMIT.to_f).ceil.clamp(1, Float::INFINITY)
+      sample = points.each_slice(no).map(&:first)
+      sample << points.last if no > 1 && points.any?
+      sample.map { |p| [ p[0].to_f.round(6), p[1].to_f.round(6) ] }
     end
   end
 end

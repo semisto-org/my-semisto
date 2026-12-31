@@ -61,12 +61,12 @@ class RetraitCampfirePingsTest < ActionDispatch::IntegrationTest
   end
 
   test "le lien d'un salon construit par l'application est celui de la Messagerie" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @moi)
-    projet.project_memberships.find_or_create_by!(user: @moi)
-    salon = projet.install_tool!(kind: "campfire", name: "Salon", creator: @moi).root_recording
-    assert_equal "/app/messaging/channel/#{salon.id}", Messagerie::Liens.salon(salon)
-    assert_equal "/app/messaging/channel/#{salon.id}?message=3", Messagerie::Liens.salon(salon, message: 3)
-    assert_equal "/messaging/channel/#{salon.id}", LienV2.app_path(salon)
+    project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @moi)
+    project.project_memberships.find_or_create_by!(user: @moi)
+    channel = project.install_tool!(kind: "campfire", name: "Salon", creator: @moi).root_recording
+    assert_equal "/app/messaging/channel/#{channel.id}", Messagerie::Liens.salon(channel)
+    assert_equal "/app/messaging/channel/#{channel.id}?message=3", Messagerie::Liens.salon(channel, message: 3)
+    assert_equal "/messaging/channel/#{channel.id}", LienV2.app_path(channel)
   end
 
   test "le démarrage d'un message direct, lui, reste : il mène à la Messagerie" do

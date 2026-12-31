@@ -49,11 +49,11 @@ module Financio
     # avec la constante de `Scope` écrite en toutes lettres.
     def calendar_year = [ Date.new(year, 1, 1), Date.new(year, 12, 31) ]
 
-    def bridge(year_pieces, after_today, unrealized:, lens:)
-      ttc = year_pieces.sum(:total_incl_vat_cents)
-      ht = year_pieces.sum(:amount_excl_vat_cents)
-      not_realized = unrealized.call(year_pieces)
-      future = year_pieces.merge(after_today).where.not(id: not_realized.select(:id)).sum(:amount_excl_vat_cents)
+    def bridge(year_records, after_today, unrealized:, lens:)
+      ttc = year_records.sum(:total_incl_vat_cents)
+      ht = year_records.sum(:amount_excl_vat_cents)
+      not_realized = unrealized.call(year_records)
+      future = year_records.merge(after_today).where.not(id: not_realized.select(:id)).sum(:amount_excl_vat_cents)
       Bridge.new(admin_ttc_cents: ttc, vat_cents: ttc - ht, unrealized_cents: not_realized.sum(:amount_excl_vat_cents),
                  future_cents: future, lens_cents: lens)
     end

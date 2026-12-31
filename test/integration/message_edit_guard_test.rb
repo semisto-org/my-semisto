@@ -47,9 +47,9 @@ class MessageEditGuardTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin d'un AUTRE hub n'édite rien ici" do
-    etranger = User.create!(email_address: "etranger@example.com", full_name: "Étranger", password: "secret123")
-    hubs(:catalunya).memberships.create!(user: etranger, role: "admin")
-    refute @message.recordable.editable_by?(etranger)
+    foreign = User.create!(email_address: "etranger@example.com", full_name: "Étranger", password: "secret123")
+    hubs(:catalunya).memberships.create!(user: foreign, role: "admin")
+    refute @message.recordable.editable_by?(foreign)
   end
 
   # --- Le web ----------------------------------------------------------------
@@ -87,11 +87,11 @@ class MessageEditGuardTest < ActionDispatch::IntegrationTest
   # La page du message est celle de l'app React (#293) : elle offre « Modifier » quand la page de l'API porte
   # `edit` (`Message.test.tsx` le lit ainsi), et `edit` suit la même garde que l'écriture.
   test "« Modifier » n'est offert qu'à qui peut modifier : `edit` de la page de l'API" do
-    { @tiers => false, @auteur => true, @admin => true }.each do |user, offert|
+    { @tiers => false, @auteur => true, @admin => true }.each do |user, offered|
       connecte user
       get "/api/v1/my/projects/#{@projet.id}/messages/#{@message.id}"
       assert_response :success
-      assert_equal offert, JSON.parse(response.body).dig("project_message", "edit").present?, user.email_address
+      assert_equal offered, JSON.parse(response.body).dig("project_message", "edit").present?, user.email_address
     end
   end
 

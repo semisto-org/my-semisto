@@ -22,9 +22,9 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @author)
   end
 
-  def compose(recordable, titre, parent: nil)
+  def compose(recordable, title, parent: nil)
     Recording.compose!(bucket: @project, creator: @author, parent: parent,
-                       recordable: recordable, title: titre)
+                       recordable: recordable, title: title)
   end
 
   # ── La sonde ────────────────────────────────────────────────────────────
@@ -34,9 +34,9 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
   # `Recording` déclare l'association avec un `dependent:`. Tout le reste est
   # une `PG::ForeignKeyViolation` qui attend son heure.
   test "toute clé étrangère vers recordings déclare une politique de suppression" do
-    decouvertes = fks_vers_recordings.reject { |table, fk| politique_pour(table, fk) }
+    discoveries = fks_vers_recordings.reject { |table, fk| politique_pour(table, fk) }
 
-    assert_empty decouvertes.map { |table, fk| "#{table}.#{fk.column}" },
+    assert_empty discoveries.map { |table, fk| "#{table}.#{fk.column}" },
                  "ces FK pointent la spine sans dire ce qui leur arrive quand un Recording est détruit — " \
                  "déclarer un `dependent:` sur Recording, ou un `on_delete:` sur la FK"
   end
@@ -45,7 +45,7 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
   # verrouille laquelle. `delete_all` sur les annexes sans vie propre,
   # `nullify` sur les brouillons (ils portent du texte écrit par quelqu'un).
   test "les annexes sans vie propre partent en delete_all, les brouillons en nullify" do
-    attendu = {
+    expected = {
       recording_visits: :delete_all,
       checkin_optouts: :delete_all,
       question_participants: :delete_all,
@@ -54,10 +54,10 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
       vault_drafts: :nullify
     }
 
-    attendu.each do |nom, politique|
-      reflection = Recording.reflect_on_association(nom)
-      assert reflection, "Recording ne déclare plus #{nom}"
-      assert_equal politique, reflection.options[:dependent], "politique changée pour #{nom}"
+    expected.each do |name, policy|
+      reflection = Recording.reflect_on_association(name)
+      assert reflection, "Recording ne déclare plus #{name}"
+      assert_equal policy, reflection.options[:dependent], "politique changée pour #{name}"
     end
   end
 
@@ -120,7 +120,7 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
   test "détruire un tableau de messages délie les brouillons sans les détruire" do
     board = compose(MessageBoard.new, "Annonces")
     vault = compose(Vault.new, "Docs")
-    brouillon = Draft.create!(user: @author, hub: @hub, kind: "message", title: "En cours",
+    draft = Draft.create!(user: @author, hub: @hub, kind: "message", title: "En cours",
                               body: "<div>Pas fini</div>", message_board_recording: board)
     doc = Draft.create!(user: @author, hub: @hub, kind: "document", title: "Note",
                         body: "<div>Pas fini non plus</div>", vault_recording: vault)
@@ -130,9 +130,9 @@ class RecordingDependenciesTest < ActiveSupport::TestCase
       vault.destroy
     end
 
-    assert_nil brouillon.reload.message_board_recording_id
+    assert_nil draft.reload.message_board_recording_id
     assert_nil doc.reload.vault_recording_id
-    assert brouillon.homeless?, "un brouillon délié est sans destination"
+    assert draft.homeless?, "un brouillon délié est sans destination"
   end
 
   private

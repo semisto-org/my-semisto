@@ -43,8 +43,8 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
 
   test "une structure d'un autre hub ne s'emporte pas ; la personne ouverte doit être dans la liste visible" do
     enter @admin
-    autre = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
-    get administratio_volunteers_path(structure_id: autre.id, piece: "user-0")
+    other = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
+    get administratio_volunteers_path(structure_id: other.id, piece: "user-0")
     assert_redirected_to "/app/administration/volunteers?fiscal_year=#{@year}"
     get administratio_volunteers_path(piece: "user-#{@member.id}")
     assert_redirected_to "/app/administration/volunteers?fiscal_year=#{@year}&person=user-#{@member.id}"

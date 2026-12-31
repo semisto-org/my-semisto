@@ -66,8 +66,8 @@ class MesSemos
   # Le relevé, page par page. `nil` sans portefeuille.
   def releve(limit:, offset:)
     return nil unless wallet
-    lignes = Semos::Wallet.statement(wallet)
-    { lignes: lignes.drop(offset).first(limit).map { ligne(_1) }, total: lignes.size, limit: limit, offset: offset }
+    rows = Semos::Wallet.statement(wallet)
+    { lignes: rows.drop(offset).first(limit).map { ligne(_1) }, total: rows.size, limit: limit, offset: offset }
   end
 
   private
@@ -102,8 +102,8 @@ class MesSemos
   # (il ne se donne qu'une fois dans une vie, `Semos::Wallet.activate!`).
   def activation
     credit = policy.initial_credit_cents
-    premier = !SemosAccount.wallets.exists?(member_id: member.id)
-    { charter_version: charter.version, initial_credit_cents: (credit if credit.positive? && premier) }
+    first = !SemosAccount.wallets.exists?(member_id: member.id)
+    { charter_version: charter.version, initial_credit_cents: (credit if credit.positive? && first) }
   end
 
   def ligne(line)

@@ -41,15 +41,15 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   end
 
   test "un recording d'un autre hub : 404, jamais un 403 qui confirmerait l'existence" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle",
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle",
                                    creator: @organisateur, access: "all_access")
-    autre_schedule = autre_projet.install_tool!(kind: "schedule", name: "Agenda",
+    other_schedule = other_project.install_tool!(kind: "schedule", name: "Agenda",
                                                 creator: @organisateur).root_recording
-    ailleurs = Recording.compose!(bucket: autre_projet, creator: @organisateur, parent: autre_schedule,
+    elsewhere = Recording.compose!(bucket: other_project, creator: @organisateur, parent: other_schedule,
                                   recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Ailleurs")
 
-    post "/api/v1/recordings/#{ailleurs.id}/google_sync", headers: auth
+    post "/api/v1/recordings/#{elsewhere.id}/google_sync", headers: auth
     assert_response :not_found
   end
 
@@ -72,16 +72,16 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
     GoogleCalendarSync.store!(@hub, true)
     post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
     assert_response :unprocessable_content
-    erreur = JSON.parse(response.body)["error"]
-    assert_equal "google_not_configured", erreur["code"]
-    assert erreur["missing"].any?, "diagnostiquer la prod doit tenir en UNE requête"
-    assert(erreur["missing"].any? { |m| m.include?("GOOGLE_MEET_CLIENT_ID") })
+    error = JSON.parse(response.body)["error"]
+    assert_equal "google_not_configured", error["code"]
+    assert error["missing"].any?, "diagnostiquer la prod doit tenir en UNE requête"
+    assert(error["missing"].any? { |m| m.include?("GOOGLE_MEET_CLIENT_ID") })
   end
 
   test "Google refuse : 502 avec SA raison, jamais un secret" do
     GoogleCalendarSync.store!(@hub, true)
-    refus = ->(*) { raise GoogleCalendar::ApiError.new("403 Domain policy", code: "PERMISSION_DENIED") }
-    stub_singleton(GoogleCalendar, :pousser!, refus) do
+    refusal = ->(*) { raise GoogleCalendar::ApiError.new("403 Domain policy", code: "PERMISSION_DENIED") }
+    stub_singleton(GoogleCalendar, :pousser!, refusal) do
       post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
     end
     assert_response :bad_gateway
@@ -91,14 +91,14 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   test "un membre du hub qui n'organise pas : 403 organizers_only, et rien n'est poussé" do
     GoogleCalendarSync.store!(@hub, true)
     @entry.designate_organizers!([ @organisateur.id ])
-    appels = 0
-    pousse = ->(*) { appels += 1 }
-    stub_singleton(GoogleCalendar, :pousser!, pousse) do
+    calls = 0
+    sprout = ->(*) { calls += 1 }
+    stub_singleton(GoogleCalendar, :pousser!, sprout) do
       post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth(users(:two))
     end
     assert_response :forbidden
     assert_equal "organizers_only", JSON.parse(response.body).dig("error", "code")
-    assert_equal 0, appels, "aucune invitation ne doit repartir"
+    assert_equal 0, calls, "aucune invitation ne doit repartir"
   end
 
   test "au-delà de 10 poussées en 10 minutes par personne : 429 nommé, en français" do
@@ -112,9 +112,9 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
       post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
     end
     assert_response :too_many_requests
-    corps = JSON.parse(response.body)
-    assert_equal "rate_limited", corps.dig("error", "code")
-    assert_equal "Trop de poussées vers Google Agenda d'affilée. Réessaie dans quelques minutes.", corps.dig("error", "message")
+    body = JSON.parse(response.body)
+    assert_equal "rate_limited", body.dig("error", "code")
+    assert_equal "Trop de poussées vers Google Agenda d'affilée. Réessaie dans quelques minutes.", body.dig("error", "message")
   ensure
     GoogleMeet::Cadence.backend = nil
   end
@@ -128,15 +128,15 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: @organisateur.id, hub_id: @hub.id }
     assert_equal @organisateur, ImpersonationSession.order(:id).last.target_user
 
-    appels = 0
-    stub_singleton(GoogleCalendar, :pousser!, ->(*) { appels += 1 }) do
-      [ [ :post, "google_sync" ], [ :post, "cancel" ], [ :delete, "cancel" ] ].each do |verbe, geste|
-        send(verbe, "/api/v1/recordings/#{@recording.id}/#{geste}", headers: { "Origin" => "http://www.example.com" })
-        assert_response :forbidden, "#{verbe} #{geste}"
-        assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code"), "#{verbe} #{geste}"
+    calls = 0
+    stub_singleton(GoogleCalendar, :pousser!, ->(*) { calls += 1 }) do
+      [ [ :post, "google_sync" ], [ :post, "cancel" ], [ :delete, "cancel" ] ].each do |verb, action|
+        send(verb, "/api/v1/recordings/#{@recording.id}/#{action}", headers: { "Origin" => "http://www.example.com" })
+        assert_response :forbidden, "#{verb} #{action}"
+        assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code"), "#{verb} #{action}"
       end
     end
-    assert_equal 0, appels
+    assert_equal 0, calls
     assert_not @entry.reload.cancelled?
   end
 
@@ -144,8 +144,8 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
 
   test "200 nominal : le push part, et le recording sérialisé porte l'état" do
     GoogleCalendarSync.store!(@hub, true)
-    pousse = ->(entry, **) { entry.update_columns(google_event_id: "google-event-1") }
-    stub_singleton(GoogleCalendar, :pousser!, pousse) do
+    sprout = ->(entry, **) { entry.update_columns(google_event_id: "google-event-1") }
+    stub_singleton(GoogleCalendar, :pousser!, sprout) do
       post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
     end
     assert_response :success
@@ -169,10 +169,10 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
   test "le geste est déclaré dans l'OpenAPI servi, et le gate de complétude reste vert" do
     get "/api/v1/openapi", headers: auth
     assert_response :success
-    chemin = JSON.parse(response.body).dig("paths", "/recordings/{id}/google_sync", "post")
-    assert chemin.present?, "la poussée Google doit être documentée dans l'OpenAPI"
-    assert_match(/google_sync_disabled/, chemin["summary"])
-    assert_match(/google_not_configured/, chemin["summary"])
-    assert_match(/ONE WAY ONLY/, chemin["summary"], "le sens unique se lit dans le contrat, pas seulement dans le code")
+    path = JSON.parse(response.body).dig("paths", "/recordings/{id}/google_sync", "post")
+    assert path.present?, "la poussée Google doit être documentée dans l'OpenAPI"
+    assert_match(/google_sync_disabled/, path["summary"])
+    assert_match(/google_not_configured/, path["summary"])
+    assert_match(/ONE WAY ONLY/, path["summary"], "le sens unique se lit dans le contrat, pas seulement dans le code")
   end
 end

@@ -105,11 +105,11 @@ class VatReturnTest < ActiveSupport::TestCase
   end
 
   test "une pièce belge sans taux d'autoliquidation n'entre pas en 87 et n'est pas à vérifier" do
-    belge = @hub.expenses.create!(name: "Électricien", amount_excl_vat_euros: "100", vat_rate: "21", status: "paid",
+    belgian = @hub.expenses.create!(name: "Électricien", amount_excl_vat_euros: "100", vat_rate: "21", status: "paid",
                                   invoice_date: @in_q)
     vat = VatReturn.new(@hub, @quarter)
     assert_equal 8_000, vat.grid_87
-    assert_not_includes vat.piece_issues(belge).map { |i| i[:key] }, :reverse_charge
+    assert_not_includes vat.piece_issues(belgian).map { |i| i[:key] }, :reverse_charge
   end
 
   test "ventilation par taux ne liste que les taux mouvementés" do

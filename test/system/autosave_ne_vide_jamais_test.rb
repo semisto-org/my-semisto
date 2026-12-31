@@ -73,10 +73,10 @@ class AutosaveNeVideJamaisTest < ApplicationSystemTestCase
 
     deshydrater_et_deconnecter!("[data-testid=notes-pad]", valeur: "")
 
-    fin = Process.clock_gettime(Process::CLOCK_MONOTONIC) + FENETRE_ECRITURE
-    while Process.clock_gettime(Process::CLOCK_MONOTONIC) < fin
-      corps = pad.reload.body.to_plain_text.strip
-      flunk("le flush du clone de cache a vidé le bloc-notes de la barre du bas") if corps.empty?
+    finish = Process.clock_gettime(Process::CLOCK_MONOTONIC) + FENETRE_ECRITURE
+    while Process.clock_gettime(Process::CLOCK_MONOTONIC) < finish
+      body = pad.reload.body.to_plain_text.strip
+      flunk("le flush du clone de cache a vidé le bloc-notes de la barre du bas") if body.empty?
       sleep 0.1
     end
   end
@@ -103,13 +103,13 @@ class AutosaveNeVideJamaisTest < ApplicationSystemTestCase
   # `value` de type `string` est le signal d'hydratation — le MÊME que celui sur
   # lequel s'appuie le garde-fou d'`autosave_guard.js`, et ce n'est pas un
   # hasard : les deux posent la même question à l'élément.
-  def attendre_lexxy!(racine, timeout: ATTENTE_SERVEUR)
-    script = "(() => { const e = document.querySelector(#{racine.to_json} + ' lexxy-editor'); " \
+  def attendre_lexxy!(root, timeout: ATTENTE_SERVEUR)
+    script = "(() => { const e = document.querySelector(#{root.to_json} + ' lexxy-editor'); " \
              "return !!e && typeof e.value === 'string' })()"
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     until page.evaluate_script(script)
-      flunk("l'éditeur Lexxy de #{racine} n'a jamais été hydraté") if
-        Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      flunk("l'éditeur Lexxy de #{root} n'a jamais été hydraté") if
+        Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
       sleep 0.1
     end
   end
@@ -138,41 +138,41 @@ class AutosaveNeVideJamaisTest < ApplicationSystemTestCase
     }
   JS
 
-  def ecrire_et_attendre!(texte, extrait, essais: 3)
-    selecteur = "[data-testid=meeting-note-mine] lexxy-editor [contenteditable]"
+  def ecrire_et_attendre!(text, excerpt, essais: 3)
+    selector = "[data-testid=meeting-note-mine] lexxy-editor [contenteditable]"
     essais.times do
-      page.evaluate_script("(#{COLLER_JS})(#{selecteur.to_json}, #{texte.to_json})")
-      next unless has_selector?(selecteur, text: extrait, wait: 5)
+      page.evaluate_script("(#{COLLER_JS})(#{selector.to_json}, #{text.to_json})")
+      next unless has_selector?(selector, text: excerpt, wait: 5)
 
-      limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+      limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
       loop do
-        return true if ma_note_dit?(extrait)
-        break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+        return true if ma_note_dit?(excerpt)
+        break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
 
         sleep 0.1
       end
     end
-    flunk("l'autosave de ma note n'a jamais atterri après #{essais} collages (#{extrait.inspect})")
+    flunk("l'autosave de ma note n'a jamais atterri après #{essais} collages (#{excerpt.inspect})")
   end
 
-  def ecrire_ma_note!(texte)
+  def ecrire_ma_note!(text)
     Current.user = @orga
-    @entry.meeting_notes.create!(user: @orga, body: "<div>#{texte}</div>")
+    @entry.meeting_notes.create!(user: @orga, body: "<div>#{text}</div>")
   ensure
     Current.user = nil
   end
 
-  def ma_note_dit?(extrait)
+  def ma_note_dit?(excerpt)
     note = MeetingNote.find_by(schedule_entry_id: @entry.id, user_id: @orga.id)
-    note && note.body.to_plain_text.include?(extrait)
+    note && note.body.to_plain_text.include?(excerpt)
   end
 
   # LE CLONE DE CACHE, REJOUÉ À LA MAIN. Deux gestes, dans l'ordre où Turbo les
   # fait subir au contrôleur : l'éditeur cesse de dire quoi que ce soit (il n'est
   # pas hydraté), puis l'élément quitte le document — ce qui appelle
   # `disconnect()`, donc le flush. `valeur: nil` = la `value` n'existe même pas.
-  def deshydrater_et_deconnecter!(selecteur, valeur:)
-    page.execute_script(<<~JS, selecteur, valeur)
+  def deshydrater_et_deconnecter!(selector, valeur:)
+    page.execute_script(<<~JS, selector, valeur)
       const [ selecteur, valeur ] = [ arguments[0], arguments[1] ]
       const section = document.querySelector(selecteur)
       const editor = section.querySelector("lexxy-editor")
@@ -184,8 +184,8 @@ class AutosaveNeVideJamaisTest < ApplicationSystemTestCase
   # Pendant TOUTE la fenêtre, la note garde son texte. Une assertion négative ne
   # peut pas « attendre » : on surveille, et le premier vide fait tomber le banc.
   def refuser_le_vidage!(message)
-    fin = Process.clock_gettime(Process::CLOCK_MONOTONIC) + FENETRE_ECRITURE
-    while Process.clock_gettime(Process::CLOCK_MONOTONIC) < fin
+    finish = Process.clock_gettime(Process::CLOCK_MONOTONIC) + FENETRE_ECRITURE
+    while Process.clock_gettime(Process::CLOCK_MONOTONIC) < finish
       note = MeetingNote.find_by(schedule_entry_id: @entry.id, user_id: @orga.id)
       flunk("#{message} — la note n'existe plus en base") if note.nil?
       flunk(message) if note.body.to_plain_text.strip.empty?

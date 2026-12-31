@@ -149,11 +149,11 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   test "campagne 2026 : cotisation + email pour les pas-en-ordre, idempotente" do
     MembershipFeeRate.create!(hub: @hub, membership_type: "adherent", amount_cents: 2000,
       valid_from: Date.new(2026, 1, 1), valid_until: Date.new(2027, 12, 31))
-    jamais = MemberEnrollment.create!(member: Member.create!(email: "jamais@example.com", name: "Ja Mais", locale: "fr"),
+    never = MemberEnrollment.create!(member: Member.create!(email: "jamais@example.com", name: "Ja Mais", locale: "fr"),
       hub: @hub, status: "active", joined_on: Date.current)
-    en_ordre = MemberEnrollment.create!(member: Member.create!(email: "enordre@example.com", name: "En Ordre", locale: "fr"),
+    in_order = MemberEnrollment.create!(member: Member.create!(email: "enordre@example.com", name: "En Ordre", locale: "fr"),
       hub: @hub, status: "active", joined_on: Date.current)
-    en_ordre.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
+    in_order.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
       amount_cents: 2000, source: "paid_online", status: "paid", paid_at: Time.current)
 
     # fixtures sans email de cotisation : one_wallonie + two_wallonie + jamais = 3 pas-en-ordre
@@ -163,7 +163,7 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
         post fee_campaign_administratio_members_path
       end
     end
-    fee = jamais.membership_fees.pending.sole
+    fee = never.membership_fees.pending.sole
     assert_equal Date.new(2026, 1, 1), fee.starts_on
     assert_equal Date.new(2026, 12, 31), fee.ends_on
     assert fee.payments.sole.pay_token.present?

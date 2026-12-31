@@ -67,20 +67,20 @@ class TodoReorderTest < ActionDispatch::IntegrationTest
   end
 
   test "un id invisible (autre hub) est refusé et rien ne bouge" do
-    autre_hub = hubs(:catalunya)
-    autre_user = User.create!(email_address: "pau-reorder@example.cat", password: "password", full_name: "Pau")
-    Membership.create!(user: autre_user, hub: autre_hub, role: "member")
-    projet_cat = Project.create!(hub: autre_hub, name: "Cat", kind: "circle", creator: autre_user)
-    set_cat = projet_cat.install_tool!(kind: "todoset", name: "Feina", creator: autre_user).root_recording
-    liste_cat = Recording.compose!(bucket: projet_cat, creator: autre_user, parent: set_cat,
+    other_hub = hubs(:catalunya)
+    other_user = User.create!(email_address: "pau-reorder@example.cat", password: "password", full_name: "Pau")
+    Membership.create!(user: other_user, hub: other_hub, role: "member")
+    cat_project = Project.create!(hub: other_hub, name: "Cat", kind: "circle", creator: other_user)
+    set_cat = cat_project.install_tool!(kind: "todoset", name: "Feina", creator: other_user).root_recording
+    cat_list = Recording.compose!(bucket: cat_project, creator: other_user, parent: set_cat,
                                    recordable: Todolist.new, title: "Llista")
-    todo_cat = Recording.compose!(bucket: projet_cat, creator: autre_user, parent: liste_cat,
+    todo_cat = Recording.compose!(bucket: cat_project, creator: other_user, parent: cat_list,
                                   recordable: Todo.new, title: "Fora")
 
     patch reorder_todolist_todos_path(@list_a), as: :json,
           params: { order: [ { id: todo_cat.id, position: 0 }, { id: @t1.id, position: 1 } ] }
     assert_response :not_found
-    assert_equal liste_cat.id, todo_cat.reload.parent_id
+    assert_equal cat_list.id, todo_cat.reload.parent_id
     assert_nil @t1.reload.position
   end
 

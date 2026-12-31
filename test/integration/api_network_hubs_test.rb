@@ -130,8 +130,8 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
   # un membre de l'association suffit, et rien ne part avec le refus.
   test "a hub with a member is refused: 422 hub_not_destroyable, nothing leaves" do
     hub, = Hub.provision!(name: "Semisto Habité", admin_email: "habite@exemple.org")
-    membre = Member.create!(email: "habite.membre@exemple.org", name: "Héloïse Habitée", locale: "fr")
-    MemberEnrollment.create!(member: membre, hub: hub, status: "active", joined_on: Date.current)
+    member = Member.create!(email: "habite.membre@exemple.org", name: "Héloïse Habitée", locale: "fr")
+    MemberEnrollment.create!(member: member, hub: hub, status: "active", joined_on: Date.current)
     sign_in_as @super
     assert_no_difference [ "Hub.count", "Structure.count", "MemberEnrollment.count", "Membership.count" ] do
       delete "/api/v1/hubs/#{hub.id}", headers: { "Origin" => "http://www.example.com" }
@@ -145,8 +145,8 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
   # Une deuxième personne dans l'équipe suffit aussi, même sans adhésion.
   test "a hub with a second team member is refused" do
     hub, = Hub.provision!(name: "Semisto Équipé", admin_email: "equipe@exemple.org")
-    autre = User.create!(email_address: "equipe.deux@exemple.org", password: SecureRandom.hex(16), kind: "human", full_name: "Elio Équipier")
-    hub.memberships.create!(user: autre, role: "member")
+    other = User.create!(email_address: "equipe.deux@exemple.org", password: SecureRandom.hex(16), kind: "human", full_name: "Elio Équipier")
+    hub.memberships.create!(user: other, role: "member")
     sign_in_as @super
     assert_no_difference "Hub.count" do
       delete "/api/v1/hubs/#{hub.id}", headers: { "Origin" => "http://www.example.com" }

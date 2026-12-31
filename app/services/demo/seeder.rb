@@ -65,10 +65,10 @@ module Demo
       raise Erreur, "génération interdite dans une session utilisateur (Current.user posé) : " \
                     "elle enverrait des notifications. Passer par `rake demo:seed`." if Current.user
 
-      formation = monter_formation
+      training = monter_formation
       design = monter_design
 
-      Result.new(projects: [ formation, design ],
+      Result.new(projects: [ training, design ],
                  created: @cree.to_i, existing: @existant.to_i)
     end
 
@@ -84,7 +84,7 @@ module Demo
     # deux à venir. C'est ce mélange qui fait la crédibilité — un cursus dont tout
     # est à venir ne montre ni présences, ni compte rendu, ni retard.
     def monter_formation
-      projet = trouver_ou_creer(FORMATION, kind: "academy", pole_key: "academy") do |p|
+      project = trouver_ou_creer(FORMATION, kind: "academy", pole_key: "academy") do |p|
         p.starts_on = today - 4.months
         p.ends_on = today + 7.months
         p.academy_status = "confirmed"
@@ -92,28 +92,28 @@ module Demo
         p.time_tracking_enabled = true
         p.registration_mode = "closed"
       end
-      decrire(projet, <<~TXT)
+      decrire(project, <<~TXT)
         Cursus long de conception en forêts comestibles — 9 modules répartis sur l'année, aux 4 Sources et sur des sites-écoles en Wallonie. Chaque module alterne théorie le matin et chantier l'après-midi. Le travail de fin de cursus est un design complet, présenté devant le groupe.
       TXT
 
-      enroler(projet)
-      annonces_formation(projet)
-      preparation_formation(projet)
-      sessions_formation(projet)
-      documents_formation(projet)
-      inscrits_formation(projet)
-      heures(projet, [
+      enroler(project)
+      annonces_formation(project)
+      preparation_formation(project)
+      sessions_formation(project)
+      documents_formation(project)
+      inscrits_formation(project)
+      heures(project, [
         [ 3.5, today - 21, "Relecture des supports du module 4", "Préparation" ],
         [ 6.0, today - 14, "Animation du module 4 — strates et successions", "Animation" ],
         [ 2.0, today - 13, "Compte rendu et réponses aux questions du groupe", "Suivi" ],
         [ 4.5, today - 7,  "Repérage du site-école pour le module 5", "Préparation" ]
       ])
-      salon(projet, [
+      salon(project, [
         "Le module 4 s'est très bien passé — le groupe a accroché sur les successions.",
         "Deux personnes m'ont demandé de la lecture sur les mycorhizes, j'ai posé un PDF dans Docs & Fichiers.",
         "Rappel : le module 5 est sur le site-école, pas ici. Covoiturage à organiser."
       ])
-      projet
+      project
     end
 
     # ── Le projet DESIGN ───────────────────────────────────────────────────────
@@ -122,7 +122,7 @@ module Demo
     # dessiné, le devis est parti, le chantier de plantation est calé. C'est là
     # qu'un design traverse le plus d'outils à la fois.
     def monter_design
-      projet = trouver_ou_creer(DESIGN, kind: "design", pole_key: "design_lab") do |p|
+      project = trouver_ou_creer(DESIGN, kind: "design", pole_key: "design_lab") do |p|
         p.starts_on = today - 3.months
         p.ends_on = today + 4.months
         p.design_phase = "detailed_design"
@@ -131,42 +131,42 @@ module Demo
         p.design_project_type = "prive"
         p.time_tracking_enabled = true
       end
-      decrire(projet, <<~TXT)
+      decrire(project, <<~TXT)
         Jardin-forêt de 32 ares sur une ancienne prairie de fauche exposée sud-est, sol limoneux battant, source en fond de parcelle. Le porteur veut nourrir sa famille, accueillir des groupes le week-end et garder une fauche tardive sur le tiers haut.
       TXT
 
-      enroler(projet)
-      annonces_design(projet)
-      preparation_design(projet)
-      sessions_design(projet)
-      documents_design(projet)
-      palette_design(projet)
-      heures(projet, [
+      enroler(project)
+      annonces_design(project)
+      preparation_design(project)
+      sessions_design(project)
+      documents_design(project)
+      palette_design(project)
+      heures(project, [
         [ 7.0, today - 68, "Relevé de terrain, sondages à la tarière", "Relevé" ],
         [ 5.5, today - 54, "Analyse de site et carte des contraintes", "Design" ],
         [ 8.0, today - 40, "Plan de masse — version 1", "Design" ],
         [ 3.0, today - 26, "Palette végétale et chiffrage", "Offre" ],
         [ 2.5, today - 11, "Présentation au porteur et reprises", "Design" ]
       ])
-      salon(projet, [
+      salon(project, [
         "Le porteur a validé le plan de masse, avec une réserve sur la haie nord.",
         "Il veut décaler la tonnelle de 4 m vers l'ouest pour garder la vue depuis la cuisine.",
         "Devis envoyé hier soir. Réponse attendue avant la fin du mois."
       ])
-      projet
+      project
     end
 
     # ── Les briques ────────────────────────────────────────────────────────────
 
-    def trouver_ou_creer(nom, kind:, pole_key:)
-      existant = hub.projects.demos.find_by(name: nom)
-      if existant
+    def trouver_ou_creer(name, kind:, pole_key:)
+      existing = hub.projects.demos.find_by(name: name)
+      if existing
         @existant = @existant.to_i + 1
-        return existant
+        return existing
       end
 
       @cree = @cree.to_i + 1
-      hub.projects.create!(name: nom, kind: kind, creator: user, demo: true,
+      hub.projects.create!(name: name, kind: kind, creator: user, demo: true,
                            access: "all_access", status: "active",
                            pole: hub.poles.find_by(canonical_key: pole_key)) do |p|
         yield p if block_given?
@@ -177,31 +177,31 @@ module Demo
     # ne montrent que Nova, et les projets n'apparaissent nulle part dans ses
     # listes le jour de la présentation. Aucun autre compte n'est enrôlé : ce
     # serait poser du travail fictif dans la vie de quelqu'un qui n'a rien demandé.
-    def enroler(projet)
-      projet.project_memberships.find_or_create_by!(user: user)
+    def enroler(project)
+      project.project_memberships.find_or_create_by!(user: user)
     end
 
-    def decrire(projet, texte)
-      return if projet.description.present?
-      projet.update!(description: texte.strip)
+    def decrire(project, text)
+      return if project.description.present?
+      project.update!(description: text.strip)
     end
 
-    def outil(projet, kind)
-      projet.tools.find_by(kind: kind) || projet.install_tool!(kind: kind, creator: user)
+    def outil(project, kind)
+      project.tools.find_by(kind: kind) || project.install_tool!(kind: kind, creator: user)
     end
 
     # Un recordable n'est posé que s'il n'existe pas déjà sous ce titre, dans ce
     # projet, pour ce type. C'est la clé d'idempotence de tout ce fichier.
-    def poser(projet, type:, titre:, parent: nil, &bloc)
-      deja = projet.recordings.where(recordable_type: type, title: titre).first
-      return deja if deja
+    def poser(project, type:, titre:, parent: nil, &block)
+      already = project.recordings.where(recordable_type: type, title: titre).first
+      return already if already
 
-      Recording.compose!(bucket: projet, creator: user, parent: parent, title: titre,
-                         recordable: bloc.call)
+      Recording.compose!(bucket: project, creator: user, parent: parent, title: titre,
+                         recordable: block.call)
     end
 
-    def annonces_formation(projet)
-      tableau = outil(projet, "message_board").root_recording
+    def annonces_formation(project)
+      table = outil(project, "message_board").root_recording
       [
         [ "Bienvenue dans le cursus — tout ce qu'il faut savoir", today - 120,
           "Le cursus démarre le mois prochain. Vous trouverez ici le calendrier des 9 modules, la liste du matériel à prévoir et les consignes d'accès aux 4 Sources. Chaque module est annoncé une semaine avant, avec son programme précis." ],
@@ -209,20 +209,20 @@ module Demo
           "Le module 4 porte sur l'étagement de la forêt comestible. Matin : les sept strates, ce qu'elles font et ce qu'elles ne font pas. Après-midi : chantier de plantation d'une lisière sur la parcelle haute. Prévoyez des bottes et de quoi noter sous la pluie." ],
         [ "Module 5 — sur le site-école de Walhain, pas aux 4 Sources", today - 3,
           "Attention au lieu : le module 5 se tient sur le site-école de Walhain. Rendez-vous 9 h 15 sur le parking de l'église. Le covoiturage s'organise dans le salon du projet — merci d'annoncer vos places libres." ]
-      ].each do |titre, date, corps|
-        message = poser(projet, type: "Message", titre: titre, parent: tableau) do
-          Message.new(body: corps)
+      ].each do |title, date, body|
+        message = poser(project, type: "Message", titre: title, parent: table) do
+          Message.new(body: body)
         end
         vieillir(message, date)
       end
-      commenter(projet, tableau.children.first, [
+      commenter(project, table.children.first, [
         "Est-ce qu'il faut apporter son propre sécateur ?",
         "Oui, et une paire de gants. Le reste du matériel est sur place."
       ])
     end
 
-    def annonces_design(projet)
-      tableau = outil(projet, "message_board").root_recording
+    def annonces_design(project)
+      table = outil(project, "message_board").root_recording
       [
         [ "Compte rendu de la visite du 1er relevé", today - 70,
           "Parcelle de 32 ares, pente régulière de 6 % exposée sud-est. Sol limoneux battant, croûte de battance visible sur le tiers bas après les pluies. Source captée en fond de parcelle, débit faible mais pérenne. Haie relictuelle au nord : aubépine, prunellier, noisetier — à conserver et à compléter." ],
@@ -230,22 +230,22 @@ module Demo
           "Trois zones : le verger nourricier au centre, la lisière comestible au nord contre la haie existante, et la tonnelle près de la maison. La fauche tardive est conservée sur le tiers haut comme demandé. Les cheminements font 1,80 m pour laisser passer la brouette." ],
         [ "Devis envoyé — validité 60 jours", today - 9,
           "Le devis couvre la fourniture des plants, la préparation du sol à la dent d'ameublement, deux journées de plantation encadrée et le paillage BRF. Il ne couvre pas la clôture anti-chevreuil, chiffrée à part par le porteur." ]
-      ].each do |titre, date, corps|
-        message = poser(projet, type: "Message", titre: titre, parent: tableau) do
-          Message.new(body: corps)
+      ].each do |title, date, body|
+        message = poser(project, type: "Message", titre: title, parent: table) do
+          Message.new(body: body)
         end
         vieillir(message, date)
       end
-      commenter(projet, tableau.children.first, [
+      commenter(project, table.children.first, [
         "Est-ce qu'on garde les deux merisiers isolés du milieu de parcelle ?",
         "Oui — ils font déjà de l'ombre et serviront de porte-greffe pour les cerisiers doux."
       ])
     end
 
-    def preparation_formation(projet)
-      todoset = outil(projet, "todoset").root_recording
-      liste = poser(projet, type: "Todolist", titre: "Préparation du module 5", parent: todoset) { Todolist.new }
-      taches(projet, liste, [
+    def preparation_formation(project)
+      todoset = outil(project, "todoset").root_recording
+      list = poser(project, type: "Todolist", titre: "Préparation du module 5", parent: todoset) { Todolist.new }
+      taches(project, list, [
         [ "Confirmer l'accès au site-école de Walhain", today - 12, true ],
         [ "Imprimer les fiches de strates (16 exemplaires)", today - 5, true ],
         [ "Boucler le covoiturage", today + 2, false ],
@@ -253,18 +253,18 @@ module Demo
         [ "Relire le support « successions » avec Mohammad", today + 9, false ]
       ])
 
-      suivi = poser(projet, type: "Todolist", titre: "Suivi des participants", parent: todoset) { Todolist.new }
-      taches(projet, suivi, [
+      followed = poser(project, type: "Todolist", titre: "Suivi des participants", parent: todoset) { Todolist.new }
+      taches(project, followed, [
         [ "Relancer les deux inscrits sans convention signée", today - 2, false ],
         [ "Envoyer les attestations du module 4", today + 6, false ],
         [ "Caler les entretiens de mi-parcours", today + 20, false ]
       ])
     end
 
-    def preparation_design(projet)
-      todoset = outil(projet, "todoset").root_recording
-      liste = poser(projet, type: "Todolist", titre: "Chantier de plantation", parent: todoset) { Todolist.new }
-      taches(projet, liste, [
+    def preparation_design(project)
+      todoset = outil(project, "todoset").root_recording
+      list = poser(project, type: "Todolist", titre: "Chantier de plantation", parent: todoset) { Todolist.new }
+      taches(project, list, [
         [ "Commander les plants à la pépinière du Bocage", today - 6, true ],
         [ "Réserver la dent d'ameublement", today + 3, false ],
         [ "Organiser la livraison du BRF (24 m³)", today + 10, false ],
@@ -272,62 +272,62 @@ module Demo
         [ "Briefer les deux bénévoles du chantier", today + 24, false ]
       ])
 
-      etudes = poser(projet, type: "Todolist", titre: "Études et reprises", parent: todoset) { Todolist.new }
-      taches(projet, etudes, [
+      studies = poser(project, type: "Todolist", titre: "Études et reprises", parent: todoset) { Todolist.new }
+      taches(project, studies, [
         [ "Décaler la tonnelle de 4 m vers l'ouest", today - 4, true ],
         [ "Chiffrer la variante « clôture anti-chevreuil »", today + 1, false ],
         [ "Reprendre le plan après retour du porteur", today + 12, false ]
       ])
     end
 
-    def taches(projet, liste, lignes)
-      lignes.each_with_index do |(titre, echeance, faite), i|
-        tache = poser(projet, type: "Todo", titre: titre, parent: liste) do
-          Todo.new(due_on: echeance, completed: faite,
-                   completed_at: faite ? echeance.to_time : nil,
-                   completer: faite ? user : nil)
+    def taches(project, list, rows)
+      rows.each_with_index do |(title, due_date, done), i|
+        task = poser(project, type: "Todo", titre: title, parent: list) do
+          Todo.new(due_on: due_date, completed: done,
+                   completed_at: done ? due_date.to_time : nil,
+                   completer: done ? user : nil)
         end
-        next unless tache.persisted?
+        next unless task.persisted?
         # Un seul assigné, et c'est le porteur de la démo. Assigner de VRAIES
         # personnes ferait apparaître du travail fictif dans « Mes tâches » de
         # quelqu'un qui n'a rien demandé — l'issue interdit de toucher aux
         # comptes réels, et ceci en est l'esprit.
-        tache.recordable.assignee_ids = [ user.id ] if i.even? && tache.recordable.assignees.empty?
+        task.recordable.assignee_ids = [ user.id ] if i.even? && task.recordable.assignees.empty?
       end
     end
 
-    def sessions_formation(projet)
-      schedule = outil(projet, "schedule").root_recording
+    def sessions_formation(project)
+      schedule = outil(project, "schedule").root_recording
       [
         [ "Module 4 — strates, successions et lisières", today - 14, 9, 17, "Les 4 Sources, Yvoir" ],
         [ "Module 5 — lecture de paysage et relevé", today + 7, 9, 17, "Site-école de Walhain" ],
         [ "Module 6 — palette végétale et associations", today + 35, 9, 17, "Les 4 Sources, Yvoir" ],
         [ "Entretiens individuels de mi-parcours", today + 21, 14, 18, "Visio" ],
         [ "Rendu des travaux de fin de cursus", today + 168, 9, 18, "Les 4 Sources, Yvoir" ]
-      ].each { |titre, jour, debut, fin, lieu| session(projet, schedule, titre, jour, debut, fin, lieu) }
+      ].each { |title, day, start, finish, venue| session(project, schedule, title, day, start, finish, venue) }
     end
 
-    def sessions_design(projet)
-      schedule = outil(projet, "schedule").root_recording
+    def sessions_design(project)
+      schedule = outil(project, "schedule").root_recording
       [
         [ "Relevé de terrain", today - 70, 9, 16, "Sur place" ],
         [ "Présentation du plan de masse au porteur", today - 11, 18, 20, "Sur place" ],
         [ "Journée de plantation — verger nourricier", today + 26, 9, 17, "Sur place" ],
         [ "Journée de plantation — lisière nord", today + 27, 9, 17, "Sur place" ],
         [ "Visite de reprise (printemps)", today + 120, 10, 12, "Sur place" ]
-      ].each { |titre, jour, debut, fin, lieu| session(projet, schedule, titre, jour, debut, fin, lieu) }
+      ].each { |title, day, start, finish, venue| session(project, schedule, title, day, start, finish, venue) }
     end
 
-    def session(projet, schedule, titre, jour, debut, fin, lieu)
-      poser(projet, type: "ScheduleEntry", titre: titre, parent: schedule) do
-        ScheduleEntry.new(starts_at: Time.zone.local(jour.year, jour.month, jour.day, debut),
-                          ends_at: Time.zone.local(jour.year, jour.month, jour.day, fin),
-                          location: lieu, all_day: false)
+    def session(project, schedule, title, day, start, finish, venue)
+      poser(project, type: "ScheduleEntry", titre: title, parent: schedule) do
+        ScheduleEntry.new(starts_at: Time.zone.local(day.year, day.month, day.day, start),
+                          ends_at: Time.zone.local(day.year, day.month, day.day, finish),
+                          location: venue, all_day: false)
       end
     end
 
-    def documents_formation(projet)
-      coffre = outil(projet, "vault").root_recording
+    def documents_formation(project)
+      vault = outil(project, "vault").root_recording
       [
         [ "Programme complet du cursus 2026-2027",
           "Les 9 modules, leurs dates, leurs lieux et leurs objectifs pédagogiques. Document remis à l'inscription et mis à jour à chaque changement de lieu." ],
@@ -337,11 +337,11 @@ module Demo
           "Ce qu'on attend de chacun : présence, participation aux chantiers, respect du matériel et du vivant. Signée à l'entrée en cursus." ],
         [ "Bibliographie et ressources",
           "Les six ouvrages de référence du cursus, plus les articles et vidéos par module. Mise à jour en continu." ]
-      ].each { |titre, corps| document(projet, coffre, titre, corps) }
+      ].each { |title, body| document(project, vault, title, body) }
     end
 
-    def documents_design(projet)
-      coffre = outil(projet, "vault").root_recording
+    def documents_design(project)
+      vault = outil(project, "vault").root_recording
       [
         [ "Analyse de site — Les Griants",
           "Climat, microclimat, géomorphologie, eau, sol, végétation existante, bâti et accès. Trois sondages à la tarière, pH 6,4, 2,8 % de matière organique, compaction nette à 22 cm." ],
@@ -351,7 +351,7 @@ module Demo
           "Préparation du sol, profondeur et diamètre des trous, protections anti-gibier, paillage, arrosage de reprise. Le document que le chantier suit, ligne à ligne." ],
         [ "Compte rendu de l'entrevue du porteur",
           "Attentes, temps disponible, budget, goûts alimentaires, animaux présents et horizon de récolte. La base de tous les arbitrages du design." ]
-      ].each { |titre, corps| document(projet, coffre, titre, corps) }
+      ].each { |title, body| document(project, vault, title, body) }
     end
 
     # ── La palette végétale ────────────────────────────────────────────────────
@@ -374,21 +374,21 @@ module Demo
       [ "Actinidia arguta", "Kiwaï", "vine", 5, 0.05, 2600, "proposed" ]
     ].freeze
 
-    def palette_design(projet)
-      racine = outil(projet, "palette").root_recording
-      PALETTE.each do |latin, commun, strate, quantite, densite, prix, statut|
-        poser(projet, type: "PaletteItem", titre: commun, parent: racine) do
-          PaletteItem.new(name: latin, common_name: commun, strata: strate,
-                          quantity: quantite, target_density: densite,
-                          unit_price_cents: prix, status: statut,
+    def palette_design(project)
+      root = outil(project, "palette").root_recording
+      PALETTE.each do |latin, shared, layer, quantity, density, price, status|
+        poser(project, type: "PaletteItem", titre: shared, parent: root) do
+          PaletteItem.new(name: latin, common_name: shared, strata: layer,
+                          quantity: quantity, target_density: density,
+                          unit_price_cents: price, status: status,
                           supplier: "Pépinière du Bocage",
                           planting_period: "Novembre à mars")
         end
       end
     end
 
-    def document(projet, coffre, titre, corps)
-      poser(projet, type: "Document", titre: titre, parent: coffre) { Document.new(body: corps) }
+    def document(project, vault, title, body)
+      poser(project, type: "Document", titre: title, parent: vault) { Document.new(body: body) }
     end
 
     # ── Les inscrits ───────────────────────────────────────────────────────────
@@ -409,32 +409,32 @@ module Demo
       [ "Joris", "Vandenbroucke", "cancelled" ]
     ].freeze
 
-    def inscrits_formation(projet)
-      liste = outil(projet, "participant_list").root_recording
+    def inscrits_formation(project)
+      list = outil(project, "participant_list").root_recording
 
-      categorie = poser(projet, type: "ParticipantCategory", titre: "Tarif plein", parent: liste) do
+      category = poser(project, type: "ParticipantCategory", titre: "Tarif plein", parent: list) do
         ParticipantCategory.new(label: "Tarif plein", price_cents: 145_000, deposit_cents: 30_000, quota: 16)
       end
 
-      INSCRITS.each do |prenom, nom, statut|
-        contact = contact_demo(prenom, nom)
-        deja = projet.recordings.where(recordable_type: "Participant").preload(:recordable)
+      INSCRITS.each do |first_name, name, status|
+        contact = contact_demo(first_name, name)
+        already = project.recordings.where(recordable_type: "Participant").preload(:recordable)
                      .any? { |r| r.recordable&.contact_id == contact.id }
-        next if deja
+        next if already
 
-        Recording.compose!(bucket: projet, creator: user, parent: liste,
-                           title: "#{prenom} #{nom}",
-                           recordable: Participant.new(contact: contact, status: statut,
-                                                       participant_category: categorie.recordable,
+        Recording.compose!(bucket: project, creator: user, parent: list,
+                           title: "#{first_name} #{name}",
+                           recordable: Participant.new(contact: contact, status: status,
+                                                       participant_category: category.recordable,
                                                        source: "manual",
-                                                       terms_accepted_at: statut == "cancelled" ? nil : (today - 100).to_time))
+                                                       terms_accepted_at: status == "cancelled" ? nil : (today - 100).to_time))
       end
     end
 
-    def contact_demo(prenom, nom)
-      email = "#{prenom.parameterize}.#{nom.parameterize}@demo.invalid"
+    def contact_demo(first_name, name)
+      email = "#{first_name.parameterize}.#{name.parameterize}@demo.invalid"
       hub.contacts.demos.find_by(email: email) ||
-        hub.contacts.create!(demo: true, kind: "person", first_name: prenom, last_name: nom,
+        hub.contacts.create!(demo: true, kind: "person", first_name: first_name, last_name: name,
                              email: email, region: "Wallonie")
     end
 
@@ -443,31 +443,31 @@ module Demo
     # `billable: false` partout : ce sont des heures de démonstration, les
     # présenter comme facturables serait la porte ouverte à ce qu'elles finissent
     # dans une facture. Elles ne portent aucun taux, donc aucune valorisation.
-    def heures(projet, lignes)
-      lignes.each do |nombre, jour, quoi, phase|
-        poser(projet, type: "Timesheet", titre: quoi) do
-          Timesheet.new(user: user, hours: nombre, worked_on: jour, description: quoi,
+    def heures(project, rows)
+      rows.each do |number, day, what, phase|
+        poser(project, type: "Timesheet", titre: what) do
+          Timesheet.new(user: user, hours: number, worked_on: day, description: what,
                         phase: phase, billable: false, kilometers: 0)
         end
       end
     end
 
-    def salon(projet, lignes)
-      salle = outil(projet, "campfire").root_recording.recordable
-      lignes.each_with_index do |texte, i|
-        next if salle.lines.exists?(body: texte)
-        ligne = salle.lines.create!(creator: user, body: texte)
-        ligne.update_columns(created_at: (lignes.size - i).days.ago, updated_at: (lignes.size - i).days.ago)
+    def salon(project, rows)
+      room = outil(project, "campfire").root_recording.recordable
+      rows.each_with_index do |text, i|
+        next if room.lines.exists?(body: text)
+        row = room.lines.create!(creator: user, body: text)
+        row.update_columns(created_at: (rows.size - i).days.ago, updated_at: (rows.size - i).days.ago)
       end
     end
 
-    def commenter(projet, cible, textes)
-      return if cible.nil?
-      textes.each do |texte|
-        next if cible.children.where(recordable_type: "Comment").preload(:recordable)
-                     .any? { |r| r.recordable&.body.to_s.include?(texte.first(30)) }
-        Recording.compose!(bucket: projet, creator: user, parent: cible, title: nil,
-                           recordable: Comment.new(body: texte))
+    def commenter(project, target, texts)
+      return if target.nil?
+      texts.each do |text|
+        next if target.children.where(recordable_type: "Comment").preload(:recordable)
+                     .any? { |r| r.recordable&.body.to_s.include?(text.first(30)) }
+        Recording.compose!(bucket: project, creator: user, parent: target, title: nil,
+                           recordable: Comment.new(body: text))
       end
     end
 

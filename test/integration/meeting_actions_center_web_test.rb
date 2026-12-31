@@ -40,12 +40,12 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   end
 
   def projet_cible(name: "Pépinière-école", access: "all_access", membres: [])
-    projet = Project.create!(hub: @hub, name: name, kind: "circle", creator: @orga, access: access)
-    membres.each { |u| projet.project_memberships.create!(user: u) }
-    todoset = projet.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-    liste = Recording.compose!(bucket: projet, creator: @orga, parent: todoset,
+    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @orga, access: access)
+    membres.each { |u| project.project_memberships.create!(user: u) }
+    todoset = project.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+    list = Recording.compose!(bucket: project, creator: @orga, parent: todoset,
                                recordable: Todolist.new, title: "Aménagements")
-    [ projet, liste ]
+    [ project, list ]
   end
 
   # ── ISC-1052 — la place du relevé ──────────────────────────────────────────
@@ -111,15 +111,15 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=meeting-action-subtask]", text: "Appeler le fournisseur"
 
-    sous = action.todo_recording.children.where(recordable_type: "Todo").first
-    assert_equal action.todo_recording.bucket_id, sous.bucket_id
+    under = action.todo_recording.children.where(recordable_type: "Todo").first
+    assert_equal action.todo_recording.bucket_id, under.bucket_id
 
-    patch subtask_schedule_entry_meeting_action_path(@recording, action, subtask_id: sous.id)
+    patch subtask_schedule_entry_meeting_action_path(@recording, action, subtask_id: under.id)
     assert_response :success
-    assert sous.recordable.reload.completed?, "Todo#complete! — la porte du modèle"
+    assert under.recordable.reload.completed?, "Todo#complete! — la porte du modèle"
 
-    patch subtask_schedule_entry_meeting_action_path(@recording, action, subtask_id: sous.id)
-    assert_not sous.recordable.reload.completed?, "re-cocher rouvre"
+    patch subtask_schedule_entry_meeting_action_path(@recording, action, subtask_id: under.id)
+    assert_not under.recordable.reload.completed?, "re-cocher rouvre"
   end
 
   test "la description s'écrit dans les notes de la tâche, sous le paragraphe d'origine" do
@@ -136,28 +136,28 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   end
 
   test "ranger depuis la modale déplace la tâche, sans en créer une seconde" do
-    cible, liste = projet_cible
+    target, list = projet_cible
     action = creer!
 
     connecter @lecteur
     assert_no_difference -> { Todo.count } do
       post promote_schedule_entry_meeting_action_path(@recording, action),
-           params: { todolist_recording_id: liste.id }, as: :turbo_stream
+           params: { todolist_recording_id: list.id }, as: :turbo_stream
     end
     assert_response :success
-    assert_equal cible.id, action.todo_recording.reload.bucket_id
-    assert_equal liste.id, action.todo_recording.parent_id
+    assert_equal target.id, action.todo_recording.reload.bucket_id
+    assert_equal list.id, action.todo_recording.parent_id
   end
 
   # ── ISC-1058 — assigner à quiconque du hub, et le dire ─────────────────────
 
   test "le lien « Inviter au projet » n'est offert qu'à qui peut inviter" do
-    _ferme, liste_fermee = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga, @lecteur ])
-    dehors = User.create!(email_address: "dehors3@example.com", password: "password", full_name: "Zoé Dehors")
-    Membership.create!(user: dehors, hub: @hub, role: "member")
-    action = creer!(owner: dehors)
+    _closed, closed_list = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga, @lecteur ])
+    outside = User.create!(email_address: "dehors3@example.com", password: "password", full_name: "Zoé Dehors")
+    Membership.create!(user: outside, hub: @hub, role: "member")
+    action = creer!(owner: outside)
     Current.user = @orga
-    action.reparent_todo!(by: @orga, todolist_recording_id: liste_fermee.id)
+    action.reparent_todo!(by: @orga, todolist_recording_id: closed_list.id)
     Current.user = nil
 
     connecter @lecteur   # membre simple : il voit l'avertissement, pas le lien

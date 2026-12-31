@@ -16,13 +16,13 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
     @ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Bruno", last_name: "Ailleurs", email: "bruno@exemple.org")
   end
 
-  def session_avec_tarif!(nom, tarif)
-    projet = Project.create!(hub: @hub, name: nom, kind: "academy", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    liste = projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    categorie = Recording.compose!(bucket: projet, creator: @user, parent: liste,
-                                   recordable: ParticipantCategory.new(label: tarif, price_cents: 10_000), title: tarif)
-    { projet: projet, liste: liste, categorie: categorie }
+  def session_avec_tarif!(name, rate)
+    project = Project.create!(hub: @hub, name: name, kind: "academy", creator: @user)
+    project.project_memberships.create!(user: @user)
+    list = project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    category = Recording.compose!(bucket: project, creator: @user, parent: list,
+                                   recordable: ParticipantCategory.new(label: rate, price_cents: 10_000), title: rate)
+    { projet: project, liste: list, categorie: category }
   end
 
   # ── 1. Le tarif d'une inscription est un tarif de SA session, dès la création ──
@@ -103,33 +103,33 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
       facilitator_ids: [ "", @contact.id, @ailleurs.id, 999_999 ],
       days: [ { date: "2027-03-15", starts: "09:00", ends: "17:00" } ]
     } }
-    projet = @hub.projects.order(:id).last
-    assert_equal "Stage court, mars", projet.name
-    assert_equal [ @contact.id ], projet.facilitator_ids
-    seance = projet.schedule_root!(creator: @user).children.active.where(recordable_type: "ScheduleEntry").first.recordable
-    assert_equal [ @contact.id ], seance.facilitator_ids
+    project = @hub.projects.order(:id).last
+    assert_equal "Stage court, mars", project.name
+    assert_equal [ @contact.id ], project.facilitator_ids
+    class_session = project.schedule_root!(creator: @user).children.active.where(recordable_type: "ScheduleEntry").first.recordable
+    assert_equal [ @contact.id ], class_session.facilitator_ids
   end
 
   # ── 3. Nouvelle session : 60 journées au plus, une TVA entre 0 et 100 ──
 
   test "3. NewSession : nombre de journées plafonné" do
     type = @hub.training_types.create!(name: "Cursus")
-    jours = (0...61).map { |i| { "date" => (Date.new(2027, 1, 1) + i).iso8601, "starts" => "09:00", "ends" => "17:00" } }
-    form = Academio::NewSession.new(hub: @hub, training_type_id: type.id, name: "Cursus", days: jours)
+    days = (0...61).map { |i| { "date" => (Date.new(2027, 1, 1) + i).iso8601, "starts" => "09:00", "ends" => "17:00" } }
+    form = Academio::NewSession.new(hub: @hub, training_type_id: type.id, name: "Cursus", days: days)
     assert_not form.valid?
     assert_includes form.errors[:base], I18n.t("academio.session_form.errors.too_many_days", max: 60)
 
-    form.days = jours.first(60)
+    form.days = days.first(60)
     assert form.valid?, form.errors.full_messages.inspect
   end
 
   test "3. NewSession : taux de TVA numérique entre 0 et 100" do
     type = @hub.training_types.create!(name: "Cursus")
     message = I18n.t("academio.session_form.errors.bad_vat_rate")
-    { "150" => false, "-1" => false, "abc" => false, "21" => true, "5,5" => true, "0" => true, "" => true }.each do |taux, valide|
-      form = Academio::NewSession.new(hub: @hub, training_type_id: type.id, name: "Cursus", vat_rate: taux)
-      assert_equal valide, form.valid?, "TVA #{taux.inspect}"
-      assert_equal !valide, form.errors[:base].include?(message), "TVA #{taux.inspect}"
+    { "150" => false, "-1" => false, "abc" => false, "21" => true, "5,5" => true, "0" => true, "" => true }.each do |rate, valid|
+      form = Academio::NewSession.new(hub: @hub, training_type_id: type.id, name: "Cursus", vat_rate: rate)
+      assert_equal valid, form.valid?, "TVA #{rate.inspect}"
+      assert_equal !valid, form.errors[:base].include?(message), "TVA #{rate.inspect}"
     end
   end
 
@@ -138,7 +138,7 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
   PIEGE = %(<p onclick="alert(1)">Bonjour<script>alert(2)</script><img src="x" onerror="alert(3)"><a href="javascript:alert(4)">lien</a> <strong>gras</strong></p>).freeze
 
   def refute_piege(html)
-    %w[<script onclick onerror javascript:].each { |motif| refute_includes html, motif }
+    %w[<script onclick onerror javascript:].each { |reason| refute_includes html, reason }
     assert_includes html, "<strong>gras</strong>"
   end
 
@@ -176,11 +176,11 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
 
   test "4. API v2 workflow d'un type (/my/academy/types/:id/workflow) : le message sort assaini" do
     type = @hub.training_types.create!(name: "Stage")
-    etape = type.workflow_steps.create!(title: "Rappel", phase: "before", anchor: "each_block", offset_days: -1, at_time: "17:00",
+    step = type.workflow_steps.create!(title: "Rappel", phase: "before", anchor: "each_block", offset_days: -1, at_time: "17:00",
                                         actions_attributes: [ { kind: "email", title: "Rappel", recipients: [ "participants" ], subject: "À demain", body: PIEGE } ])
     get "/api/v1/my/academy/types/#{type.id}/workflow", headers: @auth
     assert_response :success
-    phase = JSON.parse(response.body)["academy_workflow"]["phases"].find { |p| p["cle"] == etape.phase }
+    phase = JSON.parse(response.body)["academy_workflow"]["phases"].find { |p| p["cle"] == step.phase }
     refute_piege phase["etapes"].first["actions"].first["message"]
   end
 
@@ -217,88 +217,88 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
   # ── 7. Animateur·rices et accès accordés d'une session : contacts du hub ──
 
   test "7. API PATCH /projects/:id/training : un contact d'un autre hub, 422 et rien d'écrit" do
-    projet = @session[:projet]
-    %i[facilitator_ids access_contact_ids].each do |champ|
-      patch "/api/v1/projects/#{projet.id}/training", headers: @auth, as: :json, params: { champ => [ @contact.id, @ailleurs.id ] }
-      assert_response :unprocessable_entity, champ
-      assert_empty projet.reload.public_send(champ), champ
+    project = @session[:projet]
+    %i[facilitator_ids access_contact_ids].each do |field|
+      patch "/api/v1/projects/#{project.id}/training", headers: @auth, as: :json, params: { field => [ @contact.id, @ailleurs.id ] }
+      assert_response :unprocessable_entity, field
+      assert_empty project.reload.public_send(field), field
 
-      patch "/api/v1/projects/#{projet.id}/training", headers: @auth, as: :json, params: { champ => [ @contact.id ] }
-      assert_response :success, champ
-      assert_equal [ @contact.id ], projet.reload.public_send(champ), champ
+      patch "/api/v1/projects/#{project.id}/training", headers: @auth, as: :json, params: { field => [ @contact.id ] }
+      assert_response :success, field
+      assert_equal [ @contact.id ], project.reload.public_send(field), field
     end
   end
 
   test "7. v1 réglages de la session : un contact d'un autre hub n'est pas enregistré" do
     sign_in_as @user
     post switch_hub_path(@hub)
-    projet = @session[:projet]
-    patch project_training_path(projet), params: { project: { access_contact_ids: [ @contact.id, @ailleurs.id ], facilitator_ids: [ @ailleurs.id ] } }
+    project = @session[:projet]
+    patch project_training_path(project), params: { project: { access_contact_ids: [ @contact.id, @ailleurs.id ], facilitator_ids: [ @ailleurs.id ] } }
     assert_response :redirect
-    assert_empty projet.reload.access_contact_ids
-    assert_empty projet.facilitator_ids
+    assert_empty project.reload.access_contact_ids
+    assert_empty project.facilitator_ids
   end
 
   test "7. portail : un contact d'un autre hub resté en base n'ouvre pas l'activité" do
-    membre = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
-    @ailleurs.update!(member: membre)
-    projet = @session[:projet]
-    projet.update_columns(access_contact_ids: [ @ailleurs.id ], facilitator_ids: [ @ailleurs.id ])
+    member = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
+    @ailleurs.update!(member: member)
+    project = @session[:projet]
+    project.update_columns(access_contact_ids: [ @ailleurs.id ], facilitator_ids: [ @ailleurs.id ])
 
-    acces = MySemisto::AccessibleActivities.for(membre)
-    assert_empty acces.send(:granted_access_project_ids)
-    assert_not_includes MySemisto::TrainerActivities.for(membre).project_ids, projet.id
-    assert_not_includes acces.send(:project_ids), projet.id
-    assert_empty projet.access_contacts
+    access = MySemisto::AccessibleActivities.for(member)
+    assert_empty access.send(:granted_access_project_ids)
+    assert_not_includes MySemisto::TrainerActivities.for(member).project_ids, project.id
+    assert_not_includes access.send(:project_ids), project.id
+    assert_empty project.access_contacts
 
     # Le même membre, avec un contact DU hub de la session : l'accès s'ouvre.
-    ici = @hub.contacts.create!(kind: "person", first_name: "Bruno", last_name: "Ailleurs", email: "bruno@exemple.org", member: membre)
-    projet.update!(access_contact_ids: [ ici.id ])
-    assert_equal [ projet.id ], MySemisto::AccessibleActivities.for(membre).send(:granted_access_project_ids)
+    here = @hub.contacts.create!(kind: "person", first_name: "Bruno", last_name: "Ailleurs", email: "bruno@exemple.org", member: member)
+    project.update!(access_contact_ids: [ here.id ])
+    assert_equal [ project.id ], MySemisto::AccessibleActivities.for(member).send(:granted_access_project_ids)
   end
 
   # ── 9. Ids restés d'un contact supprimé : ni blocage, ni recopie ──
 
   test "9. formateur supprimé : créer une session de son type, appliquer le gabarit" do
-    parti = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Parti")
-    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ parti.id, @contact.id ])
-    parti.destroy!
+    gone = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Parti")
+    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ gone.id, @contact.id ])
+    gone.destroy!
 
     form = Academio::NewSession.for_type(@hub, type.reload)
     assert_equal [ @contact.id ], form.facilitator_ids
     form.days = [ { "date" => "2027-03-15", "starts" => "09:00", "ends" => "17:00" } ]
     form.start_workflow = false
-    projet = form.save(creator: @user)
-    assert projet, form.errors.full_messages.inspect
-    assert_equal [ @contact.id ], projet.reload.facilitator_ids
+    project = form.save(creator: @user)
+    assert project, form.errors.full_messages.inspect
+    assert_equal [ @contact.id ], project.reload.facilitator_ids
 
-    autre = Project.create!(hub: @hub, name: "Stage bis", kind: "academy", creator: @user, training_type: type)
-    autre.apply_template!(creator: @user)
-    assert_equal [ @contact.id ], autre.reload.facilitator_ids
+    other = Project.create!(hub: @hub, name: "Stage bis", kind: "academy", creator: @user, training_type: type)
+    other.apply_template!(creator: @user)
+    assert_equal [ @contact.id ], other.reload.facilitator_ids
   end
 
   test "9. ajouter un formateur à côté d'un id disparu : accepté ; un id étranger ajouté : refusé" do
-    parti = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Parti")
-    nouveau = @hub.contacts.create!(kind: "person", first_name: "Nina", last_name: "Nouvelle")
-    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ parti.id ])
-    projet = @session[:projet]
-    projet.update!(facilitator_ids: [ parti.id ], access_contact_ids: [ parti.id ])
-    parti.destroy!
+    gone = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Parti")
+    new = @hub.contacts.create!(kind: "person", first_name: "Nina", last_name: "Nouvelle")
+    type = @hub.training_types.create!(name: "Stage", trainer_ids: [ gone.id ])
+    project = @session[:projet]
+    project.update!(facilitator_ids: [ gone.id ], access_contact_ids: [ gone.id ])
+    gone.destroy!
 
-    assert type.reload.update(trainer_ids: [ parti.id, nouveau.id ]), type.errors.full_messages.inspect
-    assert_not type.update(trainer_ids: [ parti.id, nouveau.id, @ailleurs.id ])
-    assert projet.reload.update(facilitator_ids: [ parti.id, nouveau.id ], access_contact_ids: [ parti.id, nouveau.id ])
-    assert_not projet.update(facilitator_ids: [ parti.id, nouveau.id, @ailleurs.id ])
+    assert type.reload.update(trainer_ids: [ gone.id, new.id ]), type.errors.full_messages.inspect
+    assert_not type.update(trainer_ids: [ gone.id, new.id, @ailleurs.id ])
+    assert project.reload.update(facilitator_ids: [ gone.id, new.id ], access_contact_ids: [ gone.id, new.id ])
+    assert_not project.update(facilitator_ids: [ gone.id, new.id, @ailleurs.id ])
 
     # Les écrans reçoivent la liste filtrée : ce qu'ils renvoient reste valide.
     get "/api/v1/my/academy/types/#{type.id}", headers: @auth
-    assert_equal [ nouveau.id ], JSON.parse(response.body).values.first["formateurs"]
+    assert_equal [ new.id ], JSON.parse(response.body).values.first["formateurs"]
     get "/api/v1/my/academy/sessions/#{@session[:liste].id}/settings", headers: @auth
     assert_response :success
-    reglages = JSON.parse(response.body)["academy_session_reglages"]
-    champs = reglages.values.find { |v| v.is_a?(Hash) && v.key?("facilitator_ids") }
-    assert_equal [ nouveau.id ], champs["facilitator_ids"]
-    assert_equal [ nouveau.id ], champs["access_contact_ids"]
+    settings = JSON.parse(response.body)["academy_session_reglages"]
+    fields = settings.values.find { |v| v.is_a?(Hash) && v.key?("facilitator_ids") }
+    assert_equal [ new.id ], fields["facilitator_ids"]
+    assert_equal [ new.id ], fields["access_contact_ids"]
   end
 
   test "9. séance : un animateur d'un autre hub n'a aucun droit, et ne s'ajoute pas" do
@@ -308,13 +308,13 @@ class AcademioDurcissementTest < ActionDispatch::IntegrationTest
                          recordable: ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours, facilitator_ids: [ @ailleurs.id ]))
     end
 
-    seance = Recording.compose!(bucket: @session[:projet], creator: @user, parent: schedule, title: "Jour 1",
+    class_session = Recording.compose!(bucket: @session[:projet], creator: @user, parent: schedule, title: "Jour 1",
                                 recordable: ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours, facilitator_ids: [ @contact.id ]))
-    seance.recordable.update_columns(facilitator_ids: [ @ailleurs.id ]) # ligne ancienne
+    class_session.recordable.update_columns(facilitator_ids: [ @ailleurs.id ]) # ligne ancienne
 
-    membre = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
-    @ailleurs.update!(member: membre)
-    assert_not_includes MySemisto::TrainerActivities.for(membre).project_ids, @session[:projet].id
-    assert_not_includes MySemisto::AccessibleActivities.for(membre).send(:project_ids), @session[:projet].id
+    member = Member.create!(email: "bruno@exemple.org", name: "Bruno Ailleurs", locale: "fr")
+    @ailleurs.update!(member: member)
+    assert_not_includes MySemisto::TrainerActivities.for(member).project_ids, @session[:projet].id
+    assert_not_includes MySemisto::AccessibleActivities.for(member).send(:project_ids), @session[:projet].id
   end
 end

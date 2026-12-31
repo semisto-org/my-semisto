@@ -11,11 +11,11 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: @moi, hub: @hub) { |m| m.role = "member" }
   end
 
-  def nouvelle(titre, corps, categorie: "Nouvelles du mois", hub: @hub)
+  def nouvelle(title, body, categorie: "Nouvelles du mois", hub: @hub)
     qg = hub.ensure_hq!(@moi)
     board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
     cat = MessageCategory.find_by(bucket: qg, name: categorie) || MessageCategory.append(qg, { name: categorie }, by: MessageCategory::SYSTEME)
-    rec = Recording.compose!(bucket: qg, creator: @moi, parent: board, recordable: Message.new(body: corps), title: titre)
+    rec = Recording.compose!(bucket: qg, creator: @moi, parent: board, recordable: Message.new(body: body), title: title)
     rec.recordable.categorize!(cat)
     rec
   end
@@ -23,27 +23,27 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
   def body = JSON.parse(response.body)
 
   test "the whole message, as the screen writes it; the member home leads to its v2 page" do
-    longue = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
+    long = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
     sign_in_as @moi
-    get "/api/v1/my/news/#{longue.id}"
+    get "/api/v1/my/news/#{long.id}"
     assert_response :success
     news = body["my_news"]
-    assert_equal [ longue.id, "Octobre en forêt", longue.created_at.to_date.iso8601 ], news.values_at("id", "title", "published_on")
-    assert_equal I18n.t("accueils.membre.nouvelles.par", date: I18n.l(longue.created_at.to_date, format: "%-d %B %Y"), auteur: @moi.display_name), news["byline"]
+    assert_equal [ long.id, "Octobre en forêt", long.created_at.to_date.iso8601 ], news.values_at("id", "title", "published_on")
+    assert_equal I18n.t("accueils.membre.nouvelles.par", date: I18n.l(long.created_at.to_date, format: "%-d %B %Y"), auteur: @moi.display_name), news["byline"]
     assert_match "Fin du message.", news["body_html"]
 
     get "/api/v1/my/member_home"
-    assert_equal "/app/news/#{longue.id}", body.dig("member_home", "news", "url")
+    assert_equal "/app/news/#{long.id}", body.dig("member_home", "news", "url")
   end
 
   test "another hub's news, another category, a trashed message: 404" do
-    ailleurs = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-api-news", currency: "EUR")
-    hors = nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: ailleurs)
-    autre = nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
-    jetee = nouvelle("Septembre", "<p>Récolte.</p>")
-    jetee.update!(status: "trashed")
+    elsewhere = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-api-news", currency: "EUR")
+    outside = nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: elsewhere)
+    other = nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
+    discarded = nouvelle("Septembre", "<p>Récolte.</p>")
+    discarded.update!(status: "trashed")
     sign_in_as @moi
-    [ hors, autre, jetee ].each do |rec|
+    [ outside, other, discarded ].each do |rec|
       get "/api/v1/my/news/#{rec.id}"
       assert_response :not_found
       assert_equal "not_found", body.dig("error", "code")

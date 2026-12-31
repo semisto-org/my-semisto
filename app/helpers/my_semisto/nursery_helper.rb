@@ -119,8 +119,8 @@ module MySemisto
     # « PEP-2026-0042 est en préparation… » ; `number: false` là où le n° est déjà
     # affiché juste au-dessus (page commande) pour ne pas le répéter.
     def nursery_order_status_phrase(order, number: true)
-      phrase = t("my_semisto.nursery.orders.phrase.#{order.status}")
-      number ? "#{order.order_number} #{phrase}" : phrase
+      sentence = t("my_semisto.nursery.orders.phrase.#{order.status}")
+      number ? "#{order.order_number} #{sentence}" : sentence
     end
 
     # Style inline d'une pastille de statut : fond teinté à ~9 %, point plein dans

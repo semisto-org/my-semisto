@@ -50,11 +50,11 @@ class ApiPushDevicesTest < ActionDispatch::IntegrationTest
 
   test "retirer ne touche que mon appareil" do
     @user.push_subscriptions.create!(endpoint: "https://push.exemple.org/a", p256dh_key: "k", auth_key: "a")
-    autre = users(:two).push_subscriptions.create!(endpoint: "https://push.exemple.org/b", p256dh_key: "k", auth_key: "a")
+    other = users(:two).push_subscriptions.create!(endpoint: "https://push.exemple.org/b", p256dh_key: "k", auth_key: "a")
 
     delete "#{BASE}/push_subscriptions", params: { endpoint: "https://push.exemple.org/b" }, headers: ORIGIN, as: :json
     assert_response :success
-    assert PushSubscription.exists?(autre.id), "l'appareil d'une autre personne reste"
+    assert PushSubscription.exists?(other.id), "l'appareil d'une autre personne reste"
 
     delete "#{BASE}/push_subscriptions", params: { endpoint: "https://push.exemple.org/a" }, headers: ORIGIN, as: :json
     assert_response :success
@@ -66,33 +66,33 @@ class ApiPushDevicesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "not_configured", error_code
 
-    envoyes = []
+    sent = []
     stub_singleton(WebPushService, :configured?, -> { true }) do
       post "#{BASE}/push_subscriptions/test", headers: ORIGIN, as: :json
       assert_response :unprocessable_content
       assert_equal "no_device", error_code
 
       @user.push_subscriptions.create!(endpoint: "https://push.exemple.org/a", p256dh_key: "k", auth_key: "a")
-      stub_singleton(WebPushService, :deliver, ->(**args) { envoyes << args[:user] }) do
+      stub_singleton(WebPushService, :deliver, ->(**args) { sent << args[:user] }) do
         post "#{BASE}/push_subscriptions/test", headers: ORIGIN, as: :json
       end
     end
     assert_response :success
-    assert_equal [ @user ], envoyes
+    assert_equal [ @user ], sent
   end
 
   test "un jeton Bearer est refusé (écran seulement)" do
-    jeton = { "Authorization" => "Bearer #{ApiToken.create!(user: @user, hub: @hub, name: "essai-#{SecureRandom.hex(3)}").raw_token}" }
-    get "#{BASE}/push", headers: jeton
+    token = { "Authorization" => "Bearer #{ApiToken.create!(user: @user, hub: @hub, name: "essai-#{SecureRandom.hex(3)}").raw_token}" }
+    get "#{BASE}/push", headers: token
     assert_equal [ 403, "screen_only" ], [ response.status, error_code ]
-    post "#{BASE}/push_subscriptions", params: SOUS, headers: jeton, as: :json
+    post "#{BASE}/push_subscriptions", params: SOUS, headers: token, as: :json
     assert_equal [ 403, "screen_only" ], [ response.status, error_code ]
   end
 
   test "sous impersonation : la lecture passe, aucune écriture" do
     @user.update!(superadmin: true)
-    cible = users(:two)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    target = users(:two)
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     get "#{BASE}/push"
     assert_response :success
 
@@ -102,6 +102,6 @@ class ApiPushDevicesTest < ActionDispatch::IntegrationTest
     assert_equal [ 403, "impersonation_refused" ], [ response.status, error_code ]
     post "#{BASE}/push_subscriptions/test", headers: ORIGIN, as: :json
     assert_equal [ 403, "impersonation_refused" ], [ response.status, error_code ]
-    assert_empty cible.push_subscriptions
+    assert_empty target.push_subscriptions
   end
 end

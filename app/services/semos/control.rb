@@ -244,11 +244,11 @@ module Semos
       to_admins = Hash.new { |h, k| h[k] = [] }
       others.each { |flag| route(flag, to_finance, to_admins) }
       envelope_missions(envelope).each do |mission, list|
-        referent = mission.referent
+        lead = mission.referent
         list.each do |flag|
-          if referent&.email.present? && !flag.owner_ids.include?(referent.user&.id)
-            to_admins[[ mission, [ referent.email ] ]] << flag # le référent, comme avant
-          elsif referent.nil? && (admins = flag.other_hub_admins).any?
+          if lead&.email.present? && !flag.owner_ids.include?(lead.user&.id)
+            to_admins[[ mission, [ lead.email ] ]] << flag # le référent, comme avant
+          elsif lead.nil? && (admins = flag.other_hub_admins).any?
             to_admins[[ mission, admins.map(&:email_address) ]] << flag
           else
             route(flag, to_finance, to_admins, mission: mission)

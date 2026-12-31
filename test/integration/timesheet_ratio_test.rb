@@ -96,11 +96,11 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   test "déclarer des heures hors forfait ne déplace pas la part facturée" do
-    ligne = heure(hours: 4, billable: true).recordable
+    row = heure(hours: 4, billable: true).recordable
     get my_timesheets_path(ancienne: 1, preset: "year")
     assert_select "[data-testid=ratio-share]", text: I18n.t("ui.ratio_part_facturee", percent: 100)
 
-    ligne.update!(beyond_package: true)
+    row.update!(beyond_package: true)
     get my_timesheets_path(ancienne: 1, preset: "year")
     assert_select "[data-testid=ratio-share]", text: I18n.t("ui.ratio_part_facturee", percent: 100)
     assert_match "0 h", css_select("[data-testid=ratio-billable]").sole.text
@@ -134,18 +134,18 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   # ── #112 ───────────────────────────────────────────────────────────────
   test "un projet au suivi du temps désactivé n'entre ni dans la liste ni dans le ratio" do
     heure(hours: 5, billable: true)
-    coupe = Project.create!(hub: @hub, name: "Sans suivi", kind: "circle", creator: @user, time_tracking_enabled: false)
-    coupe.project_memberships.find_or_create_by!(user: @user)
-    heure(hours: 99, billable: false, project: coupe)
+    cut = Project.create!(hub: @hub, name: "Sans suivi", kind: "circle", creator: @user, time_tracking_enabled: false)
+    cut.project_memberships.find_or_create_by!(user: @user)
+    heure(hours: 99, billable: false, project: cut)
 
     get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=timesheet-row]", 1
     assert_match "5 h", css_select("[data-testid=ratio-total]").sole.text
     # Portée aux LIGNES : « 99 » se retrouve dans une empreinte d'asset de la
     # page, ce qui rendrait l'assertion vraie par accident.
-    lignes = css_select("[data-testid=timesheet-row]").map(&:text).join(" ")
-    assert_no_match(/99/, lignes)
-    assert_no_match(/Sans suivi/, lignes)
+    rows = css_select("[data-testid=timesheet-row]").map(&:text).join(" ")
+    assert_no_match(/99/, rows)
+    assert_no_match(/Sans suivi/, rows)
   end
 
   # ── Le CSV ─────────────────────────────────────────────────────────────
@@ -155,9 +155,9 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
 
     get my_timesheets_path(format: :csv, from: 1.month.ago.to_date, to: Date.current)
     assert_response :success
-    lignes = response.body.lines
-    assert_equal 2, lignes.size, "l'en-tête + la seule entrée de la plage"
-    assert_match "6.0", lignes.last
+    rows = response.body.lines
+    assert_equal 2, rows.size, "l'en-tête + la seule entrée de la plage"
+    assert_match "6.0", rows.last
     assert_no_match(/10\.0/, response.body,
       "un export qui ignore le filtre à l'écran est un piège")
   end

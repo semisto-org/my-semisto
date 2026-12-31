@@ -16,18 +16,18 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres: [ @moi ])
+  def projet(name, membres: [ @moi ])
     Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @tableau = p.install_tool!(kind: "message_board", creator: @autre).root_recording
       p
     end
   end
 
-  def poster(projet, titre = "Plantation")
+  def poster(project, title = "Plantation")
     Current.set(user: @autre, hub: @hub) do
-      Recording.compose!(bucket: projet, creator: @autre, parent: @tableau, recordable: Message.new, title: titre).tap do |r|
+      Recording.compose!(bucket: project, creator: @autre, parent: @tableau, recordable: Message.new, title: title).tap do |r|
         r.recordable.update!(body: "<p>Rendez-vous samedi.</p>")
       end
     end
@@ -39,13 +39,13 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def lire(projet, message)
-    get "/api/v1/my/projects/#{projet.id}/messages/#{message.id}"
+  def lire(project, message)
+    get "/api/v1/my/projects/#{project.id}/messages/#{message.id}"
     assert_response :success
     JSON.parse(response.body)["project_message"]
   end
 
-  def entetes(projet) = ORIGINE.merge("X-Hub-Id" => projet.hub_id.to_s)
+  def entetes(project) = ORIGINE.merge("X-Hub-Id" => project.hub_id.to_s)
 
   # `Comment#body` est un RichText : son contenu HTML est `body.body`.
   def corps_de(recording) = recording.recordable.reload.body.body.to_html
@@ -55,18 +55,18 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
   test "chaque commentaire dit ce que je peux en faire : le mien se corrige et se jette, celui d'un autre non" do
     p = projet("Verger")
     m = poster(p)
-    mien = commenter(m, par: @moi, texte: "<p>Le mien</p>")
-    autre = commenter(m, par: @autre, texte: "<p>Le sien</p>")
+    mine = commenter(m, par: @moi, texte: "<p>Le mien</p>")
+    other = commenter(m, par: @autre, texte: "<p>Le sien</p>")
 
-    commentaires = lire(p, m)["commentaires"].index_by { _1["id"] }
-    assert commentaires[mien.id]["can_edit"]
-    assert commentaires[mien.id]["can_trash"]
-    assert_includes commentaires[mien.id]["source_html"], "Le mien"
-    assert commentaires[mien.id]["can_boost"]
-    assert_not commentaires[autre.id]["can_edit"]
-    assert_not commentaires[autre.id]["can_trash"]
-    assert_nil commentaires[autre.id]["source_html"]
-    assert commentaires[autre.id]["can_boost"]
+    comments = lire(p, m)["commentaires"].index_by { _1["id"] }
+    assert comments[mine.id]["can_edit"]
+    assert comments[mine.id]["can_trash"]
+    assert_includes comments[mine.id]["source_html"], "Le mien"
+    assert comments[mine.id]["can_boost"]
+    assert_not comments[other.id]["can_edit"]
+    assert_not comments[other.id]["can_trash"]
+    assert_nil comments[other.id]["source_html"]
+    assert comments[other.id]["can_boost"]
   end
 
   test "un lecteur qui n'est pas membre du projet ne peut rien sur les commentaires" do
@@ -74,10 +74,10 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     m = poster(p)
     c = commenter(m, par: @autre)
 
-    fiche = lire(p, m)["commentaires"].first
-    assert_not fiche["can_boost"]
-    assert_not fiche["can_edit"]
-    assert_not fiche["can_trash"]
+    record = lire(p, m)["commentaires"].first
+    assert_not record["can_boost"]
+    assert_not record["can_edit"]
+    assert_not record["can_trash"]
 
     patch "/api/v1/recordings/#{c.id}", params: { body: "<p>Détourné</p>" }, headers: entetes(p), as: :json
     assert_response :forbidden
@@ -96,37 +96,37 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
   test "jeton Bearer : corriger un commentaire garde son cadre intégré stocké, une seule fois" do
     p = projet("Verger")
     m = poster(p)
-    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
+    frame = %(<iframe src="https://exemple.org/carte"></iframe>)
     c = commenter(m, par: @moi, texte: "<p>Avant</p>")
-    ActionText::RichText.where(record: c.recordable, name: "body").update_all(body: %(<p>Avant</p>#{cadre}))
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
-    entetes_bearer = { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    ActionText::RichText.where(record: c.recordable, name: "body").update_all(body: %(<p>Avant</p>#{frame}))
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
+    bearer_headers = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
 
-    get "/api/v1/recordings/#{c.id}", headers: entetes_bearer
+    get "/api/v1/recordings/#{c.id}", headers: bearer_headers
     assert_response :success
-    lu = JSON.parse(response.body)
-    assert_includes lu.to_json, "iframe", "le client Bearer lit le corps brut"
-    brut = corps_de(c)
+    read = JSON.parse(response.body)
+    assert_includes read.to_json, "iframe", "le client Bearer lit le corps brut"
+    raw = corps_de(c)
 
-    patch "/api/v1/recordings/#{c.id}", params: { body: brut.sub("Avant", "Après") }, headers: entetes_bearer, as: :json
+    patch "/api/v1/recordings/#{c.id}", params: { body: raw.sub("Avant", "Après") }, headers: bearer_headers, as: :json
     assert_response :success
-    corps = corps_de(c)
-    assert_includes corps, "Après"
-    assert_equal 1, corps.scan(cadre).size, "l'iframe stockée reste intacte, une fois"
+    body = corps_de(c)
+    assert_includes body, "Après"
+    assert_equal 1, body.scan(frame).size, "l'iframe stockée reste intacte, une fois"
 
-    patch "/api/v1/recordings/#{c.id}", params: { body: "#{corps}#{cadre}" }, headers: entetes_bearer, as: :json
+    patch "/api/v1/recordings/#{c.id}", params: { body: "#{body}#{frame}" }, headers: bearer_headers, as: :json
     assert_response :success
-    assert_equal 1, corps_de(c).scan(cadre).size, "un exemplaire de plus ne s'invente pas"
+    assert_equal 1, corps_de(c).scan(frame).size, "un exemplaire de plus ne s'invente pas"
   end
 
   test "jeton Bearer : un cadre intégré brut qui n'est pas dans le corps stocké est retiré" do
     p = projet("Verger")
     m = poster(p)
     c = commenter(m, par: @moi, texte: "<p>Avant</p>")
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
 
     patch "/api/v1/recordings/#{c.id}", params: { body: %(<p>Après</p><iframe src="https://exemple.org/neuf"></iframe>) },
-                                        headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+                                        headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
     assert_response :success
     assert_no_match(/<iframe/, corps_de(c))
     assert_includes corps_de(c), "Après"
@@ -135,16 +135,16 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
   test "un cadre intégré brut d'un AUTRE commentaire est retiré" do
     p = projet("Verger")
     m = poster(p)
-    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
-    ailleurs = commenter(m, par: @moi, texte: "<p>Ailleurs</p>")
-    ActionText::RichText.where(record: ailleurs.recordable, name: "body").update_all(body: %(<p>Ailleurs</p>#{cadre}))
-    ici = commenter(m, par: @moi, texte: "<p>Ici</p>")
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
+    frame = %(<iframe src="https://exemple.org/carte"></iframe>)
+    elsewhere = commenter(m, par: @moi, texte: "<p>Ailleurs</p>")
+    ActionText::RichText.where(record: elsewhere.recordable, name: "body").update_all(body: %(<p>Ailleurs</p>#{frame}))
+    here = commenter(m, par: @moi, texte: "<p>Ici</p>")
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
 
-    patch "/api/v1/recordings/#{ici.id}", params: { body: %(<p>Ici</p>#{cadre}) },
-                                          headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+    patch "/api/v1/recordings/#{here.id}", params: { body: %(<p>Ici</p>#{frame}) },
+                                          headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
     assert_response :success
-    assert_no_match(/<iframe/, corps_de(ici))
+    assert_no_match(/<iframe/, corps_de(here))
   end
 
   test "modifier son commentaire : le corps change, les mentions suivent ; vide refusé" do
@@ -185,17 +185,17 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
   test "mettre son commentaire à la corbeille : 204, il quitte le fil ; celui d'un autre, 403 not_trashable" do
     p = projet("Verger")
     m = poster(p)
-    mien = commenter(m, par: @moi)
-    autre = commenter(m, par: @autre)
+    mine = commenter(m, par: @moi)
+    other = commenter(m, par: @autre)
 
-    delete "/api/v1/recordings/#{autre.id}", headers: entetes(p)
+    delete "/api/v1/recordings/#{other.id}", headers: entetes(p)
     assert_response :forbidden
     assert_equal "not_trashable", code
     assert_equal 2, lire(p, m)["commentaires"].size
 
-    delete "/api/v1/recordings/#{mien.id}", headers: entetes(p)
+    delete "/api/v1/recordings/#{mine.id}", headers: entetes(p)
     assert_response :no_content
-    assert_equal [ autre.id ], lire(p, m)["commentaires"].map { _1["id"] }
+    assert_equal [ other.id ], lire(p, m)["commentaires"].map { _1["id"] }
   end
 
   test "réagir à un commentaire et retirer sa réaction ; on ne retire pas celle d'un autre" do
@@ -235,39 +235,39 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     m = poster(p)
     Current.set(user: @autre, hub: @hub) { m.subscribe!(@autre) }
     c = commenter(m, par: @moi)
-    fiche = lire(p, m)["commentaires"].first
-    assert_equal c.id, fiche["id"]
-    assert_includes fiche["notified"], @autre.display_name
-    assert_not_includes fiche["notified"], @moi.display_name
+    record = lire(p, m)["commentaires"].first
+    assert_equal c.id, record["id"]
+    assert_includes record["notified"], @autre.display_name
+    assert_not_includes record["notified"], @moi.display_name
   end
 
   test "« Vu par » : les lecteurs après qu'ils ont ouvert la page, sans l'auteur ; « Pas encore vu » : les membres restants" do
-    tiers = User.create!(email_address: "tiers-fil@exemple.org", full_name: "Tiers Exemple", password: "secret123")
-    @hub.memberships.create!(user: tiers, role: "member")
-    p = projet("Verger", membres: [ @moi, tiers ])
+    third_party = User.create!(email_address: "tiers-fil@exemple.org", full_name: "Tiers Exemple", password: "secret123")
+    @hub.memberships.create!(user: third_party, role: "member")
+    p = projet("Verger", membres: [ @moi, third_party ])
     m = poster(p)
 
     # Rien n'est lu tant que personne n'a ouvert la page ; l'écran pose « lu » à l'ouverture.
     assert_equal [], lire(p, m)["lecteurs"]["vus"]
     post "/api/v1/recordings/#{m.id}/read", headers: entetes(p)
     assert_response :no_content
-    lecteurs = lire(p, m)["lecteurs"]
-    assert_equal [ @moi.id ], lecteurs["vus"].map { _1["id"] }
-    assert lecteurs["vus"].first["first_seen_at"].present?
-    assert_equal [ tiers.id ], lecteurs["pas_vus"].map { _1["id"] }
-    assert_not_includes lecteurs["vus"].map { _1["id"] } + lecteurs["pas_vus"].map { _1["id"] }, @autre.id
+    readers = lire(p, m)["lecteurs"]
+    assert_equal [ @moi.id ], readers["vus"].map { _1["id"] }
+    assert readers["vus"].first["first_seen_at"].present?
+    assert_equal [ third_party.id ], readers["pas_vus"].map { _1["id"] }
+    assert_not_includes readers["vus"].map { _1["id"] } + readers["pas_vus"].map { _1["id"] }, @autre.id
   end
 
   test "pas de lecteurs hors du hub du projet : un projet d'un hub dont je ne suis pas membre reste un 404" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    q = Current.set(user: @autre, hub: ailleurs) do
-      pr = Project.create!(hub: ailleurs, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
+    q = Current.set(user: @autre, hub: elsewhere) do
+      pr = Project.create!(hub: elsewhere, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
       pr.project_memberships.find_or_create_by!(user: @autre)
       @tableau = pr.install_tool!(kind: "message_board", creator: @autre).root_recording
       pr
     end
-    m = Current.set(user: @autre, hub: ailleurs) do
+    m = Current.set(user: @autre, hub: elsewhere) do
       Recording.compose!(bucket: q, creator: @autre, parent: @tableau, recordable: Message.new, title: "Confidentiel")
     end
     get "/api/v1/my/projects/#{q.id}/messages/#{m.id}"
@@ -279,13 +279,13 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
 
   # Un jeton n'a pas de cookie : une session à part, sans celle de `setup`.
   def avec_jeton(user: @moi, hub: @hub)
-    jeton = ApiToken.create!(user: user, hub: hub, name: "fil", scopes: %w[projecto])
+    token = ApiToken.create!(user: user, hub: hub, name: "fil", scopes: %w[projecto])
     session = open_session
-    [ session, { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => hub.id.to_s } ]
+    [ session, { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => hub.id.to_s } ]
   end
 
-  def blob_joint(nom)
-    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: nom, content_type: "image/png")
+  def blob_joint(name)
+    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: name, content_type: "image/png")
   end
 
   def piece(blob) = %(<action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)
@@ -294,13 +294,13 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     p = projet("Verger")
     m = poster(p)
     c = commenter(m, par: @autre, texte: "<p>Intact</p>")
-    session, entetes_jeton = avec_jeton
+    session, token_headers = avec_jeton
 
-    session.patch "/api/v1/recordings/#{c.id}", params: { body: "<p>Détourné</p>" }, headers: entetes_jeton, as: :json
+    session.patch "/api/v1/recordings/#{c.id}", params: { body: "<p>Détourné</p>" }, headers: token_headers, as: :json
     assert_equal 403, session.response.status
     assert_equal "not_editable", JSON.parse(session.response.body).dig("error", "code")
 
-    session.delete "/api/v1/recordings/#{c.id}", headers: entetes_jeton
+    session.delete "/api/v1/recordings/#{c.id}", headers: token_headers
     assert_equal 403, session.response.status
     assert_equal "not_trashable", JSON.parse(session.response.body).dig("error", "code")
 
@@ -312,9 +312,9 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     p = projet("Standard fermé", membres: [])
     m = poster(p)
     c = commenter(m, par: @autre)
-    session, entetes_jeton = avec_jeton
+    session, token_headers = avec_jeton
 
-    session.post "/api/v1/recordings/#{c.id}/boost", params: { content: "👍" }, headers: entetes_jeton, as: :json
+    session.post "/api/v1/recordings/#{c.id}/boost", params: { content: "👍" }, headers: token_headers, as: :json
     assert_equal 403, session.response.status
     assert_equal "read_only_project", JSON.parse(session.response.body).dig("error", "code")
     assert_equal 0, c.boosts.count
@@ -323,36 +323,36 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
   test "corriger : un sgid pris dans un autre commentaire est retiré, le fichier déjà joint est gardé" do
     p = projet("Verger")
     m = poster(p)
-    gardee = blob_joint("gardee.png")
-    etrangere = blob_joint("etrangere.png")
-    mien = commenter(m, par: @moi, texte: "<p>Mon plan</p>#{piece(gardee)}")
-    voisin = commenter(m, par: @moi, texte: "<p>Son plan</p>#{piece(etrangere)}")
+    kept = blob_joint("gardee.png")
+    foreign = blob_joint("etrangere.png")
+    mine = commenter(m, par: @moi, texte: "<p>Mon plan</p>#{piece(kept)}")
+    neighbour = commenter(m, par: @moi, texte: "<p>Son plan</p>#{piece(foreign)}")
 
-    patch "/api/v1/recordings/#{mien.id}", params: { body: "<p>Corrigé</p>#{piece(gardee)}#{piece(etrangere)}" }, headers: entetes(p), as: :json
+    patch "/api/v1/recordings/#{mine.id}", params: { body: "<p>Corrigé</p>#{piece(kept)}#{piece(foreign)}" }, headers: entetes(p), as: :json
     assert_response :success
-    assert_equal %w[gardee.png], mien.reload.recordable.body.body.attachments.map { _1.attachable.filename.to_s }
-    assert_includes mien.recordable.body.to_s, "Corrigé"
-    assert_equal %w[etrangere.png], voisin.reload.recordable.body.body.attachments.map { _1.attachable.filename.to_s }
+    assert_equal %w[gardee.png], mine.reload.recordable.body.body.attachments.map { _1.attachable.filename.to_s }
+    assert_includes mine.recordable.body.to_s, "Corrigé"
+    assert_equal %w[etrangere.png], neighbour.reload.recordable.body.body.attachments.map { _1.attachable.filename.to_s }
   end
 
   test "corriger le commentaire d'un projet d'un autre hub : 404, le corps ne bouge pas" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    q = Current.set(user: @autre, hub: ailleurs) do
-      pr = Project.create!(hub: ailleurs, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
+    q = Current.set(user: @autre, hub: elsewhere) do
+      pr = Project.create!(hub: elsewhere, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
       pr.project_memberships.find_or_create_by!(user: @autre)
       @tableau = pr.install_tool!(kind: "message_board", creator: @autre).root_recording
       pr
     end
-    m = Current.set(user: @autre, hub: ailleurs) do
+    m = Current.set(user: @autre, hub: elsewhere) do
       Recording.compose!(bucket: q, creator: @autre, parent: @tableau, recordable: Message.new, title: "Confidentiel")
     end
     c = commenter(m, par: @autre, texte: "<p>Secret</p>")
 
-    chez_moi = projet("Verger")
-    patch "/api/v1/recordings/#{c.id}", params: { body: "<p>Détourné</p>" }, headers: entetes(chez_moi), as: :json
+    at_me = projet("Verger")
+    patch "/api/v1/recordings/#{c.id}", params: { body: "<p>Détourné</p>" }, headers: entetes(at_me), as: :json
     assert_response :not_found
-    delete "/api/v1/recordings/#{c.id}", headers: entetes(chez_moi)
+    delete "/api/v1/recordings/#{c.id}", headers: entetes(at_me)
     assert_response :not_found
     assert_includes c.reload.recordable.body.to_s, "Secret"
     assert_equal "active", c.reload.status

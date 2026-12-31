@@ -69,14 +69,14 @@ class AcademyLifecycleEmailsJobTest < ActiveJob::TestCase
   # aucun J-x non plus. Même forme coûteuse : l'e-mail sort de l'application et
   # convoque quelqu'un à une journée qui n'aura pas lieu.
   test "une séance annulée n'envoie aucun e-mail de cycle de vie, et reprend au rétablissement" do
-    seance = add_session(starts_at: (Date.current + 7).to_time.change(hour: 10))
-    seance.cancel!(@user)
+    class_session = add_session(starts_at: (Date.current + 7).to_time.change(hour: 10))
+    class_session.cancel!(@user)
 
     assert_no_enqueued_emails do
       AcademyLifecycleEmailsJob.perform_now
     end
 
-    seance.reinstate!(@user)
+    class_session.reinstate!(@user)
     assert_enqueued_emails 1 do
       AcademyLifecycleEmailsJob.perform_now
     end

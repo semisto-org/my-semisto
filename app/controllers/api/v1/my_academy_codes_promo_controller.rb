@@ -11,10 +11,10 @@ module Api
     class MyAcademyCodesPromoController < Academio::BaseController
       def index
         codes = Current.hub.promo_codes.includes(:activities).order(active: :desc, created_at: :desc).to_a
-        utilisations = Participant.where(promo_code_id: codes.map(&:id)).where.not(status: "cancelled")
+        uses = Participant.where(promo_code_id: codes.map(&:id)).where.not(status: "cancelled")
                                   .group(:promo_code_id).count
 
-        render json: AcademyCodesPromoResource.new(AcademyCodesPromoResource::Page.new(codes: codes, utilisations: utilisations)).serialize
+        render json: AcademyCodesPromoResource.new(AcademyCodesPromoResource::Page.new(codes: codes, utilisations: uses)).serialize
       end
 
       # Le formulaire d'un code (nouveau, ou existant dans CE hub : 404 sinon).
@@ -23,16 +23,16 @@ module Api
       end
 
       def show
-        formulaire_json = formulaire(Current.hub.promo_codes.includes(:promo_code_activities).find(params[:id]))
-        render json: formulaire_json
+        form_json = formulaire(Current.hub.promo_codes.includes(:promo_code_activities).find(params[:id]))
+        render json: form_json
       end
 
       private
 
       # Les activités proposables sont celles de la v1 : les sessions actives du hub, hors modèles.
       def formulaire(code)
-        activites = Current.hub.projects.active.where(kind: "academy", is_template: false).order(:name).to_a
-        page = AcademyCodePromoResource::Page.new(code: code, utilisations: code&.uses_count.to_i, activites: activites)
+        activities = Current.hub.projects.active.where(kind: "academy", is_template: false).order(:name).to_a
+        page = AcademyCodePromoResource::Page.new(code: code, utilisations: code&.uses_count.to_i, activites: activities)
         AcademyCodePromoResource.new(page).serialize
       end
     end

@@ -54,9 +54,9 @@ class GoogleCalendarSyncJobTest < ActiveJob::TestCase
       # aurait raté toute modification de l'ordre du jour préparatoire.
       "notes" => -> { entry.update!(notes: "<p>Ordre du jour : la pépinière.</p>") },
       "participants" => -> { entry.designate_participants!([ @invite.id ]) },
-      "organisateurs" => -> { entry.designate_organizers!([ @auteur.id ]) } }.each do |quoi, geste|
-      assert_enqueued_jobs 1, only: GoogleCalendarSyncJob, &geste
-      assert_equal [ "push", entry.id ], enqueued_jobs.last["arguments"].first(2), "#{quoi} : mauvais geste"
+      "organisateurs" => -> { entry.designate_organizers!([ @auteur.id ]) } }.each do |what, action|
+      assert_enqueued_jobs 1, only: GoogleCalendarSyncJob, &action
+      assert_equal [ "push", entry.id ], enqueued_jobs.last["arguments"].first(2), "#{what} : mauvais geste"
       clear_enqueued_jobs
     end
   end

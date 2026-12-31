@@ -23,16 +23,16 @@ class MesBoosts
     boosts.group_by { |b| b.created_at.to_date }
           .sort_by { |date, _| date }
           .reverse
-          .map { |date, du_jour| [ date, cartes_du_jour(du_jour) ] }
+          .map { |date, of_the_day| [ date, cartes_du_jour(of_the_day) ] }
   end
 
   # Les boosts qui tombent sur ce que la personne a créé, dans le hub : ses
   # recordings visibles, ses lignes de chat, ses messages de ping. Ses propres
   # boosts sont exclus.
   def self.recus(user, hub)
-    visibles = Recording.visible_to(user, hub)
-    recording_ids = visibles.where(creator: user).pluck(:id)
-    chat_line_ids = CampfireLine.joins(campfire: :recording).merge(visibles).where(creator: user).pluck(:id)
+    visible = Recording.visible_to(user, hub)
+    recording_ids = visible.where(creator: user).pluck(:id)
+    chat_line_ids = CampfireLine.joins(campfire: :recording).merge(visible).where(creator: user).pluck(:id)
     ping_message_ids = PingMessage.joins(:ping_conversation)
                                   .where(ping_conversations: { hub_id: hub.id })
                                   .where(creator: user).pluck(:id)
@@ -58,14 +58,14 @@ class MesBoosts
   CORPS_RICHES = %i[rich_text_body rich_text_notes].freeze
 
   def self.precharger_les_cibles(boosts)
-    cibles = boosts.map(&:boostable).compact
-    recordings = cibles.grep(Recording)
+    targets = boosts.map(&:boostable).compact
+    recordings = targets.grep(Recording)
 
     precharger(recordings, [ :bucket, :parent, :recordable ])
-    precharger(cibles.grep(CampfireLine), campfire: :recording)
-    precharger(cibles.grep(PingMessage), :ping_conversation)
-    recordings.filter_map(&:recordable).group_by(&:class).each do |klass, lot|
-      precharger(lot, CORPS_RICHES.select { |nom| klass.reflect_on_association(nom) })
+    precharger(targets.grep(CampfireLine), campfire: :recording)
+    precharger(targets.grep(PingMessage), :ping_conversation)
+    recordings.filter_map(&:recordable).group_by(&:class).each do |klass, batch|
+      precharger(batch, CORPS_RICHES.select { |name| klass.reflect_on_association(name) })
     end
   end
 

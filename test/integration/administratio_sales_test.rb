@@ -18,7 +18,7 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
   end
 
   test "valider une vente cash crée la vente, sa recette et crédite la caisse une fois" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     assert_difference -> { @hub.shop_sales.count }, 1 do
       post administratio_sales_path, params: { sale: {
         sold_at: Date.current, payment_method: "cash",
@@ -28,8 +28,8 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
     sale = @hub.shop_sales.order(:id).last
     assert_equal 8_000, sale.total_cents # 2 × 40 € TTC
     assert_equal 1, sale.revenues.count
-    assert_equal 1, caisse.transactions.count
-    assert_equal 8_000, caisse.balance_cents
+    assert_equal 1, cash_register.transactions.count
+    assert_equal 8_000, cash_register.balance_cents
     assert_equal 8, @product.reload.stock_quantity
   end
 

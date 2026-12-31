@@ -11,8 +11,8 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     @source = project_with_table("Départ")
     @target = project_with_table("Arrivée")
-    colonne_normale = column_of(@source, "normal")
-    @card = Recording.compose!(bucket: @source, creator: @user, parent: colonne_normale,
+    normal_column = column_of(@source, "normal")
+    @card = Recording.compose!(bucket: @source, creator: @user, parent: normal_column,
                                recordable: Card.new(due_on: Date.new(2026, 9, 1)), title: "Carte voyageuse")
     Recording.compose!(bucket: @source, creator: @user, parent: @card,
                        recordable: Todo.new, title: "Sous-tâche embarquée")
@@ -41,22 +41,22 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
 
     patch copy_recording_path(@card), params: { target_project_id: @target.id }
     assert_response :redirect, response.body[0, 300].to_s
-    copie = Recording.where(bucket: @target, recordable_type: "Card").order(:id).last
-    assert_equal "Carte voyageuse", copie.title
-    assert_equal "triage", copie.parent.recordable.kind
-    assert_equal Date.new(2026, 9, 1), copie.recordable.due_on
-    assert_equal [ "Sous-tâche embarquée" ], copie.children.where(recordable_type: "Todo").map(&:title)
-    assert_nil copie.recordable.completed_at, "une copie est du travail neuf"
+    copy = Recording.where(bucket: @target, recordable_type: "Card").order(:id).last
+    assert_equal "Carte voyageuse", copy.title
+    assert_equal "triage", copy.parent.recordable.kind
+    assert_equal Date.new(2026, 9, 1), copy.recordable.due_on
+    assert_equal [ "Sous-tâche embarquée" ], copy.children.where(recordable_type: "Todo").map(&:title)
+    assert_nil copy.recordable.completed_at, "une copie est du travail neuf"
     # L'original n'a pas bougé.
     assert_equal @source.id, @card.reload.bucket_id
   end
 
   test "cible sans tableau : l'outil s'installe et le Triage naît avec lui" do
-    nu = Project.create!(hub: @hub, name: "Sans tableau", kind: "circle", creator: @user)
-    nu.project_memberships.create!(user: @user)
-    @card.move_to_project!(nu, actor: @user)
+    bare = Project.create!(hub: @hub, name: "Sans tableau", kind: "circle", creator: @user)
+    bare.project_memberships.create!(user: @user)
+    @card.move_to_project!(bare, actor: @user)
     assert_equal "triage", @card.reload.parent.recordable.kind
-    assert nu.tools.exists?(kind: "card_table")
+    assert bare.tools.exists?(kind: "card_table")
   end
 
   # Le titre promettait « Déplacer ET Copier », l'assertion ne regardait que
@@ -78,9 +78,9 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
   # une carte copiable DANS son propre projet est une décision produit ouverte
   # (Basecamp le permet), pas un correctif que ce lot peut trancher seul.
   test "hub d'un seul projet : le ••• n'offre ni Déplacer ni Copier (caractérisation)" do
-    carte = carte_en_session
-    Project.accessible_to(@user, @hub).where.not(id: carte.bucket_id).update_all(status: "trashed")
-    get card_path(carte)
+    card = carte_en_session
+    Project.accessible_to(@user, @hub).where.not(id: card.bucket_id).update_all(status: "trashed")
+    get card_path(card)
     assert_response :success
     assert_select "[data-testid=spine-move]", false
     assert_select "[data-testid=spine-copy]", false
@@ -98,15 +98,15 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def project_with_table(nom, kind: "circle")
-    projet = Project.create!(hub: @hub, name: nom, kind: kind, creator: @user)
-    projet.project_memberships.create!(user: @user)
-    projet.install_tool!(kind: "card_table", creator: @user)
-    projet
+  def project_with_table(name, kind: "circle")
+    project = Project.create!(hub: @hub, name: name, kind: kind, creator: @user)
+    project.project_memberships.create!(user: @user)
+    project.install_tool!(kind: "card_table", creator: @user)
+    project
   end
 
-  def column_of(projet, kind)
-    racine = projet.tools.find_by(kind: "card_table").root_recording
-    racine.children.detect { |c| c.recordable_type == "CardColumn" && c.recordable.kind == kind }
+  def column_of(project, kind)
+    root = project.tools.find_by(kind: "card_table").root_recording
+    root.children.detect { |c| c.recordable_type == "CardColumn" && c.recordable.kind == kind }
   end
 end

@@ -20,8 +20,8 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def personne(hub, prenom, email: "#{prenom.downcase}@exemple.org")
-    hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: email)
+  def personne(hub, first_name, email: "#{first_name.downcase}@exemple.org")
+    hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: email)
   end
 
   test "les formateur·rices : tri par nom, adhésion, propositions vivantes, lien, candidat·es de l'annuaire Academy" do
@@ -29,10 +29,10 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     zoe.update!(invitation_sent_at: Time.zone.local(2026, 10, 1, 9))
     alix = ExperienceTrainer.for_contact!(hub: @hub, contact: personne(@hub, "Alix", email: nil))
     type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    convention = @hub.experience_agreements.create!(body: "<p>Article 1</p>")
-    [ "submitted", "declined" ].each_with_index do |statut, i|
+    agreement = @hub.experience_agreements.create!(body: "<p>Article 1</p>")
+    [ "submitted", "declined" ].each_with_index do |status, i|
       slot = @hub.experience_slots.create!(training_type: type, date: Date.new(2027, 3 + i, 13), start_time: "09:30", end_time: "15:30")
-      @hub.experience_proposals.create!(experience_slot: slot, experience_trainer: zoe, experience_agreement: convention, status: statut,
+      @hub.experience_proposals.create!(experience_slot: slot, experience_trainer: zoe, experience_agreement: agreement, status: status,
                                         agreement_accepted_at: Time.current, title: "Greffer", summary: "Une journée.", max_participants: 12,
                                         billing_name: "Zoé Exemple", billing_number: "BE0000000000")
     end
@@ -85,9 +85,9 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     @hub.experience_agreements.create!(body: %(<p onclick="alert(1)">Article 1</p><script>alert(2)</script>), published_by: @moi)
     get "/api/v1/academio/experience_agreements"
     assert_response :success
-    corps = JSON.parse(response.body)["experience_agreements"].first["body"]
-    assert_includes corps, "Article 1"
-    assert_no_match(/<script|onclick/, corps)
+    body = JSON.parse(response.body)["experience_agreements"].first["body"]
+    assert_includes body, "Article 1"
+    assert_no_match(/<script|onclick/, body)
   end
 
   test "la convention sert un HTML assaini" do
@@ -118,9 +118,9 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
     assert_equal({ "libelle" => "70 / 20 / 10", "depuis" => "2026-01-01", "pot" => "Jardin pédagogique" }, r["en_vigueur"], "la règle à venir n'est pas en vigueur")
     assert_equal @jardin.id, r.dig("modele", "pot_id")
     assert_includes r["projets"], { "id" => @jardin.id, "nom" => "Jardin pédagogique" }
-    noms = r["projets"].map { |p| p["nom"] }
-    assert_not_includes noms, "Une session"
-    assert_not_includes noms, "Projet clos"
+    names = r["projets"].map { |p| p["nom"] }
+    assert_not_includes names, "Une session"
+    assert_not_includes names, "Projet clos"
     assert_equal Project.where(hub: @hub, status: "active").where.not(kind: "academy").count, r["projets"].size, "rien d'un autre hub"
     assert_equal "sans projet", r["sans_pot"]
     assert_equal [ [ "50 / 30 / 20", "2027-01-01", nil ], [ "70 / 20 / 10", "2026-01-01", "Jardin pédagogique" ] ],
@@ -142,9 +142,9 @@ class ApiMyAcademyExperienceReglagesTest < ActionDispatch::IntegrationTest
 
   test "sans le grant academio : 403 sur les trois lectures" do
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
-    %w[trainers convention share-rules].each do |volet|
-      get "/api/v1/my/academy/experience/#{volet}"
-      assert_response :forbidden, volet
+    %w[trainers convention share-rules].each do |pane|
+      get "/api/v1/my/academy/experience/#{pane}"
+      assert_response :forbidden, pane
     end
   end
 

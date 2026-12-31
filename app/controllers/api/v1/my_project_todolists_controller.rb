@@ -10,12 +10,12 @@ module Api
     #   · archiver, restaurer, commenter, suivre : la spine (/recordings/:id/…).
     class MyProjectTodolistsController < BaseController
       def show
-        projet = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = TachesDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        page = ProjectTodolistPage.new(Current.user, projet, params[:id])
+        page = ProjectTodolistPage.new(Current.user, project, params[:id])
         noter_la_visite(page.liste_recording)
         render json: { project_todolist: page.as_json }
       rescue ActiveRecord::RecordNotFound
@@ -25,8 +25,8 @@ module Api
       private
 
       # Comme `todolists#show` : ouvrir la liste compte comme une visite.
-      def noter_la_visite(liste)
-        RecordingVisit.touch_visit(user: Current.user, recording: liste)
+      def noter_la_visite(list)
+        RecordingVisit.touch_visit(user: Current.user, recording: list)
       rescue StandardError
         nil
       end

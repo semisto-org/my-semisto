@@ -36,33 +36,33 @@ class PoleContributionTest < ActiveSupport::TestCase
   end
 
   test "la règle se choisit à la PREMIÈRE SÉANCE : une activité commencée avant la date d'effet est hors règle" do
-    avant = activite!("Greffe d'automne", starts_on: Date.new(2026, 12, 1))
+    before = activite!("Greffe d'automne", starts_on: Date.new(2026, 12, 1))
     # La première séance (active, non annulée) prime sur la date de début.
-    seance!(avant, Time.zone.local(2026, 10, 3, 9))
-    assert_not PoleContribution.for(avant, net_cents: 50_000).applicable?
+    seance!(before, Time.zone.local(2026, 10, 3, 9))
+    assert_not PoleContribution.for(before, net_cents: 50_000).applicable?
 
     # Une séance ANNULÉE ne compte pas : la première séance réelle est en novembre.
-    annulee = activite!("Taille d'été", starts_on: nil)
-    seance!(annulee, Time.zone.local(2026, 10, 1, 9)).update!(cancelled_at: Time.current)
-    seance!(annulee, Time.zone.local(2026, 11, 2, 9))
-    assert PoleContribution.for(annulee, net_cents: 50_000).applicable?
+    cancelled = activite!("Taille d'été", starts_on: nil)
+    seance!(cancelled, Time.zone.local(2026, 10, 1, 9)).update!(cancelled_at: Time.current)
+    seance!(cancelled, Time.zone.local(2026, 11, 2, 9))
+    assert PoleContribution.for(cancelled, net_cents: 50_000).applicable?
 
-    sans_date = activite!("À planifier", starts_on: nil)
-    assert_not PoleContribution.for(sans_date, net_cents: 50_000).applicable?, "sans date, on ne sait pas quelle règle vaut"
+    without_date = activite!("À planifier", starts_on: nil)
+    assert_not PoleContribution.for(without_date, net_cents: 50_000).applicable?, "sans date, on ne sait pas quelle règle vaut"
   end
 
   test "une règle plus récente gouverne les activités d'après sa date, pas celles d'avant" do
     @hub.contribution_rules.create!(pole: @academy, rate_percent: 30, effective_from: Date.new(2027, 1, 1))
     assert_equal 50, PoleContribution.for(@activity, net_cents: 10_000).rate_percent
-    plus_tard = activite!("Printemps 2027", starts_on: Date.new(2027, 3, 1))
-    assert_equal 30, PoleContribution.for(plus_tard, net_cents: 10_000).rate_percent
+    later = activite!("Printemps 2027", starts_on: Date.new(2027, 3, 1))
+    assert_equal 30, PoleContribution.for(later, net_cents: 10_000).rate_percent
   end
 
   test "un pôle sans règle ne verse rien" do
     design = @hub.poles.find_by!(canonical_key: "design_lab")
-    projet = Project.create!(hub: @hub, name: "Jardin de l'école", kind: "academy", creator: @admin,
+    project = Project.create!(hub: @hub, name: "Jardin de l'école", kind: "academy", creator: @admin,
                              pole: design, starts_on: Date.new(2026, 11, 1))
-    assert_not PoleContribution.for(projet, net_cents: 10_000).applicable?
+    assert_not PoleContribution.for(project, net_cents: 10_000).applicable?
   end
 
   test "la clôture FIGE le partage ; le bilan qui bouge ensuite donne un écart, pas un recompte" do
@@ -72,17 +72,17 @@ class PoleContributionTest < ActiveSupport::TestCase
     assert_equal [ 80_000, 40_000, 40_000, 50 ],
                  [ closing.net_cents, closing.common_pot_cents, closing.pole_pot_cents, closing.rate_percent ]
 
-    plus_tard = PoleContribution.for(@activity, net_cents: 70_000) # une dépense de 100 € saisie après coup
-    assert plus_tard.closed?
-    assert_equal 40_000, plus_tard.common_pot_cents
-    assert_equal(-10_000, plus_tard.drift_cents)
+    later = PoleContribution.for(@activity, net_cents: 70_000) # une dépense de 100 € saisie après coup
+    assert later.closed?
+    assert_equal 40_000, later.common_pot_cents
+    assert_equal(-10_000, later.drift_cents)
 
-    assert_raises(PoleContribution::AlreadyClosed) { plus_tard.close!(by: @admin) }
+    assert_raises(PoleContribution::AlreadyClosed) { later.close!(by: @admin) }
 
-    plus_tard.reopen!
-    rouvert = PoleContribution.for(@activity, net_cents: 70_000)
-    assert_not rouvert.closed?
-    assert_equal 35_000, rouvert.common_pot_cents
+    later.reopen!
+    reopened = PoleContribution.for(@activity, net_cents: 70_000)
+    assert_not reopened.closed?
+    assert_equal 35_000, reopened.common_pot_cents
   end
 
   test "clôturer : admin ou grant academio/administratio ; rouvrir : admin seulement" do
@@ -101,8 +101,8 @@ class PoleContributionTest < ActiveSupport::TestCase
 
   test "les pots sont la somme des clôtures, par pôle et pour le pot commun" do
     PoleContribution.for(@activity, net_cents: 80_000).close!(by: @admin)
-    perte = activite!("Stage annulé à moitié", starts_on: Date.new(2026, 10, 20))
-    PoleContribution.for(perte, net_cents: -5_000).close!(by: @admin)
+    loss = activite!("Stage annulé à moitié", starts_on: Date.new(2026, 10, 20))
+    PoleContribution.for(loss, net_cents: -5_000).close!(by: @admin)
 
     pots = ContributionPots.new(@hub)
     assert_equal 40_000, pots.common_cents
@@ -120,8 +120,8 @@ class PoleContributionTest < ActiveSupport::TestCase
 
   test "une règle refuse un taux hors 0–100 et un pôle d'un autre hub" do
     assert_not @hub.contribution_rules.new(pole: @academy, rate_percent: 120, effective_from: Date.new(2027, 1, 1)).valid?
-    ailleurs = hubs(:catalunya).poles.create!(label: "Academy")
-    assert_not @hub.contribution_rules.new(pole: ailleurs, rate_percent: 50, effective_from: Date.new(2027, 1, 1)).valid?
+    elsewhere = hubs(:catalunya).poles.create!(label: "Academy")
+    assert_not @hub.contribution_rules.new(pole: elsewhere, rate_percent: 50, effective_from: Date.new(2027, 1, 1)).valid?
   end
 
   private

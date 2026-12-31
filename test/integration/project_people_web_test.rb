@@ -40,16 +40,16 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#1283 — le refus de retrait NOMME sa règle au lieu de dire seulement non" do
-    tiers = User.create!(email_address: "lydie.1283@example.com", password: "password",
+    third_party = User.create!(email_address: "lydie.1283@example.com", password: "password",
                          first_name: "Lydie", last_name: "Martin")
-    @hub.memberships.create!(user: tiers, role: "member")
-    @project.project_memberships.create!(user: tiers)
+    @hub.memberships.create!(user: third_party, role: "member")
+    @project.project_memberships.create!(user: third_party)
 
     sign_in_as @member
     post switch_hub_path(@hub)
 
     assert_no_difference -> { @project.project_memberships.count } do
-      delete project_project_membership_path(@project, tiers)
+      delete project_project_membership_path(@project, third_party)
     end
     assert_match(/admin du hub/, flash[:alert])
   end

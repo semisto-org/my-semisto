@@ -28,10 +28,10 @@ module NumeroTva
   end
 
   def valid?(value)
-    numero = normalize(value)
-    return false if numero.nil?
-    return belge_valide?(numero) if numero.start_with?("BE")
-    numero.match?(FORME_ETRANGERE)
+    number = normalize(value)
+    return false if number.nil?
+    return belge_valide?(number) if number.start_with?("BE")
+    number.match?(FORME_ETRANGERE)
   end
 
   def belge?(value) = normalize(value).to_s.start_with?("BE")
@@ -39,9 +39,9 @@ module NumeroTva
   # Les dix chiffres du numéro belge (ce qu'Intervat attend, sans « BE »).
   def chiffres_belges(value) = normalize(value).to_s.delete_prefix("BE")
 
-  def belge_valide?(numero)
-    return false unless numero.match?(FORME_BELGE)
-    chiffres = numero[2..]
-    97 - (chiffres[0, 8].to_i % 97) == chiffres[8, 2].to_i
+  def belge_valide?(number)
+    return false unless number.match?(FORME_BELGE)
+    figures = number[2..]
+    97 - (figures[0, 8].to_i % 97) == figures[8, 2].to_i
   end
 end

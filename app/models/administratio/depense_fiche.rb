@@ -16,16 +16,16 @@ class Administratio::DepenseFiche
 
   def as_json(*)
     e = @e
-    qui = e.supplier.presence || e.supplier_contact&.display_name
-    mouvements = e.reconciled_transactions.includes(:cash_account).order(:date, :id).to_a
-    rapproche = mouvements.sum { |tx| tx.amount_cents.abs }
+    who = e.supplier.presence || e.supplier_contact&.display_name
+    transactions = e.reconciled_transactions.includes(:cash_account).order(:date, :id).to_a
+    reconciled = transactions.sum { |tx| tx.amount_cents.abs }
     {
       id: e.id,
       numero: e.numbered? ? e.piece_reference : nil,
       statut: { cle: e.status, libelle: H.expense_status_badge(e.status).last },
-      fournisseur: qui && {
-        nom: qui,
-        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, name: qui)
+      fournisseur: who && {
+        nom: who,
+        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, name: who)
       },
       especes: e.cash?,
       libelle: e.name.presence,
@@ -44,17 +44,17 @@ class Administratio::DepenseFiche
         { id: a.id, nom: a.filename.to_s, type: a.content_type.to_s, url: CHEMINS.rails_blob_path(a, disposition: "inline", only_path: true) }
       end,
       justificatif_requis: e.justificatif_requis?,
-      mouvements: mouvements.map do |tx|
+      mouvements: transactions.map do |tx|
         { id: tx.id, date: tx.date&.iso8601, compte: tx.cash_account&.name, libelle: tx.memo.presence || tx.counterpart.presence,
           montant_cents: tx.amount_cents.to_i, url: Administratio::LiensReact.mouvement(tx.id) }
       end,
-      soldee: mouvements.any? && rapproche == e.total_incl_vat_cents.to_i.abs,
-      comptes: mouvements.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::DepensesVue.compte(c) },
+      soldee: transactions.any? && reconciled == e.total_incl_vat_cents.to_i.abs,
+      comptes: transactions.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::DepensesVue.compte(c) },
       verrouillee: e.fiscal_locked?,
       suppression: {
-        possible: mouvements.empty? && !e.fiscal_locked?,
+        possible: transactions.empty? && !e.fiscal_locked?,
         motif_requis: e.deletion_reason_required?,
-        refus: (if mouvements.any? then "rapprochee"
+        refus: (if transactions.any? then "rapprochee"
                 elsif e.fiscal_locked? then "exercice_cloture"
                 end)
       },

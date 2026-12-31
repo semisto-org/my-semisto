@@ -119,35 +119,35 @@ class WordImport
   # AVANT de le lire, puis convertit. Une seule règle « est-ce un .docx ? »,
   # une seule limite de taille, pour toutes les portes — un garde recopié est
   # un garde qui diverge.
-  def self.lire!(fichier)
-    raise MissingFile if fichier.blank?
-    raise UnsupportedFile unless docx?(fichier)
-    raise TooLarge if taille(fichier).to_i > MAX_BYTES
+  def self.lire!(file)
+    raise MissingFile if file.blank?
+    raise UnsupportedFile unless docx?(file)
+    raise TooLarge if taille(file).to_i > MAX_BYTES
 
-    new(octets(fichier))
+    new(octets(file))
   end
 
   # Le nom ET le type déclaré : Safari envoie parfois un type vide, et un
   # `.doc` renommé en `.docx` échouera de toute façon à l'ouverture du zip.
-  def self.docx?(fichier)
-    nom = fichier.try(:original_filename).to_s
-    type = fichier.try(:content_type).to_s.split(";").first.to_s.strip
+  def self.docx?(file)
+    name = file.try(:original_filename).to_s
+    type = file.try(:content_type).to_s.split(";").first.to_s.strip
     return true if type == CONTENT_TYPE
     return false if type.present? && type != "application/octet-stream" && type != "application/zip"
 
-    nom.match?(/\.docx\z/i)
+    name.match?(/\.docx\z/i)
   end
 
-  def self.taille(fichier)
-    return fichier.size if fichier.respond_to?(:size)
+  def self.taille(file)
+    return file.size if file.respond_to?(:size)
 
-    fichier.to_s.bytesize
+    file.to_s.bytesize
   end
 
-  def self.octets(fichier)
-    return fichier.read if fichier.respond_to?(:read)
+  def self.octets(file)
+    return file.read if file.respond_to?(:read)
 
-    fichier.to_s
+    file.to_s
   end
 
   # ── Ajouter à la suite, sans coller deux vides ─────────────────────────────
@@ -156,24 +156,24 @@ class WordImport
   # été ouvert sans qu'on écrive porte un `<div></div>` ou un `<p><br></p>`
   # vide, et l'import y ajouterait un trou. On rabote donc les blocs vides de
   # la fin de l'existant avant de coller.
-  def self.joindre(existant, ajout)
-    gauche = raboter(existant.to_s)
-    return ajout if gauche.blank?
-    return gauche if ajout.blank?
+  def self.joindre(existing, addition)
+    left = raboter(existing.to_s)
+    return addition if left.blank?
+    return left if addition.blank?
 
-    gauche + ajout
+    left + addition
   end
 
   # Retire les blocs VIDES en fin de fragment (`<p></p>`, `<p><br></p>`,
   # `<div><br></div>`, espaces insécables comprises).
   def self.raboter(html)
-    precedent = nil
-    courant = html.to_s.strip
-    while courant != precedent
-      precedent = courant
-      courant = courant.sub(%r{<(p|div)\b[^>]*>(?:\s|&nbsp;|<br\s*/?>)*</\1>\s*\z}i, "").strip
+    previous = nil
+    current = html.to_s.strip
+    while current != previous
+      previous = current
+      current = current.sub(%r{<(p|div)\b[^>]*>(?:\s|&nbsp;|<br\s*/?>)*</\1>\s*\z}i, "").strip
     end
-    courant
+    current
   end
 
   # Le sanitiseur d'ActionText, celui de l'éditeur — recomposé ici comme
@@ -247,10 +247,10 @@ class WordImport
   end
 
   # UNE entrée nommée, bornée. Rien d'autre n'est lu de l'archive.
-  def entree(zip, nom)
-    entry = zip.find_entry(nom)
+  def entree(zip, name)
+    entry = zip.find_entry(name)
     return nil if entry.nil?
-    raise Unreadable, "entrée #{nom} trop volumineuse" if entry.size.to_i > MAX_UNZIPPED
+    raise Unreadable, "entrée #{name} trop volumineuse" if entry.size.to_i > MAX_UNZIPPED
 
     entry.get_input_stream.read
   end
@@ -271,13 +271,13 @@ class WordImport
     return {} if source.blank?
 
     doc = xml(source)
-    abstraits = doc.xpath("//w:abstractNum", NS).to_h do |noeud|
-      [ noeud["w:abstractNumId"], formats(noeud) ]
+    abstract = doc.xpath("//w:abstractNum", NS).to_h do |node|
+      [ node["w:abstractNumId"], formats(node) ]
     end
 
-    doc.xpath("//w:num", NS).to_h do |noeud|
-      cible = noeud.at_xpath("./w:abstractNumId", NS)&.[]("w:val")
-      [ noeud["w:numId"], (abstraits[cible] || {}).merge(formats(noeud)) ]
+    doc.xpath("//w:num", NS).to_h do |node|
+      target = node.at_xpath("./w:abstractNumId", NS)&.[]("w:val")
+      [ node["w:numId"], (abstract[target] || {}).merge(formats(node)) ]
     end
   rescue Unreadable
     # Une numérotation illisible ne condamne pas le document : on retombe sur
@@ -285,8 +285,8 @@ class WordImport
     {}
   end
 
-  def formats(noeud)
-    noeud.xpath(".//w:lvl", NS).to_h do |lvl|
+  def formats(node)
+    node.xpath(".//w:lvl", NS).to_h do |lvl|
       [ lvl["w:ilvl"].to_i, lvl.at_xpath("./w:numFmt", NS)&.[]("w:val").to_s ]
     end
   end
@@ -297,8 +297,8 @@ class WordImport
   def lire_styles(source)
     return {} if source.blank?
 
-    xml(source).xpath("//w:style", NS).to_h do |noeud|
-      [ noeud["w:styleId"].to_s, noeud.at_xpath("./w:name", NS)&.[]("w:val").to_s ]
+    xml(source).xpath("//w:style", NS).to_h do |node|
+      [ node["w:styleId"].to_s, node.at_xpath("./w:name", NS)&.[]("w:val").to_s ]
     end
   rescue Unreadable
     {}
@@ -316,59 +316,59 @@ class WordImport
 
   # ── Découper le corps en blocs ─────────────────────────────────────────────
 
-  def decouper(noeud)
-    blocs = []
-    noeud.element_children.each do |enfant|
-      case enfant.name
-      when "p"   then bloc_paragraphe(enfant, blocs)
-      when "tbl" then bloc_tableau(enfant, blocs)
+  def decouper(node)
+    blocks = []
+    node.element_children.each do |child|
+      case child.name
+      when "p"   then bloc_paragraphe(child, blocks)
+      when "tbl" then bloc_tableau(child, blocks)
       when "sdt"
-        contenu = enfant.at_xpath("./w:sdtContent", NS)
-        blocs.concat(decouper(contenu)) if contenu
+        content = child.at_xpath("./w:sdtContent", NS)
+        blocks.concat(decouper(content)) if content
       end
     end
-    blocs
+    blocks
   end
 
-  def bloc_paragraphe(noeud, blocs)
-    segments = inline(noeud)
-    texte = segments.map { |s| s[:text] }.join
+  def bloc_paragraphe(node, blocks)
+    segments = inline(node)
+    text = segments.map { |s| s[:text] }.join
     html = rendre_segments(segments)
-    style = style_de(noeud)
-    numero = numerotation_de(noeud)
+    style = style_de(node)
+    number = numerotation_de(node)
 
-    if numero
-      blocs << { kind: :li, html: html, text: texte, level: numero[:level], ordered: numero[:ordered] }
-    elsif (tag = balise_de_titre(style)) && texte.strip.present?
-      blocs << { kind: :bloc, tag: tag, html: html, text: texte }
-    elsif citation?(style) && texte.strip.present?
-      blocs << { kind: :bloc, tag: "blockquote", html: html, text: texte }
+    if number
+      blocks << { kind: :li, html: html, text: text, level: number[:level], ordered: number[:ordered] }
+    elsif (tag = balise_de_titre(style)) && text.strip.present?
+      blocks << { kind: :bloc, tag: tag, html: html, text: text }
+    elsif citation?(style) && text.strip.present?
+      blocks << { kind: :bloc, tag: "blockquote", html: html, text: text }
     else
-      blocs << { kind: :bloc, tag: "p", html: html, text: texte }
+      blocks << { kind: :bloc, tag: "p", html: html, text: text }
     end
   end
 
   # Un tableau : UNE LIGNE = UN `<p>`, cellules jointes par « · ». Lexxy n'a
   # pas de tableau ; aplatir garde tout le contenu et reste éditable.
-  def bloc_tableau(noeud, blocs)
-    noeud.xpath("./w:tr", NS).each do |ligne|
-      cellules = ligne.xpath("./w:tc", NS).map { |c| texte_brut(c).strip }.reject(&:blank?)
-      next if cellules.empty?
+  def bloc_tableau(node, blocks)
+    node.xpath("./w:tr", NS).each do |row|
+      cells = row.xpath("./w:tc", NS).map { |c| texte_brut(c).strip }.reject(&:blank?)
+      next if cells.empty?
 
-      texte = cellules.join(CELLULE_SEP)
-      blocs << { kind: :bloc, tag: "p", html: echapper(texte), text: texte }
+      text = cells.join(CELLULE_SEP)
+      blocks << { kind: :bloc, tag: "p", html: echapper(text), text: text }
     end
   end
 
   # Paragraphes vides consécutifs réduits à UN SEUL ; les vides de tête et de
   # queue tombent (un document ne commence pas par un trou).
-  def compacter(blocs)
+  def compacter(blocks)
     compacts = []
-    blocs.each do |bloc|
-      vide = bloc[:kind] == :bloc && bloc[:text].strip.blank?
-      next if vide && (compacts.empty? || compacts.last[:text].strip.blank?)
+    blocks.each do |block|
+      empty = block[:kind] == :bloc && block[:text].strip.blank?
+      next if empty && (compacts.empty? || compacts.last[:text].strip.blank?)
 
-      compacts << bloc
+      compacts << block
     end
     compacts.pop while compacts.any? && compacts.last[:kind] == :bloc && compacts.last[:text].strip.blank?
     compacts
@@ -376,14 +376,14 @@ class WordImport
 
   # ── Le style d'un paragraphe ───────────────────────────────────────────────
 
-  def style_de(noeud)
-    id = noeud.at_xpath("./w:pPr/w:pStyle", NS)&.[]("w:val").to_s
+  def style_de(node)
+    id = node.at_xpath("./w:pPr/w:pStyle", NS)&.[]("w:val").to_s
     return nil if id.blank?
 
     { id: normaliser(id), nom: normaliser(@styles[id].to_s) }
   end
 
-  def normaliser(valeur) = valeur.to_s.downcase.gsub(/[\s_-]/, "")
+  def normaliser(value) = value.to_s.downcase.gsub(/[\s_-]/, "")
 
   # Title / Titre → titre GRAND, comme Heading 1 : dans un document réel, le
   # titre du document et le premier niveau jouent le même rôle visuel, et
@@ -391,14 +391,14 @@ class WordImport
   def balise_de_titre(style)
     return nil if style.nil?
 
-    [ style[:id], style[:nom] ].each do |valeur|
-      next if valeur.blank?
-      return HEADINGS[0] if valeur.in?(%w[title titre titreprincipal])
+    [ style[:id], style[:nom] ].each do |value|
+      next if value.blank?
+      return HEADINGS[0] if value.in?(%w[title titre titreprincipal])
 
-      if (m = valeur.match(/\A(?:heading|titre)(\d)\z/))
-        niveau = m[1].to_i
-        return HEADINGS[0] if niveau <= 1
-        return HEADINGS[1] if niveau == 2
+      if (m = value.match(/\A(?:heading|titre)(\d)\z/))
+        level = m[1].to_i
+        return HEADINGS[0] if level <= 1
+        return HEADINGS[1] if level == 2
 
         return HEADINGS[2]
       end
@@ -412,16 +412,16 @@ class WordImport
     [ style[:id], style[:nom] ].any? { |v| v.present? && v.match?(/\A(?:intense)?(?:quote|citation)\z/) }
   end
 
-  def numerotation_de(noeud)
-    numpr = noeud.at_xpath("./w:pPr/w:numPr", NS)
+  def numerotation_de(node)
+    numpr = node.at_xpath("./w:pPr/w:numPr", NS)
     return nil if numpr.nil?
 
     num_id = numpr.at_xpath("./w:numId", NS)&.[]("w:val")
     return nil if num_id.blank? || num_id == "0"
 
-    niveau = numpr.at_xpath("./w:ilvl", NS)&.[]("w:val").to_i
-    format = @numerotations.dig(num_id.to_s, niveau).to_s
-    { level: niveau, ordered: format.present? && format != "bullet" && format != "none" }
+    level = numpr.at_xpath("./w:ilvl", NS)&.[]("w:val").to_i
+    format = @numerotations.dig(num_id.to_s, level).to_s
+    { level: level, ordered: format.present? && format != "bullet" && format != "none" }
   end
 
   # ── Le contenu d'un paragraphe, segment par segment ────────────────────────
@@ -431,16 +431,16 @@ class WordImport
   # Word découpe volontiers une phrase en cinq runs identiques (correcteur
   # orthographique, révisions), et cinq `<strong>` collés ne ressemblent pas à
   # ce que Lexxy écrit.
-  def inline(noeud, habit = {})
+  def inline(node, habit = {})
     segments = []
-    noeud.element_children.each do |enfant|
-      case enfant.name
-      when "r"         then segments.concat(segments_de_run(enfant, habit))
-      when "hyperlink" then segments.concat(segments_de_lien(enfant, habit))
-      when "ins"       then segments.concat(inline(enfant, habit))   # révision ACCEPTÉE
+    node.element_children.each do |child|
+      case child.name
+      when "r"         then segments.concat(segments_de_run(child, habit))
+      when "hyperlink" then segments.concat(segments_de_lien(child, habit))
+      when "ins"       then segments.concat(inline(child, habit))   # révision ACCEPTÉE
       when "del"       then next                                     # révision SUPPRIMÉE
       when "smartTag", "fldSimple", "sdt", "sdtContent", "bdo", "dir"
-        segments.concat(inline(enfant, habit))
+        segments.concat(inline(child, habit))
       end
     end
     segments
@@ -448,26 +448,26 @@ class WordImport
 
   def segments_de_run(run, habit)
     rpr = run.at_xpath("./w:rPr", NS)
-    propre = habit.merge(
+    own = habit.merge(
       bold: habit[:bold] || actif?(rpr, "b"),
       italic: habit[:italic] || actif?(rpr, "i"),
       strike: habit[:strike] || actif?(rpr, "strike") || actif?(rpr, "dstrike")
     )
 
     segments = []
-    run.element_children.each do |enfant|
-      case enfant.name
+    run.element_children.each do |child|
+      case child.name
       when "t"
         # Le texte est lu VERBATIM : `xml:space="preserve"` est respecté par
         # construction, Nokogiri ne rabote pas le contenu d'un nœud texte.
         # `!= ""` et NON `present?` : une espace seule est du contenu (Word
         # découpe « gras espace italique » en trois runs, et `" ".present?`
         # est faux en ActiveSupport — le mot d'après se collerait au précédent).
-        segments << propre.merge(text: enfant.text) unless enfant.text == ""
-      when "tab"                     then segments << propre.merge(text: " ")
-      when "br", "cr"                then segments << propre.merge(text: nil, br: true)
+        segments << own.merge(text: child.text) unless child.text == ""
+      when "tab"                     then segments << own.merge(text: " ")
+      when "br", "cr"                then segments << own.merge(text: nil, br: true)
       when "drawing", "pict", "object" then compter_image
-      when "noBreakHyphen"           then segments << propre.merge(text: "-")
+      when "noBreakHyphen"           then segments << own.merge(text: "-")
       when "softHyphen"              then next
       when "sym"                     then next
       end
@@ -477,52 +477,52 @@ class WordImport
 
   # Un `w:val="0"` / `"false"` / `"none"` DÉSACTIVE la propriété : `<w:b w:val="0"/>`
   # existe dans les documents réels (un run gras dans un paragraphe gras).
-  def actif?(rpr, nom)
+  def actif?(rpr, name)
     return false if rpr.nil?
 
-    noeud = rpr.at_xpath("./w:#{nom}", NS)
-    return false if noeud.nil?
+    node = rpr.at_xpath("./w:#{name}", NS)
+    return false if node.nil?
 
-    !noeud["w:val"].to_s.in?(%w[0 false off none])
+    !node["w:val"].to_s.in?(%w[0 false off none])
   end
 
   # `r:id` → lien externe ; `w:anchor` seul (ancre interne au document) → texte
   # simple : un href vers un signet Word ne mène nulle part sur le web.
-  def segments_de_lien(noeud, habit)
-    cible = @liens[noeud["r:id"].to_s]
-    interne = cible.blank?
-    segments = inline(noeud, habit)
-    return segments if interne || !cible.match?(%r{\A(?:https?://|mailto:)}i)
+  def segments_de_lien(node, habit)
+    target = @liens[node["r:id"].to_s]
+    internal = target.blank?
+    segments = inline(node, habit)
+    return segments if internal || !target.match?(%r{\A(?:https?://|mailto:)}i)
 
-    segments.map { |s| s.merge(href: cible) }
+    segments.map { |s| s.merge(href: target) }
   end
 
   def compter_image
     @images = @images.to_i + 1
-    entree = @warnings.find { |w| w[:key] == "images_ignored" }
-    if entree
-      entree[:count] = @images
+    entry = @warnings.find { |w| w[:key] == "images_ignored" }
+    if entry
+      entry[:count] = @images
     else
       @warnings << { key: "images_ignored", count: @images }
     end
   end
 
-  def texte_brut(noeud)
-    noeud.xpath(".//w:t", NS).map(&:text).join(" ").squish
+  def texte_brut(node)
+    node.xpath(".//w:t", NS).map(&:text).join(" ").squish
   end
 
   # ── Rendu ──────────────────────────────────────────────────────────────────
 
   def rendre_segments(segments)
-    fusionnes = fusionner(segments)
-    fusionnes.map { |s| habiller(s) }.join
+    merged = fusionner(segments)
+    merged.map { |s| habiller(s) }.join
   end
 
   def fusionner(segments)
     segments.each_with_object([]) do |segment, acc|
-      precedent = acc.last
-      if precedent && !precedent[:br] && !segment[:br] && meme_habit?(precedent, segment)
-        precedent[:text] = "#{precedent[:text]}#{segment[:text]}"
+      previous = acc.last
+      if previous && !previous[:br] && !segment[:br] && meme_habit?(previous, segment)
+        previous[:text] = "#{previous[:text]}#{segment[:text]}"
       else
         acc << segment.dup
       end
@@ -547,24 +547,24 @@ class WordImport
   # Les blancs de mise en page du XML (retours à la ligne, retours chariot) ne
   # sont pas du contenu : ils deviennent une espace, ce qui garantit qu'aucun
   # `\n` de TEXTE n'entre dans le HTML (voir `convertir`).
-  def echapper(texte) = ERB::Util.html_escape(texte.to_s.tr("\n\r", "  ")).to_s
+  def echapper(text) = ERB::Util.html_escape(text.to_s.tr("\n\r", "  ")).to_s
 
-  def rendre(blocs)
-    sortie = +""
+  def rendre(blocks)
+    output = +""
     index = 0
-    while index < blocs.size
-      if blocs[index][:kind] == :li
-        fin = index
-        fin += 1 while fin < blocs.size && blocs[fin][:kind] == :li
-        sortie << rendre_liste(blocs[index...fin])
-        index = fin
+    while index < blocks.size
+      if blocks[index][:kind] == :li
+        finish = index
+        finish += 1 while finish < blocks.size && blocks[finish][:kind] == :li
+        output << rendre_liste(blocks[index...finish])
+        index = finish
       else
-        bloc = blocs[index]
-        sortie << "<#{bloc[:tag]}>#{bloc[:html]}</#{bloc[:tag]}>"
+        block = blocks[index]
+        output << "<#{block[:tag]}>#{block[:html]}</#{block[:tag]}>"
         index += 1
       end
     end
-    sortie
+    output
   end
 
   # Une suite d'items de liste CONSÉCUTIFS devient une seule liste, imbriquée
@@ -574,23 +574,23 @@ class WordImport
   # format au même niveau (puces → numéros) ouvre une NOUVELLE liste : c'est
   # aussi ce que fait l'éditeur.
   def rendre_liste(items)
-    niveau = items.map { |item| item[:level] }.min
-    sortie = +""
+    level = items.map { |item| item[:level] }.min
+    output = +""
     index = 0
     while index < items.size
-      ordonnee = items[index][:ordered]
-      corps = +""
-      while index < items.size && items[index][:level] == niveau && items[index][:ordered] == ordonnee
-        courant = items[index]
+      ordered = items[index][:ordered]
+      body = +""
+      while index < items.size && items[index][:level] == level && items[index][:ordered] == ordered
+        current = items[index]
         index += 1
-        fin = index
-        fin += 1 while fin < items.size && items[fin][:level] > niveau
-        enfants = items[index...fin]
-        index = fin
-        corps << "<li>#{courant[:html]}#{enfants.empty? ? '' : rendre_liste(enfants)}</li>"
+        finish = index
+        finish += 1 while finish < items.size && items[finish][:level] > level
+        children = items[index...finish]
+        index = finish
+        body << "<li>#{current[:html]}#{children.empty? ? '' : rendre_liste(children)}</li>"
       end
-      sortie << (ordonnee ? "<ol>#{corps}</ol>" : "<ul>#{corps}</ul>")
+      output << (ordered ? "<ol>#{body}</ol>" : "<ul>#{body}</ul>")
     end
-    sortie
+    output
   end
 end

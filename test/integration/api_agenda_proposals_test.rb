@@ -24,10 +24,10 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
 
   def jeton(u) = { "Authorization" => "Bearer #{ApiToken.create!(user: u, hub: @hub, name: "cli-#{u.id}").raw_token}" }
 
-  def reunion!(titre, quand)
+  def reunion!(title, at_time)
     Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-      recordable: ScheduleEntry.new(starts_at: quand, ends_at: quand + 3.hours, meeting_type: @type),
-      title: titre).recordable
+      recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours, meeting_type: @type),
+      title: title).recordable
   end
 
   def base = "/api/v1/recordings/#{@recording.id}/agenda_proposals"
@@ -84,13 +84,13 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
     assert_equal "no_next_meeting", json.dig("error", "code")
     assert_match "Aucune prochaine réunion « Semisto Day »", json.dig("error", "message")
 
-    cible = reunion!("Semisto Day — décembre", 20.days.from_now)
+    target = reunion!("Semisto Day — décembre", 20.days.from_now)
     get base, headers: @auth_orga
-    assert_equal cible.recording.id, json.dig("postpone_target", "recording_id")
+    assert_equal target.recording.id, json.dig("postpone_target", "recording_id")
 
     post "#{base}/#{id}/postpone", headers: @auth_orga
     assert_response :success
-    assert_equal cible.recording.id, json.dig("postponed_to", "recording_id")
+    assert_equal target.recording.id, json.dig("postponed_to", "recording_id")
     assert_equal @recording.id, json.dig("agenda_proposal", "postponed_from", "recording_id")
   end
 
@@ -125,10 +125,10 @@ class ApiAgendaProposalsTest < ActionDispatch::IntegrationTest
   end
 
   test "un participant désigné en LECTURE sur le projet propose par l'API (décision 29/09)" do
-    invite = User.create!(email_address: "invite-api@example.com", password: "password", full_name: "Iris Invitée")
-    Membership.create!(user: invite, hub: @hub, role: "member")
-    @entry.designate_participants!([ @participant.id, invite.id ])
-    auth = jeton(invite)
+    guest = User.create!(email_address: "invite-api@example.com", password: "password", full_name: "Iris Invitée")
+    Membership.create!(user: guest, hub: @hub, role: "member")
+    @entry.designate_participants!([ @participant.id, guest.id ])
+    auth = jeton(guest)
 
     post base, headers: auth, params: { title: "Point d'une invitée" }
     assert_response :created

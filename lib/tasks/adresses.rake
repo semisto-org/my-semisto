@@ -22,14 +22,14 @@ namespace :adresses do
 
   desc "Fusionne deux fiches d'une même personne (GARDER=… ABSORBER=… [OUBLIER=oui] [CONFIRM=oui-fusionner] [ACTEUR=…])"
   task fusionner: :environment do
-    acteur = ENV["ACTEUR"].presence && (User.find_by_any_email(ENV["ACTEUR"]) or abort "ACTEUR : compte introuvable")
-    fusion = FusionAdresses.new(garder_email: ENV.fetch("GARDER"), absorber_email: ENV.fetch("ABSORBER"),
-                                oublier: ENV["OUBLIER"] == "oui", acteur: acteur)
-    puts fusion.description
+    actor = ENV["ACTEUR"].presence && (User.find_by_any_email(ENV["ACTEUR"]) or abort "ACTEUR : compte introuvable")
+    merge = FusionAdresses.new(garder_email: ENV.fetch("GARDER"), absorber_email: ENV.fetch("ABSORBER"),
+                                oublier: ENV["OUBLIER"] == "oui", acteur: actor)
+    puts merge.description
 
     if ENV["CONFIRM"] == "oui-fusionner"
-      personne = fusion.perform!
-      puts "Fait. #{personne.name} : #{personne.all_emails.join(', ')}"
+      person = merge.perform!
+      puts "Fait. #{person.name} : #{person.all_emails.join(', ')}"
     else
       puts "Rien n'a été modifié. Pour fusionner : ajoute CONFIRM=oui-fusionner."
     end

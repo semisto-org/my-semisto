@@ -132,12 +132,12 @@ class MyTasksQuery
   # Bornées par `visible_to` comme tout le reste de l'écran : quitter un projet
   # fait disparaître ce qu'on y avait confié — y compris de la liste des
   # terminées — sinon l'écran garderait des titres qu'on n'a plus le droit de lire.
-  def delegated_for(type, jointure, cle, completed)
-    par_cible = jointure.confiees_par(user).preload(:user).group_by { |l| l.public_send(cle) }
-    return [] if par_cible.empty?
+  def delegated_for(type, join, key, completed)
+    by_target = join.confiees_par(user).preload(:user).group_by { |l| l.public_send(key) }
+    return [] if by_target.empty?
 
-    lot(type, par_cible.keys)
+    lot(type, by_target.keys)
       .select { |r| finished?(r) == completed }
-      .flat_map { |r| par_cible.fetch(r.recordable_id, []).map { |ligne| [ ligne.user, r ] } }
+      .flat_map { |r| by_target.fetch(r.recordable_id, []).map { |row| [ row.user, r ] } }
   end
 end

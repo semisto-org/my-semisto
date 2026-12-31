@@ -17,12 +17,12 @@ class Administratio::VentesVue
   end
 
   def as_json(*)
-    lignes = filtre.recent.includes(:items, :contact, :revenues).limit(plafond).to_a
-    verrous = self.class.verrous(hub)
+    rows = filtre.recent.includes(:items, :contact, :revenues).limit(plafond).to_a
+    locks = self.class.verrous(hub)
     total = filtre.count
     {
       colonnes: D.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: lignes.map { |s| self.class.ligne(s, verrous) },
+      lignes: rows.map { |s| self.class.ligne(s, locks) },
       total: total,
       plafond: plafond,
       tronque: total > plafond,
@@ -50,9 +50,9 @@ class Administratio::VentesVue
     Verrous.new(FiscalYear.closed.where(structure_id: hub.structures.select(:id)).includes(:structure).to_a, Structure.default_for(hub)&.id)
   end
 
-  def self.verrou(sale, verrous)
-    structure_id = sale.revenues.min_by(&:id)&.structure_id || verrous.structure_defaut
-    verrous.exercices.find { |y| y.structure_id == structure_id && y.range.cover?(sale.sold_at) }
+  def self.verrou(sale, locks)
+    structure_id = sale.revenues.min_by(&:id)&.structure_id || locks.structure_defaut
+    locks.exercices.find { |y| y.structure_id == structure_id && y.range.cover?(sale.sold_at) }
   end
 
   def self.message_verrou(year) = year && I18n.t("activerecord.errors.messages.fiscal_year_closed", label: year.label, structure: year.structure.name)
@@ -70,8 +70,8 @@ class Administratio::VentesVue
   # La rangée d'UNE vente, telle que l'édition en ligne la rend.
   def self.ligne_seule(sale) = ligne(sale, verrous(sale.hub))
 
-  def self.ligne(s, verrous)
-    verrou = verrou(s, verrous)
+  def self.ligne(s, locks)
+    lock = verrou(s, locks)
     {
       id: s.id,
       date: s.sold_at&.iso8601,
@@ -81,7 +81,7 @@ class Administratio::VentesVue
       note: s.note.presence,
       total: s.total_cents.to_i,
       # Exercice clôturé : la vente ne se corrige plus (ni en ligne, ni dans le tiroir).
-      figee: message_verrou(verrou),
+      figee: message_verrou(lock),
       # Une note sur plusieurs lignes se corrige dans le tiroir (v1 `note_fiche`).
       note_multiligne: s.note.to_s.include?("\n"),
       valeurs: { sold_at: s.sold_at&.iso8601, payment_method: s.payment_method.to_s, note: s.note.to_s }

@@ -90,12 +90,12 @@ class PingMentionsTest < ActiveSupport::TestCase
   # ferait d'une citation une invitation, et fuiterait l'existence du ping.
 
   test "#798 — @groupe cite les membres du groupe QUI PARTICIPENT au ping" do
-    dehors = User.create!(email_address: "dehors-ping798@terranova.test", full_name: "Dora Dehors",
+    outside = User.create!(email_address: "dehors-ping798@terranova.test", full_name: "Dora Dehors",
                           kind: "human", password: "password")
-    Membership.find_or_create_by!(user: dehors, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: outside, hub: @hub) { |m| m.role = "member" }
 
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    [ @two, dehors ].each { |u| groupe.group_memberships.create!(user: u) }
+    group = Group.create!(hub: @hub, name: "Jardin-forêt")
+    [ @two, outside ].each { |u| group.group_memberships.create!(user: u) }
 
     message = post_message("@jardin-foret on avance ?")
     assert_equal [ @two ], message.mentions.map(&:mentioned_user),
@@ -103,8 +103,8 @@ class PingMentionsTest < ActiveSupport::TestCase
   end
 
   test "#798 — citée personnellement ET via son groupe : une seule mention" do
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    groupe.group_memberships.create!(user: @two)
+    group = Group.create!(hub: @hub, name: "Jardin-forêt")
+    group.group_memberships.create!(user: @two)
 
     message = post_message("@Marie Dupont et le @jardin-foret : on avance ?")
     assert_equal 1, message.mentions.count
@@ -112,15 +112,15 @@ class PingMentionsTest < ActiveSupport::TestCase
   end
 
   test "#798 — un groupe d'un autre hub ne se résout pas dans un ping" do
-    intrus = Group.create!(hub: hubs(:catalunya), name: "Jardin-forêt")
-    intrus.group_memberships.create!(user: @two)
+    intruder = Group.create!(hub: hubs(:catalunya), name: "Jardin-forêt")
+    intruder.group_memberships.create!(user: @two)
 
     assert_empty post_message("@jardin-foret vous êtes là ?").mentions
   end
 
   test "#798 — l'auteur ne se cite pas en citant son propre groupe" do
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    [ @one, @two ].each { |u| groupe.group_memberships.create!(user: u) }
+    group = Group.create!(hub: @hub, name: "Jardin-forêt")
+    [ @one, @two ].each { |u| group.group_memberships.create!(user: u) }
 
     message = post_message("@jardin-foret coucou")
     assert_equal [ @two ], message.mentions.map(&:mentioned_user)

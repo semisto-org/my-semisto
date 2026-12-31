@@ -32,9 +32,9 @@ class HubSettingsNovaCorpsRicheTest < ActionDispatch::IntegrationTest
     connecter @admin
     get "/api/v1/my/hub/settings/nova"
     assert_response :success
-    ligne = corps.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }
-    assert_not ligne.key?("v1_edit_url")
-    assert_includes ligne["body_source_html"], %(filename="note.txt")
+    row = corps.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }
+    assert_not row.key?("v1_edit_url")
+    assert_includes row["body_source_html"], %(filename="note.txt")
   end
 
   test "la pièce déjà jointe se garde, un sgid inconnu ne s'attache jamais" do
@@ -93,14 +93,14 @@ class HubSettingsNovaCorpsRicheTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre n'écrit pas, et le savoir d'un autre hub reste un 404" do
-    etranger = NovaSkill.create!(hub: @autre_hub, title: "Ailleurs", body: "<p>x</p>")
+    foreign = NovaSkill.create!(hub: @autre_hub, title: "Ailleurs", body: "<p>x</p>")
     connecter @membre
-    patch "/api/v1/hub_settings/nova_skills/#{etranger.id}", as: :json, headers: ORIGINE, params: { nova_skill: { body: "<p>y</p>" } }
+    patch "/api/v1/hub_settings/nova_skills/#{foreign.id}", as: :json, headers: ORIGINE, params: { nova_skill: { body: "<p>y</p>" } }
     assert_response :forbidden
 
     connecter @admin
-    patch "/api/v1/hub_settings/nova_skills/#{etranger.id}", as: :json, headers: ORIGINE, params: { nova_skill: { body: "<p>y</p>" } }
+    patch "/api/v1/hub_settings/nova_skills/#{foreign.id}", as: :json, headers: ORIGINE, params: { nova_skill: { body: "<p>y</p>" } }
     assert_response :not_found
-    assert_includes etranger.reload.body.to_s, "x"
+    assert_includes foreign.reload.body.to_s, "x"
   end
 end

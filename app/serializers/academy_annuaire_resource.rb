@@ -29,15 +29,15 @@ class AcademyAnnuaireResource
             sessions: sessions.map { |s| { id: s.id, nom: s.name, du: s.academy_first_day&.iso8601 } }
           },
           personnes: ctx.contacts.map do |contact|
-            liste = activites[contact.id] || []
-            resume = resumes[contact.id]
+            list = activites[contact.id] || []
+            summary = resumes[contact.id]
             {
               contact: identite(contact),
               # La v1 montre les deux plus récentes et « +N » pour le reste.
-              activites: liste.first(2).map { |p| { id: p.id, nom: p.name, url: AcademyActivitiesResource.lien_session(p) } },
-              activites_en_plus: [ liste.size - 2, 0 ].max,
-              retours: resume&.feedbacks.to_i,
-              solde_du_cents: [ resume&.due_cents.to_i, 0 ].max,
+              activites: list.first(2).map { |p| { id: p.id, nom: p.name, url: AcademyActivitiesResource.lien_session(p) } },
+              activites_en_plus: [ list.size - 2, 0 ].max,
+              retours: summary&.feedbacks.to_i,
+              solde_du_cents: [ summary&.due_cents.to_i, 0 ].max,
               **indicateurs(ctx, contact)
             }
           end
@@ -50,15 +50,15 @@ class AcademyAnnuaireResource
         {
           actions: { ajouter: "/app/academy/contacts/new?role=facilitator" },
           personnes: ctx.contacts.map do |contact|
-            animees = sessions[contact.id] || []
-            a_venir, passees = animees.partition { |pr| a_venir?(pr) }
-            portes = ((types[contact.id] || []) + animees.filter_map(&:training_type)).uniq.sort_by(&:name)
+            led = sessions[contact.id] || []
+            upcoming, past = led.partition { |pr| a_venir?(pr) }
+            gates = ((types[contact.id] || []) + led.filter_map(&:training_type)).uniq.sort_by(&:name)
             {
               contact: identite(contact),
-              prochaine: session_courte(a_venir.first),
-              a_venir: a_venir.size,
-              passees: passees.size,
-              types: portes.map { |t| { id: t.id, nom: t.name, couleur: t.color.presence || ApplicationHelper::POLE_HEX["academy"] } }
+              prochaine: session_courte(upcoming.first),
+              a_venir: upcoming.size,
+              passees: past.size,
+              types: gates.map { |t| { id: t.id, nom: t.name, couleur: t.color.presence || ApplicationHelper::POLE_HEX["academy"] } }
             }
           end
         }
@@ -137,23 +137,23 @@ class AcademyAnnuaireResource
     # qui porte l'e-mail du contact), membre de l'ASBL ou non, et le jour de sa
     # dernière visite.
     def indicateurs(ctx, contact)
-      membre = contact.member || (contact.email.present? && ctx.membres_par_email[contact.email.downcase]) || nil
+      member = contact.member || (contact.email.present? && ctx.membres_par_email[contact.email.downcase]) || nil
       {
-        membre_asbl: membre ? ctx.membres_asbl.include?(membre.id) : false,
-        derniere_visite: membre&.last_seen_at&.to_date&.iso8601
+        membre_asbl: member ? ctx.membres_asbl.include?(member.id) : false,
+        derniere_visite: member&.last_seen_at&.to_date&.iso8601
       }
     end
 
     # `Project#academy_sessions_past?` (same cut as AcademioHelper#academio_upcoming_session?).
-    def a_venir?(projet) = !projet.academy_sessions_past?
+    def a_venir?(project) = !project.academy_sessions_past?
 
-    def session_courte(projet)
-      projet && {
-        id: projet.id,
-        nom: projet.name,
-        url: AcademyActivitiesResource.lien_session(projet),
-        du: projet.academy_first_day&.iso8601,
-        au: projet.academy_last_day&.iso8601
+    def session_courte(project)
+      project && {
+        id: project.id,
+        nom: project.name,
+        url: AcademyActivitiesResource.lien_session(project),
+        du: project.academy_first_day&.iso8601,
+        au: project.academy_last_day&.iso8601
       }
     end
   end

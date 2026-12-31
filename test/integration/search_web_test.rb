@@ -58,9 +58,9 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   test "la page v1 demandée en ?ancienne=1 propage le paramètre à ses facettes (sinon le premier clic la quitterait)" do
     get search_path(ancienne: 1, q: "budget", person_id: users(:two).id)
     %w[facet-tool-all facet-tool toggle-hide-chats toggle-archived author-any author-option search-clear].each do |id|
-      liens = css_select("a[data-testid=#{id}]")
-      assert liens.any?, id
-      liens.each { |a| assert_match(/ancienne=1/, a["href"], id) }
+      links = css_select("a[data-testid=#{id}]")
+      assert links.any?, id
+      links.each { |a| assert_match(/ancienne=1/, a["href"], id) }
     end
   end
 
@@ -115,22 +115,22 @@ class SearchWebTest < ActionDispatch::IntegrationTest
 
   # ── Un résultat mène à ce qu'on a trouvé (art. 1097 / ISC-181) ─────────────
 
-  def liste_avec_tache(nom_liste, titre_tache)
+  def liste_avec_tache(list_name, task_title)
     set = @project.tools.find_by(kind: "todoset")&.root_recording ||
           @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: set,
-                               recordable: Todolist.new, title: nom_liste)
-    Recording.compose!(bucket: @project, creator: @user, parent: liste,
-                       recordable: Todo.new, title: titre_tache)
+    list = Recording.compose!(bucket: @project, creator: @user, parent: set,
+                               recordable: Todolist.new, title: list_name)
+    Recording.compose!(bucket: @project, creator: @user, parent: list,
+                       recordable: Todo.new, title: task_title)
   end
 
   test "un résultat mène à l'élément, pas au projet qui l'héberge" do
-    tache = liste_avec_tache("Préparation", "Commander le paillage")
+    task = liste_avec_tache("Préparation", "Commander le paillage")
 
     get search_path(ancienne: 1, q: "paillage")
 
     hrefs = css_select("[data-testid=search-result]").map { |a| a["href"] }
-    assert_includes hrefs, todo_path(tache),
+    assert_includes hrefs, todo_path(task),
       "on cherchait une tâche : atterrir sur la page du projet oblige à la retrouver à la main"
     refute_includes hrefs, project_path(@project)
   end
@@ -147,9 +147,9 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     # On lit le TEXTE rendu, pas le corps brut : l'apostrophe de « Plantation
     # d'automne » y est échappée en `&#39;` et un `assert_match` sur le HTML
     # échouerait sur une page pourtant correcte — ce qu'il a fait ici.
-    lignes = css_select("[data-testid=search-result]").map(&:text)
-    assert(lignes.any? { |l| l.include?("Préparation du terrain") })
-    assert(lignes.any? { |l| l.include?("Plantation d'automne") })
+    rows = css_select("[data-testid=search-result]").map(&:text)
+    assert(rows.any? { |l| l.include?("Préparation du terrain") })
+    assert(rows.any? { |l| l.include?("Plantation d'automne") })
   end
 
   # ── ISC-176 — les extras par type : heure d'événement, case + assigné ──────
@@ -171,9 +171,9 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une tâche montre sa case (état réel) et ses assignés" do
-    tache = liste_avec_tache("Préparation", "Commander le paillage")
-    tache.recordable.assignees << @user
-    tache.recordable.update!(completed: true)
+    task = liste_avec_tache("Préparation", "Commander le paillage")
+    task.recordable.assignees << @user
+    task.recordable.update!(completed: true)
 
     get search_path(ancienne: 1, q: "paillage")
     assert_select "[data-testid=search-todo-state] input[type=checkbox][checked]", 1
@@ -183,9 +183,9 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   # ── ISC-180 (anti) — l'isolation inter-hubs de la recherche ────────────────
 
   test "aucun résultat d'un autre hub, même sur un terme qui matche" do
-    autre = Project.create!(hub: hubs(:catalunya), name: "Budget catalan", kind: "circle", creator: @user)
-    board = autre.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: autre, creator: @user, parent: board,
+    other = Project.create!(hub: hubs(:catalunya), name: "Budget catalan", kind: "circle", creator: @user)
+    board = other.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    Recording.compose!(bucket: other, creator: @user, parent: board,
                        recordable: Message.new, title: "Réunion budget Barcelone")
 
     get search_path(ancienne: 1, q: "budget")
@@ -200,9 +200,9 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     get search_path(ancienne: 1, q: "budget")
     # Sur un écran du cadre, le panneau de saut est rendu deux fois (barre
     # latérale sur grand écran, en-tête sur téléphone) : chacun porte SA case.
-    formulaires = css_select("form[action='#{search_path}']")
-    assert_operator formulaires.size, :>=, 1
-    formulaires.each { |f| assert_equal 1, f.css("[data-testid=jump-include-archived]").size }
+    forms = css_select("form[action='#{search_path}']")
+    assert_operator forms.size, :>=, 1
+    forms.each { |f| assert_equal 1, f.css("[data-testid=jump-include-archived]").size }
   end
 
   test "le contenant ne s'affiche pas quand il n'apprend rien" do
@@ -210,21 +210,21 @@ class SearchWebTest < ActionDispatch::IntegrationTest
 
     # Le parent d'un message EST son message board : le répéter après « Message »
     # ajoute du bruit sans information.
-    lignes = css_select("[data-testid=search-result]").map(&:text)
-    assert lignes.any?
-    refute(lignes.any? { |l| l.include?("Annonces") },
+    rows = css_select("[data-testid=search-result]").map(&:text)
+    assert rows.any?
+    refute(rows.any? { |l| l.include?("Annonces") },
       "le parent d'un message EST son message board : le répéter après « Message » ajoute du bruit")
   end
 
   # --- #801 : la recherche atteint le chat et les pings -----------------------
 
-  def salon(projet = @project, nom: "Chat")
-    projet.install_tool!(kind: "campfire", name: nom, creator: @user).root_recording
+  def salon(project = @project, nom: "Chat")
+    project.install_tool!(kind: "campfire", name: nom, creator: @user).root_recording
   end
 
   test "#801 — une ligne de chat est trouvée, avec extrait, auteur, date et lien-ancre" do
     chat = salon
-    ligne = chat.recordable.lines.create!(creator: @user, body: "On décide le sarrasin en deuxième rotation")
+    row = chat.recordable.lines.create!(creator: @user, body: "On décide le sarrasin en deuxième rotation")
 
     get search_path(ancienne: 1, q: "sarrasin")
     assert_response :success
@@ -233,7 +233,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     # Le lien mène à LA LIGNE, pas au salon en général : une conversation de six
     # mois sans ancre, c'est un résultat qu'il faut re-chercher à la main.
     assert_select "[data-testid=search-conversation-result][href=?]",
-      Messagerie::Liens.salon(chat, message: ligne.id)
+      Messagerie::Liens.salon(chat, message: row.id)
     assert_select "[data-testid=search-conversation-excerpt]", /sarrasin/i
     assert_match @user.display_name, response.body
   end
@@ -260,10 +260,10 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     chat.recordable.lines.create!(creator: @user, body: "sarrasin2027 est le mot de passe du wifi")
 
-    dehors = User.create!(email_address: "dehors-801@terranova.test", full_name: "Dora Dehors",
+    outside = User.create!(email_address: "dehors-801@terranova.test", full_name: "Dora Dehors",
                           kind: "human", password: "password")
-    Membership.create!(user: dehors, hub: @hub, role: "member")
-    sign_in_as dehors
+    Membership.create!(user: outside, hub: @hub, role: "member")
+    sign_in_as outside
     post switch_hub_path(@hub)
 
     get search_path(ancienne: 1, q: "sarrasin2027")
@@ -276,11 +276,11 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — isolation inter-hubs : la ligne d'un autre hub ne remonte jamais" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    autre_projet.project_memberships.create!(user: @user)
-    autre_chat = autre_projet.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
-    autre_chat.recordable.lines.create!(creator: @user, body: "sarrasin2027 est le secret de catalunya")
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    other_project.project_memberships.create!(user: @user)
+    other_chat = other_project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
+    other_chat.recordable.lines.create!(creator: @user, body: "sarrasin2027 est le secret de catalunya")
 
     # Session posée sur wallonie — la ligne vit dans l'autre hub, et l'utilisateur
     # est membre des DEUX : seule l'isolation de hub l'écarte.
@@ -291,10 +291,10 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — un message de ping remonte pour son PARTICIPANT" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    conversation = PingConversation.one_on_one(hub: @hub, users: [ @user, autre ])
-    message = conversation.ping_messages.create!(creator: autre, body: "Tu passes pour le sarrasin jeudi ?")
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    conversation = PingConversation.one_on_one(hub: @hub, users: [ @user, other ])
+    message = conversation.ping_messages.create!(creator: other, body: "Tu passes pour le sarrasin jeudi ?")
 
     get search_path(ancienne: 1, q: "sarrasin")
     assert_response :success
@@ -304,12 +304,12 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — un ping ne remonte PAS pour qui n'y participe pas" do
-    autre = users(:two)
-    tiers = User.create!(email_address: "tiers-801@terranova.test", full_name: "Tim Tiers",
+    other = users(:two)
+    third_party = User.create!(email_address: "tiers-801@terranova.test", full_name: "Tim Tiers",
                          kind: "human", password: "password")
-    [ autre, tiers ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    conversation = PingConversation.one_on_one(hub: @hub, users: [ autre, tiers ])
-    conversation.ping_messages.create!(creator: autre, body: "sarrasin2027, et ça reste entre nous")
+    [ other, third_party ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
+    conversation = PingConversation.one_on_one(hub: @hub, users: [ other, third_party ])
+    conversation.ping_messages.create!(creator: other, body: "sarrasin2027, et ça reste entre nous")
 
     # @user est membre du hub mais PAS de cette conversation.
     get search_path(ancienne: 1, q: "sarrasin2027")
@@ -343,12 +343,12 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — le filtre par auteur s'applique aussi aux conversations" do
-    autre = users(:two)
-    @project.project_memberships.find_or_create_by!(user: autre)
+    other = users(:two)
+    @project.project_memberships.find_or_create_by!(user: other)
     chat = salon
-    chat.recordable.lines.create!(creator: autre, body: "Le sarrasin arrive jeudi")
+    chat.recordable.lines.create!(creator: other, body: "Le sarrasin arrive jeudi")
 
-    get search_path(ancienne: 1, q: "sarrasin", person_id: autre.id)
+    get search_path(ancienne: 1, q: "sarrasin", person_id: other.id)
     assert_select "[data-testid=search-conversation-result]", 1
 
     get search_path(ancienne: 1, q: "sarrasin", person_id: @user.id)
@@ -356,10 +356,10 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "#801 — restreindre à un projet écarte les pings, qui n'appartiennent à aucun" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    conversation = PingConversation.one_on_one(hub: @hub, users: [ @user, autre ])
-    conversation.ping_messages.create!(creator: autre, body: "Ping sur le sarrasin")
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    conversation = PingConversation.one_on_one(hub: @hub, users: [ @user, other ])
+    conversation.ping_messages.create!(creator: other, body: "Ping sur le sarrasin")
     chat = salon
     chat.recordable.lines.create!(creator: @user, body: "Chat sur le sarrasin")
 

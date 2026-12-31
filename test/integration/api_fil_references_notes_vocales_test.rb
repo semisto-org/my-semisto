@@ -18,31 +18,31 @@ class ApiFilReferencesNotesVocalesTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres: [ @moi ])
+  def projet(name, membres: [ @moi ])
     Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       (@tableaux ||= {})[p.id] = p.install_tool!(kind: "message_board", creator: @autre).root_recording
       p
     end
   end
 
-  def poster(projet, titre, corps: "<p>Rendez-vous samedi.</p>")
-    Current.set(user: @autre, hub: projet.hub) do
-      Message.post!(@tableaux.fetch(projet.id), creator: @autre, title: titre, body: corps, notify: "none")
+  def poster(project, title, corps: "<p>Rendez-vous samedi.</p>")
+    Current.set(user: @autre, hub: project.hub) do
+      Message.post!(@tableaux.fetch(project.id), creator: @autre, title: title, body: corps, notify: "none")
     end
   end
 
-  def lire(projet, message)
-    get "/api/v1/my/projects/#{projet.id}/messages/#{message.id}"
+  def lire(project, message)
+    get "/api/v1/my/projects/#{project.id}/messages/#{message.id}"
     assert_response :success
     JSON.parse(response.body).fetch("project_message")
   end
 
-  def envoi(nom = "voice-note.webm", octets = "OggS audio", type: "audio/webm", user: @moi, hub: @hub, taille: nil)
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
-    blob.upload(StringIO.new(octets))
+  def envoi(name = "voice-note.webm", bytes = "OggS audio", type: "audio/webm", user: @moi, hub: @hub, taille: nil)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
+    blob.upload(StringIO.new(bytes))
     blob.update_columns(byte_size: taille) if taille
     blob.signed_id
   end
@@ -54,16 +54,16 @@ class ApiFilReferencesNotesVocalesTest < ActionDispatch::IntegrationTest
   # ── Références ────────────────────────────────────────────────────────────
 
   test "un message cité ailleurs liste les endroits qui le lient, jamais ceux d'un projet fermé" do
-    ouvert = projet("Verger partagé")
-    ferme = projet("Cercle fermé", membres: [])
-    cible = poster(ouvert, "Le plan")
-    lien = %(<p>Voir <a href="/messages/#{cible.id}">le plan</a></p>)
-    visible = poster(ouvert, "Récap", corps: lien)
-    secret = poster(ferme, "Confidentiel", corps: lien)
+    open = projet("Verger partagé")
+    closed = projet("Cercle fermé", membres: [])
+    target = poster(open, "Le plan")
+    link = %(<p>Voir <a href="/messages/#{target.id}">le plan</a></p>)
+    visible = poster(open, "Récap", corps: link)
+    secret = poster(closed, "Confidentiel", corps: link)
     [ visible, secret ].each(&:sync_references!)
     assert secret.outgoing_references.exists?, "la référence existe bel et bien côté base"
 
-    refs = lire(ouvert, cible)["references"]
+    refs = lire(open, target)["references"]
     assert_equal [ visible.id ], refs.map { _1["id"] }
     assert_equal "Récap", refs.first["titre"]
     assert_equal "Verger partagé", refs.first["projet"]
@@ -74,15 +74,15 @@ class ApiFilReferencesNotesVocalesTest < ActionDispatch::IntegrationTest
 
   test "un commentaire qui cite l'élément renvoie vers la chose commentée, si je peux l'ouvrir" do
     p = projet("Verger partagé")
-    ferme = projet("Cercle fermé", membres: [])
-    cible = poster(p, "Le plan")
-    ouvrable = poster(p, "Fil ouvert")
-    cache = poster(ferme, "Fil caché")
-    [ ouvrable, cache ].each do |fil|
-      Current.set(user: @autre, hub: @hub) { fil.comment!(creator: @autre, summon: false, body: %(<p><a href="/messages/#{cible.id}">le plan</a></p>)) }
+    closed = projet("Cercle fermé", membres: [])
+    target = poster(p, "Le plan")
+    workable = poster(p, "Fil ouvert")
+    cache = poster(closed, "Fil caché")
+    [ workable, cache ].each do |thread|
+      Current.set(user: @autre, hub: @hub) { thread.comment!(creator: @autre, summon: false, body: %(<p><a href="/messages/#{target.id}">le plan</a></p>)) }
     end
-    refs = lire(p, cible)["references"]
-    assert_equal [ ouvrable.id ], refs.map { _1["id"] }
+    refs = lire(p, target)["references"]
+    assert_equal [ workable.id ], refs.map { _1["id"] }
     assert_equal "Fil ouvert", refs.first["titre"]
   end
 
@@ -119,19 +119,19 @@ class ApiFilReferencesNotesVocalesTest < ActionDispatch::IntegrationTest
   test "une note qui n'est pas un son, trop lourde, d'une autre personne ou d'un autre hub est refusée, sans commentaire à moitié posé" do
     p = projet("Verger")
     m = poster(p, "Refus")
-    avant = Recording.where(parent_id: m.id).count
-    refus = {
+    before = Recording.where(parent_id: m.id).count
+    refusal = {
       envoi("devis.pdf", "%PDF", type: "application/pdf") => "invalid",
       envoi(taille: 26.megabytes) => "voice_note_too_large",
       envoi(user: @autre) => "invalid_signed_id",
       envoi(hub: hubs(:catalunya)) => "invalid_signed_id",
       "n-importe-quoi" => "invalid_signed_id"
     }
-    refus.each do |signe, code|
-      commenter(m, { body: "<p>Avec</p>", voice_note: signe })
+    refusal.each do |sign, code|
+      commenter(m, { body: "<p>Avec</p>", voice_note: sign })
       assert_response :unprocessable_content, code
       assert_equal code, response.parsed_body.dig("error", "code") if code != "invalid"
     end
-    assert_equal avant, Recording.where(parent_id: m.id).count, "un refus ne laisse aucun commentaire"
+    assert_equal before, Recording.where(parent_id: m.id).count, "un refus ne laisse aucun commentaire"
   end
 end

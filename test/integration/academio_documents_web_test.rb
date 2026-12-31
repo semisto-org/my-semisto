@@ -23,10 +23,10 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     @coffre = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
-  def lien(titre, parent: @coffre)
+  def lien(title, parent: @coffre)
     Recording.compose!(bucket: @projet, creator: @user, parent: parent,
                        recordable: CloudLink.new(url: "https://docs.google.com/spreadsheets/d/x", service: "google_drive"),
-                       title: titre)
+                       title: title)
   end
 
   test "l'onglet Documents rend le coffre du projet Academy" do
@@ -85,14 +85,14 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un sous-dossier s'ouvre dans la lentille ; un coffre étranger retombe sur la racine" do
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre,
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre,
                                  recordable: Vault.new, title: "Conventions")
-    lien("Convention Experience v1", parent: dossier)
+    lien("Convention Experience v1", parent: folder)
 
     get academio_documents_path(ancienne: 1)
-    assert_select "a[href='#{academio_documents_path(dossier: dossier.id, ancienne: 1)}']"
+    assert_select "a[href='#{academio_documents_path(dossier: folder.id, ancienne: 1)}']"
 
-    get academio_documents_path(dossier: dossier.id, ancienne: 1)
+    get academio_documents_path(dossier: folder.id, ancienne: 1)
     assert_response :success
     # 2026-10-28 — la remontée est le fil d'Ariane : Academy › Documents.
     assert_select "[data-testid=perma-crumbs] a[href=?]", academio_documents_path, text: "Documents"
@@ -100,18 +100,18 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_match "Convention Experience v1", response.body
 
     # Deux crans plus bas, le dossier parent s'intercale dans le fil.
-    sous_dossier = Recording.compose!(bucket: @projet, creator: @user, parent: dossier,
+    subfolder = Recording.compose!(bucket: @projet, creator: @user, parent: folder,
                                       recordable: Vault.new, title: "Archives")
-    get academio_documents_path(dossier: sous_dossier.id, ancienne: 1)
+    get academio_documents_path(dossier: subfolder.id, ancienne: 1)
     assert_select "[data-testid=perma-crumbs]", text: /Academy\s*›\s*Documents\s*›\s*Conventions/
-    assert_select "[data-testid=perma-crumbs] a[href=?]", academio_documents_path(dossier: dossier.id, ancienne: 1), text: "Conventions"
+    assert_select "[data-testid=perma-crumbs] a[href=?]", academio_documents_path(dossier: folder.id, ancienne: 1), text: "Conventions"
 
-    autre = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    coffre_etranger = autre.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    lien("Secret du verger", parent: coffre_etranger)
+    other = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    foreign_vault = other.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    lien("Secret du verger", parent: foreign_vault)
 
-    get academio_documents_path(dossier: coffre_etranger.id, ancienne: 1)
+    get academio_documents_path(dossier: foreign_vault.id, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=academio-documents-folder]", count: 0
     assert_no_match "Secret du verger", response.body
@@ -136,11 +136,11 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   # Décision du 2026-09-09 (#1170) : tout projet se LIT, seul·e un·e membre y
   # écrit. La lentille ne donne ni plus ni moins que le projet.
   test "la lentille ne passe pas outre l'accès au projet : lecture seule hors membres" do
-    autre = User.create!(full_name: "Mohammad", email_address: "mohammad@example.test", password: "secret-123456")
-    @hub.memberships.create!(user: autre, role: "member")
-    InterfaceGrant.create!(user: autre, interface: "academio", hub: @hub)
+    other = User.create!(full_name: "Mohammad", email_address: "mohammad@example.test", password: "secret-123456")
+    @hub.memberships.create!(user: other, role: "member")
+    InterfaceGrant.create!(user: other, interface: "academio", hub: @hub)
     lien("Suivi des inscriptions 2027")
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
 
     get academio_documents_path(ancienne: 1)
@@ -179,27 +179,27 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un sous-dossier mène à son écran React ; un coffre étranger retombe sur la racine, comme la page v1" do
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Conventions")
-    get academio_documents_path(dossier: dossier.id)
-    assert_redirected_to "/app/academy/documents/#{dossier.id}"
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Conventions")
+    get academio_documents_path(dossier: folder.id)
+    assert_redirected_to "/app/academy/documents/#{folder.id}"
     get academio_documents_path(dossier: @coffre.id)
     assert_redirected_to "/app/academy/documents"
 
-    autre = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    coffre_etranger = autre.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    get academio_documents_path(dossier: coffre_etranger.id)
+    other = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    foreign_vault = other.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    get academio_documents_path(dossier: foreign_vault.id)
     assert_redirected_to "/app/academy/documents"
-    assert_no_match coffre_etranger.id.to_s, response.location
+    assert_no_match foreign_vault.id.to_s, response.location
   end
 
   test "un dossier d'un autre hub retombe sur la racine : jamais son id dans la redirection" do
-    ailleurs_hub = hubs(:catalunya)
-    ailleurs = Project.create!(hub: ailleurs_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    get academio_documents_path(dossier: coffre.id)
+    elsewhere_hub = hubs(:catalunya)
+    elsewhere = Project.create!(hub: elsewhere_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    get academio_documents_path(dossier: vault.id)
     assert_redirected_to "/app/academy/documents"
-    assert_no_match coffre.id.to_s, response.location
+    assert_no_match vault.id.to_s, response.location
   end
 
   test "sans projet ou sans coffre, la page absente passe aussi à l'écran React, qui dit lequel" do
@@ -212,9 +212,9 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un dossier à la corbeille garde la page v1 (l'écran React ne le lit pas)" do
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Vieux plans")
-    dossier.update!(status: "trashed")
-    get academio_documents_path(dossier: dossier.id)
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Vieux plans")
+    folder.update!(status: "trashed")
+    get academio_documents_path(dossier: folder.id)
     assert_response :success
   end
 
@@ -234,10 +234,10 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
 
   test "en prise d'identité, l'écran React s'ouvre" do
     @user.update!(superadmin: true)
-    cible = users(:two)
-    @hub.memberships.find_or_create_by!(user: cible) { |m| m.role = "member" }
-    InterfaceGrant.find_or_create_by!(user: cible, interface: "academio", hub: @hub)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    target = users(:two)
+    @hub.memberships.find_or_create_by!(user: target) { |m| m.role = "member" }
+    InterfaceGrant.find_or_create_by!(user: target, interface: "academio", hub: @hub)
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     get academio_documents_path
     assert_redirected_to "/app/academy/documents"
   end

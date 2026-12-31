@@ -47,7 +47,7 @@ module Academio
         sessions   = sessions_by_activity(ids)
         evaluated  = evaluated_sessions_by_activity(ids)
         present    = present_by_activity(ids)
-        seances    = seance_span_by_activity(ids)
+        class_sessions    = seance_span_by_activity(ids)
 
         activities.map do |activity|
           counts = seats[activity.id]
@@ -57,7 +57,7 @@ module Academio
           p = present[activity.id].to_i
           # La présence se divise par les seules séances ÉVALUABLES, jamais par celles à venir.
           expected = i * evaluated[activity.id].to_i
-          span = seances[activity.id] || {}
+          span = class_sessions[activity.id] || {}
           {
             activity: activity,
             # Les dates DÉCLARÉES sur l'activité priment ; à défaut, la première et
@@ -101,14 +101,14 @@ module Academio
     # Agrégats pondérés sur un ensemble de lignes : la tête du hub et chaque groupe de
     # type partagent la même arithmétique (Σ inscrits / Σ places).
     def aggregate(rows)
-      inscrits = rows.sum { |r| r[:inscrits] }
+      registrants = rows.sum { |r| r[:inscrits] }
       quota    = rows.sum { |r| r[:quota] }
       {
         activities: rows.size,
-        inscrits: inscrits,
+        inscrits: registrants,
         awaiting_deposit: rows.sum { |r| r[:awaiting_deposit] },
         quota: quota,
-        fill_rate: (quota.positive? ? inscrits.to_f / quota : nil)
+        fill_rate: (quota.positive? ? registrants.to_f / quota : nil)
       }
     end
 

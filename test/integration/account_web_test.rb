@@ -143,9 +143,9 @@ class AccountWebTest < ActionDispatch::IntegrationTest
   test "an untranslated ui key falls back to French under English, never missing" do
     fr = I18n.t("ui.accueil", locale: :fr)
     assert fr.present?, "expected a French string for ui.accueil"
-    en = I18n.t("ui.accueil", locale: :en)
-    assert_equal fr, en, "ui.accueil should fall back to French under :en"
-    assert_no_match(/translation missing/i, en)
+    within = I18n.t("ui.accueil", locale: :en)
+    assert_equal fr, within, "ui.accueil should fall back to French under :en"
+    assert_no_match(/translation missing/i, within)
   end
 
   # --- Préférences d'affichage ------------------------------------------------
@@ -293,13 +293,13 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     # There is no :id in the account routes, so the only reachable account is
     # Current.user's. Editing here must never touch @other.
-    champs = %w[first_name last_name email_address locale time_format]
-    other_before = @other.reload.attributes.slice(*champs)
+    fields = %w[first_name last_name email_address locale time_format]
+    other_before = @other.reload.attributes.slice(*fields)
 
     patch account_path, params: { user: { first_name: "Hijacker" } }
     assert_redirected_to account_path
 
-    assert_equal other_before, @other.reload.attributes.slice(*champs)
+    assert_equal other_before, @other.reload.attributes.slice(*fields)
     assert_equal "Hijacker", @user.reload.first_name
   end
 

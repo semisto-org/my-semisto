@@ -49,8 +49,8 @@ class VoicePrint < ApplicationRecord
   validates :user_id, uniqueness: { scope: :hub_id }
 
   def self.threshold
-    valeur = ENV["VOICE_PRINT_THRESHOLD"].to_f
-    valeur.positive? ? valeur : DEFAULT_THRESHOLD
+    value = ENV["VOICE_PRINT_THRESHOLD"].to_f
+    value.positive? ? value : DEFAULT_THRESHOLD
   end
 
   # Similarité cosinus de deux vecteurs. Retourne 0.0 pour tout ce qui n'est pas
@@ -62,11 +62,11 @@ class VoicePrint < ApplicationRecord
     b = Array(b).map(&:to_f)
     return 0.0 if a.empty? || a.size != b.size
 
-    produit = a.each_with_index.sum { |v, i| v * b[i] }
-    norme = Math.sqrt(a.sum { |v| v * v }) * Math.sqrt(b.sum { |v| v * v })
-    return 0.0 if norme.zero?
+    product = a.each_with_index.sum { |v, i| v * b[i] }
+    standard = Math.sqrt(a.sum { |v| v * v }) * Math.sqrt(b.sum { |v| v * v })
+    return 0.0 if standard.zero?
 
-    produit / norme
+    product / standard
   end
 
   # LA reconnaissance (ISC-825) : la meilleure empreinte du hub au-dessus du
@@ -78,24 +78,24 @@ class VoicePrint < ApplicationRecord
   def self.recognize(embedding, hub:, among: nil)
     return nil if hub.nil? || Array(embedding).empty?
 
-    portee = where(hub_id: hub.id)
-    portee = portee.where(user_id: Array(among)) if among
-    meilleur = portee.includes(:user).map { |print| [ print, cosine(embedding, print.embedding) ] }
+    reach = where(hub_id: hub.id)
+    reach = reach.where(user_id: Array(among)) if among
+    best = reach.includes(:user).map { |print| [ print, cosine(embedding, print.embedding) ] }
                      .max_by(&:last)
-    return nil if meilleur.nil? || meilleur.last < threshold
+    return nil if best.nil? || best.last < threshold
 
-    [ meilleur.first.user, meilleur.last ]
+    [ best.first.user, best.last ]
   end
 
   # L'ENRÔLEMENT (D16) : la confirmation humaine crée l'empreinte, ou l'enrichit
   # si elle existe. Idempotent en nature — appeler deux fois avec le même
   # vecteur ne fait que resserrer la moyenne autour de lui.
   def self.enroll!(user:, hub:, embedding:)
-    vecteur = Array(embedding).map(&:to_f)
-    return nil if user.nil? || hub.nil? || vecteur.empty?
+    vector = Array(embedding).map(&:to_f)
+    return nil if user.nil? || hub.nil? || vector.empty?
 
     print = find_or_initialize_by(user_id: user.id, hub_id: hub.id)
-    print.absorb(vecteur)
+    print.absorb(vector)
     print.save!
     print
   end
@@ -103,15 +103,15 @@ class VoicePrint < ApplicationRecord
   # Fusionne un nouvel échantillon dans la moyenne courante. Dimensions
   # différentes = changement d'encodeur : on repart du vecteur neuf plutôt que
   # de mélanger deux espaces qui ne veulent rien dire l'un pour l'autre.
-  def absorb(vecteur)
-    if embedding.blank? || dimensions != vecteur.size
-      self.embedding = normalize(vecteur)
-      self.dimensions = vecteur.size
+  def absorb(vector)
+    if embedding.blank? || dimensions != vector.size
+      self.embedding = normalize(vector)
+      self.dimensions = vector.size
       self.samples_count = 1
     else
-      poids = samples_count.to_f
-      moyenne = embedding.each_with_index.map { |v, i| ((v.to_f * poids) + vecteur[i]) / (poids + 1) }
-      self.embedding = normalize(moyenne)
+      weight = samples_count.to_f
+      average = embedding.each_with_index.map { |v, i| ((v.to_f * weight) + vector[i]) / (weight + 1) }
+      self.embedding = normalize(average)
       self.samples_count = samples_count + 1
     end
     self.last_enrolled_at = Time.current
@@ -119,10 +119,10 @@ class VoicePrint < ApplicationRecord
 
   private
 
-  def normalize(vecteur)
-    norme = Math.sqrt(vecteur.sum { |v| v * v })
-    return vecteur if norme.zero?
+  def normalize(vector)
+    standard = Math.sqrt(vector.sum { |v| v * v })
+    return vector if standard.zero?
 
-    vecteur.map { |v| v / norme }
+    vector.map { |v| v / standard }
   end
 end

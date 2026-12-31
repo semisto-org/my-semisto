@@ -19,9 +19,9 @@ module Api
       end
 
       def show
-        fiche = @annuaire.fiche(params[:id])
-        return render_not_found if fiche.nil?
-        render json: { member: fiche }
+        record = @annuaire.fiche(params[:id])
+        return render_not_found if record.nil?
+        render json: { member: record }
       end
 
       private

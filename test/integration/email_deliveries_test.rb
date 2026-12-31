@@ -35,30 +35,30 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
       post "/my/login", params: { email: "one@example.com" }
     end
 
-    ligne = EmailDelivery.sole
+    row = EmailDelivery.sole
     assert_equal [ "one@example.com", "MySemistoMailer", "login_link", "sent" ],
-                 [ ligne.recipient, ligne.mailer, ligne.action, ligne.status ]
-    assert ligne.message_id.present?, "le Message-ID permet de retrouver l'envoi chez le fournisseur"
-    assert_equal "Lien de connexion My Semisto", ligne.kind_label
-    assert ligne.sign_in?
+                 [ row.recipient, row.mailer, row.action, row.status ]
+    assert row.message_id.present?, "le Message-ID permet de retrouver l'envoi chez le fournisseur"
+    assert_equal "Lien de connexion My Semisto", row.kind_label
+    assert row.sign_in?
     assert_not EmailDelivery.column_names.include?("subject"), "le sujet du code porte le code : jamais gardé"
     assert_not EmailDelivery.column_names.include?("body")
   end
 
   test "un refus du serveur SMTP laisse une ligne « échec » avec l'erreur, et l'erreur remonte au job" do
-    refus = Object.new
-    def refus.settings = {}
-    def refus.deliver!(_mail) = raise(Net::SMTPFatalError, "554 Message rejected: address blacklisted")
-    stub_singleton(Mail::TestMailer, :new, ->(*) { refus }) do
+    refusal = Object.new
+    def refusal.settings = {}
+    def refusal.deliver!(_mail) = raise(Net::SMTPFatalError, "554 Message rejected: address blacklisted")
+    stub_singleton(Mail::TestMailer, :new, ->(*) { refusal }) do
       assert_raises(Net::SMTPFatalError) do
         MySemistoMailer.login_link(members(:one_member)).deliver_now
       end
     end
 
-    ligne = EmailDelivery.sole
-    assert_equal "failed", ligne.status
-    assert_match "554 Message rejected", ligne.error_message
-    assert_match "Net::SMTPFatalError", ligne.error_message
+    row = EmailDelivery.sole
+    assert_equal "failed", row.status
+    assert_match "554 Message rejected", row.error_message
+    assert_match "Net::SMTPFatalError", row.error_message
   end
 
   test "une action qui renonce (pas de mail) ne journalise rien" do
@@ -77,15 +77,15 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
   # ── Les demandes retenues (le cas de Coralie) ───────────────────────────────
 
   test "lien demandé par un membre sans accès au portail : ligne « non envoyé », réponse inchangée" do
-    sans_acces = Member.create!(email: "sans.acces@example.com", name: "Sans Accès")
+    without_access = Member.create!(email: "sans.acces@example.com", name: "Sans Accès")
 
     assert_no_enqueued_emails do
       post "/my/login", params: { email: "Sans.Acces@example.com" }
     end
     assert_redirected_to "/my/login"
 
-    ligne = EmailDelivery.sole
-    assert_equal [ sans_acces.email, "skipped", "no_portal_access" ], [ ligne.recipient, ligne.status, ligne.reason ]
+    row = EmailDelivery.sole
+    assert_equal [ without_access.email, "skipped", "no_portal_access" ], [ row.recipient, row.status, row.reason ]
   end
 
   test "une adresse inconnue ne laisse aucune trace (elle n'appartient à aucun hub)" do
@@ -105,28 +105,28 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
     Member.create!(email: "membre.sans.compte@example.com", name: "Sans Compte")
     LoginCodeDeliveryJob.perform_now("membre.sans.compte@example.com")
 
-    ligne = EmailDelivery.sole
+    row = EmailDelivery.sole
     assert_equal [ "LoginCodesMailer", "sign_in", "skipped", "no_account" ],
-                 [ ligne.mailer, ligne.action, ligne.status, ligne.reason ]
+                 [ row.mailer, row.action, row.status, row.reason ]
   end
 
   test "membre de l'ASBL SANS compte sur l'écran de l'app : il reçoit son code, comme un compte" do
-    membre = Member.create!(email: "benevole@exemple.org", name: "Bénévole Sans Compte")
-    @hub.member_enrollments.create!(member: membre, membership_type: "adherent")
+    member = Member.create!(email: "benevole@exemple.org", name: "Bénévole Sans Compte")
+    @hub.member_enrollments.create!(member: member, membership_type: "adherent")
 
     assert_emails 1 do
       LoginCodeDeliveryJob.perform_now("Benevole@exemple.org")
     end
 
-    ligne = EmailDelivery.sole
+    row = EmailDelivery.sole
     assert_equal [ "benevole@exemple.org", "LoginCodesMailer", "sign_in", "sent" ],
-                 [ ligne.recipient, ligne.mailer, ligne.action, ligne.status ]
+                 [ row.recipient, row.mailer, row.action, row.status ]
   end
 
   test "code de connexion envoyé à un compte : ligne « envoyé »" do
     LoginCodeDeliveryJob.perform_now(@admin.email_address)
-    ligne = EmailDelivery.sole
-    assert_equal [ @admin.email_address, "sent" ], [ ligne.recipient, ligne.status ]
+    row = EmailDelivery.sole
+    assert_equal [ @admin.email_address, "sent" ], [ row.recipient, row.status ]
   end
 
   # ── L'écran ────────────────────────────────────────────────────────────────
@@ -145,12 +145,12 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : un email vers une personne d'un AUTRE hub est invisible" do
-    autre = Member.create!(email: "catalan@example.com", name: "Catalan")
-    hubs(:catalunya).member_enrollments.create!(member: autre, membership_type: "adherent")
-    EmailDelivery.record!(mailer: "MySemistoMailer", action: "login_link", recipients: [ autre.email ], status: "sent")
+    other = Member.create!(email: "catalan@example.com", name: "Catalan")
+    hubs(:catalunya).member_enrollments.create!(member: other, membership_type: "adherent")
+    EmailDelivery.record!(mailer: "MySemistoMailer", action: "login_link", recipients: [ other.email ], status: "sent")
 
     assert_empty EmailDelivery.for_hub(@hub)
-    assert_equal [ autre.email ], EmailDelivery.for_hub(hubs(:catalunya)).pluck(:recipient)
+    assert_equal [ other.email ], EmailDelivery.for_hub(hubs(:catalunya)).pluck(:recipient)
   end
 
   test "un contact du hub est dans le périmètre (adresse mise en minuscules)" do
@@ -192,9 +192,9 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
 
   test "chaque action de chaque mailer a un libellé dans email_deliveries.kinds" do
     Rails.application.eager_load!
-    manquants = ApplicationMailer.descendants.flat_map do |mailer|
+    missing = ApplicationMailer.descendants.flat_map do |mailer|
       mailer.action_methods.map { |action| "#{mailer.name.underscore}.#{action}" }
-    end.reject { |cle| I18n.exists?("email_deliveries.kinds.#{cle}", :fr) }
-    assert_empty manquants, "libellés manquants dans config/locales/email_deliveries.fr.yml"
+    end.reject { |key| I18n.exists?("email_deliveries.kinds.#{key}", :fr) }
+    assert_empty missing, "libellés manquants dans config/locales/email_deliveries.fr.yml"
   end
 end

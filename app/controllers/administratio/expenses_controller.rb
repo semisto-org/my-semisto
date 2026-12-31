@@ -107,10 +107,10 @@ class Administratio::ExpensesController < Administratio::BaseController
 
   # Le nom affiché du fournisseur (`supplier`) suit le contact choisi, comme sur
   # la page TVA : la liste lit d'abord ce nom.
-  def appliquer_en_ligne(piece, field, brut)
+  def appliquer_en_ligne(record, field, raw)
     return super unless field == "supplier_contact_id"
-    contact = (id = valeur_en_ligne(field, brut)) && current_hub.contacts.find(id)
-    piece.update!(supplier_contact: contact, supplier: contact&.display_name.to_s)
+    contact = (id = valeur_en_ligne(field, raw)) && current_hub.contacts.find(id)
+    record.update!(supplier_contact: contact, supplier: contact&.display_name.to_s)
   end
 
   def rangee_locals(expense)

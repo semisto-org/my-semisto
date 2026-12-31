@@ -48,11 +48,11 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
   end
 
   test "proposer une idée : « Proposée », dans mon hub, et les admins prévenus" do
-    autre = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
+    other = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
     assert_difference -> { Mission.count }, 1 do
       assert_enqueued_emails 1 do
         post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json,
-             params: { title: "  Atelier de greffe  ", description: "<p>Au printemps</p>", category: "academy_logistics", duration_kind: "one_off", hub_id: autre.id }
+             params: { title: "  Atelier de greffe  ", description: "<p>Au printemps</p>", category: "academy_logistics", duration_kind: "one_off", hub_id: other.id }
       end
     end
     assert_response :created
@@ -122,9 +122,9 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     assert_equal "", json.dig("member_positioning", "location"), "un champ absent s'efface, comme le formulaire v1"
 
     get "/api/v1/my/missions/positioning"
-    choix = json.dig("member_positioning", "choix")
-    assert_equal HeroProfile::CHANTIERS, choix["chantiers"].map { _1["cle"] }
-    assert_equal "Je découvre", choix["paths"].first["libelle"]
+    choice = json.dig("member_positioning", "choix")
+    assert_equal HeroProfile::CHANTIERS, choice["chantiers"].map { _1["cle"] }
+    assert_equal "Je découvre", choice["paths"].first["libelle"]
     assert_equal 3, json.dig("member_positioning", "max_chantiers")
     assert_equal I18n.t("missions.positioning.chantiers.label"), json.dig("member_positioning", "textes", "chantiers_label")
     assert_equal I18n.t("missions.positioning.submit"), json.dig("member_positioning", "textes", "submit")

@@ -38,11 +38,11 @@ class PlantingExporter
   def isolated_rows
     @isolated_markers.filter_map { |rec| rec.recordable.palette_item&.then { |i| [ i, rec.recordable ] } }
                      .group_by { |item, _| item.id }
-                     .map do |_id, paires|
-      item = paires.first.first
-      markers = paires.map(&:last)
+                     .map do |_id, pairs|
+      item = pairs.first.first
+      markers = pairs.map(&:last)
       [ I18n.t("conceptio.editor.dashboard.isolated_row"), nil,
-        item.display_name, item.name, item.strata_label, paires.size,
+        item.display_name, item.name, item.strata_label, pairs.size,
         numbers_label(markers), crowns_label(markers), nil, nil ]
     end.sort_by { |row| row[2].to_s }
   end
@@ -51,13 +51,13 @@ class PlantingExporter
     @patches.flat_map do |patch_recording|
       patch = patch_recording.recordable
       area = @concept.area_m2_of(patch.normalized_area)
-      places = (@markers_by_patch[patch_recording.id] || []).map(&:recordable).group_by(&:palette_item_id)
+      seats = (@markers_by_patch[patch_recording.id] || []).map(&:recordable).group_by(&:palette_item_id)
       (@items_by_patch[patch_recording.id] || []).map do |line_recording|
         line = line_recording.recordable
         item = line.palette_item
         density = area && area.positive? ? (line.quantity / area).round(2) : nil
         [ patch.name, patch.state_label, item.display_name, item.name, item.strata_label,
-          line.quantity, numbers_label(places[item.id]), crowns_label(places[item.id]),
+          line.quantity, numbers_label(seats[item.id]), crowns_label(seats[item.id]),
           density, area&.round(1) ]
       end
     end
@@ -71,7 +71,7 @@ class PlantingExporter
     nums = Array(markers).filter_map { |m| m.number }.sort.uniq
     return nil if nums.empty?
     nums.slice_when { |a, b| b != a + 1 }
-        .map { |serie| serie.size > 2 ? "#{serie.first}–#{serie.last}" : serie.join(", ") }
+        .map { |series| series.size > 2 ? "#{series.first}–#{series.last}" : series.join(", ") }
         .join(", ")
   end
 

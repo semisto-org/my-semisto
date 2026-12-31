@@ -48,7 +48,7 @@ class DesignVersionTest < ActiveSupport::TestCase
     line.recordable.update!(quantity: 900)
     @scene.children.active.where(recordable_type: "CanvasFeature").first.trash!
     @cassis.update!(common_name: "Renommé", supplier: "X")
-    ajout = Recording.compose!(bucket: @design, creator: @user,
+    addition = Recording.compose!(bucket: @design, creator: @user,
                                recordable: PaletteItem.new(name: "Symphytum officinale", strata: "herbaceous"),
                                title: "Consoude").recordable
     @scene.recordable.update!(width_m: nil, height_m: nil)
@@ -70,8 +70,8 @@ class DesignVersionTest < ActiveSupport::TestCase
     # La palette : l'état figé revient, l'ajout POSTÉRIEUR reste (rien n'est perdu).
     assert_equal "Cassissier", @cassis.reload.common_name
     assert_nil @cassis.supplier
-    assert ajout.reload.persisted?
-    assert_equal "active", ajout.recording.reload.status
+    assert addition.reload.persisted?
+    assert_equal "active", addition.recording.reload.status
   end
 
   test "a deleted palette item is recreated by restore and remapped" do

@@ -115,14 +115,14 @@ module Api
         expense = Expense.build_experience(proposal: @proposal, attributes: attrs.merge(amount_excl_vat_euros: params[:amount].to_s), unplanned: unplanned)
         label = (@proposal.planned_costs[planned.to_i]&.dig("label") if planned.match?(/\A\d+\z/))
         expense.name = label if expense.name.blank?
-        refus = {}
-        refus["planned_cost"] = t_exp("planned_required") unless unplanned || label
+        refusal = {}
+        refusal["planned_cost"] = t_exp("planned_required") unless unplanned || label
         cents = expense.amount_excl_vat_cents.to_i
-        refus["amount"] = t_exp("amount_required") unless cents.positive?
-        refus["amount"] = t_exp("amount_too_high") if cents > EXPENSE_MAX_CENTS
-        refus["invoice_date"] = t_exp("date_invalid") unless invoice_date_ok?(params[:invoice_date])
-        blob = receipt_blob(refus)
-        return refuse_expense(refus) if refus.any?
+        refusal["amount"] = t_exp("amount_required") unless cents.positive?
+        refusal["amount"] = t_exp("amount_too_high") if cents > EXPENSE_MAX_CENTS
+        refusal["invoice_date"] = t_exp("date_invalid") unless invoice_date_ok?(params[:invoice_date])
+        blob = receipt_blob(refusal)
+        return refuse_expense(refusal) if refusal.any?
 
         expense.documents.attach(blob)
         unless expense.save
@@ -178,8 +178,8 @@ module Api
 
       # Le justificatif : un envoi direct à MOI, pas encore attaché ailleurs,
       # image ou PDF de 15 Mo au plus (la borne de la v1).
-      def receipt_blob(refus)
-        return refus["document"] = t_exp("document_required") if params[:document].blank?
+      def receipt_blob(refusal)
+        return refusal["document"] = t_exp("document_required") if params[:document].blank?
 
         blob = ApiDirectUpload.blob_for!(params[:document], **upload_owner, hub: Current.hub, purpose: "expense_receipt")
         # On relit les octets : ni le type annoncé ni le nom ne font foi (un HTML
@@ -187,16 +187,16 @@ module Api
         sniffed = ApiDirectUpload.sniffed_type(blob) unless blob.byte_size > RECEIPT_MAX_BYTES
         if ActiveStorage::Attachment.exists?(blob_id: blob.id) || blob.byte_size > RECEIPT_MAX_BYTES ||
            !RECEIPT_TYPES.include?(sniffed)
-          return refus["document"] = t_exp("document_invalid")
+          return refusal["document"] = t_exp("document_invalid")
         end
         blob.update!(content_type: sniffed) if blob.content_type != sniffed
         blob
       rescue ApiDirectUpload::Refused
-        refus["document"] = t_exp("document_invalid")
+        refusal["document"] = t_exp("document_invalid")
       end
 
-      def refuse_expense(refus)
-        render_error("invalid_expense", :unprocessable_content, message: refus.values.join(" "), fields: refus.keys)
+      def refuse_expense(refusal)
+        render_error("invalid_expense", :unprocessable_content, message: refusal.values.join(" "), fields: refusal.keys)
       end
 
       def refuse_impersonation!

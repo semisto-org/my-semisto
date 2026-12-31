@@ -33,8 +33,8 @@ class JumpRecentsTest < ActionDispatch::IntegrationTest
     assert_difference "RecordingVisit.count", 1 do
       get document_path(@a)
     end
-    corps = jump
-    assert_includes corps, "Plan de semis", "le jump ouvert sans saisie doit proposer mes récents"
+    body = jump
+    assert_includes body, "Plan de semis", "le jump ouvert sans saisie doit proposer mes récents"
   end
 
   test "l'ordre est celui de MA consultation, le plus récent d'abord" do
@@ -46,8 +46,8 @@ class JumpRecentsTest < ActionDispatch::IntegrationTest
     ids = RecordingVisit.where(user: @user).order(visited_at: :desc).pluck(:recording_id)
     assert_equal [ @a.id, @b.id ], ids, "le dernier ouvert passe devant"
 
-    corps = jump
-    assert_operator corps.index("Plan de semis"), :<, corps.index("Budget pépinière")
+    body = jump
+    assert_operator body.index("Plan de semis"), :<, body.index("Budget pépinière")
   end
 
   test "MODIFIER un élément ne compte pas comme l'avoir consulté" do
@@ -68,8 +68,8 @@ class JumpRecentsTest < ActionDispatch::IntegrationTest
 
   test "un récent qui correspond à la saisie passe devant les autres" do
     get document_path(@b) # « Budget pépinière », consulté
-    corps = jump("é")     # les deux titres contiennent « é »
-    assert_operator corps.index("Budget pépinière"), :<, corps.index("Plan de semis"),
+    body = jump("é")     # les deux titres contiennent « é »
+    assert_operator body.index("Budget pépinière"), :<, body.index("Plan de semis"),
       "entre deux titres qui matchent, celui que je connais vient d'abord"
   end
 

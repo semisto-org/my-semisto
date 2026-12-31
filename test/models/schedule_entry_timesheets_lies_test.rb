@@ -22,26 +22,26 @@ class ScheduleEntryTimesheetsLiesTest < ActiveSupport::TestCase
     @entry = evenement!("CA de rentrée")
   end
 
-  def evenement!(titre, debut: 7.days.ago.change(hour: 9, min: 30))
+  def evenement!(title, debut: 7.days.ago.change(hour: 9, min: 30))
     Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
                        recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 150.minutes),
-                       title: titre).recordable
+                       title: title).recordable
   end
 
-  def ligne!(personne, entry: nil, jour: @entry.group_timesheet_day, note: nil, hours: 2.5, projet: @project)
-    Timesheet.compose_for!(project: projet, creator: personne,
-                           sheet: Timesheet.new(user: personne, worked_on: jour, hours: hours,
+  def ligne!(person, entry: nil, jour: @entry.group_timesheet_day, note: nil, hours: 2.5, projet: @project)
+    Timesheet.compose_for!(project: projet, creator: person,
+                           sheet: Timesheet.new(user: person, worked_on: jour, hours: hours,
                                                 description: note, schedule_entry: entry))
   end
 
   # ── Les RATTACHÉES : un fait ────────────────────────────────────────────────
 
   test "ISC-1457 — seules les lignes portant l'id de cet événement sont rattachées" do
-    mienne = ligne!(@orga, entry: @entry).recordable
+    mine = ligne!(@orga, entry: @entry).recordable
     ligne!(@invite, entry: evenement!("Autre réunion"))
     ligne!(@invite)
 
-    assert_equal [ mienne.id ], @entry.timesheets_rattaches.map(&:id)
+    assert_equal [ mine.id ], @entry.timesheets_rattaches.map(&:id)
   end
 
   test "ISC-1457 — une ligne à la corbeille ne compte plus" do
@@ -64,36 +64,36 @@ class ScheduleEntryTimesheetsLiesTest < ActiveSupport::TestCase
   # ── Les PRÉSUMÉES : une hypothèse, plus large que le repli du pointage ──────
 
   test "ISC-1458 — même projet, même jour, sans rattachement, quelle que soit la note" do
-    sans_note = ligne!(@orga).recordable
-    autre_note = ligne!(@invite, note: "tout autre chose").recordable
+    without_note = ligne!(@orga).recordable
+    other_note = ligne!(@invite, note: "tout autre chose").recordable
 
-    presumes = @entry.timesheets_presumes.map(&:id)
-    assert_includes presumes, sans_note.id
-    assert_includes presumes, autre_note.id
+    presumed = @entry.timesheets_presumes.map(&:id)
+    assert_includes presumed, without_note.id
+    assert_includes presumed, other_note.id
     # Le repli du pointage, lui, exige la note par défaut : la maille d'ici est
     # bien plus large, et c'est la décision.
-    assert_not_includes @entry.group_timesheets_logged.pluck(:id), autre_note.id
+    assert_not_includes @entry.group_timesheets_logged.pluck(:id), other_note.id
   end
 
   test "ISC-1458 — une ligne déjà rattachée n'est jamais présumée" do
-    rattachee = ligne!(@orga, entry: @entry).recordable
+    attached = ligne!(@orga, entry: @entry).recordable
     dautre = ligne!(@invite, entry: evenement!("Autre réunion")).recordable
 
-    presumes = @entry.timesheets_presumes.map(&:id)
-    assert_not_includes presumes, rattachee.id
-    assert_not_includes presumes, dautre.id
+    presumed = @entry.timesheets_presumes.map(&:id)
+    assert_not_includes presumed, attached.id
+    assert_not_includes presumed, dautre.id
   end
 
   test "ISC-1458 — un autre jour ou un autre projet reste dehors" do
-    veille = ligne!(@orga, jour: @entry.group_timesheet_day - 1).recordable
+    eve = ligne!(@orga, jour: @entry.group_timesheet_day - 1).recordable
 
-    ailleurs = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @orga,
+    elsewhere = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @orga,
                                time_tracking_enabled: true)
-    ailleurs.project_memberships.find_or_create_by!(user: @orga)
-    dehors = ligne!(@orga, projet: ailleurs).recordable
+    elsewhere.project_memberships.find_or_create_by!(user: @orga)
+    outside = ligne!(@orga, projet: elsewhere).recordable
 
-    presumes = @entry.timesheets_presumes.map(&:id)
-    assert_not_includes presumes, veille.id
-    assert_not_includes presumes, dehors.id
+    presumed = @entry.timesheets_presumes.map(&:id)
+    assert_not_includes presumed, eve.id
+    assert_not_includes presumed, outside.id
   end
 end

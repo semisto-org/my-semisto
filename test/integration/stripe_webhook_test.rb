@@ -159,9 +159,9 @@ class StripeWebhookTest < ActionDispatch::IntegrationTest
   # la lit, et le miroir garde le signe.
   test "payout.paid inverse : le montant signé vient de la balance transaction" do
     StripeLedger.account_for(@hub)
-    lue = Struct.new(:amount).new(27_600)
+    read = Struct.new(:amount).new(27_600)
     stub_singleton(Stripe, :configured?, -> { true }) do
-      stub_singleton(Stripe::BalanceTransaction, :retrieve, ->(id) { id == "txn_inverse" ? lue : raise("id inattendu") }) do
+      stub_singleton(Stripe::BalanceTransaction, :retrieve, ->(id) { id == "txn_inverse" ? read : raise("id inattendu") }) do
         post_event(type: "payout.paid",
           data: { object: { id: "po_inverse", amount: 27_600, balance_transaction: "txn_inverse",
                             arrival_date: Time.utc(2026, 8, 31).to_i } })

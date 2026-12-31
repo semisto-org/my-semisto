@@ -47,14 +47,14 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # le scope : la même règle, à l'instance. Elle doit perdre l'icône elle aussi.
   test "désactiver retire aussi les icônes de la carte d'accueil" do
     get root_path(ancienne: 1)
-    avant = css_select("[data-testid=card-tool-icon]").size
-    assert avant.positive?, "sans icône avant, le test ne prouverait rien"
+    before = css_select("[data-testid=card-tool-icon]").size
+    assert before.positive?, "sans icône avant, le test ne prouverait rien"
 
     desactive "card_table"
 
     get root_path(ancienne: 1)
     assert_response :success
-    assert_operator css_select("[data-testid=card-tool-icon]").size, :<, avant
+    assert_operator css_select("[data-testid=card-tool-icon]").size, :<, before
   end
 
   # Les onglets des réglages du projet lisent la MÊME porte : sinon il garderait une
@@ -82,12 +82,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
 
   test "un POST d'installation forgé sur un type désactivé est refusé" do
     desactive "card_table"
-    neuf = Project.create!(hub: @hub, name: "Neuf", kind: "circle", access: "all_access", creator: @user)
+    new = Project.create!(hub: @hub, name: "Neuf", kind: "circle", access: "all_access", creator: @user)
 
-    assert_no_difference -> { neuf.tools.count } do
-      post project_tools_path(neuf), params: { kind: "card_table" }
+    assert_no_difference -> { new.tools.count } do
+      post project_tools_path(new), params: { kind: "card_table" }
     end
-    assert_redirected_to edit_project_path(neuf, anchor: "project-tabs-settings")
+    assert_redirected_to edit_project_path(new, anchor: "project-tabs-settings")
   end
 
   test "le picker de création ne propose plus l'outil désactivé" do
@@ -95,8 +95,8 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    formulaire = JSON.parse(response.body)["new_project"]
-    kinds = formulaire["outils"].map { _1["kind"] }
+    form = JSON.parse(response.body)["new_project"]
+    kinds = form["outils"].map { _1["kind"] }
     assert_not_includes kinds, "card_table"
     assert_includes kinds, "message_board"
   end
@@ -108,11 +108,11 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
 
     post projects_path, params: { project: { name: "Sans cartes", kind: "circle" },
                                   tools: %w[card_table message_board] }
-    projet = Project.order(:id).last
-    assert_equal "Sans cartes", projet.name
-    assert_not projet.tools.exists?(kind: "card_table"),
+    project = Project.order(:id).last
+    assert_equal "Sans cartes", project.name
+    assert_not project.tools.exists?(kind: "card_table"),
       "un projet neuf ne doit pas naître équipé d'un outil que le hub vient d'éteindre"
-    assert projet.tools.exists?(kind: "message_board"), "le reste du picker est installé"
+    assert project.tools.exists?(kind: "message_board"), "le reste du picker est installé"
   end
 
   # ── L'URL directe
@@ -130,60 +130,60 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── LE test qui compte le plus : MASQUER N'EST PAS SUPPRIMER
 
   test "aller-retour : désactiver puis réactiver rend exactement le même outil" do
-    colonne = @table.root_recording.children.order(:position).first
-    carte = Recording.compose!(bucket: @project, creator: @user, parent: colonne,
+    column = @table.root_recording.children.order(:position).first
+    card = Recording.compose!(bucket: @project, creator: @user, parent: column,
                                recordable: Card.new, title: "Appeler le pépiniériste")
 
-    avant = {
-      outil: @table.id, racine: @table.root_recording_id, colonne: colonne.id,
-      carte: carte.id, titre: carte.title,
+    before = {
+      outil: @table.id, racine: @table.root_recording_id, colonne: column.id,
+      carte: card.id, titre: card.title,
       colonnes: @table.root_recording.children.order(:position).pluck(:id, :title),
       colonne_dock: [ @table.column, @table.position ]
     }
-    outils_avant = Tool.count
-    recordings_avant = Recording.count
+    tools_before = Tool.count
+    recordings_before = Recording.count
 
     desactive "card_table"
 
-    assert_equal outils_avant, Tool.count, "aucun Tool supprimé"
-    assert_equal recordings_avant, Recording.count, "aucun recording supprimé"
-    assert_nil Recording.find(carte.id).trashed_at, "aucun recording mis à la corbeille"
+    assert_equal tools_before, Tool.count, "aucun Tool supprimé"
+    assert_equal recordings_before, Recording.count, "aucun recording supprimé"
+    assert_nil Recording.find(card.id).trashed_at, "aucun recording mis à la corbeille"
 
     reactive "card_table"
 
-    apres = @project.reload.tools.find_by(kind: "card_table")
-    assert_equal avant[:outil], apres.id
-    assert_equal avant[:racine], apres.root_recording_id
-    assert_equal avant[:colonnes], apres.root_recording.children.order(:position).pluck(:id, :title)
-    assert_equal [ apres.column, apres.position ], avant[:colonne_dock],
+    after = @project.reload.tools.find_by(kind: "card_table")
+    assert_equal before[:outil], after.id
+    assert_equal before[:racine], after.root_recording_id
+    assert_equal before[:colonnes], after.root_recording.children.order(:position).pluck(:id, :title)
+    assert_equal [ after.column, after.position ], before[:colonne_dock],
       "même position dans le dock qu'avant"
 
-    carte.reload
-    assert_equal avant[:carte], carte.id
-    assert_equal avant[:titre], carte.title
-    assert_equal "active", carte.status
+    card.reload
+    assert_equal before[:carte], card.id
+    assert_equal before[:titre], card.title
+    assert_equal "active", card.status
 
     get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 1
-    get card_table_path(apres.root_recording, ancienne: 1)
+    get card_table_path(after.root_recording, ancienne: 1)
     assert_response :success
   end
 
   # ── Isolation stricte
 
   test "la bascule d'un hub ne touche pas le hub voisin" do
-    autre_projet = Project.create!(hub: @autre_hub, name: "Cercle catalan", kind: "circle",
+    other_project = Project.create!(hub: @autre_hub, name: "Cercle catalan", kind: "circle",
                                    access: "all_access", creator: @user)
-    autre_projet.project_memberships.find_or_create_by!(user: @user)
-    autre_projet.install_tool!(kind: "card_table", creator: @user)
+    other_project.project_memberships.find_or_create_by!(user: @user)
+    other_project.install_tool!(kind: "card_table", creator: @user)
 
     desactive "card_table"
 
     post switch_hub_path(@autre_hub)
-    get project_path(autre_projet, ancienne: 1)
+    get project_path(other_project, ancienne: 1)
     assert_response :success
     assert_select "[data-tool-kind=card_table]", 1, "aucune fuite inter-hubs"
-    get edit_project_path(autre_projet, ancienne: 1)
+    get edit_project_path(other_project, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 1
   end
 
@@ -203,24 +203,24 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   end
 
   test "désactiver le Chat n'abonne plus d'office les nouveaux arrivants" do
-    salon = @project.install_tool!(kind: "campfire", creator: @user).root_recording
+    channel = @project.install_tool!(kind: "campfire", creator: @user).root_recording
 
     # Le contrôle : Chat actif, arriver dans le projet abonne au salon.
-    temoin = users(:two)
-    @project.project_memberships.create!(user: temoin)
-    assert Subscription.exists?(subscribable: salon, user_id: temoin.id),
+    witness = users(:two)
+    @project.project_memberships.create!(user: witness)
+    assert Subscription.exists?(subscribable: channel, user_id: witness.id),
       "sans cet abonnement d'office, le test suivant ne prouverait rien"
 
     desactive "campfire"
 
-    autre = Project.create!(hub: @hub, name: "Second cercle", kind: "circle",
+    other = Project.create!(hub: @hub, name: "Second cercle", kind: "circle",
                             access: "all_access", creator: @user)
-    second_salon = autre.install_tool!(kind: "campfire", creator: @user).root_recording
-    autre.project_memberships.create!(user: temoin)
+    second_channel = other.install_tool!(kind: "campfire", creator: @user).root_recording
+    other.project_memberships.create!(user: witness)
 
-    assert_not Subscription.exists?(subscribable: second_salon, user_id: temoin.id),
+    assert_not Subscription.exists?(subscribable: second_channel, user_id: witness.id),
       "un salon que le hub ne propose plus n'abonne plus personne d'office"
-    assert Subscription.exists?(subscribable: salon, user_id: temoin.id),
+    assert Subscription.exists?(subscribable: channel, user_id: witness.id),
       "les abonnements DÉJÀ posés ne sont pas effacés — éteindre n'efface rien"
   end
 
@@ -229,12 +229,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   test "l'API refuse d'installer un type désactivé avec 422 tool_not_installable" do
     token = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
-    neuf = Project.create!(hub: @hub, name: "Neuf API", kind: "circle", access: "all_access", creator: @user)
+    new = Project.create!(hub: @hub, name: "Neuf API", kind: "circle", access: "all_access", creator: @user)
 
     desactive "card_table"
 
-    assert_no_difference -> { neuf.tools.count } do
-      post "/api/v1/projects/#{neuf.id}/tools", params: { kind: "card_table" }, headers: auth
+    assert_no_difference -> { new.tools.count } do
+      post "/api/v1/projects/#{new.id}/tools", params: { kind: "card_table" }, headers: auth
     end
     assert_response :unprocessable_content
     assert_equal "tool_not_installable", response.parsed_body.dig("error", "code")
@@ -244,11 +244,11 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   test "l'API installe encore ce que le hub propose" do
     token = ApiToken.create!(user: @user, hub: @hub, name: "test", scopes: %w[projecto])
     auth = { "Authorization" => "Bearer #{token.raw_token}" }
-    neuf = Project.create!(hub: @hub, name: "Neuf API 2", kind: "circle", access: "all_access", creator: @user)
+    new = Project.create!(hub: @hub, name: "Neuf API 2", kind: "circle", access: "all_access", creator: @user)
 
     desactive "card_table"
 
-    post "/api/v1/projects/#{neuf.id}/tools", params: { kind: "todoset" }, headers: auth
+    post "/api/v1/projects/#{new.id}/tools", params: { kind: "todoset" }, headers: auth
     assert_response :created
   end
 end

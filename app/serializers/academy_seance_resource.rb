@@ -43,14 +43,14 @@ class AcademySeanceResource
 
   attribute :champs do |p|
     e = p.entry
-    debut = e.starts_at&.in_time_zone
-    fin = e.ends_at&.in_time_zone
+    start = e.starts_at&.in_time_zone
+    finish = e.ends_at&.in_time_zone
     {
       titre: p.recording&.title.to_s,
-      debut_date: debut&.strftime("%Y-%m-%d"),
-      debut_heure: debut&.strftime("%H:%M"),
-      fin_date: fin&.strftime("%Y-%m-%d"),
-      fin_heure: fin&.strftime("%H:%M"),
+      debut_date: start&.strftime("%Y-%m-%d"),
+      debut_heure: start&.strftime("%H:%M"),
+      fin_date: finish&.strftime("%Y-%m-%d"),
+      fin_heure: finish&.strftime("%H:%M"),
       journee: e.all_day ? true : false,
       point_rdv: e.meeting_point.to_s,
       # Un texte que l'éditeur sait relire se rend en source (pièces et blocs gardés
@@ -90,7 +90,7 @@ class AcademySeanceResource
     Contact.animateurs_proposables(p.activity.hub, p.entry.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
   end
 
-  def self.texte_riche(riche)
-    EditeurRiche.relisible_avec_pieces?(riche) ? CorpsRicheAvecPieces.source_html(riche) : HtmlRiche.assaini(riche)
+  def self.texte_riche(rich)
+    EditeurRiche.relisible_avec_pieces?(rich) ? CorpsRicheAvecPieces.source_html(rich) : HtmlRiche.assaini(rich)
   end
 end

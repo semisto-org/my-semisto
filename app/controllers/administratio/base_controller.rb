@@ -43,10 +43,10 @@ class Administratio::BaseController < InterfaceController
     scope.where(total_incl_vat_cents: min..max)
   end
 
-  def montant_borne(valeur)
-    texte = valeur.to_s.gsub(/[\s\u00a0€]/, "").tr(",", ".")
-    return nil unless texte.match?(/\A-?\d+(\.\d+)?\z/)
-    (BigDecimal(texte) * 100).round.to_i
+  def montant_borne(value)
+    text = value.to_s.gsub(/[\s\u00a0€]/, "").tr(",", ".")
+    return nil unless text.match?(/\A-?\d+(\.\d+)?\z/)
+    (BigDecimal(text) * 100).round.to_i
   end
 
   # Pagination simple (offset/limit, patron Planto). Pose @total_count, @page, @pages
@@ -74,8 +74,8 @@ class Administratio::BaseController < InterfaceController
   # 2026-11-01 — les projets sur lesquels au moins une pièce de la liste est
   # ventilée : ce que propose le filtre « Projet ventilé » (archivés compris,
   # une pièce de l'an dernier y pointe peut-être encore).
-  def projets_ventiles(allocation_class, foreign_key, pieces)
-    ids = allocation_class.where(foreign_key => pieces.select(:id)).distinct.select(:project_id)
+  def projets_ventiles(allocation_class, foreign_key, records)
+    ids = allocation_class.where(foreign_key => records.select(:id)).distinct.select(:project_id)
     current_hub.projects.where(id: ids).includes(:pole).order(:name).to_a
   end
 

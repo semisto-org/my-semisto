@@ -514,8 +514,8 @@ module MySemistoHelper
   # celle du membre : ses coordonnées précises ne quittent pas le serveur.
   def my_semisto_map_members_json(members, positions = AnnuaireMembres.positions_communes)
     data = members.filter_map do |m|
-      position_commune = AnnuaireMembres.position_de(m, positions)
-      next if position_commune.nil?
+      municipality_position = AnnuaireMembres.position_de(m, positions)
+      next if municipality_position.nil?
 
       {
         id:       m.id,
@@ -532,8 +532,8 @@ module MySemistoHelper
         # La clé de commune normalisée par le serveur : seule clé de regroupement.
         place_key: CommunePosition.key_for_city(m.city),
         search:   [ m.name, m.city, m.bio_text, Array(m.expertise).join(" ") ].join(" ").downcase,
-        lat:      position_commune[0],
-        lng:      position_commune[1],
+        lat:      municipality_position[0],
+        lng:      municipality_position[1],
         color:    my_semisto_avatar_color(m),
         initials: my_semisto_initials(m),
         avatar:   (m.avatar_image.attached? ? url_for(m.avatar_image) : nil),

@@ -65,10 +65,10 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     nova = User.nova
     Membership.find_or_create_by!(user: nova, hub: @hub) { |m| m.role = "member" }
-    sans_lien = User.create!(email_address: "sans.lien@exemple.org", first_name: "Sans", password: "password")
-    Membership.create!(user: sans_lien, hub: hubs(:catalunya), role: "member")
+    without_link = User.create!(email_address: "sans.lien@exemple.org", first_name: "Sans", password: "password")
+    Membership.create!(user: without_link, hub: hubs(:catalunya), role: "member")
 
-    { @superadmin => "not_self", nova => "not_human", sans_lien => "not_member" }.each do |user, code|
+    { @superadmin => "not_self", nova => "not_human", without_link => "not_member" }.each do |user, code|
       assert_no_difference -> { ImpersonationSession.count } do
         demarrer(user: user)
       end
@@ -83,11 +83,11 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     demarrer
     assert_response :created
-    tiers = User.create!(email_address: "tiers@exemple.org", first_name: "Tiers", password: "password")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
+    third_party = User.create!(email_address: "tiers@exemple.org", first_name: "Tiers", password: "password")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
 
     assert_no_difference -> { ImpersonationSession.count } do
-      demarrer(user: tiers)
+      demarrer(user: third_party)
     end
     assert_response :conflict
     assert_equal "already_impersonating", corps.dig("error", "code")
@@ -195,43 +195,43 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
   # Une barre oblique inverse dans un nom ne devient pas une référence arrière
   # (barre oblique inverse puis accent grave) qui recopierait la tête de la page dans l'attribut.
   test "un nom avec des barres obliques inverses passe tel quel dans le message de la page" do
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     @cible.update!(first_name: "Noe \\` x", last_name: "Dupont")
     sign_in_as @superadmin
     demarrer
     delete "/api/v1/impersonation", as: :json, headers: ecran
-    message, cible = corps.values_at("message", "redirect")
+    message, target = corps.values_at("message", "redirect")
     assert_includes message, "Noe \\` x"
 
-    get cible
+    get target
     doc = Nokogiri::HTML(response.body)
     assert_equal message, doc.at_css('meta[name="flash-notice"]')["content"]
     assert_equal 1, doc.css("title").size
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "le message de sortie passe à la page de l'app rechargée, une seule fois" do
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     @cible.update!(first_name: %(Noé <b>"x"</b>), last_name: "Dupont")
     sign_in_as @superadmin
     demarrer
     delete "/api/v1/impersonation", as: :json, headers: ecran
-    message, cible = corps.values_at("message", "redirect")
+    message, target = corps.values_at("message", "redirect")
 
-    get cible
+    get target
     assert_response :success
     meta = Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')
     assert meta, "la page de l'app reçoit le message de sortie"
     assert_equal message, meta["content"]
     assert_not_includes response.body, "<b>", "le message est échappé"
 
-    get cible
+    get target
     assert_not_includes response.body, "flash-notice", "le message ne se redit pas"
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   # Michael 2026-12-15 : un membre NON ACTIF (rien qu'un accès à l'Espace Membre,
@@ -249,12 +249,12 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     get "/api/v1/network/impersonations", params: { q: "lambert" }
     assert_response :success
-    portail = corps.dig("impersonations", "portal_results")
-    assert_equal [ noah.id ], portail.map { |r| r["member_id"] }
-    assert_equal "Noah Lambert", portail.first["name"]
-    assert_equal "noah.lambert@exemple.org", portail.first["email"]
-    assert_equal [ @hub.name ], portail.first["hubs"].map { |h| h["name"] }
-    assert_equal I18n.t("network.impersonation.role_portal"), portail.first["role_label"]
+    portal = corps.dig("impersonations", "portal_results")
+    assert_equal [ noah.id ], portal.map { |r| r["member_id"] }
+    assert_equal "Noah Lambert", portal.first["name"]
+    assert_equal "noah.lambert@exemple.org", portal.first["email"]
+    assert_equal [ @hub.name ], portal.first["hubs"].map { |h| h["name"] }
+    assert_equal I18n.t("network.impersonation.role_portal"), portal.first["role_label"]
     assert_equal [], corps.dig("impersonations", "results")
 
     # La cible d'équipe (adhésion dans un hub) reste dans la liste par hub, pas ici.
@@ -282,10 +282,10 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     assert_response :created
     url = corps["redirect"]
     assert_match %r{\A/my/auth/verify\?token=}, url
-    evenement = Event.where(action: "my_semisto.impersonated").order(:id).last
-    assert_equal @superadmin, evenement.actor
-    assert_equal noah.id, evenement.details["member_id"]
-    assert_equal contact.id, evenement.details["contact_id"]
+    event = Event.where(action: "my_semisto.impersonated").order(:id).last
+    assert_equal @superadmin, event.actor
+    assert_equal noah.id, event.details["member_id"]
+    assert_equal contact.id, event.details["contact_id"]
 
     # Le jeton ouvre le portail en prise d'identité (le marqueur du portail est posé).
     get url

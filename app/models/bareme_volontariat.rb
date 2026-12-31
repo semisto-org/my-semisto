@@ -35,21 +35,21 @@ module BaremeVolontariat
 
   # Le plafond voiture en vigueur à cette date (€ par km), ou nil.
   def km_voiture(on = Date.current)
-    KM_VOITURE.find { |du, au, _| (du..au).cover?(on) }&.last
+    KM_VOITURE.find { |du, to, _| (du..to).cover?(on) }&.last
   end
 
   # La période du plafond voiture qui couvre cette date : [du, au], ou nil.
   def km_voiture_periode(on = Date.current)
-    KM_VOITURE.find { |du, au, _| (du..au).cover?(on) }&.first(2)
+    KM_VOITURE.find { |du, to, _| (du..to).cover?(on) }&.first(2)
   end
 
   # Les plafonds forfaitaires de l'année, ou nil si l'année n'est pas au barème.
-  def forfait(annee) = FORFAITS[annee.to_i]
+  def forfait(year) = FORFAITS[year.to_i]
 
   # Un tarif (en cents par km) dépasse-t-il le plafond à cette date ? nil quand
   # la date est hors barème (on ne sait pas).
   def tarif_au_dessus?(rate_cents, on = Date.current)
-    plafond = km_voiture(on) or return nil
-    BigDecimal(rate_cents.to_i) / 100 > plafond
+    cap = km_voiture(on) or return nil
+    BigDecimal(rate_cents.to_i) / 100 > cap
   end
 end

@@ -20,26 +20,26 @@
 module Messagerie::Diffusion
   module_function
 
-  def conversation(lieu, id) = "messagerie:#{lieu}:#{id}"
+  def conversation(venue, id) = "messagerie:#{venue}:#{id}"
   def personnel(user, hub) = "messagerie:personne:#{user.id}:#{hub.id}"
 
   # `quoi` : cree, modifie (texte, réaction, aperçu, résumé de fil) ou retire.
-  def message!(message, quoi)
+  def message!(message, what)
     sans_casser do
-      signaler_message(message, quoi)
+      signaler_message(message, what)
     end
   end
 
-  def signaler_message(message, quoi)
-    lieu, id =
+  def signaler_message(message, what)
+    venue, id =
       case message
       when CampfireLine then [ "canal", message.campfire&.recording&.id ]
       when PingMessage then [ "direct", message.ping_conversation_id ]
       end
     return if id.nil?
 
-    ActionCable.server.broadcast(conversation(lieu, id), {
-      type: "message", quoi: quoi.to_s, id: message.id,
+    ActionCable.server.broadcast(conversation(venue, id), {
+      type: "message", quoi: what.to_s, id: message.id,
       racine_id: message.thread_parent_id, dans_le_flux: message.dans_le_flux?
     })
   end
@@ -57,9 +57,9 @@ module Messagerie::Diffusion
   end
 
   # « … écrit » : un signal que le client éteint seul après quelques secondes.
-  def ecrit!(destinataire, hub, lieu:, id:, auteur:)
+  def ecrit!(recipient, hub, lieu:, id:, auteur:)
     sans_casser do
-      ActionCable.server.broadcast(personnel(destinataire, hub), {
+      ActionCable.server.broadcast(personnel(recipient, hub), {
         type: "ecrit", lieu: lieu, id: id.to_i, qui: { id: auteur.id, name: auteur.display_name }
       })
     end

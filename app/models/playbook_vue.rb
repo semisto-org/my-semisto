@@ -74,18 +74,18 @@ class PlaybookVue
 
   def page(recording)
     page = recording.recordable
-    chapitre = recording.parent
+    chapter = recording.parent
     editable = page.editable_by?(user)
-    voisines = pages_par_chapitre[chapitre.id] || []
-    i = voisines.index { _1.id == recording.id }
-    precedente = voisines[i - 1] if i&.positive?
-    suivante = voisines[i + 1] if i
-    lecture = page.reads.find_by(user: user)
+    neighbours = pages_par_chapitre[chapter.id] || []
+    i = neighbours.index { _1.id == recording.id }
+    previous = neighbours[i - 1] if i&.positive?
+    following = neighbours[i + 1] if i
+    reading = page.reads.find_by(user: user)
     {
       sommaire: sommaire,
       id: recording.id,
       titre: recording.title,
-      chapitre: { id: chapitre.id, titre: chapitre.title, lien: lien_chapitre(chapitre) },
+      chapitre: { id: chapter.id, titre: chapter.title, lien: lien_chapitre(chapter) },
       auteurs: page.authors.map { personne_avec_avatar(_1) },
       mis_a_jour: t("playbook.mis_a_jour", date: I18n.l(page.updated_at.to_date, format: :long)),
       historique: page.versions.any? ? { libelle: t("playbook.historique_lien", count: page.versions.size), lien: "#{lien_page(recording)}/history" } : nil,
@@ -96,7 +96,7 @@ class PlaybookVue
       # passent sous celui de la page, pour un plan juste au lecteur d'écran.
       corps_html: page.body.present? ? corps(page) : nil,
       page_cle: page.key_page && page.published? ? {
-        lue: lecture ? t("playbook.lu_le", date: I18n.l(lecture.created_at.to_date, format: :long)) : nil,
+        lue: reading ? t("playbook.lu_le", date: I18n.l(reading.created_at.to_date, format: :long)) : nil,
         invite: t("playbook.page_cle_invite"),
         # Qui l'a lue : pour les admins du hub, comme la v1.
         lecteurs: gestionnaire? ? {
@@ -104,8 +104,8 @@ class PlaybookVue
           noms: page.reads.includes(:user).order(:created_at).map { _1.user.display_name }.to_sentence.presence
         } : nil
       } : nil,
-      precedente: precedente && { titre: precedente.title, lien: lien_page(precedente) },
-      suivante: suivante && { titre: suivante.title, lien: lien_page(suivante) },
+      precedente: previous && { titre: previous.title, lien: lien_page(previous) },
+      suivante: following && { titre: following.title, lien: lien_page(following) },
       invite_commentaire: t("playbook.invite_commentaire"),
       # Commenter et suivre écrivent dans le QG : comme la v1, qui le lit sans
       # pouvoir y écrire (QG `invite_only` dont on n'est pas membre) lit le fil
@@ -131,9 +131,9 @@ class PlaybookVue
           libelle: t("playbook.modifie_par", nom: v.auteur.display_name, date: I18n.l(v.quand, format: :long)),
           titre: v.titre_avant == v.titre_apres ? nil : { avant: v.titre_avant, apres: v.titre_apres },
           morceaux: v.morceaux.map do |m|
-            texte = m.texte
-            texte = "#{texte.first(180)} … #{texte.last(180)}" if m.genre == :egal && texte.length > 400
-            { genre: m.genre.to_s, texte: texte }
+            text = m.texte
+            text = "#{text.first(180)} … #{text.last(180)}" if m.genre == :egal && text.length > 400
+            { genre: m.genre.to_s, texte: text }
           end
         }
       end

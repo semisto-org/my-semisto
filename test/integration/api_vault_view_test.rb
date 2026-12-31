@@ -27,9 +27,9 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
     @b = dossier("B")
   end
 
-  def dossier(titre, projet: @projet, parent: @coffre)
+  def dossier(title, projet: @projet, parent: @coffre)
     Current.set(user: @autre, hub: projet.hub) do
-      Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Vault.new, title: titre)
+      Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Vault.new, title: title)
     end
   end
 
@@ -39,8 +39,8 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["view"]
   end
 
-  def basculer(dossier, ouvert, **options)
-    patch "/api/v1/vaults/#{dossier.id}/expansion", params: { open: ouvert }, headers: @auth, as: :json, **options
+  def basculer(folder, open, **options)
+    patch "/api/v1/vaults/#{folder.id}/expansion", params: { open: open }, headers: @auth, as: :json, **options
   end
 
   def erreur = JSON.parse(response.body).dig("error", "code")
@@ -131,20 +131,20 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
   end
 
   test "un dossier d'un hub dont je ne suis pas membre : 404, rien d'écrit ; sans session : 401" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    projet = Current.set(user: @autre, hub: ailleurs) do
-      p = Project.create!(hub: ailleurs, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
+    project = Current.set(user: @autre, hub: elsewhere) do
+      p = Project.create!(hub: elsewhere, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
       p.project_memberships.find_or_create_by!(user: @autre)
       p
     end
-    racine = Current.set(user: @autre, hub: ailleurs) { projet.install_tool!(kind: "vault", creator: @autre).root_recording }
-    secret = dossier("Confidentiel", projet: projet, parent: racine)
+    root = Current.set(user: @autre, hub: elsewhere) { project.install_tool!(kind: "vault", creator: @autre).root_recording }
+    secret = dossier("Confidentiel", projet: project, parent: root)
 
     basculer(secret, true)
     assert_response :not_found
     assert_equal 0, FolderExpansion.where(recording: secret).count
-    get "/api/v1/vaults/#{racine.id}", headers: @auth
+    get "/api/v1/vaults/#{root.id}", headers: @auth
     assert_response :not_found
     assert_not_includes response.body, "Confidentiel"
 

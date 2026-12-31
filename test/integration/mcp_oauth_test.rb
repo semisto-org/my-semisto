@@ -125,10 +125,10 @@ class McpOauthTest < ActionDispatch::IntegrationTest
     client_id = register
     @user = users(:two) # membre de Wallonie seulement
     sign_in_as @user
-    autre_hub = hubs(:catalunya)
-    assert_not @user.memberships.exists?(hub: autre_hub), "prémisse : pas membre de ce hub"
+    other_hub = hubs(:catalunya)
+    assert_not @user.memberships.exists?(hub: other_hub), "prémisse : pas membre de ce hub"
     assert_no_difference -> { OauthAuthorizationCode.count } do
-      post "/oauth/authorize", params: authorize_params(client_id).merge(decision: "allow", hub_id: autre_hub.id)
+      post "/oauth/authorize", params: authorize_params(client_id).merge(decision: "allow", hub_id: other_hub.id)
     end
     assert_equal "access_denied", Rack::Utils.parse_query(URI.parse(response.location).query)["error"]
   end

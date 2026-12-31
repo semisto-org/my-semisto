@@ -46,10 +46,10 @@ class ChannelMuteTest < ActionDispatch::IntegrationTest
   test "dans son groupe, un canal en sourdine descend en bas" do
     b = Project.create!(hub: @hub, name: "Arboretum", kind: "circle", creator: @autre)
     b.project_memberships.create!(user: @moi)
-    b_salon = b.tools.find_by(kind: "campfire")&.root_recording || b.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
-    ChannelMute.mute!(@moi, b_salon.recordable)
+    b_channel = b.tools.find_by(kind: "campfire")&.root_recording || b.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
+    ChannelMute.mute!(@moi, b_channel.recordable)
 
-    noms = Messagerie.new(user: @moi, hub: @hub).sections.flat_map(&:canaux).map(&:nom)
-    assert_equal [ "Verger Dupont", "Arboretum" ], noms
+    names = Messagerie.new(user: @moi, hub: @hub).sections.flat_map(&:canaux).map(&:nom)
+    assert_equal [ "Verger Dupont", "Arboretum" ], names
   end
 end

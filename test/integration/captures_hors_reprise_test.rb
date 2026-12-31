@@ -137,8 +137,8 @@ class CapturesHorsRepriseTest < ActiveSupport::TestCase
   # ── La liste d'exceptions : elle fait taire un site NOMMÉ, et lui seul ──────
 
   test "une entrée d'exception fait taire le site qu'elle nomme, et le retirer le réveille" do
-    Dir.mktmpdir do |racine|
-      ecrire!(racine, "expresse_test.rb", <<~RUBY)
+    Dir.mktmpdir do |root|
+      ecrire!(root, "expresse_test.rb", <<~RUBY)
         class ExpresseTest < ApplicationSystemTestCase
           test "le motif" do
             el = find("[data-testid=x]")
@@ -147,22 +147,22 @@ class CapturesHorsRepriseTest < ActiveSupport::TestCase
           end
         end
       RUBY
-      cle = "test/system/expresse_test.rb:5"
+      key = "test/system/expresse_test.rb:5"
 
-      assert_not_nil GardeCapturePuisScript.verdict(racine: racine),
+      assert_not_nil GardeCapturePuisScript.verdict(racine: root),
                      "sans exception, le site doit faire rougir"
-      assert_nil GardeCapturePuisScript.verdict(racine: racine, exceptions: { cle => "raison écrite" }),
+      assert_nil GardeCapturePuisScript.verdict(racine: root, exceptions: { key => "raison écrite" }),
                  "l'exception doit faire taire EXACTEMENT ce site"
-      assert_not_nil GardeCapturePuisScript.verdict(racine: racine, exceptions: { "test/system/ailleurs_test.rb:9" => "autre" }),
+      assert_not_nil GardeCapturePuisScript.verdict(racine: root, exceptions: { "test/system/ailleurs_test.rb:9" => "autre" }),
                      "une exception qui vise ailleurs ne doit rien faire taire ici"
     end
   end
 
   test "toute exception de la liste livrée porte une raison écrite" do
     exceptions = GardeCapturePuisScript::EXCEPTIONS
-    exceptions.each do |cle, raison|
-      assert raison.to_s.strip.length > 30,
-             "#{cle} : une exception sans raison écrite est un oubli, pas une exception"
+    exceptions.each do |key, reason|
+      assert reason.to_s.strip.length > 30,
+             "#{key} : une exception sans raison écrite est un oubli, pas une exception"
     end
     # La liste est vide au terme de #1350 : le dire ici, c'est empêcher qu'on la
     # croie éprouvée par ce test alors qu'il n'aurait rien parcouru.
@@ -172,15 +172,15 @@ class CapturesHorsRepriseTest < ActiveSupport::TestCase
   private
 
   def verdict_pour(source)
-    Dir.mktmpdir do |racine|
-      ecrire!(racine, "fixture_test.rb", source)
-      GardeCapturePuisScript.verdict(racine: racine)
+    Dir.mktmpdir do |root|
+      ecrire!(root, "fixture_test.rb", source)
+      GardeCapturePuisScript.verdict(racine: root)
     end
   end
 
-  def ecrire!(racine, nom, source)
-    dossier = File.join(racine, "test", "system")
-    FileUtils.mkdir_p(dossier)
-    File.write(File.join(dossier, nom), source)
+  def ecrire!(root, name, source)
+    folder = File.join(root, "test", "system")
+    FileUtils.mkdir_p(folder)
+    File.write(File.join(folder, name), source)
   end
 end

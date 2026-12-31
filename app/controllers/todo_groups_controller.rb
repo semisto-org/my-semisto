@@ -18,9 +18,9 @@ class TodoGroupsController < ApplicationController
   end
 
   def update
-    groupe = visible_recording!("TodoGroup", params[:id])
-    groupe.recordable.rename!(params.require(:todo_group)[:title])
-    redirect_to todoset_return_path(groupe.ancestor_todoset, q: params[:q].presence,
+    group = visible_recording!("TodoGroup", params[:id])
+    group.recordable.rename!(params.require(:todo_group)[:title])
+    redirect_to todoset_return_path(group.ancestor_todoset, q: params[:q].presence,
                   display: params[:display].presence, completed: params[:completed].presence),
                 notice: t("flash.todo_groups.renamed")
   end

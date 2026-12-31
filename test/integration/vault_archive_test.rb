@@ -32,12 +32,12 @@ class VaultArchiveTest < ActionDispatch::IntegrationTest
     get download_vault_path(@vault)
     perform_enqueued_jobs
     assert @vault.recordable.reload.archive_ready?
-    demande_avant = @vault.recordable.archive_requested_at
+    request_before = @vault.recordable.archive_requested_at
 
-    lecteur = users(:two)
+    reader = users(:two)
     @project.update!(access: "invite_only")
-    assert_not @project.writable_by?(lecteur), "le décor : l'autre ne fait que lire"
-    sign_in_as lecteur
+    assert_not @project.writable_by?(reader), "le décor : l'autre ne fait que lire"
+    sign_in_as reader
     post switch_hub_path(@hub)
 
     assert_no_enqueued_jobs(only: VaultZipJob) do
@@ -45,7 +45,7 @@ class VaultArchiveTest < ActionDispatch::IntegrationTest
     end
     assert_response :forbidden
     assert @vault.recordable.reload.archive.attached?, "un lecteur ne détruit pas l'archive partagée"
-    assert_equal demande_avant, @vault.recordable.reload.archive_requested_at
+    assert_equal request_before, @vault.recordable.reload.archive_requested_at
   end
 
   test "une fois le job exécuté, l'archive est attachée et le lien remplace l'attente" do
@@ -67,8 +67,8 @@ class VaultArchiveTest < ActionDispatch::IntegrationTest
     # #804 — la page porte DEUX abonnements depuis que la sidebar Hey! est en
     # temps réel : compter les balises ne dit plus rien. On vérifie celle qui
     # nous intéresse, par son nom de flux — c'est ce que le test voulait dire.
-    flux = Turbo::StreamsChannel.signed_stream_name([ @vault, :archive ])
-    assert_select "turbo-cable-stream-source[signed-stream-name=?]", flux
+    stream = Turbo::StreamsChannel.signed_stream_name([ @vault, :archive ])
+    assert_select "turbo-cable-stream-source[signed-stream-name=?]", stream
   end
 
   # Le 404 de la revue : le blob est attaché, mais son fichier n'est plus là.

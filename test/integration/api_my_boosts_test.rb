@@ -30,12 +30,12 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     @tableau = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @moi).root_recording
   end
 
-  def un_message(titre, par: @moi, corps: "Le verger est planté.")
-    Recording.compose!(bucket: @projet, creator: par, parent: @tableau, recordable: Message.new(body: corps), title: titre)
+  def un_message(title, par: @moi, corps: "Le verger est planté.")
+    Recording.compose!(bucket: @projet, creator: par, parent: @tableau, recordable: Message.new(body: corps), title: title)
   end
 
-  def booster(cible, par: @autre, contenu: "🎉", il_y_a: 1.hour)
-    cible.boost!(booster: par, content: contenu).tap { |b| b.update_columns(created_at: il_y_a.ago) }
+  def booster(target, par: @autre, contenu: "🎉", il_y_a: 1.hour)
+    target.boost!(booster: par, content: contenu).tap { |b| b.update_columns(created_at: il_y_a.ago) }
   end
 
   def lire
@@ -57,70 +57,70 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   # UTC il est déjà 0 h 30 le lendemain à Bruxelles.
   test "les journées suivent le fuseau de l'app : 23 h 30 UTC est déjà le lendemain à Bruxelles" do
     travel_to Time.utc(2026, 12, 8, 23, 30) do
-      annonce = un_message("Annonce du verger")
-      booster(annonce, contenu: "🎉", il_y_a: 10.minutes)
-      booster(annonce, par: @troisieme, contenu: "Bravo", il_y_a: 40.minutes)
+      announcement = un_message("Annonce du verger")
+      booster(announcement, contenu: "🎉", il_y_a: 10.minutes)
+      booster(announcement, par: @troisieme, contenu: "Bravo", il_y_a: 40.minutes)
 
-      jours = lire["days"]
+      days = lire["days"]
       assert_equal "2026-12-09", Time.zone.today.to_s
-      assert_equal [ "2026-12-09", "2026-12-08" ], jours.map { |j| j["date"] }
-      assert_equal Time.zone.today.to_s, jours.first["date"]
-      assert_equal I18n.l(Time.zone.today, format: :long), jours.first["label"]
-      assert_equal [ "🎉" ], jours.first["cards"].sole["boosts"].map { |b| b["content"] }
-      assert_equal [ "Bravo" ], jours.last["cards"].sole["boosts"].map { |b| b["content"] }
+      assert_equal [ "2026-12-09", "2026-12-08" ], days.map { |j| j["date"] }
+      assert_equal Time.zone.today.to_s, days.first["date"]
+      assert_equal I18n.l(Time.zone.today, format: :long), days.first["label"]
+      assert_equal [ "🎉" ], days.first["cards"].sole["boosts"].map { |b| b["content"] }
+      assert_equal [ "Bravo" ], days.last["cards"].sole["boosts"].map { |b| b["content"] }
     end
   end
 
   def verifier_une_carte_par_element_et_une_journee_par_date
-    annonce = un_message("Annonce du verger")
-    vieille = un_message("Vieille nouvelle")
-    booster(annonce, contenu: "🎉", il_y_a: 1.hour)
-    booster(annonce, par: @troisieme, contenu: "Bravo", il_y_a: 2.hours)
-    booster(vieille, contenu: "👍", il_y_a: 3.days)
+    announcement = un_message("Annonce du verger")
+    old = un_message("Vieille nouvelle")
+    booster(announcement, contenu: "🎉", il_y_a: 1.hour)
+    booster(announcement, par: @troisieme, contenu: "Bravo", il_y_a: 2.hours)
+    booster(old, contenu: "👍", il_y_a: 3.days)
 
-    jours = lire["days"]
-    assert_equal 2, jours.size
-    assert_equal Date.current.to_s, jours.first["date"]
-    assert_equal I18n.l(Date.current, format: :long), jours.first["label"]
-    carte = jours.first["cards"].sole
-    assert_equal "Annonce du verger", carte["title"]
-    assert_equal "Le verger est planté.", carte["excerpt"]
-    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{annonce.id}" }, carte["lien"])
-    assert_equal [ "🎉", "Bravo" ], carte["boosts"].map { |b| b["content"] }
-    assert_equal @autre.full_name, carte["boosts"].first.dig("booster", "name")
-    assert_equal "Vieille nouvelle", jours.last["cards"].sole["title"]
+    days = lire["days"]
+    assert_equal 2, days.size
+    assert_equal Date.current.to_s, days.first["date"]
+    assert_equal I18n.l(Date.current, format: :long), days.first["label"]
+    card = days.first["cards"].sole
+    assert_equal "Annonce du verger", card["title"]
+    assert_equal "Le verger est planté.", card["excerpt"]
+    assert_equal({ "app" => "/projects/#{@projet.id}/messages/#{announcement.id}" }, card["lien"])
+    assert_equal [ "🎉", "Bravo" ], card["boosts"].map { |b| b["content"] }
+    assert_equal @autre.full_name, card["boosts"].first.dig("booster", "name")
+    assert_equal "Vieille nouvelle", days.last["cards"].sole["title"]
   end
 
   test "jamais mes propres boosts, jamais ce que d'autres ont créé, jamais un autre hub" do
-    mien = un_message("Le mien")
-    booster(mien, par: @moi, contenu: "moi")
-    sien = un_message("Le sien", par: @autre)
-    booster(sien, par: @troisieme)
+    mine = un_message("Le mien")
+    booster(mine, par: @moi, contenu: "moi")
+    own = un_message("Le sien", par: @autre)
+    booster(own, par: @troisieme)
     assert_empty lire["days"]
   end
 
   test "une ligne de chat mène à son salon dans la v1 ; un élément jeté n'a plus de lien" do
-    salon = @projet.install_tool!(kind: "campfire", name: "Salon", creator: @moi).root_recording
-    ligne = salon.recordable.lines.create!(creator: @moi, body: "On se voit à 14 h ?")
-    ligne.boosts.create!(booster: @autre, content: "👍")
-    jete = un_message("Jeté")
-    booster(jete)
-    jete.update!(status: "trashed")
+    channel = @projet.install_tool!(kind: "campfire", name: "Salon", creator: @moi).root_recording
+    row = channel.recordable.lines.create!(creator: @moi, body: "On se voit à 14 h ?")
+    row.boosts.create!(booster: @autre, content: "👍")
+    discarded = un_message("Jeté")
+    booster(discarded)
+    discarded.update!(status: "trashed")
 
-    cartes = lire["days"].flat_map { |j| j["cards"] }
-    chat = cartes.find { |c| c["excerpt"] == "On se voit à 14 h ?" }
+    cards = lire["days"].flat_map { |j| j["cards"] }
+    chat = cards.find { |c| c["excerpt"] == "On se voit à 14 h ?" }
     assert chat["lien"]["v1"].present?, "une ligne de chat n'a pas d'écran React : la v1"
-    jetee = cartes.find { |c| c["title"] == "Jeté" }
-    assert_nil jetee["lien"]
+    the_discarded = cards.find { |c| c["title"] == "Jeté" }
+    assert_nil the_discarded["lien"]
   end
 
   test "la même liste que l'écran v1" do
-    annonce = un_message("Annonce du verger")
-    booster(annonce)
-    titres = lire["days"].flat_map { |j| j["cards"].map { |c| c["title"] } }
+    announcement = un_message("Annonce du verger")
+    booster(announcement)
+    titles = lire["days"].flat_map { |j| j["cards"].map { |c| c["title"] } }
     get boosts_path(ancienne: 1)
-    assert_select "[data-testid=boost-card]", count: titres.size
-    titres.each { |t| assert_select "[data-testid=boost-card-link]", text: t }
+    assert_select "[data-testid=boost-card]", count: titles.size
+    titles.each { |t| assert_select "[data-testid=boost-card-link]", text: t }
   end
 
   test "le réglage « toutes les 3 h » se lit et se règle" do
@@ -137,10 +137,10 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton sans projecto : 403 ; sans session : 401" do
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
-    get "/api/v1/my/boosts", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
+    get "/api/v1/my/boosts", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
-    patch "/api/v1/my/boosts/notifications", params: { enabled: true }, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }, as: :json
+    patch "/api/v1/my/boosts/notifications", params: { enabled: true }, headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json
     assert_response :forbidden
     assert_not @moi.reload.boost_notifications?
     delete session_path

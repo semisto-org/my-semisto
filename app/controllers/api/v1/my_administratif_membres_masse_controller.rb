@@ -19,19 +19,19 @@ module Api
 
       def contacts
         admin = admin_du_hub?
-        liste = if admin
+        list = if admin
           Contact.promotable_to_membership(current_hub).order(:organisation_name, :last_name, :first_name)
                  .map { |c| { id: c.id, nom: c.display_name, email: c.email } }
         end
-        render json: { administratif_promotion: cadre(nil, exercice_demande).merge(admin: admin, contacts: liste,
+        render json: { administratif_promotion: cadre(nil, exercice_demande).merge(admin: admin, contacts: list,
                                                                                      offerte_jusqu_au: Contact.fin_adhesion_offerte.iso8601) }
       end
 
       def bareme
         admin = admin_du_hub?
         structures = current_hub.structures.ordered.to_a
-        defaut = Structure.default_for(current_hub)
-        lignes = current_hub.membership_fee_rates.includes(:structure).order(valid_from: :desc, membership_type: :asc).map do |r|
+        default = Structure.default_for(current_hub)
+        rows = current_hub.membership_fee_rates.includes(:structure).order(valid_from: :desc, membership_type: :asc).map do |r|
           {
             id: r.id,
             type: { cle: r.membership_type, libelle: ::Administratio::MembresVue.libelle_type(r.membership_type) },
@@ -44,11 +44,11 @@ module Api
         end
         render json: { administratif_bareme: cadre(nil, exercice_demande).merge(
           admin: admin,
-          lignes: lignes,
+          lignes: rows,
           options: {
             types: ::Administratio::MembresVue.options[:types],
             structures: structures.map { |s| { cle: s.id.to_s, libelle: s.name } },
-            structure_defaut: defaut&.id&.to_s
+            structure_defaut: default&.id&.to_s
           },
           # La v1 propose une période qui commence au 1er janvier prochain.
           nouvelle: { type: "adherent", du: Date.current.beginning_of_year.next_year.iso8601 }

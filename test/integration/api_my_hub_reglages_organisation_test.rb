@@ -21,31 +21,31 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   test "un membre non admin : 403 sur chaque lecture" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    %w[poles tools message-categories meeting-types].each do |ecran|
-      get "#{BASE}/#{ecran}"
-      assert_response :forbidden, ecran
+    %w[poles tools message-categories meeting-types].each do |screen|
+      get "#{BASE}/#{screen}"
+      assert_response :forbidden, screen
     end
   end
 
   test "la navigation mène aux écrans v2 de l'organisation" do
     get "#{BASE}/poles"
-    entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/settings/poles", entrees["poles"]
-    assert_equal "/app/hub/settings/tools", entrees["outils"]
-    assert_equal "/app/hub/settings/message-categories", entrees["categories_messages"]
-    assert_equal "/app/hub/settings/meeting-types", entrees["types_reunion"]
+    entries = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/hub/settings/poles", entries["poles"]
+    assert_equal "/app/hub/settings/tools", entries["outils"]
+    assert_equal "/app/hub/settings/message-categories", entries["categories_messages"]
+    assert_equal "/app/hub/settings/meeting-types", entries["types_reunion"]
   end
 
   test "la tuile des catégories financières : l'écran complet de l'Administratif avec la lentille administratio, l'écran des Réglages sans elle" do
     InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
     get "#{BASE}/poles"
-    entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/settings/finance-categories", entrees["finance_categories"]
+    entries = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/hub/settings/finance-categories", entries["finance_categories"]
 
     InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub, granted_by: @admin)
     get "#{BASE}/poles"
-    entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/administration/categories", entrees["finance_categories"]
+    entries = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/administration/categories", entries["finance_categories"]
   end
 
   test "Pôles : créés d'office, avec leurs règles et ce qui se retire" do
@@ -55,27 +55,27 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     assert_equal @hub.poles.count, poles.size
     assert poles.size.positive?
     pole = @hub.poles.order(:position).first
-    regle = @hub.contribution_rules.create!(pole: pole, rate_percent: 30, effective_from: Date.new(2026, 1, 1), created_by: @admin)
+    rule = @hub.contribution_rules.create!(pole: pole, rate_percent: 30, effective_from: Date.new(2026, 1, 1), created_by: @admin)
 
     get "#{BASE}/poles"
-    ligne = corps["hub_reglages_poles"]["poles"].find { |p| p["id"] == pole.id }
-    assert_equal [ { "id" => regle.id, "taux" => 30, "taux_pole" => 70, "a_partir_du" => "2026-01-01", "retirable" => true } ], ligne["regles"]
+    row = corps["hub_reglages_poles"]["poles"].find { |p| p["id"] == pole.id }
+    assert_equal [ { "id" => rule.id, "taux" => 30, "taux_pole" => 70, "a_partir_du" => "2026-01-01", "retirable" => true } ], row["regles"]
   end
 
   test "Pôles : un pôle ou une règle d'un autre hub ne s'écrit pas d'ici" do
     @autre_hub.ensure_default_poles!
-    etranger = @autre_hub.poles.first
-    patch "/api/v1/hub_settings/poles/#{etranger.id}", params: { label: "Piraté" }, headers: MEME_ORIGINE
+    foreign = @autre_hub.poles.first
+    patch "/api/v1/hub_settings/poles/#{foreign.id}", params: { label: "Piraté" }, headers: MEME_ORIGINE
     assert_response :not_found
-    assert_not_equal "Piraté", etranger.reload.label
+    assert_not_equal "Piraté", foreign.reload.label
 
     assert_no_difference -> { ContributionRule.count } do
-      post "/api/v1/hub_settings/poles/#{etranger.id}/contribution_rules", params: { rate_percent: 10, effective_from: "2026-01-01" }, headers: MEME_ORIGINE
+      post "/api/v1/hub_settings/poles/#{foreign.id}/contribution_rules", params: { rate_percent: 10, effective_from: "2026-01-01" }, headers: MEME_ORIGINE
     end
     assert_response :not_found
-    regle = @autre_hub.contribution_rules.create!(pole: etranger, rate_percent: 20, effective_from: Date.new(2026, 1, 1), created_by: @admin)
+    rule = @autre_hub.contribution_rules.create!(pole: foreign, rate_percent: 20, effective_from: Date.new(2026, 1, 1), created_by: @admin)
     assert_no_difference -> { ContributionRule.count } do
-      delete "/api/v1/hub_settings/poles/#{etranger.id}/contribution_rules/#{regle.id}", headers: MEME_ORIGINE
+      delete "/api/v1/hub_settings/poles/#{foreign.id}/contribution_rules/#{rule.id}", headers: MEME_ORIGINE
     end
     assert_response :not_found
   end
@@ -85,58 +85,58 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     @hub.disable_tool!("campfire")
     get "#{BASE}/tools"
     assert_response :success
-    outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
+    tools = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
     assert_equal Tool::KINDS, corps["hub_reglages_outils"]["outils"].map { |o| o["cle"] }
-    assert_equal "Annonces", outils["message_board"]["nom"]
-    assert_equal "Annonces", outils["message_board"]["nom_personnalise"]
-    assert_equal false, outils["campfire"]["actif"]
-    assert outils["campfire"]["consequence"].present?
-    assert_equal false, outils["palette"]["basculable"]
-    assert_nil outils["palette"]["projets"]
+    assert_equal "Annonces", tools["message_board"]["nom"]
+    assert_equal "Annonces", tools["message_board"]["nom_personnalise"]
+    assert_equal false, tools["campfire"]["actif"]
+    assert tools["campfire"]["consequence"].present?
+    assert_equal false, tools["palette"]["basculable"]
+    assert_nil tools["palette"]["projets"]
   end
 
   # Les règles que portait la page v1 des outils (`hub_settings_tools_test`), lues sur ce que
   # l'écran React affiche : le nom d'origine de chaque type, la bascule et son compteur d'usage
   # pour les types basculables seulement, la conséquence qui déborde du projet quand il y en a une.
   test "Outils : nom d'origine partout, bascule et compteur pour les basculables, conséquences nommées" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
-    projet.install_tool!(kind: "card_table", creator: @admin)
+    project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
+    project.install_tool!(kind: "card_table", creator: @admin)
     @hub.rename_tool!("campfire", "Le feu de camp")
 
     get "#{BASE}/tools"
-    outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
+    tools = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
 
     Tool::KINDS.each do |kind|
-      assert_equal @hub.default_tool_name_for(kind), outils[kind]["nom_defaut"], "nom d'origine de #{kind}"
+      assert_equal @hub.default_tool_name_for(kind), tools[kind]["nom_defaut"], "nom d'origine de #{kind}"
     end
-    assert_equal "Le feu de camp", outils["campfire"]["nom_personnalise"], "le nom personnalisé revient dans le champ"
-    assert_nil outils["vault"]["nom_personnalise"]
+    assert_equal "Le feu de camp", tools["campfire"]["nom_personnalise"], "le nom personnalisé revient dans le champ"
+    assert_nil tools["vault"]["nom_personnalise"]
 
     Tool.togglable_kinds.each do |kind|
-      assert_equal true, outils[kind]["basculable"], "bascule manquante pour #{kind}"
-      assert_kind_of Integer, outils[kind]["projets"], "compteur manquant pour #{kind}"
+      assert_equal true, tools[kind]["basculable"], "bascule manquante pour #{kind}"
+      assert_kind_of Integer, tools[kind]["projets"], "compteur manquant pour #{kind}"
     end
     Tool::UNINSTALLABLE_KINDS.each do |kind|
-      assert_equal false, outils[kind]["basculable"], "#{kind} ne porte pas de bascule"
-      assert_nil outils[kind]["projets"]
+      assert_equal false, tools[kind]["basculable"], "#{kind} ne porte pas de bascule"
+      assert_nil tools[kind]["projets"]
     end
 
-    attendu = @hub.projects_using_tool_counts.fetch("card_table", 0)
-    assert attendu.positive?, "le projet qu'on vient d'outiller doit compter"
-    assert_equal attendu, outils["card_table"]["projets"]
+    expected = @hub.projects_using_tool_counts.fetch("card_table", 0)
+    assert expected.positive?, "le projet qu'on vient d'outiller doit compter"
+    assert_equal expected, tools["card_table"]["projets"]
 
-    assert outils["schedule"]["consequence"].present?
-    assert outils["campfire"]["consequence"].present?
-    assert_nil outils["card_table"]["consequence"], "un outil sans conséquence hors projet n'en invente pas"
-    assert_equal true, outils["card_table"]["actif"], "card_table est actif par défaut"
+    assert tools["schedule"]["consequence"].present?
+    assert tools["campfire"]["consequence"].present?
+    assert_nil tools["card_table"]["consequence"], "un outil sans conséquence hors projet n'en invente pas"
+    assert_equal true, tools["card_table"]["actif"], "card_table est actif par défaut"
   end
 
   test "Catégories financières : la liste ordonnée du hub, avec le côté et l'état, sans la lentille administratio" do
     InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
     @hub.finance_categories.destroy_all
     @hub.add_finance_category!(label: "Loyer", kind: "expense")
-    desactivee = @hub.add_finance_category!(label: "Ventes de plants", kind: "revenue")
-    desactivee.update!(enabled: false)
+    disabled = @hub.add_finance_category!(label: "Ventes de plants", kind: "revenue")
+    disabled.update!(enabled: false)
     @autre_hub.add_finance_category!(label: "Catégorie de l'autre hub", kind: "both")
 
     get "#{BASE}/finance-categories"
@@ -183,17 +183,17 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
   end
 
   test "Types de réunion : un type ou un lien d'un autre hub ne s'écrit pas d'ici" do
-    etranger = @autre_hub.meeting_types.create!(name: "Ailleurs")
-    lien = etranger.links.create!(label: "A", url: "/a")
-    etranger.links.create!(label: "B", url: "/b")
-    patch "/api/v1/meeting_types/#{etranger.id}", params: { meeting_type: { name: "Piraté" } }, headers: MEME_ORIGINE
+    foreign = @autre_hub.meeting_types.create!(name: "Ailleurs")
+    link = foreign.links.create!(label: "A", url: "/a")
+    foreign.links.create!(label: "B", url: "/b")
+    patch "/api/v1/meeting_types/#{foreign.id}", params: { meeting_type: { name: "Piraté" } }, headers: MEME_ORIGINE
     assert_response :not_found
-    patch "/api/v1/meeting_types/#{etranger.id}/links/#{lien.id}/move", params: { direction: "down" }, headers: MEME_ORIGINE
+    patch "/api/v1/meeting_types/#{foreign.id}/links/#{link.id}/move", params: { direction: "down" }, headers: MEME_ORIGINE
     assert_response :not_found
     assert_no_difference -> { MeetingType.count } do
-      delete "/api/v1/meeting_types/#{etranger.id}", headers: MEME_ORIGINE
+      delete "/api/v1/meeting_types/#{foreign.id}", headers: MEME_ORIGINE
     end
     assert_response :not_found
-    assert_equal "Ailleurs", etranger.reload.name
+    assert_equal "Ailleurs", foreign.reload.name
   end
 end

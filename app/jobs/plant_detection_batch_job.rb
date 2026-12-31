@@ -40,12 +40,12 @@ class PlantDetectionBatchJob < ApplicationJob
   private
 
   def traiter(scene, actor)
-    a_faire = a_analyser(scene)
-    scene.advance_detections_batch!(done: 0, total: a_faire.size)
+    to_do = a_analyser(scene)
+    scene.advance_detections_batch!(done: 0, total: to_do.size)
 
-    a_faire.each_with_index do |media, rang|
+    to_do.each_with_index do |media, rank|
       analyser(scene, media, actor)
-      scene.advance_detections_batch!(done: rang + 1, total: a_faire.size)
+      scene.advance_detections_batch!(done: rank + 1, total: to_do.size)
     end
   end
 
@@ -68,8 +68,8 @@ class PlantDetectionBatchJob < ApplicationJob
     client = ImmichClient.new
     return [] unless client.configured? && scene.album_id.present?
 
-    medias, = client.album_media(scene.album_id)
-    medias.select { |m| m.kind != "VIDEO" && scene.album_detection_for(m.id).blank? }.first(LIMIT)
+    media, = client.album_media(scene.album_id)
+    media.select { |m| m.kind != "VIDEO" && scene.album_detection_for(m.id).blank? }.first(LIMIT)
   rescue ImmichClient::Error => e
     Rails.logger.warn("[PlantDetectionBatch] album illisible : #{e.message}")
     []

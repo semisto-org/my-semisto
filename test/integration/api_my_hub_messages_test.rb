@@ -29,14 +29,14 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "an active member opens the section, with the hub categories plus Veille and the monthly news" do
-    corps = liste
-    assert corps.dig("projet", "collectif")
-    assert_equal "Discussions", corps.dig("projet", "name")
-    assert_equal "Discussions", corps.dig("tableau", "title")
-    assert_equal false, corps["admin"]
-    noms = corps["categories"].map { _1["label"] }
-    assert(noms.any? { _1.include?("Veille") })
-    assert(noms.any? { _1.include?(MySemisto::NouvellesDuMois.categorie) })
+    body = liste
+    assert body.dig("projet", "collectif")
+    assert_equal "Discussions", body.dig("projet", "name")
+    assert_equal "Discussions", body.dig("tableau", "title")
+    assert_equal false, body["admin"]
+    names = body["categories"].map { _1["label"] }
+    assert(names.any? { _1.include?("Veille") })
+    assert(names.any? { _1.include?(MySemisto::NouvellesDuMois.categorie) })
     assert_equal "Library", Library.find_by!(hub: @hub).message_board_recording.bucket_type
   end
 
@@ -56,11 +56,11 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
   test "the composer has no notify choice, no draft and no voice note" do
     get "/api/v1/my/hub_messages/new", headers: auth(@membre)
     assert_response :success
-    composeur = JSON.parse(response.body)["hub_message_composer"]
-    assert_nil composeur["subscribers"]
-    assert composeur["groupes"].is_a?(Array)
+    composer = JSON.parse(response.body)["hub_message_composer"]
+    assert_nil composer["subscribers"]
+    assert composer["groupes"].is_a?(Array)
     # « Nouvelles du mois » n'est proposée qu'aux admins.
-    assert(composeur["categories"].none? { _1["news"] })
+    assert(composer["categories"].none? { _1["news"] })
   end
 
   test "a message restricted to a group is closed to others, everywhere" do
@@ -73,8 +73,8 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     assert_not Recording.visible_to(@membre, @hub).exists?(id: id)
     assert_not Recording.openable_by(@membre, @hub).exists?(id: id)
 
-    ligne = liste(@admin)["messages"].first
-    assert_equal [ "Bureau" ], ligne["groupes"].map { _1["name"] }
+    row = liste(@admin)["messages"].first
+    assert_equal [ "Bureau" ], row["groupes"].map { _1["name"] }
     get "/api/v1/my/hub_messages/#{id}", headers: auth(@admin)
     assert_response :success
     assert_equal [ "Bureau" ], JSON.parse(response.body).dig("hub_message", "message", "groupes").map { _1["name"] }
@@ -84,8 +84,8 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
     id = publier(@admin, group_ids: [ bureau.id ])
     post "/api/v1/recordings/#{id}/comments", params: { body: "<p>Vu</p>" }, headers: auth(@admin), as: :json
     assert_response :created
-    commentaire = Recording.where(parent_id: id, recordable_type: "Comment").first
-    assert_not Recording.visible_to(@membre, @hub).exists?(id: commentaire.id)
+    comment = Recording.where(parent_id: id, recordable_type: "Comment").first
+    assert_not Recording.visible_to(@membre, @hub).exists?(id: comment.id)
   end
 
   test "widening the audience notifies the newcomers once; narrowing unsubscribes the leavers" do
@@ -117,8 +117,8 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
   test "readers: seen by and not yet seen, for everyone" do
     id = publier(@admin)
     get "/api/v1/my/hub_messages/#{id}", headers: auth(@membre)
-    corps = JSON.parse(response.body)["hub_message"]
-    assert corps["lecteurs"]["pas_vus"].is_a?(Array)
+    body = JSON.parse(response.body)["hub_message"]
+    assert body["lecteurs"]["pas_vus"].is_a?(Array)
   end
 
   test "the monthly news is admins only and never restricted" do
@@ -137,32 +137,32 @@ class ApiMyHubMessagesTest < ActionDispatch::IntegrationTest
   end
 
   test "moving project messages keeps comments and readers, and the old link points to the new place" do
-    projet = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @admin, access: "invite_only")
-    projet.project_memberships.create!(user: @admin)
-    board = projet.install_tool!(kind: "message_board", name: "Messages", creator: @admin).root_recording
-    MessageCategory.seed_defaults!(projet)
-    categorie = MessageCategory.where(bucket: projet).first
-    m1 = Message.post!(board, creator: @admin, title: "Un", body: "<p>1</p>", category_id: categorie.id, notify: "none")
+    project = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @admin, access: "invite_only")
+    project.project_memberships.create!(user: @admin)
+    board = project.install_tool!(kind: "message_board", name: "Messages", creator: @admin).root_recording
+    MessageCategory.seed_defaults!(project)
+    category = MessageCategory.where(bucket: project).first
+    m1 = Message.post!(board, creator: @admin, title: "Un", body: "<p>1</p>", category_id: category.id, notify: "none")
     m2 = Message.post!(board, creator: @admin, title: "Deux", body: "<p>2</p>", notify: "none")
     m1.mark_read!(@admin) if m1.respond_to?(:mark_read!)
 
     post "/api/v1/my/hub_messages/import", params: { recording_ids: [ m1.id, m2.id ] }, headers: auth(@admin), as: :json
     assert_response :success, response.body
     assert_equal %w[Library Library], [ m1.reload.bucket_type, m2.reload.bucket_type ]
-    assert_equal categorie.name, m1.recordable.reload.message_category.name
+    assert_equal category.name, m1.recordable.reload.message_category.name
     assert_equal "Library", m1.recordable.message_category.bucket_type
     assert_equal %w[Deux Un], liste(@membre)["messages"].map { _1["title"] }
 
-    get "/api/v1/my/projects/#{projet.id}/messages/#{m1.id}", headers: auth(@admin)
+    get "/api/v1/my/projects/#{project.id}/messages/#{m1.id}", headers: auth(@admin)
     assert_response :not_found
     assert_equal "moved_to_hub_messages", JSON.parse(response.body).dig("error", "code")
     assert_equal m1.id, JSON.parse(response.body).dig("error", "hub_message_id")
   end
 
   test "a member who cannot write in the project cannot move its messages" do
-    projet = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @admin, access: "invite_only")
-    projet.project_memberships.create!(user: @admin)
-    board = projet.install_tool!(kind: "message_board", name: "Messages", creator: @admin).root_recording
+    project = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @admin, access: "invite_only")
+    project.project_memberships.create!(user: @admin)
+    board = project.install_tool!(kind: "message_board", name: "Messages", creator: @admin).root_recording
     m = Message.post!(board, creator: @admin, title: "Secret", body: "<p>s</p>", notify: "none")
     post "/api/v1/my/hub_messages/import", params: { recording_ids: [ m.id ] }, headers: auth(@membre), as: :json
     assert_includes [ 403, 404 ], response.status

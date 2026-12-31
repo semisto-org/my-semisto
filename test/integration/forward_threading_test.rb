@@ -26,21 +26,21 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
                        body: "Bonjour, voici le devis.")
 
     # Réponse interne SORTANTE : elle part, et pose son propre Message-ID.
-    commentaire = forward.comment!(creator: @user, body: "<div>Voici le devis corrigé.</div>", kind: "reply")
-    perform_enqueued_jobs { ForwardReplyMailer.with(comment: commentaire).reply.deliver_later }
-    sortant = ActionMailer::Base.deliveries.last
-    notre_id = sortant.message_id
-    assert notre_id.present?, "le sortant doit porter NOTRE Message-ID, sinon la réponse ne se reconnaît pas"
+    comment = forward.comment!(creator: @user, body: "<div>Voici le devis corrigé.</div>", kind: "reply")
+    perform_enqueued_jobs { ForwardReplyMailer.with(comment: comment).reply.deliver_later }
+    outgoing = ActionMailer::Base.deliveries.last
+    our_id = outgoing.message_id
+    assert our_id.present?, "le sortant doit porter NOTRE Message-ID, sinon la réponse ne se reconnaît pas"
 
     # Le client répond au message qu'il a sous les yeux : le nôtre.
     assert_no_difference -> { InboxForward.count } do
-      recevoir_reponse(in_reply_to: "<#{notre_id}>", body: "Merci, c'est parfait pour nous.")
+      recevoir_reponse(in_reply_to: "<#{our_id}>", body: "Merci, c'est parfait pour nous.")
     end
 
-    entrants = forward.children.where(recordable_type: "Comment").map(&:recordable).select(&:inbound?)
-    assert_equal 1, entrants.size
-    assert_includes entrants.first.body.to_s, "c'est parfait"
-    assert_equal "client@exemple.be", entrants.first.from_email
+    incoming = forward.children.where(recordable_type: "Comment").map(&:recordable).select(&:inbound?)
+    assert_equal 1, incoming.size
+    assert_includes incoming.first.body.to_s, "c'est parfait"
+    assert_equal "client@exemple.be", incoming.first.from_email
   end
 
   # ── References seule (certains clients ne posent que celle-là) ───────────
@@ -64,20 +64,20 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
 
   # ── Isolation : un identifiant d'un fil d'AILLEURS ne rattache rien ──────
   test "un Message-ID appartenant au fil d'un autre projet n'attire pas le courrier" do
-    autre = Project.create!(hub: hubs(:catalunya), name: "Altre cercle", kind: "circle", creator: @user)
-    autre_inbox = autre.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
-    autre_forward = Recording.compose!(
-      bucket: autre, creator: @user, parent: autre_inbox,
+    other = Project.create!(hub: hubs(:catalunya), name: "Altre cercle", kind: "circle", creator: @user)
+    other_inbox = other.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    other_forward = Recording.compose!(
+      bucket: other, creator: @user, parent: other_inbox,
       recordable: InboxForward.new(from_email: "algu@exemple.cat", subject: "FWD: Pressupost"),
       title: "FWD: Pressupost"
     )
-    ForwardMessageId.remember(autre_forward, "ailleurs@mail.exemple.cat")
+    ForwardMessageId.remember(other_forward, "ailleurs@mail.exemple.cat")
 
     # Le courrier arrive dans NOTRE boîte en citant le fil de l'autre projet.
     assert_difference -> { InboxForward.count }, 1 do
       recevoir_reponse(in_reply_to: "<ailleurs@mail.exemple.cat>", body: "Tentative.")
     end
-    assert_equal 0, autre_forward.children.where(recordable_type: "Comment").count
+    assert_equal 0, other_forward.children.where(recordable_type: "Comment").count
   end
 
   # ── Les transferts d'avant la table restent joignables ──────────────────
@@ -116,9 +116,9 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
     mail.to = "inbox-#{@token}@in.terranova.semisto.org"
     receive_inbound_email_from_source(mail.to_s)
 
-    commentaire = forward.children.where(recordable_type: "Comment").last.recordable
-    assert commentaire.inbound?
-    assert_equal [ "plan.txt" ], commentaire.attachments.map { |a| a.filename.to_s }
+    comment = forward.children.where(recordable_type: "Comment").last.recordable
+    assert comment.inbound?
+    assert_equal [ "plan.txt" ], comment.attachments.map { |a| a.filename.to_s }
   end
 
   # ── La spine refuse un entrant hors d'un transfert ───────────────────────
@@ -180,10 +180,10 @@ class ForwardThreadingTest < ActionDispatch::IntegrationTest
   end
 
   def recevoir_reponse(body:, in_reply_to: nil, references: nil)
-    entetes = { to: "inbox-#{@token}@in.terranova.semisto.org", from: "client@exemple.be",
+    headers = { to: "inbox-#{@token}@in.terranova.semisto.org", from: "client@exemple.be",
                 subject: "Re: Devis haie", body: body }
-    entetes[:in_reply_to] = in_reply_to if in_reply_to
-    entetes[:references] = references if references
-    receive_inbound_email_from_mail(**entetes)
+    headers[:in_reply_to] = in_reply_to if in_reply_to
+    headers[:references] = references if references
+    receive_inbound_email_from_mail(**headers)
   end
 end

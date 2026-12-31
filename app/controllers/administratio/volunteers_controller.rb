@@ -18,8 +18,8 @@ class Administratio::VolunteersController < Administratio::BaseController
       # l'année sont celles que `charger_liste` a retenues ; une personne qui n'est
       # pas dans la liste visible de la personne connectée n'ouvre rien.
       format.html do
-        personne = params[:piece].presence if @list.rows.any? { |row| row.key == params[:piece] }
-        redirige_vers_react(structure_id: @filter_structure&.id, fiscal_year: @year, record: personne)
+        person = params[:piece].presence if @list.rows.any? { |row| row.key == params[:piece] }
+        redirige_vers_react(structure_id: @filter_structure&.id, fiscal_year: @year, record: person)
       end
       format.csv do
         send_data "﻿#{@list.to_csv}", type: "text/csv; charset=utf-8",

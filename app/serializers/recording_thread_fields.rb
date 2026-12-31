@@ -21,9 +21,9 @@ module RecordingThreadFields
   end
 
   def commentaires(recording, viewer, writable)
-    liste = recording.comments.includes(:creator, :recordable).to_a
-    menu = CommentMenuFields.new(liste, viewer: viewer, writable: writable)
-    liste.map { |c| commentaire(c).merge(menu.for(c)) }
+    list = recording.comments.includes(:creator, :recordable).to_a
+    menu = CommentMenuFields.new(list, viewer: viewer, writable: writable)
+    list.map { |c| commentaire(c).merge(menu.for(c)) }
   end
 
   # Qui sera prévenu, et les deux gestes de v1 : « Ne pas me notifier / Me
@@ -38,39 +38,39 @@ module RecordingThreadFields
   # les prévenus en changeant les participants), `can_opt_out` est faux pour
   # eux, et leurs lignes candidat portent `locked`.
   def abonnement(recording, viewer, writable)
-    forces = recording.always_comment_recipients.index_by(&:id)
-    cercle_force = recording.recordable.respond_to?(:always_comment_recipients)
-    abonnes = recording.comment_audience.sort_by { |u| [ forces.key?(u.id) ? 0 : 1, u.display_name.to_s ] }
-    projet = recording.bucket
-    candidats = writable && projet.respond_to?(:mentionable_users) ? projet.mentionable_users.par_nom.to_a.reject(&:ai?) : []
-    abonne_ids = abonnes.map(&:id).to_set
+    strengths = recording.always_comment_recipients.index_by(&:id)
+    force_circle = recording.recordable.respond_to?(:always_comment_recipients)
+    subscribers = recording.comment_audience.sort_by { |u| [ strengths.key?(u.id) ? 0 : 1, u.display_name.to_s ] }
+    project = recording.bucket
+    candidates = writable && project.respond_to?(:mentionable_users) ? project.mentionable_users.par_nom.to_a.reject(&:ai?) : []
+    subscriber_ids = subscribers.map(&:id).to_set
     {
-      sentence: I18n.t(HELPERS.subscription_sentence_key(recording), count: abonnes.size),
-      subscribers: abonnes.map { |u| { id: u.id, name: u.display_name } },
-      subscribed: abonne_ids.include?(viewer&.id),
+      sentence: I18n.t(HELPERS.subscription_sentence_key(recording), count: subscribers.size),
+      subscribers: subscribers.map { |u| { id: u.id, name: u.display_name } },
+      subscribed: subscriber_ids.include?(viewer&.id),
       can_subscribe: writable,
       can_opt_out: writable && !recording.always_notified?(viewer),
-      can_manage_people: writable && !cercle_force,
-      candidates: candidats.map { |u|
+      can_manage_people: writable && !force_circle,
+      candidates: candidates.map { |u|
         {
           id: u.id,
           name: u.display_name,
-          subscribed: abonne_ids.include?(u.id),
-          locked: forces.key?(u.id)
+          subscribed: subscriber_ids.include?(u.id),
+          locked: strengths.key?(u.id)
         }
       }
     }
   end
 
   def commentaire(c)
-    corps = c.recordable
+    body = c.recordable
     {
       id: c.id,
       author: c.creator&.display_name,
       created_at: c.created_at.iso8601(3),
       created_label: I18n.l(c.created_at, format: "%-d %B %Y à %H:%M"),
-      body_html: (corps.body.to_s if corps.respond_to?(:body) && corps.body.present?),
-      voice_note: corps.respond_to?(:voice_note) && corps.voice_note.attached?
+      body_html: (body.body.to_s if body.respond_to?(:body) && body.body.present?),
+      voice_note: body.respond_to?(:voice_note) && body.voice_note.attached?
     }
   end
 end

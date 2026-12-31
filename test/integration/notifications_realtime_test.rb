@@ -56,11 +56,11 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
   end
 
   test "le flux est signé, donc nommé par le couple (utilisateur, hub)" do
-    autre_flux = Turbo::StreamsChannel.send(:stream_name_from, [ @autre, @hub, :notifications ])
-    assert_not_equal flux, autre_flux, "deux personnes ne peuvent pas partager un flux"
+    other_stream = Turbo::StreamsChannel.send(:stream_name_from, [ @autre, @hub, :notifications ])
+    assert_not_equal flux, other_stream, "deux personnes ne peuvent pas partager un flux"
 
     # Rien ne part chez l'autre quand la notification n'est pas pour lui.
-    assert_no_broadcasts autre_flux do
+    assert_no_broadcasts other_stream do
       Notification.create!(recipient: @user, actor: @autre, recording: @recording, kind: "comment")
     end
   end

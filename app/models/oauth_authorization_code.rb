@@ -26,9 +26,9 @@ class OauthAuthorizationCode < ApplicationRecord
   def expired? = expires_at <= Time.current
 
   # PKCE S256 (RFC 7636 §4.6) : BASE64URL(SHA256(verifier)) == challenge.
-  def verifier_matches?(verifier)
-    return false if verifier.blank?
-    computed = Base64.urlsafe_encode64(Digest::SHA256.digest(verifier.to_s), padding: false)
+  def verifier_matches?(check)
+    return false if check.blank?
+    computed = Base64.urlsafe_encode64(Digest::SHA256.digest(check.to_s), padding: false)
     ActiveSupport::SecurityUtils.secure_compare(computed, code_challenge)
   end
 

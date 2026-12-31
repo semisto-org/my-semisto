@@ -64,8 +64,8 @@ class CarnetRequest < ApplicationRecord
     true
   end
 
-  def fulfill!(carnet)
-    update!(status: "fulfilled", carnet: carnet, resolved_at: Time.current)
+  def fulfill!(notebook)
+    update!(status: "fulfilled", carnet: notebook, resolved_at: Time.current)
   end
 
   def close!

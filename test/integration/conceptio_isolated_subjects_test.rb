@@ -179,26 +179,26 @@ class ConceptioIsolatedSubjectsTest < ActionDispatch::IntegrationTest
   # Plantes ; la palette, elle, code déjà chaque strate. Le banc tient les DEUX
   # familles de plants — le sujet isolé et celui d'un patch — plus la retombée.
   test "a plant circle wears its strata colour, on the plan as in the palette" do
-    canopee = place_isolated(@noyer, x: 0.8, y: 0.2)
+    canopy = place_isolated(@noyer, x: 0.8, y: 0.2)
     ciboulette = compose(PaletteItem.new(name: "Allium schoenoprasum", common_name: "Ciboulette",
                                          strata: "herbaceous", unit_price_cents: 200))
-    herbacee = place_isolated(ciboulette, x: 0.7, y: 0.7)
+    herbaceous = place_isolated(ciboulette, x: 0.7, y: 0.7)
     # Un plant SANS item de palette : l'espèce est encore du texte libre.
-    libre = compose(PlantMarker.new(x: 0.5, y: 0.9, species_name: "à identifier"), parent: @scene)
+    free = compose(PlantMarker.new(x: 0.5, y: 0.9, species_name: "à identifier"), parent: @scene)
     # Et un plant enfant d'un patch : l'autre chemin de rendu.
-    dans_patch = compose(PlantMarker.new(x: 0.2, y: 0.2, palette_item: @cassis.recordable), parent: @patch)
+    in_patch = compose(PlantMarker.new(x: 0.2, y: 0.2, palette_item: @cassis.recordable), parent: @patch)
 
     get project_conception_editor_path(@design)
     assert_response :success
 
-    assert_select "[data-marker-id=#{canopee.id}] circle.fill-strata-canopy", 1
-    assert_select "[data-marker-id=#{canopee.id}] circle.stroke-strata-canopy", 1,
+    assert_select "[data-marker-id=#{canopy.id}] circle.fill-strata-canopy", 1
+    assert_select "[data-marker-id=#{canopy.id}] circle.stroke-strata-canopy", 1,
                   "l'anneau du sujet isolé suit la même strate que son disque"
-    assert_select "[data-marker-id=#{herbacee.id}] circle.fill-strata-herbaceous", 1,
+    assert_select "[data-marker-id=#{herbaceous.id}] circle.fill-strata-herbaceous", 1,
                   "la ciboulette est orange sur le plan comme dans la palette"
-    assert_select "[data-marker-id=#{dans_patch.id}] circle.fill-strata-shrub", 1,
+    assert_select "[data-marker-id=#{in_patch.id}] circle.fill-strata-shrub", 1,
                   "un plant composé dans un patch porte AUSSI sa strate"
-    assert_select "[data-marker-id=#{libre.id}] circle.fill-waspa-plants", 1,
+    assert_select "[data-marker-id=#{free.id}] circle.fill-waspa-plants", 1,
                   "sans palette, pas de strate : on retombe sur le vert du calque"
   end
 
@@ -346,19 +346,19 @@ class ConceptioIsolatedSubjectsTest < ActionDispatch::IntegrationTest
       patch_recording_id: @patch.id, palette_item_id: @cassis.recordable.id
     }
     assert_redirected_to project_conception_editor_path(@design, selected: @patch.id, zoom: 1)
-    poses = Recording.active.where(parent_id: @patch.id, recordable_type: "PlantMarker")
+    set = Recording.active.where(parent_id: @patch.id, recordable_type: "PlantMarker")
                      .preload(:recordable).count { |r| r.recordable.palette_item_id == @cassis.recordable.id }
-    assert_operator poses, :>, 5, "la ligne prévoit 12 plants : on est au-delà du prévu de palette"
+    assert_operator set, :>, 5, "la ligne prévoit 12 plants : on est au-delà du prévu de palette"
 
     get project_conception_editor_path(@design)
-    assert_select "[data-testid=rail-count-#{@cassis.recordable.id}]", text: "#{poses + 1} / 5"
+    assert_select "[data-testid=rail-count-#{@cassis.recordable.id}]", text: "#{set + 1} / 5"
     assert_select "[data-rail-row][data-palette-item-id=#{@cassis.recordable.id}][data-rail-state=over]"
 
     delete conception_plant_marker_path(marker)
     assert_redirected_to project_conception_editor_path(@design)
 
     get project_conception_editor_path(@design)
-    assert_select "[data-testid=rail-count-#{@cassis.recordable.id}]", text: "#{poses} / 5"
+    assert_select "[data-testid=rail-count-#{@cassis.recordable.id}]", text: "#{set} / 5"
   end
 
   # ── F4 : le panneau d'un plant ───────────────────────────────────────────
@@ -385,9 +385,9 @@ class ConceptioIsolatedSubjectsTest < ActionDispatch::IntegrationTest
     assert_equal 42, marker.reload.recordable.reload.number
 
     # Un second plant au même numéro : on le DIT, on ne le refuse pas.
-    autre = place_isolated(@cassis, x: 0.6, y: 0.6)
-    patch conception_plant_marker_path(autre), params: { plant_marker: { number: 42 } }
-    get conception_plant_marker_path(autre)
+    other = place_isolated(@cassis, x: 0.6, y: 0.6)
+    patch conception_plant_marker_path(other), params: { plant_marker: { number: 42 } }
+    get conception_plant_marker_path(other)
     assert_select "[data-testid=marker-number-duplicate]"
   end
 

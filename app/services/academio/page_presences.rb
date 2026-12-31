@@ -53,8 +53,8 @@ module Academio
                                .index_by { |a| [ a.schedule_entry_id, a.participant_id ] }
     end
 
-    def etat(seance, inscription)
-      attendance = presences[[ seance.recordable_id, inscription.recordable_id ]]
+    def etat(class_session, registration)
+      attendance = presences[[ class_session.recordable_id, registration.recordable_id ]]
       return "unmarked" if attendance.nil?
 
       attendance.present ? "present" : "absent"
@@ -87,7 +87,7 @@ module Academio
       end
     end
 
-    def arrive?(personne) = arrivees[personne.recordable_id]&.present == true
+    def arrive?(person) = arrivees[person.recordable_id]&.present == true
 
     def nombre_arrives = arrivees.values.count(&:present)
 
@@ -95,20 +95,20 @@ module Academio
 
     # Le lieu de la séance comme la v1 : le sien, sinon celui de la formation ;
     # un lien de visio ne s'affiche pas.
-    def lieu(seance_rec)
-      lieu = seance_rec.recordable.try(:location).presence || activity.training_location&.name
-      lieu.presence unless lieu.to_s.start_with?("http")
+    def lieu(rec_class_session)
+      venue = rec_class_session.recordable.try(:location).presence || activity.training_location&.name
+      venue.presence unless venue.to_s.start_with?("http")
     end
 
     private
 
     def choisir_seance
       if @seance_demandee.present?
-        trouvee = seances.find { |rec| rec.id.to_s == @seance_demandee.to_s }
-        return trouvee if trouvee
+        found = seances.find { |rec| rec.id.to_s == @seance_demandee.to_s }
+        return found if found
       end
-      etendue = ->(rec) { rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date }
-      seances.find { |rec| etendue.call(rec).cover?(@today) } ||
+      extent = ->(rec) { rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date }
+      seances.find { |rec| extent.call(rec).cover?(@today) } ||
         seances.find { |rec| rec.recordable.starts_at.to_date > @today } ||
         seances.last
     end

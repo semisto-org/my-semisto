@@ -130,9 +130,9 @@ module Projects
     # depuis des factures est un fait, et c'est celui-là qu'on montre dès qu'on
     # l'a.
     def detection_cost_eur
-      mesures = NovaUsageEvent.in_hub(@design.hub).where(task: PlantDetection::TASK)
+      measures = NovaUsageEvent.in_hub(@design.hub).where(task: PlantDetection::TASK)
                               .order(created_at: :desc).limit(20).pluck(:cost_usd)
-      usd = mesures.any? ? mesures.sum.to_f / mesures.size : NovaPricing.plant_detection_estimate_usd
+      usd = measures.any? ? measures.sum.to_f / measures.size : NovaPricing.plant_detection_estimate_usd
       NovaPricing.eur(usd)
     end
 
@@ -155,10 +155,10 @@ module Projects
     def load_album(scene)
       return WorksiteAlbum.new(concept: scene) unless @client.configured? && scene.album_id
 
-      medias, truncated = @client.album_media(scene.album_id)
-      medias = medias.select { |m| m.taken_at&.year == @year } if @year
-      medias = medias.select { |m| m.kind == @kind } if @kind
-      WorksiteAlbum.new(concept: scene, medias: medias, truncated: truncated,
+      media, truncated = @client.album_media(scene.album_id)
+      media = media.select { |m| m.taken_at&.year == @year } if @year
+      media = media.select { |m| m.kind == @kind } if @kind
+      WorksiteAlbum.new(concept: scene, medias: media, truncated: truncated,
                         offset: scene.album_offset, positions: scene.album_positions)
     rescue ImmichClient::Error => e
       # Immich injoignable : on le DIT, on ne rend pas un album vide (qui

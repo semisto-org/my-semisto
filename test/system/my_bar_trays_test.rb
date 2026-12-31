@@ -80,7 +80,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
   # Turbo écrit lui-même : le chercher, c'est chercher le symptôme exact.
 
   test "une ligne de « Mes événements » ouvre la page de l'événement" do
-    entree = evenement_a_venir!("Chantier au verger")
+    entry = evenement_a_venir!("Chantier au verger")
     sign_in_as @user
     visit root_path(ancienne: 1)
 
@@ -89,21 +89,21 @@ class MyBarTraysTest < ApplicationSystemTestCase
     js_click "[data-testid=tray-row]", text: "Chantier au verger"
 
     # La fiche vit dans l'app React : l'adresse v1 y redirige.
-    assert_current_path "/app/events/#{entree.id}", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/events/#{entry.id}", wait: ATTENTE_SERVEUR
   end
 
   test "une ligne des signets ouvre l'élément mis en signet" do
-    marque = evenement_a_venir!("Bouture de cassis")
-    Bookmark.create!(user: @user, bookmarkable: marque)
+    mark = evenement_a_venir!("Bouture de cassis")
+    Bookmark.create!(user: @user, bookmarkable: mark)
     sign_in_as @user
     visit root_path(ancienne: 1)
 
     ouvrir_panneau!("bookmarks")
     assert_selector "[data-testid=tray-row]", text: "Bouture de cassis", wait: ATTENTE_SERVEUR
-    ligne = find("[data-testid=tray-row]", text: "Bouture de cassis")
+    row = find("[data-testid=tray-row]", text: "Bouture de cassis")
     # `everything_item_path` est un helper de VUE, pas une route : on lit la
     # destination sur le lien lui-même, ce qui prouve aussi qu'elle est posée.
-    destination = URI.parse(ligne[:href]).path
+    destination = URI.parse(row[:href]).path
     js_click "[data-testid=tray-row]", text: "Bouture de cassis"
 
     # On a QUITTÉ l'accueil : sans ça, le test passerait sur le seul texte du
@@ -115,16 +115,16 @@ class MyBarTraysTest < ApplicationSystemTestCase
   end
 
   test "une ligne de « Mon activité » ouvre l'objet dont elle parle" do
-    enregistrement = evenement_a_venir!("Taille des fruitiers")
-    Event.create!(bucket: enregistrement.bucket, target: enregistrement,
+    recording = evenement_a_venir!("Taille des fruitiers")
+    Event.create!(bucket: recording.bucket, target: recording,
                   actor: @user, action: "created", created_at: 1.minute.ago)
     sign_in_as @user
     visit root_path(ancienne: 1)
 
     ouvrir_panneau!("my-activity")
     assert_selector "[data-testid=my-activity-link]", wait: ATTENTE_SERVEUR
-    cible = first("[data-testid=my-activity-link][href]")
-    destination = URI.parse(cible[:href]).path
+    target = first("[data-testid=my-activity-link][href]")
+    destination = URI.parse(target[:href]).path
     js_click "[data-testid=my-activity-link][href]", match: :first
 
     assert_current_path destination, wait: ATTENTE_SERVEUR
@@ -142,10 +142,10 @@ class MyBarTraysTest < ApplicationSystemTestCase
 
   # Le clic sur l'onglet peut se perdre en headless (#696) ; on rouvre le
   # `details` comme le ferait le second clic, exactement comme les bancs voisins.
-  def ouvrir_panneau!(nom)
-    find("[data-testid=tray-toggle-#{nom}]").click
-    unless has_selector?("[data-testid=tray-panel-#{nom}] a", wait: ATTENTE_SERVEUR)
-      page.execute_script("const d = document.querySelector('[data-testid=tray-#{nom}]'); if (d && !d.open) d.open = true")
+  def ouvrir_panneau!(name)
+    find("[data-testid=tray-toggle-#{name}]").click
+    unless has_selector?("[data-testid=tray-panel-#{name}] a", wait: ATTENTE_SERVEUR)
+      page.execute_script("const d = document.querySelector('[data-testid=tray-#{name}]'); if (d && !d.open) d.open = true")
     end
   end
 
@@ -160,14 +160,14 @@ class MyBarTraysTest < ApplicationSystemTestCase
   # alors qu'une borne en minutes le ferait dès 23h40. C'est pour ça que ce banc
   # n'a pas eu à figer son instant là où ses voisins l'ont fait. Registre des
   # verdicts : `test/integration/bornes_de_journee_lint_test.rb`.
-  def evenement_a_venir!(titre)
-    projet = Project.create!(hub: @hub, name: "Verger #{titre}", kind: "circle", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    enregistrement = Recording.compose!(bucket: projet, creator: @user, parent: calendrier,
-      recordable: ScheduleEntry.new(starts_at: 2.days.from_now.change(hour: 10)), title: titre)
-    enregistrement.recordable.designate_participants!([ @user.id ])
-    enregistrement
+  def evenement_a_venir!(title)
+    project = Project.create!(hub: @hub, name: "Verger #{title}", kind: "circle", creator: @user)
+    project.project_memberships.create!(user: @user)
+    calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    recording = Recording.compose!(bucket: project, creator: @user, parent: calendar,
+      recordable: ScheduleEntry.new(starts_at: 2.days.from_now.change(hour: 10)), title: title)
+    recording.recordable.designate_participants!([ @user.id ])
+    recording
   end
 
   public

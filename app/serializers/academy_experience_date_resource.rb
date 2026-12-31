@@ -13,10 +13,10 @@ class AcademyExperienceDateResource
 
   attribute :date do |p|
     s = p.slot
-    etat = s.state
+    state = s.state
     {
       id: s.id, date: s.date.iso8601, debut: s.start_time, fin: s.end_time,
-      etat: etat.to_s, etat_libelle: I18n.t("academio.experience.states.#{etat}"),
+      etat: state.to_s, etat_libelle: I18n.t("academio.experience.states.#{state}"),
       type_id: s.training_type_id, lieu_id: s.training_location_id, theme: s.theme.to_s, notes: s.notes.to_s,
       date_limite: s.proposals_deadline&.iso8601, statut: s.status,
       # Fermer ou rouvrir : seulement une date que la coordination tient à la main.
@@ -34,16 +34,16 @@ class AcademyExperienceDateResource
 
   # La session retenue : annulée, ou annulable avec son remplissage.
   attribute :session_retenue do |p|
-    choisie = p.slot.assigned? && p.slot.project ? p.propositions.find(&:selected?) : nil
-    next nil unless choisie
+    chosen = p.slot.assigned? && p.slot.project ? p.propositions.find(&:selected?) : nil
+    next nil unless chosen
 
     {
-      proposition_id: choisie.id, titre: choisie.title,
-      annulee_le: choisie.cancelled_at&.to_date&.iso8601,
-      annulable: choisie.cancellable?,
-      inscrits: choisie.cancellable? ? choisie.registered_count : nil,
-      minimum: choisie.min_participants,
-      sous_minimum: choisie.cancellable? && choisie.below_min?
+      proposition_id: chosen.id, titre: chosen.title,
+      annulee_le: chosen.cancelled_at&.to_date&.iso8601,
+      annulable: chosen.cancellable?,
+      inscrits: chosen.cancellable? ? chosen.registered_count : nil,
+      minimum: chosen.min_participants,
+      sous_minimum: chosen.cancellable? && chosen.below_min?
     }
   end
 
@@ -55,16 +55,16 @@ class AcademyExperienceDateResource
   end
 
   def self.proposition(slot, x)
-    formateur = x.experience_trainer
-    adhesion = formateur.membership_state
+    trainer = x.experience_trainer
+    membership = trainer.membership_state
     {
-      id: x.id, titre: x.title, formateur: formateur.name,
-      adhesion: { cle: adhesion.to_s, libelle: I18n.t("academio.experience.trainers.#{adhesion == :none ? 'not_member' : adhesion}") },
+      id: x.id, titre: x.title, formateur: trainer.name,
+      adhesion: { cle: membership.to_s, libelle: I18n.t("academio.experience.trainers.#{membership == :none ? 'not_member' : membership}") },
       statut: x.status, statut_libelle: I18n.t("academio.experience.proposals.statuses.#{x.status}"),
       resume: x.summary.to_s,
-      details: %i[program audience what_to_bring].filter_map do |champ|
-        texte = x.public_send(champ)
-        { libelle: ExperienceProposal.human_attribute_name(champ), texte: texte } if texte.present?
+      details: %i[program audience what_to_bring].filter_map do |field|
+        text = x.public_send(field)
+        { libelle: ExperienceProposal.human_attribute_name(field), texte: text } if text.present?
       end,
       minimum: x.min_participants, maximum: x.max_participants,
       prix_cents: x.price_cents, frais_cents: x.planned_costs_cents,
@@ -73,7 +73,7 @@ class AcademyExperienceDateResource
       end,
       remuneration: I18n.t("academio.experience.proposals.billing_modes.#{x.billing_mode}"),
       facturation_nom: x.billing_name, facturation_numero: x.billing_number.presence,
-      contact: x.show_email? ? formateur.email : I18n.t("academio.experience.proposals.email_hidden"),
+      contact: x.show_email? ? trainer.email : I18n.t("academio.experience.proposals.email_hidden"),
       telephone: x.public_phone.presence,
       convention: I18n.t("academio.experience.proposals.agreement", version: x.experience_agreement.version,
                                                                       date: I18n.l(x.agreement_accepted_at, format: :short)),

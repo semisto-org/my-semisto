@@ -74,14 +74,14 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   test "the catalog groups by variety-or-species and classifies by usage, across hubs" do
     site_wal = site!(@wallonie, "Pépinière des 4 Sources")
     site_cat = site!(@catalunya, "Viver Catalunya")
-    pommier = species!("Malus domestica", plant_type: "tree", edible_rating: 5)
-    reinette = variety!(pommier, "Malus domestica 'Reinette'")
+    apple_tree = species!("Malus domestica", plant_type: "tree", edible_rating: 5)
+    reinette = variety!(apple_tree, "Malus domestica 'Reinette'")
     cassis  = species!("Ribes nigrum", plant_type: "shrub", edible_rating: 4)
     menthe  = species!("Mentha spicata", plant_type: "herbaceous", edible_rating: 3)
 
     # Deux lots de la même variété (2 formats) → un seul groupe.
-    batch!(site: site_wal, species: pommier, variety: reinette, container: @g9, price_euros: "12")
-    batch!(site: site_cat, species: pommier, variety: reinette, container: container(@catalunya, "Conteneur 3L", "C3"), price_euros: "18")
+    batch!(site: site_wal, species: apple_tree, variety: reinette, container: @g9, price_euros: "12")
+    batch!(site: site_cat, species: apple_tree, variety: reinette, container: container(@catalunya, "Conteneur 3L", "C3"), price_euros: "18")
     batch!(site: site_wal, species: cassis, price_euros: "6")
     batch!(site: site_wal, species: menthe, price_euros: "4")
 
@@ -132,10 +132,10 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   test "the catalog shows a per-line in-cart badge reflecting the whole group across formats" do
     site1 = site!(@wallonie, "Pépinière des 4 Sources")
     site2 = site!(@catalunya, "Viver Catalunya")
-    pommier = species!("Malus domestica", plant_type: "tree", edible_rating: 5)
-    reinette = variety!(pommier, "Malus domestica 'Reinette'")
-    b1 = batch!(site: site1, species: pommier, variety: reinette, container: @g9, price_euros: "12")
-    b2 = batch!(site: site2, species: pommier, variety: reinette,
+    apple_tree = species!("Malus domestica", plant_type: "tree", edible_rating: 5)
+    reinette = variety!(apple_tree, "Malus domestica 'Reinette'")
+    b1 = batch!(site: site1, species: apple_tree, variety: reinette, container: @g9, price_euros: "12")
+    b2 = batch!(site: site2, species: apple_tree, variety: reinette,
                 container: container(@catalunya, "Conteneur 3L", "C3"), price_euros: "18")
 
     sign_in_portal
@@ -185,10 +185,10 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   test "the catalog excludes batches from non-semisto (partner) sites" do
     semisto = site!(@wallonie, "Pépinière Yggdrasil", nursery_type: "semisto")
     partner = site!(@wallonie, "Arbuste Fruitier", integration: "manual", nursery_type: "partner")
-    pommier = species!("Malus domestica", plant_type: "tree", edible_rating: 5)
-    poirier = species!("Pyrus communis", plant_type: "tree", edible_rating: 4)
-    batch!(site: semisto, species: pommier, price_euros: "12")
-    batch!(site: partner, species: poirier, price_euros: "20") # doit être invisible au portail
+    apple_tree = species!("Malus domestica", plant_type: "tree", edible_rating: 5)
+    pear_tree = species!("Pyrus communis", plant_type: "tree", edible_rating: 4)
+    batch!(site: semisto, species: apple_tree, price_euros: "12")
+    batch!(site: partner, species: pear_tree, price_euros: "20") # doit être invisible au portail
 
     # Unité : le catalogue ne charge que le lot du site semisto.
     catalog = MySemisto::NurseryCatalog.for(@member)
@@ -205,11 +205,11 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
 
   test "a plant whose only batch is on a partner site is 404" do
     partner = site!(@wallonie, "Arbuste Fruitier", integration: "manual", nursery_type: "partner")
-    poirier = species!("Pyrus communis", plant_type: "tree", edible_rating: 4)
-    batch!(site: partner, species: poirier, price_euros: "20")
+    pear_tree = species!("Pyrus communis", plant_type: "tree", edible_rating: 4)
+    batch!(site: partner, species: pear_tree, price_euros: "20")
 
     sign_in_portal
-    get "/my/nursery/plants/#{poirier.id}"
+    get "/my/nursery/plants/#{pear_tree.id}"
     assert_response :not_found
   end
 
@@ -217,8 +217,8 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   # est refusé — le contrôleur répond 404 ET Nursery::CartItem invalide l'ajout.
   test "adding a partner-site batch to the cart is refused (model guard)" do
     partner = site!(@wallonie, "Arbuste Fruitier", integration: "manual", nursery_type: "partner")
-    poirier = species!("Pyrus communis", plant_type: "tree", edible_rating: 4)
-    b = batch!(site: partner, species: poirier, price_euros: "20")
+    pear_tree = species!("Pyrus communis", plant_type: "tree", edible_rating: 4)
+    b = batch!(site: partner, species: pear_tree, price_euros: "20")
 
     sign_in_portal
     assert_no_difference -> { Nursery::CartItem.count } do
@@ -236,8 +236,8 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   # s'affiche sans 500 — la garde d'ajout est `on: :create`, pas rétroactive.
   test "a cart holding an out-of-catalog batch still renders without error" do
     site = site!(@wallonie, "Pépinière Yggdrasil", nursery_type: "semisto")
-    prune = species!("Prunus domestica", plant_type: "tree", edible_rating: 5)
-    b = batch!(site: site, species: prune, qty: 5, price_euros: "10")
+    plum = species!("Prunus domestica", plant_type: "tree", edible_rating: 5)
+    b = batch!(site: site, species: plum, qty: 5, price_euros: "10")
 
     sign_in_portal
     post "/my/nursery/cart", params: { stock_batch_id: b.id, quantity: 2 }
@@ -289,8 +289,8 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   # ── Panier serveur : CRUD + caps ─────────────────────────────────────────────
   test "adding, updating with caps, and removing cart items" do
     site = site!(@wallonie, "Pépinière des 4 Sources")
-    prune = species!("Prunus domestica", plant_type: "tree", edible_rating: 5)
-    b = batch!(site: site, species: prune, qty: 5, price_euros: "10")
+    plum = species!("Prunus domestica", plant_type: "tree", edible_rating: 5)
+    b = batch!(site: site, species: plum, qty: 5, price_euros: "10")
 
     sign_in_portal
     assert_difference -> { Nursery::CartItem.count }, 1 do
@@ -502,15 +502,15 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   # ── Fiche RICHE : photos externes + attribution + calendrier + note gustative ─
   test "the plant modal shows a real photo with attribution, taste stars and a compact calendar" do
     site = site!(@wallonie, "Pépinière des 4 Sources")
-    pommier = species!("Malus domestica", plant_type: "tree", edible_rating: 5,
+    apple_tree = species!("Malus domestica", plant_type: "tree", edible_rating: 5,
                        fruiting_months: %w[août septembre], harvest_months: %w[septembre octobre])
-    reinette = variety!(pommier, "Malus domestica 'Reinette grise'")
+    reinette = variety!(apple_tree, "Malus domestica 'Reinette grise'")
     reinette.update!(taste_rating: 5)
     photo!(reinette, url: "https://static.example.org/reinette.jpg", author: "Jane Botaniste", platform: "iNaturalist")
-    batch!(site: site, species: pommier, variety: reinette, price_euros: "12")
+    batch!(site: site, species: apple_tree, variety: reinette, price_euros: "12")
 
     sign_in_portal
-    get "/my/nursery/plants/#{pommier.id}?variety_id=#{reinette.id}",
+    get "/my/nursery/plants/#{apple_tree.id}?variety_id=#{reinette.id}",
         headers: { "Turbo-Frame" => "ms-nursery-modal" }
     assert_response :success
 
@@ -530,20 +530,20 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
 
   test "the modal lead photo prefers the variety's photo, else falls back to the species'" do
     site = site!(@wallonie, "Pépinière des 4 Sources")
-    espece = species!("Prunus avium", plant_type: "tree", edible_rating: 5)
-    photo!(espece, url: "https://static.example.org/espece.jpg", role: "habit")
-    cultivar = variety!(espece, "Prunus avium 'Bigarreau'")
-    batch!(site: site, species: espece, variety: cultivar, price_euros: "14")
+    species = species!("Prunus avium", plant_type: "tree", edible_rating: 5)
+    photo!(species, url: "https://static.example.org/espece.jpg", role: "habit")
+    cultivar = variety!(species, "Prunus avium 'Bigarreau'")
+    batch!(site: site, species: species, variety: cultivar, price_euros: "14")
 
     sign_in_portal
     # Variété SANS photo → on retombe sur la photo de l'ESPÈCE.
-    get "/my/nursery/plants/#{espece.id}?variety_id=#{cultivar.id}",
+    get "/my/nursery/plants/#{species.id}?variety_id=#{cultivar.id}",
         headers: { "Turbo-Frame" => "ms-nursery-modal" }
     assert_select "[data-testid=plant-fiche-photo][src='https://static.example.org/espece.jpg']"
 
     # Une photo de VARIÉTÉ prime désormais (jamais le mélange inter-cultivars).
     photo!(cultivar, url: "https://static.example.org/cultivar.jpg", role: "fruit")
-    get "/my/nursery/plants/#{espece.id}?variety_id=#{cultivar.id}",
+    get "/my/nursery/plants/#{species.id}?variety_id=#{cultivar.id}",
         headers: { "Turbo-Frame" => "ms-nursery-modal" }
     assert_select "[data-testid=plant-fiche-photo][src='https://static.example.org/cultivar.jpg']"
   end

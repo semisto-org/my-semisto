@@ -36,8 +36,8 @@ class ApiMySessionTest < ActionDispatch::IntegrationTest
     assert Session.exists?(Current.session.id)
 
     reset!
-    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
-    delete "/api/v1/my/session", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+    token = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    delete "/api/v1/my/session", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
     assert_response :forbidden
     assert_equal "screen_only", body.dig("error", "code")
   end

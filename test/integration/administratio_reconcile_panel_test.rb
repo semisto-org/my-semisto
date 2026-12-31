@@ -22,7 +22,7 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
   def referer(tx) = { "Referer" => "http://www.example.com#{appelante(tx)}" }
 
   test "le volet propose la pièce de même TTC ; le geste la rapproche et revient à la page appelante" do
-    depense = @hub.expenses.create!(name: "Terreau bio", supplier: "Delbard", amount_excl_vat_euros: "300", vat_rate: "21", status: "paid",
+    expense = @hub.expenses.create!(name: "Terreau bio", supplier: "Delbard", amount_excl_vat_euros: "300", vat_rate: "21", status: "paid",
                                     expense_type: "merchandise", invoice_date: @jour)
     tx = @caisse.transactions.create!(date: @jour, amount_cents: -36_300, counterpart: "Delbard", source: "manual", status: "unmatched", currency: "EUR")
 
@@ -32,20 +32,20 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=reconcile-modal] form[action=?]", reconcile_administratio_transaction_path(tx)
     assert_match "Terreau bio", response.body
 
-    post reconcile_administratio_transaction_path(tx), params: { document_type: "Expense", document_id: depense.id }, headers: referer(tx)
+    post reconcile_administratio_transaction_path(tx), params: { document_type: "Expense", document_id: expense.id }, headers: referer(tx)
     assert_redirected_to "http://www.example.com#{appelante(tx)}"
     assert tx.reload.reconciled?
-    assert_equal depense, tx.reconciled_document
+    assert_equal expense, tx.reconciled_document
   end
 
   test "créer la pièce depuis le volet : le formulaire part du mouvement, la création rapproche et revient à la page appelante" do
     tx = @caisse.transactions.create!(date: @jour, amount_cents: -12_100, counterpart: "Brico", memo: "Visserie serre",
                                       source: "manual", status: "unmatched", currency: "EUR")
     get reconcile_panel_administratio_transaction_path(tx), headers: referer(tx)
-    creer = css_select("[data-testid=reconcile-create-document]").first
-    assert_not_nil creer
-    assert_includes creer["href"], "from_transaction=#{tx.id}"
-    assert_includes creer["href"], CGI.escape(appelante(tx)), "le retour est la page appelante"
+    create = css_select("[data-testid=reconcile-create-document]").first
+    assert_not_nil create
+    assert_includes create["href"], "from_transaction=#{tx.id}"
+    assert_includes create["href"], CGI.escape(appelante(tx)), "le retour est la page appelante"
 
     # Le formulaire est celui du tiroir React (préremplissage : `api_my_administratif_depuis_mouvement_test.rb`).
     # Un retour qui n'est pas le Rapprochement n'est pas repris : l'écran revient à son propre Rapprochement.
@@ -62,9 +62,9 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
   end
 
   test "le volet d'un mouvement d'un autre hub est introuvable" do
-    ailleurs = CashAccount.caisse_for(hubs(:catalunya)).transactions.create!(date: @jour, amount_cents: -100, counterpart: "Ailleurs",
+    elsewhere = CashAccount.caisse_for(hubs(:catalunya)).transactions.create!(date: @jour, amount_cents: -100, counterpart: "Ailleurs",
                                                                            source: "manual", status: "unmatched", currency: "EUR")
-    get reconcile_panel_administratio_transaction_path(ailleurs)
+    get reconcile_panel_administratio_transaction_path(elsewhere)
     assert_response :not_found
   end
 end

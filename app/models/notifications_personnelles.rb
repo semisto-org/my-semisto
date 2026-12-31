@@ -83,64 +83,64 @@ class NotificationsPersonnelles
   # montre que les 500 plus récentes, « Fait » vaut pour tout le fil. Sans
   # `ids`, tout ce qui n'attend pas de geste (« Tout vu »). Rend le nombre marqué.
   def marquer_lues!(ids: nil)
-    portee = ids ? Notification.where(id: fils_de(Array(ids).map(&:to_i))) : pour_info_scope
-    hub_ids = portee.distinct.pluck(:hub_id)
-    n = portee.update_all(read_at: Time.current)
+    reach = ids ? Notification.where(id: fils_de(Array(ids).map(&:to_i))) : pour_info_scope
+    hub_ids = reach.distinct.pluck(:hub_id)
+    n = reach.update_all(read_at: Time.current)
     # `update_all` ne rappelle aucun callback : le badge v1 se diffuse ici. Une
     # notification sans hub compte dans le badge de CHAQUE hub.
-    concernes = hub_ids.include?(nil) ? hubs : hubs.select { hub_ids.include?(_1.id) }
-    concernes.each { Notification.broadcast_count_to(user, _1) }
+    concerned = hub_ids.include?(nil) ? hubs : hubs.select { hub_ids.include?(_1.id) }
+    concerned.each { Notification.broadcast_count_to(user, _1) }
     n
   end
 
   private
 
   def fils_de(ids)
-    [ a_toi_scope, pour_info_scope ].flat_map do |bloc|
-      choisies = bloc.where(id: ids)
-      fils = choisies.where.not(recording_id: nil).distinct.pluck(:recording_id)
-      emails = choisies.where.not(mail_conversation_id: nil).distinct.pluck(:mail_conversation_id)
-      reviews = choisies.where.not(mail_review_id: nil).distinct.pluck(:mail_review_id)
-      choisies.pluck(:id) + bloc.where(recording_id: fils).pluck(:id) + bloc.where(mail_conversation_id: emails).pluck(:id) + bloc.where(mail_review_id: reviews).pluck(:id)
+    [ a_toi_scope, pour_info_scope ].flat_map do |block|
+      chosen = block.where(id: ids)
+      threads = chosen.where.not(recording_id: nil).distinct.pluck(:recording_id)
+      emails = chosen.where.not(mail_conversation_id: nil).distinct.pluck(:mail_conversation_id)
+      reviews = chosen.where.not(mail_review_id: nil).distinct.pluck(:mail_review_id)
+      chosen.pluck(:id) + block.where(recording_id: threads).pluck(:id) + block.where(mail_conversation_id: emails).pluck(:id) + block.where(mail_review_id: reviews).pluck(:id)
     end.uniq
   end
 
   def lignes(scope)
     notifs = scope.includes(:actor, mail_conversation: :mailbox, mail_review: :mailbox, recording: [ :bucket, :recordable ]).recent.limit(500).to_a
-    notifs.group_by { |n| n.recording_id || (n.mail_conversation_id && "mail#{n.mail_conversation_id}") || (n.mail_review_id && "review#{n.mail_review_id}") || "n#{n.id}" }.values.first(LIGNES_MAX).map { |lot| ligne(lot) }
+    notifs.group_by { |n| n.recording_id || (n.mail_conversation_id && "mail#{n.mail_conversation_id}") || (n.mail_review_id && "review#{n.mail_review_id}") || "n#{n.id}" }.values.first(LIGNES_MAX).map { |batch| ligne(batch) }
   end
 
   # `lot` : les notifications d'un même fil, la plus récente d'abord.
-  def ligne(lot)
-    n = lot.first
+  def ligne(batch)
+    n = batch.first
     recording = n.recording
-    projet = recording&.bucket
-    phrase = I18n.t("notifications.kinds.#{n.kind}", default: n.kind.humanize)
-    phrase = I18n.t("notifications.mail.kinds.#{n.kind}", default: phrase) if n.email?
+    project = recording&.bucket
+    sentence = I18n.t("notifications.kinds.#{n.kind}", default: n.kind.humanize)
+    sentence = I18n.t("notifications.mail.kinds.#{n.kind}", default: sentence) if n.email?
     # Seul sur la ligne (une archive que j'ai demandée) : la phrase sans sujet.
-    if lot.all? { _1.actor_id == user.id }
-      phrase = I18n.t("notifications.sans_sujet.#{n.kind}", default: phrase)
+    if batch.all? { _1.actor_id == user.id }
+      sentence = I18n.t("notifications.sans_sujet.#{n.kind}", default: sentence)
     end
     # Une phrase qui commence par une majuscule n'a pas de sujet (« La
     # transcription est prête : ») ; on ne se nomme jamais soi-même.
-    acteurs = if phrase.match?(/\A[[:upper:]]/) then []
-    else lot.filter_map { |x| x.actor&.display_name unless x.actor_id == user.id }.uniq
+    actors = if sentence.match?(/\A[[:upper:]]/) then []
+    else batch.filter_map { |x| x.actor&.display_name unless x.actor_id == user.id }.uniq
     end
     {
-      ids: lot.map(&:id),
+      ids: batch.map(&:id),
       kind: n.kind,
-      phrase: acteurs.size > 1 ? au_pluriel(phrase) : phrase,
+      phrase: actors.size > 1 ? au_pluriel(sentence) : sentence,
       complement: complement(n),
-      acteurs: acteurs.first(3),
-      acteurs_total: acteurs.size,
+      acteurs: actors.first(3),
+      acteurs_total: actors.size,
       title: n.title,
       recording_id: recording&.id,
       mail_conversation_id: n.mail_conversation_id,
       mail_review_id: n.mail_review_id,
-      project: projet&.name || n.mailbox&.name,
-      hub_id: n.hub_id || ([ projet&.hub_id ] & hubs.map(&:id)).first,
+      project: project&.name || n.mailbox&.name,
+      hub_id: n.hub_id || ([ project&.hub_id ] & hubs.map(&:id)).first,
       created_at: n.created_at.iso8601,
-      count: lot.size
+      count: batch.size
     }
   end
 
@@ -175,8 +175,8 @@ class NotificationsPersonnelles
   # « Julie et Tom ont commenté » : les phrases de `notifications.kinds` sont
   # écrites pour un seul sujet.
   PLURIELS = { /\A(t')?a / => "\\1ont ", /\Ate demande / => "te demandent ", /\Apropose / => "proposent ", /\Aprépare / => "préparent " }.freeze
-  def au_pluriel(phrase)
-    PLURIELS.reduce(phrase) { |p, (motif, remplacement)| p.sub(motif, remplacement) }
+  def au_pluriel(sentence)
+    PLURIELS.reduce(sentence) { |p, (reason, replacement)| p.sub(reason, replacement) }
   end
 
   # Ce que la v1 dit après le titre (`shared/_notification_item`) : le motif
@@ -184,8 +184,8 @@ class NotificationsPersonnelles
   def complement(n)
     case n.kind
     when "cancelled"
-      motif = n.recording&.recordable.try(:cancellation_reason).presence
-      motif && "(#{motif})"
+      reason = n.recording&.recordable.try(:cancellation_reason).presence
+      reason && "(#{reason})"
     when "mail_message", "mail_received"
       person = n.mail_conversation&.correspondent_name.presence || n.mail_conversation&.correspondent_email
       person && "(#{person})"

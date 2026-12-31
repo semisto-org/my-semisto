@@ -56,9 +56,9 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
 
   test "ISC-953 : les neuf colonnes annoncées sont là, dans l'ordre" do
     get conceptio_designs_path
-    entetes = css_select("[data-testid=designs-table] thead th").map { |th| th.text.strip }
+    headers = css_select("[data-testid=designs-table] thead th").map { |th| th.text.strip }
     assert_equal [ "Chantier", "Phase", "Porteurs", "Pôle", "Espèces", "Plants", "Heures",
-                   "Surface", "Prochaine étape" ], entetes
+                   "Surface", "Prochaine étape" ], headers
   end
 
   test "ISC-953 : la ligne porte les huit informations de la carte, aucune de moins" do
@@ -106,7 +106,7 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
   # « 0/0 », un prévu non saisi n'écrit pas « 0 prévus ». Le tiret est la lecture
   # d'une cellule sans valeur — pas un zéro qui se lirait comme une mesure.
   test "ISC-953 : un chantier nu écrit des tirets, pas des zéros inventés" do
-    nu = Project.create!(hub: @hub, name: "Andenne", kind: "design", creator: @user,
+    bare = Project.create!(hub: @hub, name: "Andenne", kind: "design", creator: @user,
                          access: "all_access", design_phase: "pre_design")
     get conceptio_designs_path(phase: "pre_design")
 
@@ -117,7 +117,7 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=row-species]", text: "0"
     assert_select "[data-testid=row-catalogued]", count: 0
     assert_select "[data-testid=row-planned]", count: 0
-    assert_equal "pre_design", nu.design_phase
+    assert_equal "pre_design", bare.design_phase
   end
 
   test "ISC-953 : l'état vide reste celui d'avant" do
@@ -131,26 +131,26 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
 
   test "ISC-954 : le nom est le lien, la LIGNE entière ne l'est pas" do
     get conceptio_designs_path
-    ligne = css_select("[data-testid=design-row]").first
+    row = css_select("[data-testid=design-row]").first
 
-    assert_nil ligne["href"], "un <tr> cliquable volerait le clic destiné au champ « prochaine étape »"
-    assert_nil ligne["data-action"]
-    assert_nil ligne["onclick"]
+    assert_nil row["href"], "un <tr> cliquable volerait le clic destiné au champ « prochaine étape »"
+    assert_nil row["data-action"]
+    assert_nil row["onclick"]
     # Le seul lien de la ligne est celui du nom.
-    assert_equal 1, ligne.css("a").size
-    assert_equal "design-row-link", ligne.css("a").first["data-testid"]
+    assert_equal 1, row.css("a").size
+    assert_equal "design-row-link", row.css("a").first["data-testid"]
   end
 
   test "ISC-954 : le conteneur défile horizontalement, et rien qui s'ouvre ne vit dedans" do
     get conceptio_designs_path
-    conteneur = css_select("[data-testid=designs-table]").first.parent
+    container = css_select("[data-testid=designs-table]").first.parent
 
-    assert_includes conteneur["class"].split, "overflow-x-auto",
+    assert_includes container["class"].split, "overflow-x-auto",
       "sans lui, le tableau pousse le document à 390 px"
     # #1053 — `overflow-x: auto` force le rognage vertical : un menu déroulant
     # posé ici serait tranché par le bord de la boîte. Aucun aujourd'hui, et ce
     # banc est ce qui empêchera d'en poser un demain sans y penser.
-    assert_empty conteneur.css("[data-controller~=disclosure], details, [role=menu]"),
+    assert_empty container.css("[data-controller~=disclosure], details, [role=menu]"),
       "un menu déroulant dans un conteneur à défilement se fait rogner (#1053) — le poser HORS du conteneur"
   end
 
@@ -169,9 +169,9 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
 
   test "ISC-955 : plus une seule `card-*` sur un écran qui n'a plus de carte" do
     get conceptio_designs_path
-    restes = css_select("[data-testid]").map { |n| n["data-testid"] }
+    leftovers = css_select("[data-testid]").map { |n| n["data-testid"] }
                                         .select { |t| t.start_with?("card-") || t.include?("design-card") }
-    assert_empty restes,
+    assert_empty leftovers,
       "garder un nom de carte sur un tableau ment au prochain lecteur (ISC-955)"
   end
 
@@ -184,10 +184,10 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
     concept = design.install_tool!(kind: "plan", creator: @user).root_recording
     concept.recordable.update!(width_m: 40, height_m: 25)
 
-    espece = Plant::Species.create!(latin_name: "Ribes nigrum #{design.id}", plant_type: "shrub")
+    species = Plant::Species.create!(latin_name: "Ribes nigrum #{design.id}", plant_type: "shrub")
     items = [
-      PaletteItem.new(name: "Cassissier", strata: "shrub", species_id: espece.id, quantity: 10),
-      PaletteItem.new(name: "Pommier", strata: "canopy", species_id: espece.id, quantity: 12),
+      PaletteItem.new(name: "Cassissier", strata: "shrub", species_id: species.id, quantity: 10),
+      PaletteItem.new(name: "Pommier", strata: "canopy", species_id: species.id, quantity: 12),
       PaletteItem.new(name: "Consoude", strata: "herbaceous", quantity: 8) # non rattachée : 2/3
     ].map { |item| Recording.compose!(bucket: design, creator: @user, recordable: item, title: item.name) }
 

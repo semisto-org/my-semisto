@@ -114,20 +114,20 @@ module Api
         # Les actions arrivent en tableau ou en forme indexée ({ "0" => {...} }) :
         # on les ramène toujours à un tableau pour que la garde des pièces
         # s'applique aux deux formes.
-        def actions_normalisees(brut)
-          liste = brut.respond_to?(:values) ? brut.values : Array(brut)
-          liste.select { |a| a.respond_to?(:key?) }
+        def actions_normalisees(raw)
+          list = raw.respond_to?(:values) ? raw.values : Array(raw)
+          list.select { |a| a.respond_to?(:key?) }
         end
 
         # Le message d'une action : ses pièces gardées (celles de CETTE action),
         # neuves ou retirées.
         def corps_avec_pieces(action, step)
-          gardee = step && action[:id].present? ? step.actions.find_by(id: action[:id]) : nil
-          exiger_corps_relisible!("body_not_editable", "body", action.key?(:body), gardee&.body) if gardee
+          kept = step && action[:id].present? ? step.actions.find_by(id: action[:id]) : nil
+          exiger_corps_relisible!("body_not_editable", "body", action.key?(:body), kept&.body) if kept
           return action unless action[:body].present?
 
           action[:body] = CorpsRicheAvecPieces.resoudre(action[:body].to_s, user: Current.user, hub: Current.hub,
-                                                        existants: CorpsRicheAvecPieces.sgids_de(gardee&.body))
+                                                        existants: CorpsRicheAvecPieces.sgids_de(kept&.body))
           action
         end
 

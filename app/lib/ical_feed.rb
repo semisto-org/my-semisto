@@ -35,30 +35,30 @@ class IcalFeed
   # Une durée RFC 5545, depuis un nombre de secondes AVANT le début (positif) ou
   # après (négatif). « -PT1H » = une heure avant ; « PT30M » = trente minutes
   # après. On descend jusqu'à la minute : aucun de nos rappels n'est plus fin.
-  def self.duration(secondes_avant)
-    signe = secondes_avant.negative? ? "" : "-"
-    reste = secondes_avant.abs
-    jours = reste / 86_400
-    heures = (reste % 86_400) / 3600
-    minutes = (reste % 3600) / 60
+  def self.duration(seconds_before)
+    sign = seconds_before.negative? ? "" : "-"
+    remainder = seconds_before.abs
+    days = remainder / 86_400
+    hours = (remainder % 86_400) / 3600
+    minutes = (remainder % 3600) / 60
 
-    corps = +""
-    corps << "#{jours}D" if jours.positive?
-    heure_part = +""
-    heure_part << "#{heures}H" if heures.positive?
-    heure_part << "#{minutes}M" if minutes.positive?
-    corps << "T#{heure_part}" if heure_part.present?
-    corps = "T0M" if corps.empty?
+    body = +""
+    body << "#{days}D" if days.positive?
+    departure_time = +""
+    departure_time << "#{hours}H" if hours.positive?
+    departure_time << "#{minutes}M" if minutes.positive?
+    body << "T#{departure_time}" if departure_time.present?
+    body = "T0M" if body.empty?
 
-    "#{signe}P#{corps}"
+    "#{sign}P#{body}"
   end
 
   # L'adresse de la fiche dans Terranova. `DOMAIN` ne convient PAS ici : c'est le
   # domaine des UID, gelé à dessein — le changer ferait apparaître les événements
   # en double dans les agendas déjà abonnés. L'hôte web vient de la configuration.
   def self.web_url(recording)
-    hote = Rails.application.config.action_mailer.default_url_options&.dig(:host)
-    return nil if hote.blank?
+    host = Rails.application.config.action_mailer.default_url_options&.dig(:host)
+    return nil if host.blank?
 
     Rails.application.routes.url_helpers.schedule_entry_url(
       recording, **Rails.application.config.action_mailer.default_url_options
@@ -84,11 +84,11 @@ class IcalFeed
     # SUMMARY est la ceinture — il se lit dans TOUS les agendas. L'UID ne bouge
     # PAS : c'est lui qui fait que l'agenda déjà abonné MET À JOUR l'événement
     # au lieu d'en créer un second à côté de l'original.
-    annule = entry.cancelled?
-    titre = annule ? I18n.t("schedule.ical_cancelled_prefix", title: recording.title) : recording.title
+    cancelled = entry.cancelled?
+    title = cancelled ? I18n.t("schedule.ical_cancelled_prefix", title: recording.title) : recording.title
     lines = [ "BEGIN:VEVENT", "UID:terranova-#{recording.id}@#{DOMAIN}",
-              "SUMMARY:#{self.class.escape(titre)}" ]
-    lines << "STATUS:CANCELLED" if annule
+              "SUMMARY:#{self.class.escape(title)}" ]
+    lines << "STATUS:CANCELLED" if cancelled
     if entry.all_day
       # DTEND est EXCLUSIF en journée entière : sans le +1, un événement d'un jour
       # disparaît de Google Calendar.
@@ -120,11 +120,11 @@ class IcalFeed
   # compacte. Les notes suivent, en texte brut — un agenda tiers ne rend pas
   # notre HTML, et l'échappement RFC 5545 s'applique à du texte, pas à du balisage.
   def description_for(entry)
-    morceaux = []
-    morceaux << entry.meeting_url if entry.meeting_url.present?
+    chunks = []
+    chunks << entry.meeting_url if entry.meeting_url.present?
     notes = entry.notes&.to_plain_text.to_s.strip
-    morceaux << notes if notes.present?
-    morceaux.join("\n\n")
+    chunks << notes if notes.present?
+    chunks.join("\n\n")
   end
 
   # #820 — les VALARM sont RELATIVES, pas absolues, et c'est délibéré.
@@ -146,12 +146,12 @@ class IcalFeed
     return [] if entry.cancelled?
 
     entry.reminder_times.filter_map do |instant|
-      secondes = (entry.starts_at - instant).round
-      next if secondes.zero?
+      seconds = (entry.starts_at - instant).round
+      next if seconds.zero?
 
       [ "BEGIN:VALARM", "ACTION:DISPLAY",
         "DESCRIPTION:#{self.class.escape(entry.recording&.title.to_s)}",
-        "TRIGGER:#{self.class.duration(secondes)}",
+        "TRIGGER:#{self.class.duration(seconds)}",
         "END:VALARM" ]
     end.flatten
   end

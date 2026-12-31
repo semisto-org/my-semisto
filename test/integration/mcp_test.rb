@@ -94,17 +94,17 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet invite_only d'autrui : absent de mes projets, et fermé à l'écriture" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }.update_column(:role, "member")
-    prive = Project.create!(hub: @hub, name: "Jardin secret", kind: "circle", creator: @user, access: "invite_only")
-    prive.project_memberships.create!(user: @user)
-    token = ApiToken.create!(user: autre, hub: @hub, name: "claude")
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }.update_column(:role, "member")
+    private = Project.create!(hub: @hub, name: "Jardin secret", kind: "circle", creator: @user, access: "invite_only")
+    private.project_memberships.create!(user: @user)
+    token = ApiToken.create!(user: other, hub: @hub, name: "claude")
 
     assert_no_match "Jardin secret", call_tool("api_read", { "path" => "/projects" }, token: token.raw_token)
     assert_no_difference -> { Recording.count } do
       result = rpc("tools/call", { "name" => "api_write", "arguments" => {
                      "method" => "POST", "path" => "/recordings",
-                     "body" => { "type" => "Todoset", "project_id" => prive.id, "title" => "Intrusion" } } },
+                     "body" => { "type" => "Todoset", "project_id" => private.id, "title" => "Intrusion" } } },
                    token: token.raw_token)
       assert result["isError"], "un refus de l'API est une erreur d'outil"
       assert_match(/HTTP 40[34]/, result.dig("content", 0, "text"))

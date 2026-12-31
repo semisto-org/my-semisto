@@ -40,50 +40,50 @@ class DemoSeedTest < ActiveSupport::TestCase
   # ── Le contenu ─────────────────────────────────────────────────────────────
 
   test "deux projets naissent, l'un formation côté Academy, l'autre design côté Design Lab" do
-    projets = semer.projects
+    projects = semer.projects
 
-    formation = projets.find { |p| p.kind == "academy" }
-    design = projets.find { |p| p.kind == "design" }
+    training = projects.find { |p| p.kind == "academy" }
+    design = projects.find { |p| p.kind == "design" }
 
-    assert formation, "pas de projet de formation"
+    assert training, "pas de projet de formation"
     assert design, "pas de projet de design"
-    assert_equal "academy", formation.pole.canonical_key
+    assert_equal "academy", training.pole.canonical_key
     assert_equal "design_lab", design.pole.canonical_key
-    assert formation.demo?, "le projet de formation ne porte pas le marqueur"
+    assert training.demo?, "le projet de formation ne porte pas le marqueur"
     assert design.demo?, "le projet de design ne porte pas le marqueur"
   end
 
   test "chaque projet traverse au moins six outils, et aucun n'est vide" do
-    semer.projects.each do |projet|
-      outils = projet.tools.reload
-      assert_operator outils.size, :>=, 6,
-        "#{projet.name} : #{outils.size} outils seulement (#{outils.map(&:kind).join(', ')})"
+    semer.projects.each do |project|
+      tools = project.tools.reload
+      assert_operator tools.size, :>=, 6,
+        "#{project.name} : #{tools.size} outils seulement (#{tools.map(&:kind).join(', ')})"
 
-      outils.each do |outil|
-        racine = outil.root_recording
-        contenu =
-          if outil.kind == "campfire"
-            racine.recordable.lines.count
+      tools.each do |tool|
+        root = tool.root_recording
+        content =
+          if tool.kind == "campfire"
+            root.recordable.lines.count
           else
-            racine.children.count
+            root.children.count
           end
-        assert_operator contenu, :>, 0,
-          "#{projet.name} / #{outil.kind} : écran vide en pleine démonstration"
+        assert_operator content, :>, 0,
+          "#{project.name} / #{tool.kind} : écran vide en pleine démonstration"
       end
     end
   end
 
   test "les dates sont relatives au jour de la génération, avec du passé et de l'à-venir" do
-    semer.projects.each do |projet|
-      dates = projet.recordings.where(recordable_type: "ScheduleEntry").preload(:recordable)
+    semer.projects.each do |project|
+      dates = project.recordings.where(recordable_type: "ScheduleEntry").preload(:recordable)
                     .filter_map { |r| r.recordable&.starts_at&.to_date }
-      assert dates.any? { |d| d < Date.current }, "#{projet.name} : aucune session passée"
-      assert dates.any? { |d| d > Date.current }, "#{projet.name} : aucune session à venir"
+      assert dates.any? { |d| d < Date.current }, "#{project.name} : aucune session passée"
+      assert dates.any? { |d| d > Date.current }, "#{project.name} : aucune session à venir"
 
-      echeances = projet.recordings.where(recordable_type: "Todo").preload(:recordable)
+      due_dates = project.recordings.where(recordable_type: "Todo").preload(:recordable)
                         .filter_map { |r| r.recordable&.due_on }
-      assert echeances.any? { |d| d < Date.current }, "#{projet.name} : aucune échéance passée"
-      assert echeances.any? { |d| d > Date.current }, "#{projet.name} : aucune échéance à venir"
+      assert due_dates.any? { |d| d < Date.current }, "#{project.name} : aucune échéance passée"
+      assert due_dates.any? { |d| d > Date.current }, "#{project.name} : aucune échéance à venir"
     end
   end
 
@@ -95,28 +95,28 @@ class DemoSeedTest < ActiveSupport::TestCase
     retirer
 
     travel 6.months do
-      projet = semer.projects.first
-      futures = projet.recordings.where(recordable_type: "ScheduleEntry").preload(:recordable)
+      project = semer.projects.first
+      future = project.recordings.where(recordable_type: "ScheduleEntry").preload(:recordable)
                       .filter_map { |r| r.recordable&.starts_at }
-      assert futures.any? { |t| t > Time.current },
+      assert future.any? { |t| t > Time.current },
         "toutes les sessions sont au passé : une date a été figée"
     end
   end
 
   test "le porteur de la démo est membre de ses deux projets, et personne d'autre" do
-    semer.projects.each do |projet|
-      humains = projet.members.reject(&:ai?)
-      assert_equal [ @user ], humains,
-        "#{projet.name} : membres humains #{humains.map(&:email_address).inspect}"
+    semer.projects.each do |project|
+      humans = project.members.reject(&:ai?)
+      assert_equal [ @user ], humans,
+        "#{project.name} : membres humains #{humans.map(&:email_address).inspect}"
     end
   end
 
   test "le projet de formation porte des inscrits, adossés à des contacts de démonstration" do
-    formation = semer.projects.find { |p| p.kind == "academy" }
-    inscrits = formation.recordings.where(recordable_type: "Participant").preload(:recordable)
+    training = semer.projects.find { |p| p.kind == "academy" }
+    registrants = training.recordings.where(recordable_type: "Participant").preload(:recordable)
 
-    assert_operator inscrits.count, :>=, 8
-    contacts = inscrits.map { |r| r.recordable.contact }
+    assert_operator registrants.count, :>=, 8
+    contacts = registrants.map { |r| r.recordable.contact }
     assert contacts.all?(&:demo?), "un participant s'appuie sur un contact RÉEL"
     assert contacts.all? { |c| c.email.end_with?("@demo.invalid") },
       "une adresse de démonstration est délivrable : #{contacts.map(&:email).join(', ')}"
@@ -125,24 +125,24 @@ class DemoSeedTest < ActiveSupport::TestCase
   # ── Le retrait — le cœur de l'issue ────────────────────────────────────────
 
   test "générer puis retirer ramène la base exactement à son point de départ" do
-    avant = photo_de_la_base
+    before = photo_de_la_base
 
     semer
-    assert_not_equal avant, photo_de_la_base, "la génération n'a rien créé — le test ne prouverait rien"
+    assert_not_equal before, photo_de_la_base, "la génération n'a rien créé — le test ne prouverait rien"
 
     retirer
 
-    assert_equal avant, photo_de_la_base
+    assert_equal before, photo_de_la_base
   end
 
   test "le retrait ne laisse rien à la corbeille, ni recording ni projet" do
-    projets = semer.projects
-    ids = projets.map(&:id)
+    projects = semer.projects
+    ids = projects.map(&:id)
 
     # On jette dans la corbeille AVANT de retirer : c'est le piège évident, et
     # c'est l'état dans lequel une démo finit vraiment (on range en jetant).
-    projets.first.recordings.where(recordable_type: "Message").first.update!(status: "trashed")
-    projets.last.update!(status: "trashed")
+    projects.first.recordings.where(recordable_type: "Message").first.update!(status: "trashed")
+    projects.last.update!(status: "trashed")
 
     retirer
 
@@ -156,47 +156,47 @@ class DemoSeedTest < ActiveSupport::TestCase
   # inscrits atterrissent donc dans un projet qu'on ne détruit pas — c'est
   # exactement le genre de trace qui survit à un retrait « réussi ».
   test "le retrait ne laisse aucune fiche de contact dans le QG du hub" do
-    avant = @hq.recordings.count
+    before = @hq.recordings.count
     semer
-    assert_operator @hq.recordings.count, :>, avant,
+    assert_operator @hq.recordings.count, :>, before,
       "les contacts n'ont rien écrit dans le QG : le test ne prouverait rien"
 
     retirer
 
-    assert_equal avant, @hq.recordings.reload.count
+    assert_equal before, @hq.recordings.reload.count
   end
 
   test "le retrait n'emporte ni les pôles, ni les comptes, ni leurs droits" do
     poles = @hub.poles.order(:id).pluck(:id, :canonical_key)
-    droits = Membership.where(hub: @hub).order(:id).pluck(:user_id, :role)
-    comptes = User.order(:id).pluck(:id, :email_address, :first_name, :last_name)
+    rights = Membership.where(hub: @hub).order(:id).pluck(:user_id, :role)
+    accounts = User.order(:id).pluck(:id, :email_address, :first_name, :last_name)
 
     semer
     retirer
 
     assert_equal poles, @hub.poles.reload.order(:id).pluck(:id, :canonical_key)
-    assert_equal droits, Membership.where(hub: @hub).order(:id).pluck(:user_id, :role)
-    assert_equal comptes, User.order(:id).pluck(:id, :email_address, :first_name, :last_name)
+    assert_equal rights, Membership.where(hub: @hub).order(:id).pluck(:user_id, :role)
+    assert_equal accounts, User.order(:id).pluck(:id, :email_address, :first_name, :last_name)
   end
 
   test "le retrait refuse de détruire un projet de démonstration qui porte de la comptabilité" do
-    projet = semer.projects.first
-    @hub.revenues.create!(project: projet, date: Date.current, amount_excl_vat_cents: 12_000,
+    project = semer.projects.first
+    @hub.revenues.create!(project: project, date: Date.current, amount_excl_vat_cents: 12_000,
                           total_incl_vat_cents: 12_000, name: "Recette collée par erreur",
                           structure: structures(:semisto_asbl))
 
-    erreur = assert_raises(Demo::Teardown::Bloque) { retirer }
-    assert_match(/comptabilité/, erreur.message)
-    assert Project.exists?(projet.id), "le projet a été détruit malgré le refus"
+    error = assert_raises(Demo::Teardown::Bloque) { retirer }
+    assert_match(/comptabilité/, error.message)
+    assert Project.exists?(project.id), "le projet a été détruit malgré le refus"
   end
 
   test "le compte à blanc dit ce qui partirait, sans rien détruire" do
     semer
-    resultat = retirer(dry_run: true)
+    result = retirer(dry_run: true)
 
-    assert_equal 2, resultat.projects.size
-    assert_operator resultat.recordings, :>, 0
-    assert_operator resultat.contacts, :>, 0
+    assert_equal 2, result.projects.size
+    assert_operator result.recordings, :>, 0
+    assert_operator result.contacts, :>, 0
     assert_equal 2, @hub.projects.demos.count, "le compte à blanc a détruit quelque chose"
   end
 
@@ -204,55 +204,55 @@ class DemoSeedTest < ActiveSupport::TestCase
 
   test "rejouée, la génération ne crée pas de doublon" do
     semer
-    apres_un = photo_de_la_base
+    after_one = photo_de_la_base
 
-    resultat = semer
+    result = semer
 
-    assert_equal apres_un, photo_de_la_base
-    assert_equal 0, resultat.created
-    assert_equal 2, resultat.existing
+    assert_equal after_one, photo_de_la_base
+    assert_equal 0, result.created
+    assert_equal 2, result.existing
   end
 
   # ── Les agrégats métier ────────────────────────────────────────────────────
 
   test "les heures du hub sont identiques avant génération et après retrait" do
-    avant = heures_du_hub
+    before = heures_du_hub
     semer
     retirer
 
-    assert_equal avant, heures_du_hub
+    assert_equal before, heures_du_hub
   end
 
   test "les heures de démonstration n'entrent JAMAIS dans le total du hub, même pendant la démo" do
-    avant = heures_du_hub
-    projets = semer.projects
+    before = heures_du_hub
+    projects = semer.projects
 
-    posees = projets.sum { |p| p.recordings.where(recordable_type: "Timesheet").count }
-    assert_operator posees, :>, 0, "aucune heure pointée : le test ne prouverait rien"
+    set = projects.sum { |p| p.recordings.where(recordable_type: "Timesheet").count }
+    assert_operator set, :>, 0, "aucune heure pointée : le test ne prouverait rien"
 
-    assert_equal avant, heures_du_hub,
+    assert_equal before, heures_du_hub,
       "des heures de démonstration sont entrées dans le rapport du hub"
   end
 
   test "le chiffre d'affaires du hub ne bouge pas — la démo ne crée aucune recette" do
-    avant = ca_du_hub
-    projets = semer.projects
+    before = ca_du_hub
+    projects = semer.projects
 
-    assert_equal avant, ca_du_hub
-    projets.each do |p|
+    assert_equal before, ca_du_hub
+    projects.each do |p|
       assert_equal 0, p.revenues.count, "#{p.name} porte une recette"
       assert_equal 0, p.expenses.count, "#{p.name} porte une dépense"
     end
   end
 
   test "la recette attendue du hub ignore les inscrits de démonstration" do
-    formation = semer.projects.find { |p| p.kind == "academy" }
+    training = semer.projects.find { |p| p.kind == "academy" }
 
-    attendue = Academio::ExpectedRevenue.new(@hub, [ formation.id ]).total_cents
-    assert_operator attendue, :>, 0, "les inscrits n'ont pas de tarif : le test ne prouverait rien"
+    expected = Academio::ExpectedRevenue.new(@hub, [ training.id ]).total_cents
+    assert_operator expected, :>, 0, "les inscrits n'ont pas de tarif : le test ne prouverait rien"
 
-    hors_demo = Project.in_hub(@hub).active.hors_demo.where(kind: "academy").pluck(:id)
-    assert_equal 0, Academio::ExpectedRevenue.new(@hub, hors_demo).total_cents
+    outside_demo = Project.in_hub(@hub).active.hors_demo.where(kind: "academy").pluck(:id)
+    assert_equal 0, Academio::ExpectedRevenue.new(@hub, outside_demo).total_cents
   end
 
   # ── Le silence ─────────────────────────────────────────────────────────────
@@ -266,16 +266,16 @@ class DemoSeedTest < ActiveSupport::TestCase
   end
 
   test "la génération ne crée aucune notification" do
-    avant = Notification.count
+    before = Notification.count
     semer
-    assert_equal avant, Notification.count,
+    assert_equal before, Notification.count,
       "la démo a rempli des boîtes de réception : la garde `Current.user` a sauté"
   end
 
   test "la génération refuse de tourner dans une session utilisateur" do
     Current.user = @user
-    erreur = assert_raises(Demo::Seeder::Erreur) { semer }
-    assert_match(/Current\.user/, erreur.message)
+    error = assert_raises(Demo::Seeder::Erreur) { semer }
+    assert_match(/Current\.user/, error.message)
     assert_equal 0, @hub.projects.demos.count
   end
 

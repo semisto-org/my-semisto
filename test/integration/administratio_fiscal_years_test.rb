@@ -46,21 +46,21 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin clôture puis rouvre ; la pièce affiche le verrou" do
-    piece = expense!
+    record = expense!
     FiscalYear.ensure_for(@structure)
 
     post close_administratio_fiscal_year_path(y2025)
     assert_redirected_to administratio_fiscal_year_path(y2025)
     assert y2025.reload.closed?
 
-    get administratio_expense_path(piece), headers: { "Turbo-Frame" => "document_modal" }
+    get administratio_expense_path(record), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=piece-deletion-locked][data-reason=fiscal-year]"
 
-    delete administratio_expense_path(piece), params: { deletion_reason: "doublon" }
-    assert Expense.exists?(piece.id), "une pièce d'un exercice clôturé ne se supprime pas"
+    delete administratio_expense_path(record), params: { deletion_reason: "doublon" }
+    assert Expense.exists?(record.id), "une pièce d'un exercice clôturé ne se supprime pas"
 
-    patch administratio_expense_path(piece), params: { expense: { name: "Autre nom" } }
-    assert_equal "Terreau", piece.reload.name
+    patch administratio_expense_path(record), params: { expense: { name: "Autre nom" } }
+    assert_equal "Terreau", record.reload.name
 
     post reopen_administratio_fiscal_year_path(y2025), params: { reason: "" }
     assert y2025.reload.closed?, "pas de réouverture sans motif"
@@ -150,8 +150,8 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/administration/governance", params: { structure_id: @structure.id }
     assert_response :success
-    comptes = response.parsed_body.dig("administratif_gouvernance", "comptes")
-    assert comptes.any? { |c| c["etape"] == "to_file" && c["titre"].include?("2025") }, "la gouvernance suit l'approbation : à déposer"
+    accounts = response.parsed_body.dig("administratif_gouvernance", "comptes")
+    assert accounts.any? { |c| c["etape"] == "to_file" && c["titre"].include?("2025") }, "la gouvernance suit l'approbation : à déposer"
 
     patch approbation_administratio_fiscal_year_path(y2025), params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "2026-05-01" } }
     assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "approbation")

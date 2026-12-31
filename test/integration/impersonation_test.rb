@@ -143,11 +143,11 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @target)
     start_impersonation
 
-    [ root_path(ancienne: 1), project_path(project, ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :success, "#{chemin} doit rester joignable par l'impersoné"
-      assert_select "[data-testid=impersonation-banner]", { count: 1 }, "pas de bandeau sur #{chemin}"
-      assert_select "[data-testid=impersonation-quit]", { count: 1 }, "pas de sortie sur #{chemin}"
+    [ root_path(ancienne: 1), project_path(project, ancienne: 1) ].each do |path|
+      get path
+      assert_response :success, "#{path} doit rester joignable par l'impersoné"
+      assert_select "[data-testid=impersonation-banner]", { count: 1 }, "pas de bandeau sur #{path}"
+      assert_select "[data-testid=impersonation-quit]", { count: 1 }, "pas de sortie sur #{path}"
     end
   end
 
@@ -203,11 +203,11 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
   test "refus : une cible sans adhésion dans le hub choisi" do
     sign_in_superadmin
-    autre_hub = hubs(:catalunya)
-    assert_not autre_hub.memberships.exists?(user_id: @target.id), "prérequis : la cible n'est pas de ce hub"
+    other_hub = hubs(:catalunya)
+    assert_not other_hub.memberships.exists?(user_id: @target.id), "prérequis : la cible n'est pas de ce hub"
 
     assert_no_difference -> { ImpersonationSession.count } do
-      post network_impersonations_path, params: { user_id: @target.id, hub_id: autre_hub.id }
+      post network_impersonations_path, params: { user_id: @target.id, hub_id: other_hub.id }
     end
     assert_redirected_to network_impersonations_path
     assert_equal I18n.t("network.impersonation.not_member"), flash[:alert]
@@ -232,11 +232,11 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     @target.update!(superadmin: true)
     start_impersonation
 
-    tiers = User.create!(email_address: "tiers@example.com", first_name: "Tiers", password: "password")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
+    third_party = User.create!(email_address: "tiers@example.com", first_name: "Tiers", password: "password")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
 
     assert_no_difference -> { ImpersonationSession.count } do
-      post network_impersonations_path, params: { user_id: tiers.id, hub_id: @hub.id }
+      post network_impersonations_path, params: { user_id: third_party.id, hub_id: @hub.id }
     end
     assert_redirected_to root_path
     assert_equal I18n.t("network.impersonation.already_impersonating"), flash[:alert]
@@ -277,11 +277,11 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "la recherche « delv » retourne Camille Delvaux, avec son hub, son rôle et « Entrer »" do
-      lignes = resultats("delv")["results"]
-      assert_equal 1, lignes.size
+      rows = resultats("delv")["results"]
+      assert_equal 1, rows.size
       assert_equal({ "user_id" => @camille.id, "name" => "Camille Delvaux", "display_name" => @camille.display_name,
                      "email" => "camille@example.com", "hub" => { "id" => @hub.id, "name" => @hub.name },
-                     "role" => "member", "role_label" => I18n.t("network.impersonation.role_member") }, lignes.first)
+                     "role" => "member", "role_label" => I18n.t("network.impersonation.role_member") }, rows.first)
     end
 
     test "la recherche trouve aussi par e-mail" do
@@ -291,10 +291,10 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     test "une ligne PAR HUB : la même personne membre de deux hubs donne deux lignes" do
       Membership.create!(user: @camille, hub: @autre_hub, role: "admin")
 
-      lignes = resultats("delv")["results"]
-      assert_equal 2, lignes.size
-      assert_equal %w[admin member], lignes.map { |l| l["role"] }.sort
-      assert_equal [ @autre_hub.id, @hub.id ].sort, lignes.map { |l| l.dig("hub", "id") }.sort
+      rows = resultats("delv")["results"]
+      assert_equal 2, rows.size
+      assert_equal %w[admin member], rows.map { |l| l["role"] }.sort
+      assert_equal [ @autre_hub.id, @hub.id ].sort, rows.map { |l| l.dig("hub", "id") }.sort
     end
 
     test "la recherche ne se propose jamais soi-même, ni un compte non humain" do
@@ -303,8 +303,8 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       nova.update!(first_name: "Camille") # même motif, mais kind: "ai"
       Membership.find_or_create_by!(user: nova, hub: @hub) { |m| m.role = "member" }
 
-      lignes = resultats("camille")["results"]
-      assert_equal [ @camille.id ], lignes.map { |l| l["user_id"] }, "seule Camille Delvaux est proposable"
+      rows = resultats("camille")["results"]
+      assert_equal [ @camille.id ], rows.map { |l| l["user_id"] }, "seule Camille Delvaux est proposable"
     end
 
     test "une recherche sans résultat le dit, et ne rend aucun bouton d'entrée" do
@@ -314,17 +314,17 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "la recherche est bornée, et le dit quand elle déborde" do
-      plafond = Api::V1::Network::ImpersonationsController::RESULTS_MAX
-      (plafond + 1).times do |i|
+      cap = Api::V1::Network::ImpersonationsController::RESULTS_MAX
+      (cap + 1).times do |i|
         u = User.create!(email_address: "delvaux#{i}@example.com", first_name: "Personne#{i}",
                          last_name: "Delvaux", password: "password")
         Membership.create!(user: u, hub: @hub, role: "member")
       end
 
       r = resultats("delvaux")
-      assert_equal plafond, r["results"].size
+      assert_equal cap, r["results"].size
       assert_equal true, r["truncated"]
-      assert_equal plafond, r["results_max"]
+      assert_equal cap, r["results_max"]
     end
 
     test "un non-superadmin n'atteint jamais la recherche" do
@@ -363,8 +363,8 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       patch impersonation_banner_path, headers: { "Accept" => "text/vnd.turbo-stream.html" }
     end
 
-    def poser_un_design(nom)
-      design = Project.create!(hub: @hub, name: nom, kind: "design",
+    def poser_un_design(name)
+      design = Project.create!(hub: @hub, name: name, kind: "design",
                                creator: @superadmin, access: "all_access")
       scene = Recording.compose!(bucket: design, creator: @superadmin,
                                  recordable: Concept.new(width_m: 10, height_m: 10), title: "Concept")
@@ -493,9 +493,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
     get api_v1_network_impersonations_path
     assert_response :success
-    ligne = response.parsed_body.dig("impersonations", "journal").first
-    assert_equal "member", ligne["target_role"]
-    assert_equal I18n.t("network.impersonation.role_member"), ligne["target_role_label"]
+    row = response.parsed_body.dig("impersonations", "journal").first
+    assert_equal "member", row["target_role"]
+    assert_equal I18n.t("network.impersonation.role_member"), row["target_role_label"]
   end
 
   # v2 : l'app React prend et rend l'identité par /api/v1, mais l'invariant

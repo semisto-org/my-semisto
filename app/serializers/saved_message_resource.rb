@@ -18,10 +18,10 @@ class SavedMessageResource
     m = s.message
     if m.is_a?(PingMessage)
       m.ping_conversation.title_for(s.user)
-    elsif (salon = m&.campfire&.recording)
-      projet = salon.bucket
-      plusieurs = Recording.where(recordable_type: "Campfire", bucket_id: projet.id, status: "active").count > 1
-      plusieurs ? "#{projet.name} · #{salon.title}" : projet.name
+    elsif (channel = m&.campfire&.recording)
+      project = channel.bucket
+      several = Recording.where(recordable_type: "Campfire", bucket_id: project.id, status: "active").count > 1
+      several ? "#{project.name} · #{channel.title}" : project.name
     end
   end
   attribute(:thread_root_id) { |s| s.message && !s.message.dans_le_flux? ? s.message.thread_parent_id : nil }

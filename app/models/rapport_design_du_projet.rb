@@ -17,18 +17,18 @@
 # `Projects::DesignsController`.
 class RapportDesignDuProjet
   def self.trouver(user, id)
-    projet = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
-    return nil unless projet&.design?
+    project = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
+    return nil unless project&.design?
 
-    Project.readable_in_hub(user, projet.hub).find_by(id: projet.id)
+    Project.readable_in_hub(user, project.hub).find_by(id: project.id)
   end
 
   attr_reader :projet, :rapport
 
-  def initialize(user, projet)
+  def initialize(user, project)
     @user = user
-    @projet = projet
-    @rapport = Financio::ProjectReport.new(projet)
+    @projet = project
+    @rapport = Financio::ProjectReport.new(project)
   end
 
   def as_json(*)
@@ -82,10 +82,10 @@ class RapportDesignDuProjet
     }
   end
 
-  def alerte(statut)
-    return nil unless statut
+  def alerte(status)
+    return nil unless status
 
-    { niveau: statut.level, pourcentage: statut.percent, depenses_cents: statut.expenses_cents, devis_cents: statut.quote_cents }
+    { niveau: status.level, pourcentage: status.percent, depenses_cents: status.expenses_cents, devis_cents: status.quote_cents }
   end
 
   def depense(allocation)

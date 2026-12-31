@@ -52,10 +52,10 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
   # Le panneau est ANCRÉ à la barre du bas : `screenshot_fullpage` redimensionne
   # la fenêtre à la hauteur du document, ce qui le referme. On capture donc tel
   # quel, à la taille courante.
-  def capture_ecran(nom)
+  def capture_ecran(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
-    page.save_screenshot(dir.join("#{nom}-desktop.png").to_s)
+    page.save_screenshot(dir.join("#{name}-desktop.png").to_s)
   end
 
   test "un refus se voit aussi — il ne disparaît pas en silence" do
@@ -71,9 +71,9 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
     # Un SECOND projet pointable reste : sans lui, le panneau n'aurait plus de
     # formulaire à rendre, et le test ne prouverait plus que le refus se voit
     # AVEC de quoi corriger sa saisie.
-    autre = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
+    other = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
                             creator: @user, time_tracking_enabled: true)
-    autre.project_memberships.find_or_create_by!(user: @user)
+    other.project_memberships.find_or_create_by!(user: @user)
     @projet.update!(time_tracking_enabled: false)
     # Le projet se choisit dans un DOM rendu AVANT la coupure : c'est bien
     # le serveur qui refuse, pas la liste qui l'aurait déjà retiré.

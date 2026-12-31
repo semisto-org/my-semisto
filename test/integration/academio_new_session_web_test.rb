@@ -22,15 +22,15 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
   # valait `false`, et `euros(false)` cassait. Le formulaire s'ouvre, prix vide,
   # et la session se crée même si l'on coche « lancer le workflow ».
   test "un type sans tarif, sans modèle de coûts ni workflow s'ouvre et se lance" do
-    nu = @hub.training_types.create!(name: "Balade nue")
-    assert nu.cost_model.blank?
+    bare = @hub.training_types.create!(name: "Balade nue")
+    assert bare.cost_model.blank?
 
-    get new_academio_activity_path(training_type_id: nu.id)
-    assert_redirected_to "/app/academy/sessions/new?type=#{nu.id}" # le formulaire vide d'un type nu : api_my_academy_nouvelle_test
+    get new_academio_activity_path(training_type_id: bare.id)
+    assert_redirected_to "/app/academy/sessions/new?type=#{bare.id}" # le formulaire vide d'un type nu : api_my_academy_nouvelle_test
 
     assert_difference -> { @hub.projects.where(kind: "academy").count }, 1 do
       post academio_activities_path, params: { session: {
-        training_type_id: nu.id, name: "Balade nue — avril", start_workflow: "1",
+        training_type_id: bare.id, name: "Balade nue — avril", start_workflow: "1",
         days: [ { date: "2027-04-10", starts: "09:00", ends: "12:00" } ]
       } }
     end
@@ -67,12 +67,12 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     assert_equal 32000, base.price_cents
     assert_equal 8000, base.deposit_cents
 
-    seances = Recording.active.where(bucket: session, recordable_type: "ScheduleEntry").map(&:recordable).sort_by(&:starts_at)
-    assert_equal 2, seances.size
-    assert_equal Time.zone.local(2027, 3, 15, 9, 0), seances.first.starts_at
-    assert_equal Time.zone.local(2027, 3, 16, 16, 30), seances.last.ends_at
-    assert_equal "Les 4 Sources", seances.first.location
-    assert_equal [ @formatrice.id ], seances.first.facilitator_ids.map(&:to_i)
+    class_sessions = Recording.active.where(bucket: session, recordable_type: "ScheduleEntry").map(&:recordable).sort_by(&:starts_at)
+    assert_equal 2, class_sessions.size
+    assert_equal Time.zone.local(2027, 3, 15, 9, 0), class_sessions.first.starts_at
+    assert_equal Time.zone.local(2027, 3, 16, 16, 30), class_sessions.last.ends_at
+    assert_equal "Les 4 Sources", class_sessions.first.location
+    assert_equal [ @formatrice.id ], class_sessions.first.facilitator_ids.map(&:to_i)
     assert_nil session.workflow_started_at
   end
 
@@ -101,16 +101,16 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : un type ou un lieu d'un autre hub n'est pas accepté" do
-    ailleurs = hubs(:catalunya).training_types.create!(name: "Poda")
-    lieu_ailleurs = hubs(:catalunya).training_locations.create!(name: "Lleida")
+    elsewhere = hubs(:catalunya).training_types.create!(name: "Poda")
+    venue_elsewhere = hubs(:catalunya).training_locations.create!(name: "Lleida")
 
     assert_no_difference -> { Project.count } do
-      post academio_activities_path, params: { session: { training_type_id: ailleurs.id, name: "Poda", registration_mode: "open" } }
+      post academio_activities_path, params: { session: { training_type_id: elsewhere.id, name: "Poda", registration_mode: "open" } }
     end
     assert_response :unprocessable_content
 
     post academio_activities_path, params: { session: { training_type_id: @type.id, name: "Ici", registration_mode: "open",
-                                                         training_location_id: lieu_ailleurs.id } }
+                                                         training_location_id: venue_elsewhere.id } }
     assert_nil @hub.projects.order(:id).last.training_location
   end
 

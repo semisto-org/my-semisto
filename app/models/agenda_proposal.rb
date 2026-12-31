@@ -132,18 +132,18 @@ class AgendaProposal < ApplicationRecord
   def postpone!(user)
     raise NotOrganizer unless user && schedule_entry.organized_by?(user)
 
-    cible = schedule_entry.postpone_target(user)
-    raise NoNextMeeting, schedule_entry.meeting_type unless cible
+    target = schedule_entry.postpone_target(user)
+    raise NoNextMeeting, schedule_entry.meeting_type unless target
 
     @origine = schedule_entry
     # Reporter, c'est redonner sa chance au point : un refus porté ici ne
     # suit pas la proposition dans l'autre réunion.
-    update!(schedule_entry: cible, postponed_from: schedule_entry, postponed_at: Time.current,
+    update!(schedule_entry: target, postponed_from: schedule_entry, postponed_at: Time.current,
             refused_at: nil, refused_by: nil, refusal_note: nil)
     # La notification pointe la réunion CIBLE : c'est elle que la phrase nomme
     # (« a reporté ton point à « Semisto Day — hiver » ») et là que tout se joue.
-    prevenir_l_auteur("agenda_proposal_postponed", cible.recording, user)
-    cible
+    prevenir_l_auteur("agenda_proposal_postponed", target.recording, user)
+    target
   end
 
   # ── REFUSER, AVEC SA NOTE (Michael, 2026-12-15) ──────────────────────────────
@@ -171,9 +171,9 @@ class AgendaProposal < ApplicationRecord
     raise NotOrganizer unless user && schedule_entry.organized_by?(user)
     raise NotRefused unless refused?
 
-    avant = refusal_note
+    before = refusal_note
     update!(refusal_note: note)
-    if refusal_note.present? && refusal_note != avant
+    if refusal_note.present? && refusal_note != before
       prevenir_l_auteur("agenda_proposal_refused", schedule_entry.recording, user, replace: true)
     end
     self
@@ -283,9 +283,9 @@ class AgendaProposal < ApplicationRecord
   # de chaque proposition de chaque réunion serait du bruit). Jamais l'auteur.
   def prevenir_les_organisateurs
     rec = schedule_entry.recording or return
-    destinataires = schedule_entry.organizers.to_a.presence || [ rec.creator ].compact
-    destinataires = destinataires.reject { |u| u.id == author_id || u.ai? }
-    rec.notify!(kind: "agenda_proposal", actor: author, recipients: destinataires) if destinataires.any?
+    recipients = schedule_entry.organizers.to_a.presence || [ rec.creator ].compact
+    recipients = recipients.reject { |u| u.id == author_id || u.ai? }
+    rec.notify!(kind: "agenda_proposal", actor: author, recipients: recipients) if recipients.any?
   end
 
   # Décision Michael, 2026-09-29 (PR #1406) — L'AUTEUR apprend ce que les
@@ -294,10 +294,10 @@ class AgendaProposal < ApplicationRecord
   # prévient les organisateurs (`Recording#notify!`, donc mute, Chut… et portée
   # respectés). Jamais quand l'auteur agit lui-même — retirer sa propre
   # proposition, ou décider en organisateur de la sienne.
-  def prevenir_l_auteur(kind, recording, acteur, replace: false)
-    return if recording.nil? || acteur.nil? || acteur.id == author_id || author.ai?
+  def prevenir_l_auteur(kind, recording, actor, replace: false)
+    return if recording.nil? || actor.nil? || actor.id == author_id || author.ai?
 
-    recording.notify!(kind: kind, actor: acteur, recipients: [ author ], replace: replace)
+    recording.notify!(kind: kind, actor: actor, recipients: [ author ], replace: replace)
   end
 
   def diffuser
@@ -326,10 +326,10 @@ class AgendaProposal < ApplicationRecord
   #   • il est participant désigné de CET événement ;
   #   • il ne vaut que pour ce modèle : rien d'autre dans le projet ne s'ouvre.
   def exception_du_participant?
-    acteur = Current.user
-    return false unless acteur && author_id == acteur.id
+    actor = Current.user
+    return false unless actor && author_id == actor.id
     return false unless new_record? || (@en_retrait && !schedule_entry_id_changed?)
 
-    schedule_entry&.participant_ids&.include?(acteur.id) || false
+    schedule_entry&.participant_ids&.include?(actor.id) || false
   end
 end

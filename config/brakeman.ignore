@@ -83,13 +83,13 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "41fbf5edb97ba3d6e4a1a4dcbdc9a3274247b5bd0129c9bc34fc2e810d3ac337",
+      "fingerprint": "1a455aa9a04ab5f399b5a84f107e5c37d92b724606990ecd373ca61bcf345f9f",
       "check_name": "SQL",
       "message": "Possible SQL injection",
       "file": "app/helpers/administratio_barre_helper.rb",
-      "line": 138,
+      "line": 140,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "ActiveRecord::Base.connection.select_one((\"SELECT \" + { :rapprocher => (if (exercice_periode(:marquer => false) or nil) then\n  Current.hub.transactions.to_reconcile.where(:date => ((exercice_periode(:marquer => false) or nil)))\nelse\n  Current.hub.transactions.to_reconcile\nend), :a_payer => Current.hub.expenses.where(:status => \"ready_for_payment\").for_period((exercice_periode(:marquer => false) or nil)), :km_a_valider => MileageClaim.visible_to(Current.user, Current.hub).where(:status => \"submitted\").where(:created_at => (((exercice_periode(:marquer => false) or nil).first.beginning_of_day..(exercice_periode(:marquer => false) or nil).last.end_of_day))), :peppol_a_traiter => Current.hub.billit_invoices.cost.pending }.map do\n \"(#{rel.unscope(:order).select(\"COUNT(*)\").to_sql}) AS #{cle}\"\n end.join(\", \")))",
+      "code": "ActiveRecord::Base.connection.select_one((\"SELECT \" + { :rapprocher => (if (exercice_periode(:marquer => false) or nil) then\n  Current.hub.transactions.to_reconcile.where(:date => ((exercice_periode(:marquer => false) or nil)))\nelse\n  Current.hub.transactions.to_reconcile\nend), :a_payer => Current.hub.expenses.where(:status => \"ready_for_payment\").for_period((exercice_periode(:marquer => false) or nil)), :km_a_valider => MileageClaim.visible_to(Current.user, Current.hub).where(:status => \"submitted\").where(:created_at => (((exercice_periode(:marquer => false) or nil).first.beginning_of_day..(exercice_periode(:marquer => false) or nil).last.end_of_day))), :peppol_a_traiter => Current.hub.billit_invoices.cost.pending }.map do\n \"(#{rel.unscope(:order).select(\"COUNT(*)\").to_sql}) AS #{key}\"\n end.join(\", \")))",
       "render_path": null,
       "location": {
         "type": "method",
@@ -101,7 +101,7 @@
       "cwe_id": [
         89
       ],
-      "note": "Faux positif. La requête assemble les `to_sql` de relations ActiveRecord construites ici (valeurs déjà échappées par Arel) et des alias tirés des clés littérales du hash `requetes`. Aucun paramètre de requête n'y entre ; la période vient d'`exercice_periode`, qui rend des dates."
+      "note": "Faux positif. La requête assemble les `to_sql` de relations ActiveRecord construites ici (valeurs déjà échappées par Arel) et des alias tirés des clés littérales du hash `queries`. Aucun paramètre de requête n'y entre ; la période vient d'`exercice_periode`, qui rend des dates."
     },
     {
       "warning_type": "SQL Injection",

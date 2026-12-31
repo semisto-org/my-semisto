@@ -48,10 +48,10 @@ class PorteLectureSeuleUniqueTest < ActiveSupport::TestCase
   COMMENTAIRE_RUBY = /^\s*#.*$/
 
   test "la porte de la lecture seule n'est définie qu'à un seul endroit" do
-    fichiers = Rails.root.glob("app/**/*.rb").reject { |f| f == PORTE }
-    coupables = fichiers.select { |f| f.read.match?(DEFINITIONS) }
+    files = Rails.root.glob("app/**/*.rb").reject { |f| f == PORTE }
+    offenders = files.select { |f| f.read.match?(DEFINITIONS) }
 
-    assert_empty coupables.map { |f| f.relative_path_from(Rails.root).to_s },
+    assert_empty offenders.map { |f| f.relative_path_from(Rails.root).to_s },
                  "une seconde définition de la porte existe : il y aurait alors deux réponses à " \
                  "« ce projet est-il écrivable ? », et aucun moyen de savoir laquelle un écran a reçue. " \
                  "La porte vit dans #{PORTE.relative_path_from(Rails.root)} et nulle part ailleurs."
@@ -65,17 +65,17 @@ class PorteLectureSeuleUniqueTest < ActiveSupport::TestCase
   end
 
   test "aucune vue ne pose la question de l'écriture ailleurs qu'à la porte" do
-    coupables = (VUES + RUBY_DE_VUE).filter_map do |fichier|
-      contenu = fichier.read.gsub(COMMENTAIRE_ERB, "").gsub(COMMENTAIRE_RUBY, "")
-      motif = CALCULS_PARALLELES.find { |m| contenu.match?(m) }
-      next unless motif
+    offenders = (VUES + RUBY_DE_VUE).filter_map do |file|
+      content = file.read.gsub(COMMENTAIRE_ERB, "").gsub(COMMENTAIRE_RUBY, "")
+      reason = CALCULS_PARALLELES.find { |m| content.match?(m) }
+      next unless reason
 
-      "#{fichier.relative_path_from(Rails.root)} (#{motif.source})"
+      "#{file.relative_path_from(Rails.root)} (#{reason.source})"
     end
 
-    assert_empty coupables,
+    assert_empty offenders,
                  "une vue (ou un helper de vue) interroge le modèle en direct au lieu de passer par la porte. " \
                  "La question s'écrit `lecture_seule?(cible)` — un seul appel, une seule vérité. " \
-                 "Coupables :\n  " + coupables.join("\n  ")
+                 "Coupables :\n  " + offenders.join("\n  ")
   end
 end

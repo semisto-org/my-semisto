@@ -51,11 +51,11 @@ class MeetingTypeLedger
   def editions
     @editions ||= begin
       entries = type.editions_visible_to(viewer).includes(:recording).to_a
-      par_entree = MeetingAction.where(schedule_entry_id: entries.map(&:id))
+      by_entry = MeetingAction.where(schedule_entry_id: entries.map(&:id))
                                 .includes(todo_recording: :recordable).group_by(&:schedule_entry_id)
       ActiveRecord::Associations::Preloader.new(records: entries, associations: { register_decisions: :superseded_by }).call
       entries.map do |entry|
-        actions = (par_entree[entry.id] || []).reject(&:abandoned?)
+        actions = (by_entry[entry.id] || []).reject(&:abandoned?)
         Edition.new(entry: entry, recording: entry.recording,
                     total: actions.size, settled: actions.count(&:settled?),
                     lines: MeetingDecisionReader.lines(entry))

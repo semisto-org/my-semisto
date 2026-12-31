@@ -81,14 +81,14 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
     assert_equal "admins_only", JSON.parse(response.body).dig("error", "code")
 
     memberships(:two_wallonie).update!(role: "admin")
-    inscrit = inscrire!
+    registered = inscrire!
     assert_equal({ "admin" => true, "inscrits" => 1, "possible" => false, "jours" => 30 }, lire["suppression"])
     patch "/api/v1/projects/#{@activity.id}/training/trash", headers: ORIGINE
     assert_response :unprocessable_content
     assert_equal({ "code" => "has_participants", "count" => 1 }, JSON.parse(response.body)["error"])
     assert_not @activity.reload.trashed?
 
-    inscrit.update!(status: "trashed", trashed_at: Time.current)
+    registered.update!(status: "trashed", trashed_at: Time.current)
     assert lire["suppression"]["possible"]
     patch "/api/v1/projects/#{@activity.id}/training/trash", headers: ORIGINE
     assert_response :success
@@ -99,18 +99,18 @@ class ApiMyAcademyReglagesTest < ActionDispatch::IntegrationTest
 
   test "une session fermée, un autre hub, une liste qui n'est pas Academy, un outil éteint : 404" do
     Current.set(session: nil, user: @autre) do
-      fermee = Project.create!(hub: @hub, name: "Fermée", kind: "academy", academy_status: "planned", registration_mode: "closed",
+      closed = Project.create!(hub: @hub, name: "Fermée", kind: "academy", academy_status: "planned", registration_mode: "closed",
                                creator: @autre, access: "invite_only")
-      fermee.project_memberships.create!(user: @autre)
-      @fermee = fermee.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
-      ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", academy_status: "planned",
+      closed.project_memberships.create!(user: @autre)
+      @fermee = closed.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+      elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", academy_status: "planned",
                                  registration_mode: "closed", creator: @autre, access: "invite_only")
-      ailleurs.project_memberships.create!(user: @autre)
-      @ailleurs = ailleurs.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
-      cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre)
-      cercle.project_memberships.create!(user: @autre)
-      cercle.project_memberships.create!(user: @moi)
-      @cercle = cercle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+      elsewhere.project_memberships.create!(user: @autre)
+      @ailleurs = elsewhere.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
+      circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre)
+      circle.project_memberships.create!(user: @autre)
+      circle.project_memberships.create!(user: @moi)
+      @cercle = circle.install_tool!(kind: "participant_list", name: "P", creator: @autre).root_recording
     end
     [ @fermee, @ailleurs, @cercle ].each do |l|
       get "/api/v1/my/academy/sessions/#{l.id}/settings"

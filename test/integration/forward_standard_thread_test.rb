@@ -74,15 +74,15 @@ class ForwardStandardThreadTest < ActionDispatch::IntegrationTest
 
   # ── AC 3 : un commentaire du transfert s'édite comme partout ailleurs ────
   test "un commentaire du transfert s'édite depuis son ···" do
-    commentaire = @forward.comment!(creator: @user, body: "<div>Premier jet avec une faute.</div>")
+    comment = @forward.comment!(creator: @user, body: "<div>Premier jet avec une faute.</div>")
 
     get inbox_forward_path(@forward)
     assert_select "form[data-testid=comment-edit-form]", 1,
       "le ··· du commentaire — donc l'édition — manquait tant que le fil était refait à la main"
 
-    patch comment_path(commentaire), params: { comment: { body: "<div>Corrigé.</div>" } }
+    patch comment_path(comment), params: { comment: { body: "<div>Corrigé.</div>" } }
     assert_response :redirect
-    assert_includes commentaire.reload.recordable.body.to_s, "Corrigé"
+    assert_includes comment.reload.recordable.body.to_s, "Corrigé"
   end
 
   # ── AC 4 : les références croisées apparaissent ─────────────────────────

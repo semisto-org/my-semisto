@@ -45,12 +45,12 @@ class MessageDuCollectif
   # « Lu par » (Michael, 2026-12-15 : visible de tous) et « Pas encore lu » :
   # l'audience est celle du message (tous les membres actifs, ou ses groupes).
   def lecteurs
-    vus = RecordingReaders.new(message).vus
-    deja = vus.map { |l| l.user.id } << message.creator_id
-    pas_vus = Bibliotheque.audience_du_message(message).where(kind: "human").where.not(id: deja).par_nom.to_a
+    seen = RecordingReaders.new(message).vus
+    already = seen.map { |l| l.user.id } << message.creator_id
+    not_seen = Bibliotheque.audience_du_message(message).where(kind: "human").where.not(id: already).par_nom.to_a
     {
-      vus: vus.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
-      pas_vus: pas_vus.map { |u| { id: u.id, name: u.display_name } }
+      vus: seen.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
+      pas_vus: not_seen.map { |u| { id: u.id, name: u.display_name } }
     }
   end
 
@@ -69,12 +69,12 @@ class MessageDuCollectif
 
   def corps_du_message
     m = message.recordable
-    libelle = m.category_label.presence
+    label = m.category_label.presence
     {
       id: message.id,
       title: message.title,
       status: message.status,
-      category: libelle && { id: m.message_category&.id, label: libelle },
+      category: label && { id: m.message_category&.id, label: label },
       auteur: personne(message.creator),
       created_at: message.created_at.iso8601,
       body_html: html(m.body, "h1" => "h2"),

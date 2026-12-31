@@ -135,8 +135,8 @@ class ContactNameNormalizer
   # `nil` et jamais `""` : une moitié absente doit être ABSENTE, sinon
   # `display_name` recompose un espace orphelin et la liste affiche un nom qui
   # commence par un blanc.
-  def self.nettoyer(valeur)
-    valeur.to_s.tr(ESPACES_INSECABLES, " ").squish.presence
+  def self.nettoyer(value)
+    value.to_s.tr(ESPACES_INSECABLES, " ").squish.presence
   end
 
   # ── Casse (ISC-1101) ──────────────────────────────────────────────────────
@@ -144,53 +144,53 @@ class ContactNameNormalizer
   # La casse civile d'un nom — MAIS seulement s'il est manifestement cassé.
   # « McCarthy » et « van der Meulen » ressortent intacts : on ne corrige que
   # « PEETERS » et « peeters ».
-  def self.casse_civile(nom)
-    brut = nettoyer(nom)
-    return nil if brut.nil?
-    return brut unless casse_cassee?(brut)
+  def self.casse_civile(name)
+    raw = nettoyer(name)
+    return nil if raw.nil?
+    return raw unless casse_cassee?(raw)
 
-    brut.split(" ").map { |mot| composant_civil(mot) }.join(" ")
+    raw.split(" ").map { |word| composant_civil(word) }.join(" ")
   end
 
   # Une casse est « cassée » quand TOUTES les lettres sont capitales, ou toutes
   # minuscules. Une casse mixte est plausible et se laisse tranquille — c'est ce
   # qui protège « McCarthy », « D'Hondt » et « van der Meulen ».
-  def self.casse_cassee?(nom)
-    lettres = nom.to_s.scan(/\p{L}/).select { |l| l.upcase != l.downcase }
-    return false if lettres.size < 2
+  def self.casse_cassee?(name)
+    letters = name.to_s.scan(/\p{L}/).select { |l| l.upcase != l.downcase }
+    return false if letters.size < 2
 
-    lettres.all? { |l| majuscule?(l) } || lettres.none? { |l| majuscule?(l) }
+    letters.all? { |l| majuscule?(l) } || letters.none? { |l| majuscule?(l) }
   end
 
-  def self.majuscule?(lettre) = lettre == lettre.upcase && lettre != lettre.downcase
+  def self.majuscule?(letter) = letter == letter.upcase && letter != letter.downcase
 
   # Un composant en capitales « hors particules » : c'est le signal de la règle 1.
   # « VAN DEN BERG » compte comme capitales (particules retirées, reste « BERG ») ;
   # « Van den Berg » non. Deux lettres au minimum — une initiale isolée (« A. »)
   # ne prouve rien.
-  def self.tout_en_capitales?(mot)
-    reste = nettoyer(mot).to_s.split(" ").reject { |m| PARTICULES.include?(m.downcase) }.join
-    lettres = reste.scan(/\p{L}/).select { |l| l.upcase != l.downcase }
-    lettres.size >= 2 && lettres.all? { |l| majuscule?(l) }
+  def self.tout_en_capitales?(word)
+    remainder = nettoyer(word).to_s.split(" ").reject { |m| PARTICULES.include?(m.downcase) }.join
+    letters = remainder.scan(/\p{L}/).select { |l| l.upcase != l.downcase }
+    letters.size >= 2 && letters.all? { |l| majuscule?(l) }
   end
 
   # La clé de comparaison d'un mot : sans accent, en minuscules. « Étienne » et
   # « etienne » sont le même prénom, et le CRM contient les deux.
-  def self.cle(mot)
-    I18n.transliterate(mot.to_s).downcase.strip.presence
+  def self.cle(word)
+    I18n.transliterate(word.to_s).downcase.strip.presence
   end
 
-  def self.composant_civil(mot)
-    return mot.downcase if PARTICULES.include?(mot.downcase)
+  def self.composant_civil(word)
+    return word.downcase if PARTICULES.include?(word.downcase)
 
-    mot.split(SEPARATEURS).map { |part| part.match?(/\A[-–'’]\z/) ? part : capitaliser(part) }.join
+    word.split(SEPARATEURS).map { |part| part.match?(/\A[-–'’]\z/) ? part : capitaliser(part) }.join
   end
   private_class_method :composant_civil
 
-  def self.capitaliser(mot)
-    return mot if mot.empty?
+  def self.capitaliser(word)
+    return word if word.empty?
 
-    mot[0].upcase + mot[1..].downcase
+    word[0].upcase + word[1..].downcase
   end
   private_class_method :capitaliser
 
@@ -211,32 +211,32 @@ class ContactNameNormalizer
   # Le verdict pour une fiche. Rend TOUJOURS des valeurs nettoyées — même quand
   # aucune règle ne conclut, le nettoyage des espaces, lui, s'applique.
   def verdict(first_name:, last_name:, kind: "person")
-    prenom = self.class.nettoyer(first_name)
-    nom    = self.class.nettoyer(last_name)
+    the_first_name = self.class.nettoyer(first_name)
+    name    = self.class.nettoyer(last_name)
 
-    regle, inversion = decider(prenom, nom, kind)
-    prenom, nom = nom, prenom if inversion
+    rule, inversion = decider(the_first_name, name, kind)
+    the_first_name, name = name, the_first_name if inversion
 
     if kind == "person"
-      prenom = self.class.casse_civile(prenom)
-      nom    = self.class.casse_civile(nom)
+      the_first_name = self.class.casse_civile(the_first_name)
+      name    = self.class.casse_civile(name)
     end
 
-    Verdict.new(prenom: prenom, nom: nom, regle: regle, inversion: inversion, ambigu: regle == :aucune)
+    Verdict.new(prenom: the_first_name, nom: name, regle: rule, inversion: inversion, ambigu: rule == :aucune)
   end
 
   private
 
-  def decider(prenom, nom, kind)
+  def decider(first_name, name, kind)
     # Une organisation n'a pas de prénom : le nettoyage s'y applique, jamais
     # l'heuristique (sa raison sociale vit dans `organisation_name`).
     return [ :organisation, false ] unless kind == "person"
     # Il faut DEUX champs pour qu'un ordre existe. Une fiche à moitié vide n'est
     # pas ambiguë, elle est incomplète — et ça ne se répare pas par heuristique.
-    return [ :champ_manquant, false ] if prenom.nil? || nom.nil?
+    return [ :champ_manquant, false ] if first_name.nil? || name.nil?
 
-    prenom_est_prenom = prenom_connu?(prenom)
-    nom_est_prenom    = prenom_connu?(nom)
+    first_is_first = prenom_connu?(first_name)
+    last_is_first    = prenom_connu?(name)
 
     # Règle 1 — un seul des deux champs est en CAPITALES → c'est le nom de famille.
     #
@@ -245,23 +245,23 @@ class ContactNameNormalizer
     # saisie en majuscules. Sans cette réserve, la règle 1 inversait une fiche
     # juste — vu au premier rapport de simulation. La casse reste un signal fort,
     # mais elle ne l'emporte pas sur un mot dont on connaît la nature.
-    prenom_caps = self.class.tout_en_capitales?(prenom) && !prenom_est_prenom
-    nom_caps    = self.class.tout_en_capitales?(nom) && !nom_est_prenom
-    return [ :capitales, true ]  if prenom_caps && !nom_caps
-    return [ :capitales, false ] if nom_caps && !prenom_caps
+    cap_first_name = self.class.tout_en_capitales?(first_name) && !first_is_first
+    cap_name    = self.class.tout_en_capitales?(name) && !last_is_first
+    return [ :capitales, true ]  if cap_first_name && !cap_name
+    return [ :capitales, false ] if cap_name && !cap_first_name
 
     # Règle 2 — un seul des deux figure dans les prénoms connus → c'est le prénom.
-    return [ :prenom_connu, false ] if prenom_est_prenom && !nom_est_prenom
-    return [ :prenom_connu, true ]  if nom_est_prenom && !prenom_est_prenom
+    return [ :prenom_connu, false ] if first_is_first && !last_is_first
+    return [ :prenom_connu, true ]  if last_is_first && !first_is_first
 
     # Règle 3 — rien ne conclut : on ne touche pas, et on le dit.
     [ :aucune, false ]
   end
 
-  def prenom_connu?(mot)
-    cle = self.class.cle(mot)
-    return false if cle.nil? || @mots_ambigus.include?(cle)
+  def prenom_connu?(word)
+    key = self.class.cle(word)
+    return false if key.nil? || @mots_ambigus.include?(key)
 
-    @prenoms_connus.include?(cle)
+    @prenoms_connus.include?(key)
   end
 end

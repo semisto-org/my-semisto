@@ -23,57 +23,57 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def design(nom, membres: [ @moi ], access: "invite_only", **attrs)
+  def design(name, membres: [ @moi ], access: "invite_only", **attrs)
     Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "design", creator: @autre, access: access, design_phase: "implementation", **attrs)
+      p = Project.create!(hub: @hub, name: name, kind: "design", creator: @autre, access: access, design_phase: "implementation", **attrs)
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p
     end
   end
 
-  def lire(projet)
-    get "/api/v1/my/projects/#{projet.id}/reporting/design"
+  def lire(project)
+    get "/api/v1/my/projects/#{project.id}/reporting/design"
     assert_response :success
     JSON.parse(response.body)["project_design_reporting"]
   end
 
   test "l'argent : offre, facturé, encaissé, contribution, dépenses ventilées et ce que les prestations laissent" do
     p = design("Jardin-forêt comestible de Lise", design_quote_cents: 1_000_000)
-    autre = design("Autre chantier")
+    other = design("Autre chantier")
     @hub.revenues.create!(name: "Acompte", amount_excl_vat_cents: 400_000, contribution_cents: 60_000, vat_rate: "0", status: "received",
                           date: Date.current, allocations_attributes: [ { project_id: p.id, amount_cents: 400_000 } ])
     @hub.revenues.create!(name: "Solde", amount_excl_vat_cents: 200_000, vat_rate: "0", status: "confirmed",
                           date: Date.current, allocations_attributes: [ { project_id: p.id, amount_cents: 200_000 } ])
     e = @hub.expenses.create!(name: "Plants", supplier: "Pépinière Exemple", amount_excl_vat_cents: 30_000, invoice_date: Date.new(2026, 11, 3))
     e.allocations.create!(project: p, amount_cents: 20_000, note: "haie")
-    e.allocations.create!(project: autre, amount_cents: 10_000)
+    e.allocations.create!(project: other, amount_cents: 10_000)
 
-    rapport = Financio::ProjectReport.new(p)
-    argent = lire(p)["argent"]
-    assert_equal({ "source" => "manual", "cents" => 1_000_000 }, argent["offre"].slice("source", "cents"))
-    assert_equal 1_000_000, argent["devis_cents"]
-    assert_equal rapport.invoiced_cents, argent["facture_cents"]
-    assert_equal rapport.received_cents, argent["encaisse_cents"]
-    assert argent["recettes_rattachees"]
-    assert_equal 2, argent["nombre_recettes"]
-    assert_equal rapport.contribution_cents, argent["contribution_cents"]
-    assert_operator argent["contribution_cents"], :>, 0
-    assert_equal rapport.contribution_rate.round(1), argent["contribution_taux"]
-    assert_equal rapport.services_cents, argent["prestations_cents"]
-    assert_equal 20_000, argent["depenses_cents"], "la part ventilée sur ce projet seulement"
+    report = Financio::ProjectReport.new(p)
+    money = lire(p)["argent"]
+    assert_equal({ "source" => "manual", "cents" => 1_000_000 }, money["offre"].slice("source", "cents"))
+    assert_equal 1_000_000, money["devis_cents"]
+    assert_equal report.invoiced_cents, money["facture_cents"]
+    assert_equal report.received_cents, money["encaisse_cents"]
+    assert money["recettes_rattachees"]
+    assert_equal 2, money["nombre_recettes"]
+    assert_equal report.contribution_cents, money["contribution_cents"]
+    assert_operator money["contribution_cents"], :>, 0
+    assert_equal report.contribution_rate.round(1), money["contribution_taux"]
+    assert_equal report.services_cents, money["prestations_cents"]
+    assert_equal 20_000, money["depenses_cents"], "la part ventilée sur ce projet seulement"
     assert_equal [ { "nom" => "Plants", "fournisseur" => "Pépinière Exemple", "date" => "2026-11-03", "note" => "haie", "montant_cents" => 20_000 } ],
-                 argent["depenses"].map { _1.except("id") }
-    assert_equal rapport.margin_base_cents, argent["marge_base_cents"]
-    assert_equal rapport.margin_cents, argent["marge_cents"]
+                 money["depenses"].map { _1.except("id") }
+    assert_equal report.margin_base_cents, money["marge_base_cents"]
+    assert_equal report.margin_cents, money["marge_cents"]
   end
 
   test "sans devis ni recette : la marge est inconnue, pas une perte ; pas d'offre" do
     p = design("Mare")
-    argent = lire(p)["argent"]
-    assert_nil argent["offre"]
-    assert_nil argent["marge_cents"]
-    assert_not argent["recettes_rattachees"]
-    assert_equal [], argent["depenses"]
+    money = lire(p)["argent"]
+    assert_nil money["offre"]
+    assert_nil money["marge_cents"]
+    assert_not money["recettes_rattachees"]
+    assert_equal [], money["depenses"]
   end
 
   test "l'alerte de perte, comme la v1" do
@@ -90,49 +90,49 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     financio_timesheet!(p, user: @moi, hours: 2, on: Date.new(2026, 11, 3), beyond: true, phase: "Esquisse")
     financio_timesheet!(p, user: @autre, hours: 4, on: Date.new(2026, 11, 4), billable: false)
 
-    temps = lire(p)["temps"]
-    assert_equal({ "label" => nil, "facturable" => 6.0, "hors_forfait" => 2.0, "semos" => 4.0, "total" => 12.0 }, temps["heures"])
-    assert_equal [ @moi.full_name, @autre.full_name ], temps["par_personne"].map { _1["label"] }
-    assert_equal [ "Esquisse", nil ], temps["par_phase"].map { _1["label"] }
-    assert_equal [ [ "2026-10", 6.0 ], [ "2026-11", 6.0 ] ], temps["par_mois"].map { [ _1["label"], _1["total"] ] }
-    rapport = Financio::ProjectReport.new(p)
-    assert_equal rapport.per_hour_cents, temps["par_heure_cents"]
-    assert_nil temps["taux_reference_cents"]
-    assert_nil temps["valeur_hors_forfait_cents"], "sans taux de référence, rien n'est valorisé"
+    time = lire(p)["temps"]
+    assert_equal({ "label" => nil, "facturable" => 6.0, "hors_forfait" => 2.0, "semos" => 4.0, "total" => 12.0 }, time["heures"])
+    assert_equal [ @moi.full_name, @autre.full_name ], time["par_personne"].map { _1["label"] }
+    assert_equal [ "Esquisse", nil ], time["par_phase"].map { _1["label"] }
+    assert_equal [ [ "2026-10", 6.0 ], [ "2026-11", 6.0 ] ], time["par_mois"].map { [ _1["label"], _1["total"] ] }
+    report = Financio::ProjectReport.new(p)
+    assert_equal report.per_hour_cents, time["par_heure_cents"]
+    assert_nil time["taux_reference_cents"]
+    assert_nil time["valeur_hors_forfait_cents"], "sans taux de référence, rien n'est valorisé"
   end
 
   test "les gestes : offerts à qui a accès au projet, pas au simple lecteur du hub" do
-    membre = design("Le mien")
-    assert lire(membre).dig("projet", "peut_ecrire")
-    assert_equal false, lire(membre).dig("projet", "interne")
+    member = design("Le mien")
+    assert lire(member).dig("projet", "peut_ecrire")
+    assert_equal false, lire(member).dig("projet", "interne")
 
-    lecteur = design("Pas le mien", membres: [])
-    corps = lire(lecteur)
-    assert_equal false, corps.dig("projet", "peut_ecrire"), "lisible (pas de projet secret), sans les gestes"
+    reader = design("Pas le mien", membres: [])
+    body = lire(reader)
+    assert_equal false, body.dig("projet", "peut_ecrire"), "lisible (pas de projet secret), sans les gestes"
 
-    interne = design("Interne", design_kind: "interne", design_quote_cents: 42_000)
-    assert lire(interne).dig("projet", "interne")
-    assert_equal 42_000, lire(interne).dig("projet", "devis_saisi_cents")
+    internal = design("Interne", design_kind: "interne", design_quote_cents: 42_000)
+    assert lire(internal).dig("projet", "interne")
+    assert_equal 42_000, lire(internal).dig("projet", "devis_saisi_cents")
   end
 
   test "la porte : un projet qui n'est pas de design, la corbeille, un gabarit, un autre hub : 404" do
-    cercle = Current.set(user: @autre, hub: @hub) { Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre, access: "all_access") }
-    jete = design("Jeté")
-    jete.update_columns(status: "trashed")
-    gabarit = design("Gabarit")
-    gabarit.update_columns(is_template: true)
-    [ cercle, jete, gabarit ].each do |p|
+    circle = Current.set(user: @autre, hub: @hub) { Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @autre, access: "all_access") }
+    discarded = design("Jeté")
+    discarded.update_columns(status: "trashed")
+    template = design("Gabarit")
+    template.update_columns(is_template: true)
+    [ circle, discarded, template ].each do |p|
       get "/api/v1/my/projects/#{p.id}/reporting/design"
       assert_response :not_found, p.name
     end
 
-    ailleurs = hubs(:catalunya)
-    ailleurs.memberships.find_or_create_by!(user: @autre) { _1.role = "admin" }
-    secret = Current.set(user: @autre, hub: ailleurs) do
-      Project.create!(hub: ailleurs, name: "Secret", kind: "design", creator: @autre, access: "all_access", design_phase: "implementation")
+    elsewhere = hubs(:catalunya)
+    elsewhere.memberships.find_or_create_by!(user: @autre) { _1.role = "admin" }
+    secret = Current.set(user: @autre, hub: elsewhere) do
+      Project.create!(hub: elsewhere, name: "Secret", kind: "design", creator: @autre, access: "all_access", design_phase: "implementation")
     end
     memberships(:one_catalunya).delete
-    get "/api/v1/my/projects/#{secret.id}/reporting/design", headers: { "X-Hub-Id" => ailleurs.id.to_s }
+    get "/api/v1/my/projects/#{secret.id}/reporting/design", headers: { "X-Hub-Id" => elsewhere.id.to_s }
     assert_includes [ 404, 422 ], response.status
     assert_not_includes response.body, "Secret"
   end
@@ -146,8 +146,8 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
   test "un jeton sans projecto : 403 avant la recherche ; sans session : 401" do
     p = design("Verger")
     reset!
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
-    get "/api/v1/my/projects/0/reporting/design", headers: { "Authorization" => "Bearer #{jeton}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token
+    get "/api/v1/my/projects/0/reporting/design", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
 
@@ -169,30 +169,30 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert lire(p).dig("projet", "interne")
 
-    lecteur = design("Pas le mien", membres: [])
-    patch "/api/v1/projects/#{lecteur.id}", params: { design_quote_euros: "1" }, as: :json,
+    reader = design("Pas le mien", membres: [])
+    patch "/api/v1/projects/#{reader.id}", params: { design_quote_euros: "1" }, as: :json,
                                              headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
     assert_includes [ 403, 404 ], response.status
-    assert_nil lecteur.reload.design_quote_cents
+    assert_nil reader.reload.design_quote_cents
   end
 
   test "un devis illisible ou trop grand est refusé en 422, jamais en 500, et rien ne s'écrit" do
     p = design("Bornes", design_quote_cents: 100_000)
-    entetes = { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
-    [ "Infinity", "-Infinity", "NaN", "1e400", "12.345", "abc", "21 474 836,48", "99999999999999999999" ].each do |saisie|
-      patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: saisie }, as: :json, headers: entetes
-      assert_response :unprocessable_entity, "#{saisie.inspect} devrait être refusé"
-      assert_equal 100_000, p.reload.design_quote_cents, saisie
+    headers = { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
+    [ "Infinity", "-Infinity", "NaN", "1e400", "12.345", "abc", "21 474 836,48", "99999999999999999999" ].each do |input|
+      patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: input }, as: :json, headers: headers
+      assert_response :unprocessable_entity, "#{input.inspect} devrait être refusé"
+      assert_equal 100_000, p.reload.design_quote_cents, input
     end
     # Un nombre JSON infini n'existe pas en JSON ; un très grand nombre, si.
-    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: 1e30 }, as: :json, headers: entetes
+    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: 1e30 }, as: :json, headers: headers
     assert_response :unprocessable_entity
 
-    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: "20 000 000,00" }, as: :json, headers: entetes
+    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: "20 000 000,00" }, as: :json, headers: headers
     assert_response :success
     assert_equal Project::DESIGN_QUOTE_MAX_CENTS, p.reload.design_quote_cents
 
-    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: "" }, as: :json, headers: entetes
+    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: "" }, as: :json, headers: headers
     assert_response :success
     assert_nil p.reload.design_quote_cents
   end

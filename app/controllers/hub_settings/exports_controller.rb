@@ -10,8 +10,8 @@ module HubSettings
     def create
       # Un seul export en vol à la fois : lancer trois fois de suite produirait
       # trois archives identiques et trois fois le travail, pour rien.
-      en_cours = current_hub.hub_exports.where(status: %w[pending running]).exists?
-      return redirect_to(hub_settings_exports_path, alert: t("flash.exports.already_running")) if en_cours
+      in_progress = current_hub.hub_exports.where(status: %w[pending running]).exists?
+      return redirect_to(hub_settings_exports_path, alert: t("flash.exports.already_running")) if in_progress
 
       export = current_hub.hub_exports.create!(requester: Current.user)
       HubExportJob.perform_later(export.id)

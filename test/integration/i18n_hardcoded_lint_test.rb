@@ -34,7 +34,7 @@ class I18nHardcodedLintTest < ActiveSupport::TestCase
   ].freeze
 
   test "aucune vue ne rend de texte en dur hors exceptions déclarées" do
-    coupables = []
+    offenders = []
     Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.each do |f|
       next if f.end_with?(".json.erb") # manifest PWA : des clés JSON, pas un écran
       s = File.read(f)
@@ -48,14 +48,14 @@ class I18nHardcodedLintTest < ActiveSupport::TestCase
         next if t.empty?
         next unless t =~ /[[:alpha:]]{2,}/
         next if LITTERAUX_AUTORISES.include?(t)
-        coupables << "#{Pathname(f).relative_path_from(Rails.root)} : « #{t[0, 70]} »"
+        offenders << "#{Pathname(f).relative_path_from(Rails.root)} : « #{t[0, 70]} »"
       end
     end
 
-    assert_empty coupables, <<~MSG
-      #{coupables.size} texte(s) en dur dans les vues — passe-les par I18n (t(...))
+    assert_empty offenders, <<~MSG
+      #{offenders.size} texte(s) en dur dans les vues — passe-les par I18n (t(...))
       ou, si c'est un nom propre/une unité, déclare-les dans LITTERAUX_AUTORISES :
-      #{coupables.join("\n")}
+      #{offenders.join("\n")}
     MSG
   end
 end

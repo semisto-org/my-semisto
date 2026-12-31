@@ -8,28 +8,28 @@
 namespace :apercus do
   desc "Aperçus des liens Google pour les messages qui n'en ont pas. À blanc sans CONFIRM=oui-apercus."
   task google: :environment do
-    a_blanc = ENV["CONFIRM"] != "oui-apercus"
-    motif = 'https?://(docs|drive)\.google\.com/'
+    dry_run = ENV["CONFIRM"] != "oui-apercus"
+    reason = 'https?://(docs|drive)\.google\.com/'
 
     messages = 0
-    [ CampfireLine, PingMessage ].each do |modele|
-      modele.where(link_preview_masque: false).where("body ~* ?", motif).find_each do |message|
-        liens = message.liens_externes
-        next if liens.none? { |lien| GoogleDrive::Lien.depuis(lien) }
+    [ CampfireLine, PingMessage ].each do |template|
+      template.where(link_preview_masque: false).where("body ~* ?", reason).find_each do |message|
+        links = message.liens_externes
+        next if links.none? { |link| GoogleDrive::Lien.depuis(link) }
         # Déjà servi : la carte du premier lien est posée, et chaque lien a la sienne.
-        next if message.link_preview_id && LinkPreview.where(url_digest: liens.map { |l| LinkPreview.digest(l) }).count == liens.size
+        next if message.link_preview_id && LinkPreview.where(url_digest: links.map { |l| LinkPreview.digest(l) }).count == links.size
 
         messages += 1
-        LinkPreviewJob.perform_later(message, liens.first) unless a_blanc
+        LinkPreviewJob.perform_later(message, links.first) unless dry_run
       end
     end
 
-    cartes = LinkPreview.where("url ~* ?", motif).select(&:google)
-    cartes.each(&:rafraichir!) unless a_blanc
+    cards = LinkPreview.where("url ~* ?", reason).select(&:google)
+    cards.each(&:rafraichir!) unless dry_run
 
-    puts "[apercus:google] #{a_blanc ? "À BLANC (CONFIRM=oui-apercus pour écrire)" : "ÉCRIT"} — " \
-         "#{messages} message(s) à compléter · #{cartes.size} carte(s) Google " \
-         "#{a_blanc ? "à rafraîchir" : "rafraîchies"} · jeton Drive #{GoogleDrive::Config.available? ? "présent" : "ABSENT (cartes sans nom)"}"
+    puts "[apercus:google] #{dry_run ? "À BLANC (CONFIRM=oui-apercus pour écrire)" : "ÉCRIT"} — " \
+         "#{messages} message(s) à compléter · #{cards.size} carte(s) Google " \
+         "#{dry_run ? "à rafraîchir" : "rafraîchies"} · jeton Drive #{GoogleDrive::Config.available? ? "présent" : "ABSENT (cartes sans nom)"}"
   end
 
   # Les cartes lues avant le 2026-10-07 avec des accents cassés (« conÃ§ois ») : le
@@ -41,24 +41,24 @@ namespace :apercus do
   #   CONFIRM=oui-apercus bin/rails apercus:accents  # répare
   desc "Répare les accents cassés des aperçus de liens. À blanc sans CONFIRM=oui-apercus."
   task accents: :environment do
-    a_blanc = ENV["CONFIRM"] != "oui-apercus"
-    suspectes = LinkPreview.where(LinkPreview::TEXTES.map { |champ| "#{champ} ~ '[ÂÃâ]'" }.join(" OR "))
+    dry_run = ENV["CONFIRM"] != "oui-apercus"
+    suspect = LinkPreview.where(LinkPreview::TEXTES.map { |field| "#{field} ~ '[ÂÃâ]'" }.join(" OR "))
 
-    reparees = 0
-    suspectes.find_each do |carte|
-      avant = carte.title
-      if a_blanc
-        next if LinkPreview::TEXTES.all? { |champ| LinkPreview.reparer_accents(carte[champ]) == carte[champ] }
+    repaired = 0
+    suspect.find_each do |card|
+      before = card.title
+      if dry_run
+        next if LinkPreview::TEXTES.all? { |field| LinkPreview.reparer_accents(card[field]) == card[field] }
 
-        puts "  #{carte.url} — « #{avant} » → « #{LinkPreview.reparer_accents(avant)} »"
-        reparees += 1
-      elsif carte.reparer_accents!
-        puts "  #{carte.url} — « #{avant} » → « #{carte.title} »"
-        reparees += 1
+        puts "  #{card.url} — « #{before} » → « #{LinkPreview.reparer_accents(before)} »"
+        repaired += 1
+      elsif card.reparer_accents!
+        puts "  #{card.url} — « #{before} » → « #{card.title} »"
+        repaired += 1
       end
     end
 
-    puts "[apercus:accents] #{a_blanc ? "À BLANC (CONFIRM=oui-apercus pour écrire)" : "ÉCRIT"} — " \
-         "#{reparees} carte(s) #{a_blanc ? "à réparer" : "réparée(s)"}"
+    puts "[apercus:accents] #{dry_run ? "À BLANC (CONFIRM=oui-apercus pour écrire)" : "ÉCRIT"} — " \
+         "#{repaired} carte(s) #{dry_run ? "à réparer" : "réparée(s)"}"
   end
 end

@@ -75,32 +75,32 @@ class JsHelpersNoeudPerimeTest < ApplicationSystemTestCase
   # c'est l'oracle de « la reprise n'a pas été consommée » (ISC-1416).
 
   def find(*args, **options)
-    noeud = super
-    perimer!(noeud)
-    noeud
+    node = super
+    perimer!(node)
+    node
   end
 
   def find_field(*args, **options)
-    noeud = super
-    perimer!(noeud)
-    noeud
+    node = super
+    perimer!(node)
+    node
   end
 
-  def perimer_les_prochaines_captures!(nombre)
-    @a_perimer = nombre
+  def perimer_les_prochaines_captures!(number)
+    @a_perimer = number
     @captures = 0
   end
 
   attr_reader :captures
 
-  def perimer!(noeud)
+  def perimer!(node)
     @captures = @captures.to_i + 1
     return if @a_perimer.to_i.zero?
 
     @a_perimer -= 1
     # Le nœud est REMPLACÉ, pas seulement retiré : la reprise doit retrouver un
     # élément qui répond au même sélecteur, comme après un rendu Turbo.
-    page.execute_script("arguments[0].replaceWith(arguments[0].cloneNode(true))", noeud)
+    page.execute_script("arguments[0].replaceWith(arguments[0].cloneNode(true))", node)
   end
 
   # ── ISC-1413 · ISC-1415 ─────────────────────────────────────────────────────
@@ -157,9 +157,9 @@ class JsHelpersNoeudPerimeTest < ApplicationSystemTestCase
   # ── ISC-1416 — LE GARDE N'EST PAS AVALÉ, ET IL NE COÛTE PAS UNE REPRISE ─────
 
   test "un élément recouvert échoue toujours, sans consommer de reprise" do
-    erreur = assert_raises(Minitest::Assertion) { js_click "[data-testid=banc-dessous]" }
+    error = assert_raises(Minitest::Assertion) { js_click "[data-testid=banc-dessous]" }
 
-    assert_match(/recouvert par <div>/, erreur.message)
+    assert_match(/recouvert par <div>/, error.message)
     assert_equal 1, captures, "un recouvrement durable ne doit pas déclencher de reprise"
     assert_equal 0, page.evaluate_script("window.__tnClics")
   end
@@ -168,9 +168,9 @@ class JsHelpersNoeudPerimeTest < ApplicationSystemTestCase
     # `visible: :all` parce que chromedriver refuse déjà un nœud hors du
     # viewport : sans ça, `find` échoue AVANT le garde et on n'éprouverait
     # rien. Les options passent à `find` telles quelles (#1094).
-    erreur = assert_raises(Minitest::Assertion) { js_click "[data-testid=banc-loin]", visible: :all }
+    error = assert_raises(Minitest::Assertion) { js_click "[data-testid=banc-loin]", visible: :all }
 
-    assert_match(/hors de l'écran/, erreur.message)
+    assert_match(/hors de l'écran/, error.message)
     assert_equal 1, captures
     assert_equal 0, page.evaluate_script("window.__tnClics")
   end
@@ -182,15 +182,15 @@ class JsHelpersNoeudPerimeTest < ApplicationSystemTestCase
   # message. Aucun test métier ne fixe de seuil — c'est ce que l'ISC interdit.
   test "quand la reprise s'épuise, le message nomme le sélecteur, les reprises et le seuil" do
     perimer_les_prochaines_captures!(10_000)
-    erreur = assert_raises(Minitest::Assertion) do
+    error = assert_raises(Minitest::Assertion) do
       sur_le_noeud_vivant!("js_click [data-testid=banc-bouton]", timeout: 0.5) do
         page.execute_script("arguments[0].click()", find("[data-testid=banc-bouton]"))
       end
     end
 
-    assert_match(/\[data-testid=banc-bouton\]/, erreur.message)
-    assert_match(/reprise/i, erreur.message)
-    assert_match(/0\.5/, erreur.message)
+    assert_match(/\[data-testid=banc-bouton\]/, error.message)
+    assert_match(/reprise/i, error.message)
+    assert_match(/0\.5/, error.message)
     assert_equal 0, page.evaluate_script("window.__tnClics")
   end
 end

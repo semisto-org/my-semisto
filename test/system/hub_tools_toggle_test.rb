@@ -27,15 +27,15 @@ class HubToolsToggleTest < ApplicationSystemTestCase
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
 
-  def capture_390(nom)
-    en_mobile do |largeur|
-      assert_equal 390, largeur, "l'émulation CDP a bien pris (resize_window, lui, ment)"
-      deborde = page.evaluate_script(
+  def capture_390(name)
+    en_mobile do |width|
+      assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
+      overflowed = page.evaluate_script(
         "document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
       )
-      assert_not deborde, "#{nom} déborde horizontalement à 390 px"
+      assert_not overflowed, "#{name} déborde horizontalement à 390 px"
       assert_equal 0, page.evaluate_script("window.scrollX")
-      page.save_screenshot(Rails.root.join("tmp", "screenshots", "#{nom}-mobile390.png").to_s)
+      page.save_screenshot(Rails.root.join("tmp", "screenshots", "#{name}-mobile390.png").to_s)
     end
   end
 

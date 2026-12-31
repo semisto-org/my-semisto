@@ -47,30 +47,30 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   # ── Les quatre portes ──────────────────────────────────────────────────────
 
   test "un projet inaccessible ne fuit sur AUCUN des quatre écrans" do
-    prive = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             creator: @admin, access: "invite_only")
-    prive.project_memberships.find_or_create_by!(user: @admin)
+    private.project_memberships.find_or_create_by!(user: @admin)
     # #1170 — le décor est écrit par @admin, membre du cercle fermé ; la personne
     # connectée, elle, ne l'est pas, et c'est ce que le banc éprouve.
-    ecrire_en_tant_que(@admin) { remplir!(prive, @admin, "SECRET") }
+    ecrire_en_tant_que(@admin) { remplir!(private, @admin, "SECRET") }
 
-    chemins.each do |chemin|
-      get chemin
+    chemins.each do |path|
+      get path
       assert_response :success
-      assert_no_match(/SECRET/, response.body, "fuite sur #{chemin}")
+      assert_no_match(/SECRET/, response.body, "fuite sur #{path}")
     end
   end
 
   test "un autre hub ne fuit sur AUCUN des quatre écrans" do
     Membership.find_or_create_by!(user: @user, hub: @autre_hub).update_column(:role, "member")
-    ailleurs = Project.create!(hub: @autre_hub, name: "Bosc Català", kind: "circle", creator: @user)
-    ailleurs.project_memberships.find_or_create_by!(user: @user)
-    remplir!(ailleurs, @user, "CATALAN")
+    elsewhere = Project.create!(hub: @autre_hub, name: "Bosc Català", kind: "circle", creator: @user)
+    elsewhere.project_memberships.find_or_create_by!(user: @user)
+    remplir!(elsewhere, @user, "CATALAN")
 
-    chemins.each do |chemin|
-      get chemin
+    chemins.each do |path|
+      get path
       assert_response :success
-      assert_no_match(/CATALAN/, response.body, "fuite inter-hub sur #{chemin}")
+      assert_no_match(/CATALAN/, response.body, "fuite inter-hub sur #{path}")
     end
   end
 
@@ -100,22 +100,22 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
     # leur traduction existe bel et bien. Le défaut E5 n'a jamais été « le
     # libellé ressemble à l'anglais » — c'était « il n'y a pas de libellé, donc
     # `default: titleize` parle à sa place, en silence ».
-    manquants = EverythingController::AGGREGATED_TYPES.reject do |type|
+    missing = EverythingController::AGGREGATED_TYPES.reject do |type|
       I18n.exists?("search.types.#{type.underscore}")
     end
-    assert_empty manquants, <<~MSG
+    assert_empty missing, <<~MSG
       Ces types agrégés n'ont aucun libellé FR : l'écran rendrait leur nom de
-      classe anglais titleizé (« #{manquants.first.to_s.titleize} ») sans un mot.
-      Types : #{manquants.join(', ')}.
+      classe anglais titleizé (« #{missing.first.to_s.titleize} ») sans un mot.
+      Types : #{missing.join(', ')}.
       Remède : `search.types.<type>` dans config/locales/fr.yml.
     MSG
   end
 
   test "aucun type agrégé ne retombe sur l'icône « lien externe »" do
-    replis = EverythingController::AGGREGATED_TYPES.reject { |type| SearchHelper::RECORDABLE_ICON.key?(type) }
-    assert_empty replis, <<~MSG
+    fallbacks = EverythingController::AGGREGATED_TYPES.reject { |type| SearchHelper::RECORDABLE_ICON.key?(type) }
+    assert_empty fallbacks, <<~MSG
       Ces types agrégés n'ont pas d'icône et retomberaient en silence sur
-      « external_link » : #{replis.join(', ')}.
+      « external_link » : #{fallbacks.join(', ')}.
       Remède : `RECORDABLE_ICON` dans app/helpers/search_helper.rb.
     MSG
   end
@@ -123,8 +123,8 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   # Les quatre cartes du lanceur portent, elles aussi, une icône réelle.
   test "chaque carte du lanceur a une icône déclarée, pas un repli" do
     EverythingController::SCREENS.map(&:first).each do |key|
-      nom = EverythingController::SCREEN_ICON.fetch(key)
-      assert ApplicationHelper::NAV_ICONS.key?(nom), "l'icône de la carte « #{key} » (#{nom}) n'existe pas"
+      name = EverythingController::SCREEN_ICON.fetch(key)
+      assert ApplicationHelper::NAV_ICONS.key?(name), "l'icône de la carte « #{key} » (#{name}) n'existe pas"
     end
   end
 
@@ -135,19 +135,19 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   # n'est plus un lanceur. Même règle que la My Bar, même banc.
   test "un glyphe DISTINCT par carte du lanceur" do
     get everything_path(ancienne: 1)
-    glyphes = EverythingController::SCREENS.map(&:first).map do |key|
+    glyphs = EverythingController::SCREENS.map(&:first).map do |key|
       css_select("[data-testid=everything-card-#{key}] .tn-launch-card__icon svg").sole.inner_html
     end
-    assert_equal glyphes.size, glyphes.uniq.size, "deux cartes du lanceur portent le même dessin"
+    assert_equal glyphs.size, glyphs.uniq.size, "deux cartes du lanceur portent le même dessin"
   end
 
   # ── La barre permanente remonte à « La totale » ────────────────────────────
 
   test "chaque écran porte l'ancêtre « La totale »" do
-    chemins.each do |chemin|
-      get chemin
+    chemins.each do |path|
+      get path
       assert_select "[data-testid=perma-toolbar] a[href=?]", everything_path(ancienne: 1), { minimum: 1 },
-        "depuis #{chemin}, on doit pouvoir remonter au lanceur"
+        "depuis #{path}, on doit pouvoir remonter au lanceur"
     end
   end
 
@@ -168,20 +168,20 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
 
   # Un message, un document, une tâche et un commentaire — de quoi peupler les
   # quatre écrans d'un coup, pour qu'un test d'accès les éprouve tous.
-  def remplir!(projet, auteur, marqueur)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: auteur).root_recording
-    message = Recording.compose!(bucket: projet, creator: auteur, parent: board,
-                                 recordable: Message.new, title: "#{marqueur} message")
-    message.comment!(creator: auteur, body: "<div>#{marqueur} commentaire</div>")
+  def remplir!(project, author, marker)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: author).root_recording
+    message = Recording.compose!(bucket: project, creator: author, parent: board,
+                                 recordable: Message.new, title: "#{marker} message")
+    message.comment!(creator: author, body: "<div>#{marker} commentaire</div>")
 
-    vault = projet.install_tool!(kind: "vault", name: "Docs", creator: auteur).root_recording
-    Recording.compose!(bucket: projet, creator: auteur, parent: vault,
-                       recordable: Document.new, title: "#{marqueur} document")
+    vault = project.install_tool!(kind: "vault", name: "Docs", creator: author).root_recording
+    Recording.compose!(bucket: project, creator: author, parent: vault,
+                       recordable: Document.new, title: "#{marker} document")
 
-    todoset = projet.install_tool!(kind: "todoset", name: "À faire", creator: auteur).root_recording
-    liste = Recording.compose!(bucket: projet, creator: auteur, parent: todoset,
-                               recordable: Todolist.new, title: "#{marqueur} liste")
-    Recording.compose!(bucket: projet, creator: auteur, parent: liste,
-                       recordable: Todo.new, title: "#{marqueur} tâche")
+    todoset = project.install_tool!(kind: "todoset", name: "À faire", creator: author).root_recording
+    list = Recording.compose!(bucket: project, creator: author, parent: todoset,
+                               recordable: Todolist.new, title: "#{marker} liste")
+    Recording.compose!(bucket: project, creator: author, parent: list,
+                       recordable: Todo.new, title: "#{marker} tâche")
   end
 end

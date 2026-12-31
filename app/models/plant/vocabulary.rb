@@ -186,10 +186,10 @@ module Plant
     # sûr — mais sûr par la grâce des appelants, ce qui ne se relit pas et ne
     # survit pas au premier appelant suivant.
     def self.jsonb_values_sql(column)
-      nom = column.to_s
-      raise ArgumentError, "colonne inconnue : #{nom}" unless ::Plant::Species.column_names.include?(nom)
+      name = column.to_s
+      raise ArgumentError, "colonne inconnue : #{name}" unless ::Plant::Species.column_names.include?(name)
 
-      cite = ::Plant::Species.connection.quote_column_name(nom)
+      cite = ::Plant::Species.connection.quote_column_name(name)
       "SELECT DISTINCT jsonb_array_elements_text(#{cite}) AS v FROM plant_species " \
         "WHERE jsonb_typeof(#{cite}) = 'array'"
     end
@@ -276,9 +276,9 @@ module Plant
       # `normalize` écrase le tiret (il vaut espace ailleurs) alors qu'ici il PORTE
       # le sens — on relit donc la valeur brute, juste dépouillée de ses accents.
       raw_temp = raw.to_s.unicode_normalize(:nfd).gsub(/\p{Mn}/, "").downcase
-      temps = raw_temp.scan(/-\s*(\d{1,2})\s*°?\s*c/).flatten.map { |d| -d.to_i }
-      return nil if temps.empty?
-      zone_for_temperature(temps.min)
+      time = raw_temp.scan(/-\s*(\d{1,2})\s*°?\s*c/).flatten.map { |d| -d.to_i }
+      return nil if time.empty?
+      zone_for_temperature(time.min)
     end
 
     # Zone USDA d'un minimum absolu en °C (zone 2 démarre à -45,6 °C, pas de 5,6 °C).

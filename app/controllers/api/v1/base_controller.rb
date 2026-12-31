@@ -71,9 +71,9 @@ module Api
       class CorpsEnLectureSeule < StandardError
         attr_reader :code, :champ
 
-        def initialize(code, champ)
+        def initialize(code, field)
           @code = code
-          @champ = champ
+          @champ = field
           super(code)
         end
       end
@@ -85,11 +85,11 @@ module Api
 
       # Lève `CorpsEnLectureSeule` quand `champ` est envoyé par l'écran alors que le
       # corps actuel (`rich_text`) n'est pas relisible par l'éditeur.
-      def exiger_corps_relisible!(code, champ, envoye, rich_text)
-        return unless envoye && @current_api_token.is_a?(SessionApiToken)
+      def exiger_corps_relisible!(code, field, sent, rich_text)
+        return unless sent && @current_api_token.is_a?(SessionApiToken)
         return if EditeurRiche.relisible_avec_pieces?(rich_text)
 
-        raise CorpsEnLectureSeule.new(code, champ)
+        raise CorpsEnLectureSeule.new(code, field)
       end
 
       def authenticate_api_token!
@@ -107,8 +107,8 @@ module Api
       # Pendant une prise d'identité d'ÉQUIPE (`impersonation_id`), la session
       # d'équipe est déjà celle de la personne : elle garde la main.
       def jeton_de_session
-        prise = member_api_token(prise_d_identite: true) if cookies.signed[:impersonation_id].blank?
-        return prise if prise || performed?
+        takeover = member_api_token(prise_d_identite: true) if cookies.signed[:impersonation_id].blank?
+        return takeover if takeover || performed?
 
         session_api_token || (member_api_token unless performed?)
       end

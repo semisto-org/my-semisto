@@ -95,8 +95,8 @@ class NotifyChooserWebTest < ActionDispatch::IntegrationTest
       user
     end
 
-    def join!(user, projet = @project)
-      projet.project_memberships.find_or_create_by!(user: user)
+    def join!(user, project = @project)
+      project.project_memberships.find_or_create_by!(user: user)
       user
     end
 end

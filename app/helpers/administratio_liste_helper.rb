@@ -18,31 +18,31 @@ module AdministratioListeHelper
   # « 1–25 sur 132 », ou « 6 résultats » sur une seule page.
   def liste_plage(page, per, total)
     return t("administratio.liste.resultats", count: total) if total <= per
-    debut = (page - 1) * per + 1
-    fin = [ page * per, total ].min
-    t("administratio.liste.plage", debut: debut, fin: fin, total: total)
+    start = (page - 1) * per + 1
+    finish = [ page * per, total ].min
+    t("administratio.liste.plage", debut: start, fin: finish, total: total)
   end
 
-  def liste_filtres_actifs?(*cles)
-    cles.any? { |c| params[c].present? }
+  def liste_filtres_actifs?(*keys)
+    keys.any? { |c| params[c].present? }
   end
 
   # Badge de statut des listes : sobre, rectangle arrondi, filet intérieur.
-  def liste_badge(classes, libelle)
-    tag.span(libelle, class: "inline-flex rounded-md px-1.5 text-xs font-medium leading-5 ring-1 ring-inset #{classes}")
+  def liste_badge(classes, label)
+    tag.span(label, class: "inline-flex rounded-md px-1.5 text-xs font-medium leading-5 ring-1 ring-inset #{classes}")
   end
 
   # PR 5a — libellé de la pastille Montant, lu sur les bornes RETENUES par le
   # filtre (en centimes, déjà remises dans l'ordre) : « Montant : 100 € – 500 € »,
   # « ≥ 1 000 € », « ≤ 500 € » ; rien de retenu → « Montant ».
   def liste_montant_libelle(min, max)
-    titre = t("administratio.liste.montant.titre")
-    return titre unless min || max
-    valeur = if min && max then t("administratio.liste.montant.entre", min: liste_euros(min), max: liste_euros(max))
+    title = t("administratio.liste.montant.titre")
+    return title unless min || max
+    value = if min && max then t("administratio.liste.montant.entre", min: liste_euros(min), max: liste_euros(max))
     elsif min then t("administratio.liste.montant.au_moins", min: liste_euros(min))
     else t("administratio.liste.montant.au_plus", max: liste_euros(max))
     end
-    "#{titre} : #{valeur}"
+    "#{title} : #{value}"
   end
 
   # « 1 000 € » pour un compte rond, « 500,50 € » sinon.
@@ -61,8 +61,8 @@ module AdministratioListeHelper
   def liste_pole_style(poles)
     poles = Array(poles).compact.sort_by(&:position).first(3)
     return nil if poles.empty?
-    pas = 100.0 / poles.size
-    segments = poles.each_with_index.map { |p, i| "#{pole_color_of(p)} #{format("%g", (i * pas).round(2))}% #{format("%g", ((i + 1) * pas).round(2))}%" }
+    no = 100.0 / poles.size
+    segments = poles.each_with_index.map { |p, i| "#{pole_color_of(p)} #{format("%g", (i * no).round(2))}% #{format("%g", ((i + 1) * no).round(2))}%" }
     "background-image:linear-gradient(to bottom, #{segments.join(", ")});background-size:4px 100%;background-repeat:no-repeat"
   end
 
@@ -85,8 +85,8 @@ module AdministratioListeHelper
   # Un libellé propre à une table (`colonnes.<table>.<colonne>`) l'emporte sur
   # le libellé commun (`colonnes.noms.<colonne>`).
   def table_column_label(column, table = nil)
-    commun = t("administratio.liste.colonnes.noms.#{column}")
-    table ? t("administratio.liste.colonnes.tables.#{table}.#{column}", default: commun) : commun
+    shared = t("administratio.liste.colonnes.noms.#{column}")
+    table ? t("administratio.liste.colonnes.tables.#{table}.#{column}", default: shared) : shared
   end
 
   # Les cellules d'une rangée (ou d'un en-tête) dans l'ordre choisi ; les
@@ -106,10 +106,10 @@ module AdministratioListeHelper
   end
 
   def table_open_cell(url, td_class, testid: nil)
-    libelle = t("administratio.liste.ouvrir_detail")
+    label = t("administratio.liste.ouvrir_detail")
     tag.td(class: "#{td_class.sub(/\bpx-\d\b/, "pr-0")} w-px", data: { col_tete: "" }) do
       link_to url, class: "link-plain inline-flex h-7 w-7 items-center justify-center rounded-md text-loam-400 transition hover:bg-loam-100 hover:text-adm-ink focus-visible:text-adm-ink",
-              title: libelle, aria: { label: libelle },
+              title: label, aria: { label: label },
               data: { turbo_frame: "document_modal", testid: testid || "table-open-detail" } do
         dash_icon("panel-right", size: 16)
       end
@@ -120,9 +120,9 @@ module AdministratioListeHelper
   # style plutôt qu'un attribut par cellule : les rangées renvoyées par
   # l'édition en ligne la suivent sans rien savoir.
   def table_columns_style(table)
-    selecteurs = table_columns(table).hidden.map { |c| %([data-columns-table="#{table}"] [data-col="#{c}"]) }
+    selectors = table_columns(table).hidden.map { |c| %([data-columns-table="#{table}"] [data-col="#{c}"]) }
     # Des clés de la liste blanche seulement : rien de saisi ne passe ici.
-    css = selecteurs.any? ? "#{selecteurs.join(",")}{display:none}" : ""
+    css = selectors.any? ? "#{selectors.join(",")}{display:none}" : ""
     tag.style(css.html_safe, data: { table_columns_target: "style" }) # rubocop:disable Rails/OutputSafety
   end
 
@@ -136,32 +136,32 @@ module AdministratioListeHelper
   # ouvre la page du contact ; un nom tapé, la page par nom (qui renvoie vers le
   # contact s'il n'y en a qu'un de ce nom). `_top` : depuis le panneau latéral,
   # la page remplace l'écran au lieu de s'ouvrir dans le cadre.
-  def liste_fournisseur_lien(libelle, contact: nil, nom: nil, testid: nil, classe: "truncate")
-    chemin = if contact then administratio_fournisseur_path(contact)
+  def liste_fournisseur_lien(label, contact: nil, nom: nil, testid: nil, classe: "truncate")
+    path = if contact then administratio_fournisseur_path(contact)
     elsif nom.present? then par_nom_administratio_fournisseurs_path(nom: nom.squish)
     end
-    return tag.span(libelle, class: classe) unless chemin
-    link_to libelle, chemin, class: "link-plain #{classe} underline-offset-2 hover:text-adm-ink hover:underline",
+    return tag.span(label, class: classe) unless path
+    link_to label, path, class: "link-plain #{classe} underline-offset-2 hover:text-adm-ink hover:underline",
             data: { turbo_frame: "_top", testid: testid }
   end
 
   # 2026-10-22 (Michael) — la colonne sans libellé en 3e position : une case
   # pleine si la pièce est ventilée sur au moins un projet, vide sinon. Lue sur
   # `allocations` préchargées (aucune requête par rangée).
-  def liste_ventilation(piece, prefix)
-    noms = piece.allocations.map { |a| a.project&.name }.compact
-    ventilee = piece.allocations.any?
-    titre = ventilee ? t("administratio.liste.ventilation.oui", projets: noms.join(", ")) : t("administratio.liste.ventilation.non")
-    case_svg = if ventilee
+  def liste_ventilation(record, prefix)
+    names = record.allocations.map { |a| a.project&.name }.compact
+    allocated = record.allocations.any?
+    title = allocated ? t("administratio.liste.ventilation.oui", projets: names.join(", ")) : t("administratio.liste.ventilation.non")
+    svg_box = if allocated
       %(<rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" stroke="currentColor"/><path d="m8 12.5 3 3 5-6" stroke="#fff"/>)
     else
       %(<rect x="3.5" y="3.5" width="17" height="17" rx="4"/>)
     end
-    svg = tag.svg(case_svg.html_safe, viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor",
+    svg = tag.svg(svg_box.html_safe, viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor",
                   "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true")
-    tag.span(svg + tag.span(titre, class: "sr-only"), title: titre,
-             class: "inline-flex #{ventilee ? "text-adm" : "text-loam-300"}",
-             data: { testid: "#{prefix}-ventilation", ventilee: ventilee.to_s })
+    tag.span(svg + tag.span(title, class: "sr-only"), title: title,
+             class: "inline-flex #{allocated ? "text-adm" : "text-loam-300"}",
+             data: { testid: "#{prefix}-ventilation", ventilee: allocated.to_s })
   end
 
   # 2026-11-01 — pourquoi la date, le compte et le montant d'un mouvement ne se

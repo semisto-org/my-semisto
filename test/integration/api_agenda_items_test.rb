@@ -115,8 +115,8 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   end
 
   test "les mutations par l'API diffusent aussi la section (D6)" do
-    flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
-    broadcasts = capture_broadcasts(flux) do
+    stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
+    broadcasts = capture_broadcasts(stream) do
       post "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_orga,
            params: { kind: "point", title: "Depuis le CLI", duration_minutes: 10 }
     end
@@ -130,39 +130,39 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover", headers: @auth_orga
     assert_response :success
-    rendu = JSON.parse(response.body)["agenda_item"]
-    assert rendu["covered"]
-    assert rendu["covered_at"].present?
-    assert_equal @orga.id, rendu.dig("covered_by", "id")
-    assert_equal "covered", rendu["state"]
+    render = JSON.parse(response.body)["agenda_item"]
+    assert render["covered"]
+    assert render["covered_at"].present?
+    assert_equal @orga.id, render.dig("covered_by", "id")
+    assert_equal "covered", render["state"]
     assert point.reload.covered?
 
     delete "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover", headers: @auth_orga
     assert_response :success
-    rendu = JSON.parse(response.body)["agenda_item"]
-    assert_not rendu["covered"]
-    assert_nil rendu["covered_at"]
-    assert_nil rendu["covered_by"]
-    assert_equal "pending", rendu["state"]
+    render = JSON.parse(response.body)["agenda_item"]
+    assert_not render["covered"]
+    assert_nil render["covered_at"]
+    assert_nil render["covered_by"]
+    assert_equal "pending", render["state"]
   end
 
   test "LE CŒUR par l'API — couvrir un point non courant ne déplace pas le curseur" do
-    meteo = creer!(kind: "point", title: "Météo", position: 0)
+    weather = creer!(kind: "point", title: "Météo", position: 0)
     budget = creer!(kind: "point", title: "Budget", position: 1)
     @entry.update!(starts_at: 1.hour.ago)
     @entry.start_meeting!(@orga)
-    @entry.move_to_agenda_item!(meteo, @orga)
-    depuis = @entry.reload.current_agenda_item_since
+    @entry.move_to_agenda_item!(weather, @orga)
+    from = @entry.reload.current_agenda_item_since
 
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{budget.id}/cover", headers: @auth_orga
     assert_response :success
 
-    assert_equal meteo.id, @entry.reload.current_agenda_item_id
-    assert_equal depuis, @entry.current_agenda_item_since
+    assert_equal weather.id, @entry.reload.current_agenda_item_id
+    assert_equal from, @entry.current_agenda_item_since
 
     get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_orga
-    etats = JSON.parse(response.body)["agenda_items"].to_h { |i| [ i["title"], i["state"] ] }
-    assert_equal({ "Météo" => "current", "Budget" => "covered" }, etats)
+    states = JSON.parse(response.body)["agenda_items"].to_h { |i| [ i["title"], i["state"] ] }
+    assert_equal({ "Météo" => "current", "Budget" => "covered" }, states)
   end
 
   test "une PAUSE : 422 pause_not_coverable" do
@@ -185,18 +185,18 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
     delete "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover", headers: @auth_lecteur
     assert_response :forbidden
 
-    autre = Project.create!(hub: hubs(:catalunya), name: "Fora", kind: "circle", creator: @orga)
-    agenda = autre.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    ailleurs = Recording.compose!(bucket: autre, creator: @orga, parent: agenda,
+    other = Project.create!(hub: hubs(:catalunya), name: "Fora", kind: "circle", creator: @orga)
+    agenda = other.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    elsewhere = Recording.compose!(bucket: other, creator: @orga, parent: agenda,
       recordable: ScheduleEntry.new(starts_at: 2.days.from_now), title: "Ailleurs")
-    patch "/api/v1/recordings/#{ailleurs.id}/agenda_items/#{point.id}/cover", headers: @auth_orga
+    patch "/api/v1/recordings/#{elsewhere.id}/agenda_items/#{point.id}/cover", headers: @auth_orga
     assert_response :not_found
 
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover"
     assert_response :unauthorized
 
-    sans_scope = { "Authorization" => "Bearer #{ApiToken.create!(user: @orga, hub: @hub, name: 'planto', scopes: %w[planto]).raw_token}" }
-    patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover", headers: sans_scope
+    without_scope = { "Authorization" => "Bearer #{ApiToken.create!(user: @orga, hub: @hub, name: 'planto', scopes: %w[planto]).raw_token}" }
+    patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{point.id}/cover", headers: without_scope
     assert_response :forbidden
     assert_not point.reload.covered?
   end
@@ -204,11 +204,11 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI SERVI documente les deux routes" do
     get "/api/v1/openapi", headers: @auth_orga
     assert_response :success
-    chemin = JSON.parse(response.body).dig("paths", "/recordings/{recording_id}/agenda_items/{id}/cover")
-    assert chemin.present?, "la route cover doit être documentée"
-    assert chemin["patch"].present?
-    assert chemin["delete"].present?
-    assert_match(/cursor/i, chemin.dig("patch", "summary"))
+    path = JSON.parse(response.body).dig("paths", "/recordings/{recording_id}/agenda_items/{id}/cover")
+    assert path.present?, "la route cover doit être documentée"
+    assert path["patch"].present?
+    assert path["delete"].present?
+    assert_match(/cursor/i, path.dig("patch", "summary"))
   end
   # ── LE DESCRIPTIF (#1254), par l'API ───────────────────────────────────────
 
@@ -217,30 +217,30 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
          params: { kind: "point", title: "Budget 2026",
                    description: "<p>On arbitre la pépinière avant l'hiver.</p>" }
     assert_response :created
-    rendu = JSON.parse(response.body)["agenda_item"]
-    assert rendu["has_description"]
-    assert_includes rendu["description_html"], "pépinière"
-    assert_equal "On arbitre la pépinière avant l'hiver.", rendu["description_text"]
+    render = JSON.parse(response.body)["agenda_item"]
+    assert render["has_description"]
+    assert_includes render["description_html"], "pépinière"
+    assert_equal "On arbitre la pépinière avant l'hiver.", render["description_text"]
 
-    id = rendu["id"]
+    id = render["id"]
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{id}", headers: @auth_orga,
           params: { description: "<p>Second jet.</p>" }
     assert_response :success
     assert_equal "Second jet.", JSON.parse(response.body)["agenda_item"]["description_text"]
 
     get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_orga
-    lu = JSON.parse(response.body)["agenda_items"].first
-    assert lu["has_description"]
-    assert_equal "Second jet.", lu["description_text"]
+    read = JSON.parse(response.body)["agenda_items"].first
+    assert read["has_description"]
+    assert_equal "Second jet.", read["description_text"]
 
     # Vider est un geste : le descriptif part, et les trois clés le disent.
     patch "/api/v1/recordings/#{@recording.id}/agenda_items/#{id}", headers: @auth_orga,
           params: { description: "<div><br></div>" }
     assert_response :success
-    vide = JSON.parse(response.body)["agenda_item"]
-    assert_not vide["has_description"]
-    assert_equal "", vide["description_html"]
-    assert_equal "", vide["description_text"]
+    empty = JSON.parse(response.body)["agenda_item"]
+    assert_not empty["has_description"]
+    assert_equal "", empty["description_html"]
+    assert_equal "", empty["description_text"]
     assert_equal 0, ActionText::RichText.where(record_type: "AgendaItem", record_id: id).count
   end
 
@@ -248,10 +248,10 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
     creer!(kind: "point", title: "Divers", position: 0)
 
     get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_orga
-    lu = JSON.parse(response.body)["agenda_items"].first
-    assert_equal false, lu["has_description"]
-    assert_equal "", lu["description_html"]
-    assert_equal "", lu["description_text"]
+    read = JSON.parse(response.body)["agenda_items"].first
+    assert_equal false, read["has_description"]
+    assert_equal "", read["description_html"]
+    assert_equal "", read["description_text"]
   end
 
   test "une PAUSE avec descriptif : 422 avec le message de validation" do
@@ -278,27 +278,27 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
     10.times { |i| creer!(kind: "point", title: "Point #{i}", position: i, description: "<p>Contexte #{i}.</p>") }
 
     get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_orga
-    depart = compter_requetes do
+    departure = compter_requetes do
       get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_orga
     end
 
     5.times { |i| creer!(kind: "point", title: "Encore #{i}", position: 20 + i, description: "<p>Encore #{i}.</p>") }
-    apres = compter_requetes do
+    after = compter_requetes do
       get "/api/v1/recordings/#{@recording.id}/agenda_items", headers: @auth_orga
     end
 
     assert_response :success
     assert_equal 15, JSON.parse(response.body)["agenda_items"].size
-    assert_equal depart, apres,
-                 "cinq points décrits de plus ne doivent coûter AUCUNE requête de plus (#{depart} → #{apres})"
+    assert_equal departure, after,
+                 "cinq points décrits de plus ne doivent coûter AUCUNE requête de plus (#{departure} → #{after})"
   end
 
   test "l'OpenAPI SERVI mentionne le descriptif sur POST et PATCH" do
     get "/api/v1/openapi", headers: @auth_orga
     assert_response :success
-    chemins = JSON.parse(response.body)["paths"]
-    assert_match(/description/, chemins.dig("/recordings/{recording_id}/agenda_items", "post", "summary"))
-    assert_match(/description/, chemins.dig("/recordings/{recording_id}/agenda_items/{id}", "patch", "summary"))
+    paths = JSON.parse(response.body)["paths"]
+    assert_match(/description/, paths.dig("/recordings/{recording_id}/agenda_items", "post", "summary"))
+    assert_match(/description/, paths.dig("/recordings/{recording_id}/agenda_items/{id}", "patch", "summary"))
   end
 
   private
@@ -307,8 +307,8 @@ class ApiAgendaItemsTest < ActionDispatch::IntegrationTest
   # le patron de `assigned_by_me_test`, faute d'`assert_queries_count` maison.
   def compter_requetes
     n = 0
-    sonde = ->(_, _, _, _, charge) { n += 1 unless charge[:name].to_s.in?(%w[SCHEMA TRANSACTION CACHE]) }
-    ActiveSupport::Notifications.subscribed(sonde, "sql.active_record") { yield }
+    probe = ->(_, _, _, _, charge) { n += 1 unless charge[:name].to_s.in?(%w[SCHEMA TRANSACTION CACHE]) }
+    ActiveSupport::Notifications.subscribed(probe, "sql.active_record") { yield }
     n
   end
 end

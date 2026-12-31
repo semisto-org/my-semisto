@@ -41,39 +41,39 @@ class MesBrouillons
   def adresse_v2(draft)
     return nil unless EditeurRiche.relisible?(draft.body)
 
-    cible = draft.destination
+    target = draft.destination
     # Sans destination (« Nouveau brouillon », ou d'avant #787) : la page libre,
     # qui l'écrit et le range dans un projet. Elle dit son hub : une personne de
     # plusieurs hubs n'a pas de « hub par défaut » pour ce brouillon.
-    return "/drafts/#{draft.id}?hub=#{draft.hub_id}" if cible.nil?
+    return "/drafts/#{draft.id}?hub=#{draft.hub_id}" if target.nil?
 
-    projet = cible.bucket
-    return nil unless projet.is_a?(Project) && cible.status == "active" && AccueilDuProjet.trouver(user, projet.id).present?
+    project = target.bucket
+    return nil unless project.is_a?(Project) && target.status == "active" && AccueilDuProjet.trouver(user, project.id).present?
 
-    url_v2(draft, projet, cible)
+    url_v2(draft, project, target)
   end
 
   def ligne(draft)
-    cible = draft.destination
-    projet = cible&.bucket
-    adresse = adresse_v2(draft)
-    v2 = adresse.present?
+    target = draft.destination
+    project = target&.bucket
+    address = adresse_v2(draft)
+    v2 = address.present?
     {
       id: draft.id, kind: draft.kind, title: draft.title.presence, hub_id: draft.hub_id,
       extrait: draft.body.to_plain_text.to_s.squish.truncate(EXTRAIT_MAX).presence,
       publish_at: draft.publish_at&.iso8601, scheduled: draft.scheduled?, updated_at: draft.updated_at&.iso8601,
       shared: draft.shared?, share_url: draft.share_path,
-      destination: cible && { project_id: projet&.id, project: projet&.name, place: cible.title },
+      destination: target && { project_id: project&.id, project: project&.name, place: target.title },
       v2: v2 ? true : false,
-      url: v2 ? adresse : "/open/draft/#{draft.id}"
+      url: v2 ? address : "/open/draft/#{draft.id}"
     }
   end
 
-  def url_v2(draft, projet, cible)
+  def url_v2(draft, project, target)
     if draft.document?
-      "/projects/#{projet.id}/documents/new?folder=#{cible.id}&draft=#{draft.id}"
+      "/projects/#{project.id}/documents/new?folder=#{target.id}&draft=#{draft.id}"
     else
-      "/projects/#{projet.id}/messages/new?board=#{cible.id}&draft=#{draft.id}"
+      "/projects/#{project.id}/messages/new?board=#{target.id}&draft=#{draft.id}"
     end
   end
 end

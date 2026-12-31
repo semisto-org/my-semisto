@@ -12,11 +12,11 @@ module ProjectsHelper
   # Nil quand personne ne reste : le lien n'est alors pas rendu du tout. Proposer
   # un geste qui ne mene nulle part est pire que ne rien proposer.
   def project_access_contact(project)
-    humains = project.members.select { |u| u.respond_to?(:human?) ? u.human? : true }
-    return project.creator if humains.empty?
+    humans = project.members.select { |u| u.respond_to?(:human?) ? u.human? : true }
+    return project.creator if humans.empty?
 
-    admins = Membership.where(hub_id: project.hub_id, role: "admin", user_id: humains.map(&:id)).pluck(:user_id).to_set
-    humains.find { |u| admins.include?(u.id) } || humains.first
+    admins = Membership.where(hub_id: project.hub_id, role: "admin", user_id: humans.map(&:id)).pluck(:user_id).to_set
+    humans.find { |u| admins.include?(u.id) } || humans.first
   end
 
   # Le `mailto:` de la demande d'acces. Arbitrage assume : l'issue laisse le
@@ -24,10 +24,10 @@ module ProjectsHelper
   # sans destinataire pre-rempli — il n'y a pas de « mecanique simple » a
   # reutiliser. Un courriel pre-redige, lui, marche partout, y compris pour
   # quelqu'un qui lit la page sur son telephone.
-  def project_access_request_mailto(project, destinataire)
-    sujet = t("ui.projet_demande_acces_sujet", name: project.name)
-    corps = t("ui.projet_demande_acces_corps", name: project.name)
-    "mailto:#{destinataire.email_address}?subject=#{ERB::Util.url_encode(sujet)}&body=#{ERB::Util.url_encode(corps)}"
+  def project_access_request_mailto(project, recipient)
+    topic = t("ui.projet_demande_acces_sujet", name: project.name)
+    body = t("ui.projet_demande_acces_corps", name: project.name)
+    "mailto:#{recipient.email_address}?subject=#{ERB::Util.url_encode(topic)}&body=#{ERB::Util.url_encode(body)}"
   end
 
   # ── ISC-1075 — L'ANNUAIRE ────────────────────────────────────────────────────
@@ -71,16 +71,16 @@ module ProjectsHelper
   # (la page du projet) puis ses outils dans l'ordre réglé. `current` = l'outil
   # dont on regarde la page, `nil` sur la page du projet.
   def project_tabs(project, current: nil)
-    onglets = [ { label: t("ui.projet_onglet_activite"), path: project_path(project),
+    tabs = [ { label: t("ui.projet_onglet_activite"), path: project_path(project),
                   current: current.nil?, testid: "project-tab-activity" } ]
     project.tab_tools(current_hub).includes(:root_recording, :project).each do |tool|
       path, external = tool_destination(tool)
       next unless path
 
       # La description d'un lien externe passe en infobulle de son onglet.
-      onglets << { label: tool.display_name, path: path, external: external, title: tool.description,
+      tabs << { label: tool.display_name, path: path, external: external, title: tool.description,
                    current: current&.id == tool.id, testid: "project-tab-#{tool.id}", data: { tool_kind: tool.kind } }
     end
-    onglets
+    tabs
   end
 end

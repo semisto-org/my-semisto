@@ -17,7 +17,7 @@ class Administratio::MouvementLigne
   # Les exercices clôturés du hub, par structure : { structure_id => [plages] }.
   def self.clotures(hub)
     hub.fiscal_years.closed.pluck(:structure_id, :starts_on, :ends_on)
-       .group_by(&:first).transform_values { |l| l.map { |_, du, au| du..au } }
+       .group_by(&:first).transform_values { |l| l.map { |_, du, to| du..to } }
   end
 
   # « cash_piece » : né d'une pièce payée en espèces ; « bank » : venu d'un
@@ -30,24 +30,24 @@ class Administratio::MouvementLigne
     end
   end
 
-  def self.verrouille?(tx, clotures)
-    clotures.fetch(tx.cash_account&.structure_id, []).any? { |r| r.cover?(tx.date) }
+  def self.verrouille?(tx, closings)
+    closings.fetch(tx.cash_account&.structure_id, []).any? { |r| r.cover?(tx.date) }
   end
 
-  def self.as_json(tx, clotures)
-    fige = gel(tx)
-    verrouille = verrouille?(tx, clotures)
+  def self.as_json(tx, closings)
+    frozen = gel(tx)
+    locked = verrouille?(tx, closings)
     doc = tx.reconciled_document
-    cellules = CHAMPS.reject { |c| fige && CHAMPS_FIGES.include?(c) }
-    cellules &= Transaction::FISCAL_FREE_ATTRIBUTES if verrouille
+    cells = CHAMPS.reject { |c| frozen && CHAMPS_FIGES.include?(c) }
+    cells &= Transaction::FISCAL_FREE_ATTRIBUTES if locked
     TransactionResource.new(tx).to_h.merge(
       direction: tx.direction,
       source_kind: tx.cash_generated? ? "cash" : (tx.bank_ref.present? ? "bank" : "manual"),
       cash_account: tx.cash_account && { id: tx.cash_account.id, name: tx.cash_account.name, kind: tx.cash_account.kind },
       reconciled_document: doc && { type: tx.reconciled_document_type, id: doc.id, name: doc.try(:name), url: lien_piece(doc) },
-      frozen: fige, fiscal_locked: verrouille,
-      edit_fields: cellules,
-      deletable: !tx.reconciled? && !tx.cash_generated? && !verrouille
+      frozen: frozen, fiscal_locked: locked,
+      edit_fields: cells,
+      deletable: !tx.reconciled? && !tx.cash_generated? && !locked
     )
   end
 

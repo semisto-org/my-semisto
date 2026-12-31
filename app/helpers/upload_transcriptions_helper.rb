@@ -8,14 +8,14 @@ module UploadTranscriptionsHelper
   # faites) est ce qu'un humain lit sur une barre d'avancement — et c'est ce qui
   # distingue une transcription de cinq heures d'une transcription morte.
   def upload_transcription_status_label(transcription)
-    if (avancement = transcription.slice_progress)
+    if (progress = transcription.slice_progress)
       return t("upload_transcription.statut.processing_tranche",
-               tranche: avancement[:current], total: avancement[:total])
+               tranche: progress[:current], total: progress[:total])
     end
 
     if transcription.ready?
-      duree = transcript_duration(transcription.processing_seconds)
-      return duree ? t("upload_transcription.statut.ready_duree", duree: duree)
+      duration = transcript_duration(transcription.processing_seconds)
+      return duration ? t("upload_transcription.statut.ready_duree", duree: duration)
                    : t("upload_transcription.statut.ready")
     end
 

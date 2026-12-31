@@ -24,9 +24,9 @@ class PromoCodeTest < ActiveSupport::TestCase
 
   test "pourcentage et montant retiré, jamais plus que le prix" do
     assert_equal 24_500, promo(code: "P25", discount_kind: "percent", percent_off: 25, amount_cents: nil).discount_for(98_000)
-    montant = promo(code: "M100", discount_kind: "amount", amount_cents: 10_000)
-    assert_equal 10_000, montant.discount_for(98_000)
-    assert_equal 5_000, montant.discount_for(5_000)
+    amount = promo(code: "M100", discount_kind: "amount", amount_cents: 10_000)
+    assert_equal 10_000, amount.discount_for(98_000)
+    assert_equal 5_000, amount.discount_for(5_000)
   end
 
   test "le code se retrouve sans casse ni espaces, et reste unique dans le hub" do
@@ -62,8 +62,8 @@ class PromoCodeTest < ActiveSupport::TestCase
   end
 
   test "une activité d'un autre hub ne s'active pas" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", creator: @user)
-    code = @hub.promo_codes.new(code: "X", discount_kind: "percent", percent_off: 10, activity_ids: [ ailleurs.id ])
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", creator: @user)
+    code = @hub.promo_codes.new(code: "X", discount_kind: "percent", percent_off: 10, activity_ids: [ elsewhere.id ])
     assert_not code.valid?
     assert code.errors.key?(:activity_ids)
   end

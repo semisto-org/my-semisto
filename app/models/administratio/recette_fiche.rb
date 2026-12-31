@@ -16,9 +16,9 @@ class Administratio::RecetteFiche
 
   def as_json(*)
     r = @r
-    mouvements = r.reconciled_transactions.includes(:cash_account).order(:date, :id).to_a
-    rapproche = mouvements.sum { |tx| tx.amount_cents.abs }
-    facture = r.sales_invoices.max_by(&:id)
+    transactions = r.reconciled_transactions.includes(:cash_account).order(:date, :id).to_a
+    reconciled = transactions.sum { |tx| tx.amount_cents.abs }
+    invoice = r.sales_invoices.max_by(&:id)
     {
       id: r.id,
       numero: r.numbered? ? r.piece_reference : nil,
@@ -31,14 +31,14 @@ class Administratio::RecetteFiche
       tva_cents: r.vat_cents.to_i,
       taux: H.vat_rate_cell(r),
       contribution_cents: r.contribution_cents.to_i.positive? ? r.contribution_cents.to_i : nil,
-      facture: facture && {
-        libelle: facture.label,
-        url: "/app/administration/invoices?record=#{facture.id}",
-        avoir: facture.credit_note?,
-        envoi: envoi(facture)
+      facture: invoice && {
+        libelle: invoice.label,
+        url: "/app/administration/invoices?record=#{invoice.id}",
+        avoir: invoice.credit_note?,
+        envoi: envoi(invoice)
       },
       # Une recette sans facture l'émet depuis ses montants (v1 « Émettre une facture »).
-      emettre_facture: facture ? nil : "/app/administration/invoices?record=new&revenue=#{r.id}",
+      emettre_facture: invoice ? nil : "/app/administration/invoices?record=new&revenue=#{r.id}",
       # Une facture de vente reprise de Peppol (Billit) : ses montants font foi.
       peppol: r.billit_order_id.present?,
       lignes: r.multi_rate? ? r.lines.map { |l| { libelle: l.label.presence, taux: H.vat_rate_label(l.vat_rate), ht_cents: l.amount_excl_vat_cents.to_i } } : [],
@@ -56,26 +56,26 @@ class Administratio::RecetteFiche
       end,
       justificatif_requis: r.justificatif_requis?,
       origine_interne: r.origine_interne.present? ? I18n.t("administratio.liste.justificatif.interne_titre.#{r.origine_interne}") : nil,
-      mouvements: mouvements.map do |tx|
+      mouvements: transactions.map do |tx|
         { id: tx.id, date: tx.date&.iso8601, compte: tx.cash_account&.name, libelle: tx.memo.presence || tx.counterpart.presence,
           montant_cents: tx.amount_cents.to_i, url: Administratio::LiensReact.mouvement(tx.id) }
       end,
-      soldee: mouvements.any? && rapproche == r.total_incl_vat_cents.to_i.abs,
-      comptes: mouvements.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::DepensesVue.compte(c) },
+      soldee: transactions.any? && reconciled == r.total_incl_vat_cents.to_i.abs,
+      comptes: transactions.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::DepensesVue.compte(c) },
       verrouillee: r.fiscal_locked?,
       suppression: {
-        possible: mouvements.empty? && !r.fiscal_locked? && facture.nil?,
+        possible: transactions.empty? && !r.fiscal_locked? && invoice.nil?,
         motif_requis: r.deletion_reason_required?,
-        refus: (if mouvements.any? then "rapprochee"
+        refus: (if transactions.any? then "rapprochee"
                 elsif r.fiscal_locked? then "exercice_cloture"
-                elsif facture then "facturee"
+                elsif invoice then "facturee"
                 end)
       },
       journal: Administratio::JournalDePiece.lignes(r),
       liens: {
         page: Administratio::LiensReact.recette(r.id),
         # v1 : une recette facturée se duplique par sa facture (brouillon neuf).
-        dupliquer_facture: facture && !facture.credit_note? ? "/app/administration/invoices?record=new&duplicate=#{facture.id}" : nil
+        dupliquer_facture: invoice && !invoice.credit_note? ? "/app/administration/invoices?record=new&duplicate=#{invoice.id}" : nil
       }
     }
   end
@@ -84,13 +84,13 @@ class Administratio::RecetteFiche
 
   # L'envoi de la facture au client (Peppol, email, ou noté à la main) et ce
   # que la livraison en dit.
-  def envoi(facture)
-    return nil unless facture.sent_at
-    canal = facture.delivery_channel.presence
+  def envoi(invoice)
+    return nil unless invoice.sent_at
+    channel = invoice.delivery_channel.presence
     {
-      canal: canal && I18n.t("#{ENVOI}.channels.#{canal}", default: canal),
-      statut: facture.delivery_status.presence && {
-        cle: facture.delivery_status, libelle: I18n.t("#{ENVOI}.statuses.#{facture.delivery_status}", default: facture.delivery_status)
+      canal: channel && I18n.t("#{ENVOI}.channels.#{channel}", default: channel),
+      statut: invoice.delivery_status.presence && {
+        cle: invoice.delivery_status, libelle: I18n.t("#{ENVOI}.statuses.#{invoice.delivery_status}", default: invoice.delivery_status)
       }
     }
   end

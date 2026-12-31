@@ -37,8 +37,8 @@ module Api
         # de l'écran : `FolderExpansion.basculer!`. Une préférence de lecture : un lecteur d'un projet en lecture
         # seule peut s'en servir.
         def expansion
-          dossier = recording_of!("Vault", params[:id])
-          FolderExpansion.basculer!(dossier, Current.user, ouvert: bool(params[:open]))
+          folder = recording_of!("Vault", params[:id])
+          FolderExpansion.basculer!(folder, Current.user, ouvert: bool(params[:open]))
           head :no_content
         end
 
@@ -77,8 +77,8 @@ module Api
         def update_document
           recording = recording_of!("Document", params[:id])
           doc = recording.recordable
-          corps = params.key?(:body) ? params[:body] : doc.body&.to_trix_html
-          doc.revise!(author: Current.user, title: params[:title], body: corps)
+          body = params.key?(:body) ? params[:body] : doc.body&.to_trix_html
+          doc.revise!(author: Current.user, title: params[:title], body: body)
           render_recording(recording.reload)
         end
 
@@ -124,11 +124,11 @@ module Api
           op = params.require(:bulk_action)
           return render_error("unknown_bulk_action", :unprocessable_content, allowed: BULK_ACTIONS) unless BULK_ACTIONS.include?(op)
 
-          lot = VaultBulk.new(vault: vault, actor: Current.user, scope: visible_recordings)
-          selection = lot.selection(params[:ids])
+          batch = VaultBulk.new(vault: vault, actor: Current.user, scope: visible_recordings)
+          selection = batch.selection(params[:ids])
           return render_error("empty_selection", :unprocessable_content) if selection.empty?
 
-          count = lot.call(op, selection, target_folder_id: params[:target_folder_id],
+          count = batch.call(op, selection, target_folder_id: params[:target_folder_id],
                                           title: params[:title], color: params[:color])
           render json: { bulk_action: op, count: count }
         end
@@ -139,19 +139,19 @@ module Api
         # sous-dossiers que j'ai ouverts, et l'archive zip du dossier (v1 `vaults/_archive` : prête, en préparation,
         # disparue du disque, ou jamais demandée). Elle se demande par `GET /vaults/{id}/download` de l'écran.
         def vue_du_lecteur(vault)
-          dossier = vault.recordable
-          sous_dossiers = vault.children.active.where(recordable_type: "Vault").pluck(:id)
-          ouverts = Current.user.keep_folders_open? ? sous_dossiers : FolderExpansion.where(user: Current.user, recording_id: sous_dossiers).pluck(:recording_id)
-          etat =
-            if dossier.archive_ready? then "ready"
-            elsif dossier.archive_missing? then "missing"
-            elsif dossier.archive_preparing? then "preparing"
+          folder = vault.recordable
+          subfolders = vault.children.active.where(recordable_type: "Vault").pluck(:id)
+          open = Current.user.keep_folders_open? ? subfolders : FolderExpansion.where(user: Current.user, recording_id: subfolders).pluck(:recording_id)
+          state =
+            if folder.archive_ready? then "ready"
+            elsif folder.archive_missing? then "missing"
+            elsif folder.archive_preparing? then "preparing"
             else "none"
             end
           {
             keep_folders_open: Current.user.keep_folders_open?,
-            open_folder_ids: ouverts,
-            archive: { state: etat, file: (FileDownload.payload(dossier.archive.blob) if etat == "ready") }
+            open_folder_ids: open,
+            archive: { state: state, file: (FileDownload.payload(folder.archive.blob) if state == "ready") }
           }
         end
 

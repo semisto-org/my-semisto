@@ -84,18 +84,18 @@ class MessageAssertSelectTest < ActiveSupport::TestCase
     end
     refute_includes avale.message, "CE MESSAGE EST PERDU"
 
-    positionnel = assert_raises(Minitest::Assertion) do
+    positional = assert_raises(Minitest::Assertion) do
       assert_select "p", { count: 2 }, "CE MESSAGE EST VISIBLE"
     end
-    assert_includes positionnel.message, "CE MESSAGE EST VISIBLE"
+    assert_includes positional.message, "CE MESSAGE EST VISIBLE"
   end
 
   private
     # Ce fichier-ci CITE la forme interdite pour la reconnaître : il s'exclut.
     def fautifs
-      @fautifs ||= (Dir[Rails.root.join("test/**/*.rb")] - [ __FILE__ ]).flat_map do |chemin|
-        File.readlines(chemin).each_with_index.filter_map do |ligne, i|
-          "#{Pathname.new(chemin).relative_path_from(Rails.root)}:#{i + 1} — #{ligne.strip}" if ligne.match?(MESSAGE_DANS_LE_HASH)
+      @fautifs ||= (Dir[Rails.root.join("test/**/*.rb")] - [ __FILE__ ]).flat_map do |path|
+        File.readlines(path).each_with_index.filter_map do |row, i|
+          "#{Pathname.new(path).relative_path_from(Rails.root)}:#{i + 1} — #{row.strip}" if row.match?(MESSAGE_DANS_LE_HASH)
         end
       end
     end

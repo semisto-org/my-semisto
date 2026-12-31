@@ -48,9 +48,9 @@ class MySemistoQuoteAcceptanceTest < ActionDispatch::IntegrationTest
   end
 
   test "a member of nothing at all stays out" do
-    orphelin = Member.for_email!("inconnu@example.org", name: "Inconnu")
+    orphaned = Member.for_email!("inconnu@example.org", name: "Inconnu")
 
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(orphelin) }
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(orphaned) }
     get "/my/designs/#{@design.id}"
 
     assert_redirected_to "/my/login"
@@ -65,9 +65,9 @@ class MySemistoQuoteAcceptanceTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/my/designs"
 
     # Et les espaces réservés aux membres se refusent, URL tapée à la main comprise.
-    %w[/my/directory /my/academy /my/nursery /my/database].each do |chemin|
-      get chemin
-      assert_redirected_to "/my/designs", "#{chemin} n'est pas à lui"
+    %w[/my/directory /my/academy /my/nursery /my/database].each do |path|
+      get path
+      assert_redirected_to "/my/designs", "#{path} n'est pas à lui"
     end
   end
 
@@ -151,26 +151,26 @@ class MySemistoQuoteAcceptanceTest < ActionDispatch::IntegrationTest
   end
 
   test "a quote of a garden he does not hold is out of reach" do
-    autre = Project.create!(hub: @hub, name: "Jardin d'ailleurs", kind: "design", creator: @designer, access: "all_access")
-    devis = Recording.compose!(bucket: autre, creator: @designer, title: "Devis d'ailleurs",
+    other = Project.create!(hub: @hub, name: "Jardin d'ailleurs", kind: "design", creator: @designer, access: "all_access")
+    quote = Recording.compose!(bucket: other, creator: @designer, title: "Devis d'ailleurs",
                                recordable: Quote.new(status: "sent", vat_rate: "21", version: 1))
     sign_in_holder
 
-    post "/my/designs/#{autre.id}/quotes/#{devis.id}/accept"
+    post "/my/designs/#{other.id}/quotes/#{quote.id}/accept"
 
     assert_response :not_found
-    assert_not devis.reload.recordable.accepted?
+    assert_not quote.reload.recordable.accepted?
   end
 
   test "a quote from another design cannot be accepted through his own garden" do
-    autre = Project.create!(hub: @hub, name: "Jardin d'ailleurs", kind: "design", creator: @designer, access: "all_access")
-    devis = Recording.compose!(bucket: autre, creator: @designer, title: "Devis d'ailleurs",
+    other = Project.create!(hub: @hub, name: "Jardin d'ailleurs", kind: "design", creator: @designer, access: "all_access")
+    quote = Recording.compose!(bucket: other, creator: @designer, title: "Devis d'ailleurs",
                                recordable: Quote.new(status: "sent", vat_rate: "21", version: 1))
     sign_in_holder
 
-    post "/my/designs/#{@design.id}/quotes/#{devis.id}/accept"
+    post "/my/designs/#{@design.id}/quotes/#{quote.id}/accept"
 
     assert_response :not_found
-    assert_not devis.reload.recordable.accepted?
+    assert_not quote.reload.recordable.accepted?
   end
 end

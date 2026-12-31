@@ -27,8 +27,8 @@ class MySemistoDirectoryTest < ActionDispatch::IntegrationTest
       MemberEnrollment.find_or_create_by!(member: m, hub: @hub) { |e| e.status = "active" }
     end
     # La carte place chacun au point de sa commune, géocodée sur son nom (Liège ne l'est pas).
-    { "Namur" => [ 50.4628, 4.8682 ], "Dinant" => [ 50.2606, 4.9122 ] }.each do |nom, (lat, lng)|
-      CommunePosition.create!(key: CommunePosition.key_of(nom), name: nom, latitude: lat, longitude: lng, geocoded_at: Time.current)
+    { "Namur" => [ 50.4628, 4.8682 ], "Dinant" => [ 50.2606, 4.9122 ] }.each do |name, (lat, lng)|
+      CommunePosition.create!(key: CommunePosition.key_of(name), name: name, latitude: lat, longitude: lng, geocoded_at: Time.current)
     end
   end
 

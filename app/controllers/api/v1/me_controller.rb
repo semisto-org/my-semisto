@@ -64,7 +64,7 @@ module Api
             # la palette fermée (clé, nom, couleur) que propose la goutte de l'écran Projets.
             teinte: user.background_tint,
             teinte_couleur: user.background_tint_color,
-            teintes: User::BACKGROUND_TINTS.map { |cle, couleur| { cle: cle, nom: I18n.t("ui.teintes.#{cle}"), couleur: couleur } },
+            teintes: User::BACKGROUND_TINTS.map { |key, color| { cle: key, nom: I18n.t("ui.teintes.#{key}"), couleur: color } },
             # Photo déposée (Compte) pour My Bar / la rail ; null → initiales.
             avatar_url: user_avatar_url(user),
             token: {
@@ -85,7 +85,7 @@ module Api
       # serveur (`member_session_only`), jamais dans ce drapeau.
       def show_member_session
         member = Current.member
-        ouvert = impersonating? || member.asbl_member?
+        open = impersonating? || member.asbl_member?
         render json: {
           me: {
             id: member.id,
@@ -103,8 +103,8 @@ module Api
             asbl_member: member.asbl_member?,
             membership_in_order: member.membership_in_order?,
             active_member: false,
-            espace_formateur: ouvert && MySemisto::TrainerActivities.for(member).any?,
-            espace_experience: ouvert && ExperienceTrainer.for_member(member).exists?,
+            espace_formateur: open && MySemisto::TrainerActivities.for(member).any?,
+            espace_experience: open && ExperienceTrainer.for_member(member).exists?,
             superadmin: false,
             apercu_rapports: false,
             # Pas de bandeau d'équipe (aucune `ImpersonationSession`) : une prise

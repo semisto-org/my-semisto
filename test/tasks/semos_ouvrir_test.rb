@@ -22,9 +22,9 @@ class SemosOuvrirTest < ActiveSupport::TestCase
   end
 
   test "simulation : annonce les réglages, n'écrit rien" do
-    sortie = run_task
-    assert_match(/SIMULATION/, sortie)
-    assert_match(/CONFIRM=oui-ouvrir/, sortie)
+    output = run_task
+    assert_match(/SIMULATION/, output)
+    assert_match(/CONFIRM=oui-ouvrir/, output)
     assert_equal 0, SemosPolicy.count
     assert_equal 0, SemosAccount.count
   end

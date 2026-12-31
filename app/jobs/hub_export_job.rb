@@ -34,38 +34,38 @@ class HubExportJob < ApplicationJob
   def construire(export)
     hub = export.hub
     recordings = 0
-    fichiers = 0
+    files = 0
 
-    Dir.mktmpdir do |dossier|
-      chemin = File.join(dossier, "export.zip")
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "export.zip")
 
-      Zip::File.open(chemin, create: true) do |zip|
-        projets = projets_de(hub)
-        zip.get_output_stream("index.html") { |f| f.write(page_index(hub, projets)) }
+      Zip::File.open(path, create: true) do |zip|
+        projects = projets_de(hub)
+        zip.get_output_stream("index.html") { |f| f.write(page_index(hub, projects)) }
 
-        projets.each do |projet|
-          repertoire = repertoire_de(projet)
-          lignes = []
+        projects.each do |project|
+          directory = repertoire_de(project)
+          rows = []
 
-          enregistrements_de(projet).find_in_batches(batch_size: BATCH) do |lot|
-            lot.each do |recording|
-              nom = "#{repertoire}/#{fichier_de(recording)}"
-              zip.get_output_stream(nom) { |f| f.write(page_recording(recording, projet)) }
-              lignes << [ nom, recording ]
+          enregistrements_de(project).find_in_batches(batch_size: BATCH) do |batch|
+            batch.each do |recording|
+              name = "#{directory}/#{fichier_de(recording)}"
+              zip.get_output_stream(name) { |f| f.write(page_recording(recording, project)) }
+              rows << [ name, recording ]
               recordings += 1
-              fichiers += ecrire_pieces_jointes(zip, repertoire, recording)
+              files += ecrire_pieces_jointes(zip, directory, recording)
             end
           end
 
-          zip.get_output_stream("#{repertoire}/index.html") { |f| f.write(page_projet(projet, lignes)) }
+          zip.get_output_stream("#{directory}/index.html") { |f| f.write(page_projet(project, rows)) }
         end
       end
 
-      export.archive.attach(io: File.open(chemin), filename: nom_archive(hub),
+      export.archive.attach(io: File.open(path), filename: nom_archive(hub),
                             content_type: "application/zip")
     end
 
-    export.update!(status: "ready", recordings_count: recordings, attachments_count: fichiers,
+    export.update!(status: "ready", recordings_count: recordings, attachments_count: files,
                    completed_at: Time.current, expires_at: HubExport::RETENTION.from_now)
     prevenir(export)
   end
@@ -82,31 +82,31 @@ class HubExportJob < ApplicationJob
   # Bornage au BUCKET, donc au hub par construction : `project.recordings` ne
   # peut pas contenir le recording d'un autre hub. Aucune fuite inter-hubs
   # possible ici — il n'y a pas de requête globale à mal filtrer.
-  def enregistrements_de(projet)
-    projet.recordings.where.not(status: "trashed")
+  def enregistrements_de(project)
+    project.recordings.where.not(status: "trashed")
           .includes(:creator, :recordable).order(:created_at, :id)
   end
 
   # ── L'écriture ──────────────────────────────────────────────────────────────
 
-  def ecrire_pieces_jointes(zip, repertoire, recording)
+  def ecrire_pieces_jointes(zip, directory, recording)
     recordable = recording.recordable
     return 0 unless recordable.respond_to?(:file) && recordable.file.respond_to?(:attached?)
     return 0 unless recordable.file.attached?
 
-    nom = "#{repertoire}/fichiers/#{recording.id}-#{nom_de_fichier(recordable.file.filename.to_s)}"
-    zip.get_output_stream(nom) { |sortie| recordable.file.download { |bloc| sortie.write(bloc) } }
+    name = "#{directory}/fichiers/#{recording.id}-#{nom_de_fichier(recordable.file.filename.to_s)}"
+    zip.get_output_stream(name) { |output| recordable.file.download { |block| output.write(block) } }
     1
   rescue ActiveStorage::FileNotFoundError
     # Un blob manquant ne fait pas capoter tout l'export : on note l'absence
     # dans l'archive plutôt que de perdre les dix mille autres pages.
-    zip.get_output_stream("#{repertoire}/fichiers/#{recording.id}-MANQUANT.txt") do |sortie|
-      sortie.write("Fichier introuvable au moment de l'export (recording #{recording.id}).")
+    zip.get_output_stream("#{directory}/fichiers/#{recording.id}-MANQUANT.txt") do |output|
+      output.write("Fichier introuvable au moment de l'export (recording #{recording.id}).")
     end
     0
   end
 
-  def repertoire_de(projet) = "projets/#{projet.id}-#{sain(projet.name)}"
+  def repertoire_de(project) = "projets/#{project.id}-#{sain(project.name)}"
   def fichier_de(recording) = "#{recording.id}-#{sain(recording.title.presence || recording.recordable_type)}.html"
   def nom_archive(hub) = "terranova-#{sain(hub.name)}-#{Time.current.strftime('%Y%m%d')}.zip"
 
@@ -121,64 +121,64 @@ class HubExportJob < ApplicationJob
     "#{sain(File.basename(original, '.*'))}#{extension}"
   end
 
-  def sain(texte)
-    I18n.transliterate(texte.to_s).gsub(/[^a-zA-Z0-9\-_]+/, "-").gsub(/-+/, "-").delete_prefix("-").delete_suffix("-").downcase.first(60).presence || "sans-titre"
+  def sain(text)
+    I18n.transliterate(text.to_s).gsub(/[^a-zA-Z0-9\-_]+/, "-").gsub(/-+/, "-").delete_prefix("-").delete_suffix("-").downcase.first(60).presence || "sans-titre"
   end
 
   # ── Les pages ───────────────────────────────────────────────────────────────
 
-  def page_index(hub, projets)
-    liste = projets.map do |projet|
-      "<li><a href=\"#{repertoire_de(projet)}/index.html\">#{h(projet.name)}</a>" \
-        "#{" <em>(archivé)</em>" if projet.status == 'archived'}</li>"
+  def page_index(hub, projects)
+    list = projects.map do |project|
+      "<li><a href=\"#{repertoire_de(project)}/index.html\">#{h(project.name)}</a>" \
+        "#{" <em>(archivé)</em>" if project.status == 'archived'}</li>"
     end.join("\n")
 
     gabarit(I18n.t("exports.index_title", hub: hub.name), <<~HTML)
       <h1>#{h(hub.name)}</h1>
       <p>#{h(I18n.t('exports.index_intro', date: I18n.l(Time.current.to_date, format: :long)))}</p>
-      <ul>#{liste}</ul>
+      <ul>#{list}</ul>
     HTML
   end
 
-  def page_projet(projet, lignes)
-    liste = lignes.map do |nom, recording|
-      fichier = File.basename(nom)
-      "<li><a href=\"#{fichier}\">#{h(recording.title.presence || recording.recordable_type)}</a> " \
+  def page_projet(project, rows)
+    list = rows.map do |name, recording|
+      file = File.basename(name)
+      "<li><a href=\"#{file}\">#{h(recording.title.presence || recording.recordable_type)}</a> " \
         "<small>#{h(recording.recordable_type)} · #{h(recording.creator&.display_name)}</small></li>"
     end.join("\n")
 
-    gabarit(projet.name, <<~HTML)
+    gabarit(project.name, <<~HTML)
       <p><a href="../../index.html">#{h(I18n.t('exports.back_home'))}</a></p>
-      <h1>#{h(projet.name)}</h1>
-      <ul>#{liste}</ul>
+      <h1>#{h(project.name)}</h1>
+      <ul>#{list}</ul>
     HTML
   end
 
-  def page_recording(recording, projet)
+  def page_recording(recording, project)
     recordable = recording.recordable
-    corps = %i[body content notes description].filter_map do |methode|
-      next unless recordable.respond_to?(methode)
+    body = %i[body content notes description].filter_map do |method|
+      next unless recordable.respond_to?(method)
 
-      valeur = recordable.public_send(methode)
-      valeur.respond_to?(:to_s) ? valeur.to_s.presence : nil
+      value = recordable.public_send(method)
+      value.respond_to?(:to_s) ? value.to_s.presence : nil
     end.join("\n")
 
     gabarit(recording.title.presence || recording.recordable_type, <<~HTML)
-      <p><a href="index.html">#{h(projet.name)}</a></p>
+      <p><a href="index.html">#{h(project.name)}</a></p>
       <h1>#{h(recording.title.presence || recording.recordable_type)}</h1>
       <p class="meta">#{h(recording.recordable_type)} · #{h(recording.creator&.display_name)} ·
         #{h(I18n.l(recording.created_at, format: :short))}#{" · #{h(I18n.t('exports.archived'))}" if recording.status == 'archived'}</p>
-      <div class="corps">#{corps}</div>
+      <div class="corps">#{body}</div>
     HTML
   end
 
   # Une page autonome : le style est DANS le fichier. Une feuille externe rendrait
   # l'archive dépendante de l'ordre de décompression, et une page nue à ouvrir
   # dix ans plus tard n'a personne pour l'habiller.
-  def gabarit(titre, contenu)
+  def gabarit(title, content)
     <<~HTML
       <!DOCTYPE html>
-      <html lang="fr"><head><meta charset="utf-8"><title>#{h(titre)}</title>
+      <html lang="fr"><head><meta charset="utf-8"><title>#{h(title)}</title>
       <style>
         body { font: 16px/1.6 -apple-system, system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1c1917; }
         a { color: #4c4373; } h1 { font-size: 1.6rem; }
@@ -186,12 +186,12 @@ class HubExportJob < ApplicationJob
         ul { padding-left: 1.2rem; } li { margin: 0.25rem 0; }
         img { max-width: 100%; height: auto; }
       </style></head><body>
-      #{contenu}
+      #{content}
       </body></html>
     HTML
   end
 
-  def h(texte) = ERB::Util.html_escape(texte.to_s)
+  def h(text) = ERB::Util.html_escape(text.to_s)
 
   # L'admin est prévenu DANS l'application. Pas par email, et c'est délibéré :
   # la période calme (ISC-614) tairait le message jusqu'au 4 septembre, et un

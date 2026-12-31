@@ -8,7 +8,7 @@ class PageIndisponibleWorkerTest < ActiveSupport::TestCase
   test "les tests node du Worker passent" do
     skip "node introuvable" unless system("node --version", out: File::NULL, err: File::NULL)
 
-    sortie, statut = Open3.capture2e("node", "--test", Rails.root.join("cloudflare/page-indisponible/worker.test.mjs").to_s)
-    assert statut.success?, sortie
+    output, status = Open3.capture2e("node", "--test", Rails.root.join("cloudflare/page-indisponible/worker.test.mjs").to_s)
+    assert status.success?, output
   end
 end

@@ -35,11 +35,11 @@ class ExperienceSlotTest < ActiveSupport::TestCase
   end
 
   test "le type doit être un type Experience du hub, le lieu un lieu du hub" do
-    ordinaire = @hub.training_types.create!(name: "Stage")
-    assert_not slot(training_type: ordinaire).valid?
+    ordinary = @hub.training_types.create!(name: "Stage")
+    assert_not slot(training_type: ordinary).valid?
 
-    ailleurs = TrainingLocation.create!(hub: hubs(:catalunya), name: "Barcelona")
-    s = slot(training_location: ailleurs)
+    elsewhere = TrainingLocation.create!(hub: hubs(:catalunya), name: "Barcelona")
+    s = slot(training_location: elsewhere)
     assert_not s.valid?
     assert s.errors.of_kind?(:training_location, :foreign)
   end
@@ -82,8 +82,8 @@ class ExperienceSlotTest < ActiveSupport::TestCase
 
   test "le lieu d'office : les Jardins d'ici du hub" do
     assert_nil ExperienceSlot.default_location(@hub)
-    jardins = @hub.training_locations.create!(name: "Jardins d’ici")
-    assert_equal jardins, ExperienceSlot.default_location(@hub)
+    gardens = @hub.training_locations.create!(name: "Jardins d’ici")
+    assert_equal gardens, ExperienceSlot.default_location(@hub)
     assert_nil ExperienceSlot.default_location(hubs(:catalunya))
   end
 end

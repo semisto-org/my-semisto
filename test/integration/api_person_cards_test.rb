@@ -23,8 +23,8 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche d'une autre personne : nom, rôle, groupes du hub, heure locale, absence, ping" do
-    groupe = Group.create!(hub: @hub, name: "Pépinière")
-    groupe.users << @autre
+    group = Group.create!(hub: @hub, name: "Pépinière")
+    group.users << @autre
     c = carte(@autre)
     assert_response :success
     assert_equal "Camille Fichier", c["name"]
@@ -67,9 +67,9 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne d'un autre hub n'a pas de fiche ici : 404" do
-    etranger = User.create!(email_address: "ailleurs-fiche@exemple.org", password: "secret123!", first_name: "Ailleurs")
-    Membership.create!(user: etranger, hub: hubs(:catalunya))
-    get "/api/v1/people/#{etranger.id}/card", headers: { "X-Hub-Id" => @hub.id.to_s }
+    foreign = User.create!(email_address: "ailleurs-fiche@exemple.org", password: "secret123!", first_name: "Ailleurs")
+    Membership.create!(user: foreign, hub: hubs(:catalunya))
+    get "/api/v1/people/#{foreign.id}/card", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :not_found
   end
 end

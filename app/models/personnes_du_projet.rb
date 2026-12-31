@@ -22,10 +22,10 @@
 class PersonnesDuProjet
   attr_reader :user, :projet, :hub
 
-  def initialize(user, projet)
+  def initialize(user, project)
     @user = user
-    @projet = projet
-    @hub = projet.hub
+    @projet = project
+    @hub = project.hub
   end
 
   def as_json(*)
@@ -60,23 +60,23 @@ class PersonnesDuProjet
   def adhesions = @adhesions ||= projet.project_memberships.includes(:user).to_a
 
   def membres
-    lies = projet.project_groups.pluck(:group_id).to_set
-    groupes = hub.groups.where(id: lies).preload(:users).to_a
+    linked = projet.project_groups.pluck(:group_id).to_set
+    groups = hub.groups.where(id: linked).preload(:users).to_a
     admins_hub = hub.memberships.where(role: "admin").pluck(:user_id).to_set
     adhesions.map(&:user).select(&:human?).sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.map do |u|
       pm = adhesions.find { |a| a.user_id == u.id }
-      porteurs = groupes.select { |g| g.users.any? { |m| m.id == u.id } }.sort_by(&:name)
-      moi = u.id == user.id
+      holders = groups.select { |g| g.users.any? { |m| m.id == u.id } }.sort_by(&:name)
+      me = u.id == user.id
       {
-        id: u.id, name: u.full_name, email: u.email_address, role: pm.role, createur: projet.creator_id == u.id, moi: moi,
+        id: u.id, name: u.full_name, email: u.email_address, role: pm.role, createur: projet.creator_id == u.id, moi: me,
         admin_hub: admins_hub.include?(u.id),
         # Ma sourdine sur cette personne (« Shhh », v1 `mutes`) ; jamais sur moi.
-        sourdine: !moi && muets.include?(u.id),
+        sourdine: !me && muets.include?(u.id),
         # Les groupes liés qui portent l'accès : l'admin du hub sort la personne
         # de l'un d'eux (DELETE /hub_settings/groups/{id}/members/{user_id}).
-        groupes: porteurs.map { |g| { id: g.id, name: g.name } },
+        groupes: holders.map { |g| { id: g.id, name: g.name } },
         # Pourquoi le retrait n'est pas possible, s'il ne l'est pas (nil sinon).
-        retrait: motif_de_retrait(u, moi, porteurs)
+        retrait: motif_de_retrait(u, me, holders)
       }
     end
   end
@@ -85,26 +85,26 @@ class PersonnesDuProjet
   # de la v1 : lié ou non, et « combien de ses personnes sont ici PAR ce groupe »
   # (les appartenances dérivées, pas celles invitées en propre).
   def groupes_du_hub
-    lies = projet.project_groups.pluck(:group_id).to_set
-    derivees = projet.project_memberships.derivees.pluck(:user_id).to_set
-    du_hub = hub.memberships.pluck(:user_id).to_set
+    linked = projet.project_groups.pluck(:group_id).to_set
+    derived = projet.project_memberships.derivees.pluck(:user_id).to_set
+    of_the_hub = hub.memberships.pluck(:user_id).to_set
     hub.groups.order(:name).preload(:users).map do |g|
-      humains = g.users.select { |u| u.human? && du_hub.include?(u.id) }
+      humans = g.users.select { |u| u.human? && of_the_hub.include?(u.id) }
       {
-        id: g.id, name: g.name, handle: g.handle, lie: lies.include?(g.id),
-        membres: humains.size, derives_ici: humains.count { |u| derivees.include?(u.id) },
-        apercu: humains.sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.first(6).map(&:full_name)
+        id: g.id, name: g.name, handle: g.handle, lie: linked.include?(g.id),
+        membres: humans.size, derives_ici: humans.count { |u| derived.include?(u.id) },
+        apercu: humans.sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.first(6).map(&:full_name)
       }
     end
   end
 
-  def motif_de_retrait(personne, moi, porteurs)
-    return "not_allowed" unless moi || admin_du_hub?
+  def motif_de_retrait(person, me, holders)
+    return "not_allowed" unless me || admin_du_hub?
     # v1 : le·la propriétaire ne se voit jamais proposer « Retirer » par un autre.
-    return "owner" if !moi && projet.creator_id == personne.id
-    return "last_member" if projet.last_human_member?(personne)
-    return "last_project_admin" if projet.last_human_admin?(personne)
-    return "carried_by_groups" if porteurs.any?
+    return "owner" if !me && projet.creator_id == person.id
+    return "last_member" if projet.last_human_member?(person)
+    return "last_project_admin" if projet.last_human_admin?(person)
+    return "carried_by_groups" if holders.any?
 
     nil
   end

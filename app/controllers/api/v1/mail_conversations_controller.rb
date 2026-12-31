@@ -30,8 +30,8 @@ module Api
         if attributes.key?(:assignee_id)
           return render_error("personal_mailbox", :unprocessable_content) if @conversation.personal?
 
-          assignee = attributes[:assignee_id].presence && space.people.find(attributes[:assignee_id])
-          @conversation.assign!(assignee, by: Current.user)
+          assigned = attributes[:assignee_id].presence && space.people.find(attributes[:assignee_id])
+          @conversation.assign!(assigned, by: Current.user)
         end
         if attributes.key?(:status)
           return render_error("invalid_date", :unprocessable_content) if (date = waiting_until(attributes)) == :invalid

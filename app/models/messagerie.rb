@@ -77,8 +77,8 @@ class Messagerie
   # a aucun à montrer.
   def qg
     @qg ||= begin
-      lignes = canaux_lus.select { |c| c.project.hq? && !c.favori }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
-      Section.new(cle: "qg", titre: lignes.first.project.name, icone: nil, canaux: lignes, dossier: nil) if lignes.any?
+      rows = canaux_lus.select { |c| c.project.hq? && !c.favori }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
+      Section.new(cle: "qg", titre: rows.first.project.name, icone: nil, canaux: rows, dossier: nil) if rows.any?
     end
   end
 
@@ -86,14 +86,14 @@ class Messagerie
   # les vides : un titre de section sans rien dessous est du bruit.
   def sections
     @sections ||= begin
-      restants = canaux_lus.reject { |c| c.favori || c.project.hq? }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
-      par_dossier = restants.group_by { |c| c.project.folder_id }
-      dossiers = hub.folders.ordered.select { |f| par_dossier.key?(f.id) }
-      liste = dossiers.map { |f| Section.new(cle: "folder_#{f.id}", titre: f.name, icone: f.icon, canaux: par_dossier[f.id], dossier: f) }
-      if par_dossier.key?(nil)
-        liste << Section.new(cle: "sans_dossier", titre: nil, icone: nil, canaux: par_dossier[nil], dossier: nil)
+      remaining = canaux_lus.reject { |c| c.favori || c.project.hq? }.sort_by.with_index { |c, i| [ c.sourdine ? 1 : 0, i ] }
+      by_folder = remaining.group_by { |c| c.project.folder_id }
+      folders = hub.folders.ordered.select { |f| by_folder.key?(f.id) }
+      list = folders.map { |f| Section.new(cle: "folder_#{f.id}", titre: f.name, icone: f.icon, canaux: by_folder[f.id], dossier: f) }
+      if by_folder.key?(nil)
+        list << Section.new(cle: "sans_dossier", titre: nil, icone: nil, canaux: by_folder[nil], dossier: nil)
       end
-      liste
+      list
     end
   end
 
@@ -105,15 +105,15 @@ class Messagerie
       if ids.empty?
         []
       else
-        non_lus = Campfire.unread_line_counts_for(user, ids)
+        unread = Campfire.unread_line_counts_for(user, ids)
         # La dernière ligne, pour ranger les non lus — seulement pour eux.
-        avec_du_nouveau = non_lus.select { |_, n| n.to_i.positive? }.keys
-        activite = avec_du_nouveau.any? ? CampfireLine.where(campfire_id: avec_du_nouveau).dans_le_flux.group(:campfire_id).maximum(:created_at) : {}
-        salons = Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
-        par_projet = salons.group_by(&:bucket_id).transform_values(&:size)
-        muets = ChannelMute.ids_for(user, "Campfire")
-        favoris = ChannelFavorite.ids_for(user, "Campfire")
-        salons.map { |r| Canal.new(recording: r, project: r.bucket, unread: non_lus[r.recordable_id].to_i, plusieurs: par_projet[r.bucket_id] > 1, activite: activite[r.recordable_id], sourdine: muets.include?(r.recordable_id), favori: favoris.include?(r.recordable_id)) }
+        with_news = unread.select { |_, n| n.to_i.positive? }.keys
+        activity = with_news.any? ? CampfireLine.where(campfire_id: with_news).dans_le_flux.group(:campfire_id).maximum(:created_at) : {}
+        channels = Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
+        by_project = channels.group_by(&:bucket_id).transform_values(&:size)
+        muted = ChannelMute.ids_for(user, "Campfire")
+        favorites = ChannelFavorite.ids_for(user, "Campfire")
+        channels.map { |r| Canal.new(recording: r, project: r.bucket, unread: unread[r.recordable_id].to_i, plusieurs: by_project[r.bucket_id] > 1, activite: activity[r.recordable_id], sourdine: muted.include?(r.recordable_id), favori: favorites.include?(r.recordable_id)) }
                  .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
       end
     end
@@ -126,9 +126,9 @@ class Messagerie
   def archives
     @archives ||= begin
       ids = Campfire.ids_for_member(user, hub, statut: "archived")
-      salons = ids.empty? ? [] : Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
-      par_projet = salons.group_by(&:bucket_id).transform_values(&:size)
-      salons.map { |r| Canal.new(recording: r, project: r.bucket, unread: 0, plusieurs: par_projet[r.bucket_id] > 1, activite: nil, sourdine: false, favori: false) }
+      channels = ids.empty? ? [] : Recording.where(recordable_type: "Campfire", recordable_id: ids).includes(:bucket).to_a
+      by_project = channels.group_by(&:bucket_id).transform_values(&:size)
+      channels.map { |r| Canal.new(recording: r, project: r.bucket, unread: 0, plusieurs: by_project[r.bucket_id] > 1, activite: nil, sourdine: false, favori: false) }
             .sort_by { |c| I18n.transliterate(c.nom.to_s).downcase }
     end
   end
@@ -141,10 +141,10 @@ class Messagerie
                                       .includes(:participants, ping_participants: :user)
                                       .with_attached_cover
                                       .order(updated_at: :desc).to_a
-      non_lus = PingConversation.unread_message_counts_for(user, conversations)
-      muets = ChannelMute.ids_for(user, "PingConversation")
-      favoris = ChannelFavorite.ids_for(user, "PingConversation")
-      conversations.map { |c| Direct.new(conversation: c, unread: non_lus[c.id].to_i, sourdine: muets.include?(c.id), favori: favoris.include?(c.id)) }
+      unread = PingConversation.unread_message_counts_for(user, conversations)
+      muted = ChannelMute.ids_for(user, "PingConversation")
+      favorites = ChannelFavorite.ids_for(user, "PingConversation")
+      conversations.map { |c| Direct.new(conversation: c, unread: unread[c.id].to_i, sourdine: muted.include?(c.id), favori: favorites.include?(c.id)) }
     end
   end
 

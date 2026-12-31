@@ -21,8 +21,8 @@ module Api
 
       def index
         structure = structure_demandee || ::Structure.default_for(current_hub)
-        annee = exercice_demande || Date.current.year
-        render json: { echeancier: cadre(structure, annee).merge(vue(structure, annee).as_json) }
+        year = exercice_demande || Date.current.year
+        render json: { echeancier: cadre(structure, year).merge(vue(structure, year).as_json) }
       end
 
       # Une obligation du catalogue reçoit son état (fait, sans objet, pour un
@@ -58,15 +58,15 @@ module Api
       def destroy
         deadline = current_hub.administrative_deadlines.find(params[:id])
         deadline.destroy!
-        cle = deadline.custom? ? :deleted : :reopened
-        repondre(deadline, I18n.t("administratio.deadlines.flash.#{cle}"))
+        key = deadline.custom? ? :deleted : :reopened
+        repondre(deadline, I18n.t("administratio.deadlines.flash.#{key}"))
       end
 
       private
 
-      def vue(structure, annee)
-        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee)
-        ::Administratio::EcheancierVue.new(structure: structure, annee: annee, accueil: accueil)
+      def vue(structure, year)
+        home = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: year)
+        ::Administratio::EcheancierVue.new(structure: structure, annee: year, accueil: home)
       end
 
       def enregistrer(deadline, created: false)
@@ -81,8 +81,8 @@ module Api
       # L'échéancier de l'exercice regardé : celui de la ligne, sauf une
       # exclusion « pour toujours », qui revient à l'exercice passé en `exercice`.
       def repondre(deadline, message, status: :ok)
-        annee = deadline.always? ? (annee_valide(params[:fiscal_year]) || Date.current.year) : deadline.year
-        render json: { echeancier: vue(deadline.structure, annee).as_json, message: message }, status: status
+        year = deadline.always? ? (annee_valide(params[:fiscal_year]) || Date.current.year) : deadline.year
+        render json: { echeancier: vue(deadline.structure, year).as_json, message: message }, status: status
       end
 
       def deadline_params

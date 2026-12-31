@@ -59,7 +59,7 @@ class AgendaCoverWebTest < ActionDispatch::IntegrationTest
   test "LE CŒUR — marquer traité un point qu'on n'a pas abordé ne déplace pas la réunion" do
     @entry.start_meeting!(@orga)
     @entry.move_to_agenda_item!(@meteo, @orga)
-    depuis = @entry.reload.current_agenda_item_since
+    from = @entry.reload.current_agenda_item_since
     connecte @orga
 
     post cover_schedule_entry_agenda_item_path(@recording, @divers)
@@ -67,7 +67,7 @@ class AgendaCoverWebTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert @divers.reload.covered?
     assert_equal @meteo.id, @entry.reload.current_agenda_item_id
-    assert_equal depuis, @entry.current_agenda_item_since
+    assert_equal from, @entry.current_agenda_item_since
   end
 
   test "marquer traité le point COURANT avance au premier point NON TRAITÉ" do
@@ -109,13 +109,13 @@ class AgendaCoverWebTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation inter-hubs : le point d'un autre hub n'existe pas" do
-    etrangere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @orga)
-    schedule = etrangere.install_tool!(kind: "schedule", name: "Calendari", creator: @orga).root_recording
-    ailleurs = Recording.compose!(bucket: etrangere, creator: @orga, parent: schedule,
+    foreign = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @orga)
+    schedule = foreign.install_tool!(kind: "schedule", name: "Calendari", creator: @orga).root_recording
+    elsewhere = Recording.compose!(bucket: foreign, creator: @orga, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: 1.day.from_now), title: "Reunió")
     connecte @orga
 
-    post cover_schedule_entry_agenda_item_path(ailleurs, @budget)
+    post cover_schedule_entry_agenda_item_path(elsewhere, @budget)
     assert_response :not_found
     assert_not @budget.reload.covered?
   end

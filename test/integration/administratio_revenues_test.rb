@@ -24,7 +24,7 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
   end
 
   test "une recette encaissée en espèces crédite la caisse (du TTC)" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     post administratio_revenues_path, params: { revenue: {
       name: "Vente de plants", amount_excl_vat_euros: "200", vat_rate: "0",
       payment_method: "cash", status: "received", date: Date.current
@@ -33,7 +33,7 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
     assert rev.cash_transaction_id.present?
     assert_equal 20000, rev.cash_transaction.amount_cents
     assert_equal "cash_revenue", rev.cash_transaction.source
-    assert_equal 20000, caisse.balance_cents
+    assert_equal 20000, cash_register.balance_cents
   end
 
   test "repasser une recette cash en virement retire le crédit de caisse" do
@@ -45,10 +45,10 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
   end
 
   test "dépense cash + recette cash : le solde de caisse combine les deux" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     @hub.revenues.create!(name: "Vente", amount_excl_vat_euros: "50", vat_rate: "0", payment_method: "cash", status: "received")
     @hub.expenses.create!(name: "Achat", amount_excl_vat_euros: "20", vat_rate: "0", payment_type: "cash", status: "paid")
-    assert_equal 3000, caisse.balance_cents # +5000 − 2000
+    assert_equal 3000, cash_register.balance_cents # +5000 − 2000
   end
 
   test "isolation hub : recette d'un autre hub → 404" do

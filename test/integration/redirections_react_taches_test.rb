@@ -27,28 +27,28 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
   teardown { Current.user = nil }
 
   def lire_la_page_de_l_app
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     yield
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
-  def meta(nom) = Nokogiri::HTML(response.body).at_css(%(meta[name="#{nom}"]))&.[]("content")
+  def meta(name) = Nokogiri::HTML(response.body).at_css(%(meta[name="#{name}"]))&.[]("content")
 
   test "déplacer une tâche depuis la page : le compte rendu traverse la redirection et se lit dans l'app, une seule fois" do
     lire_la_page_de_l_app do
       patch move_my_task_path(@tache), params: { destination: "list:#{@plantation.id}" }
       assert_redirected_to my_tasks_path
       assert_equal @plantation, @tache.reload.parent
-      texte = flash[:task_moved]["text"]
-      assert_match(/Verger nord › Plantation/, texte)
+      text = flash[:task_moved]["text"]
+      assert_match(/Verger nord › Plantation/, text)
 
       follow_redirect!
       assert_redirected_to "/app/my/tasks?group=project&view=all"
       follow_redirect!
       assert_response :success
-      assert_equal texte, meta("flash-notice")
+      assert_equal text, meta("flash-notice")
       assert_nil meta("flash-alert")
 
       get "/app/my/tasks"
@@ -60,23 +60,23 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
     lire_la_page_de_l_app do
       patch move_my_task_path(@tache), params: { destination: "list:0" }
       assert_equal @semis, @tache.reload.parent
-      refus = flash[:task_moved]["text"]
+      refusal = flash[:task_moved]["text"]
       follow_redirect!
       follow_redirect!
-      assert_equal refus, meta("flash-alert")
+      assert_equal refusal, meta("flash-alert")
       assert_nil meta("flash-notice")
     end
   end
 
   test "ranger un rappel depuis la page : le compte rendu passe aussi" do
-    rappel = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler le pépiniériste")
+    reminder = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler le pépiniériste")
     lire_la_page_de_l_app do
-      patch move_personal_reminder_path(rappel), params: { destination: "list:#{@semis.id}" }
-      texte = flash[:task_moved]["text"]
-      assert_match(/Rappel rangé dans « Verger nord › Semis »/, texte)
+      patch move_personal_reminder_path(reminder), params: { destination: "list:#{@semis.id}" }
+      text = flash[:task_moved]["text"]
+      assert_match(/Rappel rangé dans « Verger nord › Semis »/, text)
       follow_redirect!
       follow_redirect!
-      assert_equal texte, meta("flash-notice")
+      assert_equal text, meta("flash-notice")
     end
   end
 
@@ -110,8 +110,8 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=my-tasks-tab-assigned][href=?]", my_assigned_tasks_path(ancienne: 1)
     # Le testid est sur le champ de recherche : `ancienne` doit être un champ caché du MÊME formulaire.
-    formulaire = css_select("[data-testid=my-tasks-filter]").first.ancestors("form").first
-    assert formulaire.at_css("input[type=hidden][name=ancienne][value='1']"), "le filtre perd `ancienne` : le premier filtrage quitterait la v1"
+    form = css_select("[data-testid=my-tasks-filter]").first.ancestors("form").first
+    assert form.at_css("input[type=hidden][name=ancienne][value='1']"), "le filtre perd `ancienne` : le premier filtrage quitterait la v1"
     assert_select "[data-testid=my-tasks-show-completed][href=?]", my_tasks_path(ancienne: 1, completed: "1")
 
     get my_assigned_tasks_path(ancienne: 1)
@@ -132,22 +132,22 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
   # ── « Voir le message » ────────────────────────────────────────────────────
 
   def garde_de(user, hub)
-    projet = Project.create!(hub: hub, name: "Salon #{hub.id}", kind: "circle", creator: user)
-    projet.project_memberships.create!(user: user)
-    salon = projet.install_tool!(kind: "campfire", name: "Chat", creator: user).root_recording
-    ligne = salon.recordable.lines.create!(creator: user, body: "Peux-tu commander les poiriers ?")
-    SavedMessage.keep!(user, hub, ligne)
+    project = Project.create!(hub: hub, name: "Salon #{hub.id}", kind: "circle", creator: user)
+    project.project_memberships.create!(user: user)
+    channel = project.install_tool!(kind: "campfire", name: "Chat", creator: user).root_recording
+    row = channel.recordable.lines.create!(creator: user, body: "Peux-tu commander les poiriers ?")
+    SavedMessage.keep!(user, hub, row)
   end
 
   test "la porte « Voir le message » pose le hub de la garde puis mène au canal ; celle d'un autre répond 404" do
-    ailleurs = garde_de(@user, @ailleurs)
+    elsewhere = garde_de(@user, @ailleurs)
     assert @user.memberships.exists?(hub: @ailleurs), "le décor : je suis membre des deux hubs"
-    get "/open/saved_message/#{ailleurs.id}"
-    assert_redirected_to saved_message_path(ailleurs)
+    get "/open/saved_message/#{elsewhere.id}"
+    assert_redirected_to saved_message_path(elsewhere)
     assert_equal @ailleurs.id, session[:hub_id]
 
-    sienne = garde_de(@autre, @hub)
-    get "/open/saved_message/#{sienne.id}"
+    own = garde_de(@autre, @hub)
+    get "/open/saved_message/#{own.id}"
     assert_response :not_found
 
     get "/open/saved_message/0"
@@ -155,9 +155,9 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
   end
 
   test "la porte « Voir le message » refuse un hub dont je ne suis plus membre" do
-    ailleurs = garde_de(@user, @ailleurs)
+    elsewhere = garde_de(@user, @ailleurs)
     @user.memberships.where(hub: @ailleurs).delete_all
-    get "/open/saved_message/#{ailleurs.id}"
+    get "/open/saved_message/#{elsewhere.id}"
     assert_response :not_found
   end
 end

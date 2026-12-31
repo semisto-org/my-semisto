@@ -73,14 +73,14 @@ class PublicPlanMapTest < ApplicationSystemTestCase
     visit "/plans/#{@publication.slug}"
     assert_selector "[data-testid=plan-marker-12]"
 
-    depart = page.evaluate_script("document.querySelector('[data-public-plan-target=world]').getAttribute('transform')")
+    departure = page.evaluate_script("document.querySelector('[data-public-plan-target=world]').getAttribute('transform')")
     find("[data-testid=plan-zoom-in]").click
-    assert_not_equal depart,
+    assert_not_equal departure,
                      page.evaluate_script("document.querySelector('[data-public-plan-target=world]').getAttribute('transform')"),
                      "le bouton + doit déplacer la caméra"
 
     find("[data-testid=plan-zoom-reset]").click
-    assert_equal depart,
+    assert_equal departure,
                  page.evaluate_script("document.querySelector('[data-public-plan-target=world]').getAttribute('transform')")
   end
 

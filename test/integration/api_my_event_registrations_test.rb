@@ -28,10 +28,10 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   def json = JSON.parse(response.body)
-  def chemin(suffixe = "") = "/api/v1/my/events/#{@event.id}#{suffixe}"
+  def chemin(suffix = "") = "/api/v1/my/events/#{@event.id}#{suffix}"
 
-  def ecrire(methode, suffixe, corps = {}, headers: {})
-    send(methode, chemin(suffixe), params: corps, as: :json, headers: ECRIRE.merge("X-Hub-Id" => @hub.id.to_s).merge(headers))
+  def ecrire(method, suffix, body = {}, headers: {})
+    send(method, chemin(suffix), params: body, as: :json, headers: ECRIRE.merge("X-Hub-Id" => @hub.id.to_s).merge(headers))
   end
 
   test "la page : le formulaire, le lien public, les inscrit·es avec leurs réponses, les désinscriptions et les compteurs" do
@@ -144,8 +144,8 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
 
   test "remercier est un geste de l'écran : un jeton Bearer lit la page mais reçoit 403 screen_only" do
     @alice.set_attendance!("present")
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "cli", scopes: [ "projecto" ])
-    bearer = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "cli", scopes: [ "projecto" ])
+    bearer = { "Authorization" => "Bearer #{token.raw_token}" }
     get chemin("/registrations"), headers: bearer
     assert_response :success
     assert_no_enqueued_emails do
@@ -198,9 +198,9 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "la garde de la v1 : un événement que je ne peux pas ouvrir, ou d'un autre hub, répond 404" do
-    autre = users(:two)
-    autre.memberships.find_by!(hub: @hub).update!(projects_access: "own")
-    sign_in_as autre
+    other = users(:two)
+    other.memberships.find_by!(hub: @hub).update!(projects_access: "own")
+    sign_in_as other
     post switch_hub_path(@hub)
     get chemin("/registrations")
     assert_response :not_found
@@ -214,11 +214,11 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre du hub qui ne fait que LIRE le projet (invite_only) : 404 sur la page, l'export et chaque geste" do
-    lecteur = users(:two)
-    assert lecteur.memberships.exists?(hub: @hub)
-    refute @projet.writable_by?(lecteur)
-    assert Recording.openable_by(lecteur, @hub).exists?(@event.id), "le banc suppose un projet lisible"
-    sign_in_as lecteur
+    reader = users(:two)
+    assert reader.memberships.exists?(hub: @hub)
+    refute @projet.writable_by?(reader)
+    assert Recording.openable_by(reader, @hub).exists?(@event.id), "le banc suppose un projet lisible"
+    sign_in_as reader
     post switch_hub_path(@hub)
     get chemin("/registrations")
     assert_response :not_found
@@ -240,8 +240,8 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton sans projecto est refusé" do
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "fin", scopes: [ "financio" ])
-    get chemin("/registrations"), headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "fin", scopes: [ "financio" ])
+    get chemin("/registrations"), headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
   end
@@ -251,8 +251,8 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     { "/my/events/{id}/registrations" => %w[get], "/my/events/{id}/registrations/export" => %w[get],
       "/my/events/{id}/registrations/{registration_id}/attendance" => %w[patch],
       "/my/events/{id}/registrations/{registration_id}" => %w[delete], "/my/events/{id}/registrations/thank" => %w[post],
-      "/my/events/{id}/registration_form" => %w[post patch] }.each do |chemin, verbes|
-      verbes.each { |v| assert paths.dig(chemin, v), "#{v.upcase} #{chemin} absent de l'OpenAPI" }
+      "/my/events/{id}/registration_form" => %w[post patch] }.each do |path, verbs|
+      verbs.each { |v| assert paths.dig(path, v), "#{v.upcase} #{path} absent de l'OpenAPI" }
     end
   end
 end

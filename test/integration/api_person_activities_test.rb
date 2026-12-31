@@ -17,9 +17,9 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres:, access: "invite_only")
+  def projet(name, membres:, access: "invite_only")
     Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @autre, access: access)
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre, access: access)
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p.install_tool!(kind: "message_board", creator: @autre)
       Event.where(bucket: p).delete_all
@@ -27,67 +27,67 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def publier(projet, titre, acteur:, il_y_a:)
+  def publier(project, title, acteur:, il_y_a:)
     Current.set(user: acteur, hub: @hub) do
-      tableau = Recording.find_by!(bucket: projet, recordable_type: "MessageBoard")
-      r = Recording.compose!(bucket: projet, creator: acteur, parent: tableau, recordable: Message.new(body: "Texte."), title: titre)
+      table = Recording.find_by!(bucket: project, recordable_type: "MessageBoard")
+      r = Recording.compose!(bucket: project, creator: acteur, parent: table, recordable: Message.new(body: "Texte."), title: title)
       Event.where(target: r).delete_all
-      Event.create!(bucket: projet, target: r, actor: acteur, action: "created", details: {}).tap { _1.update_columns(created_at: il_y_a.ago) }
+      Event.create!(bucket: project, target: r, actor: acteur, action: "created", details: {}).tap { _1.update_columns(created_at: il_y_a.ago) }
       r
     end
   end
 
-  def lire(personne, **params)
-    get "/api/v1/people/#{personne.id}/activity", params: params, headers: { "X-Hub-Id" => @hub.id.to_s }
+  def lire(person, **params)
+    get "/api/v1/people/#{person.id}/activity", params: params, headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     JSON.parse(response.body)["person_activity"]
   end
 
-  def phrases(fil) = fil["jours"].flat_map { |j| j["entrees"].map { |e| "#{e["phrase"]} #{e["contexte"]}" } }
+  def phrases(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| "#{e["phrase"]} #{e["contexte"]}" } }
 
   test "ce que la personne a fait, dans les projets que je vois ; rien de ce que fait quelqu'un d'autre" do
-    commun = projet("Verger des Sources", membres: [ @moi ])
-    ferme = projet("Cercle fermé", membres: [])
-    publier(commun, "Plan de taille", acteur: @autre, il_y_a: 2.hours)
-    publier(ferme, "Secret du cercle", acteur: @autre, il_y_a: 1.hour)
-    publier(commun, "Mon message", acteur: @moi, il_y_a: 3.hours)
+    shared = projet("Verger des Sources", membres: [ @moi ])
+    closed = projet("Cercle fermé", membres: [])
+    publier(shared, "Plan de taille", acteur: @autre, il_y_a: 2.hours)
+    publier(closed, "Secret du cercle", acteur: @autre, il_y_a: 1.hour)
+    publier(shared, "Mon message", acteur: @moi, il_y_a: 3.hours)
 
-    fil = lire(@autre)
-    assert_equal({ "id" => @autre.id, "name" => @autre.full_name, "display_name" => @autre.display_name, "me" => false }, fil["person"])
-    texte = phrases(fil).join(" | ")
-    assert_includes texte, "Verger des Sources"
-    assert_not_includes texte, "Cercle fermé"
-    assert_equal 1, fil["jours"].sum { |j| j["entrees"].size }
+    thread = lire(@autre)
+    assert_equal({ "id" => @autre.id, "name" => @autre.full_name, "display_name" => @autre.display_name, "me" => false }, thread["person"])
+    text = phrases(thread).join(" | ")
+    assert_includes text, "Verger des Sources"
+    assert_not_includes text, "Cercle fermé"
+    assert_equal 1, thread["jours"].sum { |j| j["entrees"].size }
     assert_not_includes response.body, "Secret du cercle"
   end
 
   test "le filtre q et ma propre fiche" do
-    commun = projet("Verger des Sources", membres: [ @moi ])
-    publier(commun, "Plan de taille", acteur: @autre, il_y_a: 2.hours)
-    publier(commun, "Haie fruitière", acteur: @autre, il_y_a: 3.hours)
+    shared = projet("Verger des Sources", membres: [ @moi ])
+    publier(shared, "Plan de taille", acteur: @autre, il_y_a: 2.hours)
+    publier(shared, "Haie fruitière", acteur: @autre, il_y_a: 3.hours)
     assert_equal 1, lire(@autre, q: "Haie")["jours"].sum { |j| j["entrees"].size }
     assert_equal true, lire(@moi)["person"]["me"]
   end
 
   test "la période de la v1 : 30 jours par défaut, `days` au choix (borné à 1..365)" do
-    commun = projet("Verger des Sources", membres: [ @moi ])
-    publier(commun, "Plan de taille", acteur: @autre, il_y_a: 3.days)
-    publier(commun, "Haie fruitière", acteur: @autre, il_y_a: 20.days)
-    publier(commun, "Mare tampon", acteur: @autre, il_y_a: 60.days)
-    compte = ->(fil) { fil["jours"].sum { |j| j["entrees"].size } }
+    shared = projet("Verger des Sources", membres: [ @moi ])
+    publier(shared, "Plan de taille", acteur: @autre, il_y_a: 3.days)
+    publier(shared, "Haie fruitière", acteur: @autre, il_y_a: 20.days)
+    publier(shared, "Mare tampon", acteur: @autre, il_y_a: 60.days)
+    account = ->(the_thread) { the_thread["jours"].sum { |j| j["entrees"].size } }
 
-    fil = lire(@autre)
-    assert_equal 30, fil["days"]
-    assert_equal 2, compte.(fil)
-    assert_equal 1, compte.(lire(@autre, days: 7))
-    assert_equal 3, compte.(lire(@autre, days: 90))
+    thread = lire(@autre)
+    assert_equal 30, thread["days"]
+    assert_equal 2, account.(thread)
+    assert_equal 1, account.(lire(@autre, days: 7))
+    assert_equal 3, account.(lire(@autre, days: 90))
     assert_equal 365, lire(@autre, days: 9999)["days"]
   end
 
   test "une personne d'un autre hub : 404" do
-    etranger = User.create!(email_address: "ailleurs-activite@exemple.org", password: "secret123!", first_name: "Ailleurs")
-    Membership.create!(user: etranger, hub: hubs(:catalunya))
-    get "/api/v1/people/#{etranger.id}/activity", headers: { "X-Hub-Id" => @hub.id.to_s }
+    foreign = User.create!(email_address: "ailleurs-activite@exemple.org", password: "secret123!", first_name: "Ailleurs")
+    Membership.create!(user: foreign, hub: hubs(:catalunya))
+    get "/api/v1/people/#{foreign.id}/activity", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :not_found
   end
 

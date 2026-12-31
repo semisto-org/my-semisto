@@ -69,18 +69,18 @@ module GardeSchema
     # différence d'ensembles.
     def objets(source)
       table = nil
-      source.to_s.each_line.with_object({}) do |ligne, objets|
-        if (m = ligne.match(/^\s*create_table "([a-z0-9_]+)"/))
+      source.to_s.each_line.with_object({}) do |row, objects|
+        if (m = row.match(/^\s*create_table "([a-z0-9_]+)"/))
           table = m[1]
-          ajouter(objets, Objet.new(sorte: :table, table: table, nom: table))
+          ajouter(objects, Objet.new(sorte: :table, table: table, nom: table))
         elsif table.nil?
           next
-        elsif (m = ligne.match(/^\s*t\.index \[(?<colonnes>[^\]]*)\], name: "(?<nom>[^"]+)"/))
+        elsif (m = row.match(/^\s*t\.index \[(?<colonnes>[^\]]*)\], name: "(?<nom>[^"]+)"/))
           cols = m[:colonnes].scan(/"([^"]+)"/).flatten
-          ajouter(objets, Objet.new(sorte: :index, table: table, nom: m[:nom], colonnes: cols))
-        elsif (m = ligne.match(/^\s*t\.[a-z_]+ "([a-z0-9_]+)"/))
-          ajouter(objets, Objet.new(sorte: :colonne, table: table, nom: m[1]))
-        elsif ligne.match?(/^  end\s*$/)
+          ajouter(objects, Objet.new(sorte: :index, table: table, nom: m[:nom], colonnes: cols))
+        elsif (m = row.match(/^\s*t\.[a-z_]+ "([a-z0-9_]+)"/))
+          ajouter(objects, Objet.new(sorte: :colonne, table: table, nom: m[1]))
+        elsif row.match?(/^  end\s*$/)
           table = nil
         end
       end
@@ -95,52 +95,52 @@ module GardeSchema
     # migrations. On demande seulement que la branche PARLE de l'objet. Une
     # suppression volontaire en parle toujours ; un dump accidentel, jamais.
     def inexpliques(avant:, apres:, migrations:)
-      anciens = objets(avant)
-      nouveaux = objets(apres)
-      texte = migrations.to_s
+      former = objets(avant)
+      new = objets(apres)
+      text = migrations.to_s
 
-      perdus = (anciens.keys - nouveaux.keys).map { |cle| anciens[cle] }
-      tables_perdues = perdus.select { |o| o.sorte == :table }.map(&:nom)
+      lost = (former.keys - new.keys).map { |key| former[key] }
+      lost_tables = lost.select { |o| o.sorte == :table }.map(&:nom)
 
-      inexpliques = perdus.reject { |objet| explique?(objet, texte, tables_perdues, perdus) }
-      inexpliques.sort_by { |o| [ o.table, o.sorte.to_s, o.nom ] }
+      unexplained = lost.reject { |object| explique?(object, text, lost_tables, lost) }
+      unexplained.sort_by { |o| [ o.table, o.sorte.to_s, o.nom ] }
     end
 
-    def explique?(objet, texte, tables_perdues, perdus)
-      case objet.sorte
+    def explique?(object, text, lost_tables, lost)
+      case object.sorte
       when :table
-        mentionne?(texte, objet.table)
+        mentionne?(text, object.table)
       when :colonne
-        return true if tables_perdues.include?(objet.table) && mentionne?(texte, objet.table)
+        return true if lost_tables.include?(object.table) && mentionne?(text, object.table)
 
-        mentionne?(texte, objet.table) && mentionne?(texte, objet.nom)
+        mentionne?(text, object.table) && mentionne?(text, object.nom)
       when :index
-        return true if mentionne?(texte, objet.nom)
-        return true if tables_perdues.include?(objet.table) && mentionne?(texte, objet.table)
+        return true if mentionne?(text, object.nom)
+        return true if lost_tables.include?(object.table) && mentionne?(text, object.table)
 
         # Un index tombe avec sa colonne : si la colonne indexée disparaît ET
         # que la branche l'assume, l'index est assumé avec elle.
-        colonnes_perdues = perdus.select { |o| o.sorte == :colonne && o.table == objet.table }.map(&:nom)
-        Array(objet.colonnes).any? do |colonne|
-          colonnes_perdues.include?(colonne) && mentionne?(texte, objet.table) && mentionne?(texte, colonne)
+        lost_columns = lost.select { |o| o.sorte == :colonne && o.table == object.table }.map(&:nom)
+        Array(object.colonnes).any? do |column|
+          lost_columns.include?(column) && mentionne?(text, object.table) && mentionne?(text, column)
         end
       end
     end
 
-    def mentionne?(texte, mot)
-      texte.match?(/(?<![a-z0-9_])#{Regexp.escape(mot)}(?![a-z0-9_])/i)
+    def mentionne?(text, word)
+      text.match?(/(?<![a-z0-9_])#{Regexp.escape(word)}(?![a-z0-9_])/i)
     end
 
     # ── Le message ───────────────────────────────────────────────────────────
     # Il NOMME chaque objet perdu : c'est tout l'intérêt de la garde. Un
     # « db/schema.rb a changé » n'aurait rien appris aux deux agents du
     # 2026-09-16, qui savaient déjà que leur diff était gros.
-    def message(perdus, ref_base:)
+    def message(lost, ref_base:)
       <<~MSG
-        #{perdus.size} objet(s) de db/schema.rb DISPARAISSENT par rapport à #{ref_base},
+        #{lost.size} objet(s) de db/schema.rb DISPARAISSENT par rapport à #{ref_base},
         sans qu'aucune migration de cette branche ne porte la suppression :
 
-        #{perdus.map { |o| "  · #{o}" }.join("\n")}
+        #{lost.map { |o| "  · #{o}" }.join("\n")}
 
         C'est la signature d'un `db/schema.rb` dumpé depuis une base PARTAGÉE
         (`terranova_2026_development`, commune au dépôt principal, au clone
@@ -162,46 +162,46 @@ module GardeSchema
     # Tout passe par `Open3.capture3` avec un tableau d'arguments : aucun shell,
     # donc aucune interpolation à surveiller. Un échec rend `nil`, jamais une
     # exception : la garde se tait plutôt que de mentir.
-    def git(racine, *args)
-      sortie, _erreur, statut = Open3.capture3("git", "-C", racine.to_s, *args)
-      statut.success? ? sortie : nil
+    def git(root, *args)
+      output, _error, status = Open3.capture3("git", "-C", root.to_s, *args)
+      status.success? ? output : nil
     rescue StandardError
       nil
     end
 
-    def ref_de_base(racine)
-      forcee = ENV["TN_SCHEMA_REF_BASE"].to_s
-      return forcee unless forcee.empty?
+    def ref_de_base(root)
+      forced = ENV["TN_SCHEMA_REF_BASE"].to_s
+      return forced unless forced.empty?
 
-      REFS_CANDIDATES.find { |ref| git(racine, "rev-parse", "--verify", "--quiet", "#{ref}^{commit}") }
+      REFS_CANDIDATES.find { |ref| git(root, "rev-parse", "--verify", "--quiet", "#{ref}^{commit}") }
     end
 
     # Le point de fourche avec la branche de base. On compare à la fourche et
     # non à la tête de `main` : une colonne ajoutée sur `main` APRÈS la fourche
     # est absente de la branche sans que ce soit une régression.
-    def point_de_base(racine)
-      ref = ref_de_base(racine)
+    def point_de_base(root)
+      ref = ref_de_base(root)
       return nil unless ref
 
-      base = git(racine, "merge-base", ref, "HEAD")&.strip
+      base = git(root, "merge-base", ref, "HEAD")&.strip
       base.nil? || base.empty? ? nil : base
     end
 
-    def schema_de(racine, commit)
-      git(racine, "show", "#{commit}:db/schema.rb")
+    def schema_de(root, commit)
+      git(root, "show", "#{commit}:db/schema.rb")
     end
 
     # Les migrations que la branche AJOUTE : présentes dans le répertoire de
     # travail, absentes du commit de base. On lit le répertoire plutôt que
     # `git diff`, pour couvrir aussi une migration pas encore committée — c'est
     # l'état normal d'une branche en cours d'écriture.
-    def migrations_de_la_branche(racine, commit)
-      connues = git(racine, "ls-tree", "-r", "--name-only", commit, "--", "db/migrate", "db/queue_migrate")
+    def migrations_de_la_branche(root, commit)
+      known = git(root, "ls-tree", "-r", "--name-only", commit, "--", "db/migrate", "db/queue_migrate")
         .to_s.lines(chomp: true).to_set
 
-      Dir[File.join(racine.to_s, "db", "{migrate,queue_migrate}", "*.rb")].reject do |chemin|
-        connues.include?(chemin.delete_prefix("#{racine}/"))
-      end.sort.map { |chemin| File.read(chemin) }.join("\n")
+      Dir[File.join(root.to_s, "db", "{migrate,queue_migrate}", "*.rb")].reject do |path|
+        known.include?(path.delete_prefix("#{root}/"))
+      end.sort.map { |path| File.read(path) }.join("\n")
     end
 
     # ── Le verdict ───────────────────────────────────────────────────────────
@@ -211,18 +211,18 @@ module GardeSchema
       base = point_de_base(racine)
       return nil unless base
 
-      avant = schema_de(racine, base)
-      return nil if avant.nil? || avant.empty?
+      before = schema_de(racine, base)
+      return nil if before.nil? || before.empty?
 
-      apres = File.read(File.join(racine.to_s, "db", "schema.rb"))
-      perdus = inexpliques(avant: avant, apres: apres, migrations: migrations_de_la_branche(racine, base))
-      return nil if perdus.empty?
+      after = File.read(File.join(racine.to_s, "db", "schema.rb"))
+      lost = inexpliques(avant: before, apres: after, migrations: migrations_de_la_branche(racine, base))
+      return nil if lost.empty?
 
-      message(perdus, ref_base: base[0, 12])
+      message(lost, ref_base: base[0, 12])
     end
 
     private
 
-    def ajouter(objets, objet) = objets[objet.cle] = objet
+    def ajouter(objects, object) = objects[object.cle] = object
   end
 end

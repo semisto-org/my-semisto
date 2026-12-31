@@ -7,8 +7,8 @@ class AcademySessionRetoursResource
     def call(page, scope:, lecture:)
       activity = page.activity
       list = page.list
-      seances = seances(activity, scope).to_a
-      retours = scope.active.where(recordable_type: "SessionFeedback", bucket_id: activity.id)
+      class_sessions = seances(activity, scope).to_a
+      feedback = scope.active.where(recordable_type: "SessionFeedback", bucket_id: activity.id)
                      .includes(:recordable).order(created_at: :desc).to_a
                      .group_by { |rec| rec.recordable.schedule_entry_id }
       {
@@ -16,12 +16,12 @@ class AcademySessionRetoursResource
           id: list.id,
           entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
                     reglages: "/app/academy/sessions/#{list.id}/settings" },
-          can_write: !lecture && seances.any?,
+          can_write: !lecture && class_sessions.any?,
           notes: SessionFeedback::RATING_RANGE.map { |n| { value: n, label: I18n.t("training.feedbacks.rating_option", count: n) } },
-          seances: seances.map do |rec|
-            liste = retours[rec.recordable_id] || []
-            { id: rec.id, label: label(rec), count_label: I18n.t("training.feedbacks.count", count: liste.size),
-              retours: liste.map { |r| retour(r) } }
+          seances: class_sessions.map do |rec|
+            the_list = feedback[rec.recordable_id] || []
+            { id: rec.id, label: label(rec), count_label: I18n.t("training.feedbacks.count", count: the_list.size),
+              retours: the_list.map { |r| retour(r) } }
           end
         }
       }

@@ -18,16 +18,16 @@ class TodolistTemplateCopiesController < ApplicationController
     template = current_hub.todolist_templates.find(params[:template_id])
     # #811 — la date d'ancrage. Une saisie illisible retombe sur aujourd'hui
     # plutôt que de refuser la dépose : le modèle reste utile même mal daté.
-    liste = template.instantiate!(todoset: @todoset, actor: Current.user, anchor: parse_anchor(params[:anchor]))
+    list = template.instantiate!(todoset: @todoset, actor: Current.user, anchor: parse_anchor(params[:anchor]))
 
     redirect_to todoset_path(@todoset),
-                notice: t("ui.template_used", name: template.name, count: liste.children.count)
+                notice: t("ui.template_used", name: template.name, count: list.children.count)
   end
 
   private
 
-  def parse_anchor(valeur)
-    Date.parse(valeur.to_s)
+  def parse_anchor(value)
+    Date.parse(value.to_s)
   rescue ArgumentError, TypeError
     Date.current
   end

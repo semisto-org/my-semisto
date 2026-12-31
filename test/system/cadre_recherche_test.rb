@@ -46,13 +46,13 @@ class CadreRechercheTest < ApplicationSystemTestCase
     find("[data-testid=cadre-recherche]").click
     assert_selector panneau
     assert_equal true, evaluate_script(%(document.querySelector("#{panneau}").open))
-    voile = evaluate_script(<<~JS)
+    veil = evaluate_script(<<~JS)
       (() => {
         const s = getComputedStyle(document.querySelector("#{panneau}"), "::backdrop")
         return s.backdropFilter || s.webkitBackdropFilter
       })()
     JS
-    assert_includes voile, "blur("
+    assert_includes veil, "blur("
 
     # Au-dessus de tout : au coin bas-gauche (barre du cadre, My Bar), le
     # pointeur ne touche plus la page — il tombe sur le voile, dont la cible

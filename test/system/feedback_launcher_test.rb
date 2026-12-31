@@ -29,11 +29,11 @@ class FeedbackLauncherSystemTest < ApplicationSystemTestCase
   test "à 390 px le bouton tient dans l'en-tête — aucun débordement horizontal" do
     sign_in_as @user
     visit root_path(ancienne: 1)
-    en_mobile do |largeur|
-      assert_equal 390, largeur
+    en_mobile do |width|
+      assert_equal 390, width
       assert_selector "[data-testid=feedback-launcher]", wait: ATTENTE_SERVEUR
-      defilement = page.evaluate_script("Math.ceil(document.documentElement.scrollWidth)")
-      assert_operator defilement, :<=, largeur
+      scroll = page.evaluate_script("Math.ceil(document.documentElement.scrollWidth)")
+      assert_operator scroll, :<=, width
     end
   end
 end

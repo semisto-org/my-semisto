@@ -52,9 +52,9 @@ class PersonCardTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne d'un autre hub n'a pas de fiche ici" do
-    etranger = User.create!(email_address: "ailleurs-fiche@example.org", password: "secret123!", first_name: "Ailleurs")
-    Membership.create!(user: etranger, hub: hubs(:catalunya))
-    get person_card_path(etranger), xhr: true
+    foreign = User.create!(email_address: "ailleurs-fiche@example.org", password: "secret123!", first_name: "Ailleurs")
+    Membership.create!(user: foreign, hub: hubs(:catalunya))
+    get person_card_path(foreign), xhr: true
     assert_response :not_found
   end
 end

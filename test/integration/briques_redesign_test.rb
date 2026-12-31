@@ -22,10 +22,10 @@ class BriquesRedesignTest < ActionView::TestCase
   end
 
   test "le groupe d'avatars se nomme et ne montre que quatre visages" do
-    gens = %w[Margot Patrick Camille Michael Julie Youssef].each_with_index.map do |prenom, i|
-      User.new(id: 9000 + i, first_name: prenom, last_name: "Test", email_address: "#{prenom.downcase}@exemple.invalid")
+    people = %w[Margot Patrick Camille Michael Julie Youssef].each_with_index.map do |first_name, i|
+      User.new(id: 9000 + i, first_name: first_name, last_name: "Test", email_address: "#{first_name.downcase}@exemple.invalid")
     end
-    html = render(partial: "shared/avatar_group", locals: { users: gens })
+    html = render(partial: "shared/avatar_group", locals: { users: people })
     assert_includes html, "Margot, Patrick, Camille, Michael et 2 autres"
     assert_includes html, "+2"
     assert_equal 4, html.scan("tn-avatar").size

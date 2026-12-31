@@ -22,11 +22,11 @@ module FilDuRecording
   # La note vocale d'un commentaire, d'un message ou d'un document : de quoi la
   # lire (l'adresse signée, le type, la taille), comme la Messagerie
   # (`Messagerie::PourLApi#note_vocale`) ; nul sans note.
-  def self.note_vocale(piece)
-    return nil unless piece&.attached?
+  def self.note_vocale(record)
+    return nil unless record&.attached?
 
-    { url: Rails.application.routes.url_helpers.rails_blob_path(piece, disposition: "inline", only_path: true),
-      type: piece.content_type.to_s, taille: piece.byte_size }
+    { url: Rails.application.routes.url_helpers.rails_blob_path(record, disposition: "inline", only_path: true),
+      type: record.content_type.to_s, taille: record.byte_size }
   end
 
   # Un corps riche se reprend dans l'éditeur de l'app avec ses pièces jointes, de
@@ -50,12 +50,12 @@ module FilDuRecording
     sources = recording.visible_references_for(user, hub).to_a
     # Le projet et le parent de chaque ligne en une requête chacun, pas une par ligne.
     ActiveRecord::Associations::Preloader.new(records: sources, associations: %i[bucket parent]).call
-    cibles = sources.map { |ref| ref.recordable_type == "Comment" ? (ref.parent || ref) : ref }
-    ouvrables = Recording.visible_to(user, hub).active.where(id: cibles.map(&:id)).pluck(:id).to_set
-    sources.zip(cibles).filter_map do |ref, cible|
-      next unless ouvrables.include?(cible.id)
+    targets = sources.map { |ref| ref.recordable_type == "Comment" ? (ref.parent || ref) : ref }
+    working = Recording.visible_to(user, hub).active.where(id: targets.map(&:id)).pluck(:id).to_set
+    sources.zip(targets).filter_map do |ref, target|
+      next unless working.include?(target.id)
 
-      { id: cible.id, titre: cible.title.presence || type_libelle(cible.recordable_type),
+      { id: target.id, titre: target.title.presence || type_libelle(target.recordable_type),
         genre: type_libelle(ref.recordable_type), projet: ref.bucket.name }
     end
   end
@@ -72,9 +72,9 @@ module FilDuRecording
   # celui que je peux corriger, son texte source avec ses pièces jointes
   # (`source_html`, nul quand une pièce n'est pas un fichier : elle reste à la v1).
   def commentaires_de(recording, user = nil)
-    liste = recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).to_a
-    menu = CommentMenuFields.new(liste, viewer: user, writable: user.present? && recording.bucket.writable_by?(user))
-    liste.map { |c| commentaire_en_hash(c, menu.for(c)) }
+    list = recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).to_a
+    menu = CommentMenuFields.new(list, viewer: user, writable: user.present? && recording.bucket.writable_by?(user))
+    list.map { |c| commentaire_en_hash(c, menu.for(c)) }
   end
 
   # Un commentaire tel que le disent les écrans React : son auteur (le courrier
@@ -82,17 +82,17 @@ module FilDuRecording
   # source quand il est corrigeable, et les champs de son menu (`champs`, de
   # `CommentMenuFields`). Écrit une fois pour le fil d'une page et pour « Tout »
   # > Commentaires, où les commentaires de plusieurs projets se côtoient.
-  def commentaire_en_hash(c, champs)
-    commentaire = c.recordable
+  def commentaire_en_hash(c, fields)
+    comment = c.recordable
     {
       id: c.id,
-      auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
+      auteur: comment.inbound? ? { id: nil, name: comment.author_label } : personne(c.creator),
       created_at: c.created_at.iso8601,
-      body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
-      nature: commentaire.kind,
-      note_vocale: FilDuRecording.note_vocale(commentaire.voice_note),
-      source_html: (source_html_avec_pieces(commentaire.body) if champs[:can_edit] && source_editable_avec_pieces?(commentaire.body))
-    }.merge(champs)
+      body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
+      nature: comment.kind,
+      note_vocale: FilDuRecording.note_vocale(comment.voice_note),
+      source_html: (source_html_avec_pieces(comment.body) if fields[:can_edit] && source_editable_avec_pieces?(comment.body))
+    }.merge(fields)
   end
 
   def personne(u) = u && { id: u.id, name: u.display_name }
@@ -100,11 +100,11 @@ module FilDuRecording
   # Le rendu d'ActionText : pièces jointes comprises, et assaini. Les titres du
   # texte riche descendent sous ceux de la page (`titres` : « h1 » => « h2 »),
   # pour que le plan de la page reste juste au lecteur d'écran.
-  def html(rich_text, titres = {})
+  def html(rich_text, titles = {})
     return nil if rich_text&.body.blank?
 
     fragment = Nokogiri::HTML5.fragment(rich_text.to_s)
-    titres.each { |de, vers| fragment.css(de).each { _1.name = vers } }
+    titles.each { |de, to| fragment.css(de).each { _1.name = to } }
     fragment.to_html
   end
 
@@ -112,8 +112,8 @@ module FilDuRecording
   # pièce jointe (fichier, image, mention) : l'éditeur ne sait pas les garder,
   # et le réécrire les perdrait.
   def source_editable?(rich_text)
-    contenu = rich_text&.body
-    contenu.nil? || contenu.attachments.none?
+    content = rich_text&.body
+    content.nil? || content.attachments.none?
   end
 
   # Le HTML source, assaini, que l'éditeur reprend (l'éditeur assainit encore).

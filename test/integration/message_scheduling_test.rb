@@ -173,11 +173,11 @@ class MessageSchedulingTest < ActionDispatch::IntegrationTest
   end
 
   test "un message_board_id d'un autre hub n'entre pas dans le brouillon" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Fora", kind: "circle", creator: @user)
-    autre_board = autre_projet.install_tool!(kind: "message_board", name: "Avisos", creator: @user).root_recording
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Fora", kind: "circle", creator: @user)
+    other_board = other_project.install_tool!(kind: "message_board", name: "Avisos", creator: @user).root_recording
 
-    post drafts_path(message_board_id: autre_board.id),
+    post drafts_path(message_board_id: other_board.id),
          params: { message: { title: "Fuite ?", body: "<div>x</div>" } }
     assert_nil Draft.order(:id).last.message_board_recording
   end

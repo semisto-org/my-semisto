@@ -58,19 +58,19 @@ class ProjectGroupTest < ActiveSupport::TestCase
   # --- 2. Entrer dans le groupe ---------------------------------------------
 
   test "entrer dans un groupe donne accès à tous les projets liés" do
-    autre = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
+    other = Project.create!(hub: @hub, name: "Pépinière", kind: "circle",
                             access: "invite_only", creator: @admin)
-    autre.project_memberships.create!(user: @admin)
+    other.project_memberships.create!(user: @admin)
     ProjectGroup.lier!(project: @projet, group: @groupe)
-    ProjectGroup.lier!(project: autre, group: @groupe)
+    ProjectGroup.lier!(project: other, group: @groupe)
 
-    nouvelle = User.create!(email_address: "nouvelle@example.com", full_name: "Nouvelle", password: "secret123")
-    @hub.memberships.create!(user: nouvelle, role: "member")
-    @groupe.group_memberships.create!(user: nouvelle)
+    new = User.create!(email_address: "nouvelle@example.com", full_name: "Nouvelle", password: "secret123")
+    @hub.memberships.create!(user: new, role: "member")
+    @groupe.group_memberships.create!(user: new)
 
-    assert_includes @projet.reload.members, nouvelle
-    assert_includes autre.reload.members, nouvelle
-    assert_not @projet.project_memberships.find_by(user: nouvelle).direct
+    assert_includes @projet.reload.members, new
+    assert_includes other.reload.members, new
+    assert_not @projet.project_memberships.find_by(user: new).direct
   end
 
   # --- 3. Sortir du groupe ---------------------------------------------------
@@ -104,17 +104,17 @@ class ProjectGroupTest < ActiveSupport::TestCase
   # --- 4. Délier -------------------------------------------------------------
 
   test "délier retire les dérivées orphelines et laisse les directes" do
-    directe = User.create!(email_address: "directe@example.com", full_name: "Directe", password: "secret123")
-    @hub.memberships.create!(user: directe, role: "member")
-    @groupe.group_memberships.create!(user: directe)
+    direct = User.create!(email_address: "directe@example.com", full_name: "Directe", password: "secret123")
+    @hub.memberships.create!(user: direct, role: "member")
+    @groupe.group_memberships.create!(user: direct)
     ProjectGroup.lier!(project: @projet, group: @groupe)
     # …puis on l'invite EN PROPRE : sa provenance devient directe.
-    @projet.project_memberships.find_by(user: directe).update!(direct: true)
+    @projet.project_memberships.find_by(user: direct).update!(direct: true)
 
     @projet.project_groups.find_by(group: @groupe).destroy!
     @projet.reload
     assert_not @projet.members.include?(@groupie), "la dérivée orpheline part"
-    assert_includes @projet.members, directe, "la directe reste"
+    assert_includes @projet.members, direct, "la directe reste"
   end
 
   test "délier ne retire pas ceux qu'un autre groupe lié porte encore" do
@@ -130,22 +130,22 @@ class ProjectGroupTest < ActiveSupport::TestCase
   test "délier est refusé s'il laisse le projet sans aucun membre humain" do
     @projet.project_memberships.where(user: @admin).destroy_all
     ProjectGroup.lier!(project: @projet, group: @groupe)
-    lien = @projet.project_groups.find_by(group: @groupe)
+    link = @projet.project_groups.find_by(group: @groupe)
 
     assert_no_difference -> { ProjectGroup.count } do
-      assert_not lien.destroy
+      assert_not link.destroy
     end
-    assert_match(/sans aucun membre/, lien.errors.full_messages.to_sentence)
+    assert_match(/sans aucun membre/, link.errors.full_messages.to_sentence)
     assert_includes @projet.reload.members, @groupie
   end
 
   # --- Isolation & garde du retrait individuel ------------------------------
 
   test "un groupe d'un AUTRE hub ne se lie pas à ce projet" do
-    etranger = hubs(:catalunya).groups.create!(name: "Cercle Barcelone")
-    lien = ProjectGroup.new(project: @projet, group: etranger)
-    assert_not lien.valid?
-    assert_includes lien.errors.attribute_names, :group
+    foreign = hubs(:catalunya).groups.create!(name: "Cercle Barcelone")
+    link = ProjectGroup.new(project: @projet, group: foreign)
+    assert_not link.valid?
+    assert_includes link.errors.attribute_names, :group
   end
 
   test "une personne portée par un groupe lié ne se retire pas individuellement" do
@@ -187,10 +187,10 @@ class ProjectGroupTest < ActiveSupport::TestCase
   test "sortir du groupe est REFUSÉ quand la personne est le dernier humain d'un projet lié" do
     ProjectGroup.lier!(project: @projet, group: @groupe)
     @projet.project_memberships.where(user: @admin).destroy_all
-    lien = @groupe.group_memberships.find_by(user: @groupie)
+    link = @groupe.group_memberships.find_by(user: @groupie)
 
-    assert_not lien.destroy, "le projet se retrouverait sans personne"
-    assert_match(/dernière personne de Forêt-jardin/, lien.errors.full_messages.to_sentence)
+    assert_not link.destroy, "le projet se retrouverait sans personne"
+    assert_match(/dernière personne de Forêt-jardin/, link.errors.full_messages.to_sentence)
     assert_includes @projet.reload.members, @groupie
   end
 

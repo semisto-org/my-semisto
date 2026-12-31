@@ -43,15 +43,15 @@ class LinkPreview::Fetcher
   ].map { |cidr| IPAddr.new(cidr) }.freeze
 
   def self.adresse_publique?(ip)
-    adresse = IPAddr.new(ip.to_s)
-    adresse = adresse.native if adresse.ipv6? && adresse.ipv4_mapped?
-    INTERDITS.none? { |reseau| reseau.family == adresse.family && reseau.include?(adresse) }
+    address = IPAddr.new(ip.to_s)
+    address = address.native if address.ipv6? && address.ipv4_mapped?
+    INTERDITS.none? { |network| network.family == address.family && network.include?(address) }
   rescue IPAddr::InvalidAddressError
     false
   end
 
   # Le résolveur et le transport sont injectables : les tests n'ont pas de réseau.
-  def initialize(resolveur: ->(hote) { Resolv.getaddresses(hote) }, transport: nil)
+  def initialize(resolveur: ->(host) { Resolv.getaddresses(host) }, transport: nil)
     @resolveur = resolveur
     @transport = transport || method(:requete)
   end
@@ -60,20 +60,20 @@ class LinkPreview::Fetcher
     uri = URI.parse(url.to_s)
     (REDIRECTIONS + 1).times do
       ip = verifier!(uri)
-      statut, entetes, corps = @transport.call(uri, ip, max_octets)
-      case statut
+      status, headers, body = @transport.call(uri, ip, max_octets)
+      case status
       when 300..399
-        raise Refus, "redirection sans destination" if entetes["location"].blank?
+        raise Refus, "redirection sans destination" if headers["location"].blank?
 
-        uri = URI.join(uri.to_s, entetes["location"].to_s)
+        uri = URI.join(uri.to_s, headers["location"].to_s)
       when 200..299
-        type = entetes["content-type"].to_s.split(";").first.to_s.strip.downcase
+        type = headers["content-type"].to_s.split(";").first.to_s.strip.downcase
         raise Refus, "type #{type}" unless accepte.call(type)
 
-        charset = entetes["content-type"].to_s[/charset\s*=\s*["']?([\w.:-]+)/i, 1]
-        return Reponse.new(url: uri.to_s, content_type: type, corps: corps.to_s.byteslice(0, max_octets), charset: charset)
+        charset = headers["content-type"].to_s[/charset\s*=\s*["']?([\w.:-]+)/i, 1]
+        return Reponse.new(url: uri.to_s, content_type: type, corps: body.to_s.byteslice(0, max_octets), charset: charset)
       else
-        raise Refus, "HTTP #{statut}"
+        raise Refus, "HTTP #{status}"
       end
     end
     raise Refus, "trop de redirections"
@@ -89,19 +89,19 @@ class LinkPreview::Fetcher
     raise Refus, "port refusé" unless [ 80, 443 ].include?(uri.port)
     raise Refus, "nom d'hôte trop long" unless nom_dns_valide?(uri.hostname)
 
-    adresses = litterale?(uri.hostname) ? [ uri.hostname ] : Array(@resolveur.call(uri.hostname))
-    raise Refus, "hôte introuvable" if adresses.empty?
-    raise Refus, "adresse interne" unless adresses.all? { |ip| self.class.adresse_publique?(ip) }
+    addresses = litterale?(uri.hostname) ? [ uri.hostname ] : Array(@resolveur.call(uri.hostname))
+    raise Refus, "hôte introuvable" if addresses.empty?
+    raise Refus, "adresse interne" unless addresses.all? { |ip| self.class.adresse_publique?(ip) }
 
-    adresses.first
+    addresses.first
   end
 
-  def nom_dns_valide?(hote)
-    hote.bytesize <= NOM_MAX && hote.split(".").all? { |label| label.bytesize <= LABEL_MAX }
+  def nom_dns_valide?(host)
+    host.bytesize <= NOM_MAX && host.split(".").all? { |label| label.bytesize <= LABEL_MAX }
   end
 
-  def litterale?(hote)
-    IPAddr.new(hote)
+  def litterale?(host)
+    IPAddr.new(host)
     true
   rescue IPAddr::InvalidAddressError
     false
@@ -109,7 +109,7 @@ class LinkPreview::Fetcher
 
   # Le vrai transport : GET sur l'adresse vérifiée, l'hôte gardé pour TLS (SNI)
   # et l'en-tête Host. Rend [statut, en-têtes, corps borné].
-  def requete(uri, ip, max_octets)
+  def requete(uri, ip, max_bytes)
     http = Net::HTTP.new(uri.hostname, uri.port)
     http.ipaddr = ip
     http.use_ssl = uri.scheme == "https"
@@ -117,17 +117,17 @@ class LinkPreview::Fetcher
     http.read_timeout = LECTURE
     http.ssl_timeout = OUVERTURE
     http.start do
-      demande = Net::HTTP::Get.new(uri.request_uri, "User-Agent" => AGENT, "Accept" => "text/html,application/xhtml+xml,image/*;q=0.8")
-      http.request(demande) do |reponse|
-        corps = +""
-        if reponse.is_a?(Net::HTTPSuccess)
-          reponse.read_body do |morceau|
-            corps << morceau
-            break if corps.bytesize >= max_octets
+      request = Net::HTTP::Get.new(uri.request_uri, "User-Agent" => AGENT, "Accept" => "text/html,application/xhtml+xml,image/*;q=0.8")
+      http.request(request) do |answer|
+        body = +""
+        if answer.is_a?(Net::HTTPSuccess)
+          answer.read_body do |chunk|
+            body << chunk
+            break if body.bytesize >= max_bytes
           end
         end
-        entetes = { "location" => reponse["location"], "content-type" => reponse["content-type"] }
-        return [ reponse.code.to_i, entetes, corps ]
+        headers = { "location" => answer["location"], "content-type" => answer["content-type"] }
+        return [ answer.code.to_i, headers, body ]
       end
     end
   end

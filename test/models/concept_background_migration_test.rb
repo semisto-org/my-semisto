@@ -61,21 +61,21 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
     @concept.reload
 
     assert_equal 1, @concept.backgrounds.count
-    fond = @concept.backgrounds.first
-    assert_equal "Fond de plan", fond.name
-    assert_equal fond.id, @concept.default_background_id, "le fond hérité devient le défaut de la scène"
+    background = @concept.backgrounds.first
+    assert_equal "Fond de plan", background.name
+    assert_equal background.id, @concept.default_background_id, "le fond hérité devient le défaut de la scène"
 
-    assert fond.image.attached?
-    assert_equal image.id, fond.image.blob.id, "le MÊME blob : aucune copie de fichier"
-    assert_equal 4096, fond.image.blob.metadata["width"], "les métadonnées analysées survivent"
-    assert fond.pyramid.attached?
-    assert_equal pyramide.id, fond.pyramid.blob.id
+    assert background.image.attached?
+    assert_equal image.id, background.image.blob.id, "le MÊME blob : aucune copie de fichier"
+    assert_equal 4096, background.image.blob.metadata["width"], "les métadonnées analysées survivent"
+    assert background.pyramid.attached?
+    assert_equal pyramide.id, background.pyramid.blob.id
 
-    assert_equal 242.4, fond.rotation.to_f
-    assert_equal tiles, fond.tiles
-    assert_equal({ "north_rotation" => 117.6, "scene_width_m" => 142.22 }, fond.drone)
-    assert fond.tiled?, "une pyramide prête reste prête après la migration"
-    assert fond.neutral_pose?, "le fond hérité garde EXACTEMENT le cadrage qu'il avait"
+    assert_equal 242.4, background.rotation.to_f
+    assert_equal tiles, background.tiles
+    assert_equal({ "north_rotation" => 117.6, "scene_width_m" => 142.22 }, background.drone)
+    assert background.tiled?, "une pyramide prête reste prête après la migration"
+    assert background.neutral_pose?, "le fond hérité garde EXACTEMENT le cadrage qu'il avait"
   end
 
   test "l'attachement CHANGE de receveur au lieu d'être dupliqué" do
@@ -87,9 +87,9 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
       end
     end
 
-    attachement = ActiveStorage::Attachment.find_by(blob_id: image.id)
-    assert_equal "ConceptBackground", attachement.record_type
-    assert_equal "image", attachement.name
+    attachment = ActiveStorage::Attachment.find_by(blob_id: image.id)
+    assert_equal "ConceptBackground", attachment.record_type
+    assert_equal "image", attachment.name
   end
 
   test "une scène SANS fond ne reçoit rien — on ne fabrique pas de fond vide" do
@@ -102,10 +102,10 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
     scene_heritee!(avec_pyramide: false, tiles: {})
 
     migrate!
-    fond = @concept.reload.backgrounds.first
-    assert fond.image.attached?
-    assert_not fond.pyramid.attached?
-    assert_equal({}, fond.tiles)
+    background = @concept.reload.backgrounds.first
+    assert background.image.attached?
+    assert_not background.pyramid.attached?
+    assert_equal({}, background.tiles)
   end
 
   test "la passe est idempotente : la rejouer ne double aucun fond" do
@@ -127,14 +127,14 @@ class ConceptBackgroundMigrationTest < ActiveSupport::TestCase
     assert_equal 0, @concept.backgrounds.count
     assert_nil @concept.default_background_id
 
-    rendu = ActiveStorage::Attachment.find_by(blob_id: image.id)
-    assert_equal "Concept", rendu.record_type
-    assert_equal @concept.id, rendu.record_id
-    assert_equal "background", rendu.name
+    render = ActiveStorage::Attachment.find_by(blob_id: image.id)
+    assert_equal "Concept", render.record_type
+    assert_equal @concept.id, render.record_id
+    assert_equal "background", render.name
 
-    rendu_pyramide = ActiveStorage::Attachment.find_by(blob_id: pyramide.id)
-    assert_equal "Concept", rendu_pyramide.record_type
-    assert_equal "background_pyramid", rendu_pyramide.name
+    pyramide_render = ActiveStorage::Attachment.find_by(blob_id: pyramide.id)
+    assert_equal "Concept", pyramide_render.record_type
+    assert_equal "background_pyramid", pyramide_render.name
 
     # Les colonnes d'avant n'ont jamais été touchées : le retour est exact sans
     # rien avoir à reconstruire.

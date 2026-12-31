@@ -17,15 +17,15 @@ module Api
         person = Current.hub.users.where(kind: "human").find(params[:id])
         q = params[:q].to_s.strip
         days = (params[:days].presence&.to_i || 30).clamp(1, 365)
-        evenements = after_event_cursor(MonActivite.evenements(Current.user, Current.hub, q: q, actor: person, depuis: days.days.ago))
+        events = after_event_cursor(MonActivite.evenements(Current.user, Current.hub, q: q, actor: person, depuis: days.days.ago))
                        .limit(MonActivite::PAGE_LIMIT).to_a
-        suite = next_event_cursor(evenements, MonActivite::PAGE_LIMIT)
-        jetes = ActiviteDuProjet.jetes(evenements)
-        montres = evenements.reject { |e| e.target_type == "Recording" && jetes.include?(e.target_id) }
-        jours = build_days(montres, fold_creations: true)
-        vue = MonActivite.new(jours: jours, suite: suite, continuation: continuation_of?(jours))
+        rest = next_event_cursor(events, MonActivite::PAGE_LIMIT)
+        discarded = ActiviteDuProjet.jetes(events)
+        shown = events.reject { |e| e.target_type == "Recording" && discarded.include?(e.target_id) }
+        days_list = build_days(shown, fold_creations: true)
+        view = MonActivite.new(jours: days_list, suite: rest, continuation: continuation_of?(days_list))
         render json: {
-          person_activity: vue.as_json.merge(
+          person_activity: view.as_json.merge(
             days: days,
             person: { id: person.id, name: person.full_name, display_name: person.display_name, me: person.id == Current.user.id }
           )

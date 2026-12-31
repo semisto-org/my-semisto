@@ -23,89 +23,89 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
   # ── Le socle ───────────────────────────────────────────────────────────────
 
   test "une instance neuve n'a aucun réglage écrit, et se comporte comme avant" do
-    outil = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
-    assert_equal({}, outil.settings)
-    assert outil.show_dated_todos?, "le défaut est le comportement d'avant"
+    tool = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
+    assert_equal({}, tool.settings)
+    assert tool.show_dated_todos?, "le défaut est le comportement d'avant"
   end
 
   test "seules les clés déclarées pour ce type sont acceptées" do
-    calendrier = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
+    calendar = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
 
     # `auto_subscribe` n'existe pas pour un calendrier : un POST forgé ne l'écrit pas.
-    patch project_tool_path(@project, calendrier),
+    patch project_tool_path(@project, calendar),
           params: { tool: { settings: { auto_subscribe: "0", show_dated_todos: "0" } } }
-    calendrier.reload
-    assert_equal({ "show_dated_todos" => false }, calendrier.settings)
+    calendar.reload
+    assert_equal({ "show_dated_todos" => false }, calendar.settings)
   end
 
   test "les réglages d'une instance sont réservés aux membres du projet" do
-    calendrier = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
+    calendar = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
     @project.update!(access: "invite_only")
-    dehors = User.create!(email_address: "dehors-825@terranova.test", full_name: "Dana Dehors",
+    outside = User.create!(email_address: "dehors-825@terranova.test", full_name: "Dana Dehors",
                           kind: "human", password: "password")
-    Membership.find_or_create_by!(user: dehors, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: outside, hub: @hub) { |m| m.role = "member" }
 
-    sign_in_as dehors
+    sign_in_as outside
     post switch_hub_path(@hub)
-    patch project_tool_path(@project, calendrier), params: { tool: { settings: { show_dated_todos: "0" } } }
+    patch project_tool_path(@project, calendar), params: { tool: { settings: { show_dated_todos: "0" } } }
     assert_response :forbidden
-    assert calendrier.reload.show_dated_todos?
+    assert calendar.reload.show_dated_todos?
   end
 
   # ── Calendrier : « Afficher les tâches datées » ────────────────────────────
 
   test "le flux iCal d'un calendrier coupé n'emporte pas les tâches datées" do
-    ouvert = @project.install_tool!(kind: "schedule", name: "Agenda du chantier", creator: @user)
-    ferme  = @project.install_tool!(kind: "schedule", name: "Agenda des visites", creator: @user)
-    tache = compose_todo("Commander les greffons", Date.new(2026, 7, 15))
-    ferme.update!(settings: { "show_dated_todos" => false })
+    open = @project.install_tool!(kind: "schedule", name: "Agenda du chantier", creator: @user)
+    closed  = @project.install_tool!(kind: "schedule", name: "Agenda des visites", creator: @user)
+    task = compose_todo("Commander les greffons", Date.new(2026, 7, 15))
+    closed.update!(settings: { "show_dated_todos" => false })
 
-    jeton = @user.signed_id(purpose: :calendar_feed)
+    token = @user.signed_id(purpose: :calendar_feed)
 
-    get ical_schedule_path(ouvert.root_recording, show: "events_tasks", token: jeton)
+    get ical_schedule_path(open.root_recording, show: "events_tasks", token: token)
     assert_response :success
-    assert_match tache.title, response.body
+    assert_match task.title, response.body
 
     # L'URL du flux est devinable : le réglage doit tenir CONTRE le paramètre,
     # sinon il se contourne en éditant une adresse.
-    get ical_schedule_path(ferme.root_recording, show: "events_tasks", token: jeton)
+    get ical_schedule_path(closed.root_recording, show: "events_tasks", token: token)
     assert_response :success
-    assert_no_match tache.title, response.body
+    assert_no_match task.title, response.body
   end
 
   # ── Chat : « Abonner les membres du projet » ───────────────────────────────
 
   test "le premier Chat abonne tout le monde, le second personne" do
-    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    first = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     second  = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
 
-    assert premier.auto_subscribe?
+    assert first.auto_subscribe?
     assert_not second.auto_subscribe?, "un second salon n'inclut pas tout le monde (parité Basecamp)"
 
-    assert premier.root_recording.subscribed?(@membre)
+    assert first.root_recording.subscribed?(@membre)
     assert_not second.root_recording.subscribed?(@membre)
   end
 
   test "arriver dans le projet n'abonne qu'aux salons à abonnement automatique" do
-    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    first = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     second  = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
-    nouveau = User.create!(email_address: "nouveau-825@terranova.test", full_name: "Nadia Nouvelle",
+    new = User.create!(email_address: "nouveau-825@terranova.test", full_name: "Nadia Nouvelle",
                            kind: "human", password: "password")
-    Membership.find_or_create_by!(user: nouveau, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: new, hub: @hub) { |m| m.role = "member" }
 
-    @project.project_memberships.create!(user: nouveau)
-    assert premier.root_recording.reload.subscribed?(nouveau)
-    assert_not second.root_recording.reload.subscribed?(nouveau)
+    @project.project_memberships.create!(user: new)
+    assert first.root_recording.reload.subscribed?(new)
+    assert_not second.root_recording.reload.subscribed?(new)
   end
 
   test "un salon sans abonnement automatique ne réveille pas le projet" do
-    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    first = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     second  = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
-    [ premier, second ].each { |o| o.root_recording.recordable.update_column(:last_activity_at, 7.hours.ago) }
+    [ first, second ].each { |o| o.root_recording.recordable.update_column(:last_activity_at, 7.hours.ago) }
 
     # Le premier salon réveille : le membre est prévenu bien qu'il n'ait rien fait.
     assert_difference -> { chats(@membre).count }, 1 do
-      premier.root_recording.recordable.lines.create!(creator: @user, body: "On reprend lundi ?")
+      first.root_recording.recordable.lines.create!(creator: @user, body: "On reprend lundi ?")
     end
 
     # Le second, non : personne n'y est abonné, et le réveil n'y supplée pas.
@@ -118,51 +118,51 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     second = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
     assert_not second.auto_subscribe?
-    salon = second.root_recording
+    channel = second.root_recording
 
     # La mention atteint qui n'est pas abonné.
     assert_difference -> { Notification.where(recipient: @membre, kind: "mention").count }, 1 do
-      salon.recordable.lines.create!(creator: @user, body: "@#{@membre.composed_name} tu passes ?")
+      channel.recordable.lines.create!(creator: @user, body: "@#{@membre.composed_name} tu passes ?")
     end
 
     # La cloche aussi : abonné à la main, le membre reçoit l'ambiant.
-    salon.subscribe!(@membre)
-    salon.recordable.update_column(:last_activity_at, 1.minute.ago)
+    channel.subscribe!(@membre)
+    channel.recordable.update_column(:last_activity_at, 1.minute.ago)
     assert_difference -> { chats(@membre).count }, 1 do
-      salon.recordable.lines.create!(creator: @user, body: "Le sable est arrivé.")
+      channel.recordable.lines.create!(creator: @user, body: "Le sable est arrivé.")
     end
   end
 
   test "le réglage d'un salon se coupe après coup, et l'écran le propose" do
-    premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    first = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
 
     # La page v1 (`?ancienne=1`) : l'écran React lit les mêmes cases dans les réglages du projet (voir plus bas).
-    get edit_project_tool_path(@project, premier, ancienne: 1)
+    get edit_project_tool_path(@project, first, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=tool-settings-fieldset]", 1
     assert_select "[data-testid=tool-setting-auto-subscribe]", 1
 
-    patch project_tool_path(@project, premier), params: { tool: { settings: { auto_subscribe: "0" } } }
-    assert_not premier.reload.auto_subscribe?
+    patch project_tool_path(@project, first), params: { tool: { settings: { auto_subscribe: "0" } } }
+    assert_not first.reload.auto_subscribe?
   end
 
   # v2 : le Chat et le Calendrier n'ont pas d'onglet, mais leurs réglages d'instance vivent dans l'écran React
   # « Réglages de l'outil » ; la page v1 y mène, et les réglages du projet les portent (avec leurs cases).
   test "le Chat et le Calendrier : la page v1 des réglages mène à l'écran React, qui lit leurs cases" do
-    salon = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    channel = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user)
 
-    [ salon, agenda ].each do |outil|
-      get edit_project_tool_path(@project, outil)
-      assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{outil.id}"
+    [ channel, agenda ].each do |tool|
+      get edit_project_tool_path(@project, tool)
+      assert_redirected_to "/app/projects/#{@project.id}/settings/tools/#{tool.id}"
     end
 
     json = ReglagesDuProjet.new(@user, @project).as_json
-    assert_not json[:outils].any? { |o| o[:id].in?([ salon.id, agenda.id ]) }, "ils ne sont pas des onglets"
-    hors = json[:outils_hors_onglets].index_by { |o| o[:id] }
-    assert_equal %w[auto_subscribe], hors.fetch(salon.id)[:reglages].map { |r| r[:cle] }
-    assert_equal %w[show_dated_todos], hors.fetch(agenda.id)[:reglages].map { |r| r[:cle] }
-    assert_equal true, hors.fetch(salon.id)[:reglages].first[:actif]
+    assert_not json[:outils].any? { |o| o[:id].in?([ channel.id, agenda.id ]) }, "ils ne sont pas des onglets"
+    outside = json[:outils_hors_onglets].index_by { |o| o[:id] }
+    assert_equal %w[auto_subscribe], outside.fetch(channel.id)[:reglages].map { |r| r[:cle] }
+    assert_equal %w[show_dated_todos], outside.fetch(agenda.id)[:reglages].map { |r| r[:cle] }
+    assert_equal true, outside.fetch(channel.id)[:reglages].first[:actif]
   end
 
   test "la page v1 des réglages d'un outil reste servie sur ?ancienne=1 et dans un cadre Turbo" do
@@ -175,15 +175,15 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "un outil d'un autre projet ou d'un autre hub reste un 404, jamais une redirection" do
-    autre_hub = hubs(:catalunya)
-    ailleurs = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    outil = ailleurs.install_tool!(kind: "schedule", creator: @user)
-    get edit_project_tool_path(ailleurs, outil)
+    other_hub = hubs(:catalunya)
+    elsewhere = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    tool = elsewhere.install_tool!(kind: "schedule", creator: @user)
+    get edit_project_tool_path(elsewhere, tool)
     assert_response :not_found
 
-    autre = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @user)
-    autre.project_memberships.find_or_create_by!(user: @user)
-    get edit_project_tool_path(@project, outil)
+    other = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @user)
+    other.project_memberships.find_or_create_by!(user: @user)
+    get edit_project_tool_path(@project, tool)
     assert_response :not_found
   end
 
@@ -199,13 +199,13 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
   test "l'API expose les réglages d'une instance" do
     @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     second = @project.install_tool!(kind: "campfire", name: "Chantier", creator: @user)
-    jeton = ApiToken.create!(user: @user, hub: @hub, name: "test-825", scopes: %w[projecto])
+    token = ApiToken.create!(user: @user, hub: @hub, name: "test-825", scopes: %w[projecto])
 
-    get "/api/v1/projects/#{@project.id}", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    get "/api/v1/projects/#{@project.id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :success
-    outils = response.parsed_body.fetch("project").fetch("tools")
-    rendu = outils.find { |o| o["id"] == second.id }
-    assert_equal({ "auto_subscribe" => false }, rendu.fetch("settings"))
+    tools = response.parsed_body.fetch("project").fetch("tools")
+    render = tools.find { |o| o["id"] == second.id }
+    assert_equal({ "auto_subscribe" => false }, render.fetch("settings"))
   end
 
   private

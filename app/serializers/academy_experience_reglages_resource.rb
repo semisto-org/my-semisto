@@ -17,11 +17,11 @@ module AcademyExperienceReglagesResource
     end
   end
 
-  def self.adhesion(etat)
-    { cle: etat.to_s, libelle: I18n.t("academio.experience.trainers.#{etat == :none ? 'not_member' : etat}") }
+  def self.adhesion(state)
+    { cle: state.to_s, libelle: I18n.t("academio.experience.trainers.#{state == :none ? 'not_member' : state}") }
   end
 
-  def self.jour(temps) = temps&.in_time_zone&.to_date&.iso8601
+  def self.jour(time) = time&.in_time_zone&.to_date&.iso8601
 
   # `liens` : l'URL publique de chaque formateur·rice (id => url), calculée par
   # le contrôleur qui connaît l'hôte de la requête.
@@ -37,12 +37,12 @@ module AcademyExperienceReglagesResource
 
     attribute :formateurs do |p|
       p.formateurs.map do |t|
-        vivantes = t.experience_proposals.count { |x| x.status.in?(%w[submitted selected]) }
+        live = t.experience_proposals.count { |x| x.status.in?(%w[submitted selected]) }
         {
           id: t.id, nom: t.name, email: t.email.presence,
           adhesion: AcademyExperienceReglagesResource.adhesion(t.membership_state),
-          propositions: vivantes,
-          propositions_libelle: vivantes.positive? ? I18n.t("academio.experience.proposals.count", count: vivantes) : nil,
+          propositions: live,
+          propositions_libelle: live.positive? ? I18n.t("academio.experience.proposals.count", count: live) : nil,
           invitation_envoyee_le: AcademyExperienceReglagesResource.jour(t.invitation_sent_at),
           lien: p.liens[t.id]
         }

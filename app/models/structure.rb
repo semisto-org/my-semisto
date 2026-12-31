@@ -36,14 +36,14 @@ class Structure < ApplicationRecord
     closed_fiscal_years: -> { fiscal_years.closed }, approved_budgets: -> { budgets.where(status: "approved") }
   }.freeze
 
-  def registres_portes = REGISTRES.select { |_cle, rel| instance_exec(&rel).exists? }.keys
+  def registres_portes = REGISTRES.select { |_key, rel| instance_exec(&rel).exists? }.keys
   def deletable? = registres_portes.empty?
 
   before_destroy prepend: true do
     next if destroyed_by_association
-    portes = registres_portes
-    next if portes.empty?
-    errors.add(:base, :registres_portes, registres: portes.map { |cle| I18n.t("activerecord.errors.models.structure.registres.#{cle}") }.to_sentence)
+    gates = registres_portes
+    next if gates.empty?
+    errors.add(:base, :registres_portes, registres: gates.map { |key| I18n.t("activerecord.errors.models.structure.registres.#{key}") }.to_sentence)
     throw :abort
   end
 

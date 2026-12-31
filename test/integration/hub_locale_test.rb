@@ -32,9 +32,9 @@ class HubLocaleTest < ActionDispatch::IntegrationTest
   end
 
   test "a plain member cannot change the hub locale" do
-    membre = User.create!(email_address: "membre-locale@example.com", password: "password", kind: "human")
-    Membership.create!(user: membre, hub: @hub, role: "member")
-    sign_in_as membre
+    member = User.create!(email_address: "membre-locale@example.com", password: "password", kind: "human")
+    Membership.create!(user: member, hub: @hub, role: "member")
+    sign_in_as member
     post switch_hub_path(@hub)
     patch hub_settings_locale_path, params: { hub: { default_locale: "en" } }
     assert_response :redirect

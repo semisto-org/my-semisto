@@ -24,15 +24,15 @@ module GoogleMeet
     # Le jeton en cache s'il est encore bon, sinon celui que rend le bloc. Le
     # bloc doit rendre `[ jeton, durée_de_vie_en_secondes ]`. Il s'exécute sous
     # verrou : deux réunions créées en même temps font UN échange, pas deux.
-    def fetch(empreinte, maintenant: Time.now.to_i)
+    def fetch(fingerprint, maintenant: Time.now.to_i)
       @verrou.synchronize do
-        entree = @entree
-        if entree && entree[:empreinte] == empreinte && entree[:expire_le] > maintenant + MARGE
-          entree[:jeton]
+        entry = @entree
+        if entry && entry[:empreinte] == fingerprint && entry[:expire_le] > maintenant + MARGE
+          entry[:jeton]
         else
-          jeton, duree = yield
-          @entree = { empreinte: empreinte, jeton: jeton, expire_le: maintenant + duree.to_i }
-          jeton
+          token, duration = yield
+          @entree = { empreinte: fingerprint, jeton: token, expire_le: maintenant + duration.to_i }
+          token
         end
       end
     end

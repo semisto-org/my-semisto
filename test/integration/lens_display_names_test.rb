@@ -30,35 +30,35 @@ class LensDisplayNamesTest < ActiveSupport::TestCase
   }.freeze
 
   test "aucune valeur de locale FR ne porte encore un ancien nom de lentille" do
-    coupables = []
-    Dir.glob(Rails.root.join("config/locales/*.yml")).sort.each do |fichier|
-      next if File.basename(fichier) == "en.yml" # l'API et ses descriptions restent en anglais
-      arbre = YAML.load_file(fichier, aliases: true)
-      parcourir(arbre, []) do |chemin, valeur|
-        next unless valeur.match?(ANCIENS_NOMS)
-        coupables << "#{File.basename(fichier)} — #{chemin.join(".")} : « #{valeur[0, 90]} »"
+    offenders = []
+    Dir.glob(Rails.root.join("config/locales/*.yml")).sort.each do |file|
+      next if File.basename(file) == "en.yml" # l'API et ses descriptions restent en anglais
+      tree = YAML.load_file(file, aliases: true)
+      parcourir(tree, []) do |path, value|
+        next unless value.match?(ANCIENS_NOMS)
+        offenders << "#{File.basename(file)} — #{path.join(".")} : « #{value[0, 90]} »"
       end
     end
 
-    assert_empty coupables, <<~MSG
-      #{coupables.size} valeur(s) de locale nomment encore une lentille à l'ancienne.
+    assert_empty offenders, <<~MSG
+      #{offenders.size} valeur(s) de locale nomment encore une lentille à l'ancienne.
       Décision 2026-09-01 (3) : la clé reste latine, le nom affiché est français —
       Terranova, Administratif, Contacts, Base de données végétale.
-      #{coupables.join("\n")}
+      #{offenders.join("\n")}
     MSG
   end
 
   test "chaque interface a son libellé, et c'est le nom français attendu" do
-    NOMS_ATTENDUS.each do |cle, attendu|
-      assert_equal attendu, I18n.t("interface.#{cle}", locale: :fr), "interface.#{cle}"
+    NOMS_ATTENDUS.each do |key, expected|
+      assert_equal expected, I18n.t("interface.#{key}", locale: :fr), "interface.#{key}"
     end
   end
 
   # Le `default:` a disparu du contrôleur : un libellé manquant doit se voir ICI
   # plutôt que s'inventer un « Nurserio » à coups de `capitalize`.
   test "aucune interface — shell ou grant — ne se retrouve sans libellé" do
-    (Interface::SHELLS + InterfaceGrant::INTERFACES).uniq.each do |cle|
-      assert I18n.exists?("interface.#{cle}", :fr), "interface.#{cle} manque au bloc interface:"
+    (Interface::SHELLS + InterfaceGrant::INTERFACES).uniq.each do |key|
+      assert I18n.exists?("interface.#{key}", :fr), "interface.#{key} manque au bloc interface:"
     end
   end
 
@@ -66,17 +66,17 @@ class LensDisplayNamesTest < ActiveSupport::TestCase
   # a été supprimée, elle ne doit pas repousser.
   test "la liste doublon ui.interface_* n'existe plus" do
     ui = I18n.t("ui", locale: :fr)
-    doublons = ui.keys.grep(/\Ainterface_/)
-    assert_empty doublons, "ui.interface_* est un doublon de interface.* : #{doublons.inspect}"
+    duplicates = ui.keys.grep(/\Ainterface_/)
+    assert_empty duplicates, "ui.interface_* est un doublon de interface.* : #{duplicates.inspect}"
   end
 
   private
 
-  def parcourir(noeud, chemin, &bloc)
-    case noeud
-    when Hash  then noeud.each { |k, v| parcourir(v, chemin + [ k.to_s ], &bloc) }
-    when Array then noeud.each_with_index { |v, i| parcourir(v, chemin + [ i.to_s ], &bloc) }
-    when String then bloc.call(chemin, noeud)
+  def parcourir(node, path, &block)
+    case node
+    when Hash  then node.each { |k, v| parcourir(v, path + [ k.to_s ], &block) }
+    when Array then node.each_with_index { |v, i| parcourir(v, path + [ i.to_s ], &block) }
+    when String then block.call(path, node)
     end
   end
 end

@@ -33,28 +33,28 @@ class ToolScreenTypeGuardLintTest < ActiveSupport::TestCase
   MOTIF = /(?:visible|openable)_recordings\s*\.\s*find(_by!?)?\s*\(/
 
   test "toute résolution de recording hors spine passe par visible_recording!(type, id)" do
-    coupables = []
+    offenders = []
     Dir.glob(Rails.root.join("app/controllers/**/*.rb")).sort.each do |f|
       rel = Pathname(f).relative_path_from(Rails.root.join("app/controllers")).to_s
       next if rel.start_with?("api/")
       next if POLYMORPHES_DECLARES.key?(rel)
       code = File.read(f).lines.reject { |l| l.strip.start_with?("#") }.join
-      coupables << rel if code.match?(MOTIF)
+      offenders << rel if code.match?(MOTIF)
     end
 
-    assert_empty coupables, <<~MSG
-      #{coupables.size} contrôleur(s) résolvent un recording SANS borner son type (#479) —
+    assert_empty offenders, <<~MSG
+      #{offenders.size} contrôleur(s) résolvent un recording SANS borner son type (#479) —
       passe par visible_recording!(type, id), ou déclare le contrôleur dans
       POLYMORPHES_DECLARES avec sa raison si l'id désigne tout recordable par conception :
-      #{coupables.join("\n")}
+      #{offenders.join("\n")}
     MSG
   end
 
   test "aucune déclaration polymorphe morte — une exception qui ne couvre plus rien se raye" do
-    mortes = POLYMORPHES_DECLARES.keys.reject do |rel|
+    dead = POLYMORPHES_DECLARES.keys.reject do |rel|
       f = Rails.root.join("app/controllers", rel)
       File.exist?(f) && File.read(f).lines.reject { |l| l.strip.start_with?("#") }.join.match?(MOTIF)
     end
-    assert_empty mortes, "déclaration(s) sans motif correspondant — à retirer : #{mortes.join(', ')}"
+    assert_empty dead, "déclaration(s) sans motif correspondant — à retirer : #{dead.join(', ')}"
   end
 end

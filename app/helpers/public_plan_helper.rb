@@ -10,9 +10,9 @@ module PublicPlanHelper
   # Le plan dit ce qu'on a décidé pour CE plant ; le catalogue dit ce que
   # l'espèce fait en général. Le premier gagne quand il est renseigné.
   def public_plan_harvest_months(marker, species)
-    du_plan = Array(marker&.harvest_months).filter_map { |m| Integer(m, exception: false) }
+    of_the_plan = Array(marker&.harvest_months).filter_map { |m| Integer(m, exception: false) }
                                            .select { |m| (1..12).cover?(m) }
-    return du_plan.uniq.sort if du_plan.any?
+    return of_the_plan.uniq.sort if of_the_plan.any?
 
     Array(species&.harvest_months).filter_map { |token| PlantoFicheHelper::MONTHS[token.to_s.downcase] }.uniq.sort
   end

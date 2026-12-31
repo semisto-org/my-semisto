@@ -16,8 +16,8 @@ module Projects
       view = Projects::ConceptionEditorsController::PALETTE_VIEWS.include?(params[:view]) ? params[:view] : "selection"
       rows = filtered_items(@design)
       availability = view == "supply" ? NurseryAvailability.for(rows.map(&:recordable), hub: current_hub) : nil
-      exporter = PaletteExporter.new(view: view, rows: rows, assigned: assigned_for(@design), availability: availability)
-      deliver(exporter)
+      export = PaletteExporter.new(view: view, rows: rows, assigned: assigned_for(@design), availability: availability)
+      deliver(export)
     end
 
     def planting
@@ -41,10 +41,10 @@ module Projects
 
     private
 
-    def deliver(exporter)
+    def deliver(export)
       respond_to do |format|
-        format.csv { send_data exporter.to_csv, filename: "#{exporter.filename}.csv", type: "text/csv" }
-        format.xlsx { send_data exporter.to_xlsx, filename: "#{exporter.filename}.xlsx", type: XLSX_TYPE }
+        format.csv { send_data export.to_csv, filename: "#{export.filename}.csv", type: "text/csv" }
+        format.xlsx { send_data export.to_xlsx, filename: "#{export.filename}.xlsx", type: XLSX_TYPE }
       end
     end
 

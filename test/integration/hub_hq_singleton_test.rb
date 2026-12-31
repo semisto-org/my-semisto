@@ -57,10 +57,10 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "hq_reserved", JSON.parse(response.body).dig("error", "code")
 
-    projet = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
-    patch "/api/v1/projects/#{projet.id}", headers: auth, params: { kind: "hq" }
+    project = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
+    patch "/api/v1/projects/#{project.id}", headers: auth, params: { kind: "hq" }
     assert_response :unprocessable_content
-    assert_equal "circle", projet.reload.kind
+    assert_equal "circle", project.reload.kind
   end
 
   # ── L'agenda du hub ────────────────────────────────────────────────────────
@@ -74,21 +74,21 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
     assert_equal @hq.id, recording.bucket_id
 
     # Visible d'un membre du hub qui n'est PAS membre du projet QG (all_access).
-    autre = users(:two)
-    @hub.memberships.find_or_create_by!(user: autre) { |m| m.role = "member" }
-    assert_not @hq.members.include?(autre)
-    sign_in_as autre
+    other = users(:two)
+    @hub.memberships.find_or_create_by!(user: other) { |m| m.role = "member" }
+    assert_not @hq.members.include?(other)
+    sign_in_as other
     post switch_hub_path(@hub)
     get calendar_path(scope: "everyone", ancienne: 1)
     assert_match "AG d&#39;automne", response.body
   end
 
   test "the composer defaults to Agenda du hub even when the calendar is filtered" do
-    projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    projet.install_tool!(kind: "schedule", creator: @user)
+    project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user)
+    project.project_memberships.create!(user: @user)
+    project.install_tool!(kind: "schedule", creator: @user)
 
-    get new_calendar_event_path(project_ids: [ projet.id ], ancienne: 1)
+    get new_calendar_event_path(project_ids: [ project.id ], ancienne: 1)
     assert_response :success
     assert_select "[data-testid=target-project-select] option[selected][value=hub]", 1
   end

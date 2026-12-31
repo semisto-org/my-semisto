@@ -25,13 +25,13 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-testid=home-featured] [data-testid=featured-project-#{@academy.id}]", 1
     assert_select "[data-testid=home-featured] [data-testid=featured-project-#{@ordinaire.id}]", 0
-    corps = response.body
-    qg = corps.index('data-testid="home-hq-band"')
-    rangee = corps.index('data-testid="home-featured"')
-    dossiers = corps.index('data-testid="home-folders"')
-    assert qg && rangee && dossiers
-    assert_operator qg, :<, rangee, "les projets mis en avant viennent APRÈS le QG"
-    assert_operator rangee, :<, dossiers, "… et AVANT les dossiers"
+    body = response.body
+    qg = body.index('data-testid="home-hq-band"')
+    row = body.index('data-testid="home-featured"')
+    folders = body.index('data-testid="home-folders"')
+    assert qg && row && folders
+    assert_operator qg, :<, row, "les projets mis en avant viennent APRÈS le QG"
+    assert_operator row, :<, folders, "… et AVANT les dossiers"
   end
 
   # Michael, 2026-09-30 (décision B) : « À lire » reste juste sous le QG, AVANT
@@ -42,13 +42,13 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     conv.ping_messages.create!(creator: @membre, body: "Tu as vu ?")
 
     get root_path(ancienne: 1)
-    corps = response.body
-    qg = corps.index('data-testid="home-hq-band"')
-    a_lire = corps.index('data-testid="home-a-lire"')
-    rangee = corps.index('data-testid="home-featured"')
-    assert qg && a_lire && rangee, "les trois blocs doivent être rendus"
-    assert_operator qg, :<, a_lire
-    assert_operator a_lire, :<, rangee, "« À lire » vient AVANT les projets de pôle"
+    body = response.body
+    qg = body.index('data-testid="home-hq-band"')
+    to_read = body.index('data-testid="home-a-lire"')
+    row = body.index('data-testid="home-featured"')
+    assert qg && to_read && row, "les trois blocs doivent être rendus"
+    assert_operator qg, :<, to_read
+    assert_operator to_read, :<, row, "« À lire » vient AVANT les projets de pôle"
   end
 
   test "un projet mis en avant ne revient pas dans les favoris ni les récents" do
@@ -98,19 +98,19 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API lit le drapeau, et le refuse en le nommant à un non-admin" do
-    jeton_admin = ApiToken.create!(user: @admin, hub: @hub, name: "a", scopes: %w[projecto])
-    get "/api/v1/projects/#{@academy.id}", headers: { "Authorization" => "Bearer #{jeton_admin.raw_token}" }
+    admin_token = ApiToken.create!(user: @admin, hub: @hub, name: "a", scopes: %w[projecto])
+    get "/api/v1/projects/#{@academy.id}", headers: { "Authorization" => "Bearer #{admin_token.raw_token}" }
     assert_equal true, JSON.parse(response.body).dig("project", "featured")
 
     patch "/api/v1/projects/#{@ordinaire.id}", params: { featured: true },
-          headers: { "Authorization" => "Bearer #{jeton_admin.raw_token}" }
+          headers: { "Authorization" => "Bearer #{admin_token.raw_token}" }
     assert_response :success
     assert @ordinaire.reload.featured?
 
     @academy.project_memberships.create!(user: @membre)
-    jeton = ApiToken.create!(user: @membre, hub: @hub, name: "m", scopes: %w[projecto])
+    token = ApiToken.create!(user: @membre, hub: @hub, name: "m", scopes: %w[projecto])
     patch "/api/v1/projects/#{@academy.id}", params: { featured: false },
-          headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+          headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     assert_equal "featured_admin_only", JSON.parse(response.body).dig("error", "code")
     assert @academy.reload.featured?
@@ -121,20 +121,20 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
   test "l'API liste les pôles du hub et rattache un projet à l'un d'eux" do
     auth = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: @hub, name: "a", scopes: %w[projecto]).raw_token}" }
     in_situ = @hub.poles.find_or_create_by!(canonical_key: "in_situ") { |p| p.label = "In Situ" }
-    ailleurs = hubs(:catalunya).poles.find_or_create_by!(canonical_key: "in_situ") { |p| p.label = "In Situ" }
+    elsewhere = hubs(:catalunya).poles.find_or_create_by!(canonical_key: "in_situ") { |p| p.label = "In Situ" }
 
     get "/api/v1/poles", headers: auth
     assert_response :success
     poles = JSON.parse(response.body)["poles"]
     assert_includes poles.map { |p| p["id"] }, in_situ.id
-    assert_not_includes poles.map { |p| p["id"] }, ailleurs.id, "aucun pôle d'un autre hub"
+    assert_not_includes poles.map { |p| p["id"] }, elsewhere.id, "aucun pôle d'un autre hub"
     assert_equal "In Situ", poles.find { |p| p["id"] == in_situ.id }["label"]
 
     patch "/api/v1/projects/#{@academy.id}", params: { pole_id: in_situ.id }, headers: auth
     assert_response :success
     assert_equal in_situ.id, @academy.reload.pole_id
 
-    patch "/api/v1/projects/#{@academy.id}", params: { pole_id: ailleurs.id }, headers: auth
+    patch "/api/v1/projects/#{@academy.id}", params: { pole_id: elsewhere.id }, headers: auth
     assert_response :unprocessable_content
     assert_equal in_situ.id, @academy.reload.pole_id
   end

@@ -44,12 +44,12 @@ class ConceptioConceptRetouchesTest < ActionDispatch::IntegrationTest
 
   def editeur = get(project_conception_editor_path(@design))
 
-  def ajouter_un_fond!(nom)
+  def ajouter_un_fond!(name)
     @scene.recordable.add_background!(
       { io: StringIO.new(Vips::Image.black(64, 36).new_from_image([ 120, 150, 90 ]).cast(:uchar)
                                    .copy(interpretation: :srgb).jpegsave_buffer),
-        filename: "#{nom.parameterize}.jpg", content_type: "image/jpeg" },
-      name: nom
+        filename: "#{name.parameterize}.jpg", content_type: "image/jpeg" },
+      name: name
     )
   end
 
@@ -65,10 +65,10 @@ class ConceptioConceptRetouchesTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     plant = Recording.where(recordable_type: "PlantMarker").order(:id).last
-    corps = response.parsed_body
-    assert_equal plant.id, corps["id"]
-    assert_equal conception_plant_marker_path(plant), corps["url"], "le panneau qu'ouvrait `?marker=`"
-    assert_equal I18n.t("conceptio.editor.toasts.isolated_placed", name: "Noyer"), corps["notice"]
+    body = response.parsed_body
+    assert_equal plant.id, body["id"]
+    assert_equal conception_plant_marker_path(plant), body["url"], "le panneau qu'ouvrait `?marker=`"
+    assert_equal I18n.t("conceptio.editor.toasts.isolated_placed", name: "Noyer"), body["notice"]
     assert_equal @scene.id, plant.parent_id, "la même action serveur : un sujet isolé, enfant de la scène"
     assert_equal [ "conception_#{@design.id}", { "kind" => "mutation" } ], payloads.last,
                  "les autres sessions ouvertes sur le design sont toujours averties"
@@ -119,16 +119,16 @@ class ConceptioConceptRetouchesTest < ActionDispatch::IntegrationTest
            params: { concept_id: @scene.id, canvas_feature: { kind: "animal", points: [ [ 0.5, 0.5 ] ].to_json } }
     end
     assert_response :created
-    faune = CanvasFeature.last.recording
-    assert_equal conception_canvas_feature_path(faune), response.parsed_body["url"]
+    wildlife = CanvasFeature.last.recording
+    assert_equal conception_canvas_feature_path(wildlife), response.parsed_body["url"]
   end
 
   test "ISC-1482 — poser un commentaire en JSON rend son fil, et la redirection HTML reste" do
     post conception_annotations_path, headers: JSON_HEADERS,
          params: { concept_id: @scene.id, annotation: { body: "Le noyer ici ?", x: "0.4", y: "0.3" } }
     assert_response :created
-    fil = Annotation.last.recording
-    assert_equal conception_annotation_path(fil), response.parsed_body["url"]
+    thread = Annotation.last.recording
+    assert_equal conception_annotation_path(thread), response.parsed_body["url"]
 
     post conception_annotations_path, params: { concept_id: @scene.id, annotation: { body: "Et là ?", x: "0.5", y: "0.3" } }
     assert_redirected_to project_conception_editor_path(@design, annotation: Annotation.last.recording.id)
@@ -136,9 +136,9 @@ class ConceptioConceptRetouchesTest < ActionDispatch::IntegrationTest
 
   test "ISC-1481/1482 — les formulaires cachés du canvas sont interceptés par le contrôleur" do
     editeur
-    %w[patch marker feature annotation].each do |genre|
-      assert_select "form[data-canvas-create=#{genre}][data-action='submit->concept-canvas#submitCanvasForm'][data-turbo=false]",
-                    1, "#{genre} : intercepté en JS, natif sans JS"
+    %w[patch marker feature annotation].each do |kind|
+      assert_select "form[data-canvas-create=#{kind}][data-action='submit->concept-canvas#submitCanvasForm'][data-turbo=false]",
+                    1, "#{kind} : intercepté en JS, natif sans JS"
     end
   end
 
@@ -167,10 +167,10 @@ class ConceptioConceptRetouchesTest < ActionDispatch::IntegrationTest
     # `data-testid=waspa-layers` reste sur l'aside : l'immersion et l'offline le visent.
     assert_select "aside#cn-rail[data-testid=waspa-layers]"
 
-    autre = Project.create!(hub: @hub, name: "Autre chantier", kind: "design", creator: @user, access: "all_access")
-    scene = Recording.compose!(bucket: autre, creator: @user, recordable: Concept.new, title: "Concept")
-    Tool.create!(project: autre, kind: "plan", root_recording: scene, position: 99)
-    get project_conception_editor_path(autre)
+    other = Project.create!(hub: @hub, name: "Autre chantier", kind: "design", creator: @user, access: "all_access")
+    scene = Recording.compose!(bucket: other, creator: @user, recordable: Concept.new, title: "Concept")
+    Tool.create!(project: other, kind: "plan", root_recording: scene, position: 99)
+    get project_conception_editor_path(other)
     assert_select "[data-testid=waspa-layer-list][class=?]", ConceptioHelper::WASPA_LAYER_LIST_OPEN
   end
 
@@ -221,10 +221,10 @@ class ConceptioConceptRetouchesTest < ActionDispatch::IntegrationTest
     compose(SketchLayer.new(name: "Relevé", strokes: []), parent: @scene)
     editeur
     { "band-pill-data-layers" => "conceptio.editor.data_layers.title", "band-pill-sketch" => "conceptio.editor.sketch.panel_title",
-      "band-pill-survey" => "conceptio.editor.survey.title", "band-pill-view-settings" => "conceptio.editor.view_settings.title" }.each do |pastille, cle|
-      assert_select "summary[data-testid=#{pastille}][aria-label=?]", I18n.t(cle)
-      assert_select "summary[data-testid=#{pastille}] > svg", 1, "#{pastille} : une icône"
-      assert_select "summary[data-testid=#{pastille}] > [data-band-label][class=?]", ConceptioHelper::BANDE_LIBELLE
+      "band-pill-survey" => "conceptio.editor.survey.title", "band-pill-view-settings" => "conceptio.editor.view_settings.title" }.each do |badge, key|
+      assert_select "summary[data-testid=#{badge}][aria-label=?]", I18n.t(key)
+      assert_select "summary[data-testid=#{badge}] > svg", 1, "#{badge} : une icône"
+      assert_select "summary[data-testid=#{badge}] > [data-band-label][class=?]", ConceptioHelper::BANDE_LIBELLE
     end
     assert_select "[data-testid=offline-toggle][aria-label=?]", I18n.t("conceptio.editor.offline.button_off")
     assert_select "[data-testid=offline-toggle] [data-band-label][data-offline-label]"
@@ -251,8 +251,8 @@ class ConceptioConceptRetouchesTest < ActionDispatch::IntegrationTest
                   text: I18n.t("conceptio.editor.background_replace_body")
     assert_select "[data-testid=background-add] [data-testid=replace-keeps-scale]"
     # Ce qui écrit se déclare, pour le mode offline.
-    %W[background-menu-#{a.id} background-add orientation-panel scale-section].each do |ecriture|
-      assert_select "[data-testid=#{ecriture}][data-offline-hide]", 1, "#{ecriture} s'efface hors ligne"
+    %W[background-menu-#{a.id} background-add orientation-panel scale-section].each do |writing|
+      assert_select "[data-testid=#{writing}][data-offline-hide]", 1, "#{writing} s'efface hors ligne"
     end
     assert_select "[data-canvas-panel=view-settings] p", text: I18n.t("conceptio.editor.view_settings.subtitle")
     assert_not I18n.exists?("conceptio.editor.background_replace", :fr)

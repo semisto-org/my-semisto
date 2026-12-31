@@ -80,13 +80,13 @@ class ActivityDayGutterTest < ActionDispatch::IntegrationTest
   test "#1132 — les deux écrans rendent la même gouttière, au caractère près" do
     get activity_feed_path
     get suite_url(response.body)
-    globale = css_select("[data-testid=activity-day-gutter]").first.to_html
+    global = css_select("[data-testid=activity-day-gutter]").first.to_html
 
     get feed_project_activity_path(@project)
     get suite_url(response.body)
-    projet = css_select("[data-testid=activity-day-gutter]").first.to_html
+    project = css_select("[data-testid=activity-day-gutter]").first.to_html
 
-    assert_equal globale, projet,
+    assert_equal global, project,
       "un seul partial, une seule gouttière — pas deux copies qui divergeront"
   end
 
@@ -100,29 +100,29 @@ class ActivityDayGutterTest < ActionDispatch::IntegrationTest
   end
 
   def assert_journee_coupee_alignee
-    jours = css_select("[data-testid=activity-day]")
-    assert_equal 1, jours.size, "la suite ne ramène que la fin de la même journée"
+    days = css_select("[data-testid=activity-day]")
+    assert_equal 1, days.size, "la suite ne ramène que la fin de la même journée"
 
     assert_select "[data-testid=activity-day] [data-testid=date-chip]", 0,
       "la journée coupée ne se redate pas : une journée continue garde une seule mention de sa date"
     assert_select "[data-testid=activity-actors]", 0,
       "ni son compte de personnes actives, qui ne compterait que la part de cette tranche"
 
-    gouttieres = css_select("[data-testid=activity-day-gutter]")
-    assert_equal 1, gouttieres.size,
+    gutters = css_select("[data-testid=activity-day-gutter]")
+    assert_equal 1, gutters.size,
       "…mais la colonne de date, elle, reste tenue : sans gouttière, le bloc revient au bord gauche"
-    gouttiere = gouttieres.first
-    assert_equal "true", gouttiere["aria-hidden"],
+    gutter = gutters.first
+    assert_equal "true", gutter["aria-hidden"],
       "la gouttière tient une largeur, elle ne dit rien — un lecteur d'écran ne doit pas l'entendre"
-    assert_includes gouttiere["class"], "invisible",
+    assert_includes gutter["class"], "invisible",
       "elle occupe sa place sans se voir"
-    assert_includes gouttiere["class"], "hidden",
+    assert_includes gutter["class"], "hidden",
       "…et disparaît du flux en étroit, où la pastille se lit au-dessus et non à gauche"
-    assert_includes gouttiere["class"], "lg:block",
+    assert_includes gutter["class"], "lg:block",
       "…pour ne reprendre sa place qu'à partir du seuil où la rangée passe à deux colonnes"
     assert_select "[data-testid=activity-day-gutter] [data-testid=date-chip-suite]", 1,
       "sa largeur est celle de la vraie pastille du jour — c'est la même, à la même date"
-    assert_nil gouttiere.at_css("[data-testid=date-chip-suite]")["title"],
+    assert_nil gutter.at_css("[data-testid=date-chip-suite]")["title"],
       "et sans infobulle : rien à survoler sur ce qui ne se voit pas"
   end
 end

@@ -113,11 +113,11 @@ class Question < ApplicationRecord
   def revise!(attrs)
     attrs = attrs.to_h.with_indifferent_access
     recording.update!(title: attrs[:title]) if attrs.key?(:title) && attrs[:title].present?
-    champs = {}
-    champs[:frequency] = attrs[:frequency] if attrs.key?(:frequency) && attrs[:frequency].present?
-    champs[:ask_hour]  = attrs[:ask_hour] if attrs.key?(:ask_hour) && attrs[:ask_hour].present?
-    champs[:paused]    = ActiveModel::Type::Boolean.new.cast(attrs[:paused]) if attrs.key?(:paused)
-    update!(champs) if champs.any?
+    fields = {}
+    fields[:frequency] = attrs[:frequency] if attrs.key?(:frequency) && attrs[:frequency].present?
+    fields[:ask_hour]  = attrs[:ask_hour] if attrs.key?(:ask_hour) && attrs[:ask_hour].present?
+    fields[:paused]    = ActiveModel::Type::Boolean.new.cast(attrs[:paused]) if attrs.key?(:paused)
+    update!(fields) if fields.any?
     assign_participants!(attrs[:participant_ids]) if attrs.key?(:participant_ids)
     recording
   end

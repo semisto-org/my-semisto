@@ -16,7 +16,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   test "on pointe depuis la barre sans quitter la page, et le panneau reste ouvert" do
     sign_in_as @user
     visit root_path(ancienne: 1)
-    chemin_avant = current_path
+    path_before = current_path
 
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
@@ -37,7 +37,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     # …le panneau est TOUJOURS ouvert…
     assert_selector "[data-testid=tray-panel-timesheets]"
     # …et la page n'a pas bougé. C'est l'issue entière, en une assertion.
-    assert_equal chemin_avant, current_path
+    assert_equal path_before, current_path
 
     # Le formulaire est prêt pour une seconde saisie : date à aujourd'hui, heures
     # vides. #1094 — la remise à zéro suit la réponse Turbo, elle n'est pas dans
@@ -108,8 +108,8 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
                  "texte blanc sur le plein — c'est le renversement qui le rend lisible"
     # Le voisin, lui, n'est PAS peint : il laisse voir la gouttière `loam-100` de
     # la barre, et c'est elle qui fait lire le contrôle comme un choix.
-    voisin = find("[data-testid=tray-timesheet-billable]", visible: false).find(:xpath, "..")
-    assert_equal [ 0, 0, 0, 0.0 ], lire_couleur(voisin.native.css_value("background-color"))
+    neighbour = find("[data-testid=tray-timesheet-billable]", visible: false).find(:xpath, "..")
+    assert_equal [ 0, 0, 0, 0.0 ], lire_couleur(neighbour.native.css_value("background-color"))
     screenshot_responsive("timesheet-segment-semos")
 
     choisir_le_projet_du_tiroir! "Verger de Yvoir"
@@ -173,13 +173,13 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   # ── Le sélecteur de projet avec recherche (demande Michael, 2026-08-21) ─────
 
   test "le sélecteur cherche un projet, groupes compris, et le retient" do
-    %w[Abeille Zèbre].each do |nom|
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, time_tracking_enabled: true)
+    %w[Abeille Zèbre].each do |name|
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, time_tracking_enabled: true)
       p.project_memberships.find_or_create_by!(user: @user)
     end
-    formation = Project.create!(hub: @hub, name: "Cursus 2026", kind: "academy",
+    training = Project.create!(hub: @hub, name: "Cursus 2026", kind: "academy",
                                 creator: @user, time_tracking_enabled: true)
-    formation.project_memberships.find_or_create_by!(user: @user)
+    training.project_memberships.find_or_create_by!(user: @user)
 
     sign_in_as @user
     visit root_path(ancienne: 1)
@@ -212,14 +212,14 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     js_click "[data-testid=tray-timesheet-project-picker] [data-value]:not([hidden])"
     assert_selector "[data-testid=tray-timesheet-project-button]", text: "Cursus 2026"
     # Le `<select>` — ce que le formulaire soumet — porte bien le nouveau choix.
-    assert_equal formation.id.to_s, find("[data-testid=tray-timesheet-project]", visible: :all).value
+    assert_equal training.id.to_s, find("[data-testid=tray-timesheet-project]", visible: :all).value
 
     # Et la ligne pointée atterrit sur CE projet : le sélecteur n'est pas décoratif.
     js_fill "timesheet[hours]", "3"
     js_submit "[data-testid=tray-timesheet-submit]"
     assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR # #883
     assert_equal 3.0, Timesheet.where(user: @user).order(:created_at).last.hours.to_f
-    assert_equal formation.id, Timesheet.where(user: @user).order(:created_at).last.recording.bucket_id
+    assert_equal training.id, Timesheet.where(user: @user).order(:created_at).last.recording.bucket_id
   end
 
   # Pas de projet présélectionné (Michael, 2026-09-06, après la démo du Semisto
@@ -235,25 +235,25 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
 
-    invite = I18n.t("ui.tray_timesheet_projet_choisir")
-    assert_selector "[data-testid=tray-timesheet-project-button]", text: invite
+    guest = I18n.t("ui.tray_timesheet_projet_choisir")
+    assert_selector "[data-testid=tray-timesheet-project-button]", text: guest
     assert_equal "", find("[data-testid=tray-timesheet-project]", visible: :all).value
     # La contrainte native est partie avec le select rangé — sinon l'envoi
     # ci-dessous serait bloqué sans un mot, et ce banc n'aurait rien à mesurer.
     assert_equal false, page.evaluate_script("document.querySelector('[data-testid=tray-timesheet-project]').required")
     assert_equal "true", find("[data-testid=tray-timesheet-project-button]")["aria-required"]
 
-    couleur_du_libelle = -> {
+    label_color = -> {
       page.evaluate_script("getComputedStyle(document.querySelector('[data-testid=tray-timesheet-project-button] [data-select-search-target=label]')).color")
     }
-    attenue = couleur_du_libelle.call
+    dimmed = label_color.call
 
     # L'invite n'est PAS une ligne de la liste : « Choisir un projet… » ne se choisit pas.
     js_click "[data-testid=tray-timesheet-project-button]"
     assert_selector "[data-testid=tray-timesheet-project-search]"
     within "[data-testid=tray-timesheet-project-list]" do
       assert_text "Verger de Yvoir"
-      assert_no_text invite
+      assert_no_text guest
     end
     assert_empty all("[data-testid=tray-timesheet-project-list] [data-value='']", visible: :all)
     js_click "[data-testid=tray-timesheet-project-button]" # referme, sans choisir
@@ -268,18 +268,18 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     assert_equal 0, Timesheet.where(user: @user).count
     assert_equal 2.0, find("[data-testid=tray-timesheet-hours]").value.to_f
     assert_equal "7", find("[data-testid=tray-timesheet-km]").value
-    assert_selector "[data-testid=tray-timesheet-project-button]", text: invite
+    assert_selector "[data-testid=tray-timesheet-project-button]", text: guest
 
     # On choisit : le libellé quitte le registre atténué, et l'envoi passe.
     choisir_le_projet_du_tiroir! "Verger de Yvoir"
-    assert_not_equal attenue, couleur_du_libelle.call,
+    assert_not_equal dimmed, label_color.call,
       "le libellé du bouton garde la couleur de l'invite après un vrai choix"
     js_fill "timesheet[hours]", "2"
     js_submit "[data-testid=tray-timesheet-submit]"
     assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
     assert_equal @project.id, Timesheet.where(user: @user).sole.recording.bucket_id
     # …et le formulaire repart sur l'invite : pas de projet posé pour la ligne suivante.
-    assert_selector "[data-testid=tray-timesheet-project-button]", text: invite
+    assert_selector "[data-testid=tray-timesheet-project-button]", text: guest
   end
 
   test "une recherche sans résultat le dit, au lieu d'une liste vide" do
@@ -340,9 +340,9 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     js_submit "[data-testid=tray-timesheet-submit]"
 
     assert_selector "[data-testid=tray-timesheet-saved]", wait: ATTENTE_SERVEUR
-    ligne = Timesheet.where(user: @user).order(:created_at).last
-    assert ligne.beyond_package?
-    assert ligne.billable?
+    row = Timesheet.where(user: @user).order(:created_at).last
+    assert row.beyond_package?
+    assert row.billable?
   end
 
   private
@@ -353,24 +353,24 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   # #1350 — capture, script et relecture dans la MÊME reprise partagée : le tiroir
   # se re-rend à chaque `change`, donc le nœud peut mourir entre la capture et le
   # geste. Poser `checked = true` est idempotent — un rejeu ne coche rien deux fois.
-  def cocher!(selecteur)
-    sur_le_noeud_vivant!("cocher #{selecteur}") do
-      el = find(selecteur, visible: :all)
+  def cocher!(selector)
+    sur_le_noeud_vivant!("cocher #{selector}") do
+      el = find(selector, visible: :all)
       page.execute_script(
         "arguments[0].checked = true; arguments[0].dispatchEvent(new Event('change', {bubbles: true}))", el
       )
-      assert el.checked?, "#{selecteur} n'est pas cochée après le geste"
+      assert el.checked?, "#{selector} n'est pas cochée après le geste"
     end
   end
 
   # #1350 — même enveloppe que `cocher!`, pour la même raison.
-  def basculer!(selecteur_radio)
-    sur_le_noeud_vivant!("basculer #{selecteur_radio}") do
-      el = find(selecteur_radio, visible: :all)
+  def basculer!(radio_selector)
+    sur_le_noeud_vivant!("basculer #{radio_selector}") do
+      el = find(radio_selector, visible: :all)
       page.execute_script(
         "arguments[0].checked = true; arguments[0].dispatchEvent(new Event('change', {bubbles: true}))", el
       )
-      assert el.checked?, "#{selecteur_radio} n'est pas retenu après la bascule"
+      assert el.checked?, "#{radio_selector} n'est pas retenu après la bascule"
     end
   end
 end

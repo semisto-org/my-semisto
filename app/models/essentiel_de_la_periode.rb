@@ -25,8 +25,8 @@ class EssentielDeLaPeriode
       },
       taches_par_projet_max: Reports::ActivityDigest::TODOS_PER_PROJECT,
       messages: d.messages.map { |m| message(m) },
-      evenements: d.events.map { |tenu| evenement(tenu) },
-      taches: d.completed_todos_by_project.map { |projet, taches| { projet: pastille(projet), taches: taches.map { |t| tache(t) } } },
+      evenements: d.events.map { |held| evenement(held) },
+      taches: d.completed_todos_by_project.map { |project, tasks| { projet: pastille(project), taches: tasks.map { |t| tache(t) } } },
       heures: d.hours.map { |l| heures(l) }
     }
   end
@@ -35,40 +35,40 @@ class EssentielDeLaPeriode
 
   def aides = ApplicationController.helpers
 
-  def pastille(projet)
-    { id: projet.id, name: projet.name, pole: ActiviteDuProjet.pole(projet.pole) }
+  def pastille(project)
+    { id: project.id, name: project.name, pole: ActiviteDuProjet.pole(project.pole) }
   end
 
   def personne(user) = user && { id: user.id, name: user.display_name }
 
   def message(m)
-    extrait = m.recordable.body.to_plain_text.squish
+    excerpt = m.recordable.body.to_plain_text.squish
     {
       recording_id: m.id,
       titre: m.title.presence || aides.recordable_label("Message"),
       auteur: personne(m.creator),
       date: m.created_at.to_date.iso8601,
-      extrait: extrait.presence&.truncate(260),
+      extrait: excerpt.presence&.truncate(260),
       commentaires: @digest.comment_counts[m.id].to_i,
       projet: pastille(m.bucket),
       lien: ActiviteDuProjet.lien(m)
     }
   end
 
-  def evenement(tenu)
-    entree = tenu.entry
+  def evenement(held)
+    entry = held.entry
     {
-      recording_id: tenu.recording.id,
-      titre: tenu.recording.title,
-      date: entree.starts_at.to_date.iso8601,
-      toute_la_journee: entree.all_day?,
-      debut: (I18n.l(entree.starts_at, format: :heure) unless entree.all_day?),
-      fin: (I18n.l(entree.ends_at, format: :heure) if entree.ends_at && !entree.all_day?),
-      lieu: entree.location.presence,
-      projet: pastille(tenu.recording.bucket),
-      personnes: tenu.people.map { |u| personne(u) },
-      presents: tenu.attended,
-      lien: ActiviteDuProjet.lien(tenu.recording)
+      recording_id: held.recording.id,
+      titre: held.recording.title,
+      date: entry.starts_at.to_date.iso8601,
+      toute_la_journee: entry.all_day?,
+      debut: (I18n.l(entry.starts_at, format: :heure) unless entry.all_day?),
+      fin: (I18n.l(entry.ends_at, format: :heure) if entry.ends_at && !entry.all_day?),
+      lieu: entry.location.presence,
+      projet: pastille(held.recording.bucket),
+      personnes: held.people.map { |u| personne(u) },
+      presents: held.attended,
+      lien: ActiviteDuProjet.lien(held.recording)
     }
   end
 
@@ -80,10 +80,10 @@ class EssentielDeLaPeriode
     }
   end
 
-  def heures(ligne)
+  def heures(row)
     {
-      personne: personne(ligne.user), heures: ligne.hours.to_f, heures_label: aides.hours_label(ligne.hours),
-      projets: ligne.projects.map { |projet, h| { id: projet.id, name: projet.name, heures: h.to_f, heures_label: aides.hours_label(h) } }
+      personne: personne(row.user), heures: row.hours.to_f, heures_label: aides.hours_label(row.hours),
+      projets: row.projects.map { |project, h| { id: project.id, name: project.name, heures: h.to_f, heures_label: aides.hours_label(h) } }
     }
   end
 end

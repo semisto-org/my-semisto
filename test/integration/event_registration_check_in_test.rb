@@ -69,9 +69,9 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
     @marie.update!(checked_in_at: Time.current)
     get schedule_entry_registrations_path(@recording, format: :csv)
     assert_response :success
-    lignes = response.body.delete_prefix("﻿").lines.map(&:chomp)
-    assert_equal "Prénom;Nom;E-mail;Téléphone;Repas;Inscrit·e le;Présent·e", lignes.first
-    assert(lignes.any? { |l| l.start_with?("Marie;Curie;marie@example.org;;Végé;") && l.end_with?(";Oui") })
+    rows = response.body.delete_prefix("﻿").lines.map(&:chomp)
+    assert_equal "Prénom;Nom;E-mail;Téléphone;Repas;Inscrit·e le;Présent·e", rows.first
+    assert(rows.any? { |l| l.start_with?("Marie;Curie;marie@example.org;;Végé;") && l.end_with?(";Oui") })
   end
 
   test "le remerciement part aux seul·es présent·es, une seule fois" do
@@ -124,9 +124,9 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
 
   test "un membre du hub qui ne fait que LIRE le projet : ni la section, ni le menu, et 404 sur chaque porte" do
     @project.update!(access: "invite_only")
-    lecteur = users(:two)
-    refute @project.writable_by?(lecteur)
-    sign_in_as lecteur
+    reader = users(:two)
+    refute @project.writable_by?(reader)
+    sign_in_as reader
     post switch_hub_path(@hub)
 
     get schedule_entry_registrations_path(@recording)
@@ -157,11 +157,11 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
     reg = @form.registrations.create!(first_name: "-2+3", last_name: "@cmd", email: "tab@example.org", phone: "+32 2 123 45 67")
     reg.update_columns(answers: { "f_repas123" => "\t=1+1" })
     get schedule_entry_registrations_path(@recording, format: :csv)
-    lignes = CSV.parse(response.body.delete_prefix("\uFEFF"), col_sep: ";")
-    formule = lignes.find { _1[2] == "formule@example.org" }
-    assert_equal [ "'=HYPERLINK(1)", "'+SUM(A1)" ], formule[0, 2]
-    assert_equal "+32 470 12 34 56", formule[3]
-    tab = lignes.find { _1[2] == "tab@example.org" }
+    rows = CSV.parse(response.body.delete_prefix("\uFEFF"), col_sep: ";")
+    formula = rows.find { _1[2] == "formule@example.org" }
+    assert_equal [ "'=HYPERLINK(1)", "'+SUM(A1)" ], formula[0, 2]
+    assert_equal "+32 470 12 34 56", formula[3]
+    tab = rows.find { _1[2] == "tab@example.org" }
     assert_equal [ "'-2+3", "'@cmd", "+32 2 123 45 67", "'\t=1+1" ], tab.values_at(0, 1, 3, 4)
   end
 end

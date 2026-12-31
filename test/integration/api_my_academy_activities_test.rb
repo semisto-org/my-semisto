@@ -16,24 +16,24 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   # `jours` : Date, ou { jour:, lieu:, point: } (lieu libre de la séance, point de rendez-vous).
-  def session!(nom, jours: [], statut: "planned", hub: @hub, membre: true, type: @type, places: nil)
-    createur = @moi
-    projet = Project.create!(hub: hub, name: nom, kind: "academy", academy_status: statut, registration_mode: "closed",
-                             creator: createur, access: "invite_only", training_type: (hub == @hub ? type : nil),
+  def session!(name, jours: [], statut: "planned", hub: @hub, membre: true, type: @type, places: nil)
+    creator = @moi
+    project = Project.create!(hub: hub, name: name, kind: "academy", academy_status: statut, registration_mode: "closed",
+                             creator: creator, access: "invite_only", training_type: (hub == @hub ? type : nil),
                              max_participants: places.to_i)
-    projet.project_memberships.create!(user: @moi) if membre
-    projet.project_memberships.create!(user: @autre) unless membre
+    project.project_memberships.create!(user: @moi) if membre
+    project.project_memberships.create!(user: @autre) unless membre
     unless jours.empty?
-      calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: createur).root_recording
+      calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: creator).root_recording
       jours.each do |spec|
-        jour, lieu, point = spec.is_a?(Hash) ? [ spec.fetch(:jour), spec[:lieu], spec[:point] ] : [ spec, nil, nil ]
-        Recording.compose!(bucket: projet, creator: createur, parent: calendrier,
-                           recordable: ScheduleEntry.new(starts_at: jour.to_time.change(hour: 9), ends_at: jour.to_time.change(hour: 17),
-                                                         location: lieu, meeting_point: point),
+        day, venue, point = spec.is_a?(Hash) ? [ spec.fetch(:jour), spec[:lieu], spec[:point] ] : [ spec, nil, nil ]
+        Recording.compose!(bucket: project, creator: creator, parent: calendar,
+                           recordable: ScheduleEntry.new(starts_at: day.to_time.change(hour: 9), ends_at: day.to_time.change(hour: 17),
+                                                         location: venue, meeting_point: point),
                            title: "Séance")
       end
     end
-    projet
+    project
   end
 
   def auth_for(user, scopes)
@@ -41,12 +41,12 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
-  def inscrire!(projet, statut)
-    liste = projet.tools.find_by(kind: "participant_list")&.root_recording ||
-            projet.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-    contact = projet.hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Exemple", email: "alice#{SecureRandom.hex(3)}@exemple.org")
-    Recording.compose!(bucket: projet, creator: @moi, parent: liste,
-                       recordable: Participant.new(contact: contact, status: statut, source: "manual"), title: "Alice")
+  def inscrire!(project, status)
+    list = project.tools.find_by(kind: "participant_list")&.root_recording ||
+            project.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+    contact = project.hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Exemple", email: "alice#{SecureRandom.hex(3)}@exemple.org")
+    Recording.compose!(bucket: project, creator: @moi, parent: list,
+                       recordable: Participant.new(contact: contact, status: status, source: "manual"), title: "Alice")
   end
 
   def lire(params = {})
@@ -56,54 +56,54 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "échéanciers en retard : ceux des sessions que je vois, avec le montant et les relances ; rien d'une session invisible ni d'une inscription annulée" do
-    mienne = session!("Focus d'automne", jours: [ Date.current + 30 ])
-    cachee = session!("Session d'une autre équipe", jours: [ Date.current + 30 ], membre: false)
-    plan_pour = lambda do |rec|
+    mine = session!("Focus d'automne", jours: [ Date.current + 30 ])
+    hidden = session!("Session d'une autre équipe", jours: [ Date.current + 30 ], membre: false)
+    plan_for = lambda do |rec|
       travel_to(Date.current - 40) { PaymentPlan.define!(rec.recordable, [ { amount_cents: 30_000, due_on: Date.current + 10 }, { amount_cents: 50_000, due_on: Date.current + 60 } ]) }
     end
-    en_retard = inscrire!(mienne, "registered")
-    plan_pour.(en_retard)
-    annulee = inscrire!(mienne, "cancelled")
-    plan_pour.(annulee)
-    plan_pour.(inscrire!(cachee, "registered"))
+    overdue = inscrire!(mine, "registered")
+    plan_for.(overdue)
+    cancelled = inscrire!(mine, "cancelled")
+    plan_for.(cancelled)
+    plan_for.(inscrire!(hidden, "registered"))
     memberships(:one_wallonie).update_column(:role, "member")
 
-    retards = lire.fetch("echeances_en_retard")
-    assert_equal [ en_retard.id ], retards.map { |r| r["id"] }
-    ligne = retards.first
-    assert_equal "Focus d'automne", ligne["session"]
-    assert_match %r{\A/app/academy/sessions/\d+\?collect=#{en_retard.id}\z}, ligne["url"]
-    assert_equal 30_000, ligne.dig("retard", "en_retard_cents")
-    assert_equal 30, ligne.dig("retard", "jours")
-    assert_equal 0, ligne.dig("retard", "relances")
-    assert_equal Date.current.iso8601, ligne.dig("retard", "prochaine_relance")
+    delays = lire.fetch("echeances_en_retard")
+    assert_equal [ overdue.id ], delays.map { |r| r["id"] }
+    row = delays.first
+    assert_equal "Focus d'automne", row["session"]
+    assert_match %r{\A/app/academy/sessions/\d+\?collect=#{overdue.id}\z}, row["url"]
+    assert_equal 30_000, row.dig("retard", "en_retard_cents")
+    assert_equal 30, row.dig("retard", "jours")
+    assert_equal 0, row.dig("retard", "relances")
+    assert_equal Date.current.iso8601, row.dig("retard", "prochaine_relance")
   end
 
   test "les sessions : à venir par date, passées (faites ou annulées) repliées à part, inscrits et places" do
-    tard = session!("Greffe d'avril", jours: [ Date.current + 60 ], places: 12)
-    tot = session!("Taille d'hiver", jours: [ Date.current + 10, Date.current + 11 ])
-    faite = session!("Taille d'automne", jours: [ Date.current - 40 ], statut: "done")
-    annulee = session!("Visite annulée", jours: [ Date.current + 5 ], statut: "cancelled")
-    sans = session!("Sans séance")
-    inscrire!(tard, "registered")
-    inscrire!(tard, "confirmed")
-    inscrire!(tard, "cancelled")
+    late = session!("Greffe d'avril", jours: [ Date.current + 60 ], places: 12)
+    early = session!("Taille d'hiver", jours: [ Date.current + 10, Date.current + 11 ])
+    done = session!("Taille d'automne", jours: [ Date.current - 40 ], statut: "done")
+    cancelled = session!("Visite annulée", jours: [ Date.current + 5 ], statut: "cancelled")
+    without = session!("Sans séance")
+    inscrire!(late, "registered")
+    inscrire!(late, "confirmed")
+    inscrire!(late, "cancelled")
 
     a = lire
-    assert_equal [ tot.id, tard.id, sans.id ], a["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
+    assert_equal [ early.id, late.id, without.id ], a["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
     assert_nil a["a_venir"].last["du"], "« date à fixer » : pas de date"
-    assert_equal [ annulee.id, faite.id ].sort, a["passees"].map { |s| s["id"] }.sort
-    greffe = a["a_venir"].find { |s| s["id"] == tard.id }
-    assert_equal 2, greffe["inscrits"], "inscrit·es = registered + confirmed, comme le Remplissage"
-    assert_equal 12, greffe["capacite"]
-    assert_equal({ "id" => @type.id, "nom" => "Taille" }, greffe["type"])
-    assert_equal "#EF4444", greffe["couleur"]
-    assert_equal (Date.current + 60).iso8601, greffe["du"]
-    hiver = a["a_venir"].first
-    assert_equal [ (Date.current + 10).iso8601, (Date.current + 11).iso8601 ], [ hiver["du"], hiver["au"] ]
-    assert_nil hiver["capacite"], "ni places ni quotas : illimité"
-    assert a["passees"].find { |s| s["id"] == annulee.id }["annulee"]
-    assert_match %r{\A/}, greffe["url"]
+    assert_equal [ cancelled.id, done.id ].sort, a["passees"].map { |s| s["id"] }.sort
+    registry = a["a_venir"].find { |s| s["id"] == late.id }
+    assert_equal 2, registry["inscrits"], "inscrit·es = registered + confirmed, comme le Remplissage"
+    assert_equal 12, registry["capacite"]
+    assert_equal({ "id" => @type.id, "nom" => "Taille" }, registry["type"])
+    assert_equal "#EF4444", registry["couleur"]
+    assert_equal (Date.current + 60).iso8601, registry["du"]
+    winter = a["a_venir"].first
+    assert_equal [ (Date.current + 10).iso8601, (Date.current + 11).iso8601 ], [ winter["du"], winter["au"] ]
+    assert_nil winter["capacite"], "ni places ni quotas : illimité"
+    assert a["passees"].find { |s| s["id"] == cancelled.id }["annulee"]
+    assert_match %r{\A/}, registry["url"]
   end
 
   test "les sessions : plusieurs lieux de séances distincts, joints ; le lieu du projet en repli" do
@@ -113,9 +113,9 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
       { jour: Date.current + 21, lieu: "Jardins d'ici" },
       { jour: Date.current + 22, lieu: "Les 4 Sources" }
     ])
-    repli = session!("Repli projet", jours: [ Date.current + 30 ])
-    repli.update!(training_location: sources)
-    meme = session!("Même lieu trois fois", jours: [
+    fallback = session!("Repli projet", jours: [ Date.current + 30 ])
+    fallback.update!(training_location: sources)
+    same = session!("Même lieu trois fois", jours: [
       { jour: Date.current + 40, lieu: "Erpent" },
       { jour: Date.current + 41, lieu: "Erpent" }
     ])
@@ -133,14 +133,14 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
     a = lire
     assert_equal "Les 4 Sources · Jardins d'ici", a["a_venir"].find { |s| s["id"] == multi.id }["lieu"]
-    assert_equal "Les 4 Sources", a["a_venir"].find { |s| s["id"] == repli.id }["lieu"]
-    assert_equal "Erpent", a["a_venir"].find { |s| s["id"] == meme.id }["lieu"]
+    assert_equal "Les 4 Sources", a["a_venir"].find { |s| s["id"] == fallback.id }["lieu"]
+    assert_equal "Erpent", a["a_venir"].find { |s| s["id"] == same.id }["lieu"]
     assert_equal "En visio", a["a_venir"].find { |s| s["id"] == visio.id }["lieu"]
     assert_equal "9h, Maison du verger · 9h, Les 4 Sources", a["a_venir"].find { |s| s["id"] == rendezvous.id }["lieu"]
     assert_equal "Erpent", a["a_venir"].find { |s| s["id"] == prime.id }["lieu"], "un lieu saisi prime sur le point de rendez-vous"
 
-    bulles = seances_de_la_frise.select { |s| s["session"] == "Deux rendez-vous" }
-    assert_equal [ "9h, Maison du verger", "9h, Les 4 Sources" ], bulles.map { |s| s["lieu"] }
+    bubbles = seances_de_la_frise.select { |s| s["session"] == "Deux rendez-vous" }
+    assert_equal [ "9h, Maison du verger", "9h, Les 4 Sources" ], bubbles.map { |s| s["lieu"] }
   end
 
   test "les onglets de la lentille : Activités mène à la v2, le reste à la v1" do
@@ -157,8 +157,8 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   test "le workflow d'une session : à lancer quand son type a des étapes et qu'il n'est pas lancé" do
     @type.workflow_steps.create!(title: "Publier", phase: "publish", anchor: "published", offset_days: 0, at_time: "09:00")
     session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    ligne = lire["a_venir"].first
-    assert_equal "a_lancer", ligne.dig("workflow", "etat")
+    row = lire["a_venir"].first
+    assert_equal "a_lancer", row.dig("workflow", "etat")
   end
 
   def workflow_de_taille!
@@ -168,9 +168,9 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
                                     body: "<p>Bonjour</p>", recipients: %w[participants], send_mode: "review")
   end
 
-  def echeance!(projet, titre, due:, statut:, cle: "first_day")
-    WorkflowRun.create!(project: projet, step: @step, action: @action, kind: "email", occurrence_key: cle,
-                        due_at: due, status: statut, title: titre)
+  def echeance!(project, title, due:, statut:, cle: "first_day")
+    WorkflowRun.create!(project: project, step: @step, action: @action, kind: "email", occurrence_key: cle,
+                        due_at: due, status: statut, title: title)
   end
 
   test "workflow : une session dont le type n'a pas d'étapes n'en annonce aucun, et « Cette semaine » est vide" do
@@ -182,11 +182,11 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "workflow : une session lancée montre sa phase, sa prochaine échéance et ce qui attend quelqu'un, et « Cette semaine » les rassemble" do
     workflow_de_taille!
-    projet = session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    projet.update!(academy_status: "confirmed", workflow_started_at: Time.current)
-    echeance!(projet, "Infos pratiques", due: 2.days.ago, statut: "review")
-    echeance!(projet, "Rappel la veille", due: 3.days.from_now, statut: "planned", cle: "first_day-1")
-    echeance!(projet, "Bilan", due: 30.days.from_now, statut: "planned", cle: "last_day")
+    project = session!("Taille d'hiver", jours: [ Date.current + 10 ])
+    project.update!(academy_status: "confirmed", workflow_started_at: Time.current)
+    echeance!(project, "Infos pratiques", due: 2.days.ago, statut: "review")
+    echeance!(project, "Rappel la veille", due: 3.days.from_now, statut: "planned", cle: "first_day-1")
+    echeance!(project, "Bilan", due: 30.days.from_now, statut: "planned", cle: "last_day")
 
     a = lire
     w = a["a_venir"].sole["workflow"]
@@ -200,13 +200,13 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "workflow : plus rien d'ouvert, il est terminé ; une session annulée sort de « Cette semaine »" do
     workflow_de_taille!
-    faite = session!("Faite", jours: [ Date.current + 10 ])
-    faite.update!(academy_status: "confirmed", workflow_started_at: Time.current)
-    echeance!(faite, "Infos pratiques", due: 1.day.ago, statut: "done")
-    annulee = session!("Annulée", jours: [ Date.current + 12 ])
-    annulee.update!(academy_status: "confirmed", workflow_started_at: Time.current)
-    echeance!(annulee, "Infos pratiques", due: 1.day.from_now, statut: "planned")
-    annulee.update!(academy_status: "cancelled")
+    done = session!("Faite", jours: [ Date.current + 10 ])
+    done.update!(academy_status: "confirmed", workflow_started_at: Time.current)
+    echeance!(done, "Infos pratiques", due: 1.day.ago, statut: "done")
+    cancelled = session!("Annulée", jours: [ Date.current + 12 ])
+    cancelled.update!(academy_status: "confirmed", workflow_started_at: Time.current)
+    echeance!(cancelled, "Infos pratiques", due: 1.day.from_now, statut: "planned")
+    cancelled.update!(academy_status: "cancelled")
 
     a = lire
     assert_equal "termine", a["a_venir"].sole["workflow"]["etat"]
@@ -215,25 +215,25 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "la frise : dix mois à partir de debut, trois mois avant et après, une ligne par type, les congés" do
-    debut = Date.new(Date.current.year + 1, 1, 1)
-    dedans = session!("Taille de janvier", jours: [ debut + 14 ])
-    session!("Greffe d'octobre", jours: [ Date.new(debut.year, 10, 20) ], type: @hub.training_types.create!(name: "Greffe"))
-    session!("Hors frise", jours: [ Date.new(debut.year, 11, 3) ])
-    @hub.training_holidays.create!(date: debut + 1, label: "Congé d'hiver")
+    start = Date.new(Date.current.year + 1, 1, 1)
+    inside = session!("Taille de janvier", jours: [ start + 14 ])
+    session!("Greffe d'octobre", jours: [ Date.new(start.year, 10, 20) ], type: @hub.training_types.create!(name: "Greffe"))
+    session!("Hors frise", jours: [ Date.new(start.year, 11, 3) ])
+    @hub.training_holidays.create!(date: start + 1, label: "Congé d'hiver")
 
-    f = lire(debut: debut.strftime("%Y-%m"))["frise"]
-    assert_equal debut.strftime("%Y-%m"), f["debut"]
-    assert_equal Date.new(debut.year, 10, 31).iso8601, f["fin"]
+    f = lire(debut: start.strftime("%Y-%m"))["frise"]
+    assert_equal start.strftime("%Y-%m"), f["debut"]
+    assert_equal Date.new(start.year, 10, 31).iso8601, f["fin"]
     assert_equal 10, f["mois"].size
-    assert_equal Date.new(debut.year - 1, 10, 1).strftime("%Y-%m"), f["precedent"]
-    assert_equal Date.new(debut.year, 4, 1).strftime("%Y-%m"), f["suivant"]
+    assert_equal Date.new(start.year - 1, 10, 1).strftime("%Y-%m"), f["precedent"]
+    assert_equal Date.new(start.year, 4, 1).strftime("%Y-%m"), f["suivant"]
     assert_equal %w[Taille Greffe], f["lignes"].map { |l| l["nom"] }
-    seance = f["lignes"].first["seances"].first
-    assert_equal dedans.id, seance["session_id"]
-    assert_equal (debut + 14).iso8601, seance["du"]
+    class_session = f["lignes"].first["seances"].first
+    assert_equal inside.id, class_session["session_id"]
+    assert_equal (start + 14).iso8601, class_session["du"]
     assert_equal "/app/academy/types/#{@type.id}/sessions", f["lignes"].first["url"]
     assert_not(f["lignes"].flat_map { |l| l["seances"] }.any? { |s| s["session"] == "Hors frise" })
-    assert_equal [ { "du" => (debut + 1).iso8601, "au" => (debut + 1).iso8601, "libelle" => "Congé d'hiver" } ], f["conges"]
+    assert_equal [ { "du" => (start + 1).iso8601, "au" => (start + 1).iso8601, "libelle" => "Congé d'hiver" } ], f["conges"]
     assert_equal %w[prepare publish before during after close], f["phases"].map { |p| p["cle"] }
   end
 
@@ -242,38 +242,38 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "la frise : deux sessions au même lieu à la même heure se signalent l'une l'autre" do
-    jour = Date.current + 10
-    lieu = @hub.training_locations.create!(name: "Ferme d'Ahinvaux")
-    taille = session!("Taille productive", jours: [ jour ])
-    greffe = session!("Greffe", jours: [ jour ])
-    [ taille, greffe ].each { |p| p.update!(training_location: lieu) }
+    day = Date.current + 10
+    venue = @hub.training_locations.create!(name: "Ferme d'Ahinvaux")
+    size = session!("Taille productive", jours: [ day ])
+    registry = session!("Greffe", jours: [ day ])
+    [ size, registry ].each { |p| p.update!(training_location: venue) }
 
-    seances = seances_de_la_frise
-    assert_equal 2, seances.size
-    assert(seances.all? { |x| x["conflits"].any? })
-    assert(seances.any? { |x| x["conflits"].include?("Même lieu que Greffe") })
-    assert(seances.any? { |x| x["conflits"].include?("Même lieu que Taille productive") })
+    class_sessions = seances_de_la_frise
+    assert_equal 2, class_sessions.size
+    assert(class_sessions.all? { |x| x["conflits"].any? })
+    assert(class_sessions.any? { |x| x["conflits"].include?("Même lieu que Greffe") })
+    assert(class_sessions.any? { |x| x["conflits"].include?("Même lieu que Taille productive") })
   end
 
   test "la frise : un·e formateur·rice dans deux sessions le même jour se signale ; un congé reste sur la frise sans conflit" do
-    jour = Date.current + 10
+    day = Date.current + 10
     christophe = @hub.contacts.create!(first_name: "Christophe", last_name: "Formateur", kind: "person")
-    session!("Taille productive", jours: [ jour ]).update!(facilitator_ids: [ christophe.id ])
-    session!("Greffe", jours: [ jour ]).update!(facilitator_ids: [ christophe.id ])
-    TrainingHoliday.create_period!(hub: @hub, starts_on: jour, label: "Pont")
+    session!("Taille productive", jours: [ day ]).update!(facilitator_ids: [ christophe.id ])
+    session!("Greffe", jours: [ day ]).update!(facilitator_ids: [ christophe.id ])
+    TrainingHoliday.create_period!(hub: @hub, starts_on: day, label: "Pont")
 
     f = lire(debut: Date.current.strftime("%Y-%m"))["frise"]
-    conflits = f["lignes"].flat_map { |l| l["seances"] }.flat_map { |x| x["conflits"] }
-    assert(conflits.any? { |c| c.start_with?("Même formateur·rice : #{christophe.display_name}") }, conflits.inspect)
-    assert(conflits.none? { |c| c.start_with?("Congés scolaires") }, conflits.inspect)
+    conflicts = f["lignes"].flat_map { |l| l["seances"] }.flat_map { |x| x["conflits"] }
+    assert(conflicts.any? { |c| c.start_with?("Même formateur·rice : #{christophe.display_name}") }, conflicts.inspect)
+    assert(conflicts.none? { |c| c.start_with?("Congés scolaires") }, conflicts.inspect)
     assert_includes f["conges"].map { |c| c["libelle"] }, "Pont"
   end
 
   test "la frise : sans lieu ni formateur·rice partagé, aucun conflit ; un mois sans séance est vide" do
-    jour = Date.current + 10
-    session!("Taille productive", jours: [ jour ])
-    session!("Greffe", jours: [ jour ])
-    TrainingHoliday.create_period!(hub: @hub, starts_on: jour + 20, ends_on: jour + 25, label: "Vacances")
+    day = Date.current + 10
+    session!("Taille productive", jours: [ day ])
+    session!("Greffe", jours: [ day ])
+    TrainingHoliday.create_period!(hub: @hub, starts_on: day + 20, ends_on: day + 25, label: "Vacances")
 
     f = lire(debut: Date.current.strftime("%Y-%m"))["frise"]
     assert_equal 2, f["lignes"].flat_map { |l| l["seances"] }.size
@@ -283,19 +283,19 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   end
 
   test "la frise : une séance porte de quoi remplir l'infobulle (session, lieu, animateur·rices, inscrit·es sur places, heures)" do
-    jour = Date.current + 10
-    lieu = @hub.training_locations.create!(name: "Ferme d'Ahinvaux")
+    day = Date.current + 10
+    venue = @hub.training_locations.create!(name: "Ferme d'Ahinvaux")
     christophe = @hub.contacts.create!(first_name: "Christophe", last_name: "Formateur", kind: "person")
-    taille = session!("Taille productive", jours: [ jour ], places: 12)
-    taille.update!(training_location: lieu, facilitator_ids: [ christophe.id ])
-    inscrire!(taille, "registered")
+    size = session!("Taille productive", jours: [ day ], places: 12)
+    size.update!(training_location: venue, facilitator_ids: [ christophe.id ])
+    inscrire!(size, "registered")
 
-    seance = seances_de_la_frise.sole
-    assert_equal "Taille productive", seance["session"]
-    assert_equal "Ferme d'Ahinvaux", seance["lieu"]
-    assert_equal [ christophe.display_name ], seance["animateurs"]
-    assert_equal [ 1, 12 ], seance.values_at("inscrits", "capacite")
-    assert_equal 8.hours, Time.zone.parse(seance["fin"]) - Time.zone.parse(seance["debut"]), "les heures de début et de fin"
+    class_session = seances_de_la_frise.sole
+    assert_equal "Taille productive", class_session["session"]
+    assert_equal "Ferme d'Ahinvaux", class_session["lieu"]
+    assert_equal [ christophe.display_name ], class_session["animateurs"]
+    assert_equal [ 1, 12 ], class_session.values_at("inscrits", "capacite")
+    assert_equal 8.hours, Time.zone.parse(class_session["fin"]) - Time.zone.parse(class_session["debut"]), "les heures de début et de fin"
   end
 
   test "un mois illisible vaut le mois courant, comme en v1" do
@@ -311,22 +311,22 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
   # ISC-1038 (#1161) : une SÉANCE annulée (l'événement lui-même) sort de la frise, et revient au rétablissement ;
   # lever l'annulation d'une activité fait réapparaître ses séances, sans purge ni intervention.
   test "la frise : une séance annulée sort et revient au rétablissement ; lever l'annulation d'une activité rend ses séances" do
-    vivante = session!("Taille des fruitiers", jours: [ Date.current + 10 ])
-    seance = Recording.find_by!(bucket: vivante, recordable_type: "ScheduleEntry")
-    seance.recordable.cancel!(@moi)
+    live = session!("Taille des fruitiers", jours: [ Date.current + 10 ])
+    class_session = Recording.find_by!(bucket: live, recordable_type: "ScheduleEntry")
+    class_session.recordable.cancel!(@moi)
     assert_empty lire["frise"]["lignes"]
-    seance.recordable.reinstate!(@moi)
+    class_session.recordable.reinstate!(@moi)
     assert_equal [ "Taille des fruitiers" ], seances_de_la_frise.map { |x| x["session"] }
 
-    annulee = session!("Cursus annulé", jours: [ Date.current + 4 ], statut: "cancelled")
+    cancelled = session!("Cursus annulé", jours: [ Date.current + 4 ], statut: "cancelled")
     assert_not_includes seances_de_la_frise.map { |x| x["session"] }, "Cursus annulé"
-    annulee.update!(academy_status: "confirmed")
+    cancelled.update!(academy_status: "confirmed")
     assert_includes seances_de_la_frise.map { |x| x["session"] }, "Cursus annulé", "on filtre, on ne supprime pas"
   end
 
   test "une session sans son outil Formation mène au projet, pas à une page qui n'existe pas" do
-    orpheline = session!("Atelier sans outil", jours: [ Date.current + 10 ])
-    assert_equal "/app/projects/#{orpheline.id}", lire["a_venir"].first["url"]
+    orphaned = session!("Atelier sans outil", jours: [ Date.current + 10 ])
+    assert_equal "/app/projects/#{orphaned.id}", lire["a_venir"].first["url"]
   end
 
   test "sans le grant academio dans ce hub : 403, rien ne sort" do
@@ -376,25 +376,25 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
                                         offset_days: -7, at_time: "09:00", position: 0)
     action = step.actions.create!(kind: "email", title: "Infos pratiques", subject: "On se voit",
                                   body: "<p>Bonjour</p>", recipients: %w[participants], send_mode: "review")
-    projet = session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    projet.update!(academy_status: "confirmed", workflow_started_at: Time.current)
-    WorkflowRun.create!(project: projet, step: step, action: action, kind: "email", occurrence_key: "a",
+    project = session!("Taille d'hiver", jours: [ Date.current + 10 ])
+    project.update!(academy_status: "confirmed", workflow_started_at: Time.current)
+    WorkflowRun.create!(project: project, step: step, action: action, kind: "email", occurrence_key: "a",
                         due_at: 2.days.ago, status: "review", title: "À relire")
-    WorkflowRun.create!(project: projet, step: step, action: action, kind: "email", occurrence_key: "b",
+    WorkflowRun.create!(project: project, step: step, action: action, kind: "email", occurrence_key: "b",
                         due_at: 1.day.ago, status: "planned", title: "Prévu")
 
-    echeances = lire.dig("cette_semaine", "echeances").index_by { |e| e["titre"] }
-    assert_equal "review", echeances["À relire"]["statut"]
-    assert_equal I18n.t("academio.workflow.session.statuses.review"), echeances["À relire"]["statut_libelle"]
-    assert_nil echeances["Prévu"]["statut_libelle"]
-    assert echeances["Prévu"]["en_retard"]
+    due_dates = lire.dig("cette_semaine", "echeances").index_by { |e| e["titre"] }
+    assert_equal "review", due_dates["À relire"]["statut"]
+    assert_equal I18n.t("academio.workflow.session.statuses.review"), due_dates["À relire"]["statut_libelle"]
+    assert_nil due_dates["Prévu"]["statut_libelle"]
+    assert due_dates["Prévu"]["en_retard"]
   end
 
   test "une session avec son outil Formation mène à sa page v2, dans la liste et dans la frise" do
-    projet = session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    liste = projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi).root_recording
+    project = session!("Taille d'hiver", jours: [ Date.current + 10 ])
+    list = project.install_tool!(kind: "participant_list", name: "Formation", creator: @moi).root_recording
     a = lire
-    assert_equal "/app/academy/sessions/#{liste.id}/overview", a["a_venir"].first["url"]
-    assert_equal "/app/academy/sessions/#{liste.id}/overview", a["frise"]["lignes"].first["seances"].first["url"]
+    assert_equal "/app/academy/sessions/#{list.id}/overview", a["a_venir"].first["url"]
+    assert_equal "/app/academy/sessions/#{list.id}/overview", a["frise"]["lignes"].first["seances"].first["url"]
   end
 end

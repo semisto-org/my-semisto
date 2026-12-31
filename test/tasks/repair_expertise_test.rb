@@ -27,22 +27,22 @@ class RepairExpertiseTest < ActiveSupport::TestCase
   end
 
   test "la tâche répare les fiches stringifiées sans toucher les fiches saines" do
-    saine  = members(:one_member)
-    saine.update!(expertise: [ "Design" ])
-    cassee = Member.create!(email: "cassee@example.com", name: "Cassée", locale: "fr")
-    videe  = Member.create!(email: "videe@example.com", name: "Vidée", locale: "fr")
+    healthy  = members(:one_member)
+    healthy.update!(expertise: [ "Design" ])
+    broken = Member.create!(email: "cassee@example.com", name: "Cassée", locale: "fr")
+    emptied  = Member.create!(email: "videe@example.com", name: "Vidée", locale: "fr")
     # Reproduire l'état prod EXACT : jsonb de type string, posé hors setter.
-    Member.where(id: cassee.id).update_all(%q(expertise = '"[\"Design\", \"Forêt comestible\"]"'::jsonb))
-    Member.where(id: videe.id).update_all(%q(expertise = '"[]"'::jsonb))
-    assert_equal "string", Member.connection.select_value("SELECT jsonb_typeof(expertise) FROM members WHERE id = #{cassee.id}")
+    Member.where(id: broken.id).update_all(%q(expertise = '"[\"Design\", \"Forêt comestible\"]"'::jsonb))
+    Member.where(id: emptied.id).update_all(%q(expertise = '"[]"'::jsonb))
+    assert_equal "string", Member.connection.select_value("SELECT jsonb_typeof(expertise) FROM members WHERE id = #{broken.id}")
 
-    saine_updated_at = saine.reload.updated_at
+    healthy_updated_at = healthy.reload.updated_at
     Rake::Task["my_semisto:repair_expertise"].invoke
 
-    assert_equal [ "Design", "Forêt comestible" ], cassee.reload.expertise
-    assert_equal [], videe.reload.expertise
-    assert_equal [ "Design" ], saine.reload.expertise
-    assert_equal saine_updated_at.to_f, saine.updated_at.to_f, "les fiches saines ne sont pas réécrites"
+    assert_equal [ "Design", "Forêt comestible" ], broken.reload.expertise
+    assert_equal [], emptied.reload.expertise
+    assert_equal [ "Design" ], healthy.reload.expertise
+    assert_equal healthy_updated_at.to_f, healthy.updated_at.to_f, "les fiches saines ne sont pas réécrites"
     assert_equal 0, Member.where("jsonb_typeof(expertise) = 'string'").count
   end
 end

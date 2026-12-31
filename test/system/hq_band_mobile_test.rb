@@ -29,11 +29,11 @@ class HqBandMobileTest < ApplicationSystemTestCase
     @qg = @hub.ensure_hq!(@user)
 
     12.times do |i|
-      membre = User.create!(email_address: "membre#{i}@example.test",
+      member = User.create!(email_address: "membre#{i}@example.test",
                             first_name: "Membre", last_name: "N#{i}",
                             password: "azerty123456")
-      @hub.memberships.find_or_create_by!(user: membre) { |m| m.role = "member" }
-      @qg.project_memberships.find_or_create_by!(user: membre)
+      @hub.memberships.find_or_create_by!(user: member) { |m| m.role = "member" }
+      @qg.project_memberships.find_or_create_by!(user: member)
     end
   end
 
@@ -73,21 +73,21 @@ class HqBandMobileTest < ApplicationSystemTestCase
   test "à 390 px les visages prennent leur propre ligne et rendent sa largeur au texte" do
     sign_in_as @user
 
-    en_mobile do |largeur|
+    en_mobile do |width|
       visit root_path(ancienne: 1)
       assert_selector BANDEAU
 
       g = geometrie_du_bandeau
-      icone, texte, visages = g["blocs"]
+      icon, text, faces = g["blocs"]
 
-      assert_equal largeur, g["viewport"],
+      assert_equal width, g["viewport"],
         "le banc mesure une autre largeur que celle qu'il a demandée"
 
-      refute se_recouvrent?(texte, visages),
-        "les visages partagent encore la bande du texte (texte #{texte['haut']}–#{texte['bas']}, " \
-        "visages #{visages['haut']}–#{visages['bas']}) : la rangée n'a pas enveloppé"
+      refute se_recouvrent?(text, faces),
+        "les visages partagent encore la bande du texte (texte #{text['haut']}–#{text['bas']}, " \
+        "visages #{faces['haut']}–#{faces['bas']}) : la rangée n'a pas enveloppé"
 
-      assert se_recouvrent?(icone, texte),
+      assert se_recouvrent?(icon, text),
         "l'icône a quitté la ligne du texte : le bandeau s'empile sur trois lignes au lieu de deux"
 
       # 122 px sur 358 avant correctif, soit 34 %. La moitié du bandeau est le
@@ -109,11 +109,11 @@ class HqBandMobileTest < ApplicationSystemTestCase
     assert_selector BANDEAU
 
     g = geometrie_du_bandeau
-    icone, texte, visages = g["blocs"]
+    icon, text, faces = g["blocs"]
 
-    assert se_recouvrent?(icone, texte), "l'icône a quitté la bande du texte en desktop"
-    assert se_recouvrent?(texte, visages), "les visages ont quitté la bande du texte en desktop"
-    assert_operator visages["gauche"], :>, texte["gauche"],
+    assert se_recouvrent?(icon, text), "l'icône a quitté la bande du texte en desktop"
+    assert se_recouvrent?(text, faces), "les visages ont quitté la bande du texte en desktop"
+    assert_operator faces["gauche"], :>, text["gauche"],
       "les visages ne sont plus à droite du texte"
   end
 end

@@ -47,9 +47,9 @@ class TrainingDocumentsController < ApplicationController
   # Renommer — `TrainingDocument#rename!` (nom du recordable ET titre du
   # recording, ensemble), partagé avec l'API.
   def update
-    nom = params.require(:training_document).permit(:name)[:name]
+    name = params.require(:training_document).permit(:name)[:name]
 
-    if find_recording!.recordable.rename!(nom)
+    if find_recording!.recordable.rename!(name)
       redirect_to sous_page_path, notice: t("training.documents.renamed")
     else
       redirect_to sous_page_path, alert: t("training.documents.name_required")

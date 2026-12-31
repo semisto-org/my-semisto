@@ -29,9 +29,9 @@ class IdeaNote < ApplicationRecord
   def self.mots_recherche(query) = query.to_s.split.uniq.first(8)
 
   scope :recherche, ->(query) {
-    mots_recherche(query).reduce(all) { |scope, mot| scope.where(*ilike_unaccent(CHAMPS_RECHERCHE, mot)) }
+    mots_recherche(query).reduce(all) { |scope, word| scope.where(*ilike_unaccent(CHAMPS_RECHERCHE, word)) }
   }
-  scope :de_categorie, ->(categorie) { where("LOWER(idea_notes.category) = ?", categorie.to_s.downcase) }
+  scope :de_categorie, ->(category) { where("LOWER(idea_notes.category) = ?", category.to_s.downcase) }
   scope :taguees, ->(tag) { where("idea_notes.tags @> ?", [ tag.to_s ].to_json) }
 
   # Ce que le carnet propose dans ses filtres : les catégories et les tags
@@ -60,8 +60,8 @@ class IdeaNote < ApplicationRecord
   # Le texte brut d'avant Lexxy, en paragraphes : une ligne vide sépare deux
   # paragraphes, un simple retour reste un saut de ligne. Échappé, jamais
   # interprété.
-  def self.texte_en_html(texte)
-    texte.to_s.strip.split(/\n\s*\n/).map { |bloc| "<p>#{ERB::Util.h(bloc.strip).gsub("\n", "<br>")}</p>" }.join
+  def self.texte_en_html(text)
+    text.to_s.strip.split(/\n\s*\n/).map { |block| "<p>#{ERB::Util.h(block.strip).gsub("\n", "<br>")}</p>" }.join
   end
 
   # Tags : jsonb ⇒ tableau de chaînes ; écriture depuis un texte « a, b, c » ou un tableau.

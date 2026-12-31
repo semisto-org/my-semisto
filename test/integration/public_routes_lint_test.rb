@@ -53,8 +53,8 @@ class PublicRoutesLintTest < ActionDispatch::IntegrationTest
   }.freeze
 
   test "toute route hors pile interne appartient à la liste close déclarée" do
-    coupables = []
-    testees = 0
+    offenders = []
+    tested = 0
 
     Rails.application.routes.routes.each do |route|
       controller = route.defaults[:controller]
@@ -66,7 +66,7 @@ class PublicRoutesLintTest < ActionDispatch::IntegrationTest
       path = materialize(route)
       next if path.nil? # non constructible (glob/contrainte exotique) — rare, listé à la main si un jour
 
-      testees += 1
+      tested += 1
       begin
         process(verb.downcase.to_sym, path)
       rescue ActionController::RoutingError, ActionController::UrlGenerationError
@@ -76,17 +76,17 @@ class PublicRoutesLintTest < ActionDispatch::IntegrationTest
       end
 
       # La signature « protégée interne » : redirection vers la porte d'entrée.
-      protegee = response.redirect? && response.location.to_s.include?("/session/new")
-      unless protegee
-        coupables << "#{verb} #{path} → #{controller}##{action} (HTTP #{response.status})"
+      protected = response.redirect? && response.location.to_s.include?("/session/new")
+      unless protected
+        offenders << "#{verb} #{path} → #{controller}##{action} (HTTP #{response.status})"
       end
     end
 
-    assert_operator testees, :>, 100, "le parcours doit couvrir la table (#{testees} routes testées)"
-    assert_empty coupables, <<~MSG
-      #{coupables.size} route(s) répondent HORS pile d'authentification interne sans être déclarées
+    assert_operator tested, :>, 100, "le parcours doit couvrir la table (#{tested} routes testées)"
+    assert_empty offenders, <<~MSG
+      #{offenders.size} route(s) répondent HORS pile d'authentification interne sans être déclarées
       (ISC-41 : toute surface publique est déclarée dans ALLOWED_PUBLIC avec sa raison) :
-      #{coupables.first(20).join("\n")}
+      #{offenders.first(20).join("\n")}
     MSG
   end
 

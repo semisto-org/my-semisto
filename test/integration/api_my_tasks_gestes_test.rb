@@ -31,20 +31,20 @@ class ApiMyTasksGestesTest < ActionDispatch::IntegrationTest
 
   def corps = JSON.parse(response.body)
 
-  def reunion!(titre, organisateur:, participants: [])
+  def reunion!(title, organisateur:, participants: [])
     schedule = @projet.tools.find_by(kind: "schedule")&.root_recording ||
                @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording
-    quand = 3.days.from_now.change(hour: 10)
+    at_time = 3.days.from_now.change(hour: 10)
     entry = Recording.compose!(bucket: @projet, creator: @autre, parent: schedule,
-      recordable: ScheduleEntry.new(starts_at: quand, ends_at: quand + 2.hours, meeting_type: @hub.meeting_types.create!(name: "Cercle #{titre}")),
-      title: titre).recordable
+      recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 2.hours, meeting_type: @hub.meeting_types.create!(name: "Cercle #{title}")),
+      title: title).recordable
     entry.designate_organizers!([ organisateur.id ])
     entry.designate_participants!(participants.map(&:id)) if participants.any?
     entry
   end
 
-  def tache(titre, liste: @liste)
-    r = Recording.compose!(bucket: @projet, creator: @moi, parent: liste, recordable: Todo.new, title: titre)
+  def tache(title, liste: @liste)
+    r = Recording.compose!(bucket: @projet, creator: @moi, parent: liste, recordable: Todo.new, title: title)
     TodoAssignment.create!(todo: r.recordable, user: @moi, assigner: @moi)
     r
   end
@@ -56,42 +56,42 @@ class ApiMyTasksGestesTest < ActionDispatch::IntegrationTest
     hub = corps.dig("my_task_choices", "hubs").find { _1["id"] == @hub.id }
     assert_includes hub["projects"].map { _1["name"] }, "Verger"
     assert_equal [ [ "Cercle verger", true ] ], hub["meetings"].map { [ _1["title"], _1["organizes"] ] }
-    verger = hub["destinations"].find { _1["project"] == "Verger" }
-    assert_equal "project:#{@projet.id}", verger["entries"].first["value"], "« Tâches libres » d'abord"
-    assert_includes verger["entries"].map { _1["value"] }, "list:#{@liste.id}"
+    orchard = hub["destinations"].find { _1["project"] == "Verger" }
+    assert_equal "project:#{@projet.id}", orchard["entries"].first["value"], "« Tâches libres » d'abord"
+    assert_includes orchard["entries"].map { _1["value"] }, "list:#{@liste.id}"
   end
 
   test "créer une tâche dans un projet : dans les Tâches libres, assignée à moi" do
     post "/api/v1/my/tasks", params: { title: "Tailler les pommiers", destination: "project", project_id: @projet.id, due_on: Date.current.iso8601 }.to_json, headers: entetes
     assert_response :created
-    retour = corps["my_task"]
-    todo = Recording.find(retour["id"])
+    back = corps["my_task"]
+    todo = Recording.find(back["id"])
     assert_equal "Tailler les pommiers", todo.title
     assert todo.parent.recordable.loose?
     assert_equal [ @moi ], todo.recordable.assignees.to_a
-    assert_equal "/app/projects/#{@projet.id}/todos/#{todo.id}", retour["url"]
-    assert_equal I18n.t("my_tasks.quick.done_project", project: "Verger"), retour["message"]
+    assert_equal "/app/projects/#{@projet.id}/todos/#{todo.id}", back["url"]
+    assert_equal I18n.t("my_tasks.quick.done_project", project: "Verger"), back["message"]
   end
 
   test "créer un point de réunion : à l'ordre du jour si j'organise, proposé sinon" do
-    organisee = reunion!("Cercle A", organisateur: @moi)
-    post "/api/v1/my/tasks", params: { title: "Budget", destination: "meeting", schedule_entry_id: organisee.id }.to_json, headers: entetes
+    organized = reunion!("Cercle A", organisateur: @moi)
+    post "/api/v1/my/tasks", params: { title: "Budget", destination: "meeting", schedule_entry_id: organized.id }.to_json, headers: entetes
     assert_response :created
-    assert_equal [ "Budget" ], organisee.agenda_items.pluck(:title)
+    assert_equal [ "Budget" ], organized.agenda_items.pluck(:title)
     assert_match "ordre du jour", corps.dig("my_task", "message")
 
-    proposee = reunion!("Cercle B", organisateur: @autre, participants: [ @moi ])
-    post "/api/v1/my/tasks", params: { title: "Haies", destination: "meeting", schedule_entry_id: proposee.id }.to_json, headers: entetes
+    proposed = reunion!("Cercle B", organisateur: @autre, participants: [ @moi ])
+    post "/api/v1/my/tasks", params: { title: "Haies", destination: "meeting", schedule_entry_id: proposed.id }.to_json, headers: entetes
     assert_response :created
-    assert_equal [ "Haies" ], proposee.agenda_proposals.pluck(:title)
+    assert_equal [ "Haies" ], proposed.agenda_proposals.pluck(:title)
     assert_match "proposé", corps.dig("my_task", "message")
   end
 
   test "créer un rappel à soi, dans le hub de la requête" do
     post "/api/v1/my/tasks", params: { title: "Appeler la pépinière", destination: "reminder" }.to_json, headers: entetes
     assert_response :created
-    rappel = PersonalReminder.find(corps.dig("my_task", "id"))
-    assert_equal [ @moi, @hub ], [ rappel.user, rappel.hub ]
+    reminder = PersonalReminder.find(corps.dig("my_task", "id"))
+    assert_equal [ @moi, @hub ], [ reminder.user, reminder.hub ]
   end
 
   test "créer sans titre ou sans projet : 422 invalid avec la phrase du modèle" do
@@ -114,9 +114,9 @@ class ApiMyTasksGestesTest < ActionDispatch::IntegrationTest
 
   test "déplacer une to-do vers une autre liste, puis vers les Tâches libres" do
     r = tache("Greffer")
-    ligne = MesTaches.ligne(r)
-    assert ligne[:deplacable]
-    assert_equal "list:#{@liste.id}", ligne[:place]
+    row = MesTaches.ligne(r)
+    assert row[:deplacable]
+    assert_equal "list:#{@liste.id}", row[:place]
 
     patch "/api/v1/my/tasks/#{r.id}/move", params: { destination: "list:#{@autre_liste.id}" }.to_json, headers: entetes
     assert_response :success
@@ -129,37 +129,37 @@ class ApiMyTasksGestesTest < ActionDispatch::IntegrationTest
   end
 
   test "déplacer vers une destination hors table (autre hub) : 422 move_refused, rien ne bouge" do
-    ailleurs = hubs(:catalunya)
-    projet_ailleurs = Current.set(user: @moi, hub: ailleurs) do
-      p = Project.create!(hub: ailleurs, name: "Altres", kind: "circle", creator: @moi)
+    elsewhere = hubs(:catalunya)
+    project_elsewhere = Current.set(user: @moi, hub: elsewhere) do
+      p = Project.create!(hub: elsewhere, name: "Altres", kind: "circle", creator: @moi)
       p.project_memberships.create!(user: @moi)
       p.install_tool!(kind: "todoset", name: "Tasques", creator: @moi)
       p
     end
-    liste_ailleurs = Recording.compose!(bucket: projet_ailleurs, creator: @moi, parent: projet_ailleurs.tools.find_by(kind: "todoset").root_recording,
+    list_elsewhere = Recording.compose!(bucket: project_elsewhere, creator: @moi, parent: project_elsewhere.tools.find_by(kind: "todoset").root_recording,
                                         recordable: Todolist.new, title: "Llista")
     r = tache("Pailler")
 
-    patch "/api/v1/my/tasks/#{r.id}/move", params: { destination: "list:#{liste_ailleurs.id}" }.to_json, headers: entetes
+    patch "/api/v1/my/tasks/#{r.id}/move", params: { destination: "list:#{list_elsewhere.id}" }.to_json, headers: entetes
     assert_response :unprocessable_content
     assert_equal "move_refused", corps.dig("error", "code")
     assert_equal @liste.id, r.reload.parent_id
   end
 
   test "une sous-tâche de carte ne se déplace pas d'ici" do
-    carte = Recording.compose!(bucket: @projet, creator: @moi, recordable: Card.new, title: "Carte")
-    r = tache("Sur la carte", liste: carte)
+    card = Recording.compose!(bucket: @projet, creator: @moi, recordable: Card.new, title: "Carte")
+    r = tache("Sur la carte", liste: card)
     assert_not MesTaches.ligne(r)[:deplacable]
     patch "/api/v1/my/tasks/#{r.id}/move", params: { destination: "list:#{@autre_liste.id}" }.to_json, headers: entetes
     assert_response :unprocessable_content
   end
 
   test "la to-do d'un hub où je ne suis pas : introuvable" do
-    ailleurs = hubs(:catalunya)
+    elsewhere = hubs(:catalunya)
     memberships(:one_catalunya).delete
-    ailleurs.memberships.create!(user: @autre, role: "admin")
-    r = Current.set(user: @autre, hub: ailleurs) do
-      p = Project.create!(hub: ailleurs, name: "Ailleurs", kind: "circle", creator: @autre)
+    elsewhere.memberships.create!(user: @autre, role: "admin")
+    r = Current.set(user: @autre, hub: elsewhere) do
+      p = Project.create!(hub: elsewhere, name: "Ailleurs", kind: "circle", creator: @autre)
       t = p.install_tool!(kind: "todoset", name: "À faire", creator: @autre).root_recording
       l = Recording.compose!(bucket: p, creator: @autre, parent: t, recordable: Todolist.new, title: "L")
       Recording.compose!(bucket: p, creator: @autre, parent: l, recordable: Todo.new, title: "Pas à moi")

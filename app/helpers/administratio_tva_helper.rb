@@ -20,19 +20,19 @@ module AdministratioTvaHelper
       return tag.span(dash_icon("check", size: 14), class: "inline-flex text-lichen-600",
                       title: t("administratio.tva.pieces.ok"), data: { testid: "tva-piece-ok" })
     end
-    bloque = issues.any? { |i| i[:level] == :bloque }
-    libelles = issues.map { |i| t("administratio.tva.pieces.manques.#{i[:key]}") }
+    blocked = issues.any? { |i| i[:level] == :bloque }
+    labels = issues.map { |i| t("administratio.tva.pieces.manques.#{i[:key]}") }
     tag.span(class: "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums " +
-                    (bloque ? "bg-danger-500 text-white" : "bg-humus-300 text-humus-700"),
-             title: libelles.join(" · "), data: { testid: "tva-repere", niveau: (bloque ? :bloque : :a_verifier) }) do
-      safe_join([ issues.size.to_s, tag.span(libelles.join(", "), class: "sr-only") ])
+                    (blocked ? "bg-danger-500 text-white" : "bg-humus-300 text-humus-700"),
+             title: labels.join(" · "), data: { testid: "tva-repere", niveau: (blocked ? :bloque : :a_verifier) }) do
+      safe_join([ issues.size.to_s, tag.span(labels.join(", "), class: "sr-only") ])
     end
   end
 
   # Le texte d'une cellule vide qui porte un manque (« Manquant », « Sans date »).
-  def tva_vide(issues, field, vide)
+  def tva_vide(issues, field, empty)
     issue = issues.find { |i| TVA_CHAMP_DU_MANQUE.fetch(i[:key], []).include?(field) }
-    return vide unless issue
+    return empty unless issue
     tag.span(t("administratio.tva.pieces.vide_manque.#{field}", default: t("administratio.tva.pieces.vide_manque.defaut")),
              class: "font-sans text-xs font-medium #{issue[:level] == :bloque ? "text-danger-700" : "text-humus-700"}")
   end

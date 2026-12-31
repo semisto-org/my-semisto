@@ -35,10 +35,10 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
   # Construite EN RUBY avec ruby-vips — jamais par `magick`, absent de la
   # production. Texturée, pour qu'une capture montre le déplacement de la pose.
   def ortho_jpeg(base:, trame:, width: 1600, height: 900)
-    fond = Vips::Image.black(width, height).new_from_image(base).copy(interpretation: :srgb)
+    background = Vips::Image.black(width, height).new_from_image(base).copy(interpretation: :srgb)
     xy = Vips::Image.xyz(width, height)
-    grille = ((xy.extract_band(0) % 100) < 4) | ((xy.extract_band(1) % 100) < 4)
-    grille.ifthenelse(trame, fond).cast(:uchar).copy(interpretation: :srgb).jpegsave_buffer(Q: 88)
+    grid = ((xy.extract_band(0) % 100) < 4) | ((xy.extract_band(1) % 100) < 4)
+    grid.ifthenelse(trame, background).cast(:uchar).copy(interpretation: :srgb).jpegsave_buffer(Q: 88)
   end
 
   def desktop! = page.driver.browser.manage.window.resize_to(*DESKTOP)
@@ -94,7 +94,7 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
     # Un marqueur posé dans la page : s'il survit, aucun `turbo:load` n'a eu lieu.
     page.execute_script("window.__cn1325 = 'vivant'")
     set_camera(x: -240, y: -120, s: 2.5)
-    avant = camera
+    before = camera
 
     js_click "[data-testid=background-choose-#{@sombre.id}]"
 
@@ -102,7 +102,7 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
     assert_equal rails_representation_path(@sombre.source(:display)), background_href
     assert_equal "vivant", page.evaluate_script("window.__cn1325"),
                  "basculer de fond ne recharge PAS la page"
-    assert_equal avant, camera, "la caméra est en monde 1600×900 : elle ne bouge pas"
+    assert_equal before, camera, "la caméra est en monde 1600×900 : elle ne bouge pas"
     screenshot_responsive("fonds-sombre")
 
     # ⇧B fait défiler : on revient au premier.
@@ -127,24 +127,24 @@ class ConceptioBackgroundsTest < ApplicationSystemTestCase
 
     # Ouvrir le panneau pose le fond REGARDÉ : on cale ce qu'on voit.
     assert_equal @sombre.id.to_s, background_id
-    neutre = background_transform
-    assert_includes neutre, "scale(1)"
+    neutral = background_transform
+    assert_includes neutral, "scale(1)"
 
     js_click "[data-testid=pose-scale-5]"
     js_click "[data-testid=pose-offset--1-0]" # #1384 (ISC-1489) — le pas est d'un mètre
-    apres = background_transform
-    assert_not_equal neutre, apres, "le fond bouge en direct"
+    after = background_transform
+    assert_not_equal neutral, after, "le fond bouge en direct"
     assert_selector "[data-testid=pose-scale-value]", text: /105/
     screenshot_responsive("fonds-pose")
 
     # Le monde — patches, croquis, épingles — ne porte AUCUNE transformation de
     # pose : c'est le fond qui vient à eux, jamais l'inverse.
-    monde = page.evaluate_script(
+    world = page.evaluate_script(
       'document.querySelector("[data-concept-canvas-target=world]").getAttribute("transform")'
     )
-    assert_no_match(/scale\(1\.05/, monde.to_s)
+    assert_no_match(/scale\(1\.05/, world.to_s)
 
     js_click "[data-testid=pose-reset]"
-    assert_equal neutre, background_transform, "« Réinitialiser » rend le cadrage d'origine"
+    assert_equal neutral, background_transform, "« Réinitialiser » rend le cadrage d'origine"
   end
 end

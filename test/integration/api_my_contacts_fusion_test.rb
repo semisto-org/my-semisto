@@ -26,12 +26,12 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def personne!(prenom, nom, hub: @hub, **attrs)
-    hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom, **attrs)
+  def personne!(first_name, name, hub: @hub, **attrs)
+    hub.contacts.create!(kind: "person", first_name: first_name, last_name: name, **attrs)
   end
 
-  def fusionner(garder, absorber)
-    post "/api/v1/my/contacts/merge", params: { garder_id: garder, absorber_ids: Array(absorber) }, as: :json, headers: ORIGINE
+  def fusionner(keep, absorb)
+    post "/api/v1/my/contacts/merge", params: { garder_id: keep, absorber_ids: Array(absorb) }, as: :json, headers: ORIGINE
     JSON.parse(response.body) if response.body.present?
   end
 
@@ -116,16 +116,16 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
 
   test "une fiche d'un autre hub : 404 en lecture et en écriture, rien ne bouge" do
     a = personne!("Alice", "Exemple")
-    ailleurs = personne!("Alice", "Exemple", hub: hubs(:catalunya))
+    elsewhere = personne!("Alice", "Exemple", hub: hubs(:catalunya))
 
-    get "/api/v1/my/contacts/merge", params: { contact_id: ailleurs.id }
+    get "/api/v1/my/contacts/merge", params: { contact_id: elsewhere.id }
     assert_response :not_found
-    fusionner(a.id, ailleurs.id)
+    fusionner(a.id, elsewhere.id)
     assert_response :not_found
-    fusionner(ailleurs.id, a.id)
+    fusionner(elsewhere.id, a.id)
     assert_response :not_found
     assert Contact.exists?(a.id)
-    assert Contact.exists?(ailleurs.id)
+    assert Contact.exists?(elsewhere.id)
   end
 
   test "tout ou rien : une fiche d'un autre type annule le groupe entier" do
@@ -157,43 +157,43 @@ class ApiMyContactsFusionTest < ActionDispatch::IntegrationTest
 
   # ── RIEN NE SE PERD ─────────────────────────────────────────────────────────
   test "un groupe de trois : tout ce que portaient les fiches absorbées passe sur la fiche gardée" do
-    gardee = personne!("Alice", "Exemple", email: "alice@exemple.org")
+    kept = personne!("Alice", "Exemple", email: "alice@exemple.org")
     b = personne!("Alice", "Exemple", phone: "+32 470 00 00 01")
     c = personne!("Exemple", "Alice", email: "alice.autre@exemple.org", city: "Namur")
 
     # L'historique Academy.
-    inscriptions = [ Participant.create!(contact: b), Participant.create!(contact: c) ]
+    registrations = [ Participant.create!(contact: b), Participant.create!(contact: c) ]
     # Les étiquettes et les organisations.
     tag = @hub.tags.create!(name: "bénévole")
     c.tags << tag
     org = @hub.contacts.create!(kind: "organisation", organisation_name: "Coopérative Exemple")
     ContactLink.create!(person_contact_id: b.id, organisation_contact_id: org.id)
     # Le lien membre (porté par la fiche absorbée seulement).
-    membre = Member.for_email!("alice.membre@exemple.org", name: "Alice Exemple")
-    b.update!(member: membre)
+    member = Member.for_email!("alice.membre@exemple.org", name: "Alice Exemple")
+    b.update!(member: member)
     # Le fil de la fiche : un commentaire et ses abonnés.
-    fil = b.recording_for_spine
-    commentaire = fil.comment!(creator: @autre, body: "<p>Rencontrée au marché</p>", summon: false)
+    thread = b.recording_for_spine
+    comment = thread.comment!(creator: @autre, body: "<p>Rencontrée au marché</p>", summon: false)
 
-    r = fusionner(gardee.id, [ b.id, c.id ])
+    r = fusionner(kept.id, [ b.id, c.id ])
     assert_response :success
     assert_equal "2 fiches fusionnées dans « Alice EXEMPLE ».", r["message"]
-    assert_equal gardee.id, r.dig("gardee", "id")
+    assert_equal kept.id, r.dig("gardee", "id")
 
     assert_not Contact.exists?(b.id)
     assert_not Contact.exists?(c.id)
-    gardee.reload
-    assert_equal [ gardee.id ] * 2, inscriptions.map { |p| p.reload.contact_id }, "l'historique Academy suit la personne"
-    assert_includes gardee.tags, tag
-    assert_includes gardee.linked_organisations, org
-    assert_equal membre.id, gardee.member_id, "le lien membre est repris"
-    assert_equal "+32 470 00 00 01", gardee.phone, "un champ vide est complété"
-    assert_equal "Namur", gardee.city
-    assert_equal "alice@exemple.org", gardee.email, "un champ rempli n'est jamais écrasé"
-    assert_includes gardee.notes.to_plain_text, "alice.autre@exemple.org", "l'autre adresse passe aux notes"
+    kept.reload
+    assert_equal [ kept.id ] * 2, registrations.map { |p| p.reload.contact_id }, "l'historique Academy suit la personne"
+    assert_includes kept.tags, tag
+    assert_includes kept.linked_organisations, org
+    assert_equal member.id, kept.member_id, "le lien membre est repris"
+    assert_equal "+32 470 00 00 01", kept.phone, "un champ vide est complété"
+    assert_equal "Namur", kept.city
+    assert_equal "alice@exemple.org", kept.email, "un champ rempli n'est jamais écrasé"
+    assert_includes kept.notes.to_plain_text, "alice.autre@exemple.org", "l'autre adresse passe aux notes"
 
-    assert_equal gardee.recording.id, commentaire.reload.parent_id, "le commentaire passe sous la fiche gardée"
-    assert gardee.recording.subscriptions.exists?(user_id: @autre.id), "son auteur reste abonné"
-    assert_equal 2, Event.where(target: gardee.recording, action: "merged").count, "chaque fusion est tracée"
+    assert_equal kept.recording.id, comment.reload.parent_id, "le commentaire passe sous la fiche gardée"
+    assert kept.recording.subscriptions.exists?(user_id: @autre.id), "son auteur reste abonné"
+    assert_equal 2, Event.where(target: kept.recording, action: "merged").count, "chaque fusion est tracée"
   end
 end

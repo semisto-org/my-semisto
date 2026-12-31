@@ -23,10 +23,10 @@ class WalOnMapClientTest < ActiveSupport::TestCase
              [ 106.0, nil, 108.0 ],
              [ 110.0, 112.0, 114.0 ] ]
 
-    comblee = WalOnMapClient.fill_holes(grid)
+    filled = WalOnMapClient.fill_holes(grid)
 
-    assert_equal 107.0, comblee[1][1], "la moyenne des huit voisins connus"
-    assert_nil comblee.flatten.find(&:nil?), "plus aucun trou"
+    assert_equal 107.0, filled[1][1], "la moyenne des huit voisins connus"
+    assert_nil filled.flatten.find(&:nil?), "plus aucun trou"
   end
 
   test "deux trous côte à côte se comblent au second tour" do
@@ -34,69 +34,69 @@ class WalOnMapClientTest < ActiveSupport::TestCase
              [ 200.0, nil, nil ],
              [ 200.0, 200.0, 200.0 ] ]
 
-    comblee = WalOnMapClient.fill_holes(grid)
+    filled = WalOnMapClient.fill_holes(grid)
 
-    assert_nil comblee.flatten.find(&:nil?)
-    assert comblee.flatten.all? { |v| (v - 200.0).abs < 1 }, "un plateau reste un plateau"
+    assert_nil filled.flatten.find(&:nil?)
+    assert filled.flatten.all? { |v| (v - 200.0).abs < 1 }, "un plateau reste un plateau"
   end
 
   test "quelques pixels perdus ne tuent pas le relevé" do
-    perdus = 0
-    grille = nil
+    lost = 0
+    grid = nil
     # Trois pixels refusés sur 144 : sous le seuil, donc comblés.
-    stubbing(:sample_altitude, ->(_x, _y, **) { (perdus += 1) <= 3 ? nil : 150.0 }) do
-      grille = WalOnMapClient.fetch_grid(xmin: 186_000, ymin: 112_000, xmax: 186_200, ymax: 112_100)
+    stubbing(:sample_altitude, ->(_x, _y, **) { (lost += 1) <= 3 ? nil : 150.0 }) do
+      grid = WalOnMapClient.fetch_grid(xmin: 186_000, ymin: 112_000, xmax: 186_200, ymax: 112_100)
     end
 
-    assert_equal 9, grille.size
-    assert_equal 16, grille.first.size
-    assert_nil grille.flatten.find(&:nil?), "les trous sont comblés, pas propagés"
+    assert_equal 9, grid.size
+    assert_equal 16, grid.first.size
+    assert_nil grid.flatten.find(&:nil?), "les trous sont comblés, pas propagés"
   end
 
   test "un Géoportail massivement muet fait échouer HONNÊTEMENT" do
     # Mieux vaut un refus lisible à l'écran que des courbes de niveau
     # interpolées sur un tiers de trous : ce ne serait plus un relevé.
-    erreur = nil
+    error = nil
     stubbing(:sample_altitude, ->(_x, _y, **) { nil }) do
-      erreur = assert_raises(WalOnMapClient::Unavailable) do
+      error = assert_raises(WalOnMapClient::Unavailable) do
         WalOnMapClient.fetch_grid(xmin: 186_000, ymin: 112_000, xmax: 186_200, ymax: 112_100)
       end
     end
-    assert_match(/refusés par le Géoportail/, erreur.message)
+    assert_match(/refusés par le Géoportail/, error.message)
   end
 
   test "un 504 est réessayé, puis le pixel est abandonné sans faire tomber le reste" do
-    appels = 0
-    faux_http = Object.new
-    faux_http.define_singleton_method(:request) do |_req|
-      appels += 1
+    calls = 0
+    false_http = Object.new
+    false_http.define_singleton_method(:request) do |_req|
+      calls += 1
       Net::HTTPGatewayTimeout.new("1.1", "504", "Gateway Time-out")
     end
 
     original = Net::HTTP.method(:start)
-    Net::HTTP.singleton_class.send(:define_method, :start) { |*_a, **_k, &blk| blk.call(faux_http) }
-    valeur = WalOnMapClient.request_altitude(186_000.0, 112_000.0, bbox: [ 0, 0, 1, 1 ])
+    Net::HTTP.singleton_class.send(:define_method, :start) { |*_a, **_k, &blk| blk.call(false_http) }
+    value = WalOnMapClient.request_altitude(186_000.0, 112_000.0, bbox: [ 0, 0, 1, 1 ])
 
-    assert_nil valeur, "après trois refus, ce pixel est inconnu — pas zéro, pas une exception"
-    assert_equal WalOnMapClient::ATTEMPTS, appels, "trois tentatives, pas une seule"
+    assert_nil value, "après trois refus, ce pixel est inconnu — pas zéro, pas une exception"
+    assert_equal WalOnMapClient::ATTEMPTS, calls, "trois tentatives, pas une seule"
   ensure
     Net::HTTP.singleton_class.send(:define_method, :start, original) if original
   end
 
   test "un pixel hors couverture reste une mesure à zéro, sans réessai" do
-    appels = 0
-    corps = { "results" => [ { "attributes" => { "Stretch.Pixel Value" => "NoData" } } ] }.to_json
-    reponse = Net::HTTPOK.new("1.1", "200", "OK")
-    reponse.define_singleton_method(:body) { corps }
-    faux_http = Object.new
-    faux_http.define_singleton_method(:request) { |_req| appels += 1; reponse }
+    calls = 0
+    body = { "results" => [ { "attributes" => { "Stretch.Pixel Value" => "NoData" } } ] }.to_json
+    answer = Net::HTTPOK.new("1.1", "200", "OK")
+    answer.define_singleton_method(:body) { body }
+    false_http = Object.new
+    false_http.define_singleton_method(:request) { |_req| calls += 1; answer }
 
     original = Net::HTTP.method(:start)
-    Net::HTTP.singleton_class.send(:define_method, :start) { |*_a, **_k, &blk| blk.call(faux_http) }
-    valeur = WalOnMapClient.request_altitude(186_000.0, 112_000.0, bbox: [ 0, 0, 1, 1 ])
+    Net::HTTP.singleton_class.send(:define_method, :start) { |*_a, **_k, &blk| blk.call(false_http) }
+    value = WalOnMapClient.request_altitude(186_000.0, 112_000.0, bbox: [ 0, 0, 1, 1 ])
 
-    assert_equal 0.0, valeur
-    assert_equal 1, appels, "« hors couverture » n'est pas une panne : on ne réessaie pas"
+    assert_equal 0.0, value
+    assert_equal 1, calls, "« hors couverture » n'est pas une panne : on ne réessaie pas"
   ensure
     Net::HTTP.singleton_class.send(:define_method, :start, original) if original
   end

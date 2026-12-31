@@ -24,9 +24,9 @@ class User::BirthdayTest < ActiveSupport::TestCase
     @user.update!(birthday_day: 2, birthday_month: 1)
     users(:two).update!(birthday_day: 30, birthday_month: 12)
 
-    jours = User.birthdays_by_day(User.where(id: [ users(:one).id, users(:two).id ]), Date.new(2026, 11, 30)..Date.new(2027, 1, 3))
-    assert_equal [ users(:one) ], jours[Date.new(2027, 1, 2)]
-    assert_equal [ users(:two) ], jours[Date.new(2026, 12, 30)]
-    assert_equal 2, jours.size
+    days = User.birthdays_by_day(User.where(id: [ users(:one).id, users(:two).id ]), Date.new(2026, 11, 30)..Date.new(2027, 1, 3))
+    assert_equal [ users(:one) ], days[Date.new(2027, 1, 2)]
+    assert_equal [ users(:two) ], days[Date.new(2026, 12, 30)]
+    assert_equal 2, days.size
   end
 end

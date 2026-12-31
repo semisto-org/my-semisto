@@ -56,27 +56,27 @@ module Parallelisme
   # Rend `[nombre_de_workers, raison_lisible]`. La raison finit dans la ligne
   # d'annonce : une décision qu'on ne peut pas lire est une décision qu'on
   # re-débat tous les six mois.
-  def self.decision(demande, env: ENV, detecte: nil, plafond: nil)
+  def self.decision(request, env: ENV, detecte: nil, plafond: nil)
     forced = env["PARALLEL_WORKERS"]
     return [ forced.to_i, "PARALLEL_WORKERS=#{forced}" ] if forced
 
-    return [ Integer(demande), "#{demande} demandé explicitement" ] unless demande == :number_of_processors
+    return [ Integer(request), "#{request} demandé explicitement" ] unless request == :number_of_processors
 
     detecte ||= coeurs_detectes
     plafond ||= coeurs_materiels
-    plancher = [ PLANCHER, plafond ].min
-    retenu = detecte.clamp(plancher, plafond)
+    floor = [ PLANCHER, plafond ].min
+    retained = detecte.clamp(floor, plafond)
 
-    raison =
-      if retenu > detecte
-        "#{detecte} cœur(s) lu(s) — plancher #{plancher} appliqué (matériel : #{plafond})"
-      elsif retenu < detecte
+    reason =
+      if retained > detecte
+        "#{detecte} cœur(s) lu(s) — plancher #{floor} appliqué (matériel : #{plafond})"
+      elsif retained < detecte
         "#{detecte} cœurs lus — plafonné au matériel (#{plafond})"
       else
         "#{detecte} cœurs détectés"
       end
 
-    [ retenu, raison ]
+    [ retained, reason ]
   end
 
   # Ce que Rails lit lui-même (`test_case.rb` l. 118) : `Etc.nprocessors`, sans
@@ -151,16 +151,16 @@ module Parallelisme
   # qu'on écrira. On ne change pas la sémantique de Rails (le dernier appel
   # gagne toujours) : on la rend LISIBLE.
   module Tracage
-    def parallelize(workers: :number_of_processors, **reste)
-      retenu, raison = Parallelisme.decision(workers)
-      origine = Parallelisme.origine(caller_locations(1, 6))
+    def parallelize(workers: :number_of_processors, **remainder)
+      retained, reason = Parallelisme.decision(workers)
+      origin = Parallelisme.origine(caller_locations(1, 6))
 
-      super(workers: retenu, **reste)
+      super(workers: retained, **remainder)
 
-      pose = Minitest.parallel_executor
+      set = Minitest.parallel_executor
       Minitest.parallel_executor = Parallelisme::Annonce.new(
-        size: pose.size, with: pose.parallelize_with, threshold: pose.threshold,
-        raison: raison, origine: origine
+        size: set.size, with: set.parallelize_with, threshold: set.threshold,
+        raison: reason, origine: origin
       )
     end
   end
@@ -168,11 +168,11 @@ module Parallelisme
   # `fichier:ligne` relatif à la racine — la seule information qui manquait le
   # jour où la suite est passée à un worker sans que personne ne sache d'où.
   def self.origine(locations)
-    racine = "#{Rails.root}/"
-    emplacement = Array(locations).find { |l| !l.path.include?("/gems/") } || Array(locations).first
-    return "appelant inconnu" if emplacement.nil?
+    root = "#{Rails.root}/"
+    location = Array(locations).find { |l| !l.path.include?("/gems/") } || Array(locations).first
+    return "appelant inconnu" if location.nil?
 
-    "#{emplacement.path.delete_prefix(racine)}:#{emplacement.lineno}"
+    "#{location.path.delete_prefix(root)}:#{location.lineno}"
   end
 end
 

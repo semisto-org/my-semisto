@@ -82,11 +82,11 @@ module Api
         def save_as_template
           return render_error("hq_protected", :unprocessable_content) if @project.hq?
 
-          modele = Project.create_from_template(@project, hub: Current.hub,
+          template = Project.create_from_template(@project, hub: Current.hub,
                                                           name: I18n.t("ui.template_copy_name", name: @project.name),
                                                           creator: Current.user)
-          modele.update!(is_template: true)
-          render json: ProjectResource.new(modele.reload).serialize, status: :created
+          template.update!(is_template: true)
+          render json: ProjectResource.new(template.reload).serialize, status: :created
         end
 
         # Le bouton « Chat » de la barre du projet (`Projects::ChatsController#update` en v1) : `enabled`

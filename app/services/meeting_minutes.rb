@@ -71,12 +71,12 @@ module MeetingMinutes
 
   # ── La demande ─────────────────────────────────────────────────────────────
 
-  def self.prompt(material, gabarit)
+  def self.prompt(material, template)
     <<~PROMPT
       #{CONSIGNES}
 
       # Gabarit à suivre (structure constante, imposée par l'équipe)
-      #{gabarit.presence || GABARIT_DEFAUT}
+      #{template.presence || GABARIT_DEFAUT}
 
       # Matière de la réunion
       #{material}
@@ -128,9 +128,9 @@ module MeetingMinutes
   # lieu : un modèle qui oublie l'entête a quand même fait le travail, et
   # jeter sa copie pour un séparateur manquant serait absurde.
   def self.parse_minutes(reply)
-    texte = reply.to_s.strip
-    corps = texte.include?(MARQUEUR_CR) ? texte.split(MARQUEUR_CR, 2).last : texte
-    corps.split(MARQUEUR_RESUME, 2).first.to_s.split(MARQUEUR_OUBLIS, 2).first.to_s.strip
+    text = reply.to_s.strip
+    body = text.include?(MARQUEUR_CR) ? text.split(MARQUEUR_CR, 2).last : text
+    body.split(MARQUEUR_RESUME, 2).first.to_s.split(MARQUEUR_OUBLIS, 2).first.to_s.strip
   end
 
   # LE RÉSUMÉ NARRATIF (ISC-1091). Vide quand le marqueur n'est pas là : à la
@@ -140,11 +140,11 @@ module MeetingMinutes
   # Le markdown éventuel est rendu inoffensif (dièses et puces de tête retirés) :
   # ce champ est lu en TEXTE, jamais converti en HTML.
   def self.parse_summary(reply)
-    texte = reply.to_s
-    return "" unless texte.include?(MARQUEUR_RESUME)
+    text = reply.to_s
+    return "" unless text.include?(MARQUEUR_RESUME)
 
-    brut = texte.split(MARQUEUR_RESUME, 2).last.to_s.split(MARQUEUR_OUBLIS, 2).first.to_s
-    brut.lines.map { |ligne| ligne.sub(/\A\s*[-*#]+\s*/, "").rstrip }
+    raw = text.split(MARQUEUR_RESUME, 2).last.to_s.split(MARQUEUR_OUBLIS, 2).first.to_s
+    raw.lines.map { |row| row.sub(/\A\s*[-*#]+\s*/, "").rstrip }
         .join("\n").strip.truncate(RESUME_MAX, separator: " ")
   end
 
@@ -162,23 +162,23 @@ module MeetingMinutes
   # au banc. On isole donc chaque titre dans son propre bloc avant de convertir :
   # c'est une correction de FORME, elle ne touche pas au texte.
   def self.to_html(markdown)
-    isole = markdown.to_s.gsub(/^(\#{1,3} +.+)$/, "\n\\1\n")
-    NovaHtml.format(isole)
+    isolated = markdown.to_s.gsub(/^(\#{1,3} +.+)$/, "\n\\1\n")
+    NovaHtml.format(isolated)
   end
 
   # Les oublis : « engagement | citation ». Défendu comme le JSON de Planto —
   # une ligne sans texte, une puce vide ou un « aucune » ne remplissent pas la
   # file de suggestions avec du bruit.
   def self.parse_oublis(reply)
-    texte = reply.to_s
-    return [] unless texte.include?(MARQUEUR_OUBLIS)
+    text = reply.to_s
+    return [] unless text.include?(MARQUEUR_OUBLIS)
 
-    texte.split(MARQUEUR_OUBLIS, 2).last.to_s.lines.filter_map do |ligne|
-      corps, citation = ligne.sub(/\A\s*[-*]\s*/, "").split("|", 2).map { |p| p.to_s.strip }
-      next if corps.blank? || corps.length < 4
-      next if corps.downcase.delete(".").strip.in?([ "aucune", "aucun", "rien" ])
+    text.split(MARQUEUR_OUBLIS, 2).last.to_s.lines.filter_map do |row|
+      body, quote = row.sub(/\A\s*[-*]\s*/, "").split("|", 2).map { |p| p.to_s.strip }
+      next if body.blank? || body.length < 4
+      next if body.downcase.delete(".").strip.in?([ "aucune", "aucun", "rien" ])
 
-      { body: corps, quote: citation.presence }
+      { body: body, quote: quote.presence }
     end
   end
 end

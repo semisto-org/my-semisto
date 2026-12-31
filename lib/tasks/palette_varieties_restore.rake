@@ -26,20 +26,20 @@ namespace :conceptio do
   desc "Rend aux specimens de palette le cultivar perdu à l'import legacy (db/repairs/legacy_palette_varieties.yml). APPLY=1 pour écrire."
   task restore_palette_varieties: :environment do
     apply = ENV["APPLY"].present?
-    chemin = Rails.root.join("db/repairs/legacy_palette_varieties.yml")
-    mapping = YAML.load_file(chemin)
+    path = Rails.root.join("db/repairs/legacy_palette_varieties.yml")
+    mapping = YAML.load_file(path)
 
     refs = LegacyRef.where(legacy_table: "design_project_palette_items",
                            legacy_id: mapping.keys.map(&:to_s), new_type: "PaletteItem")
                     .index_by { |r| r.legacy_id.to_s }
     items = PaletteItem.where(id: refs.values.map(&:new_id)).index_by(&:id)
 
-    rattaches, nommes, deja, absents, inconnus = 0, 0, 0, 0, []
+    attached, named, already, absent, unknown = 0, 0, 0, 0, []
 
     mapping.each do |legacy_id, infos|
       ref = refs[legacy_id.to_s]
       if ref.nil?
-        absents += 1
+        absent += 1
         next
       end
       item = items[ref.new_id]
@@ -49,31 +49,31 @@ namespace :conceptio do
       next if cultivar.blank?
 
       if item.variety_id.present? || item.name.to_s.include?("'")
-        deja += 1
+        already += 1
         next
       end
 
-      espece = item.species || Plant::Species.where("LOWER(TRIM(latin_name)) = ?", infos["species"].to_s.strip.downcase).first
-      variete = espece && Plant::Variety.where(species_id: espece.id)
+      species = item.species || Plant::Species.where("LOWER(TRIM(latin_name)) = ?", infos["species"].to_s.strip.downcase).first
+      variety = species && Plant::Variety.where(species_id: species.id)
                                        .where("LOWER(TRIM(latin_name)) LIKE ?", "%#{cultivar.downcase}%").first
 
-      if variete
-        item.update!(variety: variete) if apply
-        rattaches += 1
+      if variety
+        item.update!(variety: variety) if apply
+        attached += 1
       else
-        complet = "#{infos['species']} '#{cultivar}'"
-        item.update!(name: complet) if apply
-        nommes += 1
-        inconnus << complet
+        full = "#{infos['species']} '#{cultivar}'"
+        item.update!(name: full) if apply
+        named += 1
+        unknown << full
       end
     end
 
     puts "Cultivars du fichier : #{mapping.size}"
-    puts "  rattachés au catalogue : #{rattaches}#{apply ? ' (ÉCRITS)' : ''}"
-    puts "  écrits en nom latin complet : #{nommes}#{apply ? ' (ÉCRITS)' : ''}"
-    puts "  déjà porteurs d'un cultivar : #{deja}"
-    puts "  lignes legacy sans correspondance en base : #{absents}"
+    puts "  rattachés au catalogue : #{attached}#{apply ? ' (ÉCRITS)' : ''}"
+    puts "  écrits en nom latin complet : #{named}#{apply ? ' (ÉCRITS)' : ''}"
+    puts "  déjà porteurs d'un cultivar : #{already}"
+    puts "  lignes legacy sans correspondance en base : #{absent}"
     puts "  (simulation — relancer avec APPLY=1)" unless apply
-    puts "  échantillon hors catalogue : #{inconnus.first(8).inspect}" if inconnus.any?
+    puts "  échantillon hors catalogue : #{unknown.first(8).inspect}" if unknown.any?
   end
 end

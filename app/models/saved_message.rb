@@ -51,10 +51,10 @@ class SavedMessage < ApplicationRecord
   # liste. Un message sans texte (un fichier, une note vocale) se nomme par son
   # auteur.
   def excerpt
-    texte = message&.body.to_s.squish
-    return I18n.t("messagerie.gardes.sans_texte", auteur: message&.creator&.display_name.to_s) if texte.blank?
+    text = message&.body.to_s.squish
+    return I18n.t("messagerie.gardes.sans_texte", auteur: message&.creator&.display_name.to_s) if text.blank?
 
-    texte.truncate(EXCERPT_MAX)
+    text.truncate(EXCERPT_MAX)
   end
 
   # « Créer une tâche » : le rappel naît dans « Mes tâches » du même hub, la

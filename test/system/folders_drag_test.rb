@@ -107,7 +107,7 @@ class FoldersDragTest < ApplicationSystemTestCase
     assert_eventually([ "Interne", "Clients 2026" ]) { @hub.folders.ordered.reload.map(&:name) }
 
     visit root_path(ancienne: 1)
-    cartes = all("[data-folders-board-target='folder']").map { |c| c["data-folder-id"].to_i }
-    assert_equal [ @interne.id, @clients.id ], cartes
+    cards = all("[data-folders-board-target='folder']").map { |c| c["data-folder-id"].to_i }
+    assert_equal [ @interne.id, @clients.id ], cards
   end
 end

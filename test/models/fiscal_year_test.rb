@@ -81,7 +81,7 @@ class FiscalYearTest < ActiveSupport::TestCase
   end
 
   test "clôturer fige le bilan, scelle le journal et verrouille les pièces de l'exercice" do
-    piece = expense!
+    record = expense!
     paid_later = expense!(amount_excl_vat_euros: "30")
     @y2025.close!(by: @user)
 
@@ -92,20 +92,20 @@ class FiscalYearTest < ActiveSupport::TestCase
     assert_equal "closed", event.action
     assert_nil FinanceAuditEvent.verify_chain(@hub)
 
-    piece.reload
-    assert piece.fiscal_locked?
-    assert_not piece.update(amount_excl_vat_euros: "90")
-    assert_match "clôturé", piece.errors.full_messages.to_sentence
-    assert_not piece.update(invoice_date: Date.new(2026, 1, 2)), "sortir la pièce de l'exercice clôturé non plus"
-    piece.deletion_reason = "erreur"
-    assert_not piece.destroy
-    assert Expense.exists?(piece.id)
+    record.reload
+    assert record.fiscal_locked?
+    assert_not record.update(amount_excl_vat_euros: "90")
+    assert_match "clôturé", record.errors.full_messages.to_sentence
+    assert_not record.update(invoice_date: Date.new(2026, 1, 2)), "sortir la pièce de l'exercice clôturé non plus"
+    record.deletion_reason = "erreur"
+    assert_not record.destroy
+    assert Expense.exists?(record.id)
 
     assert_raises(ActiveRecord::RecordInvalid) { expense!(invoice_date: Date.new(2025, 8, 1)) }
 
     assert paid_later.reload.update(status: "paid", payment_date: Date.new(2026, 1, 15), project_id: nil),
            "une dette de 2025 se paie en 2026"
-    assert_not piece.reload.update(status: "paid", payment_date: Date.new(2025, 12, 1)),
+    assert_not record.reload.update(status: "paid", payment_date: Date.new(2025, 12, 1)),
                "un paiement ne se date pas dans l'exercice clôturé"
 
     fresh = expense!(invoice_date: Date.new(2026, 2, 1))
@@ -121,7 +121,7 @@ class FiscalYearTest < ActiveSupport::TestCase
   end
 
   test "rouvrir demande un motif, va au journal et rend les pièces modifiables" do
-    piece = expense!
+    record = expense!
     @y2025.close!(by: @user)
     assert_raises(ActiveRecord::RecordInvalid) { @y2025.reopen!(by: @user, reason: " ") }
     @y2025.reopen!(by: @user, reason: "Facture fournisseur oubliée")
@@ -130,7 +130,7 @@ class FiscalYearTest < ActiveSupport::TestCase
     event = FinanceAuditEvent.for_piece(@y2025).last
     assert_equal [ "reopened", "Facture fournisseur oubliée" ], [ event.action, event.reason ]
     assert event.snapshot["expenses_cents"].present?, "le bilan figé reste au journal"
-    assert piece.reload.update(amount_excl_vat_euros: "90")
+    assert record.reload.update(amount_excl_vat_euros: "90")
   end
 
   test "un exercice ne se rouvre pas si le suivant est clôturé" do
@@ -152,13 +152,13 @@ class FiscalYearTest < ActiveSupport::TestCase
     assert_equal "cotisations", revenue!(category: "Cotisations membres").legal_rubric
     assert_equal "dons_legs", revenue!(category: "Dons").legal_rubric
     assert_equal "subsides", revenue!(category: "Subside APE").legal_rubric
-    formation = revenue!(category: "Formations")
-    assert_equal "autres", formation.legal_rubric
-    formation.update!(category: "Subvention Région")
-    assert_equal "subsides", formation.legal_rubric, "suit la catégorie"
-    formation.update!(legal_rubric: "autres")
-    formation.update!(category: "Dons")
-    assert_equal "autres", formation.reload.legal_rubric, "un choix humain ne se réécrit pas"
+    training = revenue!(category: "Formations")
+    assert_equal "autres", training.legal_rubric
+    training.update!(category: "Subvention Région")
+    assert_equal "subsides", training.legal_rubric, "suit la catégorie"
+    training.update!(legal_rubric: "autres")
+    training.update!(category: "Dons")
+    assert_equal "autres", training.reload.legal_rubric, "un choix humain ne se réécrit pas"
     assert_equal "dons_legs", revenue!(category: "Formations", legal_rubric: "dons_legs").legal_rubric
   end
 
@@ -182,12 +182,12 @@ class FiscalYearTest < ActiveSupport::TestCase
     bank.transactions.create!(date: Date.new(2025, 6, 1), amount_cents: 50_000, status: "ignored")
     @y2025.update_annex!("patrimoine" => { "mobilier_materiel_roulant" => "1.250,50", "stocks" => 30_000 },
                          "droits_engagements" => "Subside promis par la Région : 5 000 €")
-    patrimoine = @y2025.legal["patrimoine"]
-    assert_equal 50_000, patrimoine.dig("avoirs", "liquidites")
-    assert_equal 20_000, patrimoine.dig("avoirs", "creances")
-    assert_equal 125_050, patrimoine.dig("avoirs", "mobilier_materiel_roulant")
-    assert_equal 30_000, patrimoine.dig("avoirs", "stocks")
-    assert_equal 12_100, patrimoine.dig("dettes", "dettes_fournisseurs")
+    assets = @y2025.legal["patrimoine"]
+    assert_equal 50_000, assets.dig("avoirs", "liquidites")
+    assert_equal 20_000, assets.dig("avoirs", "creances")
+    assert_equal 125_050, assets.dig("avoirs", "mobilier_materiel_roulant")
+    assert_equal 30_000, assets.dig("avoirs", "stocks")
+    assert_equal 12_100, assets.dig("dettes", "dettes_fournisseurs")
     assert_match "Région", @y2025.legal["droits_engagements"]
     assert_match "comptabilité simplifiée", @y2025.legal["regles_evaluation"], "les règles par défaut"
     assert_equal "updated", FinanceAuditEvent.for_piece(@y2025).last.action

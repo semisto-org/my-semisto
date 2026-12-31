@@ -93,24 +93,24 @@ class SelecteursDeControleurTest < ActiveSupport::TestCase
     {
       "app/views/projects/conception_editors/show.html.erb" => "concept-canvas",
       "app/views/todosets/_lists.html.erb" => "todolist-drag"
-    }.each do |vue, controleur|
-      chemin = Rails.root.join(vue)
-      next assert(false, "#{vue} a disparu — relire cette garde") unless chemin.exist?
+    }.each do |view, controller|
+      path = Rails.root.join(view)
+      next assert(false, "#{view} a disparu — relire cette garde") unless path.exist?
 
-      attribut = chemin.read[/data-controller="([^"]*\b#{Regexp.escape(controleur)}\b[^"]*)"/, 1]
-      assert attribut, "#{vue} : l'élément portant #{controleur} a perdu son data-controller"
-      assert_includes attribut.split, controleur
-      assert_operator attribut.split.size, :>, 1,
-                      "si #{controleur} redevient seul sur son élément, cette garde reste vraie — mais la relire"
+      attribute = path.read[/data-controller="([^"]*\b#{Regexp.escape(controller)}\b[^"]*)"/, 1]
+      assert attribute, "#{view} : l'élément portant #{controller} a perdu son data-controller"
+      assert_includes attribute.split, controller
+      assert_operator attribute.split.size, :>, 1,
+                      "si #{controller} redevient seul sur son élément, cette garde reste vraie — mais la relire"
     end
   end
 
   private
     # Ce fichier-ci CITE les formes interdites pour les reconnaître : il s'exclut.
-    def fautifs(regle)
-      (Dir[Rails.root.join("test/**/*.rb")] - [ __FILE__ ]).flat_map do |chemin|
-        File.readlines(chemin).each_with_index.filter_map do |ligne, i|
-          "#{Pathname.new(chemin).relative_path_from(Rails.root)}:#{i + 1} — #{ligne.strip}" if ligne.match?(regle)
+    def fautifs(rule)
+      (Dir[Rails.root.join("test/**/*.rb")] - [ __FILE__ ]).flat_map do |path|
+        File.readlines(path).each_with_index.filter_map do |row, i|
+          "#{Pathname.new(path).relative_path_from(Rails.root)}:#{i + 1} — #{row.strip}" if row.match?(rule)
         end
       end
     end

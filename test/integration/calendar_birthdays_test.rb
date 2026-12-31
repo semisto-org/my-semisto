@@ -29,23 +29,23 @@ class CalendarBirthdaysTest < ActionDispatch::IntegrationTest
   end
 
   test "le calendrier montre les anniversaires des membres actifs du hub, et seulement eux" do
-    jour = Date.current.beginning_of_month + 9
-    @user.update!(first_name: "Ada", birthday_day: jour.day, birthday_month: jour.month)
-    autre_hub = User.create!(email_address: "catalan@example.com", password: "secret-123456", first_name: "Jordi",
-                             birthday_day: jour.day, birthday_month: jour.month)
-    Membership.create!(user: autre_hub, hub: hubs(:catalunya), role: "member")
-    sans_acces = User.create!(email_address: "ancien@example.com", password: "secret-123456", first_name: "Ancien",
-                              birthday_day: jour.day, birthday_month: jour.month)
+    day = Date.current.beginning_of_month + 9
+    @user.update!(first_name: "Ada", birthday_day: day.day, birthday_month: day.month)
+    other_hub = User.create!(email_address: "catalan@example.com", password: "secret-123456", first_name: "Jordi",
+                             birthday_day: day.day, birthday_month: day.month)
+    Membership.create!(user: other_hub, hub: hubs(:catalunya), role: "member")
+    without_access = User.create!(email_address: "ancien@example.com", password: "secret-123456", first_name: "Ancien",
+                              birthday_day: day.day, birthday_month: day.month)
 
-    get calendar_path(month: jour.strftime("%Y-%m"), view: "calendar", ancienne: 1)
+    get calendar_path(month: day.strftime("%Y-%m"), view: "calendar", ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=day-cell-#{jour.iso8601}] [data-testid=cal-birthday]", 1
-    assert_select "[data-testid=day-cell-#{jour.iso8601}] [data-testid=cal-birthday][title=?]", "Anniversaire de #{@user.full_name}"
+    assert_select "[data-testid=day-cell-#{day.iso8601}] [data-testid=cal-birthday]", 1
+    assert_select "[data-testid=day-cell-#{day.iso8601}] [data-testid=cal-birthday][title=?]", "Anniversaire de #{@user.full_name}"
     assert_no_match "Jordi", response.body
-    assert_no_match sans_acces.first_name, css_select("[data-testid=calendar-grid]").text
+    assert_no_match without_access.first_name, css_select("[data-testid=calendar-grid]").text
 
-    get calendar_path(month: jour.strftime("%Y-%m"), view: "agenda", ancienne: 1)
-    assert_select "[data-testid=agenda-day-#{jour.iso8601}] [data-testid=cal-birthday]", text: /Anniversaire de/
+    get calendar_path(month: day.strftime("%Y-%m"), view: "agenda", ancienne: 1)
+    assert_select "[data-testid=agenda-day-#{day.iso8601}] [data-testid=cal-birthday]", text: /Anniversaire de/
   end
 
   test "un 29 février s'affiche le 28 les années non bissextiles" do

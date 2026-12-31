@@ -30,9 +30,9 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   ).freeze
 
   class ClientDeSonde < ImmichClient
-    def initialize(medias)
+    def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = medias
+      @medias = media
     end
 
     def configured? = true
@@ -100,15 +100,15 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
   # une vignette déjà ouverte serait sans effet, mais autant ne pas le tirer).
   def ouvrir_la_visionneuse!(asset = "asset-1")
     assert_selector "[data-testid=media-#{asset}]", wait: ATTENTE_SERVEUR
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
     loop do
       begin
         js_click "[data-testid=media-#{asset}]"
       rescue StandardError, Minitest::Assertion => e
-        raise e if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+        raise e if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
       end
       return if has_selector?("[data-testid=worksite-viewer][open]", visible: :all, wait: 1)
-      flunk("la visionneuse ne s'ouvre pas sur #{asset}") if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      flunk("la visionneuse ne s'ouvre pas sur #{asset}") if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
     end
   end
 
@@ -164,12 +164,12 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
       find("[data-testid=viewer-detections-asset-1] [data-testid=detection-row-0]").hover
       assert_selector "[data-testid=viewer-detection-box]:not([hidden])", wait: ATTENTE_SERVEUR
 
-      mesure = mesure_de_la_boite
-      assert mesure, "la boîte n'a pas été posée"
-      assert_in_delta 0.15, mesure["fx"], 0.02, "la boîte se cale sur l'image PEINTE, pas sur son conteneur"
-      assert_in_delta 0.20, mesure["fy"], 0.02
-      assert_in_delta 0.40, mesure["fw"], 0.02
-      assert_in_delta 0.50, mesure["fh"], 0.02
+      measure = mesure_de_la_boite
+      assert measure, "la boîte n'a pas été posée"
+      assert_in_delta 0.15, measure["fx"], 0.02, "la boîte se cale sur l'image PEINTE, pas sur son conteneur"
+      assert_in_delta 0.20, measure["fy"], 0.02
+      assert_in_delta 0.40, measure["fw"], 0.02
+      assert_in_delta 0.50, measure["fh"], 0.02
 
       # La capture de la PR : le geste et son résultat, boîte comprise.
       page.save_screenshot(Rails.root.join("tmp/detection-visionneuse.png").to_s)
@@ -216,8 +216,8 @@ class ConceptioWorksiteDetectionsTest < ApplicationSystemTestCase
 
       page.save_screenshot(Rails.root.join("tmp/detection-placee.png").to_s)
 
-      lien = find("[data-testid=viewer-detections-asset-1] [data-testid=detection-placed-0]")
-      assert_includes lien[:href].to_s, project_conception_editor_path(@design)
+      link = find("[data-testid=viewer-detections-asset-1] [data-testid=detection-placed-0]")
+      assert_includes link[:href].to_s, project_conception_editor_path(@design)
     end
   end
 end

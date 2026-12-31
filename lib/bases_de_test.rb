@@ -124,9 +124,9 @@ module BasesDeTest
   # fichier YAML est évalué bien avant que l'autochargement n'existe. Le test
   # `test/lib/bases_de_test_test.rb` vérifie que les deux ne divergent pas — il
   # compare ce calcul au nom de la base RÉELLEMENT utilisée par la suite.
-  def self.nom_pour(racine)
-    base = File.basename(racine).downcase.gsub(/[^a-z0-9]+/, "_")[0, 24]
-    "#{PREFIXE}_#{base}_#{Zlib.crc32(racine.to_s).to_s(16)}"
+  def self.nom_pour(root)
+    base = File.basename(root).downcase.gsub(/[^a-z0-9]+/, "_")[0, 24]
+    "#{PREFIXE}_#{base}_#{Zlib.crc32(root.to_s).to_s(16)}"
   end
 
   # ── L'état, commun à toute la machine ──────────────────────────────────────
@@ -144,14 +144,14 @@ module BasesDeTest
   # ── Le registre des répertoires de travail ────────────────────────────────
   # Une ligne = un chemin absolu. Ajout seulement, et seulement si absent : sur
   # le chemin normal c'est une lecture de fichier de quelques kilo-octets.
-  def self.enregistrer_racine(racine)
-    racine = File.expand_path(racine.to_s)
-    connues = racines_du_registre
-    return connues if connues.include?(racine)
+  def self.enregistrer_racine(root)
+    root = File.expand_path(root.to_s)
+    known = racines_du_registre
+    return known if known.include?(root)
 
     FileUtils.mkdir_p(dossier_etat)
-    File.open(fichier_racines, "a") { |f| f.flock(File::LOCK_EX); f.puts(racine) }
-    connues << racine
+    File.open(fichier_racines, "a") { |f| f.flock(File::LOCK_EX); f.puts(root) }
+    known << root
   rescue SystemCallError, IOError
     # Un registre qu'on ne peut pas écrire ne doit pas empêcher une suite de
     # tourner : on perd une protection, pas un run.
@@ -166,12 +166,12 @@ module BasesDeTest
 
   # Les worktrees du dépôt courant — la source d'origine (#968), gardée : elle
   # couvre les répertoires qui n'ont jamais lancé de suite.
-  def self.racines_git(racine = Dir.pwd)
-    sortie = IO.popen(
-      [ "git", "-C", racine.to_s, "worktree", "list", "--porcelain" ],
+  def self.racines_git(root = Dir.pwd)
+    output = IO.popen(
+      [ "git", "-C", root.to_s, "worktree", "list", "--porcelain" ],
       err: File::NULL, &:read
     )
-    sortie.to_s.scan(/^worktree (.+)$/).flatten
+    output.to_s.scan(/^worktree (.+)$/).flatten
   rescue StandardError
     []
   end
@@ -184,11 +184,11 @@ module BasesDeTest
   # ce qui ressemble à une copie de ce dépôt : un `config/database.yml` et un
   # `.git`. Sur-protéger ne coûte qu'une base qu'on ramassera plus tard ;
   # sous-protéger casse le décor de quelqu'un.
-  def self.racines_voisines(racines)
-    racines.map { |r| File.dirname(r) }.uniq.flat_map do |parent|
-      Dir.glob(File.join(parent, "*")).select do |voisin|
-        File.exist?(File.join(voisin, "config", "database.yml")) &&
-          File.exist?(File.join(voisin, ".git"))
+  def self.racines_voisines(roots)
+    roots.map { |r| File.dirname(r) }.uniq.flat_map do |parent|
+      Dir.glob(File.join(parent, "*")).select do |neighbour|
+        File.exist?(File.join(neighbour, "config", "database.yml")) &&
+          File.exist?(File.join(neighbour, ".git"))
       end
     end
   rescue SystemCallError
@@ -199,21 +199,21 @@ module BasesDeTest
   # chemin disparu ne protège plus rien, un chemin présent protège pour
   # toujours.
   def self.racines_vivantes(racine_courante: Dir.pwd)
-    connues = (racines_du_registre + racines_git(racine_courante) + [ File.expand_path(racine_courante.to_s) ])
+    known = (racines_du_registre + racines_git(racine_courante) + [ File.expand_path(racine_courante.to_s) ])
       .uniq
       .select { |r| Dir.exist?(r) }
 
-    (connues + racines_voisines(connues)).uniq
+    (known + racines_voisines(known)).uniq
   end
 
   # Les noms de base qu'aucune passe ne doit toucher.
   def self.proteges(racines: racines_vivantes, base_courante: nil)
-    noms = racines.map { |r| nom_pour(r) }
-    noms << base_courante if base_courante
+    names = racines.map { |r| nom_pour(r) }
+    names << base_courante if base_courante
     # `TEST_DATABASE` prime sur le nommage par chemin (#968) : si quelqu'un vise
     # une base précise, elle est vivante par définition.
-    noms << ENV["TEST_DATABASE"] if ENV["TEST_DATABASE"].present?
-    noms.compact.uniq
+    names << ENV["TEST_DATABASE"] if ENV["TEST_DATABASE"].present?
+    names.compact.uniq
   end
 
   # ── La règle de parenté (reprise telle quelle de #968) ─────────────────────
@@ -229,8 +229,8 @@ module BasesDeTest
   # servi ce matin — on casserait le décor d'un répertoire bien vivant, juste
   # invisible d'ici. Un `_2` supprimé se recrée tout seul, mais le bruit et le
   # doute, eux, coûtent une enquête.
-  def self.famille(nom)
-    nom.sub(/_\d+\z/, "").sub(/_queue\z/, "")
+  def self.famille(name)
+    name.sub(/_\d+\z/, "").sub(/_queue\z/, "")
   end
 
   def self.jours_de_grace
@@ -266,12 +266,12 @@ module BasesDeTest
   # = kilo-octets disponibles. `nil` quand on n'a pas pu lire — et un espace
   # qu'on ne sait pas lire ne déclenche RIEN : une fausse alerte en première
   # ligne de chaque run vaudrait vite plus rien du tout.
-  def self.octets_libres(chemin = chemin_surveille)
-    sortie = IO.popen([ "df", "-Pk", chemin.to_s ], err: File::NULL, &:read).to_s
-    champs = sortie.lines.last.to_s.split
-    return nil if champs.size < 4
+  def self.octets_libres(path = chemin_surveille)
+    output = IO.popen([ "df", "-Pk", path.to_s ], err: File::NULL, &:read).to_s
+    fields = output.lines.last.to_s.split
+    return nil if fields.size < 4
 
-    Integer(champs[3]) * 1024
+    Integer(fields[3]) * 1024
   rescue StandardError
     nil
   end
@@ -293,12 +293,12 @@ module BasesDeTest
   # 10 Go, l'alerte serait un mensonge. Reste en tête de run, donc bien avant la
   # première assertion.
   def self.alerter_si_disque_plein
-    ligne = alerte_espace
-    return nil if ligne.nil?
+    row = alerte_espace
+    return nil if row.nil?
 
-    puts ligne
-    journaliser(ligne)
-    ligne
+    puts row
+    journaliser(row)
+    row
   rescue StandardError => e
     journaliser("garde-fou d'espace muet : #{e.class} — #{e.message}")
     nil
@@ -320,9 +320,9 @@ module BasesDeTest
     return nil unless passe_due?(maintenant)
 
     marquer_passe(maintenant)
-    rapport = Passe.new(racine: racine, maintenant: maintenant, worktrees: :auto).executer
-    puts rapport.resume if rapport&.quelque_chose_a_dire?
-    rapport
+    report = Passe.new(racine: racine, maintenant: maintenant, worktrees: :auto).executer
+    puts report.resume if report&.quelque_chose_a_dire?
+    report
   rescue StandardError => e
     # ISC-1203 — le ramassage ne fait JAMAIS échouer ce à quoi il s'accroche.
     journaliser("passe abandonnée : #{e.class} — #{e.message}")
@@ -341,25 +341,25 @@ module BasesDeTest
     nil
   end
 
-  def self.passe_due?(maintenant = Time.now)
-    derniere = File.mtime(fichier_passe)
-    (maintenant - derniere) > INTERVALLE_PASSE
+  def self.passe_due?(now = Time.now)
+    last = File.mtime(fichier_passe)
+    (now - last) > INTERVALLE_PASSE
   rescue SystemCallError
     true # jamais de passe : c'est la première
   end
 
-  def self.marquer_passe(maintenant = Time.now)
+  def self.marquer_passe(now = Time.now)
     FileUtils.mkdir_p(dossier_etat)
-    FileUtils.touch(fichier_passe, mtime: maintenant)
+    FileUtils.touch(fichier_passe, mtime: now)
   rescue SystemCallError, IOError
     nil
   end
 
-  def self.journaliser(ligne, maintenant: Time.now)
+  def self.journaliser(row, maintenant: Time.now)
     FileUtils.mkdir_p(dossier_etat)
     File.open(fichier_journal, "a") do |f|
       f.flock(File::LOCK_EX)
-      f.puts("#{maintenant.strftime('%Y-%m-%d %H:%M:%S')} #{ligne}")
+      f.puts("#{maintenant.strftime('%Y-%m-%d %H:%M:%S')} #{row}")
     end
   rescue SystemCallError, IOError
     nil
@@ -370,21 +370,21 @@ module BasesDeTest
     def quelque_chose_a_dire? = supprimees.any? || echecs.any? || worktrees&.quelque_chose_a_dire?
 
     def octets_lisibles
-      unites = [ [ 1024**3, "Go" ], [ 1024**2, "Mo" ], [ 1024, "ko" ] ]
-      seuil, unite = unites.find { |s, _| octets >= s }
-      seuil ? format("%.1f %s", octets.to_f / seuil, unite) : "#{octets} o"
+      units = [ [ 1024**3, "Go" ], [ 1024**2, "Mo" ], [ 1024, "ko" ] ]
+      threshold, unit = units.find { |s, _| octets >= s }
+      threshold ? format("%.1f %s", octets.to_f / threshold, unit) : "#{octets} o"
     end
 
     def resume
-      lignes = []
-      lignes << worktrees.resume if worktrees&.quelque_chose_a_dire?
+      rows = []
+      rows << worktrees.resume if worktrees&.quelque_chose_a_dire?
       if supprimees.any? || echecs.any?
-        morceaux = [ "[bases] #{supprimees.size} base(s) de test orpheline(s) supprimée(s), #{octets_lisibles} rendus" ]
-        morceaux << "#{echecs.size} refus (notés dans #{BasesDeTest.fichier_journal})" if echecs.any?
-        morceaux << "#{restantes} restante(s) pour la prochaine passe" if restantes.to_i.positive?
-        lignes << morceaux.join(" · ")
+        chunks = [ "[bases] #{supprimees.size} base(s) de test orpheline(s) supprimée(s), #{octets_lisibles} rendus" ]
+        chunks << "#{echecs.size} refus (notés dans #{BasesDeTest.fichier_journal})" if echecs.any?
+        chunks << "#{restantes} restante(s) pour la prochaine passe" if restantes.to_i.positive?
+        rows << chunks.join(" · ")
       end
-      lignes.join("\n")
+      rows.join("\n")
     end
   end
 
@@ -411,7 +411,7 @@ module BasesDeTest
 
     def lignes(sql) = @pg.exec(sql).values
     def executer(sql) = @pg.exec(sql)
-    def echapper(valeur) = "'#{@pg.escape_string(valeur.to_s)}'"
+    def echapper(value) = "'#{@pg.escape_string(value.to_s)}'"
     def fermer = @pg.close
   end
 
@@ -451,16 +451,16 @@ module BasesDeTest
       # sont eux qui décrètent quelles bases sont protégées. Les retirer après
       # avoir compté les protégés ne libérerait rien avant la passe suivante,
       # c'est-à-dire avant 24 h.
-      rapport_wt = ramasser_worktrees
+      wt_ratio = ramasser_worktrees
 
-      connexion = @connexion ||= BasesDeTest::Connexion.ouvrir(BasesDeTest.configuration_serveur)
-      inventaire = inventorier(connexion)
-      proteges = BasesDeTest.proteges(
+      connection = @connexion ||= BasesDeTest::Connexion.ouvrir(BasesDeTest.configuration_serveur)
+      inventory = inventorier(connection)
+      protected = BasesDeTest.proteges(
         racines: @racines || BasesDeTest.racines_vivantes(racine_courante: @racine),
         base_courante: @base_courante
       )
-      orphelines = BasesDeTest.orphelines(noms: inventaire.keys, proteges: proteges)
-      mures, jeunes = separer_par_age(orphelines, inventaire)
+      orphaned = BasesDeTest.orphelines(noms: inventory.keys, proteges: protected)
+      mature, young = separer_par_age(orphaned, inventory)
 
       # Les bases des worktrees que CETTE passe vient de retirer n'ont pas à
       # attendre la fenêtre de sept jours. Cette fenêtre existe pour le doute —
@@ -470,19 +470,19 @@ module BasesDeTest
       # ce qui transforme le ramassage des worktrees en espace disque LA NUIT
       # MÊME plutôt que la semaine suivante (relevé du 2026-09-15 : 572 bases et
       # 9,6 Go tenaient aux seuls worktrees mergés).
-      condamnees = bases_des_worktrees_retires(rapport_wt, orphelines)
-      mures = (mures + condamnees).uniq
-      jeunes -= condamnees
+      blocked = bases_des_worktrees_retires(wt_ratio, orphaned)
+      mature = (mature + blocked).uniq
+      young -= blocked
 
-      supprimees, octets, echecs, restantes = supprimer(connexion, mures)
+      deleted, bytes, failures, remaining = supprimer(connection, mature)
 
-      rapport = Rapport.new(
-        examinees: inventaire.size, protegees: proteges.size, orphelines: orphelines.size,
-        trop_jeunes: jeunes.size, supprimees: supprimees, octets: octets,
-        echecs: echecs, restantes: restantes, worktrees: rapport_wt
+      report = Rapport.new(
+        examinees: inventory.size, protegees: protected.size, orphelines: orphaned.size,
+        trop_jeunes: young.size, supprimees: deleted, octets: bytes,
+        echecs: failures, restantes: remaining, worktrees: wt_ratio
       )
-      tracer(rapport)
-      rapport
+      tracer(report)
+      report
     ensure
       @connexion.fermer if @connexion && !@connexion_fournie
     end
@@ -500,27 +500,27 @@ module BasesDeTest
 
     # Seules les bases DÉJÀ classées orphelines sont concernées : on ne
     # court-circuite que la fenêtre d'âge, jamais le calcul des protections.
-    def bases_des_worktrees_retires(rapport_wt, orphelines)
-      retires = rapport_wt.respond_to?(:supprimes) ? rapport_wt.supprimes.to_a : []
-      return [] if retires.empty?
+    def bases_des_worktrees_retires(wt_ratio, orphaned)
+      removed = wt_ratio.respond_to?(:supprimes) ? wt_ratio.supprimes.to_a : []
+      return [] if removed.empty?
 
-      familles = retires.map { |chemin| BasesDeTest.nom_pour(chemin) }
-      orphelines.select { |nom| familles.any? { |f| nom == f || nom.start_with?("#{f}_") } }
+      families = removed.map { |path| BasesDeTest.nom_pour(path) }
+      orphaned.select { |name| families.any? { |f| name == f || name.start_with?("#{f}_") } }
     end
 
     # UNE requête, et elle ne demande PAS les tailles : `pg_database_size` sur
     # 784 bases coûte 20 s (mesuré le 2026-09-12) là où le seul inventaire des
     # noms et des dates coûte 10 ms. La taille ne se paie que sur les bases
     # qu'on va vraiment supprimer.
-    def inventorier(connexion)
+    def inventorier(connection)
       sql = <<~SQL.squish
         select d.datname,
                extract(epoch from (pg_stat_file('base/' || d.oid::text, true)).modification)
         from pg_database d
-        where d.datname like #{connexion.echapper(@motif)}
+        where d.datname like #{connection.echapper(@motif)}
         order by 1
       SQL
-      connexion.lignes(sql).to_h { |nom, epoch| [ nom, epoch.to_s.empty? ? nil : Time.at(epoch.to_f) ] }
+      connection.lignes(sql).to_h { |name, epoch| [ name, epoch.to_s.empty? ? nil : Time.at(epoch.to_f) ] }
     rescue StandardError => e
       # `pg_stat_file` demande le superutilisateur (ou `pg_read_server_files`).
       # Sans date, on ne sait pas si une base dort depuis un mois ou depuis une
@@ -531,13 +531,13 @@ module BasesDeTest
 
     # Verrou n° 3 — la fenêtre d'âge, appliquée par FAMILLE.
     # Une date illisible protège toute la famille : on ne devine pas.
-    def separer_par_age(orphelines, inventaire)
-      mures, jeunes = [], []
-      orphelines.group_by { |nom| BasesDeTest.famille(nom) }.each_value do |membres|
-        dates = membres.map { |nom| inventaire[nom] }
-        (assez_vieille?(dates) ? mures : jeunes).concat(membres)
+    def separer_par_age(orphaned, inventory)
+      mature, young = [], []
+      orphaned.group_by { |name| BasesDeTest.famille(name) }.each_value do |members|
+        dates = members.map { |name| inventory[name] }
+        (assez_vieille?(dates) ? mature : young).concat(members)
       end
-      [ mures, jeunes ]
+      [ mature, young ]
     end
 
     def assez_vieille?(dates)
@@ -546,52 +546,52 @@ module BasesDeTest
       (@maintenant - dates.max) > @jours * 24 * 60 * 60
     end
 
-    def supprimer(connexion, noms)
-      supprimees, echecs, octets = [], [], 0
-      debut = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      restantes = 0
+    def supprimer(connection, names)
+      deleted, failures, bytes = [], [], 0
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      remaining = 0
 
-      noms.each_with_index do |nom, index|
-        if Process.clock_gettime(Process::CLOCK_MONOTONIC) - debut > @budget
-          restantes = noms.size - index
+      names.each_with_index do |name, index|
+        if Process.clock_gettime(Process::CLOCK_MONOTONIC) - start > @budget
+          remaining = names.size - index
           break
         end
         # Ceinture ET bretelles : même arrivé ici, un nom qui ne porte pas le
         # préfixe des bases de test n'est pas supprimable.
-        next unless nom.start_with?(BasesDeTest::PREFIXE)
+        next unless name.start_with?(BasesDeTest::PREFIXE)
 
         begin
-          taille = taille_de(connexion, nom)
-          connexion.executer(%(DROP DATABASE IF EXISTS "#{nom}"))
-          supprimees << nom
-          octets += taille
+          size = taille_de(connection, name)
+          connection.executer(%(DROP DATABASE IF EXISTS "#{name}"))
+          deleted << name
+          bytes += size
         rescue StandardError => e
           # ISC-1203 — PostgreSQL refuse de supprimer une base à laquelle
           # quelqu'un est connecté ; c'est même une protection de plus. On note
           # et on continue.
-          echecs << [ nom, "#{e.class}: #{e.message.lines.first.to_s.strip}" ]
+          failures << [ name, "#{e.class}: #{e.message.lines.first.to_s.strip}" ]
         end
       end
 
-      [ supprimees, octets, echecs, restantes ]
+      [ deleted, bytes, failures, remaining ]
     end
 
-    def taille_de(connexion, nom)
-      connexion.lignes("select pg_database_size(#{connexion.echapper(nom)})").flatten.first.to_i
+    def taille_de(connection, name)
+      connection.lignes("select pg_database_size(#{connection.echapper(name)})").flatten.first.to_i
     rescue StandardError
       0
     end
 
-    def tracer(rapport)
+    def tracer(report)
       BasesDeTest.journaliser(
-        "passe depuis #{@racine} — #{rapport.examinees} bases, #{rapport.protegees} répertoires vivants, " \
-        "#{rapport.orphelines} orphelines (#{rapport.trop_jeunes} trop jeunes, fenêtre #{@jours} j) → " \
-        "#{rapport.supprimees.size} supprimées, #{rapport.octets_lisibles} rendus" \
-        "#{", #{rapport.restantes} reportées" if rapport.restantes.to_i.positive?}",
+        "passe depuis #{@racine} — #{report.examinees} bases, #{report.protegees} répertoires vivants, " \
+        "#{report.orphelines} orphelines (#{report.trop_jeunes} trop jeunes, fenêtre #{@jours} j) → " \
+        "#{report.supprimees.size} supprimées, #{report.octets_lisibles} rendus" \
+        "#{", #{report.restantes} reportées" if report.restantes.to_i.positive?}",
         maintenant: @maintenant
       )
-      rapport.supprimees.each { |nom| BasesDeTest.journaliser("  supprimée : #{nom}", maintenant: @maintenant) }
-      rapport.echecs.each { |nom, raison| BasesDeTest.journaliser("  refusée : #{nom} — #{raison}", maintenant: @maintenant) }
+      report.supprimees.each { |name| BasesDeTest.journaliser("  supprimée : #{name}", maintenant: @maintenant) }
+      report.echecs.each { |name, reason| BasesDeTest.journaliser("  refusée : #{name} — #{reason}", maintenant: @maintenant) }
     end
   end
 end

@@ -66,21 +66,21 @@ class DailyDigestToggleTest < ActionDispatch::IntegrationTest
   # Le job existait déjà et n'écrit qu'aux volontaires : la bascule n'a de sens
   # que si ce lien tient.
   test "seul un volontaire reçoit le résumé" do
-    autre = users(:two)
-    autre.update!(daily_digest_enabled: false)
+    other = users(:two)
+    other.update!(daily_digest_enabled: false)
     @user.update!(daily_digest_enabled: true)
 
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: projet, creator: autre, parent: board,
+    project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: project, creator: other, parent: board,
                                  recordable: Message.new, title: "Point")
-    Notification.create!(recipient: @user, actor: autre, recording: message, kind: "comment")
-    Notification.create!(recipient: autre, actor: @user, recording: message, kind: "comment")
+    Notification.create!(recipient: @user, actor: other, recording: message, kind: "comment")
+    Notification.create!(recipient: other, actor: @user, recording: message, kind: "comment")
 
-    destinataires = User.where(kind: "human", daily_digest_enabled: true)
+    recipients = User.where(kind: "human", daily_digest_enabled: true)
                         .where(id: Notification.unread.select(:recipient_id))
 
-    assert_includes destinataires, @user
-    assert_not_includes destinataires, autre
+    assert_includes recipients, @user
+    assert_not_includes recipients, other
   end
 end

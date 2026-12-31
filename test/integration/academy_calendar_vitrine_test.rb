@@ -30,16 +30,16 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  def seance(projet, titre, debut)
-    precedent = Current.user
+  def seance(project, title, start)
+    previous = Current.user
     Current.user = @patron
     Current.projets_ecrivables = nil
-    root = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron).root_recording
-    Recording.compose!(bucket: projet, creator: @patron, parent: root,
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 8.hours),
-                       title: titre)
+    root = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron).root_recording
+    Recording.compose!(bucket: project, creator: @patron, parent: root,
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 8.hours),
+                       title: title)
   ensure
-    Current.user = precedent
+    Current.user = previous
     Current.projets_ecrivables = nil
   end
 
@@ -51,16 +51,16 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_response :success
 
-    bulle = bulle_de(@seance)
-    assert bulle, "la séance d'une session sur invitation figure dans le calendrier du hub"
-    lien = bulle.css("[data-testid=bubble-website]").first
-    assert lien, "la bulle propose la page web de l'activité"
-    assert_equal PAGE, lien["href"]
-    assert_equal "_blank", lien["target"]
-    assert_equal I18n.t("ui.cal_hub_website"), lien.text.strip
+    bubble = bulle_de(@seance)
+    assert bubble, "la séance d'une session sur invitation figure dans le calendrier du hub"
+    link = bubble.css("[data-testid=bubble-website]").first
+    assert link, "la bulle propose la page web de l'activité"
+    assert_equal PAGE, link["href"]
+    assert_equal "_blank", link["target"]
+    assert_equal I18n.t("ui.cal_hub_website"), link.text.strip
 
     # La coordination reste fermée au non-invité : pas de « Ouvrir ».
-    assert_empty bulle.css("[data-testid=bubble-open]")
+    assert_empty bubble.css("[data-testid=bubble-open]")
 
     # Un événement hors Academy n'a pas de lien vers le site, et s'ouvre.
     assert_empty bulle_de(@reunion).css("[data-testid=bubble-website]")
@@ -107,9 +107,9 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     sign_in_as @patron
     post switch_hub_path(@hub)
     get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
-    bulle = bulle_de(@seance)
-    assert bulle.css("[data-testid=bubble-open]").any?
-    assert bulle.css("[data-testid=bubble-website]").any?
+    bubble = bulle_de(@seance)
+    assert bubble.css("[data-testid=bubble-open]").any?
+    assert bubble.css("[data-testid=bubble-website]").any?
   end
 
   test "sans page web sur l'activité, pas de lien" do

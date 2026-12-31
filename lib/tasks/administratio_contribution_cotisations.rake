@@ -14,31 +14,31 @@
 namespace :administratio do
   desc "Met la contribution au fonctionnement des cotisations à 100 % (simulation ; CONFIRM=oui-contribuer pour écrire)"
   task contribution_cotisations: :environment do
-    ecrire = ENV["CONFIRM"] == "oui-contribuer"
-    puts "[administratio:contribution_cotisations] #{ecrire ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'}"
+    write = ENV["CONFIRM"] == "oui-contribuer"
+    puts "[administratio:contribution_cotisations] #{write ? 'ÉCRITURE' : 'SIMULATION (rien n’est écrit)'}"
     puts
     euros = ->(cents) { format("%.2f €", cents.to_i / 100.0).tr(".", ",") }
 
-    recettes = Revenue.where(origine_interne: "cotisation").or(Revenue.where(category: "Cotisations"))
+    revenues = Revenue.where(origine_interne: "cotisation").or(Revenue.where(category: "Cotisations"))
                       .where("total_incl_vat_cents > 0")
                       .where("contribution_cents IS DISTINCT FROM total_incl_vat_cents")
                       .order(:date, :id).to_a
 
-    recettes.each do |r|
+    revenues.each do |r|
       puts format("  %-12s %s  %-45s %10s  contribution %s → %s", r.piece_reference || "R#{r.id}", r.date || "—",
                   r.name.to_s.truncate(45), euros.(r.total_incl_vat_cents), euros.(r.contribution_cents), euros.(r.total_incl_vat_cents))
     end
     puts
-    puts "#{recettes.size} cotisation(s) à corriger"
+    puts "#{revenues.size} cotisation(s) à corriger"
 
-    if ecrire
-      faites = recettes.count do |r|
+    if write
+      done = revenues.count do |r|
         r.update!(contribution_cents: r.total_incl_vat_cents)
       rescue ActiveRecord::ActiveRecordError => e
         puts "  ✗ #{r.piece_reference || "R#{r.id}"} : #{e.message}"
         false
       end
-      puts "→ #{faites} corrigée(s)."
+      puts "→ #{done} corrigée(s)."
     else
       puts "→ relire la liste, puis : CONFIRM=oui-contribuer bin/rails administratio:contribution_cotisations"
     end

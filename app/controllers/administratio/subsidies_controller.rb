@@ -37,24 +37,24 @@ class Administratio::SubsidiesController < Administratio::BaseController
   def champ
     field = params[:field].to_s
     return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
-    brut = params[:value].to_s.strip
-    valeur = case field
-    when "granted" then montant_borne(brut) || :invalide
-    when *DATES then (brut.presence && Date.iso8601(brut) rescue :invalide)
-    else brut
+    raw = params[:value].to_s.strip
+    value = case field
+    when "granted" then montant_borne(raw) || :invalide
+    when *DATES then (raw.presence && Date.iso8601(raw) rescue :invalide)
+    else raw
     end
-    attribut = field == "granted" ? "granted_cents" : field
-    message = if valeur == :invalide
+    attribute = field == "granted" ? "granted_cents" : field
+    message = if value == :invalide
       field == "granted" ? t("administratio.liste.en_ligne.montant_invalide") : t("errors.messages.invalid")
-    elsif !@subsidy.update(attribut => valeur)
-      @subsidy.errors.messages_for(attribut.to_sym).to_sentence.presence || @subsidy.errors.full_messages.to_sentence
+    elsif !@subsidy.update(attribute => value)
+      @subsidy.errors.messages_for(attribute.to_sym).to_sentence.presence || @subsidy.errors.full_messages.to_sentence
     end
     @subsidy.reload if message
-    erreur = ({ field: field, message: "#{t("administratio.subsidies.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
-    flux = [ turbo_stream.replace(helpers.dom_id(@subsidy, :rangee), partial: "rangee",
-                                  locals: { subsidy: @subsidy, courante: params[:courante].present?, enregistre: (field unless erreur), erreur: erreur }) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless erreur
-    render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
+    error = ({ field: field, message: "#{t("administratio.subsidies.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
+    stream = [ turbo_stream.replace(helpers.dom_id(@subsidy, :rangee), partial: "rangee",
+                                  locals: { subsidy: @subsidy, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
+    render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
 
   def new
@@ -103,18 +103,18 @@ class Administratio::SubsidiesController < Administratio::BaseController
 
   # Relier des recettes (tranches) ou des dépenses (justifiées) au subside.
   def link
-    pieces = pieces_scope.where(id: Array(params[:ids]), subsidy_id: nil)
+    records = pieces_scope.where(id: Array(params[:ids]), subsidy_id: nil)
     count = 0
-    pieces.each { |piece| count += 1 if piece.update(subsidy: @subsidy) }
+    records.each { |record| count += 1 if record.update(subsidy: @subsidy) }
     redirect_to administratio_subsidy_path(@subsidy, anchor: params[:kind]), notice: t("administratio.subsidies.linked", count: count)
   end
 
   def unlink
-    piece = pieces_scope.where(subsidy_id: @subsidy.id).find(params[:piece_id])
-    if piece.update(subsidy: nil)
+    record = pieces_scope.where(subsidy_id: @subsidy.id).find(params[:piece_id])
+    if record.update(subsidy: nil)
       redirect_to administratio_subsidy_path(@subsidy, anchor: params[:kind]), notice: t("administratio.subsidies.unlinked")
     else
-      redirect_to administratio_subsidy_path(@subsidy, anchor: params[:kind]), alert: piece.errors.full_messages.to_sentence
+      redirect_to administratio_subsidy_path(@subsidy, anchor: params[:kind]), alert: record.errors.full_messages.to_sentence
     end
   end
 

@@ -20,21 +20,21 @@ class ProjectActivityFeedTest < ApplicationSystemTestCase
     # 130 événements : la première tranche s'arrête à 100, la suite en ramène 30.
     # Répartis sur deux journées, pour que la frontière tombe DANS une journée.
     base = Time.current.change(hour: 14)
-    poser = lambda do |cible, moments|
+    set = lambda do |target, moments|
       Event.insert_all(
         moments.map do |moment|
           { action: "created", actor_id: @user.id, bucket_id: @project.id,
-            target_type: "Recording", target_id: cible.id, details: {},
+            target_type: "Recording", target_id: target.id, details: {},
             created_at: moment, updated_at: moment }
         end
       )
     end
-    poser.call(@board, Array.new(130) { |i| base - (i * 6).minutes })
+    set.call(@board, Array.new(130) { |i| base - (i * 6).minutes })
     # Deux journées plus anciennes, et les TROUS entre elles : c'est ce qui fait
     # apparaître les marqueurs de silence et prouve, à la capture, que la page du
     # projet rend bien la vue par journées et non une liste plate.
-    poser.call(@taches, Array.new(3) { |i| base - 4.days - (i * 20).minutes })
-    poser.call(@coffre, Array.new(2) { |i| base - 12.days - (i * 35).minutes })
+    set.call(@taches, Array.new(3) { |i| base - 4.days - (i * 20).minutes })
+    set.call(@coffre, Array.new(2) { |i| base - 12.days - (i * 35).minutes })
   end
 
   test "le fil du projet arrive sous les onglets, et sa suite se charge en descendant" do
@@ -76,10 +76,10 @@ class ProjectActivityFeedTest < ApplicationSystemTestCase
 
     # Le débordement HORIZONTAL est le défaut classique d'un fil posé dans une
     # page qui ne l'attendait pas : on le mesure, on ne le regarde pas.
-    largeur = page.evaluate_script("document.documentElement.scrollWidth")
-    fenetre = page.evaluate_script("document.documentElement.clientWidth")
-    assert_operator largeur, :<=, fenetre + 1,
-      "le fil déborde horizontalement à 390 px (scrollWidth #{largeur} > clientWidth #{fenetre})"
+    width = page.evaluate_script("document.documentElement.scrollWidth")
+    pane = page.evaluate_script("document.documentElement.clientWidth")
+    assert_operator width, :<=, pane + 1,
+      "le fil déborde horizontalement à 390 px (scrollWidth #{width} > clientWidth #{pane})"
 
     # La capture jointe à la PR : 390 px de large, cadrée SUR LE FIL. Pas de
     # pleine page ici — à 390 px la page fait plus de 2 400 px de haut, et la

@@ -12,12 +12,12 @@ class LinkPreviewJob < ApplicationJob
     # Le message a changé de lien entre-temps, ou l'auteur a masqué l'aperçu.
     return if message.link_preview_masque? || message.premier_lien_externe != url
 
-    apercus = message.liens_externes.map do |lien|
-      LinkPreview.pour(lien).tap { |apercu| apercu.rafraichir! if apercu.a_rafraichir? }
+    previews = message.liens_externes.map do |link|
+      LinkPreview.pour(link).tap { |preview| preview.rafraichir! if preview.a_rafraichir? }
     end
-    return if apercus.none?(&:ready?)
+    return if previews.none?(&:ready?)
 
-    message.update_columns(link_preview_id: apercus.first.id) if apercus.first.ready?
+    message.update_columns(link_preview_id: previews.first.id) if previews.first.ready?
     message.diffuser_apercu
   end
 end

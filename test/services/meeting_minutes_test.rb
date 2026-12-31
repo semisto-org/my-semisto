@@ -16,21 +16,21 @@ class MeetingMinutesTest < ActiveSupport::TestCase
 
   test "les deux sections se lisent séparément" do
     assert_equal "## L'essentiel\n- Trois chiffres.", MeetingMinutes.parse_minutes(COMPLETE)
-    oublis = MeetingMinutes.parse_oublis(COMPLETE)
-    assert_equal [ "Relancer Ciney", "Prévenir les stagiaires" ], oublis.map { |o| o[:body] }
-    assert_equal "« on rappelle lundi »", oublis.first[:quote]
-    assert_nil oublis.last[:quote], "une ligne sans citation reste recevable"
+    oversights = MeetingMinutes.parse_oublis(COMPLETE)
+    assert_equal [ "Relancer Ciney", "Prévenir les stagiaires" ], oversights.map { |o| o[:body] }
+    assert_equal "« on rappelle lundi »", oversights.first[:quote]
+    assert_nil oversights.last[:quote], "une ligne sans citation reste recevable"
   end
 
   test "sans marqueur, la réponse entière est le compte rendu — et aucun oubli n'est inventé" do
-    nue = "## L'essentiel\n- Trois chiffres."
-    assert_equal nue, MeetingMinutes.parse_minutes(nue)
-    assert_equal [], MeetingMinutes.parse_oublis(nue)
+    bare = "## L'essentiel\n- Trois chiffres."
+    assert_equal bare, MeetingMinutes.parse_minutes(bare)
+    assert_equal [], MeetingMinutes.parse_oublis(bare)
   end
 
   test "« aucune », les lignes vides et les fragments trop courts sont écartés" do
-    reponse = "#{MeetingMinutes::MARQUEUR_OUBLIS}\n- aucune\n\n- ok\n-    \n- Relancer Ciney"
-    assert_equal [ "Relancer Ciney" ], MeetingMinutes.parse_oublis(reponse).map { |o| o[:body] }
+    answer = "#{MeetingMinutes::MARQUEUR_OUBLIS}\n- aucune\n\n- ok\n-    \n- Relancer Ciney"
+    assert_equal [ "Relancer Ciney" ], MeetingMinutes.parse_oublis(answer).map { |o| o[:body] }
   end
 
   test "un titre collé à sa liste devient quand même un vrai titre" do
@@ -68,12 +68,12 @@ class MeetingMinutesTest < ActiveSupport::TestCase
   # lorsqu'un scribe a documenté les points : sans notes de point, elle
   # mentirait à Nova sur la matière qu'elle a sous la main.
   test "la consigne « suis l'ordre du jour » suit les NOTES DE POINT, pas le hasard" do
-    avec = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false, true), nil)
-    assert_includes avec, "POINT PAR POINT"
-    assert_includes avec, "Suis l'ordre du jour"
+    with = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false, true), nil)
+    assert_includes with, "POINT PAR POINT"
+    assert_includes with, "Suis l'ordre du jour"
 
-    sans = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false, false), nil)
-    refute_includes sans, "POINT PAR POINT"
+    without = MeetingMinutes.prompt(Matiere.new("MATIÈRE", false, false), nil)
+    refute_includes without, "POINT PAR POINT"
   end
 
   # ── LE RÉSUMÉ NARRATIF (ISC-1091, #1173) ───────────────────────────────────
@@ -100,9 +100,9 @@ class MeetingMinutesTest < ActiveSupport::TestCase
       - Relancer Ciney | « on rappelle lundi »
     REPLY
 
-    resume = MeetingMinutes.parse_summary(reply)
+    summary = MeetingMinutes.parse_summary(reply)
     assert_equal "La réunion a fait le point sur le cursus.\n\nLe déménagement de la pépinière reste à caler.",
-                 resume
+                 summary
     refute_includes MeetingMinutes.parse_minutes(reply), "fait le point sur le cursus"
     assert_includes MeetingMinutes.parse_minutes(reply), "Le cursus tient sa promesse"
     assert_equal 1, MeetingMinutes.parse_oublis(reply).size
@@ -116,18 +116,18 @@ class MeetingMinutesTest < ActiveSupport::TestCase
 
   test "ISC-1091 — le markdown de tête est raboté : ce champ se lit en TEXTE" do
     reply = "=== RÉSUMÉ ===\n## Un titre parasite\n- une puce parasite\nDu texte suivi."
-    resume = MeetingMinutes.parse_summary(reply)
+    summary = MeetingMinutes.parse_summary(reply)
 
-    refute_includes resume, "##"
-    refute_match(/^- /, resume)
-    assert_includes resume, "Du texte suivi."
+    refute_includes summary, "##"
+    refute_match(/^- /, summary)
+    assert_includes summary, "Du texte suivi."
   end
 
   test "ISC-1091 — un résumé trop long est borné, jamais au milieu d'un mot" do
     reply = "=== RÉSUMÉ ===\n#{'Le cursus tient sa promesse. ' * 80}"
-    resume = MeetingMinutes.parse_summary(reply)
+    summary = MeetingMinutes.parse_summary(reply)
 
-    assert_operator resume.length, :<=, MeetingMinutes::RESUME_MAX
+    assert_operator summary.length, :<=, MeetingMinutes::RESUME_MAX
   end
 
   test "ISC-1091 — « Regénérer le résumé » demande UN résumé, et ne parle que du compte rendu" do

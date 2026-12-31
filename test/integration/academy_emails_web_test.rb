@@ -109,17 +109,17 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     # …et l'email part POUR DE BON, à la bonne personne. `assert_enqueued_emails`
     # prouve l'intention ; seul `deliveries` prouve le destinataire.
     perform_enqueued_jobs
-    envoye = ActionMailer::Base.deliveries.last
-    assert_not_nil envoye
-    assert_equal [ "ada@example.com" ], envoye.to
+    sent = ActionMailer::Base.deliveries.last
+    assert_not_nil sent
+    assert_equal [ "ada@example.com" ], sent.to
   end
 
   test "le renvoi écrit une ligne MANUELLE et laisse l'idempotence automatique intacte" do
     assert_difference -> { AcademyEmailDelivery.where(participant: @ada.recordable, kind: "confirmation").count }, 1 do
       post resend_confirmation_participant_path(@ada)
     end
-    ligne = AcademyEmailDelivery.where(participant: @ada.recordable, kind: "confirmation").order(:sent_at).last
-    assert ligne.manual, "le renvoi doit être marqué manuel"
+    row = AcademyEmailDelivery.where(participant: @ada.recordable, kind: "confirmation").order(:sent_at).last
+    assert row.manual, "le renvoi doit être marqué manuel"
     # La confirmation AUTOMATIQUE reste consommée : le cycle de vie ne renverra
     # jamais rien de son côté, quoi qu'on fasse à la main.
     assert_not AcademyEmailDelivery.record_once!(participant: @ada.recordable, kind: "confirmation")
@@ -127,9 +127,9 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
 
   test "le renvoi écrit une seconde ligne de journal, marquée manuelle" do
     post resend_confirmation_participant_path(@ada)
-    lignes = AcademyEmailDelivery.where(participant: @ada.recordable, kind: "confirmation")
-    assert_equal 2, lignes.count
-    assert_equal 1, lignes.where(manual: true).count
+    rows = AcademyEmailDelivery.where(participant: @ada.recordable, kind: "confirmation")
+    assert_equal 2, rows.count
+    assert_equal 1, rows.where(manual: true).count
   end
 
   test "le renvoi n'est JAMAIS accessible en GET" do
@@ -147,13 +147,13 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une inscription sans e-mail n'offre pas le renvoi, et le refuse si on le force" do
-    sans_email = inscrire!("Chloé", nil)
+    without_email = inscrire!("Chloé", nil)
 
-    get edit_participant_path(sans_email, ancienne: 1)
+    get edit_participant_path(without_email, ancienne: 1)
     assert_select "[data-testid=resend-confirmation]", 0
 
     assert_no_enqueued_emails do
-      post resend_confirmation_participant_path(sans_email)
+      post resend_confirmation_participant_path(without_email)
     end
     assert_equal I18n.t("flash.participants.no_email"), flash[:alert]
   end
@@ -179,34 +179,34 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une formation d'un autre hub tombe en 404" do
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @user, hub: autre_hub) { |m| m.role = "member" }
-    projet = Project.create!(hub: autre_hub, name: "Formació", kind: "academy", creator: @user, access: "all_access")
-    liste = projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @user, hub: other_hub) { |m| m.role = "member" }
+    project = Project.create!(hub: other_hub, name: "Formació", kind: "academy", creator: @user, access: "all_access")
+    list = project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
     # Session restée sur Wallonie : l'id catalan ne résout pas.
-    get participant_list_emails_path(liste)
+    get participant_list_emails_path(list)
     assert_response :not_found
   end
 
   test "un membre d'un AUTRE hub ne voit pas ce journal" do
-    autre_hub = hubs(:catalunya)
-    etranger = users(:one)
-    Membership.find_or_create_by!(user: etranger, hub: autre_hub) { |m| m.role = "member" }
+    other_hub = hubs(:catalunya)
+    foreign = users(:one)
+    Membership.find_or_create_by!(user: foreign, hub: other_hub) { |m| m.role = "member" }
 
-    sign_in_as etranger
-    post switch_hub_path(autre_hub)
+    sign_in_as foreign
+    post switch_hub_path(other_hub)
     get participant_list_emails_path(@list)
     assert_response :not_found
   end
 
   test "un projet NON-academy n'a pas de sous-page Emails" do
-    cercle = Project.create!(hub: @hub, name: "Cercle des jardiniers", kind: "circle",
+    circle = Project.create!(hub: @hub, name: "Cercle des jardiniers", kind: "circle",
                              creator: @user, access: "all_access")
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
 
-    get participant_list_emails_path(liste)
+    get participant_list_emails_path(list)
     assert_response :not_found
   end
 
@@ -219,17 +219,17 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     user
   end
 
-  def inscrire!(prenom, email)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Martin", email: email)
+  def inscrire!(first_name, email)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Martin", email: email)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"),
       title: contact.display_name)
   end
 
-  def seance!(titre, starts_at, ends_at = nil)
+  def seance!(title, starts_at, ends_at = nil)
     Recording.compose!(bucket: @activity, creator: @user,
       recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at),
-      title: titre).recordable
+      title: title).recordable
   end
 
   def journaliser!(participant_rec, kind, at:, session: nil, manual: false)
@@ -238,7 +238,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   end
 
   # Le glyphe d'une case de la matrice pour un type donné, sur une ligne donnée.
-  def cellule(ligne, kind)
-    ligne.css("[data-testid=matrix-cell][data-matrix-kind=#{kind}]").text.strip
+  def cellule(row, kind)
+    row.css("[data-testid=matrix-cell][data-matrix-kind=#{kind}]").text.strip
   end
 end

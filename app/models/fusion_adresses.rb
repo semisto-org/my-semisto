@@ -33,8 +33,8 @@ class FusionAdresses
   end
 
   def description
-    suite = @oublier ? "est oubliée (elle ne sert plus)" : "devient une adresse secondaire"
-    base = "#{@adresse_gardee} devient (ou reste) l'adresse principale ; #{@adresse_absorbee} #{suite}."
+    rest = @oublier ? "est oubliée (elle ne sert plus)" : "devient une adresse secondaire"
+    base = "#{@adresse_gardee} devient (ou reste) l'adresse principale ; #{@adresse_absorbee} #{rest}."
     case mode
     when :comptes then "Fusion de COMPTES (#549). #{base}"
     when :fiche_vers_compte then "Fusion de FICHES, le compte de #{@adresse_absorbee} est gardé. #{base}"
@@ -43,8 +43,8 @@ class FusionAdresses
   end
 
   def perform!
-    personne = Member.transaction do
-      survivant =
+    person = Member.transaction do
+      survivor =
         case mode
         when :comptes
           raise Error, "les deux fiches ont un compte : il faut ACTEUR=<ton adresse>" unless @acteur
@@ -55,13 +55,13 @@ class FusionAdresses
         else
           MemberMerge.new(survivor: garder, absorbed: absorber, actor: @acteur).perform!
         end
-      survivant = survivant.reload
-      if survivant.email != @adresse_gardee
-        survivant.secondary_emails.find_by!(email: @adresse_gardee).make_primary!
+      survivor = survivor.reload
+      if survivor.email != @adresse_gardee
+        survivor.secondary_emails.find_by!(email: @adresse_gardee).make_primary!
       end
-      survivant.secondary_emails.where(email: @adresse_absorbee).destroy_all if @oublier
-      survivant.reload
+      survivor.secondary_emails.where(email: @adresse_absorbee).destroy_all if @oublier
+      survivor.reload
     end
-    personne
+    person
   end
 end

@@ -34,10 +34,10 @@ class CarnetsTest < ActionDispatch::IntegrationTest
   end
 
   def carnet!(title: "La greffe pas à pas", published: true, authors: [ @two ])
-    carnet = @hub.carnets.new(created_by: @admin)
-    carnet.apply({ title: title, description: "Tout sur la greffe en fente." }, pdf: pdf,
+    notebook = @hub.carnets.new(created_by: @admin)
+    notebook.apply({ title: title, description: "Tout sur la greffe en fente." }, pdf: pdf,
                  author_ids: authors.map(&:id), publish: published)
-    carnet
+    notebook
   end
 
   # ── Réglages du hub ────────────────────────────────────────────────────────
@@ -52,23 +52,23 @@ class CarnetsTest < ActionDispatch::IntegrationTest
         title: "La greffe pas à pas", description: "<div>Tout sur la <strong>greffe</strong>.</div>",
         author_ids: [ "", @two.id, @one.id ], pdf: pdf } }
     end
-    carnet = @hub.carnets.last
+    notebook = @hub.carnets.last
     assert_redirected_to hub_settings_carnets_path
-    assert carnet.published?
-    assert_equal [ @two, @one ], carnet.authors.to_a
-    assert_equal @admin, carnet.created_by
+    assert notebook.published?
+    assert_equal [ @two, @one ], notebook.authors.to_a
+    assert_equal @admin, notebook.created_by
   end
 
   test "sans le bouton « Mettre en ligne », le carnet reste en brouillon ; puis on le publie et on le retire" do
     sign_in_admin
     post hub_settings_carnets_path, params: { carnet: { title: "Brouillon", pdf: pdf, author_ids: [ "" ] } }
-    carnet = @hub.carnets.last
-    refute carnet.published?
+    notebook = @hub.carnets.last
+    refute notebook.published?
 
-    patch publish_hub_settings_carnet_path(carnet)
-    assert carnet.reload.published?
-    patch unpublish_hub_settings_carnet_path(carnet)
-    refute carnet.reload.published?
+    patch publish_hub_settings_carnet_path(notebook)
+    assert notebook.reload.published?
+    patch unpublish_hub_settings_carnet_path(notebook)
+    refute notebook.reload.published?
   end
 
   test "un carnet sans PDF est refusé, le formulaire revient avec l'erreur" do
@@ -81,19 +81,19 @@ class CarnetsTest < ActionDispatch::IntegrationTest
   end
 
   test "modifier garde le PDF quand on n'en envoie pas, supprimer l'efface" do
-    carnet = carnet!
+    notebook = carnet!
     sign_in_admin
-    get edit_hub_settings_carnet_path(carnet)
+    get edit_hub_settings_carnet_path(notebook)
     assert_redirected_to "/app/hub/settings/notebooks" # description relisible : l'éditeur React la garde
-    patch hub_settings_carnet_path(carnet), params: { carnet: { title: "Nouveau titre", author_ids: [ "", @one.id ] } }
+    patch hub_settings_carnet_path(notebook), params: { carnet: { title: "Nouveau titre", author_ids: [ "", @one.id ] } }
     assert_redirected_to hub_settings_carnets_path
-    carnet.reload
-    assert_equal "Nouveau titre", carnet.title
-    assert carnet.pdf.attached?
-    assert_equal [ @one ], carnet.authors.to_a
+    notebook.reload
+    assert_equal "Nouveau titre", notebook.title
+    assert notebook.pdf.attached?
+    assert_equal [ @one ], notebook.authors.to_a
 
     assert_difference -> { Carnet.count }, -1 do
-      delete hub_settings_carnet_path(carnet)
+      delete hub_settings_carnet_path(notebook)
     end
   end
 
@@ -191,8 +191,8 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     online.record_read!(@one)
     sign_in_admin
     get "/api/v1/my/hub/settings/notebooks"
-    ligne = response.parsed_body["hub_reglages_notebooks"]["carnets"].find { |c| c["id"] == online.id }
-    assert_match(/\A2 lecteurs · 3 ouvertures · dernière le /, ligne["stats_label"])
+    row = response.parsed_body["hub_reglages_notebooks"]["carnets"].find { |c| c["id"] == online.id }
+    assert_match(/\A2 lecteurs · 3 ouvertures · dernière le /, row["stats_label"])
     get hub_settings_carnet_path(online)
     assert_redirected_to "/app/hub/settings/notebooks" # la liste des lecteurs est en React (API ci-dessous)
     get "/api/v1/hub_settings/notebooks/#{online.id}", headers: bearer(@admin)

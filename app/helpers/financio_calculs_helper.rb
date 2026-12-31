@@ -6,8 +6,8 @@
 # `calcul_*` d'une vue y est délégué, avec la structure choisie de l'écran.
 module FinancioCalculsHelper
   # Le montant `valeur` (le bloc) devient survolable et cliquable.
-  def financio_calcul(calcul, align: :right, testid: nil, &block)
-    render "financio/calcul", calcul: calcul, valeur: capture(&block), align: align, testid: testid
+  def financio_calcul(calculation, align: :right, testid: nil, &block)
+    render "financio/calcul", calcul: calculation, valeur: capture(&block), align: align, testid: testid
   end
 
   # Hors de la lentille (le reporting du Design Labs Dashboard), pas de structure.

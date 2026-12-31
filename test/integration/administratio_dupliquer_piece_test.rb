@@ -29,16 +29,16 @@ class AdministratioDupliquerPieceTest < ActionDispatch::IntegrationTest
     source.documents.attach(io: StringIO.new("%PDF-1.4"), filename: "facture.pdf", content_type: "application/pdf")
     assert source.reload.numbered?
 
-    copie = source.duplicata
-    assert copie.new_record?
+    copy = source.duplicata
+    assert copy.new_record?
     assert_equal [ "Abonnement Notion", "Notion Labs", @contact.id, @structure.id, "Logiciels", "intra_eu", "21", nil, nil ],
-                 [ copie.name, copie.supplier, copie.supplier_contact_id, copie.structure_id, copie.category,
-                   copie.billing_zone, copie.vat_rate, copie.amount_excl_vat_cents, copie.total_incl_vat_cents ]
-    assert_equal @poles.map(&:id).sort, copie.pole_ids.sort
-    assert_equal [ [ @projet.id, nil, "part design" ] ], copie.allocations.map { |a| [ a.project_id, a.amount_cents, a.note ] }
-    assert_equal "Mensuel", copie.notes.to_plain_text
+                 [ copy.name, copy.supplier, copy.supplier_contact_id, copy.structure_id, copy.category,
+                   copy.billing_zone, copy.vat_rate, copy.amount_excl_vat_cents, copy.total_incl_vat_cents ]
+    assert_equal @poles.map(&:id).sort, copy.pole_ids.sort
+    assert_equal [ [ @projet.id, nil, "part design" ] ], copy.allocations.map { |a| [ a.project_id, a.amount_cents, a.note ] }
+    assert_equal "Mensuel", copy.notes.to_plain_text
     assert_equal [ Date.current, "processing", nil, nil, false ],
-                 [ copie.invoice_date, copie.status, copie.payment_date, copie.piece_number, copie.documents.attached? ]
+                 [ copy.invoice_date, copy.status, copy.payment_date, copy.piece_number, copy.documents.attached? ]
   end
 
   test "enregistrer la copie d'une dépense crée une nouvelle pièce, avec son propre numéro" do
@@ -52,10 +52,10 @@ class AdministratioDupliquerPieceTest < ActionDispatch::IntegrationTest
         invoice_date: Date.current, expense_type: "services_and_goods", billing_zone: "belgium"
       } }
     end
-    copie = @hub.expenses.order(:id).last
-    assert copie.numbered?
-    refute_equal source.reload.piece_reference, copie.piece_reference
-    assert_equal [ @poles.first.id ], copie.pole_ids
+    copy = @hub.expenses.order(:id).last
+    assert copy.numbered?
+    refute_equal source.reload.piece_reference, copy.piece_reference
+    assert_equal [ @poles.first.id ], copy.pole_ids
   end
 
   test "la copie d'une recette reprend client, pôle, catégorie, rubrique et lignes, sans montants" do
@@ -68,14 +68,14 @@ class AdministratioDupliquerPieceTest < ActionDispatch::IntegrationTest
       allocations_attributes: [ { project_id: @projet.id, amount_euros: "230" } ]
     )
 
-    copie = source.duplicata
+    copy = source.duplicata
     assert_equal [ "Formation taille", @contact.id, @structure.id, @poles.first.id, "Formations", "subsides", nil, Revenue::MULTI_RATE ],
-                 [ copie.name, copie.contact_id, copie.structure_id, copie.pole_id, copie.category, copie.legal_rubric,
-                   copie.contribution_cents, copie.vat_rate ]
+                 [ copy.name, copy.contact_id, copy.structure_id, copy.pole_id, copy.category, copy.legal_rubric,
+                   copy.contribution_cents, copy.vat_rate ]
     assert_equal [ [ "Inscription", "21", nil ], [ "Repas", "6", nil ] ],
-                 copie.lines.map { |l| [ l.label, l.vat_rate, l.amount_excl_vat_cents ] }
-    assert_equal [ [ @projet.id, nil ] ], copie.allocations.map { |a| [ a.project_id, a.amount_cents ] }
-    assert_equal [ Date.current, "draft", nil, nil ], [ copie.date, copie.status, copie.received_at, copie.piece_number ]
+                 copy.lines.map { |l| [ l.label, l.vat_rate, l.amount_excl_vat_cents ] }
+    assert_equal [ [ @projet.id, nil ] ], copy.allocations.map { |a| [ a.project_id, a.amount_cents ] }
+    assert_equal [ Date.current, "draft", nil, nil ], [ copy.date, copy.status, copy.received_at, copy.piece_number ]
   end
 
   test "la fiche (panneau) propose « Dupliquer »" do
@@ -88,9 +88,9 @@ class AdministratioDupliquerPieceTest < ActionDispatch::IntegrationTest
   end
 
   test "on ne duplique pas la pièce d'un autre hub" do
-    autre = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "10", vat_rate: "0",
+    other = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "10", vat_rate: "0",
                                               payment_type: "bank_transfer", status: "processing")
-    get new_administratio_expense_path(dupliquer: autre.id)
+    get new_administratio_expense_path(dupliquer: other.id)
     assert_response :not_found
   end
 end

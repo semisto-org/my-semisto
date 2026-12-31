@@ -65,8 +65,8 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   end
 
   test "la tâche dit ce qu'elle a fait, et le second passage dit inchangé" do
-    premier, = semer
-    assert_match(/créé/, premier)
+    first, = semer
+    assert_match(/créé/, first)
 
     second, = semer
     assert_match(/inchangé/, second)
@@ -79,13 +79,13 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   test "le corps tient sous 4 000 caractères de texte brut" do
     semer
 
-    longueur = fondateur.corps.length
-    assert_operator longueur, :<, 4_000, "le corps fait #{longueur} caractères"
+    length = fondateur.corps.length
+    assert_operator length, :<, 4_000, "le corps fait #{length} caractères"
   end
 
   test "le corps couvre les six points du mode d'emploi" do
     semer
-    corps = fondateur.corps
+    body = fondateur.corps
 
     [
       "1. La carte.",
@@ -94,7 +94,7 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
       "4. L'économie de la boucle.",
       "5. Livrer.",
       "6. Tes limites, dites franchement."
-    ].each { |point| assert_includes corps, point }
+    ].each { |point| assert_includes body, point }
   end
 
   # Les quatre faits que Nova ignorait, et qui lui coûtaient des tours : la
@@ -102,12 +102,12 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # le plafond de la boucle, et la porte de sortie quand un savoir lui manque.
   test "le corps porte les faits qui font gagner des tours" do
     semer
-    corps = fondateur.corps
+    body = fondateur.corps
 
-    assert_includes corps, "titres"
-    assert_includes corps, "projets dont tu es membre"
-    assert_includes corps, "douze tours"
-    assert_includes corps, "Proposition de savoir"
+    assert_includes body, "titres"
+    assert_includes body, "projets dont tu es membre"
+    assert_includes body, "douze tours"
+    assert_includes body, "Proposition de savoir"
   end
 
   test "le plafond annoncé est bien celui de la boucle" do
@@ -130,18 +130,18 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
     cites = fondateur.corps.scan(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/).uniq
     assert_operator cites.size, :>=, 10, "le mode d'emploi doit nommer les outils, pas les paraphraser"
 
-    inconnus = cites - capacites_reelles
-    assert_empty inconnus,
-      "le skill promet des capacités que Nova n'a pas : #{inconnus.join(', ')}"
+    unknown = cites - capacites_reelles
+    assert_empty unknown,
+      "le skill promet des capacités que Nova n'a pas : #{unknown.join(', ')}"
   end
 
   test "les outils centraux du parcours sont bien nommés dans le corps" do
     semer
-    corps = fondateur.corps
+    body = fondateur.corps
 
     %w[list_projects search_recordings read_document list_event_minutes create_document create_todo
        complete_todo update_todo]
-      .each { |outil| assert_includes corps, outil }
+      .each { |tool| assert_includes body, tool }
   end
 
   # #1130 — la limite d'hier n'est plus une limite. Un savoir qui la décrirait
@@ -150,13 +150,13 @@ class NovaSeedSkillsTest < ActiveSupport::TestCase
   # coûte autant.
   test "le corps ne décrit plus « cocher » et « modifier » comme des limites" do
     semer
-    corps = fondateur.corps
+    body = fondateur.corps
 
-    assert_not_includes corps, "cocher ni modifier une tâche déjà créée"
-    limites = corps.lines.find { |ligne| ligne.include?("6. Tes limites") }.to_s
-    assert limites.present?, "le point « Tes limites » doit rester une ligne à lui seul"
-    assert_not_includes limites, "cocher"
-    assert_includes limites, "supprimer quoi que ce soit", "les vraies limites restent dites"
+    assert_not_includes body, "cocher ni modifier une tâche déjà créée"
+    limits = body.lines.find { |row| row.include?("6. Tes limites") }.to_s
+    assert limits.present?, "le point « Tes limites » doit rester une ligne à lui seul"
+    assert_not_includes limits, "cocher"
+    assert_includes limits, "supprimer quoi que ce soit", "les vraies limites restent dites"
   end
 
   # ── La portée : deux hubs, un même savoir ─────────────────────────────────

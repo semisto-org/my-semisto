@@ -36,9 +36,9 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
     # Borné à la LISTE : la barre groupée (ISC-154) nomme aussi les dossiers
     # dans son select de destination, en amont — un index sur le body entier
     # comparerait l'option du select, pas la rangée.
-    corps = response.body[response.body.index("vault-list")..]
-    assert corps.index("Plan cadastral") < corps.index("Devis clôture")
-    assert corps.index("Devis clôture") < corps.index("Archives"),
+    body = response.body[response.body.index("vault-list")..]
+    assert body.index("Plan cadastral") < body.index("Devis clôture")
+    assert body.index("Devis clôture") < body.index("Archives"),
       "un dossier rangé en dernier reste en dernier — sinon « manuellement » ne veut rien dire"
   end
 
@@ -46,8 +46,8 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
     ranger([ @lien, @doc, @dossier ])
 
     get vault_path(@vault, sort: "kind", ancienne: 1)
-    corps = response.body[response.body.index("vault-list")..]
-    assert corps.index("Archives") < corps.index("Devis clôture"),
+    body = response.body[response.body.index("vault-list")..]
+    assert body.index("Archives") < body.index("Devis clôture"),
       "le tri par type range les dossiers en tête, quel que soit l'ordre manuel"
   end
 
@@ -61,32 +61,32 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   # Le bornage : un id glissé dans la requête ne doit pas déplacer un recording
   # d'un autre coffre.
   test "on ne range que ce qui est dans ce coffre" do
-    autre_vault = @projet.install_tool!(kind: "vault", name: "Autre", creator: @user).root_recording
-    etranger = Recording.compose!(bucket: @projet, creator: @user, parent: autre_vault,
+    other_vault = @projet.install_tool!(kind: "vault", name: "Autre", creator: @user).root_recording
+    foreign = Recording.compose!(bucket: @projet, creator: @user, parent: other_vault,
                                   recordable: Document.new, title: "Ailleurs")
-    etranger.update!(position: 42)
+    foreign.update!(position: 42)
 
-    patch reorder_vault_path(@vault), params: { ids: [ etranger.id, @doc.id ] }
+    patch reorder_vault_path(@vault), params: { ids: [ foreign.id, @doc.id ] }
 
-    assert_equal 42, etranger.reload.position, "il n'appartient pas à ce coffre"
+    assert_equal 42, foreign.reload.position, "il n'appartient pas à ce coffre"
   end
 
   test "on ne range pas un coffre qu'on ne peut pas voir" do
-    ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             access: "invite_only", creator: users(:two))
-    ferme.project_memberships.find_or_create_by!(user: users(:two))
+    closed.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre ; ranger, en revanche, est refusé
     # au modèle à qui ne fait que lire : 403, plus 404.
-    vault, dedans = ecrire_en_tant_que(users(:two)) do
-      v = ferme.install_tool!(kind: "vault", name: "Docs", creator: users(:two)).root_recording
-      [ v, Recording.compose!(bucket: ferme, creator: users(:two), parent: v,
+    vault, inside = ecrire_en_tant_que(users(:two)) do
+      v = closed.install_tool!(kind: "vault", name: "Docs", creator: users(:two)).root_recording
+      [ v, Recording.compose!(bucket: closed, creator: users(:two), parent: v,
                               recordable: Document.new, title: "Privé") ]
     end
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
-    patch reorder_vault_path(vault), params: { ids: [ dedans.id ] }
+    patch reorder_vault_path(vault), params: { ids: [ inside.id ] }
     assert_response :forbidden
-    assert_nil dedans.reload.position
+    assert_nil inside.reload.position
   end
 
   # #1177 — RÈGLE RENVERSÉE, et c'est le seul endroit de ce banc qui bouge.
@@ -100,9 +100,9 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   # lui, n'existe qu'en tri manuel. C'est le contrôleur qui le sait
   # (`manual-value`), plus l'attribut `draggable`.
   test "les cartes se traînent dans les quatre tris, l'ordre ne s'écrit qu'en manuel" do
-    VaultOrdering::SORTS.each do |tri|
-      get vault_path(@vault, sort: tri, ancienne: 1)
-      assert_select "[data-testid=vault-item][draggable=true]", 3, "tri « #{tri} » : les lignes doivent être traînables"
+    VaultOrdering::SORTS.each do |sort|
+      get vault_path(@vault, sort: sort, ancienne: 1)
+      assert_select "[data-testid=vault-item][draggable=true]", 3, "tri « #{sort} » : les lignes doivent être traînables"
     end
 
     get vault_path(@vault, sort: "manual", ancienne: 1)
@@ -131,31 +131,31 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
     # montrerait un seul `data-action` même quand le gabarit en écrit deux. Le
     # motif respecte les guillemets : une valeur d'action contient un `>` (`->`),
     # qu'un `[^>]*` naïf prendrait pour la fin de la balise.
-    ouvrante = response.body.scan(/<details(?:[^>"']|"[^"]*"|'[^']*')*>/)
+    opening = response.body.scan(/<details(?:[^>"']|"[^"]*"|'[^']*')*>/)
                             .find { |t| t.include?("data-kind=\"folder\"") }
-    assert ouvrante, "la carte de dossier doit être rendue"
-    assert_equal 1, ouvrante.scan(/\bdata-action=/).size, "un seul data-action, sinon l'un des deux est jeté"
-    assert_includes ouvrante, "toggle-&gt;folder-expand#toggled"
-    assert_includes ouvrante, "dragstart-&gt;vault-drag#start"
+    assert opening, "la carte de dossier doit être rendue"
+    assert_equal 1, opening.scan(/\bdata-action=/).size, "un seul data-action, sinon l'un des deux est jeté"
+    assert_includes opening, "toggle-&gt;folder-expand#toggled"
+    assert_includes opening, "dragstart-&gt;vault-drag#start"
   end
 
   # Un élément jamais rangé passe après ceux qui l'ont été, plutôt que de
   # remonter en tête sur une position nulle.
   test "ce qui n'a jamais été rangé attend à la fin" do
     ranger([ @doc, @dossier ])
-    neuf = item(Document.new, "Arrivé après")
+    new = item(Document.new, "Arrivé après")
 
     get vault_path(@vault, sort: "manual", ancienne: 1)
-    corps = response.body
-    assert corps.index("Devis clôture") < corps.index("Arrivé après")
-    assert corps.index("Archives") < corps.index("Arrivé après")
-    assert_nil neuf.reload.position
+    body = response.body
+    assert body.index("Devis clôture") < body.index("Arrivé après")
+    assert body.index("Archives") < body.index("Arrivé après")
+    assert_nil new.reload.position
   end
 
   private
 
-  def item(recordable, titre)
-    Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: recordable, title: titre)
+  def item(recordable, title)
+    Recording.compose!(bucket: @projet, creator: @user, parent: @vault, recordable: recordable, title: title)
   end
 
   def ranger(recordings)

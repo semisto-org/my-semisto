@@ -20,8 +20,8 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
     get activity_feed_path
     assert_response :success
 
-    pilules = css_select("[data-testid=wrapup-project-pill]").map { |n| n.text.strip }
-    assert_equal [ "Zonage du verger", "Ateliers", "Cercle IT" ], pilules,
+    pills = css_select("[data-testid=wrapup-project-pill]").map { |n| n.text.strip }
+    assert_equal [ "Zonage du verger", "Ateliers", "Cercle IT" ], pills,
       "l'étoile passe devant l'alphabet, le reste garde l'ordre des noms"
   end
 
@@ -30,8 +30,8 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
     creer_projet("Ateliers", "Programme d'automne")
 
     get activity_feed_path
-    pilules = css_select("[data-testid=wrapup-project-pill]").map { |n| n.text.strip }
-    assert_equal [ "Ateliers", "Zonage du verger" ], pilules
+    pills = css_select("[data-testid=wrapup-project-pill]").map { |n| n.text.strip }
+    assert_equal [ "Ateliers", "Zonage du verger" ], pills
   end
 
   # ── #1030 — L'ÉTOILE EST CELLE DE QUI REGARDE ───────────────────────────────
@@ -40,15 +40,15 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
   # ordres différents — c'est la seule preuve qui distingue « l'étoile de la
   # personne » d'« un projet marqué important pour tout le monde ».
   test "deux personnes, deux étoilages, deux ordres" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
 
-    ateliers = creer_projet("Ateliers", "Programme d'automne")
-    zonage = creer_projet("Zonage du verger", "Rotation 2027")
+    workshops = creer_projet("Ateliers", "Programme d'automne")
+    zoning = creer_projet("Zonage du verger", "Rotation 2027")
     # Chacun son étoile, sur un projet que les deux voient.
-    [ ateliers, zonage ].each { |p| p.project_memberships.find_or_create_by!(user: autre) }
-    zonage.project_memberships.find_by(user: @user).update!(starred: true)
-    ateliers.project_memberships.find_by(user: autre).update!(starred: true)
+    [ workshops, zoning ].each { |p| p.project_memberships.find_or_create_by!(user: other) }
+    zoning.project_memberships.find_by(user: @user).update!(starred: true)
+    workshops.project_memberships.find_by(user: other).update!(starred: true)
 
     get activity_feed_path
     assert_equal [ "Zonage du verger", "Ateliers" ],
@@ -59,7 +59,7 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
     # La même page, l'autre personne : l'ordre s'inverse, et l'étoile change de
     # pastille. Rien n'a bougé côté projet.
     delete session_path
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
     get activity_feed_path
     assert_equal [ "Ateliers", "Zonage du verger" ],
@@ -71,33 +71,33 @@ class WrapupStarredFirstTest < ActionDispatch::IntegrationTest
   test "la pastille prend le fond de son pôle, et reste neutre sans pôle" do
     @hub.ensure_default_poles!
     pole = @hub.poles.find_by(canonical_key: "academy")
-    avec = creer_projet("Cursus 2026-2027", "Inscriptions ouvertes")
-    avec.update!(pole: pole)
+    with = creer_projet("Cursus 2026-2027", "Inscriptions ouvertes")
+    with.update!(pole: pole)
     creer_projet("Ateliers", "Programme d'automne")
 
     get activity_feed_path
     assert_response :success
 
-    colore = css_select("[data-testid=wrapup-project-pill][data-pole=academy]").first
-    assert colore, "le projet du pôle Academy porte sa pastille colorée"
-    assert_includes colore["class"], "tn-project-pill--pole"
-    assert_includes colore["style"].to_s, DashboardHelper::POLE_HEX["academy"].delete_prefix("#").scan(/../).map { |c| c.to_i(16) }.join(","),
+    coloured = css_select("[data-testid=wrapup-project-pill][data-pole=academy]").first
+    assert coloured, "le projet du pôle Academy porte sa pastille colorée"
+    assert_includes coloured["class"], "tn-project-pill--pole"
+    assert_includes coloured["style"].to_s, DashboardHelper::POLE_HEX["academy"].delete_prefix("#").scan(/../).map { |c| c.to_i(16) }.join(","),
       "le fond doux est bien celui du pôle"
 
-    neutre = css_select("[data-testid=wrapup-project-pill][data-pole=none]").first
-    assert neutre, "un projet sans pôle garde la pastille neutre"
-    assert_not_includes neutre["class"], "tn-project-pill--pole"
-    assert_nil neutre["style"], "aucune couleur inventée pour un projet sans pôle"
+    neutral = css_select("[data-testid=wrapup-project-pill][data-pole=none]").first
+    assert neutral, "un projet sans pôle garde la pastille neutre"
+    assert_not_includes neutral["class"], "tn-project-pill--pole"
+    assert_nil neutral["style"], "aucune couleur inventée pour un projet sans pôle"
   end
 
   private
 
-  def creer_projet(nom, titre, starred: false)
-    projet = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user)
-    projet.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: projet, creator: @user, parent: board, recordable: Message.new, title: titre)
+  def creer_projet(name, title, starred: false)
+    project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user)
+    project.project_memberships.find_or_create_by!(user: @user) { |m| m.starred = starred }
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    Recording.compose!(bucket: project, creator: @user, parent: board, recordable: Message.new, title: title)
              .record_event!(actor: @user, action: "created")
-    projet
+    project
   end
 end

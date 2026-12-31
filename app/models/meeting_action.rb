@@ -192,8 +192,8 @@ class MeetingAction < ApplicationRecord
     return if promoted?
 
     self.class.transaction(requires_new: true) do
-      liste = target_project ? liste_libre_du_projet_cible : schedule_entry.meeting_todolist!(creator: created_by)
-      composer_le_todo!(liste, by: created_by, assignee_id: owner_id)
+      list = target_project ? liste_libre_du_projet_cible : schedule_entry.meeting_todolist!(creator: created_by)
+      composer_le_todo!(list, by: created_by, assignee_id: owner_id)
     end
   rescue NoTodolist, ProjectOffLimits, ActiveRecord::RecordInvalid => e
     # Rattrapé, mais jamais AVALÉ : le journal dit quelle réunion n'a pas pu
@@ -242,10 +242,10 @@ class MeetingAction < ApplicationRecord
   # c'est eux que l'avertissement nomme, ceux qui n'ont pas accès au projet.
   def todo_assignee = todo_assignees_sans_acces.first
   def todo_assignees_sans_acces
-    projet = todo_recording&.bucket
-    return [] if projet.nil?
+    project = todo_recording&.bucket
+    return [] if project.nil?
 
-    assignees.reject { |personne| Project.accessible_to(personne, projet.hub).exists?(id: projet.id) }
+    assignees.reject { |person| Project.accessible_to(person, project.hub).exists?(id: project.id) }
   end
 
   # ── Retour Michael (2026-10-13) — PLUSIEURS assignés ──────────────────────
@@ -267,14 +267,14 @@ class MeetingAction < ApplicationRecord
   # demandé est gardé, pour que le premier choisi devienne le porteur.
   # Sans tâche, une seule personne peut porter l'action : le premier choisi.
   def assign!(ids)
-    voulus = Array(ids).reject(&:blank?).map(&:to_i).uniq
-    recevables = schedule_entry.designatable_ids(voulus)
-    retenus = voulus.select { |id| recevables.include?(id) }
+    wanted = Array(ids).reject(&:blank?).map(&:to_i).uniq
+    admissible = schedule_entry.designatable_ids(wanted)
+    retained = wanted.select { |id| admissible.include?(id) }
     transaction do
-      todo_recording.recordable.assignee_ids = retenus if todo_recording
+      todo_recording.recordable.assignee_ids = retained if todo_recording
       # `updated_at` force l'écriture — donc la diffusion — même quand le
       # porteur ne change pas et que seule la tâche a bougé.
-      update!(owner_id: retenus.first, updated_at: Time.current)
+      update!(owner_id: retained.first, updated_at: Time.current)
     end
   end
 
@@ -291,8 +291,8 @@ class MeetingAction < ApplicationRecord
   # HTML : ActionText assainit, et un `data-` posé à l'écriture ne survivrait
   # pas à la relecture.
   def todo_description_html
-    corps = todo_recording&.recordable&.notes&.body&.to_html.to_s
-    sans_origine(corps)
+    body = todo_recording&.recordable&.notes&.body&.to_html.to_s
+    sans_origine(body)
   end
 
   # Ce qu'on écrit dans `notes` quand l'humain enregistre sa description : le
@@ -326,14 +326,14 @@ class MeetingAction < ApplicationRecord
     parent = todo_recording
     raise NoTodo if parent.nil?
 
-    titre = title.to_s.squish
-    return nil if titre.blank?
+    the_title = title.to_s.squish
+    return nil if the_title.blank?
 
-    sous = Recording.compose!(bucket: parent.bucket, creator: by, parent: parent,
-                              recordable: Todo.new, title: titre,
+    under = Recording.compose!(bucket: parent.bucket, creator: by, parent: parent,
+                              recordable: Todo.new, title: the_title,
                               position: parent.children.where(recordable_type: "Todo").count)
     self.class.diffuser(schedule_entry)
-    sous
+    under
   end
 
   # La coche d'une sous-tâche — `Todo#complete!` / `reopen!`, les portes du
@@ -343,10 +343,10 @@ class MeetingAction < ApplicationRecord
     parent = todo_recording
     raise NoTodo if parent.nil?
 
-    sous = parent.children.where(recordable_type: "Todo").find(subtask_recording_id).recordable
-    sous.completed? ? sous.reopen! : sous.complete!(by: by)
+    under = parent.children.where(recordable_type: "Todo").find(subtask_recording_id).recordable
+    under.completed? ? under.reopen! : under.complete!(by: by)
     self.class.diffuser(schedule_entry)
-    sous
+    under
   end
 
   # « Projet · Liste » — où vit la tâche, en un coup d'œil. Nil sans tâche.
@@ -394,22 +394,22 @@ class MeetingAction < ApplicationRecord
     raise NotPreviousEdition unless to&.earlier_meetings(by)&.exists?(id: schedule_entry_id)
     raise AlreadySettled unless outstanding?
 
-    existante = MeetingAction.find_by(schedule_entry_id: to.id, carried_from_id: id)
-    return existante if existante
+    existing = MeetingAction.find_by(schedule_entry_id: to.id, carried_from_id: id)
+    return existing if existing
 
-    voulus = assignee_id.present? ? [ assignee_id.to_i ] : [ owner_id, *assignee_ids ].compact.uniq
-    personnes = voulus & to.designatable_ids(voulus)
+    wanted = assignee_id.present? ? [ assignee_id.to_i ] : [ owner_id, *assignee_ids ].compact.uniq
+    people = wanted & to.designatable_ids(wanted)
     transaction do
       changer_de_liste_de_reunion!(to, by)
-      reprise = MeetingAction.create!(
+      resumption = MeetingAction.create!(
         schedule_entry: to, body: body, created_by: by, carried_from: self,
-        owner_id: personnes.first,
+        owner_id: people.first,
         todo_recording: todo_recording,
         position: (MeetingAction.where(schedule_entry_id: to.id).maximum(:position) || -1) + 1
       )
       # Tous les assignés voyagent, pas seulement le porteur (2026-10-13).
-      reprise.assign!(personnes) if reprise.assignee_ids.sort != personnes.sort
-      reprise
+      resumption.assign!(people) if resumption.assignee_ids.sort != people.sort
+      resumption
     end
   end
 
@@ -431,8 +431,8 @@ class MeetingAction < ApplicationRecord
     Recording.active.where(recordable_type: "Todolist", bucket_type: "Project", bucket_id: projects.select(:id))
              .without_loose_todolist.includes(:bucket)
              .group_by(&:bucket)
-             .sort_by { |projet, _| projet.name.to_s.downcase }
-             .map { |projet, listes| [ projet, listes.sort_by { |l| [ l.position || 0, l.id ] } ] }
+             .sort_by { |project, _| project.name.to_s.downcase }
+             .map { |project, lists| [ project, lists.sort_by { |l| [ l.position || 0, l.id ] } ] }
   end
 
   # Les projets proposés au formulaire d'ajout (2026-11-11) : la même offre que
@@ -455,16 +455,16 @@ class MeetingAction < ApplicationRecord
     todoset = hub_todoset_for(user, hub)
     return [] unless todoset
 
-    listes = todoset.children.active.where(recordable_type: "Todolist").without_loose_todolist.order(:position, :id).to_a
-    ouvertes = Recording.active.where(recordable_type: "Todo", parent_id: listes.map(&:id))
+    lists = todoset.children.active.where(recordable_type: "Todolist").without_loose_todolist.order(:position, :id).to_a
+    open = Recording.active.where(recordable_type: "Todo", parent_id: lists.map(&:id))
                         .joins("INNER JOIN todos ON todos.id = recordings.recordable_id").where(todos: { completed: false })
                         .group(:parent_id).count
-    listes.map { |l| [ l, ouvertes[l.id] || 0 ] }
+    lists.map { |l| [ l, open[l.id] || 0 ] }
   end
 
   def self.promotion_targets(user, hub)
-    promotion_groups(user, hub).flat_map do |projet, listes|
-      listes.map { |l| [ "#{projet.name} · #{l.title}", l.id ] }
+    promotion_groups(user, hub).flat_map do |project, lists|
+      lists.map { |l| [ "#{project.name} · #{l.title}", l.id ] }
     end
   end
 
@@ -494,23 +494,23 @@ class MeetingAction < ApplicationRecord
   # pas écrire est refusé `ProjectOffLimits`, un projet sans outil To-dos
   # `NoTodolist` — même si l'écran n'a jamais proposé ce projet (ISC-1455).
   def promote_into_new_list!(by:, project_id:, name:, assignee_id: nil, due_on: nil)
-    titre = name.to_s.squish
-    raise ArgumentError, "une liste neuve porte un nom" if titre.blank?
+    title = name.to_s.squish
+    raise ArgumentError, "une liste neuve porte un nom" if title.blank?
 
-    projet = projets_ouverts_a(by).find_by(id: project_id)
-    raise ProjectOffLimits if projet.nil?
-    todoset = projet.tools.find_by(kind: "todoset")&.root_recording
+    project = projets_ouverts_a(by).find_by(id: project_id)
+    raise ProjectOffLimits if project.nil?
+    todoset = project.tools.find_by(kind: "todoset")&.root_recording
     raise NoTodolist if todoset.nil?
 
     self.class.transaction do
-      liste = Recording.compose!(
-        bucket: projet, creator: by, parent: todoset, recordable: Todolist.new, title: titre,
+      list = Recording.compose!(
+        bucket: project, creator: by, parent: todoset, recordable: Todolist.new, title: title,
         position: (todoset.children.where(recordable_type: "Todolist").maximum(:position) || -1) + 1
       )
       if promoted?
-        reparent_todo!(by: by, todolist_recording_id: liste.id)
+        reparent_todo!(by: by, todolist_recording_id: list.id)
       else
-        promote!(by: by, todolist_recording_id: liste.id, assignee_id: assignee_id, due_on: due_on)
+        promote!(by: by, todolist_recording_id: list.id, assignee_id: assignee_id, due_on: due_on)
       end
     end
   end
@@ -583,8 +583,8 @@ class MeetingAction < ApplicationRecord
     todo = recording.recordable
     # L'assigné par défaut est le porteur pressenti — l'écran le pré-remplit,
     # le modèle re-filtre : humain du hub de l'événement, sinon rien (#876).
-    assigne = schedule_entry.designatable_ids([ assignee_id ]).first if assignee_id.present?
-    todo.assignee_ids = [ assigne ] if assigne
+    assigned = schedule_entry.designatable_ids([ assignee_id ]).first if assignee_id.present?
+    todo.assignee_ids = [ assigned ] if assigned
     # Le lien RETOUR : le to-do raconte d'où il vient, dans ses notes — le
     # champ que la fiche tâche affiche déjà, aucun sous-système nouveau.
     todo.update!(notes: origin_note)
@@ -604,12 +604,12 @@ class MeetingAction < ApplicationRecord
     todo_recording.trash!
   end
 
-  def changer_de_liste_de_reunion!(suivante, by)
-    liste = todo_recording&.parent&.recordable
-    return unless liste.is_a?(Todolist) && liste.schedule_entry_id == schedule_entry_id
+  def changer_de_liste_de_reunion!(following, by)
+    list = todo_recording&.parent&.recordable
+    return unless list.is_a?(Todolist) && list.schedule_entry_id == schedule_entry_id
 
-    cible = suivante.meeting_todolist!(creator: by)
-    todo_recording.move_to_list!(cible, actor: by, borner_assignes: false)
+    target = following.meeting_todolist!(creator: by)
+    todo_recording.move_to_list!(target, actor: by, borner_assignes: false)
   rescue NoTodolist
     nil # Ce projet n'a pas de tâches : elle reste où elle est.
   end
@@ -654,10 +654,10 @@ class MeetingAction < ApplicationRecord
   def origin_note
     recording = schedule_entry.recording
     path = Rails.application.routes.url_helpers.schedule_entry_path(recording)
-    libelle = [ recording.title, schedule_entry.starts_at && I18n.l(schedule_entry.starts_at.to_date, format: :long) ]
+    label = [ recording.title, schedule_entry.starts_at && I18n.l(schedule_entry.starts_at.to_date, format: :long) ]
               .compact.join(" · ")
-    lien = ActionController::Base.helpers.link_to(libelle, path)
-    "<p>#{I18n.t('meeting_actions.todo_origin', link: lien)}</p>"
+    link = ActionController::Base.helpers.link_to(label, path)
+    "<p>#{I18n.t('meeting_actions.todo_origin', link: link)}</p>"
   end
 
   # Retire le paragraphe d'origine s'il ouvre le fragment — sinon rend le
@@ -668,8 +668,8 @@ class MeetingAction < ApplicationRecord
     return "" if fragment.blank?
 
     frag = Nokogiri::HTML::DocumentFragment.parse(fragment)
-    premier = frag.children.find(&:element?)
-    premier.remove if premier&.name == "p" && premier.text.strip.start_with?(marqueur_origine)
+    first = frag.children.find(&:element?)
+    first.remove if first&.name == "p" && first.text.strip.start_with?(marqueur_origine)
     frag.to_html.strip
   end
 

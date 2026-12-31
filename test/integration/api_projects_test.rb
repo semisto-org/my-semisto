@@ -269,21 +269,21 @@ class ApiProjectsTest < ActionDispatch::IntegrationTest
   # pas bougé d'un iota.
   test "index and show carry time_tracking_enabled for every kind" do
     qg = @hub.ensure_hq!(@user)
-    chantier = Project.create!(hub: @hub, name: "Jardin", kind: "design", creator: @user)
-    cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
+    worksite = Project.create!(hub: @hub, name: "Jardin", kind: "design", creator: @user)
+    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
     academy = Project.create!(hub: @hub, name: "Cursus", kind: "academy", creator: @user,
                               time_tracking_enabled: true)
 
     get "/api/v1/projects", headers: @auth
     assert_response :success
-    par_id = JSON.parse(response.body)["projects"].index_by { |p| p["id"] }
+    by_id = JSON.parse(response.body)["projects"].index_by { |p| p["id"] }
 
-    assert_equal true, par_id[qg.id]["time_tracking_enabled"], "le QG naît pointable (#1138)"
-    assert_equal true, par_id[chantier.id]["time_tracking_enabled"], "un chantier naît pointable (#1284)"
-    assert_equal false, par_id[cercle.id]["time_tracking_enabled"]
-    assert_equal true, par_id[academy.id]["time_tracking_enabled"]
+    assert_equal true, by_id[qg.id]["time_tracking_enabled"], "le QG naît pointable (#1138)"
+    assert_equal true, by_id[worksite.id]["time_tracking_enabled"], "un chantier naît pointable (#1284)"
+    assert_equal false, by_id[circle.id]["time_tracking_enabled"]
+    assert_equal true, by_id[academy.id]["time_tracking_enabled"]
 
-    get "/api/v1/projects/#{cercle.id}", headers: @auth
+    get "/api/v1/projects/#{circle.id}", headers: @auth
     assert_equal false, JSON.parse(response.body)["project"]["time_tracking_enabled"]
   end
 
@@ -366,10 +366,10 @@ class ApiProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "the Project schema documents time_tracking_enabled" do
-    propriete = OpenapiGenerator.call.dig("components", "schemas", "Project", "properties", "time_tracking_enabled")
-    assert propriete, "le schéma Project doit documenter le drapeau (#1138)"
-    assert_equal "boolean", propriete["type"]
-    assert_match(/admin/, propriete["description"], "la description dit qui peut le changer")
+    property = OpenapiGenerator.call.dig("components", "schemas", "Project", "properties", "time_tracking_enabled")
+    assert property, "le schéma Project doit documenter le drapeau (#1138)"
+    assert_equal "boolean", property["type"]
+    assert_match(/admin/, property["description"], "la description dit qui peut le changer")
   end
 
   test "the served openapi.json carries the field too" do

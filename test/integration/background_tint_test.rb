@@ -22,8 +22,8 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   end
 
   def fond_du_body
-    corps = css_select("body").first
-    corps["style"].to_s[/background-color:\s*([^;"]+)/, 1]&.strip
+    body = css_select("body").first
+    body["style"].to_s[/background-color:\s*([^;"]+)/, 1]&.strip
   end
 
   # ── Ce que la fonction fait ────────────────────────────────────────────────
@@ -45,12 +45,12 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     # part : c'est le périmètre que Michael pose lui-même (« on va commencer par
     # le body »), et c'est le genre de limite qu'une implémentation zélée
     # franchit sans qu'on s'en aperçoive.
-    ailleurs = css_select("[style*='#{User::BACKGROUND_TINTS["mousse"]}']")
+    elsewhere = css_select("[style*='#{User::BACKGROUND_TINTS["mousse"]}']")
                  .reject { |n| n.ancestors("[data-testid=tint-picker]").any? }
                  .map(&:name)
 
-    assert_equal [ "body" ], ailleurs.uniq,
-      "la teinte déborde du body : #{ailleurs.uniq.join(', ')}"
+    assert_equal [ "body" ], elsewhere.uniq,
+      "la teinte déborde du body : #{elsewhere.uniq.join(', ')}"
   end
 
   test "sans teinte choisie, le body ne porte aucun fond en ligne" do
@@ -83,13 +83,13 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   end
 
   test "la teinte suit la personne d'un hub à l'autre — elle appartient au compte" do
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @michael, hub: autre_hub) { |m| m.role = "member" }
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @michael, hub: other_hub) { |m| m.role = "member" }
 
     entrer @michael
     patch background_tint_account_path, params: { background_tint: "ciel" }
 
-    post switch_hub_path(autre_hub)
+    post switch_hub_path(other_hub)
     get projects_path(ancienne: 1)
     assert_equal User::BACKGROUND_TINTS["ciel"], fond_du_body
   end
@@ -158,9 +158,9 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   # lisait que le layout serait devenue verte pour une mauvaise raison — elle
   # regarderait un fichier où le sujet n'habite plus. Elle lit donc les deux.
   test "le layout principal ne rend toujours aucun flash" do
-    [ "app/views/layouts/application.html.erb", "app/views/shared/_shell_messages.html.erb" ].each do |chemin|
-      assert_no_match(/flash/, Rails.root.join(chemin).read,
-        "#{chemin} rend désormais les flashs : le refus de teinte peut redevenir un alert")
+    [ "app/views/layouts/application.html.erb", "app/views/shared/_shell_messages.html.erb" ].each do |path|
+      assert_no_match(/flash/, Rails.root.join(path).read,
+        "#{path} rend désormais les flashs : le refus de teinte peut redevenir un alert")
     end
   end
 
@@ -173,10 +173,10 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   # règle est bien là, et que le style posé n'est PAS `!important` (auquel cas il
   # gagnerait, et la teinte partirait).
   test "la teinte ne part pas à l'impression" do
-    feuille = Rails.root.join("app/assets/tailwind/application.css").read
-    impression = feuille[/@media print\b.*/m]
+    sheet = Rails.root.join("app/assets/tailwind/application.css").read
+    printing = sheet[/@media print\b.*/m]
 
-    assert impression&.match?(/html,\s*body\s*\{[^}]*background:\s*#fff\s*!important/m),
+    assert printing&.match?(/html,\s*body\s*\{[^}]*background:\s*#fff\s*!important/m),
       "la feuille d'impression ne neutralise plus le fond du body"
 
     entrer @michael
@@ -193,8 +193,8 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     get projects_path(ancienne: 1)
 
     assert_select "[data-testid=tint-toggle]", 1
-    User::BACKGROUND_TINTS.each_key do |cle|
-      assert_select "[data-testid=tint-swatch-#{cle}]", 1, "pastille « #{cle} » absente"
+    User::BACKGROUND_TINTS.each_key do |key|
+      assert_select "[data-testid=tint-swatch-#{key}]", 1, "pastille « #{key} » absente"
     end
     assert_select "[data-testid=tint-reset]", 1
   end
@@ -211,19 +211,19 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   # ── Ce que la teinte ne doit PAS altérer ───────────────────────────────────
 
   test "les couleurs porteuses de sens gardent les leurs" do
-    projet = @hub.projects.create!(name: "Verger d'Yvoir", kind: "circle", creator: @michael,
+    project = @hub.projects.create!(name: "Verger d'Yvoir", kind: "circle", creator: @michael,
                                    access: "all_access",
                                    pole: @hub.poles.create!(canonical_key: "design_lab", label: "Design Lab"))
 
     entrer @michael
     get projects_path(ancienne: 1)
-    avant = css_select("[data-testid=project-card-#{projet.id}]").to_s
+    before = css_select("[data-testid=project-card-#{project.id}]").to_s
 
     patch background_tint_account_path, params: { background_tint: "bruyere" }
     get projects_path(ancienne: 1)
-    apres = css_select("[data-testid=project-card-#{projet.id}]").to_s
+    after = css_select("[data-testid=project-card-#{project.id}]").to_s
 
-    assert_equal avant, apres,
+    assert_equal before, after,
       "la teinte a modifié la carte du projet — pastille de pôle, état ou badge"
   end
 end

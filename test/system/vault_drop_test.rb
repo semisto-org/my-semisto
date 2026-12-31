@@ -38,8 +38,8 @@ class VaultDropTest < ApplicationSystemTestCase
     # formulaire soit posté. L'ancre doit être ce que l'upload PRODUIT.
     assert_selector "[data-testid=vault-item]", count: 2, wait: 20
 
-    titres = @vault.children.where(recordable_type: "Upload").map(&:title).sort
-    assert_equal %w[photo-1.txt photo-2.txt], titres
+    titles = @vault.children.where(recordable_type: "Upload").map(&:title).sort
+    assert_equal %w[photo-1.txt photo-2.txt], titles
   end
 
   private

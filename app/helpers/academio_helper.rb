@@ -164,11 +164,11 @@ module AcademioHelper
   # v2 : l'adresse d'un écran React d'une session (`/app/academy/sessions/:id/…`,
   # `:id` = le recording de la ParticipantList). `onglet` nil = « Inscrit·es ».
   # Ces écrans portent la même garde que leurs pages v1 (l'outil Formation).
-  def academy_session_v2_path(list, onglet = nil, **query)
-    chemin = +"/app/academy/sessions/#{list.id}"
-    chemin << "/#{onglet}" if onglet
-    chemin << "?#{query.to_query}" if query.any?
-    chemin
+  def academy_session_v2_path(list, tab = nil, **query)
+    path = +"/app/academy/sessions/#{list.id}"
+    path << "/#{tab}" if tab
+    path << "?#{query.to_query}" if query.any?
+    path
   end
 
   # Les inscrit·es d'une session : là où mène un geste qui porte sur les
@@ -285,8 +285,8 @@ module AcademioHelper
   # la salle, le formateur). Les quotas de catégories ne sont que des sous-allocations par
   # tarif ; on ne s'en sert que si aucune place n'est déclarée. nil = illimité (« — »).
   def academy_capacity(activity, categories_quota = 0)
-    places = activity.max_participants.to_i
-    return places if places.positive?
+    seats = activity.max_participants.to_i
+    return seats if seats.positive?
 
     q = categories_quota.to_i
     q.positive? ? q : nil

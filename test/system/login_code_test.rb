@@ -36,8 +36,8 @@ class LoginCodeTest < ApplicationSystemTestCase
     assert_selector "h1", text: I18n.t("ui.login_code.code_title"), wait: ATTENTE_SERVEUR
 
     perform_enqueued_jobs
-    texte = ActionMailer::Base.deliveries.last.text_part.body.decoded
-    [ texte[/token=([\w-]{40,})/, 1], texte[/^(\d{6})$/, 1] ]
+    text = ActionMailer::Base.deliveries.last.text_part.body.decoded
+    [ text[/token=([\w-]{40,})/, 1], text[/^(\d{6})$/, 1] ]
   end
 
   def assert_connecte!
@@ -57,18 +57,18 @@ class LoginCodeTest < ApplicationSystemTestCase
     })()
   JS
 
-  def assert_tient_a_390(ecran)
+  def assert_tient_a_390(screen)
     en_mobile do
       assert_selector "div.shadow-card", wait: ATTENTE_SERVEUR
       m = page.evaluate_script(MESURE)
       assert_equal 390, m["viewport"], "l'émulation CDP n'a pas pris"
-      assert_operator m["scroll"], :<=, m["client"], "#{ecran} déborde à 390 px (#{m.inspect})"
-      assert_operator m["carte_scroll"], :<=, m["carte_client"], "#{ecran} : la carte déborde (#{m.inspect})"
+      assert_operator m["scroll"], :<=, m["client"], "#{screen} déborde à 390 px (#{m.inspect})"
+      assert_operator m["carte_scroll"], :<=, m["carte_client"], "#{screen} : la carte déborde (#{m.inspect})"
     end
   end
 
-  def capturer(nom)
-    screenshot_responsive("login-code-#{nom}") if ENV["CAPTURES"].present?
+  def capturer(name)
+    screenshot_responsive("login-code-#{name}") if ENV["CAPTURES"].present?
   end
 
   test "ISC-1554 — écran → email → code → connecté" do
@@ -82,17 +82,17 @@ class LoginCodeTest < ApplicationSystemTestCase
   end
 
   test "ISC-1557 — lien → bouton → connecté, et le lien ne sert plus ensuite" do
-    lien, = demander_depuis_l_ecran!
+    link, = demander_depuis_l_ecran!
     repartir_deconnecte!
 
-    visit login_code_path(token: lien)
+    visit login_code_path(token: link)
     assert_selector "h1", text: I18n.t("ui.login_code.link_title"), wait: ATTENTE_SERVEUR
     assert_text @user.email_address
     js_click "[data-testid=login-code-redeem]"
     assert_connecte!
 
     repartir_deconnecte!
-    visit login_code_path(token: lien)
+    visit login_code_path(token: link)
     assert_selector "h1", text: I18n.t("ui.login_code.link_dead_title"), wait: ATTENTE_SERVEUR
   end
 
@@ -107,12 +107,12 @@ class LoginCodeTest < ApplicationSystemTestCase
     assert_tient_a_390 "login_codes/new"
     capturer "2-demande"
 
-    lien, = demander_depuis_l_ecran!
+    link, = demander_depuis_l_ecran!
     assert_tient_a_390 "login_codes/code"
     capturer "3-code"
 
     repartir_deconnecte!
-    visit login_code_path(token: lien)
+    visit login_code_path(token: link)
     assert_selector "h1", text: I18n.t("ui.login_code.link_title"), wait: ATTENTE_SERVEUR
     assert_tient_a_390 "login_codes/show"
     capturer "4-lien"

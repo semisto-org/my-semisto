@@ -65,12 +65,12 @@ class EventPagesWebTest < ActionDispatch::IntegrationTest
     # La v1 reste servie pour une session Academy : le retour vit dans le fil de la barre permanente, qui remonte
     # TOUTE la chaîne d'ancêtres : ici « projet › Docs ».
     session = session_academy!(hub: @hub, user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    doc = Recording.compose!(bucket: session, creator: @user, parent: coffre, recordable: Document.new, title: "Charte")
+    the_vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: session, creator: @user, parent: the_vault, recordable: Document.new, title: "Charte")
     doc.recordable.update!(body: "<div>v1</div>")
     get document_path(doc)
     assert_response :success
-    assert_select "[data-testid=perma-crumbs] a[href=?]", vault_path(coffre)
+    assert_select "[data-testid=perma-crumbs] a[href=?]", vault_path(the_vault)
     assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(session)
     # La distinction historique « ce lien-ci casse la frame, celui-là non » n'a
     # plus lieu d'être : la barre est rendue par le LAYOUT, donc jamais à

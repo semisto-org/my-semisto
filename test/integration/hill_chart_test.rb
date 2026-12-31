@@ -36,12 +36,12 @@ class HillChartTest < ActionDispatch::IntegrationTest
 
   test "les champs de position sont SOUMISSIBLES — hors du <svg>" do
     get hill_chart_composer_path(@todoset, ancienne: 1)
-    corps = response.body
-    svg = corps[/<svg\b.*?<\/svg>/m]
+    body = response.body
+    svg = body[/<svg\b.*?<\/svg>/m]
     assert svg, "le composeur doit rendre la colline"
     refute_match(/positions\[/, svg,
       "un <input> dans un <svg> est re-namespacé en SVG et n'est JAMAIS soumis (#877 A)")
-    assert_match(/name="positions\[#{@liste.id}\]"/, corps,
+    assert_match(/name="positions\[#{@liste.id}\]"/, body,
       "le champ doit exister — hors du svg, mais dans le formulaire")
   end
 
@@ -65,13 +65,13 @@ class HillChartTest < ActionDispatch::IntegrationTest
   end
 
   test "la position déplacée est visible par un AUTRE membre du projet" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    @projet.project_memberships.find_or_create_by!(user: autre)
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    @projet.project_memberships.find_or_create_by!(user: other)
 
     post hill_chart_updates_path(@todoset), params: { positions: { @liste.id.to_s => "80" } }
 
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
     get todoset_path(@todoset, ancienne: 1)
     assert_match(/data-position="80"/, response.body, "une colline est une information d'ÉQUIPE")
@@ -89,25 +89,25 @@ class HillChartTest < ActionDispatch::IntegrationTest
   test "la courbe est une sigmoïde adossée, pas une arche symétrique" do
     # Points de contrôle aux abscisses où les deux formes DIVERGENT. Le sommet
     # se ressemble d'une forme à l'autre et ne prouverait rien.
-    hauteur = ->(p) { (48 - hill_curve_y(p)) / 44.0 }
+    height = ->(p) { (48 - hill_curve_y(p)) / 44.0 }
 
-    assert_in_delta 0.0,  hauteur.call(0),   0.01, "plateau bas au départ"
-    assert_in_delta 1.0,  hauteur.call(50),  0.01, "sommet"
-    assert_in_delta 0.0,  hauteur.call(100), 0.01, "et la fin retombe au sol"
+    assert_in_delta 0.0,  height.call(0),   0.01, "plateau bas au départ"
+    assert_in_delta 1.0,  height.call(50),  0.01, "sommet"
+    assert_in_delta 0.0,  height.call(100), 0.01, "et la fin retombe au sol"
 
     # Au QUART : une arche sinusoïdale donnerait 0.71. Une sigmoïde donne 0.50.
-    assert_in_delta 0.50, hauteur.call(25),  0.02, "au quart, la sigmoïde est BASSE"
-    assert_in_delta 0.50, hauteur.call(75),  0.02, "et symétriquement aux trois quarts"
+    assert_in_delta 0.50, height.call(25),  0.02, "au quart, la sigmoïde est BASSE"
+    assert_in_delta 0.50, height.call(75),  0.02, "et symétriquement aux trois quarts"
     # Au DOUZIÈME : le plateau. Une arche donnerait 0.37.
-    assert_operator hauteur.call(12), :<, 0.25, "le départ doit être PLAT, pas raide"
+    assert_operator height.call(12), :<, 0.25, "le départ doit être PLAT, pas raide"
   end
 
   test "le sommet est ARRONDI ET LARGE : il varie peu autour du milieu" do
-    hauteur = ->(p) { (48 - hill_curve_y(p)) / 44.0 }
+    height = ->(p) { (48 - hill_curve_y(p)) / 44.0 }
     # Sur ±10 autour du sommet, une sigmoïde perd peu ; une arche pointue perdrait
     # nettement plus.
-    assert_operator hauteur.call(40), :>, 0.85, "le sommet s'étale"
-    assert_operator hauteur.call(60), :>, 0.85
+    assert_operator height.call(40), :>, 0.85, "le sommet s'étale"
+    assert_operator height.call(60), :>, 0.85
   end
 
   test "les libellés sont ceux décidés, en français" do

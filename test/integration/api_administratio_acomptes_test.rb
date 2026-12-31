@@ -71,14 +71,14 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
                  advance_revenue_id: revenue.id, position: 2 } ]
     }
     assert_response :created, response.body
-    corps = response.parsed_body["sales_invoice"]
-    ligne = corps["lines"].find { _1["kind"] == "advance" }
-    assert_equal revenue.id, ligne["advance_revenue_id"]
-    assert_equal(-50_000, ligne["amount_excl_vat_cents"])
-    assert_equal(-10_000, corps["amount_excl_vat_cents"])
-    assert_includes corps["issue_blockers"], I18n.t("administratio.sales_invoices.blockers.advance_exceeds")
+    body = response.parsed_body["sales_invoice"]
+    row = body["lines"].find { _1["kind"] == "advance" }
+    assert_equal revenue.id, row["advance_revenue_id"]
+    assert_equal(-50_000, row["amount_excl_vat_cents"])
+    assert_equal(-10_000, body["amount_excl_vat_cents"])
+    assert_includes body["issue_blockers"], I18n.t("administratio.sales_invoices.blockers.advance_exceeds")
 
-    post "/api/v1/administratio/sales_invoices/#{corps['id']}/issue", headers: @auth
+    post "/api/v1/administratio/sales_invoices/#{body['id']}/issue", headers: @auth
     assert_response :unprocessable_content
     assert_equal "not_issuable", response.parsed_body.dig("error", "code")
   end
@@ -107,11 +107,11 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
 
   test "un acompte entièrement déduit par une facture émise ne se propose plus" do
     revenue = acompte
-    facture = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
+    invoice = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
                                           lines_attributes: [ { description: "Conception", quantity: 1, unit_price_cents: 80_000, vat_rate: "21" },
                                                               SalesInvoice.advance_lines_for(revenue).first ])
     @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur")
-    facture.issue!(@user)
+    invoice.issue!(@user)
     get "/api/v1/administratio/sales_invoices/advances", params: { contact_id: @client.id }, headers: @auth
     assert_equal [], response.parsed_body["advances"], "ni l'acompte déduit, ni la recette de la facture de solde"
   end
@@ -119,18 +119,18 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
   test "les bloquants d'acompte ont leurs codes nommés : advance_exceeds, advance_already_deducted" do
     @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur")
     revenue = acompte
-    premiere = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
+    first = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
                                            lines_attributes: [ { description: "Conception", quantity: 1, unit_price_cents: 80_000, vat_rate: "21" },
                                                                SalesInvoice.advance_lines_for(revenue).first ])
-    premiere.issue!(@user)
+    first.issue!(@user)
 
-    seconde = @hub.sales_invoices.create!(title: "Autre solde", structure: @structure, contact: @client,
+    second = @hub.sales_invoices.create!(title: "Autre solde", structure: @structure, contact: @client,
                                           lines_attributes: [ { description: "Suivi", quantity: 1, unit_price_cents: 30_000, vat_rate: "21" },
                                                               { kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 50_000,
                                                                 vat_rate: "21", advance_revenue_id: revenue.id } ])
-    get "/api/v1/administratio/sales_invoices/#{seconde.id}", headers: @auth
+    get "/api/v1/administratio/sales_invoices/#{second.id}", headers: @auth
     assert_equal %w[advance_exceeds advance_already_deducted], response.parsed_body.dig("sales_invoice", "issue_blocker_codes") & %w[advance_exceeds advance_already_deducted]
-    post "/api/v1/administratio/sales_invoices/#{seconde.id}/issue", headers: @auth
+    post "/api/v1/administratio/sales_invoices/#{second.id}/issue", headers: @auth
     assert_response :unprocessable_content
     assert_equal "not_issuable", response.parsed_body.dig("error", "code")
     assert_includes response.parsed_body.dig("error", "blockers"), "advance_already_deducted"

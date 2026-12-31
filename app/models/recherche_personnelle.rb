@@ -116,17 +116,17 @@ class RecherchePersonnelle
       # Un même recording ne doit sortir qu'une fois. On le
       # garde une fois, sous le hub de son projet s'il est à moi, sinon sous le
       # premier des miens qui le montre (comme la porte /ouvrir).
-      vus = {}
+      seen = {}
       hubs_cherches.each do |hub|
         du_hub(hub).each do |r|
-          vus[r.id] = [ r, hub ] if !vus.key?(r.id) || r.bucket.hub_id == hub.id
+          seen[r.id] = [ r, hub ] if !seen.key?(r.id) || r.bucket.hub_id == hub.id
         end
       end
-      lignes = tries(vus.values)
-      @tronque = lignes.size > LIMITE
-      lignes = lignes.first(LIMITE)
-      precharger(lignes.map(&:first))
-      lignes.map { |r, hub| ligne(r, hub) }
+      rows = tries(seen.values)
+      @tronque = rows.size > LIMITE
+      rows = rows.first(LIMITE)
+      precharger(rows.map(&:first))
+      rows.map { |r, hub| ligne(r, hub) }
     end
   end
 
@@ -136,9 +136,9 @@ class RecherchePersonnelle
   def projets_trouves
     return [] if q.blank?
 
-    motif = /#{Regexp.escape(q)}/i
+    reason = /#{Regexp.escape(q)}/i
     @projets_trouves ||= hubs_cherches.flat_map do |hub|
-      projets_du(hub).select { _1.name.to_s.match?(motif) }.map { { id: _1.id, name: _1.name, hub_id: hub.id } }
+      projets_du(hub).select { _1.name.to_s.match?(reason) }.map { { id: _1.id, name: _1.name, hub_id: hub.id } }
     end
   end
 
@@ -188,8 +188,8 @@ class RecherchePersonnelle
 
   private
 
-  def entier(valeur)
-    v = valeur.to_s
+  def entier(value)
+    v = value.to_s
     v.match?(/\A\d{1,12}\z/) && v.to_i.positive? ? v.to_i : nil
   end
 
@@ -198,27 +198,27 @@ class RecherchePersonnelle
   end
 
   def lignes_de_chat(hub)
-    lignes = CampfireLine.visible_to(user, hub).search(q)
+    rows = CampfireLine.visible_to(user, hub).search(q)
     # Auteur, période et projets sont poussés DANS la requête : filtrer après le plafond
     # perdrait des résultats en silence.
-    lignes = lignes.where(creator_id: personne_id) if personne_id
-    lignes = lignes.where("campfire_lines.created_at >= ?", 12.months.ago) if periode == "last_12_months"
+    rows = rows.where(creator_id: personne_id) if personne_id
+    rows = rows.where("campfire_lines.created_at >= ?", 12.months.ago) if periode == "last_12_months"
     if projet_ids.any?
-      salons = Campfire.joins(:recording)
+      channels = Campfire.joins(:recording)
                        .where(recordings: { bucket_type: "Project", bucket_id: projet_ids })
                        .select(:id)
-      lignes = lignes.where(campfire_id: salons)
+      rows = rows.where(campfire_id: channels)
     end
 
-    lignes.includes(:creator, campfire: { recording: :bucket })
+    rows.includes(:creator, campfire: { recording: :bucket })
           .order(created_at: :desc).limit(CONVERSATIONS_LIMITE)
-          .filter_map do |ligne|
-      salon = ligne.campfire.recording
-      next unless salon # un salon sans recording n'a pas d'écran où mener
+          .filter_map do |row|
+      channel = row.campfire.recording
+      next unless channel # un salon sans recording n'a pas d'écran où mener
 
-      conversation(:chat, ligne.body, ligne.creator, ligne.created_at, hub,
-                   lieu: "#{salon.title} · #{salon.bucket.name}",
-                   url: Messagerie::Liens.salon(salon, message: ligne.id, hub: hub.id))
+      conversation(:chat, row.body, row.creator, row.created_at, hub,
+                   lieu: "#{channel.title} · #{channel.bucket.name}",
+                   url: Messagerie::Liens.salon(channel, message: row.id, hub: hub.id))
     end
   end
 
@@ -230,22 +230,22 @@ class RecherchePersonnelle
     messages.includes(:creator, ping_conversation: :participants)
             .order(created_at: :desc).limit(CONVERSATIONS_LIMITE)
             .map do |message|
-      autres = message.ping_conversation.participants.reject { _1.id == user.id }
+      other = message.ping_conversation.participants.reject { _1.id == user.id }
       conversation(:ping, message.body, message.creator, message.created_at, hub,
-                   lieu: autres.map(&:display_name).join(", ").presence || I18n.t("ui.search_ping_seul"),
+                   lieu: other.map(&:display_name).join(", ").presence || I18n.t("ui.search_ping_seul"),
                    url: Messagerie::Liens.direct(message.ping_conversation, message: message.id, hub: hub.id))
     end
   end
 
-  def conversation(genre, texte, auteur, date, hub, lieu:, url:)
-    { kind: genre.to_s, label: I18n.t("ui.search_kind_#{genre}"), extrait: segments(texte.to_s), auteur: auteur&.display_name,
+  def conversation(kind, text, author, date, hub, lieu:, url:)
+    { kind: kind.to_s, label: I18n.t("ui.search_kind_#{kind}"), extrait: segments(text.to_s), auteur: author&.display_name,
       date: date.iso8601, at: date, lieu: lieu, url: url, hub_id: hub.id }
   end
 
   # Un texte nu, en segments : l'écran surligne les `trouve` sans jamais injecter de HTML.
-  def segments(texte)
-    fenetre = helpers.search_plain_excerpt(texte, q, length: EXTRAIT)
-    fenetre.split(/(#{Regexp.escape(q)})/i).reject(&:empty?).map { |morceau| { texte: morceau, trouve: morceau.casecmp?(q) } }
+  def segments(text)
+    pane = helpers.search_plain_excerpt(text, q, length: EXTRAIT)
+    pane.split(/(#{Regexp.escape(q)})/i).reject(&:empty?).map { |chunk| { texte: chunk, trouve: chunk.casecmp?(q) } }
   end
 
   # La requête de l'écran v1 (`SearchController#build_results`), ordre compris,
@@ -264,20 +264,20 @@ class RecherchePersonnelle
 
   # La fusion des hubs garde l'ordre de la v1 : le rang `match_rank` (titre
   # avant corps) calculé par la base, puis la fraîcheur.
-  def tries(lignes)
-    lignes.sort_by do |r, _|
-      rang = tri == "best_match" ? r.match_rank.to_i : 0
-      [ rang, -r.updated_at.to_f, -r.id ]
+  def tries(rows)
+    rows.sort_by do |r, _|
+      rank = tri == "best_match" ? r.match_rank.to_i : 0
+      [ rank, -r.updated_at.to_f, -r.id ]
     end
   end
 
   # En requêtes groupées, jamais une par ligne : le corps riche (l'extrait) et
   # les assignés des tâches (ISC-176).
   def precharger(recordings)
-    avec_corps = recordings.map(&:recordable).select { _1.class.reflect_on_association(:rich_text_body) }
-    ActiveRecord::Associations::Preloader.new(records: avec_corps, associations: :rich_text_body).call if avec_corps.any?
-    taches = recordings.select { _1.recordable_type == "Todo" }.map(&:recordable)
-    ActiveRecord::Associations::Preloader.new(records: taches, associations: :assignees).call if taches.any?
+    with_body = recordings.map(&:recordable).select { _1.class.reflect_on_association(:rich_text_body) }
+    ActiveRecord::Associations::Preloader.new(records: with_body, associations: :rich_text_body).call if with_body.any?
+    tasks = recordings.select { _1.recordable_type == "Todo" }.map(&:recordable)
+    ActiveRecord::Associations::Preloader.new(records: tasks, associations: :assignees).call if tasks.any?
   end
 
   def ligne(recording, hub)
@@ -319,10 +319,10 @@ class RecherchePersonnelle
   # corps : la v1 retombait alors sur le titre, déjà affiché juste au-dessus.
   def extrait(recording)
     body = recording.recordable.respond_to?(:body) ? recording.recordable.body : nil
-    texte = body&.to_plain_text.to_s.squish
-    return nil if texte.blank?
+    text = body&.to_plain_text.to_s.squish
+    return nil if text.blank?
 
-    segments(texte)
+    segments(text)
   end
 
   def helpers = ApplicationController.helpers

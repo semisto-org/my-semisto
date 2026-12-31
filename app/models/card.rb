@@ -29,28 +29,28 @@ class Card < ApplicationRecord
   # Renvoie true si quelque chose a bougé (donc si l'événement a été posé).
   def move_to!(column_recording, actor:, on_hold: false, position: nil)
     card_recording = recording
-    bouge = card_recording.parent_id != column_recording.id || self.on_hold? != on_hold
+    moved = card_recording.parent_id != column_recording.id || self.on_hold? != on_hold
 
     card_recording.update!(parent: column_recording)
-    cible = column_recording.recordable
-    arrive_dans_termine = cible.is_a?(CardColumn) && cible.done?
+    target = column_recording.recordable
+    arrived_in_finished = target.is_a?(CardColumn) && target.done?
     update!(on_hold: on_hold,
-            completed_at: (arrive_dans_termine ? (completed_at || Time.current) : nil))
+            completed_at: (arrived_in_finished ? (completed_at || Time.current) : nil))
     reposition!(card_recording, column_recording, position) if position.present?
 
-    if bouge
+    if moved
       card_recording.record_event!(actor: actor, action: "moved",
                                    details: { column: destination_label(column_recording, on_hold) })
     end
-    bouge
+    moved
   end
 
   # Le libellé de destination tel qu'il apparaît au fil : « Montée » ou
   # « Montée : en attente ».
   def destination_label(column_recording, on_hold)
     column = column_recording.recordable
-    nom = column.is_a?(CardColumn) ? column.display_name : column_recording.title
-    on_hold ? "#{nom} : #{I18n.t("ui.on_hold")}" : nom
+    name = column.is_a?(CardColumn) ? column.display_name : column_recording.title
+    on_hold ? "#{name} : #{I18n.t("ui.on_hold")}" : name
   end
 
   # ── Parité interface ↔ API (2026-10-05) ─────────────────────────────────────
@@ -133,9 +133,9 @@ class Card < ApplicationRecord
 
   # Insère la carte à l'index demandé et renumérote ses voisines.
   def reposition!(card_recording, column_recording, index)
-    voisines = column_recording.children.where(recordable_type: "Card").active
+    neighbours = column_recording.children.where(recordable_type: "Card").active
                                .where.not(id: card_recording.id).order(:position, :created_at).to_a
-    voisines.insert(index.to_i.clamp(0, voisines.length), card_recording)
-    voisines.each_with_index { |rec, i| rec.update_column(:position, i) }
+    neighbours.insert(index.to_i.clamp(0, neighbours.length), card_recording)
+    neighbours.each_with_index { |rec, i| rec.update_column(:position, i) }
   end
 end

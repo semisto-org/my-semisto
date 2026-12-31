@@ -53,20 +53,20 @@ class HqProtectedModelTest < ActiveSupport::TestCase
   test "ensure_hq! restaure un QG corbeillé au lieu de le rendre tel quel" do
     @qg.update_columns(status: "trashed", trashed_at: Time.current)
 
-    rendu = @hub.ensure_hq!(@user)
+    render = @hub.ensure_hq!(@user)
 
-    assert_equal @qg.id, rendu.id, "c'est le MÊME QG — il porte l'Agenda et le fil"
-    assert_equal "active", rendu.status
-    assert_nil rendu.trashed_at
+    assert_equal @qg.id, render.id, "c'est le MÊME QG — il porte l'Agenda et le fil"
+    assert_equal "active", render.status
+    assert_nil render.trashed_at
   end
 
   test "ensure_hq! crée le QG quand le hub n'en a pas" do
     @qg.destroy!
-    neuf = @hub.ensure_hq!(@user)
+    new = @hub.ensure_hq!(@user)
 
-    assert_equal "hq", neuf.kind
-    assert_equal "active", neuf.status
-    assert_equal "all_access", neuf.access
+    assert_equal "hq", new.kind
+    assert_equal "active", new.status
+    assert_equal "all_access", new.access
   end
 
   # ── #1138 — le QG naît pointable ────────────────────────────────────────
@@ -77,9 +77,9 @@ class HqProtectedModelTest < ActiveSupport::TestCase
   # naissance, chaque nouveau hub attend un clic d'admin pour être pointable.
   test "un QG neuf naît avec le suivi du temps activé" do
     @qg.destroy!
-    neuf = @hub.ensure_hq!(@user)
+    new = @hub.ensure_hq!(@user)
 
-    assert neuf.time_tracking_enabled?, "le QG naît pointable — sinon le tiroir ne le propose pas"
+    assert new.time_tracking_enabled?, "le QG naît pointable — sinon le tiroir ne le propose pas"
   end
 
   # Le défaut vaut à la NAISSANCE seulement : un admin qui a coupé le suivi du
@@ -87,10 +87,10 @@ class HqProtectedModelTest < ActiveSupport::TestCase
   test "ensure_hq! ne rallume pas le suivi du temps d'un QG existant qui l'a coupé" do
     @qg.update!(time_tracking_enabled: false)
 
-    rendu = @hub.ensure_hq!(@user)
+    render = @hub.ensure_hq!(@user)
 
-    assert_equal @qg.id, rendu.id
-    assert_not rendu.time_tracking_enabled?, "la décision de l'admin survit à ensure_hq!"
+    assert_equal @qg.id, render.id
+    assert_not render.time_tracking_enabled?, "la décision de l'admin survit à ensure_hq!"
   end
 
   # Même règle sur la branche « restauration » : on remet le QG debout, on ne
@@ -99,9 +99,9 @@ class HqProtectedModelTest < ActiveSupport::TestCase
     @qg.update!(time_tracking_enabled: false)
     @qg.update_columns(status: "trashed", trashed_at: Time.current)
 
-    rendu = @hub.ensure_hq!(@user)
+    render = @hub.ensure_hq!(@user)
 
-    assert_equal "active", rendu.status
-    assert_not rendu.time_tracking_enabled?
+    assert_equal "active", render.status
+    assert_not render.time_tracking_enabled?
   end
 end

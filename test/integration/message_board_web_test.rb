@@ -86,8 +86,8 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   test "le détail d'un message regroupe les actions de gestion derrière ••• " do
     # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
     session = session_academy!(hub: @hub, user: @user)
-    tableau = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    post message_board_messages_path(tableau), params: { message: { title: "Bonjour", body: "<div>Salut</div>" } }
+    table = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    post message_board_messages_path(table), params: { message: { title: "Bonjour", body: "<div>Salut</div>" } }
     message = Recording.where(recordable_type: "Message").order(:created_at).last
     get message_path(message)
     assert_response :success
@@ -129,10 +129,10 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   # sur les messages : le filtre porte donc sur un id, pas sur un mot.
   test "filtre les messages par catégorie" do
     MessageCategory.seed_defaults!(@project)
-    annonce = MessageCategory.find_by!(bucket: @project, name: I18n.t("message_categories.defaults.annonce"))
+    announcement = MessageCategory.find_by!(bucket: @project, name: I18n.t("message_categories.defaults.annonce"))
     question = MessageCategory.find_by!(bucket: @project, name: I18n.t("message_categories.defaults.question"))
 
-    post message_board_messages_path(@board), params: { message: { title: "Récolte", message_category_id: annonce.id, body: "<div>x</div>" } }
+    post message_board_messages_path(@board), params: { message: { title: "Récolte", message_category_id: announcement.id, body: "<div>x</div>" } }
     post message_board_messages_path(@board), params: { message: { title: "Compte rendu réunion", message_category_id: question.id, body: "<div>y</div>" } }
 
     # Sans filtre : les deux messages + la rangée de pills (Tous + les 5 du référentiel).
@@ -145,7 +145,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     assert_match "Compte rendu réunion", response.body
 
     # Filtré sur « Annonce » : seul le message Annonce.
-    get message_board_path(@board, ancienne: 1, category: annonce.id)
+    get message_board_path(@board, ancienne: 1, category: announcement.id)
     assert_response :success
     assert_match "Récolte", response.body
     assert_no_match(/Compte rendu réunion/, response.body)
@@ -196,10 +196,10 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
 
   test "deux catégories du même nom ne coexistent pas dans un projet" do
     MessageCategory.seed_defaults!(@project)
-    nom = I18n.t("message_categories.defaults.annonce")
+    name = I18n.t("message_categories.defaults.annonce")
 
     assert_no_difference -> { MessageCategory.where(bucket: @project).count } do
-      post message_board_categories_path(@board), params: { message_category: { name: nom.downcase } }
+      post message_board_categories_path(@board), params: { message_category: { name: name.downcase } }
     end
   end
 
@@ -208,24 +208,24 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   # Leur barre porte « Sort by… » (Newest post / Latest comment / Alphabetically)
   # et « Filter… ». Le nôtre était figé sur « le plus récent », sans filtre.
 
-  def poste(titre, corps: "<div>texte</div>", il_y_a: 0)
+  def poste(title, corps: "<div>texte</div>", il_y_a: 0)
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @board,
-                             recordable: Message.new, title: titre)
+                             recordable: Message.new, title: title)
     rec.recordable.update!(body: corps)
     rec.update_column(:created_at, il_y_a.days.ago) if il_y_a.positive?
     rec
   end
 
   test "« Dernier commentaire » remonte le fil vivant, pas le plus récemment écrit" do
-    ancien = poste("Compte-rendu de mars", il_y_a: 30)
+    former = poste("Compte-rendu de mars", il_y_a: 30)
     recent = poste("Note de service", il_y_a: 1)
     # Le VIEUX message vient d'être commenté : c'est lui qui est vivant.
-    ancien.comment!(creator: @user, body: "<div>Toujours d'actualité ?</div>")
+    former.comment!(creator: @user, body: "<div>Toujours d'actualité ?</div>")
 
     get message_board_path(@board, ancienne: 1, sort: "latest_comment")
 
-    titres = css_select("[data-testid=mb-message-title]").map(&:text)
-    assert_equal [ "Compte-rendu de mars", "Note de service" ], titres,
+    titles = css_select("[data-testid=mb-message-title]").map(&:text)
+    assert_equal [ "Compte-rendu de mars", "Note de service" ], titles,
       "« quel fil est vivant » n'est pas « qu'a-t-on écrit en dernier »"
 
     # Et le tri par défaut, lui, range bien par date d'écriture.
@@ -241,8 +241,8 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
 
     get message_board_path(@board, ancienne: 1, sort: "alpha")
 
-    titres = css_select("[data-testid=mb-message-title]").map(&:text)
-    assert_equal [ "atelier taille", "Émondage", "Zèbre" ], titres,
+    titles = css_select("[data-testid=mb-message-title]").map(&:text)
+    assert_equal [ "atelier taille", "Émondage", "Zèbre" ], titles,
       "sans LOWER, Postgres range « Zèbre » avant « atelier »"
   end
 
@@ -276,8 +276,8 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   # d'édition. Un message publié avec une faute restait faux pour toujours.
   test "un message publié peut être corrigé" do
     MessageCategory.seed_defaults!(@project)
-    annonce = MessageCategory.find_by!(bucket: @project, name: I18n.t("message_categories.defaults.annonce"))
-    post message_board_messages_path(@board), params: { message: { title: "Recolte", message_category_id: annonce.id, body: "<div>trois semaine</div>" } }
+    announcement = MessageCategory.find_by!(bucket: @project, name: I18n.t("message_categories.defaults.annonce"))
+    post message_board_messages_path(@board), params: { message: { title: "Recolte", message_category_id: announcement.id, body: "<div>trois semaine</div>" } }
     recording = Recording.where(recordable_type: "Message").order(:created_at).last
 
     # La page du message est celle de l'app React (#293), et son « Modifier » (offert à l'auteur ou à un admin,
@@ -311,10 +311,10 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     # `update` passe par `visible_recordings`, donc par le scope du hub courant.
     # Un admin de hub atteint les projets invite_only de SON hub (ISC-443) — ce
     # n'est donc pas là qu'est la frontière ; elle est entre les hubs.
-    autre_hub = hubs(:catalunya)
-    autre = Project.create!(hub: autre_hub, name: "Cercle Cat", kind: "circle", creator: @user)
-    board = autre.install_tool!(kind: "message_board", name: "Avisos", creator: @user).root_recording
-    message = Recording.compose!(bucket: autre, creator: @user, parent: board, recordable: Message.new, title: "Privé")
+    other_hub = hubs(:catalunya)
+    other = Project.create!(hub: other_hub, name: "Cercle Cat", kind: "circle", creator: @user)
+    board = other.install_tool!(kind: "message_board", name: "Avisos", creator: @user).root_recording
+    message = Recording.compose!(bucket: other, creator: @user, parent: board, recordable: Message.new, title: "Privé")
 
     patch message_path(message), params: { message: { title: "Détourné" } }
     assert_response :not_found

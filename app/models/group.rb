@@ -31,19 +31,19 @@ class Group < ApplicationRecord
   Lot = Struct.new(:demandes, :trouves, :inconnus, keyword_init: true)
 
   def ajouter_membres!(user_ids)
-    demandes = Array(user_ids).map(&:to_s).reject(&:blank?).uniq
-    trouves = hub.users.where(id: demandes).to_a
-    trouves.each { |u| group_memberships.find_or_create_by!(user: u) }
-    Lot.new(demandes: demandes, trouves: trouves, inconnus: demandes - trouves.map { |u| u.id.to_s })
+    requests = Array(user_ids).map(&:to_s).reject(&:blank?).uniq
+    found = hub.users.where(id: requests).to_a
+    found.each { |u| group_memberships.find_or_create_by!(user: u) }
+    Lot.new(demandes: requests, trouves: found, inconnus: requests - found.map { |u| u.id.to_s })
   end
 
   private
 
   def refuser_si_un_projet_se_vidait
-    orphelins = project_groups.select(&:viderait_le_projet?).map { |pg| pg.project.name }
-    return if orphelins.empty?
+    orphaned = project_groups.select(&:viderait_le_projet?).map { |pg| pg.project.name }
+    return if orphaned.empty?
 
-    errors.add(:base, I18n.t("errors.group.last_human", projects: orphelins.to_sentence))
+    errors.add(:base, I18n.t("errors.group.last_human", projects: orphaned.to_sentence))
     throw :abort
   end
 end

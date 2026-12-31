@@ -18,17 +18,17 @@
 #     les places par catégorie.
 class RapportDuProjet
   def self.trouver(user, id)
-    projet = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
-    return nil unless projet
+    project = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
+    return nil unless project
 
-    Project.readable_in_hub(user, projet.hub).find_by(id: projet.id)
+    Project.readable_in_hub(user, project.hub).find_by(id: project.id)
   end
 
   attr_reader :projet
 
-  def initialize(user, projet)
+  def initialize(user, project)
     @user = user
-    @projet = projet
+    @projet = project
   end
 
   def as_json(*)
@@ -60,15 +60,15 @@ class RapportDuProjet
   end
 
   def heures
-    feuilles = pointages.map(&:recordable)
-    total = feuilles.sum { |t| t.hours.to_f }
-    facturables = feuilles.select(&:billable).sum { |t| t.hours.to_f }
-    hors_forfait = feuilles.select(&:beyond_package).sum { |t| t.hours.to_f }
+    sheets = pointages.map(&:recordable)
+    total = sheets.sum { |t| t.hours.to_f }
+    billable = sheets.select(&:billable).sum { |t| t.hours.to_f }
+    beyond_package = sheets.select(&:beyond_package).sum { |t| t.hours.to_f }
     {
       total: total.round(2),
-      dans_le_forfait: (facturables - hors_forfait).round(2),
-      hors_forfait: hors_forfait.round(2),
-      benevoles: (total - facturables).round(2)
+      dans_le_forfait: (billable - beyond_package).round(2),
+      hors_forfait: beyond_package.round(2),
+      benevoles: (total - billable).round(2)
     }
   end
 
@@ -98,8 +98,8 @@ class RapportDuProjet
 
   # Les onglets React voisins (mêmes conditions que la barre de l'accueil v2).
   def onglets
-    outils = projet.tab_tools(projet.hub).includes(:root_recording).to_a
-    a = ->(kind) { outils.any? { |t| t.kind == kind && t.root_recording&.status == "active" } }
+    tools = projet.tab_tools(projet.hub).includes(:root_recording).to_a
+    a = ->(kind) { tools.any? { |t| t.kind == kind && t.root_recording&.status == "active" } }
     { messages: a.call("message_board"), taches: a.call("todoset"), documents: a.call("vault") }
   end
 

@@ -51,8 +51,8 @@ class OrganizerReminderJob < ApplicationJob
       # à rappeler.
       next unless recording&.status == "active"
 
-      destinataires = links.map(&:user).uniq
-      recording.notify!(kind: "reminder", actor: recording.creator, recipients: destinataires, replace: true)
+      recipients = links.map(&:user).uniq
+      recording.notify!(kind: "reminder", actor: recording.creator, recipients: recipients, replace: true)
       # Marqué APRÈS l'envoi, et pour tout le lot : un job interrompu en cours
       # de route re-rappellera les non marqués au prochain tour, ce qui est le
       # bon sens du raté (un rappel de trop vaut mieux qu'un rappel perdu).

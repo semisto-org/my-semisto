@@ -15,9 +15,9 @@ module Api
         before_action :set_skill, only: %i[update destroy toggle approve]
 
         def index
-          locaux = current_hub.nova_skills.includes(:meeting_type).order(:kind, :title)
-          globaux = NovaSkill.where(hub_id: nil).savoirs.order(:title)
-          render json: { nova_skills: locaux.map { |s| skill_json(s) } + globaux.map { |s| skill_json(s) } }
+          local = current_hub.nova_skills.includes(:meeting_type).order(:kind, :title)
+          global = NovaSkill.where(hub_id: nil).savoirs.order(:title)
+          render json: { nova_skills: local.map { |s| skill_json(s) } + global.map { |s| skill_json(s) } }
         end
 
         def create

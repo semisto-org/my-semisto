@@ -198,8 +198,8 @@ class CampfireLine < ApplicationRecord
   # jamais par le hub entier. Le filtre tombe sur `campfire_id`, indexé, AVANT que
   # le moindre `ILIKE` ne s'exécute.
   scope :visible_to, ->(user, hub) {
-    salons = Recording.visible_to(user, hub).where(recordable_type: "Campfire").active.select(:recordable_id)
-    where(campfire_id: salons)
+    channels = Recording.visible_to(user, hub).where(recordable_type: "Campfire").active.select(:recordable_id)
+    where(campfire_id: channels)
   }
 
   # Le corps est TOUJOURS du texte plat interrogeable : `mirror_rich_body_into_body`
@@ -242,8 +242,8 @@ class CampfireLine < ApplicationRecord
       if mentionne_le_canal?
         audience = reponse_de_fil? && !also_in_channel? ? participants_du_fil : mentionable_users.to_a
         audience = audience.compact.uniq.reject { |u| u.ai? || u.id == creator_id }
-        sourdine = ChannelMute.user_ids_muting(campfire, audience)
-        audience.reject { |u| sourdine.include?(u.id) }
+        mute = ChannelMute.user_ids_muting(campfire, audience)
+        audience.reject { |u| mute.include?(u.id) }
       else
         []
       end
@@ -293,11 +293,11 @@ class CampfireLine < ApplicationRecord
   # délègue `nil?` à son corps, donc « y a-t-il un enregistrement ? » ne se
   # demande pas avec `nil?` ni avec `blank?`, qui parlent tous deux du CONTENU.
   def normalize_rich_body
-    riche = association(:rich_text_rich_body).target
-    return unless riche.is_a?(ActionText::RichText)
+    rich = association(:rich_text_rich_body).target
+    return unless rich.is_a?(ActionText::RichText)
     return if rich_body?
 
-    riche.mark_for_destruction
+    rich.mark_for_destruction
   end
 
   # Le miroir. Il n'écrit QUE quand le riche porte quelque chose : sans ce
@@ -335,10 +335,10 @@ def fan_out_notifications
   sync_mentions unless chatbot.present?
   # #795 — l'état d'endormissement se lit AVANT de le remettre à zéro : c'est
   # l'écart avec la ligne précédente qui dit si la salle se réveille.
-  reveil = salon_endormi? && salon_reveille_le_projet?
+  alarm = salon_endormi? && salon_reveille_le_projet?
   notify_mentioned
   notify_replied_to
-  notify_room_subscribers(reveil: reveil)
+  notify_room_subscribers(reveil: alarm)
   campfire.update_column(:last_activity_at, created_at)
 end
 
@@ -349,8 +349,8 @@ end
 WAKE_AFTER = 6.hours
 
 def salon_endormi?
-  derniere = campfire.last_activity_at
-  derniere.nil? || derniere < WAKE_AFTER.ago
+  last = campfire.last_activity_at
+  last.nil? || last < WAKE_AFTER.ago
 end
 
 # #825 — un salon qui n'abonne pas d'office ne RÉVEILLE pas non plus le projet.
@@ -359,8 +359,8 @@ end
 # abonné, mais on y serait quand même interrompu six heures plus tard. Seuls la
 # cloche et les @mentions parlent depuis une instance à abonnement coupé.
 def salon_reveille_le_projet?
-  outil = campfire.recording&.tool_instance
-  outil.nil? || outil.auto_subscribe?
+  tool = campfire.recording&.tool_instance
+  tool.nil? || tool.auto_subscribe?
 end
 
 # #796 — répondre à quelqu'un le prévient, abonné au salon ou pas : une réponse
@@ -374,14 +374,14 @@ end
 def notify_replied_to
   return if chatbot.present?
 
-  cible = reply_to&.creator
-  return if cible.nil? || cible.ai? || cible == creator
-  return if mentions.map(&:mentioned_user).include?(cible) || destinataires_du_canal.include?(cible)
+  target = reply_to&.creator
+  return if target.nil? || target.ai? || target == creator
+  return if mentions.map(&:mentioned_user).include?(target) || destinataires_du_canal.include?(target)
 
   recording = campfire.recording
   return unless recording
 
-  recording.notify!(kind: "chat", actor: creator, recipients: [ cible ])
+  recording.notify!(kind: "chat", actor: creator, recipients: [ target ])
 end
 
 # Être cité prévient tout de suite, abonné au salon ou pas — c'est le sens
@@ -393,11 +393,11 @@ def notify_mentioned
   recording = campfire.recording
   return unless recording
 
-  cibles = mentions.includes(:mentioned_user).map(&:mentioned_user).reject { |u| u.nil? || u.ai? || u == creator }
-  cibles = (cibles + destinataires_du_canal).uniq
-  return if cibles.empty?
+  targets = mentions.includes(:mentioned_user).map(&:mentioned_user).reject { |u| u.nil? || u.ai? || u == creator }
+  targets = (targets + destinataires_du_canal).uniq
+  return if targets.empty?
 
-  recording.notify!(kind: "mention", actor: creator, recipients: cibles)
+  recording.notify!(kind: "mention", actor: creator, recipients: targets)
 end
 
 def notify_room_subscribers(reveil: false)
@@ -421,8 +421,8 @@ def notify_room_subscribers(reveil: false)
     #
     # Hors réveil, seuls les abonnés, coalescés — un bavardage continu ne doit
     # pas devenir une pluie de notifications.
-    abonnes = recording.subscriptions.includes(:user).map(&:user).compact
-    audience = reveil ? abonnes + recording.bucket.members.to_a : abonnes
+    subscribers = recording.subscriptions.includes(:user).map(&:user).compact
+    audience = reveil ? subscribers + recording.bucket.members.to_a : subscribers
     # #1444 — une réponse de fil prévient ceux qui suivent le fil ; restée dans
     # le fil (« Envoyer aussi dans le canal » décoché), elle ne prévient qu'eux.
     if reponse_de_fil?
@@ -435,17 +435,17 @@ def notify_room_subscribers(reveil: false)
     # le réveil lui écrivait à chaque fois. Une IA n'a pas de barre de
     # notifications à consulter — elle a son summon (@nova). Le canal citation
     # l'écartait déjà ; l'ambiant le fait maintenant aussi.
-    destinataires = audience.compact.uniq.reject(&:ai?) -
+    recipients = audience.compact.uniq.reject(&:ai?) -
                     [ creator ] - mentions.map(&:mentioned_user) - [ reply_to&.creator ].compact -
                     destinataires_du_canal
     # #1447 — un salon en sourdine ne notifie plus son bavardage. Les voix
     # directes (mention, réponse à soi) passent par leurs propres chemins,
     # plus haut, et restent entendues.
-    sourdine = ChannelMute.user_ids_muting(campfire, destinataires)
-    destinataires = destinataires.reject { |u| sourdine.include?(u.id) }
-    return if destinataires.empty?
+    mute = ChannelMute.user_ids_muting(campfire, recipients)
+    recipients = recipients.reject { |u| mute.include?(u.id) }
+    return if recipients.empty?
 
-    recording.notify!(kind: "chat", actor: creator, recipients: destinataires, coalesce: CHAT_COALESCE)
+    recording.notify!(kind: "chat", actor: creator, recipients: recipients, coalesce: CHAT_COALESCE)
   end
 
   # Le temps réel de la Messagerie (React) : un signal JSON par changement
@@ -483,14 +483,14 @@ def notify_room_subscribers(reveil: false)
   # clignoter sa pastille pour rien. Nova aussi — une IA n'a pas d'en-tête.
   def diffuser_compteurs_du_projet
     recording = campfire.recording
-    projet = recording&.bucket
-    hub = projet&.hub
+    project = recording&.bucket
+    hub = project&.hub
     return if hub.nil?
 
-    projet.members.each do |membre|
-      next if membre.nil? || membre.id == creator_id || membre.ai?
+    project.members.each do |member|
+      next if member.nil? || member.id == creator_id || member.ai?
 
-      Notification.broadcast_count_to(membre, hub)
+      Notification.broadcast_count_to(member, hub)
     end
   end
 
@@ -508,7 +508,7 @@ def notify_room_subscribers(reveil: false)
   def refuser_si_salon_archive
     return if Current.user.nil?
 
-    projet = projet_garde_ecriture
-    raise Project::ReadOnlyAccess, projet if projet&.archived?
+    project = projet_garde_ecriture
+    raise Project::ReadOnlyAccess, project if project&.archived?
   end
 end

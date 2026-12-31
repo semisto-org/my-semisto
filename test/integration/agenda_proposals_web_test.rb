@@ -25,10 +25,10 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
 
   teardown { Current.user = nil }
 
-  def reunion!(titre, quand)
+  def reunion!(title, at_time)
     Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-      recordable: ScheduleEntry.new(starts_at: quand, ends_at: quand + 3.hours, meeting_type: @type),
-      title: titre).recordable
+      recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours, meeting_type: @type),
+      title: title).recordable
   end
 
   def connecter(user)
@@ -36,9 +36,9 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def proposition!(titre = "Budget pépinière")
+  def proposition!(title = "Budget pépinière")
     Current.user = @participant
-    @entry.agenda_proposals.create!(author: @participant, title: titre)
+    @entry.agenda_proposals.create!(author: @participant, title: title)
   ensure
     Current.user = nil
   end
@@ -105,7 +105,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1579/1580 — reporter, et prévenir quand c'est impossible ────────────
 
   test "la modale de report nomme la prochaine édition ; le geste réattache et le dit" do
-    cible = reunion!("Semisto Day — décembre", 20.days.from_now)
+    target = reunion!("Semisto Day — décembre", 20.days.from_now)
     prop = proposition!
     connecter @orga
 
@@ -117,7 +117,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     post postpone_schedule_entry_agenda_proposal_path(@recording, prop), as: :turbo_stream
     assert_response :success
     assert_match "Reporté à « Semisto Day — décembre »", response.body
-    assert_equal cible.id, prop.reload.schedule_entry_id
+    assert_equal target.id, prop.reload.schedule_entry_id
   end
 
   test "sans prochaine édition, la modale PRÉVIENT et n'offre pas de bouton ; le POST forgé est refusé avec le message" do
@@ -154,10 +154,10 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "un participant désigné en LECTURE sur le projet voit le formulaire et propose (décision 29/09)" do
-    invite = User.create!(email_address: "invite-web@example.com", password: "password", full_name: "Iris Invitée")
-    Membership.create!(user: invite, hub: @hub, role: "member")
-    @entry.designate_participants!([ @participant.id, invite.id ])
-    connecter invite
+    guest = User.create!(email_address: "invite-web@example.com", password: "password", full_name: "Iris Invitée")
+    Membership.create!(user: guest, hub: @hub, role: "member")
+    @entry.designate_participants!([ @participant.id, guest.id ])
+    connecter guest
     assert_difference -> { @entry.agenda_proposals.count }, 1 do
       post schedule_entry_agenda_proposals_path(@recording), params: { agenda_proposal: { title: "Point d'une invitée" } }
     end

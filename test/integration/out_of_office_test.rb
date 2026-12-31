@@ -88,8 +88,8 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
 
     post todolist_todos_path(@liste), params: { todo: { title: "Tailler les fruitiers", assignee_ids: [ @autre.id ] } }
 
-    tache = Recording.where(recordable_type: "Todo").order(:created_at, :id).last
-    assert_equal [ @autre.id ], tache.recordable.assignee_ids, "la tâche est assignée QUAND MÊME"
+    task = Recording.where(recordable_type: "Todo").order(:created_at, :id).last
+    assert_equal [ @autre.id ], task.recordable.assignee_ids, "la tâche est assignée QUAND MÊME"
     assert_match "Louis", flash[:alert].to_s # #1063 — un avertissement d'interface nomme par le prénom
     assert_match "de retour le", flash[:alert].to_s
     assert_equal I18n.t("flash.todos.added"), flash[:notice], "le succès se dit aussi"
@@ -102,10 +102,10 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
 
   test "réassigner une tâche existante à une personne absente avertit aussi" do
     @autre.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    task = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                                recordable: Todo.new, title: "Commander les greffons")
 
-    patch todo_path(tache), params: { todo: { assignee_ids: [ @autre.id ] } }
+    patch todo_path(task), params: { todo: { assignee_ids: [ @autre.id ] } }
     assert_match "Louis", flash[:alert].to_s # #1063 — un avertissement d'interface nomme par le prénom
   end
 
@@ -117,13 +117,13 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
   # ne se pose donc que si la réponse REDIRIGE.
   test "l'édition en ligne n'abandonne pas un avertissement pour l'écran suivant" do
     @autre.update!(full_name: "Louis Berger", away_from: Date.current, away_until: Date.current + 4)
-    tache = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    task = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                                recordable: Todo.new, title: "Commander les greffons")
 
-    patch todo_path(tache), params: { contexte: "todoset", todo: { assignee_ids: [ @autre.id ] } },
-          headers: { "Turbo-Frame" => "todo_line_#{tache.id}" }
+    patch todo_path(task), params: { contexte: "todoset", todo: { assignee_ids: [ @autre.id ] } },
+          headers: { "Turbo-Frame" => "todo_line_#{task.id}" }
     assert_response :success
-    assert_equal [ @autre.id ], tache.recordable.reload.assignee_ids, "la tâche est bien assignée"
+    assert_equal [ @autre.id ], task.recordable.reload.assignee_ids, "la tâche est bien assignée"
     assert_nil flash[:alert], "aucun flash ne doit rester en réserve"
 
     # Et l'écran suivant est propre.

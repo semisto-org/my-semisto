@@ -51,14 +51,14 @@ class Administratio::SuppliersController < Administratio::BaseController
   end
 
   def par_nom
-    nom = params[:nom].to_s.squish
-    return redirect_to(administratio_fournisseurs_path) if nom.blank?
-    if (contact = AdministratioFournisseur.contact_au_nom(current_hub, nom))
+    name = params[:nom].to_s.squish
+    return redirect_to(administratio_fournisseurs_path) if name.blank?
+    if (contact = AdministratioFournisseur.contact_au_nom(current_hub, name))
       return redirect_to administratio_fournisseur_path(contact, request.query_parameters.except("nom"))
     end
-    return tiroir(nom: nom) if drawer_request?
-    return if redirige_vers_react_fournisseur(nom: nom)
-    charger(nom: nom)
+    return tiroir(nom: name) if drawer_request?
+    return if redirige_vers_react_fournisseur(nom: name)
+    charger(nom: name)
     render :show
   end
 
@@ -87,11 +87,11 @@ class Administratio::SuppliersController < Administratio::BaseController
     return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
     set_structure_filter
     ok = @contact.update(field => params[:value].to_s.strip.presence)
-    erreur = ok ? nil : { field: field, message: "#{t("administratio.fournisseurs.colonnes.#{field}")} : #{@contact.errors.messages_for(field.to_sym).to_sentence}", valeur: params[:value] }
+    error = ok ? nil : { field: field, message: "#{t("administratio.fournisseurs.colonnes.#{field}")} : #{@contact.errors.messages_for(field.to_sym).to_sentence}", valeur: params[:value] }
     @contact.reload unless ok
-    flux = [ ligne_stream(@contact, enregistre: (field if ok), erreur: erreur) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) if ok
-    render turbo_stream: flux.compact, status: (ok ? :ok : :unprocessable_entity)
+    stream = [ ligne_stream(@contact, enregistre: (field if ok), erreur: error) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) if ok
+    render turbo_stream: stream.compact, status: (ok ? :ok : :unprocessable_entity)
   end
 
   private
@@ -100,8 +100,8 @@ class Administratio::SuppliersController < Administratio::BaseController
   # « toutes les années » (`annee` vide) devient `exercice=tous`.
   def redirige_vers_react_fournisseur(id: nil, nom: nil)
     set_structure_filter
-    annee = annee_choisie
-    redirige_vers_react(id: id, structure_id: @filter_structure&.id, fiscal_year: (annee || Administratio::Exercice::TOUS), name: nom)
+    year = annee_choisie
+    redirige_vers_react(id: id, structure_id: @filter_structure&.id, fiscal_year: (year || Administratio::Exercice::TOUS), name: nom)
   end
 
   def set_contact
@@ -125,13 +125,13 @@ class Administratio::SuppliersController < Administratio::BaseController
 
   # La rangée d'un contact, recalculée sur la période du tableau (structure et
   # année voyagent dans l'adresse de la cellule et du panneau).
-  def ligne_stream(contact, **etat)
-    annee = annee_param
-    ligne = AdministratioFournisseur.repertoire(current_hub, structure: @filter_structure, periode: annee && Date.new(annee).all_year)
+  def ligne_stream(contact, **state)
+    year = annee_param
+    row = AdministratioFournisseur.repertoire(current_hub, structure: @filter_structure, periode: year && Date.new(year).all_year)
                                     .find { |l| l.contact&.id == contact.id }
-    return nil unless ligne
+    return nil unless row
     turbo_stream.replace(helpers.dom_id(contact, :rangee), partial: "administratio/suppliers/rangee",
-                         locals: { l: ligne, periode: { structure_id: @filter_structure&.id, annee: annee || "" }.compact, courante: etat.delete(:courante), **etat })
+                         locals: { l: row, periode: { structure_id: @filter_structure&.id, annee: year || "" }.compact, courante: state.delete(:courante), **state })
   end
 
   def drawer_row_stream(contact) = ligne_stream(contact, courante: true)

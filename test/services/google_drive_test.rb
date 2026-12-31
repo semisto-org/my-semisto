@@ -25,11 +25,11 @@ class GoogleDriveTest < ActiveSupport::TestCase
       "https://drive.google.com/open?id=#{ID}" => "fichier",
       "https://drive.google.com/drive/folders/#{ID}" => "dossier",
       "https://drive.google.com/drive/u/0/folders/#{ID}" => "dossier"
-    }.each do |url, genre|
-      lien = GoogleDrive::Lien.depuis(url)
-      assert lien, "#{url} devrait être reconnu"
-      assert_equal genre, lien.genre, url
-      assert_equal ID, lien.id, url
+    }.each do |url, kind|
+      link = GoogleDrive::Lien.depuis(url)
+      assert link, "#{url} devrait être reconnu"
+      assert_equal kind, link.genre, url
+      assert_equal ID, link.id, url
     end
   end
 
@@ -65,37 +65,37 @@ class GoogleDriveTest < ActiveSupport::TestCase
 
   test "avec jeton : files.get sur les Drive partagés, métadonnées seulement" do
     double = Double.new
-    fichier = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
+    file = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
 
-    assert_equal "Synthèse des ateliers de design", fichier.nom
-    assert_equal "Eric", fichier.modifie_par
-    assert_equal Date.new(2026, 9, 18), fichier.modifie_le.to_date
-    assert_nil fichier.vignette
+    assert_equal "Synthèse des ateliers de design", file.nom
+    assert_equal "Eric", file.modifie_par
+    assert_equal Date.new(2026, 9, 18), file.modifie_le.to_date
+    assert_nil file.vignette
 
-    jeton, appel = double.appels
-    assert_equal "refresh_token", jeton[:params]["grant_type"]
-    assert_match %r{\Ahttps://www\.googleapis\.com/drive/v3/files/#{ID}\?}, appel[:url]
-    assert_includes appel[:url], "supportsAllDrives=true"
-    assert_equal "jeton-acces", appel[:bearer]
+    token, call = double.appels
+    assert_equal "refresh_token", token[:params]["grant_type"]
+    assert_match %r{\Ahttps://www\.googleapis\.com/drive/v3/files/#{ID}\?}, call[:url]
+    assert_includes call[:url], "supportsAllDrives=true"
+    assert_equal "jeton-acces", call[:bearer]
   end
 
   test "la vignette n'est suivie que vers un hôte de Google" do
     double = Double.new(vignette: "https://evil.example.org/x.png")
-    fichier = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
-    assert_nil fichier.vignette
+    file = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
+    assert_nil file.vignette
     assert_equal 2, double.appels.size
 
     double = Double.new(vignette: "https://lh3.googleusercontent.com/drive-storage/abc=s220")
-    fichier = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
-    assert_equal "image/png", fichier.vignette.content_type
+    file = avec_env(IDENTIFIANTS) { GoogleDrive::Client.new(transport: double).fichier(ID) }
+    assert_equal "image/png", file.vignette.content_type
   end
 
   test "un refus de Google ne fuit jamais le secret" do
     double = Double.new(refus: -> { GoogleDrive::ApiError.new("403 refusé GOCSPX-un-secret", code: "forbidden") })
-    erreur = avec_env(IDENTIFIANTS) do
+    error = avec_env(IDENTIFIANTS) do
       assert_raises(GoogleDrive::ApiError) { GoogleDrive::Client.new(transport: double).fichier(ID) }
     end
-    assert_not_includes erreur.message, "GOCSPX-un-secret"
+    assert_not_includes error.message, "GOCSPX-un-secret"
   end
 
   class Double
@@ -129,11 +129,11 @@ class GoogleDriveTest < ActiveSupport::TestCase
 
   private
 
-  def avec_env(valeurs)
-    avant = valeurs.keys.index_with { |cle| ENV[cle] }
-    valeurs.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+  def avec_env(values)
+    before = values.keys.index_with { |key| ENV[key] }
+    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     yield
   ensure
-    avant.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+    before.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end

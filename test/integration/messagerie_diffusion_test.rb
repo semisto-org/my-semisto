@@ -22,47 +22,47 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
   end
 
   def flux_canal = Messagerie::Diffusion.conversation("canal", @salon.id)
-  def signaux(flux) = broadcasts(flux).map { |b| JSON.parse(b) }
+  def signaux(stream) = broadcasts(stream).map { |b| JSON.parse(b) }
 
-  def dire(texte, auteur: @autre, **extra)
-    Current.set(user: auteur, hub: @hub) { @salon.recordable.lines.create!(creator: auteur, body: texte, **extra) }
+  def dire(text, auteur: @autre, **extra)
+    Current.set(user: auteur, hub: @hub) { @salon.recordable.lines.create!(creator: auteur, body: text, **extra) }
   end
 
   test "un canal : nouveau message, modification, réaction, réponse de fil, suppression" do
-    ligne = dire("Qui vient samedi ?")
-    assert_equal [ { "type" => "message", "quoi" => "cree", "id" => ligne.id, "racine_id" => nil, "dans_le_flux" => true } ], signaux(flux_canal)
+    row = dire("Qui vient samedi ?")
+    assert_equal [ { "type" => "message", "quoi" => "cree", "id" => row.id, "racine_id" => nil, "dans_le_flux" => true } ], signaux(flux_canal)
     clear_messages(flux_canal)
 
-    Current.set(user: @autre, hub: @hub) { ligne.update!(body: "Qui vient dimanche ?") }
+    Current.set(user: @autre, hub: @hub) { row.update!(body: "Qui vient dimanche ?") }
     assert_equal %w[modifie], signaux(flux_canal).map { _1["quoi"] }
     clear_messages(flux_canal)
 
-    Current.set(user: @moi, hub: @hub) { ligne.boost!(booster: @moi, content: "👍") }
-    assert_includes signaux(flux_canal).map { [ _1["quoi"], _1["id"] ] }, [ "modifie", ligne.id ]
+    Current.set(user: @moi, hub: @hub) { row.boost!(booster: @moi, content: "👍") }
+    assert_includes signaux(flux_canal).map { [ _1["quoi"], _1["id"] ] }, [ "modifie", row.id ]
     clear_messages(flux_canal)
 
-    reponse = dire("Moi", auteur: @moi, thread_parent: ligne, also_in_channel: false)
+    answer = dire("Moi", auteur: @moi, thread_parent: row, also_in_channel: false)
     s = signaux(flux_canal)
-    assert_includes s, { "type" => "message", "quoi" => "cree", "id" => reponse.id, "racine_id" => ligne.id, "dans_le_flux" => false }
-    assert_includes s.map { [ _1["quoi"], _1["id"] ] }, [ "modifie", ligne.id ], "le résumé du fil sous la racine change"
+    assert_includes s, { "type" => "message", "quoi" => "cree", "id" => answer.id, "racine_id" => row.id, "dans_le_flux" => false }
+    assert_includes s.map { [ _1["quoi"], _1["id"] ] }, [ "modifie", row.id ], "le résumé du fil sous la racine change"
     clear_messages(flux_canal)
 
-    Current.set(user: @moi, hub: @hub) { reponse.destroy! }
-    assert_includes signaux(flux_canal).map { [ _1["quoi"], _1["id"] ] }, [ "retire", reponse.id ]
+    Current.set(user: @moi, hub: @hub) { answer.destroy! }
+    assert_includes signaux(flux_canal).map { [ _1["quoi"], _1["id"] ] }, [ "retire", answer.id ]
   end
 
   test "un message direct : nouveau message, réaction posée et retirée" do
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    flux = Messagerie::Diffusion.conversation("direct", conv.id)
+    stream = Messagerie::Diffusion.conversation("direct", conv.id)
     m = Current.set(user: @autre, hub: @hub) { conv.ping_messages.create!(creator: @autre, body: "Tu as la clé ?") }
-    assert_equal [ [ "cree", m.id ] ], signaux(flux).map { [ _1["quoi"], _1["id"] ] }
-    clear_messages(flux)
+    assert_equal [ [ "cree", m.id ] ], signaux(stream).map { [ _1["quoi"], _1["id"] ] }
+    clear_messages(stream)
 
     boost = Current.set(user: @moi, hub: @hub) { m.boost!(booster: @moi, content: "👍") }
-    assert_equal [ [ "modifie", m.id ] ], signaux(flux).map { [ _1["quoi"], _1["id"] ] }
-    clear_messages(flux)
+    assert_equal [ [ "modifie", m.id ] ], signaux(stream).map { [ _1["quoi"], _1["id"] ] }
+    clear_messages(stream)
     boost.destroy!
-    assert_equal [ [ "modifie", m.id ] ], signaux(flux).map { [ _1["quoi"], _1["id"] ] }
+    assert_equal [ [ "modifie", m.id ] ], signaux(stream).map { [ _1["quoi"], _1["id"] ] }
   end
 
   test "la colonne : un nouveau message prévient les autres membres, pas l'auteur" do
@@ -80,26 +80,26 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_equal [ [ "ecrit", "canal", @salon.id ] ], signaux(Messagerie::Diffusion.personnel(@autre, @hub)).map { _1.values_at("type", "lieu", "id") }
 
-    tiers = User.create!(email_address: "tiers-diffusion@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
+    third_party = User.create!(email_address: "tiers-diffusion@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
+    conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
     post "/api/v1/my/messaging/pings/#{conv.id}/typing", headers: ORIGINE, as: :json
     assert_response :not_found
   end
 
   test "« … écrit » : au plus une fois toutes les trois secondes par personne et par lieu" do
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    flux_autre = Messagerie::Diffusion.personnel(@autre, @hub)
-    avant = Rails.cache
+    other_stream = Messagerie::Diffusion.personnel(@autre, @hub)
+    before = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
     2.times { Messagerie::Ecrit.signaler!(auteur: @moi, hub: @hub, lieu: "direct", id: conv.id, destinataires: conv.participants) }
-    assert_equal 1, signaux(flux_autre).size
+    assert_equal 1, signaux(other_stream).size
     travel 4.seconds do
       Messagerie::Ecrit.signaler!(auteur: @moi, hub: @hub, lieu: "direct", id: conv.id, destinataires: conv.participants)
     end
-    assert_equal 2, signaux(flux_autre).size
+    assert_equal 2, signaux(other_stream).size
   ensure
-    Rails.cache = avant
+    Rails.cache = before
   end
 
   test "« … écrit » par l'API : au plus 30 signaux par minute et par personne, puis 429" do
@@ -121,19 +121,19 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
   end
 
   test "une panne du cable ne casse pas l'écriture : elle est journalisée" do
-    rapports = []
-    abonne = Object.new
-    abonne.define_singleton_method(:report) { |erreur, **| rapports << erreur }
-    Rails.error.subscribe(abonne)
+    reports = []
+    subscriber = Object.new
+    subscriber.define_singleton_method(:report) { |error, **| reports << error }
+    Rails.error.subscribe(subscriber)
     d = Messagerie::Diffusion.singleton_class
     d.alias_method :signaler_message_ok, :signaler_message
     d.define_method(:signaler_message) { |*| raise "cable injoignable" }
-    ligne = nil
-    ligne = dire("Malgré la panne")
-    assert ligne.persisted?
-    assert rapports.any? { _1.message == "cable injoignable" }
+    row = nil
+    row = dire("Malgré la panne")
+    assert row.persisted?
+    assert reports.any? { _1.message == "cable injoignable" }
   ensure
-    Rails.error.unsubscribe(abonne) if abonne
+    Rails.error.unsubscribe(subscriber) if subscriber
     if d&.method_defined?(:signaler_message_ok)
       d.alias_method :signaler_message, :signaler_message_ok
       d.remove_method :signaler_message_ok

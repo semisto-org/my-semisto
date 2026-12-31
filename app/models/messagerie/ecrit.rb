@@ -25,15 +25,15 @@ module Messagerie::Ecrit
 
   # `lieu` : "canal" (id du recording) ou "direct" (id de la conversation).
   def signaler!(auteur:, hub:, lieu:, id:, destinataires:)
-    cle = [ "messagerie-ecrit", auteur.id, lieu == "canal" ? "salon" : "ping", id ].join(":")
-    return unless Rails.cache.write(cle, true, expires_in: 3.seconds, unless_exist: true)
+    key = [ "messagerie-ecrit", auteur.id, lieu == "canal" ? "salon" : "ping", id ].join(":")
+    return unless Rails.cache.write(key, true, expires_in: 3.seconds, unless_exist: true)
 
-    destinataires.where.not(id: auteur.id).where(kind: "human").find_each do |destinataire|
-      Turbo::StreamsChannel.broadcast_replace_to destinataire, hub, :notifications,
+    destinataires.where.not(id: auteur.id).where(kind: "human").find_each do |recipient|
+      Turbo::StreamsChannel.broadcast_replace_to recipient, hub, :notifications,
                                                  target: "my_bar_pings_activite",
                                                  partial: "shared/my_bar_pings_activite",
                                                  locals: { qui: auteur.display_name }
-      Messagerie::Diffusion.ecrit!(destinataire, hub, lieu: lieu, id: id, auteur: auteur)
+      Messagerie::Diffusion.ecrit!(recipient, hub, lieu: lieu, id: id, auteur: auteur)
     end
   end
 end

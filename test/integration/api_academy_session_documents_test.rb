@@ -20,21 +20,21 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     @vide = seance!("Week-end 3", Time.zone.local(2027, 1, 9, 9))
   end
 
-  def seance!(titre, debut)
+  def seance!(title, start)
     Recording.compose!(bucket: @activity, creator: @admin,
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 8.hours), title: titre)
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 8.hours), title: title)
   end
 
-  def deposer!(nom, seance: nil, par: "team", le: Time.current)
-    document = TrainingDocument.new(name: nom, schedule_entry_id: seance&.recordable_id, uploaded_by: par, uploaded_at: le)
-    document.file.attach(io: StringIO.new("%PDF-1.4 exemple"), filename: "#{nom}.pdf", content_type: "application/pdf")
-    Recording.compose!(bucket: @activity, creator: @admin, recordable: document, title: nom)
+  def deposer!(name, seance: nil, par: "team", le: Time.current)
+    document = TrainingDocument.new(name: name, schedule_entry_id: seance&.recordable_id, uploaded_by: par, uploaded_at: le)
+    document.file.attach(io: StringIO.new("%PDF-1.4 exemple"), filename: "#{name}.pdf", content_type: "application/pdf")
+    Recording.compose!(bucket: @activity, creator: @admin, recordable: document, title: name)
   end
 
-  def envoi_signe(nom = "plan.pdf", par: @member, hub: @hub, purpose: nil)
+  def envoi_signe(name = "plan.pdf", par: @member, hub: @hub, purpose: nil)
     owner = { "user_id" => par.id, "hub_id" => hub.id }
     owner["purpose"] = purpose if purpose
-    ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4 plan"), filename: nom, content_type: "application/pdf",
+    ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4 plan"), filename: name, content_type: "application/pdf",
                                            metadata: { "api_upload" => owner }).signed_id
   end
 
@@ -99,10 +99,10 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", corps.dig("error", "code")
 
-    autre = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @admin, access: "all_access")
-    ailleurs = Recording.compose!(bucket: autre, creator: @admin, recordable: ScheduleEntry.new(starts_at: Time.current), title: "Ailleurs")
+    other = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @admin, access: "all_access")
+    elsewhere = Recording.compose!(bucket: other, creator: @admin, recordable: ScheduleEntry.new(starts_at: Time.current), title: "Ailleurs")
     post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json,
-         params: { files: [ envoi_signe ], session_id: ailleurs.recordable_id }
+         params: { files: [ envoi_signe ], session_id: elsewhere.recordable_id }
     assert_response :unprocessable_content
     assert_equal [ "deposit_refused", "Cette séance n'appartient pas à cette formation." ], corps["error"].values_at("code", "message")
 
@@ -114,15 +114,15 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
   test "a training_document upload is accepted up to 200 MB; duplicates count once, a file already attached is refused" do
     connecte!(@member)
     assert_equal 200.megabytes, lire["max_bytes"]
-    signe = envoi_signe("cours.pdf", purpose: "training_document")
+    sign = envoi_signe("cours.pdf", purpose: "training_document")
     assert_difference -> { TrainingDocument.count }, 1 do
-      post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signe, signe ] }
+      post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ sign, sign ] }
     end
     assert_response :created
     assert_equal 1, corps["count"]
 
     assert_no_difference -> { TrainingDocument.count } do
-      post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signe ] }
+      post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ sign ] }
     end
     assert_response :unprocessable_content
     assert_equal "upload_already_used", corps.dig("error", "code")
@@ -158,10 +158,10 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ envoi_signe(par: outsider) ] }
     assert_response :not_found
 
-    cercle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @admin, access: "all_access")
-    liste = cercle.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
+    circle = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @admin, access: "all_access")
+    list = circle.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
     connecte!(@admin)
-    get "/api/v1/my/academy/sessions/#{liste.id}/documents"
+    get "/api/v1/my/academy/sessions/#{list.id}/documents"
     assert_response :not_found
   end
 end

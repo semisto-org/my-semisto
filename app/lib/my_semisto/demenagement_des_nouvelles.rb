@@ -22,9 +22,9 @@ module MySemisto
     # Rend les recordings déplacés. Tout ou rien.
     def deplacer!
       library = Library.ensure_for!(@hub, creator: @actor)
-      liste = a_deplacer.to_a
-      Recording.transaction { liste.each { |r| r.move_to_hub_messages!(library, actor: @actor) } }
-      liste
+      list = a_deplacer.to_a
+      Recording.transaction { list.each { |r| r.move_to_hub_messages!(library, actor: @actor) } }
+      list
     end
   end
 end

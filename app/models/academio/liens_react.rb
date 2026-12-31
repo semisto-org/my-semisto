@@ -9,9 +9,9 @@ module Academio
     EVENEMENTS = "/app/events".freeze
     ADMINISTRATIF = "/app/administration".freeze
 
-    def self.vers(chemin = "", **params)
+    def self.vers(path = "", **params)
       q = params.compact.to_query
-      "#{BASE}#{chemin}#{q.empty? ? "" : "?#{q}"}"
+      "#{BASE}#{path}#{q.empty? ? "" : "?#{q}"}"
     end
 
     # Le catalogue et les types d'activité.
@@ -24,10 +24,10 @@ module Academio
     def self.organiser(type_id = nil) = vers("/sessions/new", type: type_id)
 
     # Une session (l'outil « Formation » d'un projet) et ses écrans.
-    def self.session(liste_id, ecran = nil) = vers("/sessions/#{liste_id}#{"/#{ecran}" if ecran}")
-    def self.workflow_de_session(liste_id) = session(liste_id, "workflow")
-    def self.seance_neuve(liste_id) = session(liste_id, "classes/new")
-    def self.seance(liste_id, id) = session(liste_id, "classes/#{id}")
+    def self.session(list_id, screen = nil) = vers("/sessions/#{list_id}#{"/#{screen}" if screen}")
+    def self.workflow_de_session(list_id) = session(list_id, "workflow")
+    def self.seance_neuve(list_id) = session(list_id, "classes/new")
+    def self.seance(list_id, id) = session(list_id, "classes/#{id}")
 
     # Les réglages et le carnet.
     def self.codes_promo = vers("/settings/promo-codes")
@@ -39,12 +39,12 @@ module Academio
     def self.contact_a_modifier(id) = vers("/contacts/#{id}/edit")
 
     # Un projet ordinaire (une activité sans outil « Formation » n'a pas d'écran de session).
-    def self.projet(id, outil = nil) = "#{PROJETS}/#{id}#{"/#{outil}" if outil}"
+    def self.projet(id, tool = nil) = "#{PROJETS}/#{id}#{"/#{tool}" if tool}"
 
     # L'écran d'une activité : la vue d'ensemble de sa session quand elle a un outil « Formation », son projet sinon.
-    def self.session_ou_projet(activite)
-      racine = activite.training_root
-      racine ? session(racine.id, "overview") : projet(activite.id)
+    def self.session_ou_projet(activity)
+      root = activity.training_root
+      root ? session(root.id, "overview") : projet(activity.id)
     end
 
     # Une séance est un événement du calendrier : sa page, et son composer complet

@@ -20,10 +20,10 @@ module Api
       # existant est rendu, et rouvert s'il était fermé).
       def create
         entry = entry_for(params.require(:recording_id))
-        existait = entry.registration_form.present?
+        existed = entry.registration_form.present?
         form = entry.registration_form || entry.create_registration_form!(enabled: true)
         form.update!(enabled: true) unless form.enabled?
-        render json: { event_registration_form: form_json(form) }, status: existait ? :ok : :created
+        render json: { event_registration_form: form_json(form) }, status: existed ? :ok : :created
       end
 
       def update
@@ -31,8 +31,8 @@ module Api
         form.assign_attributes(params.permit(:title, :description, :enabled, :phone_requirement, :submit_label,
                                              :thank_you_title, :thank_you_message, :practical_info))
         if params.key?(:fields)
-          liste = Array(params[:fields]).each_with_index.to_h { |f, i| [ i.to_s, f.permit!.to_h.merge("position" => i) ] }
-          form.assign_fields(liste)
+          list = Array(params[:fields]).each_with_index.to_h { |f, i| [ i.to_s, f.permit!.to_h.merge("position" => i) ] }
+          form.assign_fields(list)
         end
         if form.save
           render json: { event_registration_form: form_json(form) }

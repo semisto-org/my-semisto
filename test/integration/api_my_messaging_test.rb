@@ -24,9 +24,9 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(nom, membre: true, favori: false, dossier: nil)
+  def projet(name, membre: true, favori: false, dossier: nil)
     Current.set(user: @autre, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @autre, folder: dossier, access: "invite_only")
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre, folder: dossier, access: "invite_only")
       p.project_memberships.create!(user: @autre)
       p.project_memberships.create!(user: @moi, starred: favori) if membre
       p
@@ -39,9 +39,9 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def dire(recording, texte, auteur: @autre, il_y_a: 0)
+  def dire(recording, text, auteur: @autre, il_y_a: 0)
     Current.set(user: auteur, hub: @hub) do
-      l = recording.recordable.lines.create!(creator: auteur, body: texte)
+      l = recording.recordable.lines.create!(creator: auteur, body: text)
       l.update_columns(created_at: il_y_a.minutes.ago) if il_y_a.positive?
       l
     end
@@ -50,144 +50,144 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
 
   test "la colonne : non lus en tête, favoris, dossiers, messages directs ; pas les projets des autres" do
-    dossier = Folder.create!(hub: @hub, name: "Projets clients")
-    verger = salon(projet("Verger", dossier: dossier))
+    folder = Folder.create!(hub: @hub, name: "Projets clients")
+    orchard = salon(projet("Verger", dossier: folder))
     ChannelFavorite.add!(@moi, salon(projet("Jardin")).recordable)
     # L'étoile d'un projet ne range plus rien dans la Messagerie (2026-12-23).
     salon(projet("Étoilé", favori: true))
     salon(projet("Projet des autres", membre: false))
-    calme = salon(projet("Compta"))
-    CampfireRead.touch_read(user: @moi, campfire: calme.recordable)
-    dire(verger, "Qui vient samedi ?")
+    calm = salon(projet("Compta"))
+    CampfireRead.touch_read(user: @moi, campfire: calm.recordable)
+    dire(orchard, "Qui vient samedi ?")
     PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
 
     get "/api/v1/my/messaging"
     assert_response :success
     m = json["messagerie"]
     assert_equal @hub.id, m.dig("hub", "id")
-    assert_equal [ verger.id ], m["non_lus"].map { _1["id"] }
+    assert_equal [ orchard.id ], m["non_lus"].map { _1["id"] }
     assert_equal 1, m["non_lus"].first["non_lus"]
     assert_equal [ "Jardin" ], m["favoris"].map { _1["nom"] }
-    noms = m["sections"].flat_map { |s| s["canaux"].map { _1["nom"] } }
-    assert_includes noms, "Compta"
-    assert_includes noms, "Étoilé"
-    assert_not_includes noms, "Verger", "une ligne non lue n'est pas répétée à sa place"
-    assert_not_includes (noms + m["favoris"].map { _1["nom"] }), "Projet des autres"
+    names = m["sections"].flat_map { |s| s["canaux"].map { _1["nom"] } }
+    assert_includes names, "Compta"
+    assert_includes names, "Étoilé"
+    assert_not_includes names, "Verger", "une ligne non lue n'est pas répétée à sa place"
+    assert_not_includes (names + m["favoris"].map { _1["nom"] }), "Projet des autres"
     assert_equal [ @autre.display_name ], m["directs"].map { _1["nom"] }
   end
 
   test "ouvrir un salon ne marque rien ; read le marque, et le trait se lit avant" do
-    verger = salon(projet("Verger"))
-    dire(verger, "Ancien", il_y_a: 10)
-    CampfireRead.touch_read(user: @moi, campfire: verger.recordable, at: 5.minutes.ago)
-    nouveau = dire(verger, "Nouveau")
+    orchard = salon(projet("Verger"))
+    dire(orchard, "Ancien", il_y_a: 10)
+    CampfireRead.touch_read(user: @moi, campfire: orchard.recordable, at: 5.minutes.ago)
+    new = dire(orchard, "Nouveau")
 
-    get "/api/v1/my/messaging/channels/#{verger.id}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :success
     assert_equal %w[Ancien Nouveau], json["messages"].map { _1["corps"] }
-    assert_equal nouveau.id, json["frontiere_id"]
+    assert_equal new.id, json["frontiere_id"]
     assert_equal "Verger", json.dig("conversation", "nom")
     assert_not json.dig("conversation", "lecture_seule")
-    assert_equal 1, Campfire.unread_line_counts_for(@moi, [ verger.recordable_id ])[verger.recordable_id].to_i
+    assert_equal 1, Campfire.unread_line_counts_for(@moi, [ orchard.recordable_id ])[orchard.recordable_id].to_i
 
-    post "/api/v1/my/messaging/channels/#{verger.id}/read", headers: ORIGINE
+    post "/api/v1/my/messaging/channels/#{orchard.id}/read", headers: ORIGINE
     assert_response :no_content
-    assert_equal 0, Campfire.unread_line_counts_for(@moi, [ verger.recordable_id ])[verger.recordable_id].to_i
+    assert_equal 0, Campfire.unread_line_counts_for(@moi, [ orchard.recordable_id ])[orchard.recordable_id].to_i
   end
 
   test "les 30 derniers, puis l'historique avec before" do
-    verger = salon(projet("Verger"))
-    CampfireRead.touch_read(user: @moi, campfire: verger.recordable, at: 1.day.from_now)
-    lignes = 35.times.map { |i| dire(verger, "Ligne #{i}", il_y_a: 100 - i) }
+    orchard = salon(projet("Verger"))
+    CampfireRead.touch_read(user: @moi, campfire: orchard.recordable, at: 1.day.from_now)
+    rows = 35.times.map { |i| dire(orchard, "Ligne #{i}", il_y_a: 100 - i) }
 
-    get "/api/v1/my/messaging/channels/#{verger.id}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_equal 30, json["messages"].size
     assert_equal "Ligne 34", json["messages"].last["corps"]
     assert json["plus_anciens"]
-    premier = json["messages"].first["id"]
-    assert_equal lignes[5].id, premier
+    first = json["messages"].first["id"]
+    assert_equal rows[5].id, first
 
-    get "/api/v1/my/messaging/channels/#{verger.id}?before=#{premier}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}?before=#{first}"
     assert_equal (0..4).map { "Ligne #{_1}" }, json["messages"].map { _1["corps"] }
     assert_not json["plus_anciens"]
   end
 
   test "une réponse restée dans son fil n'est pas dans le flux" do
-    verger = salon(projet("Verger"))
-    racine = dire(verger, "Racine")
+    orchard = salon(projet("Verger"))
+    root = dire(orchard, "Racine")
     Current.set(user: @autre, hub: @hub) do
-      verger.recordable.lines.create!(creator: @autre, body: "Dans le fil", thread_parent: racine, also_in_channel: false)
+      orchard.recordable.lines.create!(creator: @autre, body: "Dans le fil", thread_parent: root, also_in_channel: false)
     end
 
-    get "/api/v1/my/messaging/channels/#{verger.id}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_equal [ "Racine" ], json["messages"].map { _1["corps"] }
     assert_equal 1, json["messages"].first["reponses"]
   end
 
   test "écrire dans un salon : le message part et le canal est lu" do
-    verger = salon(projet("Verger"))
-    dire(verger, "Bonjour")
+    orchard = salon(projet("Verger"))
+    dire(orchard, "Bonjour")
 
-    post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "  On y sera.  " }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "  On y sera.  " }, headers: ORIGINE, as: :json
     assert_response :created
     assert_equal "On y sera.", json.dig("message", "corps")
     assert json.dig("message", "mien")
-    assert_equal "On y sera.", verger.recordable.lines.order(:id).last.body
-    assert_equal 0, Campfire.unread_line_counts_for(@moi, [ verger.recordable_id ])[verger.recordable_id].to_i
+    assert_equal "On y sera.", orchard.recordable.lines.order(:id).last.body
+    assert_equal 0, Campfire.unread_line_counts_for(@moi, [ orchard.recordable_id ])[orchard.recordable_id].to_i
 
-    post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "   " }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "   " }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "body_required", json.dig("error", "code")
   end
 
   test "un salon de projet archivé se lit en lecture seule et refuse l'écriture" do
     p = projet("Verger")
-    verger = salon(p)
+    orchard = salon(p)
     p.update_columns(status: "archived")
 
-    get "/api/v1/my/messaging/channels/#{verger.id}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :success
     assert json.dig("conversation", "lecture_seule")
     assert json.dig("conversation", "archive")
 
     assert_no_difference -> { CampfireLine.count } do
-      post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "Coucou" }, headers: ORIGINE, as: :json
+      post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "Coucou" }, headers: ORIGINE, as: :json
     end
     assert_response :forbidden
     assert_equal "read_only_project", json.dig("error", "code")
   end
 
   test "un salon d'un projet sur invitation dont je ne suis pas se lit en lecture seule, comme en v1" do
-    etranger = salon(projet("Projet des autres", membre: false))
-    get "/api/v1/my/messaging/channels/#{etranger.id}"
+    foreign = salon(projet("Projet des autres", membre: false))
+    get "/api/v1/my/messaging/channels/#{foreign.id}"
     assert_response :success
     assert json.dig("conversation", "lecture_seule")
     assert_no_difference -> { CampfireLine.count } do
-      post "/api/v1/my/messaging/channels/#{etranger.id}/messages", params: { body: "Coucou" }, headers: ORIGINE, as: :json
+      post "/api/v1/my/messaging/channels/#{foreign.id}/messages", params: { body: "Coucou" }, headers: ORIGINE, as: :json
     end
     assert_response :forbidden
     assert_equal "read_only_project", json.dig("error", "code")
   end
 
   test "un salon d'un autre hub, ou d'un outil éteint par le hub, est un 404" do
-    verger = salon(projet("Verger"))
+    orchard = salon(projet("Verger"))
     @hub.update!(disabled_tools: [ "campfire" ])
-    get "/api/v1/my/messaging/channels/#{verger.id}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :not_found
     @hub.update!(disabled_tools: [])
 
-    ailleurs = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: ailleurs) { |m| m.role = "member" }
-    get "/api/v1/my/messaging/channels/#{verger.id}", headers: { "X-Hub-Id" => ailleurs.id.to_s }
+    elsewhere = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
+    get "/api/v1/my/messaging/channels/#{orchard.id}", headers: { "X-Hub-Id" => elsewhere.id.to_s }
     assert_response :not_found
   end
 
   test "un message direct : lire, écrire, marquer lu ; celui des autres est un 404" do
-    tiers = User.create!(email_address: "tiers@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
+    third_party = User.create!(email_address: "tiers@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     conv.ping_messages.create!(creator: @autre, body: "Tu as la clé ?")
-    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
 
     get "/api/v1/my/messaging/pings/#{conv.id}"
     assert_response :success
@@ -202,15 +202,15 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/messaging/pings/#{conv.id}/read", headers: ORIGINE
     assert_response :no_content
 
-    get "/api/v1/my/messaging/pings/#{autre_conv.id}"
+    get "/api/v1/my/messaging/pings/#{other_conv.id}"
     assert_response :not_found
-    post "/api/v1/my/messaging/pings/#{autre_conv.id}/messages", params: { body: "Intrus" }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/pings/#{other_conv.id}/messages", params: { body: "Intrus" }, headers: ORIGINE, as: :json
     assert_response :not_found
   end
 
   test "écrire sans la même origine est refusé ; sans session, 401" do
-    verger = salon(projet("Verger"))
-    post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "Coucou" }, as: :json
+    orchard = salon(projet("Verger"))
+    post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "Coucou" }, as: :json
     assert_response :forbidden
     assert_equal "cross_origin", json.dig("error", "code")
 
@@ -221,48 +221,48 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
 
   test "écrire « @Prénom » crée la mention et la notification" do
     @autre.update!(full_name: "Julie Exemple")
-    verger = salon(projet("Verger"))
+    orchard = salon(projet("Verger"))
     assert_difference -> { Notification.where(recipient: @autre, kind: "mention").count }, 1 do
-      post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGINE, as: :json
+      post "/api/v1/my/messaging/channels/#{orchard.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGINE, as: :json
     end
     assert_response :created
     assert_equal [ @autre.id ], CampfireLine.find(json.dig("message", "id")).mentions.pluck(:mentioned_user_id)
   end
 
   test "sondes : hub étranger 422, salon à la corbeille 404, before d'un autre canal 404, read du ping d'autrui 404" do
-    verger = salon(projet("Verger"))
-    autre_salon = salon(projet("Compta"))
-    ligne_ailleurs = dire(autre_salon, "Ailleurs")
+    orchard = salon(projet("Verger"))
+    other_channel = salon(projet("Compta"))
+    row_elsewhere = dire(other_channel, "Ailleurs")
 
     memberships(:one_catalunya).delete
     get "/api/v1/my/messaging", headers: { "X-Hub-Id" => hubs(:catalunya).id.to_s }
     assert_response :unprocessable_content
     assert_equal "hub_required", json.dig("error", "code")
 
-    get "/api/v1/my/messaging/channels/#{verger.id}?before=#{ligne_ailleurs.id}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}?before=#{row_elsewhere.id}"
     assert_response :not_found
 
-    tiers = User.create!(email_address: "tiers2@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
-    Membership.create!(user: tiers, hub: @hub, role: "member")
-    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
-    post "/api/v1/my/messaging/pings/#{autre_conv.id}/read", headers: ORIGINE
+    third_party = User.create!(email_address: "tiers2@exemple.org", password: "motdepasse-123", first_name: "Tiers", last_name: "Exemple")
+    Membership.create!(user: third_party, hub: @hub, role: "member")
+    other_conv = PingConversation.one_on_one(hub: @hub, users: [ @autre, third_party ])
+    post "/api/v1/my/messaging/pings/#{other_conv.id}/read", headers: ORIGINE
     assert_response :not_found
 
-    verger.update_columns(status: "trashed")
-    get "/api/v1/my/messaging/channels/#{verger.id}"
+    orchard.update_columns(status: "trashed")
+    get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_response :not_found
-    post "/api/v1/my/messaging/channels/#{verger.id}/read", headers: ORIGINE
+    post "/api/v1/my/messaging/channels/#{orchard.id}/read", headers: ORIGINE
     assert_response :not_found
   end
 
   test "une réponse de fil envoyée aussi dans le canal y garde sa racine ; plus de lien vers la v1" do
-    verger = salon(projet("Verger"))
-    racine = dire(verger, "Racine")
+    orchard = salon(projet("Verger"))
+    root = dire(orchard, "Racine")
     Current.set(user: @autre, hub: @hub) do
-      verger.recordable.lines.create!(creator: @autre, body: "Aussi dans le canal", thread_parent: racine, also_in_channel: true)
+      orchard.recordable.lines.create!(creator: @autre, body: "Aussi dans le canal", thread_parent: root, also_in_channel: true)
     end
-    get "/api/v1/my/messaging/channels/#{verger.id}"
+    get "/api/v1/my/messaging/channels/#{orchard.id}"
     assert_not json["conversation"].key?("v1")
-    assert_equal racine.id, json["messages"].last["fil_racine_id"]
+    assert_equal root.id, json["messages"].last["fil_racine_id"]
   end
 end

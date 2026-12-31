@@ -32,8 +32,8 @@ class CalendarLayoutTest < ActionDispatch::IntegrationTest
     get calendar_path(ancienne: 1)
     assert_select "[data-testid=calendar-projects-trigger]", text: /2/
 
-    seul = @hub.projects.find_by!(name: "Agenda 0")
-    get calendar_path(project_ids: [ seul.id ], ancienne: 1)
+    single = @hub.projects.find_by!(name: "Agenda 0")
+    get calendar_path(project_ids: [ single.id ], ancienne: 1)
     assert_select "[data-testid=calendar-projects-trigger]", text: /1/
   end
 end

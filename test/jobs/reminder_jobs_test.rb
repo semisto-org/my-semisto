@@ -51,11 +51,11 @@ class ReminderJobsTest < ActiveSupport::TestCase
 
   # #995 — aucun rappel pour une séance d'activité Academy annulée.
   test "un rappel d'événement est tu quand l'activité Academy est annulée" do
-    activite = Project.create!(hub: @hub, name: "Cursus", kind: "academy",
+    activity = Project.create!(hub: @hub, name: "Cursus", kind: "academy",
                               academy_status: "cancelled", creator: @creator)
-    activite.project_memberships.create!(user: @assignee)
-    schedule = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @creator).root_recording
-    entry = Recording.compose!(bucket: activite, creator: @creator, parent: schedule,
+    activity.project_memberships.create!(user: @assignee)
+    schedule = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @creator).root_recording
+    entry = Recording.compose!(bucket: activity, creator: @creator, parent: schedule,
                                recordable: ScheduleEntry.new(starts_at: Time.current + 1.hour, all_day: false,
                                                              recurrence: "none", recurrence_role: "standalone"),
                                title: "Séance annulée")
@@ -65,7 +65,7 @@ class ReminderJobsTest < ActiveSupport::TestCase
       ScheduleReminderJob.perform_now
     end
 
-    activite.update!(academy_status: "confirmed")
+    activity.update!(academy_status: "confirmed")
     assert_difference -> { Notification.where(recipient: @assignee, kind: "reminder").count }, 1 do
       ScheduleReminderJob.perform_now
     end

@@ -43,6 +43,6 @@ module TimesheetTray
   def trackable_projects_grouped
     trackable_projects
       .group_by { |p| I18n.t("enums.project_kind.#{p.kind}", default: p.kind.to_s.humanize) }
-      .sort_by { |libelle, _| libelle.to_s.downcase }
+      .sort_by { |label, _| label.to_s.downcase }
   end
 end

@@ -39,9 +39,9 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
     "/messaging/pings/17/threads/9" => "/app/messaging/direct/17/thread/9"
   }.freeze
 
-  CORRESPONDANCES.each do |ancienne, react|
-    test "#{ancienne} mène à #{react}" do
-      get ancienne
+  CORRESPONDANCES.each do |former, react|
+    test "#{former} mène à #{react}" do
+      get former
       assert_redirected_to react
     end
   end
@@ -77,11 +77,11 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
   test "le battement note ma présence et répond qui est en ligne, dans le hub seulement" do
     @moi.update_column(:last_seen_at, 2.minutes.ago)
     @autre.update_column(:last_seen_at, 1.minute.ago)
-    etranger = User.create!(email_address: "ailleurs-en-ligne@exemple.org", password: "password-tiers-1234", full_name: "Eli Ailleurs")
-    Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
-    etranger.update_column(:last_seen_at, 1.minute.ago)
+    foreign = User.create!(email_address: "ailleurs-en-ligne@exemple.org", password: "password-tiers-1234", full_name: "Eli Ailleurs")
+    Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
+    foreign.update_column(:last_seen_at, 1.minute.ago)
 
-    post presence_path, params: { ids: [ @autre.id, etranger.id ] }, as: :json
+    post presence_path, params: { ids: [ @autre.id, foreign.id ] }, as: :json
     assert_response :success
     assert_equal [ @autre.id ], response.parsed_body["en_ligne"], "un id d'un autre hub n'apprend rien"
     assert_operator @moi.reload.last_seen_at, :>, 10.seconds.ago, "le battement a noté ma présence"
@@ -117,8 +117,8 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
 
   test "« Écrire à… » : avec un projet commun, la conversation s'ouvre dans la Messagerie" do
     connecter(@autre)
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @autre)
-    [ @autre, tiers ].each { |u| projet.project_memberships.find_or_create_by!(user: u) }
+    project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @autre)
+    [ @autre, tiers ].each { |u| project.project_memberships.find_or_create_by!(user: u) }
     assert_difference -> { PingConversation.count }, 1 do
       post pings_path, params: { user_id: tiers.id }
     end
@@ -135,10 +135,10 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
 
   test "« Écrire à… » : un utilisateur d'un autre hub est refusé, même à un admin" do
     Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
-    etranger = User.create!(email_address: "etranger-v1@exemple.org", password: "password-tiers-1234", full_name: "Etranger Exemple")
-    Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
+    foreign = User.create!(email_address: "etranger-v1@exemple.org", password: "password-tiers-1234", full_name: "Etranger Exemple")
+    Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
     assert_no_difference -> { PingConversation.count } do
-      post pings_path, params: { user_id: etranger.id }
+      post pings_path, params: { user_id: foreign.id }
     end
   end
 

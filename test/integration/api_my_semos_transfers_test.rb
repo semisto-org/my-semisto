@@ -103,7 +103,7 @@ class ApiMySemosTransfersTest < ActionDispatch::IntegrationTest
 
   test "the v1 refusals, and nothing is written" do
     sign_in_as @me
-    cases = {
+    checkboxes = {
       { confirm: false } => [ "confirm_required", I18n.t("my_semisto.semos_transfers.confirm_required") ],
       { confirm: nil } => [ "confirm_required", I18n.t("my_semisto.semos_transfers.confirm_required") ],
       { amount: "0" } => [ "transfer_refused", I18n.t("semos.transfer.errors.amount").upcase_first ],
@@ -117,7 +117,7 @@ class ApiMySemosTransfersTest < ActionDispatch::IntegrationTest
     }
     assert_no_enqueued_emails do
       assert_no_difference -> { SemosEntry.count } do
-        cases.each do |params, (code, message)|
+        checkboxes.each do |params, (code, message)|
           send_semos(**params)
           assert_response :unprocessable_content, params.inspect
           assert_equal [ code, message ], body["error"].values_at("code", "message"), params.inspect

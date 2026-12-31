@@ -145,35 +145,35 @@ class BornesDeJourneeLintTest < ActiveSupport::TestCase
   }.freeze
 
   test "tout banc qui touche une surface bornée à la journée porte un verdict écrit" do
-    touchent = Dir.glob(Rails.root.join("test/**/*_test.rb")).filter_map do |chemin|
-      relatif = Pathname.new(chemin).relative_path_from(Rails.root).to_s
-      next if relatif == "test/integration/bornes_de_journee_lint_test.rb"
+    touch = Dir.glob(Rails.root.join("test/**/*_test.rb")).filter_map do |path|
+      relative = Pathname.new(path).relative_path_from(Rails.root).to_s
+      next if relative == "test/integration/bornes_de_journee_lint_test.rb"
 
-      relatif if File.read(chemin, encoding: "UTF-8").match?(SURFACES)
+      relative if File.read(path, encoding: "UTF-8").match?(SURFACES)
     end.sort
 
-    sans_verdict = touchent - VERDICTS.keys
-    assert_empty sans_verdict,
+    without_verdict = touch - VERDICTS.keys
+    assert_empty without_verdict,
       "ces bancs exercent une surface bornée à la journée (`CurrentEventsQuery` ou " \
       "`MyEventsController`) sans verdict écrit. Répondez aux trois questions en tête de ce fichier, " \
       "puis ajoutez-les à VERDICTS avec leur raison — « sain » n'est une réponse que s'il NOMME la " \
-      "propriété du décor qui met le banc hors d'atteinte de la borne : #{sans_verdict.join(", ")}"
+      "propriété du décor qui met le banc hors d'atteinte de la borne : #{without_verdict.join(", ")}"
   end
 
   test "le registre ne garde pas le verdict d'un banc qui n'existe plus" do
-    disparus = VERDICTS.keys.reject { |relatif| File.exist?(Rails.root.join(relatif)) }
-    assert_empty disparus,
-      "ces verdicts nomment des fichiers absents — le registre ment sur l'état du dépôt : #{disparus.join(", ")}"
+    gone = VERDICTS.keys.reject { |relative| File.exist?(Rails.root.join(relative)) }
+    assert_empty gone,
+      "ces verdicts nomment des fichiers absents — le registre ment sur l'état du dépôt : #{gone.join(", ")}"
   end
 
   # Le registre ne sert à rien s'il tolère « sain, parce que oui ». Chaque verdict
   # doit dire lequel des deux termes du piège manque, et pourquoi.
   test "chaque verdict tranche, et un verdict « sain » nomme sa raison" do
-    VERDICTS.each do |relatif, verdict|
+    VERDICTS.each do |relative, verdict|
       assert_match(/\A(SAIN|EXPOSÉ)/, verdict,
-        "le verdict de #{relatif} ne commence pas par SAIN ou EXPOSÉ")
+        "le verdict de #{relative} ne commence pas par SAIN ou EXPOSÉ")
       assert_operator verdict.length, :>=, 80,
-        "le verdict de #{relatif} est trop court pour nommer une raison — il tient lieu de constat, pas d'explication"
+        "le verdict de #{relative} est trop court pour nommer une raison — il tient lieu de constat, pas d'explication"
     end
   end
 end

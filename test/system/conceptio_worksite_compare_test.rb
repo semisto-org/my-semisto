@@ -21,9 +21,9 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
   CASE_CENTRE = "6.4".freeze
 
   class ClientDeSonde < ImmichClient
-    def initialize(medias)
+    def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = medias
+      @medias = media
     end
 
     def configured? = true
@@ -36,8 +36,8 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
     # si la césure a bougé. L'« avant » est sombre, l'« après » est clair — la
     # ligne de partage se lit à l'œil sur la capture jointe à la PR.
     def thumbnail(asset_id)
-      sombre = !asset_id.to_s.include?("septembre")
-      { body: self.class.png_uni(*(sombre ? [ 58, 48, 38 ] : [ 214, 226, 196 ])),
+      dark = !asset_id.to_s.include?("septembre")
+      { body: self.class.png_uni(*(dark ? [ 58, 48, 38 ] : [ 214, 226, 196 ])),
         content_type: "image/png" }
     end
 
@@ -45,15 +45,15 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
     # trois lignes ne se relit pas, et un banc qui dépendrait d'un fichier
     # d'images se casserait le jour où quelqu'un range `test/`. Format 4:3, assez
     # grand pour que le cadre ait une vraie surface où jouer le glissé.
-    def self.png_uni(rouge, vert, bleu, largeur = 160, hauteur = 120)
-      ligne = ([ 0 ] + ([ rouge, vert, bleu ] * largeur)).pack("C*")
-      morceau = lambda do |type, data|
+    def self.png_uni(red, green, blue, width = 160, height = 120)
+      row = ([ 0 ] + ([ red, green, blue ] * width)).pack("C*")
+      chunk = lambda do |type, data|
         [ data.bytesize ].pack("N") + type + data + [ Zlib.crc32(type + data) ].pack("N")
       end
       "\x89PNG\r\n\x1A\n".b +
-        morceau.call("IHDR", [ largeur, hauteur, 8, 2, 0, 0, 0 ].pack("NNC5")) +
-        morceau.call("IDAT", Zlib::Deflate.deflate(ligne * hauteur)) +
-        morceau.call("IEND", "")
+        chunk.call("IHDR", [ width, height, 8, 2, 0, 0, 0 ].pack("NNC5")) +
+        chunk.call("IDAT", Zlib::Deflate.deflate(row * height)) +
+        chunk.call("IEND", "")
     end
   end
 
@@ -94,8 +94,8 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
                               latitude: 50.3281, longitude: 4.8801) ]
   end
 
-  def avec_immich(medias, &block)
-    client = ClientDeSonde.new(medias)
+  def avec_immich(media, &block)
+    client = ClientDeSonde.new(media)
     stub_singleton(ImmichClient, :new, ->(*_a, **_kw) { client }, &block)
   end
 
@@ -120,10 +120,10 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
     nil
   end
 
-  def capturer!(nom)
-    chemin = Rails.root.join("tmp/screenshots/#{nom}.png")
-    FileUtils.mkdir_p(File.dirname(chemin))
-    page.save_screenshot(chemin)
+  def capturer!(name)
+    path = Rails.root.join("tmp/screenshots/#{name}.png")
+    FileUtils.mkdir_p(File.dirname(path))
+    page.save_screenshot(path)
   end
 
   # La boîte du cadre À L'ÉCRAN : c'est elle qui convertit un pixel de pointeur
@@ -173,24 +173,24 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })",
                             find("[data-testid=compare-frame]"))
       end
-      cadre = find("[data-testid=compare-frame]")
-      boite = boite_du_cadre
-      assert boite["w"].to_f > 100, "sans surface, le glissé ne prouverait rien (#{boite.inspect})"
+      frame = find("[data-testid=compare-frame]")
+      box = boite_du_cadre
+      assert box["w"].to_f > 100, "sans surface, le glissé ne prouverait rien (#{box.inspect})"
       assert_in_delta 50.0, position_annoncee, 0.5, "la césure doit partir au milieu"
 
       # 3. LE GLISSÉ, JOUÉ. Plusieurs étapes : un seul saut ne produit aucun
       #    `pointermove` intermédiaire. Et on lâche à GAUCHE du milieu.
-      dx = -(boite["w"] * 0.25).round
+      dx = -(box["w"] * 0.25).round
       page.driver.browser.action
-          .move_to(cadre.native, 0, 0)
+          .move_to(frame.native, 0, 0)
           .click_and_hold
           .move_by((dx / 2).round, 0)
           .move_by(dx - (dx / 2).round, 0)
           .release.perform
 
-      attendue = 50.0 + (dx.to_f / boite["w"] * 100)
-      assert_eventually(true) { (position_annoncee - attendue).abs < 4 }
-      assert_in_delta attendue, position_annoncee, 4,
+      expected = 50.0 + (dx.to_f / box["w"] * 100)
+      assert_eventually(true) { (position_annoncee - expected).abs < 4 }
+      assert_in_delta expected, position_annoncee, 4,
                       "la césure ne suit pas l'endroit du lâcher"
       assert_in_delta position_annoncee, cesure_posee, 1.0,
                       "l'attribut annonce une chose et l'image en montre une autre"
@@ -198,9 +198,9 @@ class ConceptioWorksiteCompareTest < ApplicationSystemTestCase
 
       # 4. LE CLAVIER — le glissé n'est pas le seul chemin, et c'est le seul
       #    point où on peut le prouver.
-      avant_clavier = position_annoncee
+      before_keyboard = position_annoncee
       find("[data-testid=compare-range]").send_keys(:arrow_right)
-      assert_eventually(true) { position_annoncee > avant_clavier }
+      assert_eventually(true) { position_annoncee > before_keyboard }
 
       # 5. FERMER, c'est revenir à une adresse qui dit la vérité.
       find("[data-testid=compare-close]").click

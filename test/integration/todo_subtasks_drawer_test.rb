@@ -36,8 +36,8 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
     @deux = sous_tache("Poser les piquets")
   end
 
-  def sous_tache(titre)
-    post todo_subtasks_path(@tache), params: { todo: { title: titre } }
+  def sous_tache(title)
+    post todo_subtasks_path(@tache), params: { todo: { title: title } }
     @tache.children.where(recordable_type: "Todo").order(:created_at).last
   end
 
@@ -47,32 +47,32 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
     get todoset_path(@set, ancienne: 1)
 
     assert_select "[data-testid=todo-subtasks-drawer]", 0, "au repos, aucun tiroir n'est déplié"
-    pastille = css_select("a[data-testid=todo-line-subtasks]").first
-    assert pastille, "la pastille est un LIEN, pas un décor"
-    assert_includes pastille["href"], "sous_taches%5B%5D=#{@tache.id}"
-    assert_equal "todo_line_#{@tache.id}", pastille["data-turbo-frame"], "elle déplie DANS le cadre de sa ligne"
-    assert_equal "false", pastille["aria-expanded"]
-    assert_equal "0/2", pastille.text.strip
+    badge = css_select("a[data-testid=todo-line-subtasks]").first
+    assert badge, "la pastille est un LIEN, pas un décor"
+    assert_includes badge["href"], "sous_taches%5B%5D=#{@tache.id}"
+    assert_equal "todo_line_#{@tache.id}", badge["data-turbo-frame"], "elle déplie DANS le cadre de sa ligne"
+    assert_equal "false", badge["aria-expanded"]
+    assert_equal "0/2", badge.text.strip
   end
 
   test "déplié, le tiroir montre les sous-tâches et leur case ronde — sur les deux écrans" do
-    [ todoset_path(@set, sous_taches: [ @tache.id ], ancienne: 1), todolist_path(@liste, sous_taches: [ @tache.id ], ancienne: 1) ].each do |chemin|
-      get chemin
+    [ todoset_path(@set, sous_taches: [ @tache.id ], ancienne: 1), todolist_path(@liste, sous_taches: [ @tache.id ], ancienne: 1) ].each do |path|
+      get path
 
-      tiroir = css_select("[data-testid=todo-subtasks-drawer]").first
-      assert tiroir, "le tiroir est déplié sur #{chemin}"
+      drawer = css_select("[data-testid=todo-subtasks-drawer]").first
+      assert drawer, "le tiroir est déplié sur #{path}"
       assert_equal [ "Acheter le grillage", "Poser les piquets" ],
-                   tiroir.css("[data-testid=todo-subtask-row] a").map { |a| a.text.strip }
-      assert_includes tiroir.css("[data-testid=todo-subtask-check]").first["class"], "rounded-full",
+                   drawer.css("[data-testid=todo-subtask-row] a").map { |a| a.text.strip }
+      assert_includes drawer.css("[data-testid=todo-subtask-check]").first["class"], "rounded-full",
                       "une sous-tâche porte la case RONDE, jamais la carrée d'une tâche"
       assert_equal "true", css_select("a[data-testid=todo-line-subtasks]").first["aria-expanded"]
     end
   end
 
   test "le tiroir d'une tâche n'engage pas celui de sa voisine" do
-    voisine = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    neighbour = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                                  recordable: Todo.new, title: "Autre")
-    post todo_subtasks_path(voisine), params: { todo: { title: "Sous-tâche voisine" } }
+    post todo_subtasks_path(neighbour), params: { todo: { title: "Sous-tâche voisine" } }
 
     get todoset_path(@set, sous_taches: [ @tache.id ], ancienne: 1)
 

@@ -12,26 +12,26 @@ class ApiPeopleMyTest < ActionDispatch::IntegrationTest
   end
 
   test "people : lister, ajouter un membre du hub, retirer" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
 
-    post "/api/v1/projects/#{@project.id}/people", params: { user_id: autre.id }, headers: @auth
+    post "/api/v1/projects/#{@project.id}/people", params: { user_id: other.id }, headers: @auth
     assert_response :created
     get "/api/v1/projects/#{@project.id}/people", headers: @auth
     people = JSON.parse(response.body)["people"]
-    assert(people.any? { |p| p["id"] == autre.id })
+    assert(people.any? { |p| p["id"] == other.id })
 
-    delete "/api/v1/projects/#{@project.id}/people/#{autre.id}", headers: @auth
+    delete "/api/v1/projects/#{@project.id}/people/#{other.id}", headers: @auth
     assert_response :no_content
     get "/api/v1/projects/#{@project.id}/people", headers: @auth
-    assert_not(JSON.parse(response.body)["people"].any? { |p| p["id"] == autre.id })
+    assert_not(JSON.parse(response.body)["people"].any? { |p| p["id"] == other.id })
   end
 
   test "people : on n'ajoute JAMAIS quelqu'un qui n'est pas membre du hub" do
-    etranger = User.create!(email_address: "etranger@exemple.org", full_name: "Étranger", password: "secret-123")
-    post "/api/v1/projects/#{@project.id}/people", params: { user_id: etranger.id }, headers: @auth
+    foreign = User.create!(email_address: "etranger@exemple.org", full_name: "Étranger", password: "secret-123")
+    post "/api/v1/projects/#{@project.id}/people", params: { user_id: foreign.id }, headers: @auth
     assert_response :unprocessable_content
-    assert_not @project.project_memberships.exists?(user_id: etranger.id)
+    assert_not @project.project_memberships.exists?(user_id: foreign.id)
   end
 
   test "my/timesheets : mes heures, projets à suivi activé seulement" do
@@ -79,10 +79,10 @@ class ApiPeopleMyTest < ActionDispatch::IntegrationTest
     assert_equal "/projects/#{@project.id}/messages/#{r2.id}", bookmarks.first["lien"]
 
     # Un signet posé dans un autre hub ne sort pas ici (le hub du jeton).
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)
-    tableau = ailleurs.install_tool!(kind: "message_board", name: "C", creator: @user).root_recording
-    loin = Recording.compose!(bucket: ailleurs, creator: @user, parent: tableau, recordable: Message.new, title: "Lointain")
-    Bookmark.create!(user: @user, bookmarkable: loin)
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: @user)
+    table = elsewhere.install_tool!(kind: "message_board", name: "C", creator: @user).root_recording
+    far = Recording.compose!(bucket: elsewhere, creator: @user, parent: table, recordable: Message.new, title: "Lointain")
+    Bookmark.create!(user: @user, bookmarkable: far)
     get "/api/v1/my/bookmarks", headers: @auth
     assert_not_includes response.body, "Lointain"
   end

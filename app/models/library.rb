@@ -83,12 +83,12 @@ class Library < ApplicationRecord
   # La graine des catégories de la section : celle du hub (comme un projet),
   # plus « Veille » et « Nouvelles du mois » (réservée aux admins du hub).
   def seed_message_categories
-    graine = hub.seed_message_categories.dup
+    seed = hub.seed_message_categories.dup
     [ { emoji: "🔭", name: I18n.t("messages_du_collectif.categories.veille") },
       { emoji: "📣", name: MySemisto::NouvellesDuMois.categorie } ].each do |extra|
-      graine << extra unless graine.any? { |c| c[:name].to_s.casecmp?(extra[:name]) }
+      seed << extra unless seed.any? { |c| c[:name].to_s.casecmp?(extra[:name]) }
     end
-    graine
+    seed
   end
 
   # Même signature que Project#writable_by? — la garde de spine s'y adosse.

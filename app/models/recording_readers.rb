@@ -45,14 +45,14 @@ class RecordingReaders
   # 50 personnes ») : un message du QG s'adresse au hub entier, adhésion au
   # projet ou non. Ailleurs, les membres du projet.
   def audience
-    projet = @recording.bucket
-    projet.hq? ? projet.hub.users : projet.members
+    project = @recording.bucket
+    project.hq? ? project.hub.users : project.members
   end
 
   def pas_vus
     @pas_vus ||= begin
-      deja = vus.map { |lecteur| lecteur.user.id } << @recording.creator_id
-      audience.where(kind: "human").where.not(id: deja)
+      already = vus.map { |reader| reader.user.id } << @recording.creator_id
+      audience.where(kind: "human").where.not(id: already)
               .includes(avatar_attachment: :blob).par_nom.to_a
     end
   end

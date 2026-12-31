@@ -28,8 +28,8 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
                              period_starts_on: Date.new(@an, 1, 1), period_ends_on: Date.new(@an, 12, 31), report_due_on: Date.new(@an + 1, 3, 31) }.merge(attrs))
   end
 
-  def ecrire(methode, chemin, params = {})
-    public_send(methode, chemin, params: params, as: :json, headers: ORIGINE)
+  def ecrire(method, path, params = {})
+    public_send(method, path, params: params, as: :json, headers: ORIGINE)
     response.parsed_body
   end
 
@@ -53,18 +53,18 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     assert_response :success
     v = response.parsed_body["administratif_subsides"]
     assert_equal @structure.id, v.dig("contexte", "structure", "id"), "la structure par défaut du hub"
-    ligne = v["lignes"].find { |l| l["id"] == s.id }
+    row = v["lignes"].find { |l| l["id"] == s.id }
     assert_equal [ 5_000_00, 3_000_00, 2_000_00, 1_200_00, 3_800_00 ],
-                 ligne.values_at("granted_cents", "received_cents", "to_receive_cents", "justified_cents", "to_justify_cents")
-    assert_equal({ "cle" => "granted", "libelle" => "Accordé" }, ligne["status"])
-    assert_equal "later", ligne.dig("report", "etat")
+                 row.values_at("granted_cents", "received_cents", "to_receive_cents", "justified_cents", "to_justify_cents")
+    assert_equal({ "cle" => "granted", "libelle" => "Accordé" }, row["status"])
+    assert_equal "later", row.dig("report", "etat")
     assert_equal({ "granted_cents" => 5_000_00, "received_cents" => 3_000_00, "to_receive_cents" => 2_000_00 }, v["en_cours"])
     assert_equal [ 2, 6_000_00 ], v["totaux"].values_at("nombre", "granted_cents")
     assert_equal "subsidies", v.dig("colonnes", "table")
     assert_equal %w[requested granted refused closed], v.dig("options", "statuts").map { |o| o["cle"] }
 
-    autre = @hub.structures.create!(name: "Asso Exemple")
-    get URL, params: { structure_id: autre.id }
+    other = @hub.structures.create!(name: "Asso Exemple")
+    get URL, params: { structure_id: other.id }
     assert_empty response.parsed_body.dig("administratif_subsides", "lignes")
     assert response.parsed_body.dig("administratif_subsides", "vide").present?
   end
@@ -91,8 +91,8 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     assert_includes f.dig("candidats", "expenses").map { |d| d["id"] }, @depense.id
     assert_not_includes f.dig("candidats", "installments").map { |t| t["id"] }, @tranche.id
 
-    ailleurs = hubs(:catalunya).subsidies.create!(structure: structures(:catalunya_default), title: "Ailleurs")
-    get "#{URL}/#{ailleurs.id}"
+    elsewhere = hubs(:catalunya).subsidies.create!(structure: structures(:catalunya_default), title: "Ailleurs")
+    get "#{URL}/#{elsewhere.id}"
     assert_response :not_found
   end
 
@@ -104,10 +104,10 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Haies #{@an}", 5_000_50, @structure ], [ s.title, s.granted_cents, s.structure ]
     assert_equal "Subside enregistré.", r["message"]
 
-    %w[12,345 abc].each do |saisie|
-      r = ecrire(:patch, "#{URL}/#{s.id}", granted_euros: saisie)
+    %w[12,345 abc].each do |input|
+      r = ecrire(:patch, "#{URL}/#{s.id}", granted_euros: input)
       assert_response :unprocessable_content
-      assert r.dig("error", "champs", "granted_euros").present?, saisie
+      assert r.dig("error", "champs", "granted_euros").present?, input
     end
     assert_equal 5_000_50, s.reload.granted_cents
 
@@ -128,10 +128,10 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
   end
 
   test "rien d'un autre hub : structure, bailleur, projet, pôle" do
-    autre = hubs(:catalunya)
+    other = hubs(:catalunya)
     ecrire(:post, URL, title: "X", structure_id: structures(:catalunya_default).id)
     assert_response :not_found
-    contact = autre.contacts.create!(kind: "organisation", organisation_name: "Bailleur ailleurs")
+    contact = other.contacts.create!(kind: "organisation", organisation_name: "Bailleur ailleurs")
     ecrire(:post, URL, title: "X", funder_id: contact.id)
     assert_response :not_found
     assert_equal 0, @hub.subsidies.count
@@ -156,14 +156,14 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
 
   test "relier et détacher des pièces, même d'un exercice clôturé (le lien est analytique, comme en v1)" do
     s = subside
-    ailleurs = @hub.structures.create!(name: "Asso Exemple")
-    autre = @hub.expenses.create!(name: "Autre structure", amount_excl_vat_cents: 100_00, vat_rate: "21", status: "paid",
-                                  invoice_date: Date.new(@an, 1, 20), structure: ailleurs)
-    r = ecrire(:post, "#{URL}/#{s.id}/records", sorte: "expenses", ids: [ @depense.id, autre.id ])
+    elsewhere = @hub.structures.create!(name: "Asso Exemple")
+    other = @hub.expenses.create!(name: "Autre structure", amount_excl_vat_cents: 100_00, vat_rate: "21", status: "paid",
+                                  invoice_date: Date.new(@an, 1, 20), structure: elsewhere)
+    r = ecrire(:post, "#{URL}/#{s.id}/records", sorte: "expenses", ids: [ @depense.id, other.id ])
     assert_response :success
     assert_equal "1 pièce reliée au subside.", r["message"]
     assert_equal [ @depense.id ], r.dig("subside", "expenses").map { |d| d["id"] }
-    assert_nil autre.reload.subsidy_id, "une pièce d'une autre structure ne se relie pas"
+    assert_nil other.reload.subsidy_id, "une pièce d'une autre structure ne se relie pas"
     ecrire(:post, "#{URL}/#{s.id}/records", sorte: "installments", ids: [ @tranche.id ])
     assert_equal s.id, @tranche.reload.subsidy_id
 
@@ -174,20 +174,20 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     ecrire(:delete, "#{URL}/#{s.id}/records/expenses/#{@depense.id}")
     assert_response :not_found
 
-    passe = @an - 1
-    vieille = @hub.revenues.create!(name: "Tranche passée", amount_excl_vat_cents: 500_00, vat_rate: "exempt", legal_rubric: "subsides",
-                                    status: "received", date: Date.new(passe, 6, 1), received_at: Date.new(passe, 6, 1), structure: @structure, subsidy: s)
-    @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(passe, 1, 1), ends_on: Date.new(passe, 12, 31)).update_column(:status, "closed")
-    ecrire(:delete, "#{URL}/#{s.id}/records/installments/#{vieille.id}")
+    past = @an - 1
+    old = @hub.revenues.create!(name: "Tranche passée", amount_excl_vat_cents: 500_00, vat_rate: "exempt", legal_rubric: "subsides",
+                                    status: "received", date: Date.new(past, 6, 1), received_at: Date.new(past, 6, 1), structure: @structure, subsidy: s)
+    @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(past, 1, 1), ends_on: Date.new(past, 12, 31)).update_column(:status, "closed")
+    ecrire(:delete, "#{URL}/#{s.id}/records/installments/#{old.id}")
     assert_response :success
-    assert_nil vieille.reload.subsidy_id
-    r = ecrire(:post, "#{URL}/#{s.id}/records", sorte: "installments", ids: [ vieille.id ])
+    assert_nil old.reload.subsidy_id
+    r = ecrire(:post, "#{URL}/#{s.id}/records", sorte: "installments", ids: [ old.id ])
     assert_equal [ "1 pièce reliée au subside.", [] ], r.values_at("message", "refus")
   end
 
   test "Subsides figure dans la barre, en v2" do
     get URL
-    entree = response.parsed_body.dig("administratif_subsides", "barre", "groupes").flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "subsidies" }
-    assert_match %r{\A/app/administration/subsidies\?}, entree["url"]
+    entry = response.parsed_body.dig("administratif_subsides", "barre", "groupes").flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "subsidies" }
+    assert_match %r{\A/app/administration/subsidies\?}, entry["url"]
   end
 end

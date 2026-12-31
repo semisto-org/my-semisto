@@ -27,9 +27,9 @@ class SemosGuideTest < ActiveSupport::TestCase
     assert all_text.any? { |t| t.include?(Semos.percent(300)) }
     @policy.demurrage_rate_bp = 200
     other = SemosGuide.new(@policy)
-    fonte = other.chapter_for("demurrage")
-    assert_equal "Chaque mois, un solde positif perd #{Semos.percent(200)}.", fonte.summary
-    assert_includes fonte.paragraphs.first.text, "environ #{Semos.percent(2_200)}"
+    font = other.chapter_for("demurrage")
+    assert_equal "Chaque mois, un solde positif perd #{Semos.percent(200)}.", font.summary
+    assert_includes font.paragraphs.first.text, "environ #{Semos.percent(2_200)}"
     assert_includes @guide.chapter_for("demurrage").paragraphs.first.text, "environ #{Semos.percent(3_100)}"
   end
 
@@ -53,8 +53,8 @@ class SemosGuideTest < ActiveSupport::TestCase
     assert SemosGuide::LIVE[:emission]
     soon = @guide.chapters.flat_map(&:paragraphs).filter_map(&:soon)
     refute_includes soon, :emission
-    gagner = @guide.chapter_for("earn").paragraphs.map(&:text).join(" ")
-    assert_includes gagner, "depuis l'ouverture des Semos, le 1er janvier 2026"
+    win = @guide.chapter_for("earn").paragraphs.map(&:text).join(" ")
+    assert_includes win, "depuis l'ouverture des Semos, le 1er janvier 2026"
   end
 
   test "la part client est en service et le pilotage dit ce que compte le pot commun" do
@@ -62,8 +62,8 @@ class SemosGuideTest < ActiveSupport::TestCase
     SemosAccount.ensure_for!(@hub)
     Semos::Ledger.post!(debit: SemosAccount.system!(@hub, :emission), credit: SemosAccount.system!(@hub, :community_pot),
                         amount_cents: 750, kind: "invoice_fee", occurred_on: Date.current)
-    pilotage = SemosGuide.new(@policy).chapter_for("governance").paragraphs.map(&:text).join(" ")
-    assert_includes pilotage, "Il compte aujourd'hui 7,5 Semos"
+    steering = SemosGuide.new(@policy).chapter_for("governance").paragraphs.map(&:text).join(" ")
+    assert_includes steering, "Il compte aujourd'hui 7,5 Semos"
   end
 
   test "voisins : précédent et suivant" do

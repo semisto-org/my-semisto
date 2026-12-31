@@ -28,11 +28,11 @@ module Api
 
       def create
         hub = chosen_hub
-        demande = CarnetRequest.new(hub: hub, member: @carnets.member, **params.permit(:title, :description).to_h.symbolize_keys)
-        demande.errors.add(:hub, :blank) unless hub
-        return render_invalid(demande) if demande.errors.any? || !demande.save
+        request = CarnetRequest.new(hub: hub, member: @carnets.member, **params.permit(:title, :description).to_h.symbolize_keys)
+        request.errors.add(:hub, :blank) unless hub
+        return render_invalid(request) if request.errors.any? || !request.save
 
-        render json: { requests: @demandes.as_json, request_id: demande.id, message: I18n.t("carnets.requests.flash.created") }, status: :created
+        render json: { requests: @demandes.as_json, request_id: request.id, message: I18n.t("carnets.requests.flash.created") }, status: :created
       end
 
       def vote

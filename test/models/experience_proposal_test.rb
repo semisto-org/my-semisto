@@ -46,8 +46,8 @@ class ExperienceProposalTest < ActiveSupport::TestCase
   end
 
   test "la convention est un texte riche, et une version vide ne se publie pas" do
-    riche = @hub.experience_agreements.create!(body: "<h2>Article 1</h2><ul><li>Être <strong>membre</strong></li></ul>")
-    assert_includes riche.reload.body.to_trix_html, "<strong>membre</strong>"
+    rich = @hub.experience_agreements.create!(body: "<h2>Article 1</h2><ul><li>Être <strong>membre</strong></li></ul>")
+    assert_includes rich.reload.body.to_trix_html, "<strong>membre</strong>"
     assert_not @hub.experience_agreements.new(body: "<p> </p>").valid?
   end
 
@@ -98,8 +98,8 @@ class ExperienceProposalTest < ActiveSupport::TestCase
   test "retenir crée la session, sa séance et son prix, attribue la date et décline les autres" do
     make_member!
     p = proposal.tap(&:save!)
-    autre = ExperienceTrainer.for_contact!(hub: @hub, contact: @hub.contacts.create!(kind: "person", first_name: "Anne", email: "anne@example.com"))
-    other = proposal(experience_trainer: autre, title: "Taille d'hiver").tap(&:save!)
+    the_other = ExperienceTrainer.for_contact!(hub: @hub, contact: @hub.contacts.create!(kind: "person", first_name: "Anne", email: "anne@example.com"))
+    other = proposal(experience_trainer: the_other, title: "Taille d'hiver").tap(&:save!)
 
     activity = p.select!(by: @user)
 
@@ -134,10 +134,10 @@ class ExperienceProposalTest < ActiveSupport::TestCase
     p.select!(by: @user)
     assert_equal "selected", p.reload.status
 
-    autre = ExperienceTrainer.for_contact!(hub: @hub, contact: @hub.contacts.create!(kind: "person", first_name: "Anne", email: "anne@example.com"))
-    retiree = proposal(experience_trainer: autre, title: "Taille d'hiver").tap(&:save!)
-    retiree.withdraw!
-    error = assert_raises(ExperienceProposal::NotSelectable) { retiree.select!(by: @user) }
+    other = ExperienceTrainer.for_contact!(hub: @hub, contact: @hub.contacts.create!(kind: "person", first_name: "Anne", email: "anne@example.com"))
+    removed = proposal(experience_trainer: other, title: "Taille d'hiver").tap(&:save!)
+    removed.withdraw!
+    error = assert_raises(ExperienceProposal::NotSelectable) { removed.select!(by: @user) }
     assert_equal "not_submitted", error.message
   end
 

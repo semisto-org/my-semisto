@@ -27,8 +27,8 @@ module Api
 
       # GET /my/administration/peppol?view=to_process|processed
       def show
-        cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande).cadre
-        render json: { administratif_peppol: cadre.merge(vue.as_json) }
+        frame = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande).cadre
+        render json: { administratif_peppol: frame.merge(vue.as_json) }
       end
 
       # GET /my/administration/peppol/:id?q= : la fiche du tiroir.
@@ -38,12 +38,12 @@ module Api
 
       # POST /my/administration/peppol/fetch : « Récupérer les factures Peppol ».
       def relever
-        releve = ::Administratio::RelevePeppol.call(current_hub)
-        case releve.etat
-        when :non_configure then render_error("recommand_not_configured", :unprocessable_content, messages: [ releve.message ])
-        when :injoignable then render_error("recommand_unreachable", :bad_gateway, messages: [ releve.message ])
+        statement = ::Administratio::RelevePeppol.call(current_hub)
+        case statement.etat
+        when :non_configure then render_error("recommand_not_configured", :unprocessable_content, messages: [ statement.message ])
+        when :injoignable then render_error("recommand_unreachable", :bad_gateway, messages: [ statement.message ])
         else
-          render json: { releve: { recuperees: releve.recuperees, erreurs: releve.erreurs, message: releve.message,
+          render json: { releve: { recuperees: statement.recuperees, erreurs: statement.erreurs, message: statement.message,
                                    a_traiter: current_hub.billit_invoices.cost.pending.count } }
         end
       end

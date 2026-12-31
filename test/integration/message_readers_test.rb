@@ -36,12 +36,12 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     @message.mark_read!(@auteur)
     @message.mark_read!(@lectrice) # une seconde visite ne change pas la première date
 
-    lecteurs = RecordingReaders.new(@message)
-    assert_equal [ @lectrice, @admin ], lecteurs.vus.map(&:user)
-    lea = lecteurs.vus.first
+    readers = RecordingReaders.new(@message)
+    assert_equal [ @lectrice, @admin ], readers.vus.map(&:user)
+    lea = readers.vus.first
     assert_operator lea.first_seen_at, :<, 1.day.ago
     assert_operator lea.last_seen_at, :>, 1.minute.ago
-    assert_equal [ @absent ], lecteurs.pas_vus
+    assert_equal [ @absent ], readers.pas_vus
   end
 
   test "Nova n'est ni lectrice ni attendue" do
@@ -49,32 +49,32 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     @projet.project_memberships.find_or_create_by!(user: nova)
     @message.mark_read!(nova)
 
-    lecteurs = RecordingReaders.new(@message)
-    refute_includes lecteurs.vus.map(&:user), nova
-    refute_includes lecteurs.pas_vus, nova
+    readers = RecordingReaders.new(@message)
+    refute_includes readers.vus.map(&:user), nova
+    refute_includes readers.pas_vus, nova
   end
 
   test "au QG, on attend le hub entier, pas seulement les membres du projet" do
     hq = @hub.ensure_hq!(@admin)
-    tableau = (hq.tools.find_by(kind: "message_board") || hq.install_tool!(kind: "message_board", name: "Annonces", creator: @admin)).root_recording
-    annonce = Recording.compose!(bucket: hq, creator: @admin, parent: tableau, recordable: Message.new, title: "Annonce à tous")
+    table = (hq.tools.find_by(kind: "message_board") || hq.install_tool!(kind: "message_board", name: "Annonces", creator: @admin)).root_recording
+    announcement = Recording.compose!(bucket: hq, creator: @admin, parent: table, recordable: Message.new, title: "Annonce à tous")
     refute hq.members.include?(@absent)
 
-    assert_includes RecordingReaders.new(annonce).pas_vus, @absent
+    assert_includes RecordingReaders.new(announcement).pas_vus, @absent
   end
 
   # Le QG pourrait compter 30 à 50 personnes (Michael, 2026-10-09).
   test "cinquante membres : le bloc reste lisible et ses requêtes ne suivent pas la foule" do
-    requetes_du_bloc = lambda do
+    block_queries = lambda do
       n = 0
-      compteur = ->(*, payload) { n += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
-      ActiveSupport::Notifications.subscribed(compteur, "sql.active_record") do
-        lecteurs = RecordingReaders.new(@message)
-        (lecteurs.vus.map(&:user) + lecteurs.pas_vus).each { |u| u.avatar.attached? }
+      counter = ->(*, payload) { n += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+        readers = RecordingReaders.new(@message)
+        (readers.vus.map(&:user) + readers.pas_vus).each { |u| u.avatar.attached? }
       end
       n
     end
-    ajoute = lambda do |range|
+    added = lambda do |range|
       range.each do |i|
         u = User.create!(email_address: "foule#{i}@example.com", full_name: "Foule #{i}", password: "secret123")
         @hub.memberships.create!(user: u, role: "member")
@@ -82,10 +82,10 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
         @message.mark_read!(u) if i.even?
       end
     end
-    ajoute.call(0...2)
-    peu = requetes_du_bloc.call
-    ajoute.call(2...48)
-    assert_equal peu, requetes_du_bloc.call, "le bloc fait autant de requêtes pour 52 membres que pour 4"
+    added.call(0...2)
+    little = block_queries.call
+    added.call(2...48)
+    assert_equal little, block_queries.call, "le bloc fait autant de requêtes pour 52 membres que pour 4"
 
     en_session_academy!
     connecte @lectrice

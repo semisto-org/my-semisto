@@ -28,20 +28,20 @@ module Api
         form = @entry.registration_form || @entry.build_registration_form
         form.assign_attributes(attributs)
         if params.key?(:fields)
-          liste = Array(params[:fields]).each_with_index.to_h do |f, i|
+          list = Array(params[:fields]).each_with_index.to_h do |f, i|
             f = f.respond_to?(:permit) ? f.permit(:id, :kind, :label, :help, :required, :options, options: []).to_h : {}
             f["options"] = Array(f["options"]).join("\n") if f.key?("options")
             [ i.to_s, f.merge("position" => i) ]
           end
-          form.assign_fields(liste)
+          form.assign_fields(list)
         end
 
-        valide = form.valid?
-        erreurs = erreurs_des_champs(form)
-        if erreurs.any? || !valide
+        valid = form.valid?
+        errors = erreurs_des_champs(form)
+        if errors.any? || !valid
           return render_error("invalid", :unprocessable_content,
                               messages: form.errors.full_messages.presence || [ I18n.t("event_registration_forms.editor.fields_invalid") ],
-                              fields: erreurs, form_fields: erreurs_du_formulaire(form))
+                              fields: errors, form_fields: erreurs_du_formulaire(form))
         end
 
         form.save!

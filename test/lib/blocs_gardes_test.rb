@@ -42,15 +42,15 @@ class BlocsGardesTest < ActiveSupport::TestCase
 
   test "au retour, le jeton reprend le nœud d'origine du corps stocké, à sa place" do
     stocke = riche("<p>Avant</p>#{VIDEO}<p>Après</p>#{CADRE}")
-    renvoye = source(stocke).sub("Avant", "Avant, revu")
+    resent = source(stocke).sub("Avant", "Avant, revu")
 
-    resultat = retour(renvoye, stocke)
+    result = retour(resent, stocke)
 
-    assert_equal %w[video iframe], balises_refusees(resultat).map(&:name)
-    assert_equal VIDEO, balises_refusees(resultat).first.to_html
-    assert_equal CADRE, balises_refusees(resultat).last.to_html
-    assert_includes resultat, "Avant, revu"
-    assert_empty jetons(resultat), "aucun jeton ne reste dans le corps enregistré"
+    assert_equal %w[video iframe], balises_refusees(result).map(&:name)
+    assert_equal VIDEO, balises_refusees(result).first.to_html
+    assert_equal CADRE, balises_refusees(result).last.to_html
+    assert_includes result, "Avant, revu"
+    assert_empty jetons(result), "aucun jeton ne reste dans le corps enregistré"
   end
 
   test "la personne peut supprimer un bloc : il ne revient pas" do
@@ -58,101 +58,101 @@ class BlocsGardesTest < ActiveSupport::TestCase
     fragment = Nokogiri::HTML5.fragment(source(stocke))
     fragment.css(BlocsGardes::TAG).first.remove
 
-    resultat = retour(fragment.to_html, stocke)
+    result = retour(fragment.to_html, stocke)
 
-    assert_equal %w[iframe], balises_refusees(resultat).map(&:name)
+    assert_equal %w[iframe], balises_refusees(result).map(&:name)
   end
 
   test "la personne peut déplacer un bloc : l'ordre du client est suivi" do
     stocke = riche("<p>A</p>#{VIDEO}<p>B</p>#{CADRE}")
-    video, cadre = jetons(source(stocke)).map(&:to_html)
-    renvoye = "<p>A</p>#{cadre}<p>B</p>#{video}"
+    video, frame = jetons(source(stocke)).map(&:to_html)
+    resent = "<p>A</p>#{frame}<p>B</p>#{video}"
 
-    resultat = retour(renvoye, stocke)
+    result = retour(resent, stocke)
 
-    assert_equal %w[iframe video], balises_refusees(resultat).map(&:name)
+    assert_equal %w[iframe video], balises_refusees(result).map(&:name)
   end
 
   test "un jeton falsifié (clé inventée) est retiré" do
     stocke = riche("<p>Avant</p>#{VIDEO}")
-    faux = %(<p>Avant</p><bloc-garde cle="bloc:#{'0' * 64}" genre="video"></bloc-garde>)
+    no = %(<p>Avant</p><bloc-garde cle="bloc:#{'0' * 64}" genre="video"></bloc-garde>)
 
-    resultat = retour(faux, stocke)
+    result = retour(no, stocke)
 
-    assert_empty balises_refusees(resultat)
-    assert_empty jetons(resultat)
+    assert_empty balises_refusees(result)
+    assert_empty jetons(result)
   end
 
   test "un jeton d'un autre enregistrement est retiré" do
-    autre = riche("<p>Ailleurs</p>#{CADRE}")
-    ici = riche("<p>Ici</p>#{VIDEO}")
-    jeton_etranger = jetons(source(autre)).first.to_html
+    other = riche("<p>Ailleurs</p>#{CADRE}")
+    here = riche("<p>Ici</p>#{VIDEO}")
+    foreign_token = jetons(source(other)).first.to_html
 
-    resultat = retour("<p>Ici</p>#{jeton_etranger}", ici)
+    result = retour("<p>Ici</p>#{foreign_token}", here)
 
-    assert_empty balises_refusees(resultat)
-    assert_empty jetons(resultat)
+    assert_empty balises_refusees(result)
+    assert_empty jetons(result)
   end
 
   test "un jeton sur un enregistrement sans bloc (création) est retiré" do
-    jeton = jetons(source(riche(VIDEO))).first.to_html
+    token = jetons(source(riche(VIDEO))).first.to_html
 
-    resultat = CorpsRicheAvecPieces.resoudre("<p>Neuf</p>#{jeton}", user: nil, hub: nil)
+    result = CorpsRicheAvecPieces.resoudre("<p>Neuf</p>#{token}", user: nil, hub: nil)
 
-    assert_equal "<p>Neuf</p>", resultat
+    assert_equal "<p>Neuf</p>", result
   end
 
   test "un bloc refusé BRUT envoyé par le client est retiré, même quand le corps porte d'autres blocs" do
     stocke = riche("<p>Avant</p>#{VIDEO}")
-    injecte = source(stocke) + CADRE + DEPLIABLE + %(<object data="x"></object><embed src="x">) + %(<audio src="x"></audio>) + %(<dl><dt>a</dt><dd>b</dd></dl>)
+    injected = source(stocke) + CADRE + DEPLIABLE + %(<object data="x"></object><embed src="x">) + %(<audio src="x"></audio>) + %(<dl><dt>a</dt><dd>b</dd></dl>)
 
-    resultat = retour(injecte, stocke)
+    result = retour(injected, stocke)
 
-    assert_equal %w[video], balises_refusees(resultat).map(&:name), "seul le bloc déjà stocké revient"
-    refute_includes resultat, "carte"
+    assert_equal %w[video], balises_refusees(result).map(&:name), "seul le bloc déjà stocké revient"
+    refute_includes result, "carte"
   end
 
   test "un bloc brut caché dans un bloc de la page est retiré aussi" do
     stocke = riche("<p>x</p>")
 
-    resultat = retour(%(<blockquote><p>y</p>#{VIDEO}</blockquote>), stocke)
+    result = retour(%(<blockquote><p>y</p>#{VIDEO}</blockquote>), stocke)
 
-    assert_empty balises_refusees(resultat)
-    assert_includes resultat, "<p>y</p>"
+    assert_empty balises_refusees(result)
+    assert_includes result, "<p>y</p>"
   end
 
   test "un jeton collé deux fois ne duplique pas le bloc" do
     stocke = riche("<p>Avant</p>#{VIDEO}")
-    jeton = jetons(source(stocke)).first.to_html
+    token = jetons(source(stocke)).first.to_html
 
-    resultat = retour("<p>Avant</p>#{jeton}#{jeton}", stocke)
+    result = retour("<p>Avant</p>#{token}#{token}", stocke)
 
-    assert_equal 1, balises_refusees(resultat).size
+    assert_equal 1, balises_refusees(result).size
   end
 
   test "deux blocs identiques se gardent tous les deux, chacun une fois" do
     stocke = riche("#{VIDEO}<p>x</p>#{VIDEO}")
-    renvoye = source(stocke)
-    assert_equal 2, jetons(renvoye).size
+    resent = source(stocke)
+    assert_equal 2, jetons(resent).size
 
-    assert_equal 2, balises_refusees(retour(renvoye, stocke)).size
+    assert_equal 2, balises_refusees(retour(resent, stocke)).size
   end
 
   test "client à jeton Bearer : le corps brut relu puis renvoyé corrigé garde la vidéo, une seule fois" do
     stocke = riche("<p>Avant</p>#{VIDEO}<p>Fin</p>")
 
-    resultat = retour(stocke.body.to_html.sub("Avant", "Après"), stocke)
+    result = retour(stocke.body.to_html.sub("Avant", "Après"), stocke)
 
-    assert_equal [ VIDEO ], balises_refusees(resultat).map(&:to_html)
-    assert_includes resultat, "Après"
+    assert_equal [ VIDEO ], balises_refusees(result).map(&:to_html)
+    assert_includes result, "Après"
   end
 
   test "un bloc brut ET le jeton du même bloc ne donnent qu'un exemplaire (même compteur)" do
     stocke = riche("<p>Avant</p>#{VIDEO}")
-    jeton = jetons(source(stocke)).first.to_html
+    token = jetons(source(stocke)).first.to_html
 
-    assert_equal 1, balises_refusees(retour("<p>Avant</p>#{VIDEO}#{jeton}", stocke)).size
-    assert_equal 1, balises_refusees(retour("<p>Avant</p>#{jeton}#{VIDEO}", stocke)).size
+    assert_equal 1, balises_refusees(retour("<p>Avant</p>#{VIDEO}#{token}", stocke)).size
+    assert_equal 1, balises_refusees(retour("<p>Avant</p>#{token}#{VIDEO}", stocke)).size
     assert_equal 1, balises_refusees(retour("<p>Avant</p>#{VIDEO}#{VIDEO}", stocke)).size, "un brut collé deux fois non plus"
   end
 
@@ -165,35 +165,35 @@ class BlocsGardesTest < ActiveSupport::TestCase
 
   test "un bloc brut qui n'est pas dans le corps stocké est retiré, même d'une autre sorte" do
     stocke = riche("<p>Avant</p>#{VIDEO}")
-    autre = %(<iframe src="https://exemple.org/autre"></iframe>)
+    other = %(<iframe src="https://exemple.org/autre"></iframe>)
 
-    resultat = retour("<p>Avant</p>#{VIDEO}#{autre}", stocke)
+    result = retour("<p>Avant</p>#{VIDEO}#{other}", stocke)
 
-    assert_equal [ VIDEO ], balises_refusees(resultat).map(&:to_html)
+    assert_equal [ VIDEO ], balises_refusees(result).map(&:to_html)
   end
 
   test "un bloc brut d'un AUTRE enregistrement reste retiré" do
-    ailleurs = riche("<p>Ailleurs</p>#{CADRE}")
-    ici = riche("<p>Ici</p>#{VIDEO}")
+    elsewhere = riche("<p>Ailleurs</p>#{CADRE}")
+    here = riche("<p>Ici</p>#{VIDEO}")
 
-    resultat = retour(ailleurs.body.to_html.sub("Ailleurs", "Ici"), ici)
+    result = retour(elsewhere.body.to_html.sub("Ailleurs", "Ici"), here)
 
-    assert_empty balises_refusees(resultat)
+    assert_empty balises_refusees(result)
   end
 
   test "un bloc brut dans un bloc dépliable stocké revient avec lui, jamais un bloc intérieur isolé" do
     stocke = riche("<p>x</p>#{DEPLIABLE}")
 
-    resultat = retour(stocke.body.to_html, stocke)
-    assert_equal [ DEPLIABLE ], balises_refusees(resultat).map(&:to_html)
+    result = retour(stocke.body.to_html, stocke)
+    assert_equal [ DEPLIABLE ], balises_refusees(result).map(&:to_html)
 
-    seul = retour(%(<p>x</p><details><summary>Autre</summary></details>), stocke)
-    assert_empty balises_refusees(seul)
+    single = retour(%(<p>x</p><details><summary>Autre</summary></details>), stocke)
+    assert_empty balises_refusees(single)
   end
 
   test "la clé d'un bloc brut relu par le client égale celle du stockage (sérialisation HTML5)" do
-    brut = %(<p>x</p><IFRAME SRC="https://exemple.org/c?a=1&amp;b=2" allowfullscreen></IFRAME>)
-    stocke = riche(brut)
+    raw = %(<p>x</p><IFRAME SRC="https://exemple.org/c?a=1&amp;b=2" allowfullscreen></IFRAME>)
+    stocke = riche(raw)
 
     assert_equal 1, balises_refusees(retour(stocke.body.to_html, stocke)).size
     assert_equal 1, balises_refusees(retour(ActionText::Content.new(stocke.body.to_html).to_html, stocke)).size
@@ -201,48 +201,48 @@ class BlocsGardesTest < ActiveSupport::TestCase
 
   test "svg et math : un iframe d'un autre espace de noms est retiré, ou gardé s'il est stocké" do
     [ %(<svg><iframe src="https://exemple.org/s"></iframe></svg>), %(<math><iframe src="https://exemple.org/m"></iframe></math>),
-      %(<svg><video src="https://exemple.org/v"></video></svg>) ].each do |piege|
-      assert_equal 1, balises_refusees(piege).size, "css() voit l'élément refusé dans #{piege}"
+      %(<svg><video src="https://exemple.org/v"></video></svg>) ].each do |trap|
+      assert_equal 1, balises_refusees(trap).size, "css() voit l'élément refusé dans #{trap}"
 
-      vide = riche("<p>x</p>")
-      resultat = retour("<p>x</p>#{piege}", vide)
-      assert_empty balises_refusees(resultat), "retiré : #{piege}"
+      empty = riche("<p>x</p>")
+      result = retour("<p>x</p>#{trap}", empty)
+      assert_empty balises_refusees(result), "retiré : #{trap}"
 
-      stocke = riche("<p>x</p>#{piege}")
-      assert_equal 1, balises_refusees(retour(stocke.body.to_html, stocke)).size, "gardé quand il est stocké : #{piege}"
+      stocke = riche("<p>x</p>#{trap}")
+      assert_equal 1, balises_refusees(retour(stocke.body.to_html, stocke)).size, "gardé quand il est stocké : #{trap}"
       # Côté écran, l'assainisseur écarte `svg` et `math` (balises inconnues de l'éditeur) avec le
       # jeton qu'ils portent : l'éditeur ne reçoit jamais la balise refusée, et ce qu'il renvoie
       # n'en porte aucune.
-      assert_empty balises_refusees(source(stocke)), "l'éditeur ne reçoit pas : #{piege}"
-      assert_empty balises_refusees(retour(source(stocke), stocke)), "rien ne s'invente au retour : #{piege}"
+      assert_empty balises_refusees(source(stocke)), "l'éditeur ne reçoit pas : #{trap}"
+      assert_empty balises_refusees(retour(source(stocke), stocke)), "rien ne s'invente au retour : #{trap}"
     end
   end
 
   test "un jeton aux attributs en trop ne porte rien d'autre que le nœud stocké" do
     stocke = riche("<p>x</p>#{VIDEO}")
-    cle = jetons(source(stocke)).first["cle"]
-    pirate = %(<bloc-garde cle="#{cle}" genre="video" onclick="x()"><script>alert(1)</script></bloc-garde>)
+    key = jetons(source(stocke)).first["cle"]
+    pirate = %(<bloc-garde cle="#{key}" genre="video" onclick="x()"><script>alert(1)</script></bloc-garde>)
 
-    resultat = retour(pirate, stocke)
+    result = retour(pirate, stocke)
 
-    assert_equal [ VIDEO ], balises_refusees(resultat).map(&:to_html)
-    refute_includes resultat, "script"
-    refute_includes resultat, "onclick"
+    assert_equal [ VIDEO ], balises_refusees(result).map(&:to_html)
+    refute_includes result, "script"
+    refute_includes result, "onclick"
   end
 
   test "les pièces jointes autour d'un bloc gardé suivent leur propre règle" do
     stocke = riche(%(<p>x</p>#{DEPLIABLE}<action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>))
 
-    resultat = retour(source(stocke), stocke)
+    result = retour(source(stocke), stocke)
 
-    assert_equal %w[details], balises_refusees(resultat).map(&:name)
-    assert_includes resultat, "horizontal-divider"
+    assert_equal %w[details], balises_refusees(result).map(&:name)
+    assert_includes result, "horizontal-divider"
   end
 
   test "relisible? : une vidéo, un cadre, un bloc dépliable ne rendent plus un corps illisible" do
-    [ VIDEO, CADRE, DEPLIABLE, %(<dl><dt>a</dt><dd>b</dd></dl>), %(<audio src="x"></audio>) ].each do |bloc|
-      assert EditeurRiche.relisible?(riche("<p>x</p>#{bloc}")), bloc
-      assert EditeurRiche.relisible_avec_pieces?(riche("<p>x</p>#{bloc}")), bloc
+    [ VIDEO, CADRE, DEPLIABLE, %(<dl><dt>a</dt><dd>b</dd></dl>), %(<audio src="x"></audio>) ].each do |block|
+      assert EditeurRiche.relisible?(riche("<p>x</p>#{block}")), block
+      assert EditeurRiche.relisible_avec_pieces?(riche("<p>x</p>#{block}")), block
     end
   end
 

@@ -77,12 +77,12 @@ module ScheduleEntriesHelper
   # cinq minutes avant — la même convention que la pilule du point en cours.
   # État initial rendu ici ; meeting-clock le garde vrai au tick.
   def meeting_running_tone(entry)
-    prevu = entry.event_duration_minutes
-    return "" if prevu.blank? || entry.meeting_started_at.blank?
+    planned = entry.event_duration_minutes
+    return "" if planned.blank? || entry.meeting_started_at.blank?
 
-    ecoule = ((Time.current - entry.meeting_started_at) / 60).floor
-    return "agenda-depassement" if ecoule > prevu
-    return "agenda-alerte" if ecoule >= [ prevu - 5, 0 ].max
+    elapsed = ((Time.current - entry.meeting_started_at) / 60).floor
+    return "agenda-depassement" if elapsed > planned
+    return "agenda-alerte" if elapsed >= [ planned - 5, 0 ].max
     ""
   end
 
@@ -110,33 +110,33 @@ module ScheduleEntriesHelper
   # (mockup Après). Le gabarit n'apparaît que s'il y en avait un : sans gabarit
   # écrit, le CR suit le plan par défaut, et l'annoncer serait un mensonge.
   def minutes_stamp(entry)
-    jour = entry.nova_minutes_at.to_date
-    quand = t("meeting_minutes.stamp",
-              date: "#{jour_du_mois(jour)} #{l(jour, format: '%B')}",
+    day = entry.nova_minutes_at.to_date
+    at_time = t("meeting_minutes.stamp",
+              date: "#{jour_du_mois(day)} #{l(day, format: '%B')}",
               heure: entry.nova_minutes_at.strftime("%H h %M"))
-    return quand if entry.nova_minutes_template.blank?
+    return at_time if entry.nova_minutes_template.blank?
 
-    "#{quand} · #{t('meeting_minutes.stamp_gabarit', gabarit: entry.nova_minutes_template)}"
+    "#{at_time} · #{t('meeting_minutes.stamp_gabarit', gabarit: entry.nova_minutes_template)}"
   end
 
   # « Retouché par Maëlle le 26 octobre à 14 h 05 » — la dernière main humaine
   # sur le compte rendu (Michael, 2026-10-26). Sans auteur connu (compte
   # supprimé), la date seule.
-  def minutes_edit_stamp(entry, cle)
-    quand = entry.minutes_edited_at
-    jour = quand.to_date
-    t("meeting_minutes.#{cle}",
+  def minutes_edit_stamp(entry, key)
+    at_time = entry.minutes_edited_at
+    day = at_time.to_date
+    t("meeting_minutes.#{key}",
       qui: entry.minutes_edited_by&.display_name || t("meeting_minutes.quelquun"),
-      date: "#{jour_du_mois(jour)} #{l(jour, format: '%B')}",
-      heure: quand.strftime("%H h %M"))
+      date: "#{jour_du_mois(day)} #{l(day, format: '%B')}",
+      heure: at_time.strftime("%H h %M"))
   end
 
   # « ← Semisto Day — été · 5 juin » / « Semisto Day — hiver · 4 décembre → » —
   # les éditions voisines du même type (mockup Après, ISC-810).
   def meeting_neighbor_label(entry, direction)
     key = direction == :previous ? "ui.meeting_prev_link" : "ui.meeting_next_link"
-    jour = entry.starts_at.to_date
-    t(key, title: entry.recording.title, date: "#{jour_du_mois(jour)} #{l(jour, format: '%B')}")
+    day = entry.starts_at.to_date
+    t(key, title: entry.recording.title, date: "#{jour_du_mois(day)} #{l(day, format: '%B')}")
   end
 
   # ── Réunions (Phase 12 T3) ──────────────────────────────────────────────────
@@ -219,10 +219,10 @@ module ScheduleEntriesHelper
   def voix_restantes_phrase(transcript)
     return nil unless transcript.ready?
 
-    restantes = transcript.voices_total - transcript.voices_attributed
-    return nil unless restantes.positive?
+    remaining = transcript.voices_total - transcript.voices_attributed
+    return nil unless remaining.positive?
 
-    t("meeting_transcript.notif_voix_restantes", count: restantes)
+    t("meeting_transcript.notif_voix_restantes", count: remaining)
   end
 
   # ISC-829/D15 — les bornes des séparateurs du fil, dérivées des horodatages
@@ -255,11 +255,11 @@ module ScheduleEntriesHelper
     return nil if seconds.blank?
 
     total = seconds.to_i
-    heures = total / 3600
-    reste = total % 3600
-    return format("%d:%02d:%02d", heures, reste / 60, reste % 60) if heures.positive?
+    hours = total / 3600
+    remainder = total % 3600
+    return format("%d:%02d:%02d", hours, remainder / 60, remainder % 60) if hours.positive?
 
-    format("%d:%02d", reste / 60, reste % 60)
+    format("%d:%02d", remainder / 60, remainder % 60)
   end
 
   # L'ÉTAT du pipeline, en une mention — « transcrit sur le serveur · 3 h 08 »
@@ -271,14 +271,14 @@ module ScheduleEntriesHelper
     # #1111 (ISC-1030) — pendant des heures, l'écran dit OÙ en est le travail :
     # « transcription en cours… · tranche 5 sur 22 ». Ne dépend que du
     # transcript, donc diffusable dans `_stream` à chaque tranche acquise.
-    if (avancement = transcript.slice_progress)
+    if (progress = transcript.slice_progress)
       return t("meeting_transcript.statut.processing_tranche",
-               tranche: avancement[:current], total: avancement[:total])
+               tranche: progress[:current], total: progress[:total])
     end
 
     if transcript.ready?
-      duree = transcript_duration(transcript.processing_seconds)
-      return duree ? t("meeting_transcript.statut.ready_server_duree", duree: duree)
+      duration = transcript_duration(transcript.processing_seconds)
+      return duration ? t("meeting_transcript.statut.ready_server_duree", duree: duration)
                    : t("meeting_transcript.statut.ready_server")
     end
 
@@ -298,28 +298,28 @@ module ScheduleEntriesHelper
   # fois par `MeetingTranscriptSpeaker.designation_de` ; la forme du champ
   # (`voices[<id>]`) ne change pas, donc l'API et un envoi groupé continuent de
   # passer par la même porte.
-  def transcript_voice_options(voix, candidates:, contacts: [], attended: [])
-    vus = Array(attended).map(&:to_i)
-    presents, invites = Array(candidates).partition { |u| vus.include?(u.id) }
+  def transcript_voice_options(voice, candidates:, contacts: [], attended: [])
+    seen = Array(attended).map(&:to_i)
+    present, guests = Array(candidates).partition { |u| seen.include?(u.id) }
 
-    groupes = [
-      [ t("meeting_transcript.groupe_presents"), transcript_designations(presents, "user") ],
-      [ t("meeting_transcript.groupe_invites"), transcript_designations(invites, "user") ],
+    groups = [
+      [ t("meeting_transcript.groupe_presents"), transcript_designations(present, "user") ],
+      [ t("meeting_transcript.groupe_invites"), transcript_designations(guests, "user") ],
       [ t("meeting_transcript.groupe_contacts"), transcript_designations(contacts, "contact") ]
     ].reject { |(_, options)| options.empty? }
 
-    grouped_options_for_select(groupes, transcript_voice_designation(voix))
+    grouped_options_for_select(groups, transcript_voice_designation(voice))
   end
 
   # La désignation ACTUELLE d'une voix — ce que le sélecteur présélectionne.
-  def transcript_voice_designation(voix)
-    return "user:#{voix.user_id}" if voix.user_id.present?
-    return "contact:#{voix.contact_id}" if voix.contact_id.present?
+  def transcript_voice_designation(voice)
+    return "user:#{voice.user_id}" if voice.user_id.present?
+    return "contact:#{voice.contact_id}" if voice.contact_id.present?
 
     nil
   end
 
-  def transcript_designations(gens, sorte)
-    Array(gens).map { |personne| [ personne.display_name, "#{sorte}:#{personne.id}" ] }
+  def transcript_designations(people, kind)
+    Array(people).map { |person| [ person.display_name, "#{kind}:#{person.id}" ] }
   end
 end

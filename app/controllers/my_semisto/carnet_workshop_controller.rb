@@ -20,14 +20,14 @@ module MySemisto
       # `ApiDirectUpload::MEMBER_PURPOSES`) : l'écran React le porte pour tous les rôles.
       return if redirige_vers_react_sauf_ancienne
 
-      carnets = Carnet.where(hub_id: team_hub_ids).where.not(proposed_by_id: nil)
+      notebooks = Carnet.where(hub_id: team_hub_ids).where.not(proposed_by_id: nil)
                       .in_stage(Carnet::Editorial::STAGES - %w[published declined])
                       .order(:stage_changed_at, :id)
                       .includes(:proposed_by, :hub, :rich_text_description).with_attached_manuscript.to_a
       @groups = {
-        review: carnets.select(&:awaiting_review?),
-        design: carnets.select(&:awaiting_design?),
-        author: carnets.select(&:awaiting_author?)
+        review: notebooks.select(&:awaiting_review?),
+        design: notebooks.select(&:awaiting_design?),
+        author: notebooks.select(&:awaiting_author?)
       }
       @done = Carnet.where(hub_id: team_hub_ids).where.not(proposed_by_id: nil).in_stage(%w[published declined])
                     .order(stage_changed_at: :desc).limit(10).includes(:proposed_by).to_a

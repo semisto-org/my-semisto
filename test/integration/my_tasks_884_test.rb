@@ -27,20 +27,20 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
     @p_sans = projet("Cercle IT", pole: nil)
   end
 
-  def projet(nom, pole:)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, pole: pole)
+  def projet(name, pole:)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     p.project_memberships.find_or_create_by!(user: @user)
     p
   end
 
-  def tache(projet, titre, assignee: @user)
-    todoset = projet.tools.find_by(kind: "todoset")&.root_recording ||
-              projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = todoset.children.find { |c| c.recordable_type == "Todolist" } ||
-            Recording.compose!(bucket: projet, creator: @user, parent: todoset,
+  def tache(project, title, assignee: @user)
+    todoset = project.tools.find_by(kind: "todoset")&.root_recording ||
+              project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    list = todoset.children.find { |c| c.recordable_type == "Todolist" } ||
+            Recording.compose!(bucket: project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
-    rec = Recording.compose!(bucket: projet, creator: @user, parent: liste,
-                             recordable: Todo.new, title: titre)
+    rec = Recording.compose!(bucket: project, creator: @user, parent: list,
+                             recordable: Todo.new, title: title)
     # `assigner:` explicite : « Ce que j'ai confié » se lit sur la LIGNE
     # d'assignation (`confiees_par`), pas sur la liste d'assignés. Sans lui, une
     # tâche confiée à quelqu'un d'autre n'apparaîtrait nulle part — et le test
@@ -50,10 +50,10 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
   end
 
   def les_deux_surfaces
-    [ my_tasks_path(ancienne: 1), my_tasks_popup_path ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-      yield chemin
+    [ my_tasks_path(ancienne: 1), my_tasks_popup_path ].each do |path|
+      get path
+      assert_response :success, path
+      yield path
     end
   end
 
@@ -62,17 +62,17 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
   test "la zone s'appelle « Tâches prioritaires » sur les DEUX surfaces" do
     tache(@p_academy, "Préparer la session")
 
-    les_deux_surfaces do |chemin|
-      assert_select "[data-testid=up-next]", 1, chemin
-      assert_match I18n.t("ui.up_next_title"), response.body, chemin
-      assert_no_match(/À suivre/, response.body, "#{chemin} : plus aucune occurrence de l'ancien nom")
+    les_deux_surfaces do |path|
+      assert_select "[data-testid=up-next]", 1, path
+      assert_match I18n.t("ui.up_next_title"), response.body, path
+      assert_no_match(/À suivre/, response.body, "#{path} : plus aucune occurrence de l'ancien nom")
     end
   end
 
   test "la phrase qui enseigne la flèche reste, et suit le nouveau nom" do
-    les_deux_surfaces do |chemin|
-      assert_select "[data-testid=up-next-blank]", 1, chemin
-      assert_match(/flèche ↑/, response.body, chemin)
+    les_deux_surfaces do |path|
+      assert_select "[data-testid=up-next-blank]", 1, path
+      assert_match(/flèche ↑/, response.body, path)
       assert_match(/prioritaires/i, I18n.t("ui.up_next_blank"))
     end
   end
@@ -80,12 +80,12 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
   test "la séparation entre les prioritaires et la suite se voit" do
     tache(@p_academy, "Préparer la session")
 
-    les_deux_surfaces do |chemin|
+    les_deux_surfaces do |path|
       # La zone prioritaire est un BLOC À PART (encadré), pas un titre suivi du reste.
       classes = css_select("[data-testid=up-next]").first["class"].to_s
-      assert_match(/border/, classes, "#{chemin} : la zone prioritaire est encadrée")
+      assert_match(/border/, classes, "#{path} : la zone prioritaire est encadrée")
       # …et la suite porte son propre intitulé, sinon on ne sait pas où elle commence.
-      assert_select "[data-testid=my-tasks-others-title]", 1, chemin
+      assert_select "[data-testid=my-tasks-others-title]", 1, path
     end
   end
 
@@ -98,12 +98,12 @@ test "une tâche prioritaire QUITTE la liste principale — elle n'est pas montr
   rec = tache(@p_academy, "Préparer la session")
   UpNextItem.toggle!(user: @user, recording: rec)
 
-  les_deux_surfaces do |chemin|
+  les_deux_surfaces do |path|
     # Le testid dit à quelle SECTION la ligne appartient : `up-next-item` dans
     # les prioritaires, `my-task` dans la suite.
-    assert_select "[data-testid=up-next-item]", 1, "#{chemin} : la tâche est dans les prioritaires"
+    assert_select "[data-testid=up-next-item]", 1, "#{path} : la tâche est dans les prioritaires"
     assert_select "[data-testid=my-task]", false,
-      "#{chemin} : détachée veut dire RETIRÉE d'en dessous — sinon on la coche ici et elle reste ouverte là"
+      "#{path} : détachée veut dire RETIRÉE d'en dessous — sinon on la coche ici et elle reste ouverte là"
   end
 end
 
@@ -114,18 +114,18 @@ end
     tache(@p_design, "Relever le terrain")
     tache(@p_sans, "Migrer le DNS")
 
-    aide = ApplicationController.helpers
-    les_deux_surfaces do |chemin|
-      pastilles = css_select("[data-testid=my-tasks-project-name]")
-      assert_operator pastilles.size, :>=, 3, chemin
+    help = ApplicationController.helpers
+    les_deux_surfaces do |path|
+      badges = css_select("[data-testid=my-tasks-project-name]")
+      assert_operator badges.size, :>=, 3, path
 
-      par_pole = pastilles.to_h { |n| [ n["data-pole"], n["style"].to_s ] }
-      assert_includes par_pole["academy"], aide.pole_soft_bg(@p_academy), "#{chemin} : grenade en fond"
-      assert_includes par_pole["design_lab"], aide.pole_soft_bg(@p_design), "#{chemin} : artichaud en fond"
+      by_pole = badges.to_h { |n| [ n["data-pole"], n["style"].to_s ] }
+      assert_includes by_pole["academy"], help.pole_soft_bg(@p_academy), "#{path} : grenade en fond"
+      assert_includes by_pole["design_lab"], help.pole_soft_bg(@p_design), "#{path} : artichaud en fond"
       # Et le projet SANS pôle retombe sur le prune par défaut — le cas qu'un
       # décor mono-pôle ne verrait jamais.
-      assert_includes par_pole["default"], aide.pole_soft_bg(@p_sans)
-      assert_includes par_pole["default"], "#5b5781"
+      assert_includes by_pole["default"], help.pole_soft_bg(@p_sans)
+      assert_includes by_pole["default"], "#5b5781"
     end
   end
 
@@ -152,16 +152,16 @@ end
   test "l'onglet confié adopte le gabarit de ligne du premier" do
     tache(@p_academy, "Relire le programme", assignee: @autre)
 
-    [ my_assigned_tasks_path(ancienne: 1), my_tasks_popup_path(tab: "assigned") ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-      ligne = css_select("[data-testid=assigned-task]").first
-      assert ligne, "#{chemin} : une ligne confiée"
+    [ my_assigned_tasks_path(ancienne: 1), my_tasks_popup_path(tab: "assigned") ].each do |path|
+      get path
+      assert_response :success, path
+      row = css_select("[data-testid=assigned-task]").first
+      assert row, "#{path} : une ligne confiée"
       # Même densité et même gabarit que `_row` : `py-1`, `text-sm`, `gap-2`.
-      assert_match(/py-1\b/, ligne["class"].to_s, "#{chemin} : même densité que l'onglet principal")
-      assert_match(/text-sm/, ligne["class"].to_s, chemin)
+      assert_match(/py-1\b/, row["class"].to_s, "#{path} : même densité que l'onglet principal")
+      assert_match(/text-sm/, row["class"].to_s, path)
       # …et la pilule de projet colorée par son pôle, comme dans `_group`.
-      assert_select "[data-testid=assigned-task-project][data-pole=academy]", 1, chemin
+      assert_select "[data-testid=assigned-task-project][data-pole=academy]", 1, path
     end
   end
 
@@ -170,9 +170,9 @@ end
   test "chaque ligne porte un geste d'archivage, à côté de la flèche" do
     tache(@p_academy, "Préparer la session")
 
-    les_deux_surfaces do |chemin|
-      assert_select "[data-testid=my-task-archive]", 1, chemin
-      assert_select "[data-testid=up-next-add]", 1, chemin
+    les_deux_surfaces do |path|
+      assert_select "[data-testid=my-task-archive]", 1, path
+      assert_select "[data-testid=up-next-add]", 1, path
     end
   end
 
@@ -227,11 +227,11 @@ end
   end
 
   test "on n'archive pas une tâche d'un projet qu'on ne voit pas" do
-    prive = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             creator: @user, access: "invite_only")
-    prive.project_memberships.where.not(user: User.nova).destroy_all
-    prive.project_memberships.find_or_create_by!(user: @user)
-    t = tache(prive, "Secret")
+    private.project_memberships.where.not(user: User.nova).destroy_all
+    private.project_memberships.find_or_create_by!(user: @user)
+    t = tache(private, "Secret")
 
     # `@autre` est MEMBRE DU HUB mais pas du projet — et surtout pas admin.
     # Se connecter en admin ne prouverait rien : un admin de hub voit tout, et

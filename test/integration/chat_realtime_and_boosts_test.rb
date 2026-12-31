@@ -27,9 +27,9 @@ class ChatRealtimeAndBoostsTest < ActionDispatch::IntegrationTest
     end
 
     # Un second boost dans la fenêtre ne redérange pas.
-    autre_ligne = @campfire.lines.create!(creator: @auteur, body: "et le pain ?")
+    other_row = @campfire.lines.create!(creator: @auteur, body: "et le pain ?")
     assert_no_difference -> { Notification.where(recipient: @auteur, kind: "boost").count } do
-      autre_ligne.boost!(booster: @autre, content: "👏")
+      other_row.boost!(booster: @autre, content: "👏")
     end
   end
 
@@ -70,9 +70,9 @@ class ChatRealtimeAndBoostsTest < ActionDispatch::IntegrationTest
   end
 
   test "la portée hub ne laisse pas passer le hub voisin" do
-    autre_hub = Hub.create!(name: "Bruxelles", slug: "bxl-#{SecureRandom.hex(3)}")
-    voisine = Notification.create!(recipient: @autre, actor: @auteur, kind: "boost", hub: autre_hub)
+    other_hub = Hub.create!(name: "Bruxelles", slug: "bxl-#{SecureRandom.hex(3)}")
+    neighbour = Notification.create!(recipient: @autre, actor: @auteur, kind: "boost", hub: other_hub)
 
-    assert_not_includes Notification.in_hub(@hub), voisine
+    assert_not_includes Notification.in_hub(@hub), neighbour
   end
 end

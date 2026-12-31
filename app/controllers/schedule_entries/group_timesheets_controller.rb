@@ -43,29 +43,29 @@ module ScheduleEntries
       # trop long repart en 422 avec sa phrase — pas en 200 amputé.
       @description = params[:description].to_s.strip
       @hours = params[:hours].to_s.strip
-      lignes = lignes_saisies
-      @checked_ids = lignes.map { |l| l[:user_id] }.to_set
+      rows = lignes_saisies
+      @checked_ids = rows.map { |l| l[:user_id] }.to_set
       # Kilomètres et nature relus pour TOUT LE MONDE, décochés compris : un
       # refus ne doit pas effacer les 18 km qu'on venait de taper sous prétexte
       # qu'on a décoché quelqu'un d'autre.
-      @kilometers = saisie_par_personne { |champs| champs["kilometers"] }
-      @billable = saisie_par_personne { |champs| champs["billable"].to_s != "0" }
-      @beyond_package = saisie_par_personne { |champs| hors_forfait?(champs) }
+      @kilometers = saisie_par_personne { |fields| fields["kilometers"] }
+      @billable = saisie_par_personne { |fields| fields["billable"].to_s != "0" }
+      @beyond_package = saisie_par_personne { |fields| hors_forfait?(fields) }
 
       # Les deux refus qui se disent AVANT d'écrire : sans durée et sans
       # personne, il n'y a pas de geste — et un 422 muet ferait croire à une
       # panne. Le modèle les refuse aussi (c'est lui la garde) ; ici on veut la
       # PHRASE, sous le champ, avec la saisie encore là.
       return refuser(t("meeting_timesheets.erreur_duree")) if @hours.to_f <= 0
-      return refuser(t("meeting_timesheets.erreur_personne")) if lignes.empty?
+      return refuser(t("meeting_timesheets.erreur_personne")) if rows.empty?
 
       if correction?
-        bilan = @entry.update_group_timesheets!(by: Current.user, hours: @hours,
-                                                description: @description, people: lignes)
-        confirmer(phrase_de_correction(bilan))
+        summary = @entry.update_group_timesheets!(by: Current.user, hours: @hours,
+                                                description: @description, people: rows)
+        confirmer(phrase_de_correction(summary))
       else
         recordings = @entry.compose_group_timesheets!(by: Current.user, hours: @hours,
-                                                      description: @description, people: lignes)
+                                                      description: @description, people: rows)
         confirmer(t("meeting_timesheets.confirmation", count: recordings.size))
       end
     rescue ScheduleEntry::TimeTrackingDisabledError
@@ -117,43 +117,43 @@ module ScheduleEntries
     # inventer) ; même règle pour la note ; km, nature et hors forfait par
     # personne, tels qu'ils sont en base.
     def pregarnir_depuis_les_lignes
-      lignes = lignes_existantes
+      rows = lignes_existantes
       @checked_ids = deja_pointes
-      heures = lignes.map(&:hours).uniq
-      @hours = heures.one? ? heures.first.to_f : nil
-      notes = lignes.map { |l| l.description.to_s }.uniq
+      hours = rows.map(&:hours).uniq
+      @hours = hours.one? ? hours.first.to_f : nil
+      notes = rows.map { |l| l.description.to_s }.uniq
       @description = notes.first if notes.one?
       # Zéro km se montre comme le placeholder « 0 », pas comme une valeur
       # qu'on aurait tapée.
-      @kilometers = lignes.to_h { |l| [ l.user_id, l.kilometers.nonzero? ] }
-      @billable = lignes.to_h { |l| [ l.user_id, l.billable? ] }
-      @beyond_package = lignes.to_h { |l| [ l.user_id, l.beyond_package? ] }
+      @kilometers = rows.to_h { |l| [ l.user_id, l.kilometers.nonzero? ] }
+      @billable = rows.to_h { |l| [ l.user_id, l.billable? ] }
+      @beyond_package = rows.to_h { |l| [ l.user_id, l.beyond_package? ] }
     end
 
     # « 3 lignes mises à jour, 1 ajoutée, 1 mise à la corbeille. » — seulement
     # les gestes qui ont eu lieu, et le mot « ligne » porté par le premier.
-    def phrase_de_correction(bilan)
-      segments = [ [ :mises_a_jour, bilan[:updated].size ], [ :ajoutees, bilan[:created].size ],
-                   [ :corbeille, bilan[:trashed].size ] ].reject { |_, n| n.zero? }
-      phrases = segments.each_with_index.map do |(cle, n), rang|
-        t("meeting_timesheets.corrigees.#{cle}#{'_ligne' if rang.zero? && cle != :mises_a_jour}", count: n)
+    def phrase_de_correction(summary)
+      segments = [ [ :mises_a_jour, summary[:updated].size ], [ :ajoutees, summary[:created].size ],
+                   [ :corbeille, summary[:trashed].size ] ].reject { |_, n| n.zero? }
+      sentences = segments.each_with_index.map do |(key, n), rank|
+        t("meeting_timesheets.corrigees.#{key}#{'_ligne' if rank.zero? && key != :mises_a_jour}", count: n)
       end
-      "#{phrases.join(', ')}."
+      "#{sentences.join(', ')}."
     end
 
     # La saisie, normalisée pour le modèle : une entrée par personne COCHÉE,
     # bornée aux personnes que la modale proposait. Un id forgé n'entre pas —
     # et le modèle le refuserait de toute façon (bornage au hub).
     def lignes_saisies
-      proposees = @entry.group_timesheet_people.map(&:id).to_set
-      people_params.filter_map do |id, champs|
+      proposed = @entry.group_timesheet_people.map(&:id).to_set
+      people_params.filter_map do |id, fields|
         id = id.to_i
-        next unless proposees.include?(id)
-        next unless champs["selected"].to_s == "1"
+        next unless proposed.include?(id)
+        next unless fields["selected"].to_s == "1"
 
-        { user_id: id, kilometers: champs["kilometers"].presence || 0,
-          billable: champs["billable"].to_s != "0",
-          beyond_package: hors_forfait?(champs) }
+        { user_id: id, kilometers: fields["kilometers"].presence || 0,
+          billable: fields["billable"].to_s != "0",
+          beyond_package: hors_forfait?(fields) }
       end
     end
 
@@ -162,13 +162,13 @@ module ScheduleEntries
     # masquant, mais une case masquée n'est pas une garde — sans JS, la valeur
     # cochée arriverait avec un segment Semos et ferait refuser TOUT le lot
     # (le geste est transactionnel) pour un changement d'avis.
-    def hors_forfait?(champs)
-      champs["billable"].to_s != "0" && champs["beyond_package"].to_s == "1"
+    def hors_forfait?(fields)
+      fields["billable"].to_s != "0" && fields["beyond_package"].to_s == "1"
     end
 
     # Un réglage par personne, relu de la saisie brute — cochée ou non.
     def saisie_par_personne
-      people_params.to_h { |id, champs| [ id.to_i, yield(champs) ] }
+      people_params.to_h { |id, fields| [ id.to_i, yield(fields) ] }
     end
 
     # La grappe `people[<id>][…]` telle qu'elle arrive, en Hash nu. `permit!`
@@ -176,12 +176,12 @@ module ScheduleEntries
     # noms de champs — rien n'est affecté en masse, chaque valeur est relue et
     # recomposée à la main juste au-dessus.
     def people_params
-      brut = params[:people]
-      brut.respond_to?(:to_unsafe_h) ? brut.to_unsafe_h : {}
+      raw = params[:people]
+      raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : {}
     end
 
-    def message_de(erreur)
-      return erreur.record.errors.full_messages.to_sentence.presence || t("flash.timesheets.invalide") if erreur.is_a?(ActiveRecord::RecordInvalid)
+    def message_de(error)
+      return error.record.errors.full_messages.to_sentence.presence || t("flash.timesheets.invalide") if error.is_a?(ActiveRecord::RecordInvalid)
 
       t("flash.timesheets.invalide")
     end

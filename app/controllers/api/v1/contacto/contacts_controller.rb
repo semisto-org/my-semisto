@@ -47,9 +47,9 @@ module Api
         # (`ContactDoublons`). Lecture seule : la fusion passe par
         # `POST /recordings/{recording_id}/merge`.
         def doublons
-          groupes = ContactDoublons.du_hub(Current.hub)
+          groups = ContactDoublons.du_hub(Current.hub)
           render json: {
-            groupes: groupes.map { |g|
+            groupes: groups.map { |g|
               { kind: g.kind, raisons: g.raisons, a_garder: g.a_garder.contact.id,
                 fiches: g.fiches.map { |f|
                   c = f.contact
@@ -57,8 +57,8 @@ module Api
                     vat_number: c.vat_number, member_id: c.member_id, created_at: c.created_at, liens: f.liens }
                 } }
             },
-            total_groupes: groupes.size,
-            total_fiches_en_trop: groupes.sum { |g| g.fiches.size - 1 }
+            total_groupes: groups.size,
+            total_fiches_en_trop: groups.sum { |g| g.fiches.size - 1 }
           }
         end
 

@@ -33,17 +33,17 @@ class ApiAsblStandingTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre en ordre : true et la date jusqu'où il est couvert, rien d'autre" do
-    fin = Date.current.end_of_year
-    enroll("ana@exemple.org", [ [ fin.beginning_of_year, fin, "paid" ] ])
+    finish = Date.current.end_of_year
+    enroll("ana@exemple.org", [ [ finish.beginning_of_year, finish, "paid" ] ])
 
     body = standing("ana@exemple.org")
     assert_response :success
-    assert_equal({ "in_good_standing" => true, "paid_through" => fin.iso8601 }, body)
+    assert_equal({ "in_good_standing" => true, "paid_through" => finish.iso8601 }, body)
   end
 
   test "un membre échu répond comme une adresse inconnue" do
-    passe = Date.current.prev_year
-    enroll("bert@exemple.org", [ [ passe.beginning_of_year, passe.end_of_year, "paid" ],
+    past = Date.current.prev_year
+    enroll("bert@exemple.org", [ [ past.beginning_of_year, past.end_of_year, "paid" ],
                                  [ Date.current.beginning_of_year, Date.current.end_of_year, "pending" ] ])
 
     assert_equal({ "in_good_standing" => false, "paid_through" => nil }, standing("bert@exemple.org"))
@@ -71,12 +71,12 @@ class ApiAsblStandingTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : une adhésion d'un autre hub ne compte pas" do
-    autre = hubs(:catalunya)
-    structure = Structure.find_or_create_by!(hub: autre, name: "Semisto Catalunya") { |s| s.default = true }
+    other = hubs(:catalunya)
+    structure = Structure.find_or_create_by!(hub: other, name: "Semisto Catalunya") { |s| s.default = true }
     member = Member.create!(name: "Eli", email: "eli@exemple.org")
-    enrollment = MemberEnrollment.create!(hub: autre, member: member, status: "active", membership_type: "adherent",
+    enrollment = MemberEnrollment.create!(hub: other, member: member, status: "active", membership_type: "adherent",
                                           joined_on: Date.new(2025, 1, 1), structure: structure)
-    MembershipFee.create!(hub: autre, member_enrollment: enrollment, structure: structure,
+    MembershipFee.create!(hub: other, member_enrollment: enrollment, structure: structure,
                           starts_on: Date.current.beginning_of_year, ends_on: Date.current.end_of_year,
                           amount_cents: 4200, status: "paid", source: "paid_manual")
 
@@ -92,9 +92,9 @@ class ApiAsblStandingTest < ActionDispatch::IntegrationTest
   end
 
   test "le scope porté par un non-admin est inerte (403)" do
-    membre = users(:two)
-    assert_not Membership.find_by(user: membre, hub: @hub).admin?, "prémisse : users(:two) n'est pas admin"
-    token = ApiToken.create!(user: membre, hub: @hub, name: "escalade", scopes: [ ApiToken::ASBL_STANDING ])
+    member = users(:two)
+    assert_not Membership.find_by(user: member, hub: @hub).admin?, "prémisse : users(:two) n'est pas admin"
+    token = ApiToken.create!(user: member, hub: @hub, name: "escalade", scopes: [ ApiToken::ASBL_STANDING ])
     standing("ana@exemple.org", headers: { "Authorization" => "Bearer #{token.raw_token}" })
     assert_response :forbidden
   end

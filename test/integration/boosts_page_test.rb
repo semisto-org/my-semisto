@@ -25,20 +25,20 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
 
   # ---- helpers -------------------------------------------------------------
 
-  def seed_message(titre = "Annonce", corps: "Le verger est planté.")
+  def seed_message(title = "Annonce", corps: "Le verger est planté.")
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Recording.compose!(bucket: @project, creator: @user, parent: board,
-                       recordable: Message.new(body: corps), title: titre)
+                       recordable: Message.new(body: corps), title: title)
   end
 
-  def seed_chat_line(corps = "On se voit à 14 h ?")
+  def seed_chat_line(body = "On se voit à 14 h ?")
     @campfire ||= @project.install_tool!(kind: "campfire", name: "Salon", creator: @user).root_recording
-    @campfire.recordable.lines.create!(creator: @user, body: corps)
+    @campfire.recordable.lines.create!(creator: @user, body: body)
   end
 
-  def seed_ping_message(corps = "Tu passes ce soir ?")
+  def seed_ping_message(body = "Tu passes ce soir ?")
     @conversation ||= PingConversation.one_on_one(hub: @hub, users: [ @user, @other ])
-    @conversation.ping_messages.create!(creator: @user, body: corps)
+    @conversation.ping_messages.create!(creator: @user, body: body)
   end
 
   # ---- ISC-910 : l'élément boosté mène quelque part ------------------------
@@ -57,15 +57,15 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "une ligne de chat boostée mène à SON salon, à la hauteur de la ligne" do
-    ligne = seed_chat_line
-    ligne.boost!(booster: @other, content: "🔥")
+    row = seed_chat_line
+    row.boost!(booster: @other, content: "🔥")
 
     get boosts_path(ancienne: 1)
     assert_response :success
     # L'ANCRE compte autant que l'écran : un salon rend ses cent dernières
     # lignes, atterrir en haut laisserait chercher le message à la main.
     assert_select "[data-testid=boost-card-link][href=?]",
-                  Messagerie::Liens.salon(@campfire, message: ligne.id)
+                  Messagerie::Liens.salon(@campfire, message: row.id)
     assert_select "[data-testid=boost-card]", 1
   end
 
@@ -99,10 +99,10 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
 
   test "trois boosts sur le même élément rendent UNE carte et TROIS pastilles" do
     message = seed_message("Le même message")
-    troisieme = User.create!(email_address: "trois@terranova.test", password: "password-trois-9",
+    third = User.create!(email_address: "trois@terranova.test", password: "password-trois-9",
                              full_name: "Théo Trois", kind: "human")
     message.boost!(booster: @other, content: "🎉")
-    message.boost!(booster: troisieme, content: "🔥")
+    message.boost!(booster: third, content: "🔥")
     message.boost!(booster: @other, content: "👏")
 
     get boosts_path(ancienne: 1)
@@ -127,18 +127,18 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
 
   test "le groupement par jour tient, du plus récent au plus ancien" do
     recent = seed_message("Récent")
-    ancien = seed_message("Ancien")
+    former = seed_message("Ancien")
     recent.boost!(booster: @other, content: "🎉")
-    vieux = ancien.boost!(booster: @other, content: "💪")
-    vieux.update_column(:created_at, 3.days.ago)
+    old = former.boost!(booster: @other, content: "💪")
+    old.update_column(:created_at, 3.days.ago)
 
     get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boost-date-group]", 2
     # L'ordre : la journée d'aujourd'hui d'abord.
-    groupes = css_select("[data-testid=boost-date-group]")
-    assert_match(/Récent/, groupes.first.to_s)
-    assert_match(/Ancien/, groupes.last.to_s)
+    groups = css_select("[data-testid=boost-date-group]")
+    assert_match(/Récent/, groups.first.to_s)
+    assert_match(/Ancien/, groups.last.to_s)
   end
 
   # ---- Sécurité : l'extrait et le titre sont du CONTENU, pas du balisage ----
@@ -163,22 +163,22 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
   # soit le nombre de cartes. Sans lui, chaque carte payait son recordable, son
   # corps riche, son bucket et son parent — quatre requêtes par carte.
   test "la page ne fait pas de requête par carte" do
-    compter = ->(&bloc) {
+    count = ->(&block) {
       total = 0
-      abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
         total += 1 unless payload[:name].to_s.in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached]
       end
-      bloc.call
-      ActiveSupport::Notifications.unsubscribe(abonnement)
+      block.call
+      ActiveSupport::Notifications.unsubscribe(subscription)
       total
     }
 
     seed_message("Première").boost!(booster: @other, content: "🙌")
-    base = compter.call { get boosts_path(ancienne: 1) }
+    base = count.call { get boosts_path(ancienne: 1) }
     assert_response :success
 
     8.times { |i| seed_message("Message #{i}", corps: "Corps #{i}").boost!(booster: @other, content: "🔥") }
-    charge = compter.call { get boosts_path(ancienne: 1) }
+    charge = count.call { get boosts_path(ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=boost-card]", 9
 

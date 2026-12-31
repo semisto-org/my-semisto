@@ -156,15 +156,15 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   ].freeze
 
   test "les gestes du canvas n'existent plus sous /conceptio" do
-    survivants = GESTES_CANVAS_DEMENAGES.filter_map do |method, suffixe|
-      chemin = "/conceptio/#{suffixe}"
-      Rails.application.routes.recognize_path(chemin, method: method)
-      "#{method.to_s.upcase} #{chemin}"
+    survivors = GESTES_CANVAS_DEMENAGES.filter_map do |method, suffix|
+      path = "/conceptio/#{suffix}"
+      Rails.application.routes.recognize_path(path, method: method)
+      "#{method.to_s.upcase} #{path}"
     rescue ActionController::RoutingError
       nil
     end
 
-    assert_empty survivants,
+    assert_empty survivors,
       "ces gestes du canvas survivent sous la lentille — ils vivent sous `/conception/…` (ISC-848)"
   end
 
@@ -172,15 +172,15 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   # Une liste qui prouve la DISPARITION sans prouver l'ARRIVÉE laisserait passer
   # un déménagement où rien n'arrive.
   test "les gestes du canvas répondent sous /conception" do
-    manquants = GESTES_CANVAS_DEMENAGES.filter_map do |method, suffixe|
-      chemin = "/conception/#{suffixe}"
-      Rails.application.routes.recognize_path(chemin, method: method)
+    missing = GESTES_CANVAS_DEMENAGES.filter_map do |method, suffix|
+      path = "/conception/#{suffix}"
+      Rails.application.routes.recognize_path(path, method: method)
       nil
     rescue ActionController::RoutingError
-      "#{method.to_s.upcase} #{chemin}"
+      "#{method.to_s.upcase} #{path}"
     end
 
-    assert_empty manquants, "ces gestes du canvas n'ont pas de route à leur nouvelle adresse (ISC-848)"
+    assert_empty missing, "ces gestes du canvas n'ont pas de route à leur nouvelle adresse (ISC-848)"
   end
 
   test "l'éditeur répond sous le projet" do
@@ -192,15 +192,15 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   end
 
   test "les routes déménagées dans l'outil « Conception » n'existent plus sous /conceptio" do
-    survivantes = ROUTES_DEMENAGEES.filter_map do |method, suffixe|
-      chemin = "/conceptio/designs/#{@project.id}/#{suffixe}"
-      Rails.application.routes.recognize_path(chemin, method: method)
-      "#{method.to_s.upcase} #{chemin}"
+    surviving = ROUTES_DEMENAGEES.filter_map do |method, suffix|
+      path = "/conceptio/designs/#{@project.id}/#{suffix}"
+      Rails.application.routes.recognize_path(path, method: method)
+      "#{method.to_s.upcase} #{path}"
     rescue ActionController::RoutingError
       nil
     end
 
-    assert_empty survivantes,
+    assert_empty surviving,
       "ces routes de la lentille survivent au déménagement de l'epic #1014 — " \
       "il ne doit rester AUCUNE porte sous `/conceptio/designs/:id/` hors l'éditeur"
   end

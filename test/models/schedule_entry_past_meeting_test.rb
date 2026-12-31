@@ -51,13 +51,13 @@ class ScheduleEntryPastMeetingTest < ActiveSupport::TestCase
 
   test "les horaires proposés priment sur les horaires prévus" do
     entry = passee
-    debut = 15.days.ago.change(hour: 19, min: 15)
-    fin = 15.days.ago.change(hour: 21, min: 40)
+    start = 15.days.ago.change(hour: 19, min: 15)
+    finish = 15.days.ago.change(hour: 21, min: 40)
 
-    entry.record_past_meeting!(@orga, started_at: debut, ended_at: fin)
+    entry.record_past_meeting!(@orga, started_at: start, ended_at: finish)
 
-    assert_equal debut.to_i, entry.meeting_started_at.to_i
-    assert_equal fin.to_i, entry.meeting_ended_at.to_i
+    assert_equal start.to_i, entry.meeting_started_at.to_i
+    assert_equal finish.to_i, entry.meeting_ended_at.to_i
   end
 
   test "sans heure de fin prévue, la fin plausible est une heure après le début — jamais « maintenant »" do
@@ -89,8 +89,8 @@ class ScheduleEntryPastMeetingTest < ActiveSupport::TestCase
     entry = evenement(starts_at: 3.days.from_now.change(hour: 9), ends_at: 3.days.from_now.change(hour: 12))
 
     assert_not entry.can_record_past_meeting?
-    erreur = assert_raises(ScheduleEntry::MeetingStateError) { entry.record_past_meeting!(@orga) }
-    assert_match(/pas passée/, erreur.message)
+    error = assert_raises(ScheduleEntry::MeetingStateError) { entry.record_past_meeting!(@orga) }
+    assert_match(/pas passée/, error.message)
   end
 
   test "une réunion DÉJÀ démarrée ne se rattrape pas — elle se termine" do

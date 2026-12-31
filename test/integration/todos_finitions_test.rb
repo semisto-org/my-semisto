@@ -53,29 +53,29 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
     get todoset_path(@set, ancienne: 1)
     panel = css_select("[data-testid=todo-line-menu-panel]").first
 
-    lien = panel.css("[data-testid=todo-line-trash]").first
-    assert_equal "a", lien.name, "la Corbeille du panneau est un lien, pas un bouton qui commet"
-    assert_includes lien["href"], "corbeille=#{@tache.id}"
+    link = panel.css("[data-testid=todo-line-trash]").first
+    assert_equal "a", link.name, "la Corbeille du panneau est un lien, pas un bouton qui commet"
+    assert_includes link["href"], "corbeille=#{@tache.id}"
 
-    formulaires = panel.css("form").map { |f| f["action"].to_s }
-    assert_not_includes formulaires, trash_recording_path(@tache),
+    forms = panel.css("form").map { |f| f["action"].to_s }
+    assert_not_includes forms, trash_recording_path(@tache),
       "aucun formulaire du panneau n'envoie à la corbeille sans confirmation"
   end
 
   test "la carte ?corbeille annonce la destination et porte le vrai bouton" do
     get todoset_path(@set, corbeille: @tache.id, q: "clôture", ancienne: 1)
-    carte = css_select("#corbeille-#{@tache.id}").first
-    assert carte, "la carte de confirmation s'ouvre en place, comme les six gestes"
+    card = css_select("#corbeille-#{@tache.id}").first
+    assert card, "la carte de confirmation s'ouvre en place, comme les six gestes"
 
-    assert_includes carte.text, I18n.t("ui.corbeille_annonce", title: @tache.title),
+    assert_includes card.text, I18n.t("ui.corbeille_annonce", title: @tache.title),
       "la carte annonce la DESTINATION (récupérable), pas un « es-tu sûr ? »"
 
-    form = carte.css("form[action='#{trash_recording_path(@tache)}']").first
+    form = card.css("form[action='#{trash_recording_path(@tache)}']").first
     assert form, "le vrai bouton vit dans la carte"
     assert_equal "todoset", form.css("input[name=retour]").first&.[]("value"),
       "le geste confirmé revient à la liste, état de vue compris"
     assert_equal "clôture", form.css("input[name=q]").first&.[]("value")
-    assert carte.css("a").any? { |a| a.text.strip == I18n.t("ui.annuler") },
+    assert card.css("a").any? { |a| a.text.strip == I18n.t("ui.annuler") },
       "« Annuler » referme la carte sans JavaScript"
   end
 
@@ -99,8 +99,8 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   test "le formulaire d'édition porte une VRAIE case d'achèvement ; la création garde le span inerte" do
     get todoset_path(@set, edition: @tache.id, ancienne: 1)
     form = css_select("[data-testid=todo-edit-form]").first
-    case_reelle = form.css("input[type=checkbox][name='todo[completed]']").first
-    assert case_reelle, "la case de l'édition est un input — un contrôle inerte est un bouton qui ment (#598)"
+    actual_checkbox = form.css("input[type=checkbox][name='todo[completed]']").first
+    assert actual_checkbox, "la case de l'édition est un input — un contrôle inerte est un bouton qui ment (#598)"
     assert form.css("input[type=hidden][name='todo[completed]']").any?,
       "le champ caché permet de DÉCOCHER (rouvrir) en soumettant"
 
@@ -116,9 +116,9 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
     assert_difference -> { Notification.where(recipient: @guetteur, kind: "todo_completed").count }, 1 do
       patch todo_path(@tache), params: { todo: { title: @tache.title, completed: "1" }, contexte: "todoset" }
     end
-    tache = @tache.recordable.reload
-    assert tache.completed?
-    assert_equal @user, tache.completer, "c'est complete! qui a joué, pas un update! muet"
+    task = @tache.recordable.reload
+    assert task.completed?
+    assert_equal @user, task.completer, "c'est complete! qui a joué, pas un update! muet"
 
     patch todo_path(@tache), params: { todo: { title: @tache.title, completed: "0" }, contexte: "todoset" }
     assert_not @tache.recordable.reload.completed?, "décocher rouvre"
@@ -129,17 +129,17 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   end
 
   test "une SÉRIE n'offre pas la case, et le contrôleur l'ignore" do
-    serie = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
+    series = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                                recordable: Todo.new(due_on: Date.current, recurrence: "weekly",
                                                     recurrence_role: "series"),
                                title: "Arroser la serre")
-    get todoset_path(@set, edition: serie.id, ancienne: 1)
+    get todoset_path(@set, edition: series.id, ancienne: 1)
     form = css_select("[data-testid=todo-edit-form]").first
     assert_empty form.css("input[name='todo[completed]']"),
       "une série ne se coche pas : c'est le planning, pas le travail (#601)"
 
-    patch todo_path(serie), params: { todo: { title: serie.title, completed: "1" }, contexte: "todoset" }
-    assert_not serie.recordable.reload.completed?
+    patch todo_path(series), params: { todo: { title: series.title, completed: "1" }, contexte: "todoset" }
+    assert_not series.recordable.reload.completed?
   end
 
   # ── 4. Les boosts de la page de liste ───────────────────────────────────────
@@ -198,25 +198,25 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
     p = @liste.recordable.reload.hill_position.to_i
     assert_operator p, :<, 20, "le départ posé par `track_on_hill` est bien dans la zone de gauche"
 
-    libelle = css_select("[data-hill-pager-target=dotLabel]").first
-    assert libelle, "chaque point porte son étiquette"
-    assert_includes libelle["class"], "translate-x-0", "près du bord GAUCHE, l'étiquette se cale à gauche"
-    assert_includes libelle["class"], "items-start"
-    assert_includes libelle["style"], "left: #{p}%"
-    assert_equal 1, libelle.css("span.w-px").size, "et un trait la relie à son point"
+    label = css_select("[data-hill-pager-target=dotLabel]").first
+    assert label, "chaque point porte son étiquette"
+    assert_includes label["class"], "translate-x-0", "près du bord GAUCHE, l'étiquette se cale à gauche"
+    assert_includes label["class"], "items-start"
+    assert_includes label["style"], "left: #{p}%"
+    assert_equal 1, label.css("span.w-px").size, "et un trait la relie à son point"
 
     @liste.recordable.update!(hill_position: 90)
     get todoset_path(@set, ancienne: 1)
-    libelle = css_select("[data-hill-pager-target=dotLabel]").first
-    assert_includes libelle["class"], "-translate-x-full",
+    label = css_select("[data-hill-pager-target=dotLabel]").first
+    assert_includes label["class"], "-translate-x-full",
       "près du bord DROIT, elle se cale à droite — sinon elle sortirait du cadre"
-    assert_includes libelle["class"], "items-end"
-    assert_includes libelle["style"], "left: 90%"
+    assert_includes label["class"], "items-end"
+    assert_includes label["style"], "left: 90%"
 
     @liste.recordable.update!(hill_position: 50)
     get todoset_path(@set, ancienne: 1)
-    libelle = css_select("[data-hill-pager-target=dotLabel]").first
-    assert_includes libelle["class"], "-translate-x-1/2", "au milieu, elle est centrée sur son point"
-    assert_includes libelle["class"], "items-center"
+    label = css_select("[data-hill-pager-target=dotLabel]").first
+    assert_includes label["class"], "-translate-x-1/2", "au milieu, elle est centrée sur son point"
+    assert_includes label["class"], "items-center"
   end
 end

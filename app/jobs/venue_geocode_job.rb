@@ -20,11 +20,11 @@ class VenueGeocodeJob < ApplicationJob
   def perform(hub_id, location_id = nil, pause: CityGeocoder.pause)
     scope = TrainingLocation.where(hub_id: hub_id).to_place
     scope = scope.where(id: location_id) if location_id
-    scope.find_each do |venue|
-      point = TrainingLocation.locate(venue.address, pause: pause)
+    scope.find_each do |come|
+      point = TrainingLocation.locate(come.address, pause: pause)
       # Only if nobody placed it, or changed the address, in the meantime.
       if point
-        TrainingLocation.where(id: venue.id, address: venue.address, latitude: nil)
+        TrainingLocation.where(id: come.id, address: come.address, latitude: nil)
                         .update_all(latitude: point.first, longitude: point.last, updated_at: Time.current)
       end
       sleep pause if pause.positive?

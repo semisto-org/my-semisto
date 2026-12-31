@@ -44,14 +44,14 @@ module MySemisto
         return redirect_to(outlet_page(outlet, anchor: "acheter"), alert: t("my_semisto.semos_outlets.confirm_required"))
       end
 
-      bon = Semos::Purchase.buy!(member: current_member, outlet: outlet, quantity: params[:quantity])
-      codes = bon.promo_codes.order(:id).pluck(:code)
+      voucher = Semos::Purchase.buy!(member: current_member, outlet: outlet, quantity: params[:quantity])
+      codes = voucher.promo_codes.order(:id).pluck(:code)
       notice = if codes.any?
         t("my_semisto.semos_outlets.bought_promo", count: codes.size, codes: codes.to_sentence, activity: outlet.training_type.name)
       else
-        t("my_semisto.semos_outlets.bought", code: bon.code, pole: outlet.pole.label)
+        t("my_semisto.semos_outlets.bought", code: voucher.code, pole: outlet.pole.label)
       end
-      redirect_to outlet_page(outlet, anchor: "bon-#{bon.code}"), notice: notice
+      redirect_to outlet_page(outlet, anchor: "bon-#{voucher.code}"), notice: notice
     rescue Semos::Ledger::Error => e
       redirect_to outlet_page(outlet, anchor: "acheter"), alert: e.message.upcase_first
     end

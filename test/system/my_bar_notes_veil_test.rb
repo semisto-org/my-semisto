@@ -57,8 +57,8 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
       page.evaluate_script("parseFloat(getComputedStyle(document.querySelector('[data-testid=my-bar-veil]')).opacity)")
     end
 
-    apres = couleur_du_point(*point_de_page_par_defaut)
-    assert_equal reference, apres,
+    after = couleur_du_point(*point_de_page_par_defaut)
+    assert_equal reference, after,
       "ouvrir « Mes événements » — un panneau de 320 px — ne doit rien assombrir : " \
       "noter deux heures de pointage ou jeter un œil à ses tâches ne justifie pas d'éteindre l'écran"
   end
@@ -101,7 +101,7 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
     # pour ce cas précis : on exige que ce point-là soit bien servi par le voile
     # avant de cliquer, sans quoi le test ne prouverait rien.
     def cliquer_le_voile!
-      resultat = page.evaluate_script(<<~JS)
+      result = page.evaluate_script(<<~JS)
         (() => {
           const panneau = document.querySelector("[data-testid=tray-panel-notes]").getBoundingClientRect()
           const x = Math.round(window.innerWidth / 2)
@@ -113,20 +113,20 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
           return "ok"
         })()
       JS
-      assert_equal "ok", resultat
+      assert_equal "ok", result
     end
 
-    def assert_voile_retire(quand)
+    def assert_voile_retire(at_time)
       assert_no_selector "[data-testid=tray-notes][open]", wait: ATTENTE_SERVEUR
-      opacite = nil
+      opacity = nil
       assert_eventually 0.0 do
-        opacite = page.evaluate_script("parseFloat(getComputedStyle(document.querySelector('[data-testid=my-bar-veil]')).opacity)")
+        opacity = page.evaluate_script("parseFloat(getComputedStyle(document.querySelector('[data-testid=my-bar-veil]')).opacity)")
       end
-      assert_equal 0.0, opacite, "le voile survit #{quand} — l'application resterait éteinte"
+      assert_equal 0.0, opacity, "le voile survit #{at_time} — l'application resterait éteinte"
     end
 
     # Le cœur du banc : ouvrir, mesurer, fermer, re-mesurer, aux MÊMES points.
-    def mesurer_les_deux_etats!(largeur)
+    def mesurer_les_deux_etats!(width)
       ouvrir_le_pad!
 
       points = page.evaluate_script(<<~JS)
@@ -157,40 +157,40 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
       JS
 
       # ── ISC-943 : l'empilement se MESURE. ────────────────────────────────────
-      dessus_pad = element_au_point(*points["pad"])
-      assert_equal "pad", dessus_pad,
-        "au centre du pad, le clic doit atteindre le pad — pas le voile (#{largeur} px)"
-      dessus_icone = element_au_point_de("[data-testid=tray-toggle-bookmarks]")
-      assert_equal "icone", dessus_icone,
-        "au centre d'une icône de la My Bar, le clic doit atteindre l'icône — pas le voile (#{largeur} px)"
+      above_pad = element_au_point(*points["pad"])
+      assert_equal "pad", above_pad,
+        "au centre du pad, le clic doit atteindre le pad — pas le voile (#{width} px)"
+      above_icon = element_au_point_de("[data-testid=tray-toggle-bookmarks]")
+      assert_equal "icone", above_icon,
+        "au centre d'une icône de la My Bar, le clic doit atteindre l'icône — pas le voile (#{width} px)"
 
-      ouvert = couleurs_des_points(points.slice("page", "entete", "barre"))
-      page.save_screenshot(Rails.root.join("tmp", "1055-apres-#{largeur}.png").to_s)
+      open = couleurs_des_points(points.slice("page", "entete", "barre"))
+      page.save_screenshot(Rails.root.join("tmp", "1055-apres-#{width}.png").to_s)
 
       js_click "[data-testid=tray-toggle-notes]"
-      assert_voile_retire "à la fermeture (#{largeur} px)"
+      assert_voile_retire "à la fermeture (#{width} px)"
 
-      ferme = couleurs_des_points(points.slice("page", "entete", "barre"))
+      closed = couleurs_des_points(points.slice("page", "entete", "barre"))
 
-      puts "MESURE #{largeur} — " + %w[page entete barre].map { |n|
-        "#{n} #{ferme[n].inspect}→#{ouvert[n].inspect}"
+      puts "MESURE #{width} — " + %w[page entete barre].map { |n|
+        "#{n} #{closed[n].inspect}→#{open[n].inspect}"
       }.join(" · ")
 
       # ── ISC-942, moitié 1 : la page ET l'en-tête s'assombrissent VRAIMENT. ───
-      %w[page entete].each do |nom|
-        chute = 1.0 - (luminance(ouvert[nom]) / luminance(ferme[nom]))
-        assert chute >= CHUTE_MINIMALE,
-          "à #{largeur} px, « #{nom} » ne s'assombrit pas : #{ferme[nom].inspect} → #{ouvert[nom].inspect} " \
-          "(#{(chute * 100).round(1)} % de luminance perdue, minimum #{(CHUTE_MINIMALE * 100).round} %)"
+      %w[page entete].each do |name|
+        drop = 1.0 - (luminance(open[name]) / luminance(closed[name]))
+        assert drop >= CHUTE_MINIMALE,
+          "à #{width} px, « #{name} » ne s'assombrit pas : #{closed[name].inspect} → #{open[name].inspect} " \
+          "(#{(drop * 100).round(1)} % de luminance perdue, minimum #{(CHUTE_MINIMALE * 100).round} %)"
       end
-      ouvert_barre = ouvert["barre"]
-      ferme_barre  = ferme["barre"]
+      open_bar = open["barre"]
+      closed_bar  = closed["barre"]
 
       # ── ISC-942, moitié 2 : la My Bar, elle, ne bouge PAS. ───────────────────
-      ouvert_barre.each_with_index do |canal, i|
-        assert_in_delta ferme_barre[i], canal, TOLERANCE_BARRE,
-          "à #{largeur} px, la My Bar change de couleur quand le pad s'ouvre " \
-          "(#{ferme_barre.inspect} → #{ouvert_barre.inspect}) — c'est exactement ce que Michael refuse"
+      open_bar.each_with_index do |channel, i|
+        assert_in_delta closed_bar[i], channel, TOLERANCE_BARRE,
+          "à #{width} px, la My Bar change de couleur quand le pad s'ouvre " \
+          "(#{closed_bar.inspect} → #{open_bar.inspect}) — c'est exactement ce que Michael refuse"
       end
     end
 
@@ -210,8 +210,8 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
       JS
     end
 
-    def element_au_point_de(selecteur)
-      x, y = page.evaluate_script(<<~JS, selecteur)
+    def element_au_point_de(selector)
+      x, y = page.evaluate_script(<<~JS, selector)
         ((sel) => {
           const r = document.querySelector(sel).getBoundingClientRect()
           return [ Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2) ]
@@ -236,9 +236,9 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
     def couleurs_des_points(points)
       image = page.driver.browser.execute_cdp("Page.captureScreenshot", format: "png")
       pixels = Vips::Image.new_from_buffer(Base64.decode64(image["data"]), "")
-      echelle = pixels.width.to_f / page.evaluate_script("window.innerWidth")
+      scale = pixels.width.to_f / page.evaluate_script("window.innerWidth")
       points.transform_values do |(x, y)|
-        pixels.getpoint((x * echelle).round, (y * echelle).round).first(3).map(&:round)
+        pixels.getpoint((x * scale).round, (y * scale).round).first(3).map(&:round)
       end
     end
 

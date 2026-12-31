@@ -19,9 +19,9 @@ class AdministratioTableauFacturesTest < ActionDispatch::IntegrationTest
                                     street: "Rue des Saules 4", postal_code: "4000", city: "Liège")
   end
 
-  def brouillon(titre = "Formation taille", prix = "100,00")
-    @hub.sales_invoices.create!(title: titre, structure: @structure, contact: @client,
-                                lines_attributes: [ { description: "Journée", quantity: 1, unit_price_euros: prix, vat_rate: "21" } ])
+  def brouillon(title = "Formation taille", price = "100,00")
+    @hub.sales_invoices.create!(title: title, structure: @structure, contact: @client,
+                                lines_attributes: [ { description: "Journée", quantity: 1, unit_price_euros: price, vat_rate: "21" } ])
   end
 
   # Les 55 factures sans pagination, le total en pied et l'ordre des colonnes sont prouvés par

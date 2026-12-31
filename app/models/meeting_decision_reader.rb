@@ -113,9 +113,9 @@ class MeetingDecisionReader
   # Two wordings of one decision share most of the words of the shorter one. A
   # very short one has to be found whole: « Semisto Day » is everywhere.
   def same?(one, other)
-    small, large = [ one, other ].sort_by(&:size)
+    small, wide = [ one, other ].sort_by(&:size)
     return one == other if small.empty?
 
-    (small & large).size >= (small.size < 5 ? small.size : small.size * 0.6)
+    (small & wide).size >= (small.size < 5 ? small.size : small.size * 0.6)
   end
 end

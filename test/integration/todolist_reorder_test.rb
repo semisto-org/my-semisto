@@ -48,33 +48,33 @@ class TodolistReorderTest < ActionDispatch::IntegrationTest
     # Et l'écran rend bien ce nouvel ordre — la preuve du « survit au rechargement ».
     get todoset_path(@todoset, ancienne: 1)
     assert_response :success
-    rendu = css_select("[data-todolist-drag-list-id]").map { |el| el["data-todolist-drag-list-id"].to_i }
-    assert_equal [ @c.id, @a.id, @b.id ], rendu
+    render = css_select("[data-todolist-drag-list-id]").map { |el| el["data-todolist-drag-list-id"].to_i }
+    assert_equal [ @c.id, @a.id, @b.id ], render
   end
 
   test "une liste d'un AUTRE todoset est refusée et rien ne bouge" do
-    autre_set = @project.install_tool!(kind: "todoset", name: "Plus tard", creator: @user).root_recording
-    etrangere = Recording.compose!(bucket: @project, creator: @user, parent: autre_set,
+    other_set = @project.install_tool!(kind: "todoset", name: "Plus tard", creator: @user).root_recording
+    foreign = Recording.compose!(bucket: @project, creator: @user, parent: other_set,
                                    recordable: Todolist.new, title: "Ailleurs")
     patch reorder_todoset_todolists_path(@todoset), as: :json,
-          params: { order: [ { id: etrangere.id, position: 0 }, { id: @a.id, position: 1 } ] }
+          params: { order: [ { id: foreign.id, position: 0 }, { id: @a.id, position: 1 } ] }
     assert_response :not_found
-    assert_equal autre_set.id, etrangere.reload.parent_id
+    assert_equal other_set.id, foreign.reload.parent_id
     assert_nil @a.reload.position
   end
 
   test "une liste d'un autre HUB est refusée" do
-    autre_hub = hubs(:catalunya)
-    autre_user = User.create!(email_address: "pau-listes@example.cat", password: "password", full_name: "Pau")
-    Membership.create!(user: autre_user, hub: autre_hub, role: "member")
-    projet_cat = Project.create!(hub: autre_hub, name: "Cat", kind: "circle", creator: autre_user)
-    set_cat = projet_cat.install_tool!(kind: "todoset", name: "Feina", creator: autre_user).root_recording
-    liste_cat = Recording.compose!(bucket: projet_cat, creator: autre_user, parent: set_cat,
+    other_hub = hubs(:catalunya)
+    other_user = User.create!(email_address: "pau-listes@example.cat", password: "password", full_name: "Pau")
+    Membership.create!(user: other_user, hub: other_hub, role: "member")
+    cat_project = Project.create!(hub: other_hub, name: "Cat", kind: "circle", creator: other_user)
+    set_cat = cat_project.install_tool!(kind: "todoset", name: "Feina", creator: other_user).root_recording
+    cat_list = Recording.compose!(bucket: cat_project, creator: other_user, parent: set_cat,
                                    recordable: Todolist.new, title: "Llista")
     patch reorder_todoset_todolists_path(@todoset), as: :json,
-          params: { order: [ { id: liste_cat.id, position: 0 } ] }
+          params: { order: [ { id: cat_list.id, position: 0 } ] }
     assert_response :not_found
-    assert_nil liste_cat.reload.position
+    assert_nil cat_list.reload.position
   end
 
   test "réordonner les GROUPES dans LEUR liste" do
@@ -85,11 +85,11 @@ class TodolistReorderTest < ActionDispatch::IntegrationTest
   end
 
   test "un groupe d'une AUTRE liste est refusé — le cross-conteneur ne passe pas" do
-    etranger = compose_group(@b, "Phase B")
+    foreign = compose_group(@b, "Phase B")
     patch reorder_todolist_todo_groups_path(@a), as: :json,
-          params: { order: [ { id: etranger.id, position: 0 }, { id: @g1.id, position: 1 } ] }
+          params: { order: [ { id: foreign.id, position: 0 }, { id: @g1.id, position: 1 } ] }
     assert_response :not_found
-    assert_equal @b.id, etranger.reload.parent_id
+    assert_equal @b.id, foreign.reload.parent_id
     assert_equal [ "Phase 1", "Phase 2" ], @a.todo_groups.map(&:title)
   end
 
@@ -105,8 +105,8 @@ class TodolistReorderTest < ActionDispatch::IntegrationTest
     get todoset_path(@todoset, display: "cards", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todoset-cards]", 0
-    titres = css_select("[data-testid=todolist-permalink]").map { |el| el.text.strip }
-    assert_equal [ "Plantation", "Récolte", "Semis" ], titres.first(3)
+    titles = css_select("[data-testid=todolist-permalink]").map { |el| el.text.strip }
+    assert_equal [ "Plantation", "Récolte", "Semis" ], titles.first(3)
   end
 
   test "contrat DOM : en-têtes saisissables, blocs identifiés, drag des tâches intact" do

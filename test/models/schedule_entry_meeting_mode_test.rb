@@ -45,16 +45,16 @@ class ScheduleEntryMeetingModeTest < ActiveSupport::TestCase
   end
 
   test "un point d'un AUTRE événement est refusé" do
-    autre = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
+    other = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
                                recordable: ScheduleEntry.new(starts_at: 3.days.from_now),
                                title: "Autre réunion").recordable
-    autre.designate_organizers!([ @organisateur.id ])
+    other.designate_organizers!([ @organisateur.id ])
     Current.user = @organisateur
-    intrus = autre.agenda_items.create!(kind: "point", title: "Point intrus", position: 0)
+    intruder = other.agenda_items.create!(kind: "point", title: "Point intrus", position: 0)
     Current.user = nil
 
     @entry.start_meeting!(@organisateur)
-    assert_raises(ScheduleEntry::MeetingStateError) { @entry.move_to_agenda_item!(intrus, @organisateur) }
+    assert_raises(ScheduleEntry::MeetingStateError) { @entry.move_to_agenda_item!(intruder, @organisateur) }
     assert_nil @entry.reload.current_agenda_item_id
   end
 

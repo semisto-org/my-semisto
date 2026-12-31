@@ -25,9 +25,9 @@ class AdministratioContributionCotisationsTest < ActiveSupport::TestCase
   end
 
   test "simulation : liste les cotisations à corriger, n'écrit rien" do
-    sortie = run_task
-    assert_match(/#{@stripe.piece_reference}.*contribution 0,00 € → 60,00 €/, sortie)
-    assert_match(/2 cotisation\(s\) à corriger/, sortie)
+    output = run_task
+    assert_match(/#{@stripe.piece_reference}.*contribution 0,00 € → 60,00 €/, output)
+    assert_match(/2 cotisation\(s\) à corriger/, output)
     assert_equal 0, @stripe.reload.contribution_cents
   end
 

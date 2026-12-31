@@ -40,16 +40,16 @@ class BookmarksWebTest < ActionDispatch::IntegrationTest
 
     get my_bookmarks_path(ancienne: 1)
     assert_response :success
-    lien = css_select("[data-testid=bookmark-row] a").first
-    assert lien, "la ligne doit porter un lien"
-    assert_not_equal project_path(@message.bucket), lien["href"],
+    link = css_select("[data-testid=bookmark-row] a").first
+    assert link, "la ligne doit porter un lien"
+    assert_not_equal project_path(@message.bucket), link["href"],
       "mener au projet, c'est perdre ce que le signet désignait"
 
     # On SUIT le lien : une destination qui a la bonne forme mais ne mène nulle
     # part serait exactement le genre de preuve creuse qui a laissé passer deux
     # tests menteurs cette nuit sur la My Bar.
     # La page d'un message est celle de l'app React (#293) : le lien v1 y mène, pas au projet.
-    get lien["href"]
+    get link["href"]
     assert_redirected_to "/app/projects/#{@message.bucket_id}/messages/#{@message.id}"
   end
 

@@ -42,15 +42,15 @@ class ReportsScreensTest < ApplicationSystemTestCase
 
   def seed_finance
     pole = @hub.poles.create!(label: "Design Lab", position: 1)
-    autre = @hub.poles.create!(label: "Pépinière", position: 2)
+    other = @hub.poles.create!(label: "Pépinière", position: 2)
     e = @hub.expenses.create!(name: "Plants et terreau", amount_excl_vat_cents: 128_000, invoice_date: Date.current - 40)
     e.expense_poles.create!(pole: pole)
     e.allocations.create!(project: @project, amount_cents: 128_000)
-    partagee = @hub.expenses.create!(name: "Outillage partagé", amount_excl_vat_cents: 64_000, invoice_date: Date.current - 15)
-    [ pole, autre ].each { |p| partagee.expense_poles.create!(pole: p) }
+    shared = @hub.expenses.create!(name: "Outillage partagé", amount_excl_vat_cents: 64_000, invoice_date: Date.current - 15)
+    [ pole, other ].each { |p| shared.expense_poles.create!(pole: p) }
     @hub.expenses.create!(name: "Frais divers", amount_excl_vat_cents: 21_000, invoice_date: Date.current - 5)
     @hub.revenues.create!(name: "Formation jardin-forêt", amount_excl_vat_cents: 340_000, date: Date.current - 20, pole: pole, project: @project)
-    @hub.revenues.create!(name: "Vente de plants", amount_excl_vat_cents: 96_000, date: Date.current - 3, pole: autre)
+    @hub.revenues.create!(name: "Vente de plants", amount_excl_vat_cents: 96_000, date: Date.current - 3, pole: other)
   end
 
   def seed_timesheets
@@ -60,10 +60,10 @@ class ReportsScreensTest < ApplicationSystemTestCase
     [ [ @user, 6.5, true, false, "Design du verger" ],
       [ @user, 3.0, false, false, "Chantier collectif" ],
       [ @other, 4.25, true, false, "Suivi de chantier" ],
-      [ @other, 2.0, true, true, "Reprise hors forfait" ] ].each do |u, hours, billable, au_dela, label|
+      [ @other, 2.0, true, true, "Reprise hors forfait" ] ].each do |u, hours, billable, beyond, label|
       Recording.compose!(bucket: @project, creator: u, parent: root,
                          recordable: Timesheet.new(user: u, hours: hours, worked_on: Date.current - 3,
-                                                   billable: billable, beyond_package: au_dela), title: label)
+                                                   billable: billable, beyond_package: beyond), title: label)
     end
   end
 

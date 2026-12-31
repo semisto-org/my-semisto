@@ -14,9 +14,9 @@ class AgendaGrilleV2SystemTest < ApplicationSystemTestCase
     @mercredi = @lundi + 2
   end
 
-  def evenement(titre, debut:, fin:, **attrs)
+  def evenement(title, debut:, fin:, **attrs)
     entry = ScheduleEntry.new(starts_at: @mercredi.in_time_zone.change(hour: debut), ends_at: @mercredi.in_time_zone.change(hour: fin), **attrs)
-    Recording.compose!(bucket: @projet, creator: @moi, parent: @agenda, title: titre, recordable: entry)
+    Recording.compose!(bucket: @projet, creator: @moi, parent: @agenda, title: title, recordable: entry)
   end
 
   test "sur grand écran, chaque événement est à son heure et deux événements simultanés se partagent la colonne" do
@@ -26,14 +26,14 @@ class AgendaGrilleV2SystemTest < ApplicationSystemTestCase
     visit "/app/agenda?view=week&date=#{@mercredi.iso8601}"
 
     within("[data-testid=agenda-grille-semaine]") do
-      taille = find("a[aria-label^='Taille des fruitiers, ']")
-      assert_match(/\ATaille des fruitiers, mercredi \d+ \p{L}+, 10:00 à 12:00, Les 4 Sources/, taille["aria-label"])
-      bloc = taille.find(:xpath, "ancestor::li[1]")
-      assert_equal "6rem", bloc[:style][/top: ([\d.]+rem)/, 1]
-      assert_equal "50%", bloc[:style][/width: ([\d.]+%)/, 1]
-      greffe = find("a[aria-label^='Atelier greffe']").find(:xpath, "ancestor::li[1]")
-      assert_equal "50%", greffe[:style][/left: ([\d.]+%)/, 1]
-      assert_includes taille[:href], "/open/recording/"
+      size = find("a[aria-label^='Taille des fruitiers, ']")
+      assert_match(/\ATaille des fruitiers, mercredi \d+ \p{L}+, 10:00 à 12:00, Les 4 Sources/, size["aria-label"])
+      block = size.find(:xpath, "ancestor::li[1]")
+      assert_equal "6rem", block[:style][/top: ([\d.]+rem)/, 1]
+      assert_equal "50%", block[:style][/width: ([\d.]+%)/, 1]
+      registry = find("a[aria-label^='Atelier greffe']").find(:xpath, "ancestor::li[1]")
+      assert_equal "50%", registry[:style][/left: ([\d.]+%)/, 1]
+      assert_includes size[:href], "/open/recording/"
     end
   end
 

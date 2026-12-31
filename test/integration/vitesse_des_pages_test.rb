@@ -39,7 +39,7 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
 
   test "le nombre de requêtes d'une page ne grandit plus avec les notifications ni les visages" do
     get drafts_path(v1: 1) # chauffe (caches de schéma, session)
-    avant = requetes_de { get drafts_path(v1: 1) }
+    before = requetes_de { get drafts_path(v1: 1) }
 
     40.times { Notification.create!(recipient: @moi, actor: @autre, recording: @message, kind: "comment", hub: @hub) }
     5.times do |i|
@@ -47,28 +47,28 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
       Membership.create!(user: u, hub: @hub)
       @projet.project_memberships.create!(user: u)
     end
-    apres = requetes_de { get drafts_path(v1: 1) }
+    after = requetes_de { get drafts_path(v1: 1) }
 
-    assert_equal avant, apres, "une page légère paie le même nombre de requêtes, quel que soit le volume autour"
+    assert_equal before, after, "une page légère paie le même nombre de requêtes, quel que soit le volume autour"
   end
 
   test "le menu de saut d'un membre non admin ne charge pas les membres projet par projet" do
-    membre = @autre
-    Membership.find_or_create_by!(user: membre, hub: @hub).update_column(:role, "member")
+    member = @autre
+    Membership.find_or_create_by!(user: member, hub: @hub).update_column(:role, "member")
     8.times { |i| Project.create!(hub: @hub, name: "Invité #{i}", kind: "circle", creator: @moi) }
-    sign_in_as membre
+    sign_in_as member
     post switch_hub_path(@hub)
 
     get drafts_path(v1: 1)
-    requetes = requetes_sql { get drafts_path(v1: 1) }
-    assert_empty requetes.grep(/FROM "users" INNER JOIN "project_memberships"/),
+    queries = requetes_sql { get drafts_path(v1: 1) }
+    assert_empty queries.grep(/FROM "users" INNER JOIN "project_memberships"/),
       "la visibilité se lit en SQL (`accessible_to`), pas en chargeant les membres de chaque projet"
   end
 
   test "le cadre pose ses questions une fois, même rendu deux fois (barre et tiroir)" do
     get drafts_path(v1: 1)
-    requetes = requetes_sql { get drafts_path(v1: 1) }
-    assert_operator requetes.grep(/\ASELECT [^(]*FROM "interface_grants"/).size, :<=, 1,
+    queries = requetes_sql { get drafts_path(v1: 1) }
+    assert_operator queries.grep(/\ASELECT [^(]*FROM "interface_grants"/).size, :<=, 1,
       "les droits d'app se lisent en une requête, pas une par app ni par rendu du cadre"
   end
 
@@ -79,16 +79,16 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
   test "l'Activité, les Rapports et les Archives coûtent autant de requêtes avec 3 ou 15 projets" do
     pages = [ activity_feed_path, reports_path(ancienne: 1), "/api/v1/my/project_archives" ]
     pages.each { |p| get p }
-    avant = pages.to_h { |p| [ p, requetes_de { get p } ] }
+    before = pages.to_h { |p| [ p, requetes_de { get p } ] }
 
     12.times do |i|
-      projet = Project.create!(hub: @hub, name: "Volume #{i}", kind: "circle", creator: @moi)
-      projet.needle_updates.create!(person: @moi, status: "on_track")
+      project = Project.create!(hub: @hub, name: "Volume #{i}", kind: "circle", creator: @moi)
+      project.needle_updates.create!(person: @moi, status: "on_track")
     end
-    apres = pages.to_h { |p| [ p, requetes_de { get p } ] }
+    after = pages.to_h { |p| [ p, requetes_de { get p } ] }
 
     pages.each do |p|
-      assert_operator apres[p], :<=, avant[p] + 2, "#{p} : #{avant[p]} requêtes avec peu de projets, #{apres[p]} avec 12 de plus"
+      assert_operator after[p], :<=, before[p] + 2, "#{p} : #{before[p]} requêtes avec peu de projets, #{after[p]} avec 12 de plus"
     end
   end
 
@@ -99,14 +99,14 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
   # compterait plus rien.
   def requetes_sql
     ActiveRecord::Base.connection.clear_query_cache
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
-      requetes << payload[:sql] unless payload[:name] == "SCHEMA" || payload[:cached]
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      queries << payload[:sql] unless payload[:name] == "SCHEMA" || payload[:cached]
     end
     yield
-    requetes
+    queries
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
   def requetes_de(&) = requetes_sql(&).size

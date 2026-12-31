@@ -14,15 +14,15 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
   def fil
     @fil ||= begin
       session = session_academy!(hub: @hub, user: @user)
-      tableau = session.install_tool!(kind: "message_board", name: "Messages", creator: @user).root_recording
-      Recording.compose!(bucket: session, creator: @user, parent: tableau,
+      table = session.install_tool!(kind: "message_board", name: "Messages", creator: @user).root_recording
+      Recording.compose!(bucket: session, creator: @user, parent: table,
                          recordable: Message.new(body: "<div>Point météo</div>"), title: "Point météo")
     end
   end
 
   test "aucune route ne clôt ni ne rouvre un fil" do
-    chemins = Rails.application.routes.routes.map { |r| r.path.spec.to_s }
-    assert_empty chemins.grep(/(close|reopen)_comments/)
+    paths = Rails.application.routes.routes.map { |r| r.path.spec.to_s }
+    assert_empty paths.grep(/(close|reopen)_comments/)
   end
 
   test "un fil clos autrefois montre son composeur et accepte un commentaire" do
@@ -39,8 +39,8 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
   end
 
   test "sous un document, pas de note vocale" do
-    coffre = fil.bucket.install_tool!(kind: "vault", name: "Documents", creator: @user).root_recording
-    document = Recording.compose!(bucket: fil.bucket, creator: @user, parent: coffre,
+    vault = fil.bucket.install_tool!(kind: "vault", name: "Documents", creator: @user).root_recording
+    document = Recording.compose!(bucket: fil.bucket, creator: @user, parent: vault,
                                   recordable: Document.new(body: "<div>Plan</div>"), title: "Plan")
     get document_path(document)
     assert_response :success

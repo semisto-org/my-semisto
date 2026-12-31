@@ -54,22 +54,22 @@ class NouvellesDuMoisReserveesTest < ActionDispatch::IntegrationTest
   end
 
   test "ailleurs qu'au QG, la catégorie du même nom reste libre" do
-    projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
-    projet.project_memberships.create!(user: @membre)
-    board = projet.install_tool!(kind: "message_board", name: "Fil", creator: @admin).root_recording
-    cat = MessageCategory.append(projet, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
+    project = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
+    project.project_memberships.create!(user: @membre)
+    board = project.install_tool!(kind: "message_board", name: "Fil", creator: @admin).root_recording
+    cat = MessageCategory.append(project, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
     recording = Message.post!(board, creator: @membre, title: "Interne", body: "<p>x</p>", category_id: cat.id, notify: "none")
     assert_equal cat, recording.recordable.message_category
   end
 
   test "un brouillon de membre perd la catégorie, celui d'un admin la garde" do
-    brouillon = @membre.drafts.new(hub: @hub, title: "B", body: "x", message_board_recording: @board)
-    brouillon.apply_composer_choices(category_id: @nouvelles.id)
-    assert_nil brouillon.message_category
+    draft = @membre.drafts.new(hub: @hub, title: "B", body: "x", message_board_recording: @board)
+    draft.apply_composer_choices(category_id: @nouvelles.id)
+    assert_nil draft.message_category
 
-    brouillon = @admin.drafts.new(hub: @hub, title: "B", body: "x", message_board_recording: @board)
-    brouillon.apply_composer_choices(category_id: @nouvelles.id)
-    assert_equal @nouvelles, brouillon.message_category
+    draft = @admin.drafts.new(hub: @hub, title: "B", body: "x", message_board_recording: @board)
+    draft.apply_composer_choices(category_id: @nouvelles.id)
+    assert_equal @nouvelles, draft.message_category
   end
 
   test "l'API répond 403 news_admins_only à un membre" do
@@ -189,10 +189,10 @@ class NouvellesDuMoisReserveesTest < ActionDispatch::IntegrationTest
     assert_raises(MessageCategory::Reserved) { @nouvelles.discard!(by: @membre) }
     assert_raises(ArgumentError) { @annonce.discard! }
 
-    projet = Project.create!(hub: @hub, name: "Verger sud", kind: "circle", creator: @admin)
-    libre = MessageCategory.append(projet, { name: "Nouvelles du mois" }, by: @membre)
-    assert libre.persisted?
-    assert libre.rename({ name: "Autre" }, by: @membre)
-    libre.discard!(by: @membre)
+    project = Project.create!(hub: @hub, name: "Verger sud", kind: "circle", creator: @admin)
+    free = MessageCategory.append(project, { name: "Nouvelles du mois" }, by: @membre)
+    assert free.persisted?
+    assert free.rename({ name: "Autre" }, by: @membre)
+    free.discard!(by: @membre)
   end
 end

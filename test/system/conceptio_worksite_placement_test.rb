@@ -29,9 +29,9 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   MOBILE_390 = [ 390, 844 ].freeze
 
   class ClientDeSonde < ImmichClient
-    def initialize(medias)
+    def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = medias
+      @medias = media
     end
 
     def configured? = true
@@ -114,17 +114,17 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
   # APRÈS, une seule fois, en coordonnées d'écran — il ne tient plus de nœud.
   def toucher!(selector)
     point = sur_le_noeud_vivant!("point de toucher de #{selector}") do
-      element = find(selector)
-      page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", element)
-      page.evaluate_script(<<~JS, element)
+      item = find(selector)
+      page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", item)
+      page.evaluate_script(<<~JS, item)
         ((node) => { const r = node.getBoundingClientRect()
                      return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })(arguments[0])
       JS
     end
-    navigateur = page.driver.browser
-    navigateur.execute_cdp("Input.dispatchTouchEvent", type: "touchStart",
+    browser = page.driver.browser
+    browser.execute_cdp("Input.dispatchTouchEvent", type: "touchStart",
                            touchPoints: [ { x: point["x"], y: point["y"] } ])
-    navigateur.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
+    browser.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
   end
 
   def plan = find("[data-testid=worksite-plan]")
@@ -157,9 +157,9 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
       sur_le_noeud_vivant!("plan du chantier, avant le glissé") do
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", plan)
       end
-      vignette = find("[data-testid=place-asset-sans]")
-      cible = plan
-      boite = boite_du_plan
+      thumbnail = find("[data-testid=place-asset-sans]")
+      target = plan
+      box = boite_du_plan
 
       # Un glissement JOUÉ : pression sur la vignette, déplacement en plusieurs
       # temps (une seule étape ne produirait pas de `pointermove` intermédiaire,
@@ -169,17 +169,17 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
       dx = -160
       dy = 60
       page.driver.browser.action
-          .move_to(vignette.native).click_and_hold
-          .move_to(cible.native, 0, 0)
+          .move_to(thumbnail.native).click_and_hold
+          .move_to(target.native, 0, 0)
           .move_by(dx, dy)
           .release.perform
 
       position = attendre_en_base!("le glissement n'a écrit aucune position") do
         @scene.reload.album_position_for("asset-sans")
       end
-      assert_in_delta 0.5 + (dx / boite["w"]), position["x"].to_f, 0.03,
+      assert_in_delta 0.5 + (dx / box["w"]), position["x"].to_f, 0.03,
                       "la fraction en X ne suit pas l'endroit du lâcher"
-      assert_in_delta 0.5 + (dy / boite["h"]), position["y"].to_f, 0.03,
+      assert_in_delta 0.5 + (dy / box["h"]), position["y"].to_f, 0.03,
                       "la fraction en Y ne suit pas l'endroit du lâcher"
 
       # Et l'écran revient avec l'épingle : le losange, pas le disque.
@@ -216,12 +216,12 @@ class ConceptioWorksitePlacementTest < ApplicationSystemTestCase
       sur_le_noeud_vivant!("plan du chantier, avant le dépôt au doigt") do
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", plan)
       end
-      coin = page.evaluate_script(<<~JS)
+      corner = page.evaluate_script(<<~JS)
         (() => { const r = document.querySelector('[data-testid=worksite-plan]').getBoundingClientRect()
                  return { x: r.left + r.width / 4, y: r.top + r.height / 2 } })()
       JS
       page.driver.browser.execute_cdp("Input.dispatchTouchEvent", type: "touchStart",
-                                      touchPoints: [ { x: coin["x"], y: coin["y"] } ])
+                                      touchPoints: [ { x: corner["x"], y: corner["y"] } ])
       page.driver.browser.execute_cdp("Input.dispatchTouchEvent", type: "touchEnd", touchPoints: [])
 
       position = attendre_en_base!("le dépôt au doigt n'a écrit aucune position") do

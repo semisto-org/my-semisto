@@ -23,23 +23,23 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres: [ @moi ], hub: @hub)
+  def projet(name, membres: [ @moi ], hub: @hub)
     Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @coffre = p.install_tool!(kind: "vault", creator: @autre).root_recording
       p
     end
   end
 
-  def dossier(projet, titre, parent: @coffre)
-    Current.set(user: @autre, hub: projet.hub) do
-      Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Vault.new, title: titre)
+  def dossier(project, title, parent: @coffre)
+    Current.set(user: @autre, hub: project.hub) do
+      Recording.compose!(bucket: project, creator: @autre, parent: parent, recordable: Vault.new, title: title)
     end
   end
 
-  def lien(projet, url, parent: @coffre, titre: nil, notes: nil)
-    Current.set(user: @autre, hub: projet.hub) do
+  def lien(project, url, parent: @coffre, titre: nil, notes: nil)
+    Current.set(user: @autre, hub: project.hub) do
       CloudLink.post!(parent, creator: @autre, url: url, service: nil, notes: notes, title: titre, notify: "none")
     end
   end
@@ -95,12 +95,12 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
   test "la page d'un lien commenté et cité ailleurs rend ses commentaires et ses références" do
     p = projet("Verger")
     l = lien(p, "https://drive.google.com/file/d/abc", titre: "Relevé")
-    ferme = projet("Cercle fermé", membres: [])
-    tableau = Current.set(user: @autre, hub: @hub) { p.install_tool!(kind: "message_board", creator: @autre).root_recording }
+    closed = projet("Cercle fermé", membres: [])
+    table = Current.set(user: @autre, hub: @hub) { p.install_tool!(kind: "message_board", creator: @autre).root_recording }
     cite = %(<p>Voir <a href="/cloud_links/#{l.id}">le relevé</a></p>)
-    visible = Current.set(user: @autre, hub: @hub) { Message.post!(tableau, creator: @autre, title: "Récap", body: cite, notify: "none") }
-    tableau_ferme = Current.set(user: @autre, hub: @hub) { ferme.install_tool!(kind: "message_board", creator: @autre).root_recording }
-    secret = Current.set(user: @autre, hub: @hub) { Message.post!(tableau_ferme, creator: @autre, title: "Confidentiel", body: cite, notify: "none") }
+    visible = Current.set(user: @autre, hub: @hub) { Message.post!(table, creator: @autre, title: "Récap", body: cite, notify: "none") }
+    closed_table = Current.set(user: @autre, hub: @hub) { closed.install_tool!(kind: "message_board", creator: @autre).root_recording }
+    secret = Current.set(user: @autre, hub: @hub) { Message.post!(closed_table, creator: @autre, title: "Confidentiel", body: cite, notify: "none") }
     [ visible, secret ].each(&:sync_references!)
     Current.set(user: @autre, hub: @hub) { l.comment!(creator: @autre, summon: false, body: "<p>Bien reçu.</p>") }
 
@@ -147,13 +147,13 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
 
   test "hors d'un coffre visible ou à la corbeille : 404" do
     p = projet("Verger")
-    jete = lien(p, "https://exemple.org/jete")
-    Current.set(user: @autre, hub: @hub) { jete.trash! }
-    get "#{base(p)}/#{jete.id}"
+    discarded = lien(p, "https://exemple.org/jete")
+    Current.set(user: @autre, hub: @hub) { discarded.trash! }
+    get "#{base(p)}/#{discarded.id}"
     assert_response :not_found
 
-    autre = projet("Ailleurs")
-    l = lien(autre, "https://exemple.org/ailleurs")
+    other = projet("Ailleurs")
+    l = lien(other, "https://exemple.org/ailleurs")
     get "#{base(p)}/#{l.id}"
     assert_response :not_found
     patch "#{base(p)}/#{l.id}", params: { title: "Piraté" }, headers: ORIGINE, as: :json
@@ -223,38 +223,38 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
   test "le filtre des pièces des notes ne se contourne pas : sgid d'ailleurs, figure Trix, url javascript" do
     p = projet("Verger")
     l = lien(p, "https://exemple.org/plan")
-    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
-    sgid = etranger.attachable_sgid
+    foreign = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    sgid = foreign.attachable_sgid
     {
       "sgid d'ailleurs" => %(<p>a</p><action-text-attachment sgid="#{sgid}"></action-text-attachment>),
       "figure data-trix-attachment" => %(<p>b</p><figure data-trix-attachment='{"sgid":"#{sgid}","contentType":"image/png"}'></figure>),
       "url javascript" => %(<p>c</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>)
-    }.each do |cas, corps|
-      patch "#{base(p)}/#{l.id}", params: { notes: corps }, headers: ORIGINE, as: :json
-      assert_response :success, cas
-      assert_equal 0, l.reload.recordable.notes.body.attachments.size, "#{cas} : aucune pièce attachée"
-      assert_not_includes l.recordable.notes.to_s, "secret.png", cas
+    }.each do |item, body|
+      patch "#{base(p)}/#{l.id}", params: { notes: body }, headers: ORIGINE, as: :json
+      assert_response :success, item
+      assert_equal 0, l.reload.recordable.notes.body.attachments.size, "#{item} : aucune pièce attachée"
+      assert_not_includes l.recordable.notes.to_s, "secret.png", item
     end
   end
 
   test "titre seul : mention et image distante conservées, les notes ne sont pas réécrites" do
     p = projet("Verger")
     l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")
-    brut = %(<p>Merci </p><action-text-attachment content-type="application/vnd.actiontext.mention" content="&lt;span&gt;@Julie&lt;/span&gt;"></action-text-attachment><action-text-attachment url="https://exemple.org/photo.png" content-type="image/png"></action-text-attachment>)
-    ActionText::RichText.where(record: l.recordable).update_all(body: brut)
-    avant = l.recordable.reload.notes.body.to_html
-    assert_includes avant, "photo.png"
+    raw = %(<p>Merci </p><action-text-attachment content-type="application/vnd.actiontext.mention" content="&lt;span&gt;@Julie&lt;/span&gt;"></action-text-attachment><action-text-attachment url="https://exemple.org/photo.png" content-type="image/png"></action-text-attachment>)
+    ActionText::RichText.where(record: l.recordable).update_all(body: raw)
+    before = l.recordable.reload.notes.body.to_html
+    assert_includes before, "photo.png"
     patch "#{base(p)}/#{l.id}", params: { title: "Plan du verger" }, headers: ORIGINE, as: :json
     assert_response :success
     assert_equal "Plan du verger", l.reload.title
-    assert_equal avant, l.recordable.reload.notes.body.to_html
+    assert_equal before, l.recordable.reload.notes.body.to_html
   end
 
   test "ajouter : un sgid d'un autre corps n'est pas attaché aux notes du nouveau lien" do
     p = projet("Verger")
-    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    foreign = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
     post base(p), params: { vault_id: @coffre.id, url: "https://exemple.org/plan", notify: "none",
-                            notes: %(<p>a</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+                            notes: %(<p>a</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
     assert_response :created
     r = Recording.find(JSON.parse(response.body).dig("cloud_link", "id"))
     assert_equal 0, r.recordable.notes.body.attachments.size

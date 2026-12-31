@@ -17,8 +17,8 @@ class Administratio::FournisseurFiche
   DEPENSES_V2 = "/app/administration/expenses".freeze
   RECETTES_V2 = "/app/administration/revenues".freeze
 
-  def initialize(fournisseur)
-    @f = fournisseur
+  def initialize(supplier)
+    @f = supplier
   end
 
   def as_json(*)
@@ -72,13 +72,13 @@ class Administratio::FournisseurFiche
   # Par année, ou par trimestre quand un exercice est choisi (la clé de la ligne
   # est alors « T1 »…). La ligne « total » n'existe que s'il y a plusieurs lignes.
   def par_periode
-    lignes = @f.par_periode.map do |r|
+    rows = @f.par_periode.map do |r|
       { periode: r.annee.to_s, annee: (r.annee if r.annee.is_a?(Integer)),
         depenses_ht: r.depenses_ht, depenses_tva: r.depenses_tva, depenses_ttc: r.depenses_ttc, depenses_nb: r.depenses_nb,
         recettes_ttc: r.recettes_ttc, recettes_nb: r.recettes_nb }
     end
-    { mode: (@f.annee ? "trimestre" : "annee"), annee: @f.annee, lignes: lignes,
-      total: (lignes.size > 1 ? { depenses_ht: @f.depenses_ht, depenses_tva: lignes.sum { _1[:depenses_tva] }, depenses_ttc: @f.depenses_ttc,
+    { mode: (@f.annee ? "trimestre" : "annee"), annee: @f.annee, lignes: rows,
+      total: (rows.size > 1 ? { depenses_ht: @f.depenses_ht, depenses_tva: rows.sum { _1[:depenses_tva] }, depenses_ttc: @f.depenses_ttc,
                                   recettes_ttc: @f.recettes_ttc, pieces: @f.depenses_nb + @f.recettes_nb } : nil) }
   end
 
@@ -91,8 +91,8 @@ class Administratio::FournisseurFiche
   end
 
   def par_categorie
-    @f.par_categorie.first(CATEGORIES).map do |categorie, cents, nb|
-      { libelle: categorie.presence || I18n.t("administratio.fournisseurs.page.sans_categorie"), cents: cents, nb: nb }
+    @f.par_categorie.first(CATEGORIES).map do |category, cents, nb|
+      { libelle: category.presence || I18n.t("administratio.fournisseurs.page.sans_categorie"), cents: cents, nb: nb }
     end
   end
 
@@ -111,19 +111,19 @@ class Administratio::FournisseurFiche
   # Les pièces, dépenses et recettes mêlées, la plus récente d'abord.
   # Une dépense et une recette s'ouvrent dans le tiroir de leur liste.
   def pieces
-    depenses = @f.depenses.recent.limit(PIECES).to_a
-    recettes = @f.recettes.recent.limit(PIECES).to_a
-    (depenses + recettes)
+    expenses = @f.depenses.recent.limit(PIECES).to_a
+    revenues = @f.recettes.recent.limit(PIECES).to_a
+    (expenses + revenues)
       .sort_by { |p| p.is_a?(Expense) ? (p.invoice_date || p.created_at.to_date) : (p.date || p.created_at.to_date) }
       .reverse.first(2 * PIECES).map do |p|
-        depense = p.is_a?(Expense)
+        expense = p.is_a?(Expense)
         {
-          type: depense ? "depense" : "recette",
+          type: expense ? "depense" : "recette",
           id: p.id,
-          date: (depense ? p.invoice_date : p.date)&.iso8601,
+          date: (expense ? p.invoice_date : p.date)&.iso8601,
           libelle: p.name.presence,
           montant_cents: p.total_incl_vat_cents.to_i,
-          url: depense ? Administratio::LiensReact.depense(p.id) : Administratio::LiensReact.recette(p.id)
+          url: expense ? Administratio::LiensReact.depense(p.id) : Administratio::LiensReact.recette(p.id)
         }
       end
   end

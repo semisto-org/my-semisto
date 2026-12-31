@@ -91,8 +91,8 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
       board = @secret.install_tool!(kind: "message_board", creator: @proprio).root_recording
       Recording.compose!(bucket: @secret, creator: @proprio, parent: board,
                          recordable: Message.new, title: "Chrysanthème confidentiel")
-      board_mien = @mien.install_tool!(kind: "message_board", creator: @proprio).root_recording
-      Recording.compose!(bucket: @mien, creator: @proprio, parent: board_mien,
+      board_mine = @mien.install_tool!(kind: "message_board", creator: @proprio).root_recording
+      Recording.compose!(bucket: @mien, creator: @proprio, parent: board_mine,
                          recordable: Message.new, title: "Chrysanthème partagé")
     end
 
@@ -116,10 +116,10 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
 
   private
 
-  def creer(nom, access:, folder: nil)
-    Project.create!(hub: @hub, name: nom, kind: "circle", creator: @proprio,
-                    access: access, folder: folder).tap do |projet|
-      projet.project_memberships.find_or_create_by!(user: @proprio)
+  def creer(name, access:, folder: nil)
+    Project.create!(hub: @hub, name: name, kind: "circle", creator: @proprio,
+                    access: access, folder: folder).tap do |project|
+      project.project_memberships.find_or_create_by!(user: @proprio)
     end
   end
 end

@@ -39,12 +39,12 @@ module GrowthModel
   # Couvert d'un patch : 1 − exp(−Σ densité·π·r²). Les densités sont en plants/m²,
   # les rayons en mètres. `specimens` = [{ density:, maturity_years:, spread_m: }].
   def patch_cover(year:, specimens:)
-    somme = specimens.sum do |s|
+    sum = specimens.sum do |s|
       r = canopy_radius_m(year: year, maturity_years: s[:maturity_years], adult_spread_m: s[:spread_m])
       s[:density].to_f * Math::PI * (r**2)
     end
-    return 0.0 if somme <= 0
-    (1.0 - Math.exp(-somme)).clamp(0.0, 1.0)
+    return 0.0 if sum <= 0
+    (1.0 - Math.exp(-sum)).clamp(0.0, 1.0)
   end
 
   # Couvert global, pondéré par les surfaces. `patches` = [{ area_m2:, cover: }].

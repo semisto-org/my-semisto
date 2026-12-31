@@ -119,8 +119,8 @@ module ScheduleEntryComposition
     end
 
     if cible
-      a_deplacer = %w[all following].include?(scope) ? target_series : recording
-      a_deplacer.move_to_project!(cible, actor: Current.user)
+      to_move = %w[all following].include?(scope) ? target_series : recording
+      to_move.move_to_project!(cible, actor: Current.user)
       recording.reload
     end
 
@@ -158,12 +158,12 @@ module ScheduleEntryComposition
     id = params[:target_project_id].presence
     return nil if id.nil? || id.to_i == recording.bucket_id
 
-    cible = projet_du_calendrier_unique(
+    target = projet_du_calendrier_unique(
       Project.accessible_to(Current.user, current_hub)
              .active.where(is_template: false)
              .find(id)
     )
-    cible.id == recording.bucket_id ? nil : cible
+    target.id == recording.bucket_id ? nil : target
   end
 
   # Calendrier unique (Michael, 2026-12-15) : « Désormais, tous les événements
@@ -171,16 +171,16 @@ module ScheduleEntryComposition
   # hub (le QG), quel que soit le projet d'où on le compose. Seule exception,
   # décidée le même soir : les séances d'une session Academy restent dans leur
   # session (ses dates, sa frise et ses inscriptions en dépendent).
-  def projet_du_calendrier_unique(projet)
-    return projet unless projet.is_a?(Project)
-    return projet if projet.hq? || projet.academy?
+  def projet_du_calendrier_unique(project)
+    return project unless project.is_a?(Project)
+    return project if project.hq? || project.academy?
 
-    projet.hub.ensure_hq!(Current.user)
+    project.hub.ensure_hq!(Current.user)
   end
 
   def calendrier_unique_pour(schedule)
-    projet = projet_du_calendrier_unique(schedule.bucket)
-    projet == schedule.bucket ? schedule : projet.schedule_root!(creator: Current.user)
+    project = projet_du_calendrier_unique(schedule.bucket)
+    project == schedule.bucket ? schedule : project.schedule_root!(creator: Current.user)
   end
 
   # Le hash de params source de l'événement — scope `schedule_entry` (composer riche)
@@ -273,9 +273,9 @@ module ScheduleEntryComposition
   def assign_participants(entry, ids)
     return if ids.empty?
 
-    nouveaux = entry.designate_participants!(ids)
+    new = entry.designate_participants!(ids)
     recording = entry.recording
-    nouveaux.each { |u| recording.subscribe!(u) } if recording
+    new.each { |u| recording.subscribe!(u) } if recording
   end
 
   # #746 — poser les organisateurs, et n'agir QUE sur la différence.
@@ -299,12 +299,12 @@ module ScheduleEntryComposition
   def organizers_already_in_participants? = params[:organizers_in_participants] == "1"
 
   def assign_organizers(recording, ids, add_as_participants: true)
-    nouveaux = recording.recordable.designate_organizers!(ids, add_as_participants: add_as_participants)
-    return if nouveaux.empty?
+    new = recording.recordable.designate_organizers!(ids, add_as_participants: add_as_participants)
+    return if new.empty?
 
-    nouveaux.each { |u| recording.subscribe!(u) }
-    destinataires = nouveaux - [ Current.user ]
-    recording.notify!(kind: "assignment", actor: Current.user, recipients: destinataires) if destinataires.any?
+    new.each { |u| recording.subscribe!(u) }
+    recipients = new - [ Current.user ]
+    recording.notify!(kind: "assignment", actor: Current.user, recipients: recipients) if recipients.any?
   end
 
   def apply_attributes(entry, p, retitle:)
@@ -352,10 +352,10 @@ module ScheduleEntryComposition
   def apply_meeting_mode(entry, p)
     return unless p.key?(:meeting_mode)
 
-    voulu = boolean(p[:meeting_mode])
-    return if voulu == entry.meeting_mode?
+    wanted = boolean(p[:meeting_mode])
+    return if wanted == entry.meeting_mode?
 
-    entry.set_meeting_mode!(voulu, Current.user)
+    entry.set_meeting_mode!(wanted, Current.user)
   end
 
   # Case « Inscriptions externes / publiques » du composer : même porte que
@@ -366,9 +366,9 @@ module ScheduleEntryComposition
   def apply_public_registrations(entry, p)
     return unless p.key?(:public_registrations)
 
-    voulu = boolean(p[:public_registrations])
+    wanted = boolean(p[:public_registrations])
     form = entry.registration_form
-    if voulu
+    if wanted
       return if form.nil? && entry.cancelled?
 
       form ||= entry.create_registration_form!(enabled: true)
@@ -427,7 +427,7 @@ module ScheduleEntryComposition
   # Le texte riche d'hébergement ou de repas tel qu'il s'écrit. Par défaut, tel quel (le
   # composer v1 et son éditeur). Une porte d'API qui passe par l'éditeur de l'écran
   # le redéfinit (`CorpsRicheAvecPieces.resoudre`).
-  def logistique_riche(_entry, _champ, html) = html
+  def logistique_riche(_entry, _field, html) = html
 
   # The series-parent recording for an entry, or the entry itself if standalone.
   def series_for(entry)

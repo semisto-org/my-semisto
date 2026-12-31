@@ -11,34 +11,34 @@ module Messagerie::Extrait
 
   module_function
 
-  def fenetre(texte, mots, longueur: LONGUEUR)
-    texte = texte.to_s.squish
-    return texte if texte.length <= longueur
+  def fenetre(text, words, longueur: LONGUEUR)
+    text = text.to_s.squish
+    return text if text.length <= longueur
 
-    debut = premier_mot(texte, mots).to_i
-    debut = [ debut - longueur / 3, 0 ].max
-    morceau = texte[debut, longueur]
-    (debut.positive? ? "…#{morceau}" : morceau) + (debut + longueur < texte.length ? "…" : "")
+    start = premier_mot(text, words).to_i
+    start = [ start - longueur / 3, 0 ].max
+    chunk = text[start, longueur]
+    (start.positive? ? "…#{chunk}" : chunk) + (start + longueur < text.length ? "…" : "")
   end
 
   # La position, dans le texte d'ORIGINE, du premier mot trouvé. Le texte est
   # replié caractère par caractère, et chaque morceau replié garde l'index de
   # son caractère : « œ » qui devient « oe » ne décale pas la fenêtre.
-  def premier_mot(texte, mots)
-    aiguilles = Array(mots).map { |m| plier(m.to_s.strip) }.reject(&:blank?)
-    return nil if aiguilles.empty?
+  def premier_mot(text, words)
+    needles = Array(words).map { |m| plier(m.to_s.strip) }.reject(&:blank?)
+    return nil if needles.empty?
 
-    replie = +""
-    origine = []
-    texte.each_char.with_index do |car, i|
-      morceau = plier(car)
-      morceau = car.downcase if morceau.empty?
-      morceau.each_char { origine << i }
-      replie << morceau
+    folded = +""
+    origin = []
+    text.each_char.with_index do |car, i|
+      chunk = plier(car)
+      chunk = car.downcase if chunk.empty?
+      chunk.each_char { origin << i }
+      folded << chunk
     end
-    trouve = aiguilles.filter_map { |a| replie.index(a) }.min
-    trouve && origine[trouve]
+    found = needles.filter_map { |a| folded.index(a) }.min
+    found && origin[found]
   end
 
-  def plier(texte) = I18n.transliterate(texte).downcase
+  def plier(text) = I18n.transliterate(text).downcase
 end

@@ -107,18 +107,18 @@ module Api
       # vide ne compose rien (422 `title_missing`, là où l'écran ne fait rien).
       def subtasks
         action = entry.meeting_actions.find(params[:id])
-        sous = action.add_todo_subtask!(params[:title], by: Current.user)
-        return render_error("title_missing", :unprocessable_content) if sous.nil?
+        under = action.add_todo_subtask!(params[:title], by: Current.user)
+        return render_error("title_missing", :unprocessable_content) if under.nil?
 
-        render json: { meeting_action: serialize(action), subtask: serialize_subtask(sous) }, status: :created
+        render json: { meeting_action: serialize(action), subtask: serialize_subtask(under) }, status: :created
       end
 
       # PATCH …/subtasks/{subtask_id} — coche ou décoche (bascule, comme
       # l'écran). Une sous-tâche qui n'est pas un enfant de CETTE tâche : 404.
       def toggle_subtask
         action = entry.meeting_actions.find(params[:id])
-        sous = action.toggle_todo_subtask!(params[:subtask_id], by: Current.user)
-        render json: { meeting_action: serialize(action), subtask: serialize_subtask(sous.recording) }
+        under = action.toggle_todo_subtask!(params[:subtask_id], by: Current.user)
+        render json: { meeting_action: serialize(action), subtask: serialize_subtask(under.recording) }
       end
 
       # POST …/new_todolist — `project_id`, `name` (+ `assignee_id`, `due_on`

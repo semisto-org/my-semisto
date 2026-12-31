@@ -37,20 +37,20 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
       assert_equal 45.0, @transcript.slice_plan.last["end"]
       assert_equal 45, @transcript.duration_seconds
 
-      appels = File.readlines(journal, chomp: true)
-      whisper = appels.grep(/^whisper /)
-      python = appels.grep(/^python /)
+      calls = File.readlines(journal, chomp: true)
+      whisper = calls.grep(/^whisper /)
+      python = calls.grep(/^python /)
       assert_equal 5, whisper.size, "une invocation de whisper par tranche"
       assert_equal 5, python.size, "une diarisation par tranche"
       assert (whisper + python).all? { |l| l.include?("tranche-") }, "jamais le fichier entier : #{(whisper + python).reject { |l| l.include?('tranche-') }}"
-      assert_equal 5, appels.grep(/^ffmpeg .* -ss /).size, "une extraction par tranche"
+      assert_equal 5, calls.grep(/^ffmpeg .* -ss /).size, "une extraction par tranche"
 
       # Les tranches sont ACQUISES, aux temps absolus.
       assert_equal 5, @transcript.slices_done_count
-      deuxieme = @transcript.slices["2"]
-      assert_in_delta 20.5, deuxieme["turns"].first["start"], 1e-6
-      assert_in_delta 21.0, deuxieme["segments"].first["start"], 1e-6
-      assert_equal({ "speaker_0" => [ 1, 0, 0, 0 ] }, deuxieme["embeddings"])
+      second = @transcript.slices["2"]
+      assert_in_delta 20.5, second["turns"].first["start"], 1e-6
+      assert_in_delta 21.0, second["segments"].first["start"], 1e-6
+      assert_equal({ "speaker_0" => [ 1, 0, 0, 0 ] }, second["embeddings"])
 
       # Recousu, consolidé, renuméroté : la tranche 1 est une autre voix, les
       # tranches 0, 2, 3 et 4 sont la même — deux voix, trois répliques.
@@ -63,13 +63,13 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
 
   test "un job relancé reprend à la première tranche manquante, sans recalculer l'acquis (ISC-1029)" do
     avec_chaine_doublee(fail_at: 3) do |journal|
-      erreur = assert_raises(Transcription::Pipeline::Failure) { Transcription::Pipeline.new(@transcript).call }
-      assert_equal "whisper_failed", erreur.code
+      error = assert_raises(Transcription::Pipeline::Failure) { Transcription::Pipeline.new(@transcript).call }
+      assert_equal "whisper_failed", error.code
       @transcript.reload
       assert @transcript.processing?, "l'état est au job ; le pipeline laisse l'acquis"
       assert_equal 3, @transcript.slices_done_count, "les tranches 0, 1 et 2 sont acquises"
       assert_equal 4, File.readlines(journal).grep(/^whisper /).size, "la 4e invocation a échoué"
-      acquis = @transcript.slices_seconds
+      acquired = @transcript.slices_seconds
 
       File.write(journal, "")
       ENV.delete("TRANSCRIPTION_FAIL_AT")
@@ -77,12 +77,12 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
       @transcript.reload
 
       assert @transcript.ready?
-      appels = File.readlines(journal, chomp: true)
-      assert_equal [ "tranche-3.wav", "tranche-4.wav" ], appels.grep(/^whisper /).map { |l| l[/tranche-\d\.wav/] }, "rien d'acquis n'est recalculé"
-      assert_equal 2, appels.grep(/^python /).size
-      assert_empty appels.grep(/silencedetect/), "le plan de coupe est persisté, pas recalculé"
+      calls = File.readlines(journal, chomp: true)
+      assert_equal [ "tranche-3.wav", "tranche-4.wav" ], calls.grep(/^whisper /).map { |l| l[/tranche-\d\.wav/] }, "rien d'acquis n'est recalculé"
+      assert_equal 2, calls.grep(/^python /).size
+      assert_empty calls.grep(/silencedetect/), "le plan de coupe est persisté, pas recalculé"
       assert_equal 5, @transcript.slices_done_count
-      assert_operator @transcript.processing_seconds, :>=, acquis, "le compteur additionne les deux runs"
+      assert_operator @transcript.processing_seconds, :>=, acquired, "le compteur additionne les deux runs"
       assert_equal %w[speaker_0 speaker_1 speaker_0], @transcript.lines.map { |l| l["speaker"] }
     end
   end
@@ -105,21 +105,21 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
   # qui journalisent leurs appels. `fail_at:` fait échouer whisper sur cette
   # tranche-là — la panne qu'un redéploiement produit au milieu du travail.
   def avec_chaine_doublee(fail_at: nil)
-    Dir.mktmpdir("chaine") do |racine|
-      FileUtils.mkdir_p(File.join(racine, "bin"))
-      FileUtils.mkdir_p(File.join(racine, "venv/bin"))
-      FileUtils.mkdir_p(File.join(racine, "models/sherpa-onnx-pyannote-segmentation-3-0"))
-      journal = File.join(racine, "journal")
+    Dir.mktmpdir("chaine") do |root|
+      FileUtils.mkdir_p(File.join(root, "bin"))
+      FileUtils.mkdir_p(File.join(root, "venv/bin"))
+      FileUtils.mkdir_p(File.join(root, "models/sherpa-onnx-pyannote-segmentation-3-0"))
+      journal = File.join(root, "journal")
       File.write(journal, "")
-      wav = File.join(racine, "source.wav")
+      wav = File.join(root, "source.wav")
       File.binwrite(wav, wav_de(45))
 
-      poser(File.join(racine, "bin/ffmpeg"), FAUX_FFMPEG)
-      poser(File.join(racine, "bin/whisper-cli"), FAUX_WHISPER)
-      poser(File.join(racine, "venv/bin/python"), FAUX_PYTHON)
+      poser(File.join(root, "bin/ffmpeg"), FAUX_FFMPEG)
+      poser(File.join(root, "bin/whisper-cli"), FAUX_WHISPER)
+      poser(File.join(root, "venv/bin/python"), FAUX_PYTHON)
 
-      ENV["TRANSCRIPTION_ROOT"] = racine
-      ENV["FFMPEG_PATH"] = File.join(racine, "bin/ffmpeg")
+      ENV["TRANSCRIPTION_ROOT"] = root
+      ENV["FFMPEG_PATH"] = File.join(root, "bin/ffmpeg")
       ENV["TRANSCRIPTION_JOURNAL"] = journal
       ENV["TRANSCRIPTION_WAV"] = wav
       ENV["TRANSCRIPTION_FAIL_AT"] = fail_at.to_s if fail_at
@@ -132,18 +132,18 @@ class TranscriptionPipelineTest < ActiveSupport::TestCase
     end
   end
 
-  def poser(chemin, contenu)
-    File.write(chemin, contenu)
-    File.chmod(0o755, chemin)
+  def poser(path, content)
+    File.write(path, content)
+    File.chmod(0o755, path)
   end
 
   # Un VRAI WAV PCM 16 bits mono 16 kHz de `secondes` de silence — l'en-tête
   # que le pipeline lit pour connaître la durée.
-  def wav_de(secondes)
-    donnees = secondes * 16_000 * 2
-    "RIFF" + [ 36 + donnees ].pack("V") + "WAVE" +
+  def wav_de(seconds)
+    data = seconds * 16_000 * 2
+    "RIFF" + [ 36 + data ].pack("V") + "WAVE" +
       "fmt " + [ 16 ].pack("V") + [ 1, 1, 16_000, 32_000, 2, 16 ].pack("vvVVvv") +
-      "data" + [ donnees ].pack("V") + ("\0" * donnees)
+      "data" + [ data ].pack("V") + ("\0" * data)
   end
 
   # ffmpeg : la conversion et l'extraction COPIENT le WAV source ; le relevé de

@@ -82,8 +82,8 @@ module Shop
     def vat_breakdown
       live_items.group_by { |i| item_rate(i) }.to_h do |rate, group|
         ttc = group.sum { |i| item_total(i) }
-        ht, tva = VatSplit.from_gross(ttc, rate)
-        [ rate, { ttc: ttc, ht: ht, tva: tva } ]
+        ht, vat = VatSplit.from_gross(ttc, rate)
+        [ rate, { ttc: ttc, ht: ht, tva: vat } ]
       end
     end
 

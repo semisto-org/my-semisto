@@ -14,13 +14,13 @@ module Api
       def index
         # Comme la vue v1, une liste bornée ; le salon et son projet préchargés
         # (`channel_name` et `lisibles` les lisent pour chaque marque).
-        marques = mine.preload(message: [ :creator, { campfire: { recording: :bucket } } ])
-        marques = case params[:status]
-        when "completed" then marques.completed.order(completed_at: :desc)
-        when "all" then marques.order(created_at: :desc)
-        else marques.open.order(created_at: :desc)
+        marks = mine.preload(message: [ :creator, { campfire: { recording: :bucket } } ])
+        marks = case params[:status]
+        when "completed" then marks.completed.order(completed_at: :desc)
+        when "all" then marks.order(created_at: :desc)
+        else marks.open.order(created_at: :desc)
         end
-        render json: SavedMessageResource.new(lisibles(marques.limit(GARDES_MAX).to_a)).serialize
+        render json: SavedMessageResource.new(lisibles(marks.limit(GARDES_MAX).to_a)).serialize
       end
 
       def show
@@ -36,8 +36,8 @@ module Api
 
       # `saved_message` { completed (booléen) } : traiter ou remettre à traiter.
       def update
-        voulu = ActiveModel::Type::Boolean.new.cast(params.require(:saved_message).require(:completed)) || false
-        voulu ? @saved.complete! : @saved.reopen!
+        wanted = ActiveModel::Type::Boolean.new.cast(params.require(:saved_message).require(:completed)) || false
+        wanted ? @saved.complete! : @saved.reopen!
         render json: SavedMessageResource.new(@saved).serialize
       end
 
@@ -48,9 +48,9 @@ module Api
 
       # « Créer une tâche » : le rappel perso de « Mes tâches », et la marque traitée.
       def task
-        rappel = @saved.to_reminder!
+        reminder = @saved.to_reminder!
         render json: { saved_message: SavedMessageResource.new(@saved).serializable_hash,
-                       personal_reminder: PersonalReminderResource.new(rappel).serializable_hash }, status: :created
+                       personal_reminder: PersonalReminderResource.new(reminder).serializable_hash }, status: :created
       end
 
       private
@@ -68,16 +68,16 @@ module Api
       # Comme la vue v1 (`messagerie#saved`) : un message dont le canal m'est
       # devenu inaccessible se tait. Sa marque reste, il revient avec l'accès ;
       # l'API ne montre pas plus que l'écran (relecture de la PR 3 v2).
-      def lisibles(marques)
-        marques = marques.select(&:message)
-        lignes, directs = marques.map(&:message).partition { |m| m.is_a?(CampfireLine) }
-        salons = openable_recordings.where(recordable_type: "Campfire", recordable_id: lignes.map(&:campfire_id).uniq)
+      def lisibles(marks)
+        marks = marks.select(&:message)
+        rows, directs = marks.map(&:message).partition { |m| m.is_a?(CampfireLine) }
+        channels = openable_recordings.where(recordable_type: "Campfire", recordable_id: rows.map(&:campfire_id).uniq)
                                     .where.not(status: "trashed").pluck(:recordable_id).to_set
         conversations = PingConversation.for_participant(Current.user, Current.hub)
                                         .where(id: directs.map(&:ping_conversation_id).uniq).pluck(:id).to_set
-        marques.select do |s|
+        marks.select do |s|
           m = s.message
-          m.is_a?(CampfireLine) ? salons.include?(m.campfire_id) : conversations.include?(m.ping_conversation_id)
+          m.is_a?(CampfireLine) ? channels.include?(m.campfire_id) : conversations.include?(m.ping_conversation_id)
         end
       end
 
@@ -85,9 +85,9 @@ module Api
         id = params.require(:message_id)
         case params.require(:kind)
         when "campfire"
-          ligne = CampfireLine.find(id)
-          openable_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(ligne.campfire.recording&.id)
-          ligne
+          row = CampfireLine.find(id)
+          openable_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(row.campfire.recording&.id)
+          row
         when "ping"
           message = PingMessage.find(id)
           PingConversation.for_participant(Current.user, Current.hub).find(message.ping_conversation_id)

@@ -76,10 +76,10 @@ class AdministratioTableauFournisseursTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation hub : le contact d'un autre hub ne s'ouvre ni ne se modifie" do
-    autre = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    get edit_administratio_fournisseur_path(autre), headers: FRAME
+    other = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    get edit_administratio_fournisseur_path(other), headers: FRAME
     assert_response :not_found
-    patch champ_administratio_fournisseur_path(autre), params: { field: "email", value: "x@y.be" }, headers: STREAM
+    patch champ_administratio_fournisseur_path(other), params: { field: "email", value: "x@y.be" }, headers: STREAM
     assert_response :not_found
   end
 end

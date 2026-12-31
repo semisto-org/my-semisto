@@ -32,24 +32,24 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
     evenement(@archive, "Semaine de chantier", @debut.to_time,
               fin: (@debut + 2).to_time, all_day: true)
     # ISC-1344 — annulé ET dans un projet archivé : les deux marqueurs, ensemble.
-    annule = evenement(@archive, "Reunion annulee", @jour.to_time.change(hour: 16))
-    annule.recordable.update!(cancelled_at: Time.current, cancelled_by: @patron)
+    cancelled = evenement(@archive, "Reunion annulee", @jour.to_time.change(hour: 16))
+    cancelled.recordable.update!(cancelled_at: Time.current, cancelled_by: @patron)
 
     @archive.archive!
   end
 
-  def projet(nom)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", access: "all_access", creator: @patron)
+  def projet(name)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", access: "all_access", creator: @patron)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(projet, titre, debut, fin: nil, all_day: false)
-    Recording.compose!(bucket: projet, creator: @patron,
-                       parent: projet.tools.find_by(kind: "schedule").root_recording,
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin || (debut + 1.hour),
+  def evenement(project, title, start, fin: nil, all_day: false)
+    Recording.compose!(bucket: project, creator: @patron,
+                       parent: project.tools.find_by(kind: "schedule").root_recording,
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: fin || (start + 1.hour),
                                                      all_day: all_day),
-                       title: titre)
+                       title: title)
   end
 
   # La pastille est rendue en `uppercase` par le CSS et Capybara lit le texte
@@ -64,13 +64,13 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
   # #1350 — C'EST `js_click`, mot pour mot : même `find`, même `.click()` scripté.
   # La copie locale n'avait ni la reprise sur nœud périmé (#1344) ni le garde de
   # hit-testing (#1073) ; l'appel du socle a les deux.
-  def cliquer(selecteur, **filtres)
-    js_click(selecteur, wait: ATTENTE_SERVEUR, **filtres)
+  def cliquer(selector, **filters)
+    js_click(selector, wait: ATTENTE_SERVEUR, **filters)
   end
 
-  def opacite(selecteur)
+  def opacite(selector)
     page.evaluate_script(<<~JS).to_f
-      getComputedStyle(document.querySelector(#{selecteur.to_json})).opacity
+      getComputedStyle(document.querySelector(#{selector.to_json})).opacity
     JS
   end
 
@@ -88,10 +88,10 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
     # La puce d'un chantier EN COURS ne porte aucune pastille d'archive.
     assert_no_selector "[data-testid=cal-event][title*='Bouturage de printemps'] [data-testid=cal-event-archived]"
 
-    rangee = opacite("[data-testid=cal-event][title*='Chantier de plantation']")
+    row = opacite("[data-testid=cal-event][title*='Chantier de plantation']")
     active = opacite("[data-testid=cal-event][title*='Bouturage de printemps']")
-    assert rangee < active,
-      "la puce du chantier rangé est ATTÉNUÉE (#{rangee}) par rapport à celle du chantier en cours (#{active})"
+    assert row < active,
+      "la puce du chantier rangé est ATTÉNUÉE (#{row}) par rapport à celle du chantier en cours (#{active})"
 
     # ── LE BANDEAU ────────────────────────────────────────────────────────────
     assert_selector "[data-testid=cal-event-span][title='Semaine de chantier'] [data-testid=cal-event-archived]",
@@ -101,25 +101,25 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
     # (ISC-1078), et une mesure qui ne distingue pas ne prouve rien.
 
     # ── ISC-1344 — LES DEUX MARQUEURS, SUR LE MÊME OBJET ──────────────────────
-    puce_annulee = find("[data-testid=cal-event][title*='Reunion annulee']", wait: ATTENTE_SERVEUR)
-    assert puce_annulee.find("[data-testid=cal-event-archived]", wait: ATTENTE_SERVEUR),
+    cancelled_bullet = find("[data-testid=cal-event][title*='Reunion annulee']", wait: ATTENTE_SERVEUR)
+    assert cancelled_bullet.find("[data-testid=cal-event-archived]", wait: ATTENTE_SERVEUR),
       "la pastille « Archivé » tient malgré l'annulation"
-    assert puce_annulee.find("[data-testid=cal-event-cancelled]", wait: ATTENTE_SERVEUR),
+    assert cancelled_bullet.find("[data-testid=cal-event-cancelled]", wait: ATTENTE_SERVEUR),
       "la pastille « Annulé » tient malgré l'archivage — aucune n'efface l'autre"
 
     # ── LA LIGNE D'AGENDA ─────────────────────────────────────────────────────
     visit calendar_path(view: "agenda", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=agenda-event][title='Chantier de plantation'] [data-testid=cal-event-archived]",
                     text: PASTILLE_ARCHIVE, wait: ATTENTE_SERVEUR
-    ligne_rangee = opacite("[data-testid=agenda-event][title='Chantier de plantation']")
-    ligne_active = opacite("[data-testid=agenda-event][title='Bouturage de printemps']")
-    assert ligne_rangee < ligne_active,
-      "la ligne d'agenda du chantier rangé est ATTÉNUÉE (#{ligne_rangee} vs #{ligne_active})"
+    the_row = opacite("[data-testid=agenda-event][title='Chantier de plantation']")
+    active_row = opacite("[data-testid=agenda-event][title='Bouturage de printemps']")
+    assert the_row < active_row,
+      "la ligne d'agenda du chantier rangé est ATTÉNUÉE (#{the_row} vs #{active_row})"
 
     # ISC-1344 en agenda : les deux pastilles, sur la même ligne.
-    ligne_annulee = find("[data-testid=agenda-event][title='Reunion annulee']", wait: ATTENTE_SERVEUR)
-    assert ligne_annulee.find("[data-testid=cal-event-archived]", wait: ATTENTE_SERVEUR)
-    assert ligne_annulee.find("[data-testid=cal-event-cancelled]", wait: ATTENTE_SERVEUR)
+    cancelled_row = find("[data-testid=agenda-event][title='Reunion annulee']", wait: ATTENTE_SERVEUR)
+    assert cancelled_row.find("[data-testid=cal-event-archived]", wait: ATTENTE_SERVEUR)
+    assert cancelled_row.find("[data-testid=cal-event-cancelled]", wait: ATTENTE_SERVEUR)
   end
 
   # ISC-1336 — le projet rangé revient DANS LA LISTE, sous son intitulé, et le

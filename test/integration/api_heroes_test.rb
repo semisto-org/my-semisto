@@ -13,8 +13,8 @@ class ApiHeroesTest < ActionDispatch::IntegrationTest
   end
 
   def entetes(user)
-    jeton = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
-    { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
+    { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
   def json = JSON.parse(response.body)

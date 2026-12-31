@@ -102,12 +102,12 @@ class MergePeopleWebTest < ActionDispatch::IntegrationTest
   # choisir ») — chaque fiche dit son adresse et ce qu'elle porte ; la recherche
   # filtre ; les doublons repérés sont proposés en premier.
   test "the keeper step: a probable duplicate merges into the suggested winner" do
-    jumeau = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "MARTIN")
+    twin = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "MARTIN")
 
-    get new_contacto_merge_path(contact_id: jumeau.id, q: "lea")
-    assert_redirected_to "/app/contacts/merge?contact_id=#{jumeau.id}&q=lea" # les suggestions viennent de l'API
+    get new_contacto_merge_path(contact_id: twin.id, q: "lea")
+    assert_redirected_to "/app/contacts/merge?contact_id=#{twin.id}&q=lea" # les suggestions viennent de l'API
 
-    post contacto_merges_path, params: { loser_id: jumeau.id, winner_id: @winner.id, autre_winner_id: "" }
-    assert_not Contact.exists?(jumeau.id)
+    post contacto_merges_path, params: { loser_id: twin.id, winner_id: @winner.id, autre_winner_id: "" }
+    assert_not Contact.exists?(twin.id)
   end
 end

@@ -54,7 +54,7 @@ class GiftVoucherKind < ApplicationRecord
   end
 
   # Le prix d'un bon pour 1 ou 2 places : le duo a son propre prix.
-  def price_for(places) = places.to_i == 2 && duo_price_cents ? duo_price_cents : price_cents * places.to_i
+  def price_for(seats) = seats.to_i == 2 && duo_price_cents ? duo_price_cents : price_cents * seats.to_i
 
   def places_offered = duo? ? [ 1, 2 ] : [ 1 ]
 

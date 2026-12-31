@@ -51,12 +51,12 @@ module Api
       # job qui le constate et pose l'état. 422 `audio_missing` sans fichier,
       # 409 `transcript_processing` pendant une transcription.
       def audio
-        fichier = params[:audio]
-        return render_error("audio_missing", :unprocessable_content) unless fichier.respond_to?(:original_filename)
-        return render_error("audio_too_large", :unprocessable_content, max_bytes: AUDIO_MAX_OCTETS) if fichier.size > AUDIO_MAX_OCTETS
-        return render_error("audio_type_invalid", :unprocessable_content) unless AUDIO_TYPES.match?(fichier.content_type.to_s)
+        file = params[:audio]
+        return render_error("audio_missing", :unprocessable_content) unless file.respond_to?(:original_filename)
+        return render_error("audio_too_large", :unprocessable_content, max_bytes: AUDIO_MAX_OCTETS) if file.size > AUDIO_MAX_OCTETS
+        return render_error("audio_type_invalid", :unprocessable_content) unless AUDIO_TYPES.match?(file.content_type.to_s)
 
-        transcript = MeetingTranscript.deposer_audio!(entry: entry, by: Current.user, fichier: fichier)
+        transcript = MeetingTranscript.deposer_audio!(entry: entry, by: Current.user, fichier: file)
         TranscriptionJob.perform_later(transcript.id)
         render json: { transcript: serialize(transcript.reload) }, status: :created
       end
@@ -92,11 +92,11 @@ module Api
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
 
-        vus = transcript.attended_candidate_ids
+        seen = transcript.attended_candidate_ids
         render json: {
           attribution: {
             transcript: serialize(transcript),
-            people: transcript.candidates.map { |u| { value: "user:#{u.id}", label: u.display_name, attended: vus.include?(u.id) } },
+            people: transcript.candidates.map { |u| { value: "user:#{u.id}", label: u.display_name, attended: seen.include?(u.id) } },
             contacts: transcript.contact_candidates.map { |c| { value: "contact:#{c.id}", label: c.display_name } },
             excerpts: transcript.speakers.to_h do |v|
               [ v.id, v.extraits.map { |x| { text: x["text"], start: x["start"], rank: x["rang"] } } ]
@@ -109,11 +109,11 @@ module Api
       # text}]` (celui de MacWhisper). `lines` est le nom canonique ; une charge
       # utile qui est directement le tableau passe aussi.
       def create
-        contenu = params[:lines].presence || params[:transcript].presence
-        raise MeetingTranscript::InvalidPayload if contenu.blank?
+        content = params[:lines].presence || params[:transcript].presence
+        raise MeetingTranscript::InvalidPayload if content.blank?
 
-        contenu = contenu.map { |l| l.respond_to?(:to_unsafe_h) ? l.to_unsafe_h : l } if contenu.is_a?(Array)
-        transcript = MeetingTranscript.deposer_json!(entry: entry, by: Current.user, contenu: contenu)
+        content = content.map { |l| l.respond_to?(:to_unsafe_h) ? l.to_unsafe_h : l } if content.is_a?(Array)
+        transcript = MeetingTranscript.deposer_json!(entry: entry, by: Current.user, contenu: content)
         render json: { transcript: serialize(transcript) }, status: :created
       end
 
@@ -129,14 +129,14 @@ module Api
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
 
-        demandes = attributions
-        raise MeetingTranscript::InvalidPayload if demandes.empty?
+        requests = attributions
+        raise MeetingTranscript::InvalidPayload if requests.empty?
 
-        demandes.each do |id, designation|
-          voix = transcript.speakers.find_by(id: id)
-          return render_error("speaker_not_found", :not_found) if voix.nil?
+        requests.each do |id, designation|
+          voice = transcript.speakers.find_by(id: id)
+          return render_error("speaker_not_found", :not_found) if voice.nil?
 
-          voix.attribuer!(designation)
+          voice.attribuer!(designation)
         end
         MeetingTranscript.diffuser(entry)
         render json: { transcript: serialize(transcript.reload) }
@@ -151,13 +151,13 @@ module Api
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
 
-        voix = transcript.speakers.find_by(id: params[:speaker_id])
-        return render_error("speaker_not_found", :not_found) if voix.nil?
+        voice = transcript.speakers.find_by(id: params[:speaker_id])
+        return render_error("speaker_not_found", :not_found) if voice.nil?
 
-        nom = params[:full_name].to_s.squish
-        return render_error("name_missing", :unprocessable_content) if nom.blank?
+        name = params[:full_name].to_s.squish
+        return render_error("name_missing", :unprocessable_content) if name.blank?
 
-        contact = transcript.attribuer_contact!(voix, nom: nom, email: params[:email])
+        contact = transcript.attribuer_contact!(voice, nom: name, email: params[:email])
         render json: { contact: { id: contact.id, display_name: contact.display_name },
                        transcript: serialize(transcript.reload) }
       end
@@ -181,20 +181,20 @@ module Api
       # « permit! » une forme qu'on ne peut pas énumérer, et tout ce qui n'est
       # pas un scalaire est un refus nommé.
       def attributions
-        demandes = params[:voices]
-        return {} unless demandes.respond_to?(:each_key)
+        requests = params[:voices]
+        return {} unless requests.respond_to?(:each_key)
 
-        demandes.each_key.to_h do |id|
-          valeur = demandes[id]
-          raise MeetingTranscript::InvalidPayload unless valeur.nil? || valeur.is_a?(String) || valeur.is_a?(Integer)
+        requests.each_key.to_h do |id|
+          value = requests[id]
+          raise MeetingTranscript::InvalidPayload unless value.nil? || value.is_a?(String) || value.is_a?(Integer)
 
-          [ id, valeur ]
+          [ id, value ]
         end
       end
 
       def entry
-        portee = LECTURES.include?(action_name) ? openable_recordings : visible_recordings
-        @entry ||= portee.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
+        reach = LECTURES.include?(action_name) ? openable_recordings : visible_recordings
+        @entry ||= reach.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
       end
 
       def serialize(transcript)
@@ -221,21 +221,21 @@ module Api
         }
       end
 
-      def serialize_speaker(voix)
+      def serialize_speaker(voice)
         {
-          id: voix.id, label: voix.label, voice_label: voix.voice_label,
-          excerpt: voix.excerpt, user_id: voix.user_id,
+          id: voice.id, label: voice.label, voice_label: voice.voice_label,
+          excerpt: voice.excerpt, user_id: voice.user_id,
           # #1110 (ISC-1021/1022) — la voix d'une personne SANS compte. Le nom se
           # lit dans `display_name`, qui tranche une fois entre l'utilisateur, le
           # contact et l'étiquette brute — un client n'apprend pas à distinguer.
-          contact_id: voix.contact_id,
-          display_name: voix.display_name,
-          attributed: voix.attributed?,
+          contact_id: voice.contact_id,
+          display_name: voice.display_name,
+          attributed: voice.attributed?,
           # L'empreinte elle-même ne sort JAMAIS : c'est de la biométrie scellée
           # au hub (D16). On expose le FAIT de la reconnaissance, pas le vecteur.
-          has_embedding: voix.embedding.present?,
-          recognized: voix.recognized, similarity: voix.similarity,
-          confirmed_at: voix.confirmed_at
+          has_embedding: voice.embedding.present?,
+          recognized: voice.recognized, similarity: voice.similarity,
+          confirmed_at: voice.confirmed_at
         }
       end
 

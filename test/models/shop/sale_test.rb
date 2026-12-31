@@ -31,7 +31,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
   end
 
   test "une vente cash génère UNE recette et crédite la caisse UNE fois" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     sale = build_sale(payment: "cash", qty: 2) # 200 € TTC
     assert_equal 1, sale.revenues.count
     revenue = sale.revenues.first
@@ -40,17 +40,17 @@ class Shop::SaleTest < ActiveSupport::TestCase
     assert_equal 18_868, revenue.amount_excl_vat_cents # 20000 / 1.06 arrondi
     assert_equal 20_000, revenue.total_incl_vat_cents
     # Caisse créditée exactement une fois, du TTC.
-    assert_equal 1, caisse.transactions.count
-    assert_equal 20_000, caisse.balance_cents
-    assert_equal revenue.cash_transaction_id, caisse.transactions.first.id
+    assert_equal 1, cash_register.transactions.count
+    assert_equal 20_000, cash_register.balance_cents
+    assert_equal revenue.cash_transaction_id, cash_register.transactions.first.id
   end
 
   test "une vente non-cash génère la recette mais ne touche pas la caisse" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     sale = build_sale(payment: "bank_transfer", qty: 1)
     assert_equal 1, sale.revenues.count
     assert_nil sale.revenues.first.cash_transaction_id
-    assert_equal 0, caisse.balance_cents
+    assert_equal 0, cash_register.balance_cents
   end
 
   test "une vente à taux de TVA mixtes génère une recette par taux" do
@@ -64,14 +64,14 @@ class Shop::SaleTest < ActiveSupport::TestCase
   end
 
   test "supprimer une vente restaure le stock et retire recette + caisse" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     sale = build_sale(payment: "cash", qty: 3) # stock 10 → 7
     assert_equal 7, @product.reload.stock_quantity
     assert_equal 1, Revenue.where(shop_sale_id: sale.id).count
     sale.destroy!
     assert_equal 10, @product.reload.stock_quantity
     assert_equal 0, Revenue.where(shop_sale_id: sale.id).count
-    assert_equal 0, caisse.balance_cents
+    assert_equal 0, cash_register.balance_cents
   end
 
   test "une vente sans ligne est invalide" do
@@ -83,7 +83,7 @@ class Shop::SaleTest < ActiveSupport::TestCase
   # ── Correction d'une vente (Michael, 2026-10-21) ──────────────────────────
 
   test "corriger quantité et prix met à jour la recette en place, le stock et la caisse" do
-    caisse = CashAccount.caisse_for(@hub)
+    cash_register = CashAccount.caisse_for(@hub)
     sale = build_sale(payment: "cash", qty: 2) # 200 € TTC, stock 8
     revenue = sale.revenues.sole
     number = revenue.piece_reference
@@ -99,8 +99,8 @@ class Shop::SaleTest < ActiveSupport::TestCase
     assert_equal 27_150, revenue.total_incl_vat_cents
     assert_equal 25_613, revenue.amount_excl_vat_cents # 27150 / 1.06
     assert_includes revenue.name, "3× Pommier (abîmé)"
-    assert_equal 27_150, caisse.reload.balance_cents
-    assert_equal 1, caisse.transactions.count
+    assert_equal 27_150, cash_register.reload.balance_cents
+    assert_equal 1, cash_register.transactions.count
     assert FinanceAuditEvent.for_piece(revenue).where(action: "updated").exists?, "la correction est au journal"
   end
 
@@ -128,9 +128,9 @@ class Shop::SaleTest < ActiveSupport::TestCase
     assert_equal 11_210, sale.reload.total_cents
     assert_equal 9, @product.reload.stock_quantity, "une ligne libre ne touche pas au stock"
 
-    livraison = sale.items.find_by(product_name: "Livraison")
+    delivery = sale.items.find_by(product_name: "Livraison")
     revenue_21 = sale.revenues.find_by(vat_rate: "21")
-    assert sale.update(items_attributes: [ { id: livraison.id, _destroy: "1" } ])
+    assert sale.update(items_attributes: [ { id: delivery.id, _destroy: "1" } ])
     assert_equal [ "6" ], sale.revenues.reload.pluck(:vat_rate)
     deleted = FinanceAuditEvent.for_piece(revenue_21).find_by(action: "deleted")
     assert_equal Shop::Sale::UPDATE_REASON, deleted.reason
@@ -149,16 +149,16 @@ class Shop::SaleTest < ActiveSupport::TestCase
   end
 
   test "le contact d'un autre hub est refusé" do
-    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pere", last_name: "Ailleurs")
+    elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pere", last_name: "Ailleurs")
     sale = build_sale(qty: 1)
-    assert_not sale.update(contact: ailleurs)
+    assert_not sale.update(contact: elsewhere)
   end
 
   test "le produit d'un autre hub est refusé sur une ligne ajoutée" do
-    ailleurs = hubs(:catalunya).shop_products.create!(name: "Ailleurs", price_euros: "5", vat_rate: hubs(:catalunya).vat_rate_options.first, stock_quantity: 3)
+    elsewhere = hubs(:catalunya).shop_products.create!(name: "Ailleurs", price_euros: "5", vat_rate: hubs(:catalunya).vat_rate_options.first, stock_quantity: 3)
     sale = build_sale(qty: 1)
-    assert_not sale.update(items_attributes: [ { shop_product_id: ailleurs.id, quantity: 1 } ])
-    assert_equal 3, ailleurs.reload.stock_quantity
+    assert_not sale.update(items_attributes: [ { shop_product_id: elsewhere.id, quantity: 1 } ])
+    assert_equal 3, elsewhere.reload.stock_quantity
   end
 
   test "une vente d'un exercice clôturé ne se corrige plus et ne se supprime plus" do
@@ -187,8 +187,8 @@ class Shop::SaleTest < ActiveSupport::TestCase
 
   test "une vente rapprochée garde son montant, mais ses infos restent libres" do
     sale = build_sale(payment: "bank_card", qty: 1)
-    banque = @hub.cash_accounts.create!(name: "Triodos", kind: "bank", structure: Structure.default_for(@hub))
-    banque.transactions.create!(date: Date.current, amount_euros: "100", direction: "in").reconcile_with!(sale.revenues.sole)
+    bank = @hub.cash_accounts.create!(name: "Triodos", kind: "bank", structure: Structure.default_for(@hub))
+    bank.transactions.create!(date: Date.current, amount_euros: "100", direction: "in").reconcile_with!(sale.revenues.sole)
 
     assert sale.reload.reconciled?
     assert_not sale.update(items_attributes: [ { id: sale.items.first.id, quantity: 2 } ])

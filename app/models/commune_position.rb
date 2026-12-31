@@ -37,18 +37,18 @@ class CommunePosition < ApplicationRecord
   # (« 5000 Namur », « Namur 5000 »).
   # La seule définition ; `MySemistoHelper#my_semisto_commune` y renvoie.
   def self.commune_of(city)
-    morceaux = city.to_s.split(",").map(&:strip).reject(&:blank?)
-    morceaux.pop while morceaux.size > 1 && (COUNTRIES.include?(I18n.transliterate(morceaux.last).downcase) || morceaux.last.match?(POSTCODE))
-    commune = morceaux.last
-    return commune if commune.nil?
+    chunks = city.to_s.split(",").map(&:strip).reject(&:blank?)
+    chunks.pop while chunks.size > 1 && (COUNTRIES.include?(I18n.transliterate(chunks.last).downcase) || chunks.last.match?(POSTCODE))
+    municipality = chunks.last
+    return municipality if municipality.nil?
 
-    sans_code = commune.sub(/\A(?:[a-z]{1,2}[- ]?)?\d{4,5}\s+/i, "").sub(/\s+(?:[a-z]{1,2}[- ]?)?\d{4,5}\z/i, "")
-    sans_code.presence || commune
+    without_code = municipality.sub(/\A(?:[a-z]{1,2}[- ]?)?\d{4,5}\s+/i, "").sub(/\s+(?:[a-z]{1,2}[- ]?)?\d{4,5}\z/i, "")
+    without_code.presence || municipality
   end
 
   # La clé d'une commune : casse et accents ignorés (« namur » = « Namur »).
-  def self.key_of(commune)
-    commune.present? ? I18n.transliterate(commune.to_s.squish).downcase : nil
+  def self.key_of(municipality)
+    municipality.present? ? I18n.transliterate(municipality.to_s.squish).downcase : nil
   end
 
   def self.key_for_city(city) = key_of(commune_of(city))
@@ -86,19 +86,19 @@ class CommunePosition < ApplicationRecord
   # deux. Une commune essayée dans ce passage ne l'est pas une seconde fois,
   # trouvée ou non. Aucune page vue ne l'appelle.
   def self.geocode_pending!(pause: 0)
-    a_jour = where.not(id: needing_geocode.select(:id)).pluck(:key).to_set
-    essayees = Set.new
+    up_to_date = where.not(id: needing_geocode.select(:id)).pluck(:key).to_set
+    tried = Set.new
     # The communes of the network map too (CRM lot 3): contacts in a list.
     network = Contact.where(id: ContactListEntry.select(:contact_id)).where.not(city: "").distinct.pluck(:city)
     (Member.where.not(city: [ nil, "" ]).distinct.pluck(:city) + network).uniq.each do |city|
       key = key_for_city(city)
-      next if key.nil? || a_jour.include?(key) || essayees.include?(key)
+      next if key.nil? || up_to_date.include?(key) || tried.include?(key)
 
-      sleep pause if pause.positive? && essayees.any?
-      essayees << key
+      sleep pause if pause.positive? && tried.any?
+      tried << key
       geocode!(city)
     end
-    essayees.size
+    tried.size
   end
 
   # Géocode la commune de `city`, comme lieu habité seulement
@@ -106,12 +106,12 @@ class CommunePosition < ApplicationRecord
   # pas de point, donc pas d'épingle. La requête est la CLÉ normalisée, pas
   # l'orthographe du premier venu.
   def self.geocode!(city)
-    commune = commune_of(city)
-    key = key_of(commune)
+    municipality = commune_of(city)
+    key = key_of(municipality)
     return if key.nil?
 
     row = find_or_initialize_by(key: key)
-    row.name = commune if row.name.blank?
+    row.name = municipality if row.name.blank?
     row.latitude, row.longitude = CityGeocoder.settlement(key)
     row.geocoded_at = Time.current
     row.save!

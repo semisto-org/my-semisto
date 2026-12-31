@@ -37,13 +37,13 @@ class UrlWebTest < ActionDispatch::IntegrationTest
   end
 
   test "Member : même règle pour le LinkedIn du profil" do
-    membre = Member.new(email: "membre@exemple.org", name: "Membre Exemple", locale: "fr", linkedin_url: PIEGE)
-    assert_not membre.valid?
-    assert membre.errors.of_kind?(:linkedin_url, :invalid)
-    membre.linkedin_url = "linkedin.com/in/membre"
-    membre.valid?
-    assert_empty membre.errors[:linkedin_url]
-    assert_equal "https://linkedin.com/in/membre", membre.linkedin_url
+    member = Member.new(email: "membre@exemple.org", name: "Membre Exemple", locale: "fr", linkedin_url: PIEGE)
+    assert_not member.valid?
+    assert member.errors.of_kind?(:linkedin_url, :invalid)
+    member.linkedin_url = "linkedin.com/in/membre"
+    member.valid?
+    assert_empty member.errors[:linkedin_url]
+    assert_equal "https://linkedin.com/in/membre", member.linkedin_url
   end
 
   test "lien_web : l'adresse si http(s), sinon nil" do
@@ -65,14 +65,14 @@ class UrlWebTest < ActionDispatch::IntegrationTest
   # React sont clés par la session) : c'est elle qui reste servie, donc c'est dans un projet
   # `academy` que la règle se prouve ici. Côté React : `LienCloud.test.tsx`.
   test "lien cloud : une adresse javascript: déjà en base ne devient pas un lien" do
-    projet = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    vault = projet.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    lien = Recording.compose!(bucket: projet, creator: @user, parent: vault,
+    project = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    project.project_memberships.create!(user: @user)
+    vault = project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    link = Recording.compose!(bucket: project, creator: @user, parent: vault,
                               recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc", service: "google_drive"), title: "Doc")
-    lien.recordable.update_columns(url: PIEGE)
+    link.recordable.update_columns(url: PIEGE)
 
-    get cloud_link_path(lien)
+    get cloud_link_path(link)
     assert_response :success
     assert_select "[data-testid=cloud-link-open]", false
     assert_select "[data-testid=cloud-link-url]", text: PIEGE
@@ -80,16 +80,16 @@ class UrlWebTest < ActionDispatch::IntegrationTest
   end
 
   test "Project : l'album photos d'une activité est une adresse http(s)" do
-    projet = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", creator: @user)
-    assert_not projet.update(photo_album_url: PIEGE)
-    assert projet.errors.of_kind?(:photo_album_url, :invalid)
-    assert projet.update(photo_album_url: "photos.exemple.org/album")
-    assert_equal "https://photos.exemple.org/album", projet.photo_album_url
-    assert projet.update(photo_album_url: "")
+    project = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", creator: @user)
+    assert_not project.update(photo_album_url: PIEGE)
+    assert project.errors.of_kind?(:photo_album_url, :invalid)
+    assert project.update(photo_album_url: "photos.exemple.org/album")
+    assert_equal "https://photos.exemple.org/album", project.photo_album_url
+    assert project.update(photo_album_url: "")
 
     # Une ligne ancienne n'empêche pas d'enregistrer le reste.
-    projet.update_columns(photo_album_url: PIEGE)
-    assert projet.reload.update(name: "Taille douce, printemps")
+    project.update_columns(photo_album_url: PIEGE)
+    assert project.reload.update(name: "Taille douce, printemps")
   end
 
   # Revue de #54 : les formulaires (v1 Contacto, v2 « Modifier le contact »)

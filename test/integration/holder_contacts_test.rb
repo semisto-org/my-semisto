@@ -107,27 +107,27 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "les trois états sont exclusifs, sur trois porteurs de la même page" do
-    sans_compte = @holder
-    jamais = ProjectHolder.create!(
+    without_account = @holder
+    never = ProjectHolder.create!(
       project: @design, position: 1,
       contact: @hub.contacts.create!(kind: "person", first_name: "Jamais", last_name: "Venu",
                                      member: Member.create!(email: "jamais@example.com", name: "Jamais", locale: "fr"))
     )
-    vu = ProjectHolder.create!(
+    seen = ProjectHolder.create!(
       project: @design, position: 2,
       contact: @hub.contacts.create!(kind: "person", first_name: "Déjà", last_name: "Vu",
                                      member: Member.create!(email: "vu@example.com", name: "Vu", locale: "fr",
                                                             last_seen_at: 2.days.ago))
     )
 
-    assert_equal :no_account, sans_compte.portal_freshness
-    assert_equal :never_seen, jamais.portal_freshness
-    assert_equal :seen, vu.portal_freshness
+    assert_equal :no_account, without_account.portal_freshness
+    assert_equal :never_seen, never.portal_freshness
+    assert_equal :seen, seen.portal_freshness
 
     ouvrir_la_conception!
-    assert_select "[data-testid=holder-freshness-no-account-#{sans_compte.id}]", 1
-    assert_select "[data-testid=holder-freshness-never-#{jamais.id}]", 1
-    assert_select "[data-testid=holder-freshness-seen-#{vu.id}]", 1
+    assert_select "[data-testid=holder-freshness-no-account-#{without_account.id}]", 1
+    assert_select "[data-testid=holder-freshness-never-#{never.id}]", 1
+    assert_select "[data-testid=holder-freshness-seen-#{seen.id}]", 1
   end
 
   # ── ISC-1124 : la fiche s'ouvre pour un membre du projet, et pour lui seul ─
@@ -141,10 +141,10 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "un non-membre d'un projet invite_only tombe en 404, en lecture comme en écriture" do
-    intrus = User.create!(email_address: "intrus-1179@terranova.test",
+    intruder = User.create!(email_address: "intrus-1179@terranova.test",
                           password: "password-intrus-1179", full_name: "Intrus")
-    Membership.create!(user: intrus, hub: @hub, role: "member")
-    sign_in_as intrus
+    Membership.create!(user: intruder, hub: @hub, role: "member")
+    sign_in_as intruder
     post switch_hub_path(@hub)
 
     get project_holder_contact_path(@design, @holder)
@@ -158,35 +158,35 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
   end
 
   test "un design d'un autre hub tombe en 404 avant d'atteindre le moindre contact" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Secret", kind: "design",
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Secret", kind: "design",
                                creator: users(:two), access: "all_access")
-    contact_ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Marta", last_name: "Pons",
+    contact_elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Marta", last_name: "Pons",
                                                          email: "marta@example.cat")
-    porteur_ailleurs = ProjectHolder.create!(project: ailleurs, contact: contact_ailleurs, position: 0)
+    bearer_elsewhere = ProjectHolder.create!(project: elsewhere, contact: contact_elsewhere, position: 0)
 
-    get project_holder_contact_path(ailleurs, porteur_ailleurs)
+    get project_holder_contact_path(elsewhere, bearer_elsewhere)
     assert_response :not_found
-    patch project_holder_contact_path(ailleurs, porteur_ailleurs), params: { contact: { email: "vole@example.com" } }
+    patch project_holder_contact_path(elsewhere, bearer_elsewhere), params: { contact: { email: "vole@example.com" } }
     assert_response :not_found
-    assert_equal "marta@example.cat", contact_ailleurs.reload.email
+    assert_equal "marta@example.cat", contact_elsewhere.reload.email
   end
 
   # LA GARDE TIENT AU PORTEUR RÉSOLU DEPUIS `@design`. Le porteur d'un AUTRE
   # projet, glissé dans l'URL d'un projet où je suis membre, ne se résout pas.
   test "le porteur d'un autre projet ne se résout pas depuis mon projet" do
-    autre = Project.create!(hub: @hub, name: "Jardin voisin", kind: "design",
+    other = Project.create!(hub: @hub, name: "Jardin voisin", kind: "design",
                             creator: @designer, access: "invite_only")
-    voisin = ProjectHolder.create!(
-      project: autre, position: 0,
+    neighbour = ProjectHolder.create!(
+      project: other, position: 0,
       contact: @hub.contacts.create!(kind: "person", first_name: "Voisin", last_name: "Discret",
                                      email: "voisin@example.com")
     )
 
-    get project_holder_contact_path(@design, voisin)
+    get project_holder_contact_path(@design, neighbour)
     assert_response :not_found
-    patch project_holder_contact_path(@design, voisin), params: { contact: { email: "vole@example.com" } }
+    patch project_holder_contact_path(@design, neighbour), params: { contact: { email: "vole@example.com" } }
     assert_response :not_found
-    assert_equal "voisin@example.com", voisin.contact.reload.email
+    assert_equal "voisin@example.com", neighbour.contact.reload.email
   end
 
   # ── ISC-1125 : TOUS les champs, sans le grant `contacto` ──────────────────
@@ -236,12 +236,12 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1126 : la liste blanche et les associations ne sont pas recopiées ──
   test "le contrôleur de la fiche ne définit ni sa liste de champs ni sa persistance d'associations" do
-    prives = Projects::HolderContactsController.private_instance_methods(false)
-    assert_not_includes prives, :contact_params,
+    private = Projects::HolderContactsController.private_instance_methods(false)
+    assert_not_includes private, :contact_params,
                         "la lecture des paramètres est recopiée — elle doit venir du concern partagé"
-    assert_not_includes prives, :sync_associations!,
+    assert_not_includes private, :sync_associations!,
                         "la persistance des associations est recopiée — elle doit venir du concern partagé"
-    assert_not_includes prives, :linkable_organisations
+    assert_not_includes private, :linkable_organisations
 
     # Les DEUX surfaces montent le même concern : la conception directement,
     # Contacto par `ContactsManageable` (qui le déclare en dépendance de concern
@@ -285,11 +285,11 @@ class HolderContactsTest < ActionDispatch::IntegrationTest
     get project_holder_contact_path(@design, @holder)
     assert_response :success
 
-    avant = @contact.reload.attributes
+    before = @contact.reload.attributes
     patch project_holder_contact_path(@design, @holder),
           params: { contact: { first_name: "Forcé", last_name: "Par un lecteur", email: "lecteur@example.com" } }
     assert_response :see_other
-    assert_equal avant, @contact.reload.attributes
+    assert_equal before, @contact.reload.attributes
     assert_equal I18n.t("conceptio.editor.roles.read_only"), flash[:alert]
   end
 

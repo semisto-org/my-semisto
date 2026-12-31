@@ -18,10 +18,10 @@ class CarnetThank < ApplicationRecord
 
   # Les auteurs que ce lecteur peut remercier : ceux, autres que lui, dont le
   # portefeuille est actif dans le hub du sien.
-  def self.recipients(carnet, reader)
+  def self.recipients(notebook, reader)
     wallet = SemosAccount.wallet_of(reader)
     return [] unless wallet&.active?
-    carnet.authors.reject { _1.id == reader.id }.select do |author|
+    notebook.authors.reject { _1.id == reader.id }.select do |author|
       other = SemosAccount.wallet_of(author)
       other&.active? && other.hub_id == wallet.hub_id
     end
@@ -34,14 +34,14 @@ class CarnetThank < ApplicationRecord
   end
 
   # Tout ou rien : le merci et ses transferts partent ensemble.
-  def self.thank!(carnet, reader)
-    raise Refused, I18n.t("carnets.thanks.errors.already") if exists?(carnet: carnet, member: reader)
-    authors = recipients(carnet, reader)
+  def self.thank!(notebook, reader)
+    raise Refused, I18n.t("carnets.thanks.errors.already") if exists?(carnet: notebook, member: reader)
+    authors = recipients(notebook, reader)
     raise Refused, I18n.t("carnets.thanks.errors.no_recipient") if authors.empty?
 
-    memo = I18n.t("carnets.thanks.memo", title: carnet.title.truncate(100))
+    memo = I18n.t("carnets.thanks.memo", title: notebook.title.truncate(100))
     transaction do
-      thank = create!(carnet: carnet, member: reader, amount_cents: AMOUNT_CENTS)
+      thank = create!(carnet: notebook, member: reader, amount_cents: AMOUNT_CENTS)
       authors.zip(split(AMOUNT_CENTS, authors.size)).each do |author, cents|
         next if cents.zero?
         Semos::Transfer.transfer!(from: reader, to: author, amount: format("%.2f", cents / 100.0), memo: memo)

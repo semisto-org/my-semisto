@@ -129,10 +129,10 @@ class ConceptioPaletteTabTest < ActionDispatch::IntegrationTest
   # Réponse 12 — la vue Maintenance lit Planto au lieu de faire retaper, et
   # l'export porte la valeur qui vaut.
   test "la vue Maintenance montre ce que Planto sait, et l'export l'emporte" do
-    espece = Plant::Species.create!(latin_name: "Ribes nigrum agri", plant_type: "shrub",
+    species = Plant::Species.create!(latin_name: "Ribes nigrum agri", plant_type: "shrub",
                                     pruning_months: [ 11, 12, 1 ])
-    variete = Plant::Variety.create!(species: espece, latin_name: "Noir de Bourgogne", productivity: "élevée")
-    @cassis.recordable.update!(plant_species: espece, variety: variete, pruning: nil, productivity: nil)
+    variety = Plant::Variety.create!(species: species, latin_name: "Noir de Bourgogne", productivity: "élevée")
+    @cassis.recordable.update!(plant_species: species, variety: variety, pruning: nil, productivity: nil)
 
     get palette_path(view: "maintenance")
     assert_select "[data-testid=trait-pruning-#{@cassis.id}]", text: /Fiche espèce :\s*taille en novembre, décembre, janvier/
@@ -140,17 +140,17 @@ class ConceptioPaletteTabTest < ActionDispatch::IntegrationTest
 
     get project_palette_export_path(@design, view: "maintenance", format: :csv)
     assert_response :success
-    ligne = response.body.lines.find { |l| l.include?("Cassissier") }
-    assert_includes ligne, "taille en novembre, décembre, janvier"
-    assert_includes ligne, "élevée"
+    row = response.body.lines.find { |l| l.include?("Cassissier") }
+    assert_includes row, "taille en novembre, décembre, janvier"
+    assert_includes row, "élevée"
 
     # Écrit à la main, c'est la saisie qui part à l'export — et le catalogue
     # reste affiché pour qu'on voie ce qu'on a écarté.
     @cassis.recordable.update!(pruning: "1/3 des vieux bois chaque hiver")
     get project_palette_export_path(@design, view: "maintenance", format: :csv)
-    ligne = response.body.lines.find { |l| l.include?("Cassissier") }
-    assert_includes ligne, "1/3 des vieux bois chaque hiver"
-    assert_not_includes ligne, "taille en novembre"
+    row = response.body.lines.find { |l| l.include?("Cassissier") }
+    assert_includes row, "1/3 des vieux bois chaque hiver"
+    assert_not_includes row, "taille en novembre"
 
     get palette_path(view: "maintenance")
     assert_select "[data-testid=trait-pruning-#{@cassis.id}]", text: /taille en novembre, décembre, janvier/
@@ -265,17 +265,17 @@ class ConceptioPaletteTabTest < ActionDispatch::IntegrationTest
   # machine, inchangée depuis ISC-503.
   test "a palette item from another design cannot be edited" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    autre.project_memberships.find_or_create_by!(user: users(:two))
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre.
-    etranger = ecrire_en_tant_que(users(:two)) do
-      Recording.compose!(bucket: autre, creator: users(:two),
+    foreign = ecrire_en_tant_que(users(:two)) do
+      Recording.compose!(bucket: other, creator: users(:two),
                          recordable: PaletteItem.new(name: "Caché", strata: "shrub"), title: "Caché")
     end
 
-    patch conception_palette_item_path(etranger), params: { palette_item: { supplier: "Piraté" } }, as: :json
+    patch conception_palette_item_path(foreign), params: { palette_item: { supplier: "Piraté" } }, as: :json
     assert_response :forbidden
-    assert_nil etranger.recordable.reload.supplier
+    assert_nil foreign.recordable.reload.supplier
   end
 
   # #1089 (ISC-970→972) A RENDU CE REFUS UNIFORME, et c'est une bonne nouvelle.
@@ -293,13 +293,13 @@ class ConceptioPaletteTabTest < ActionDispatch::IntegrationTest
   # partout**. C'est la question 1 de la règle écrite en tête de
   # `ConceptionEditorRole`.
   test "a palette item from another design is a 404 without membership nor grant" do
-    intrus = User.create!(email_address: "etranger.palette@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: intrus, hub: @hub, role: "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    cache = Recording.compose!(bucket: autre, creator: users(:two),
+    intruder = User.create!(email_address: "etranger.palette@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: intruder, hub: @hub, role: "member")
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    cache = Recording.compose!(bucket: other, creator: users(:two),
                                recordable: PaletteItem.new(name: "Caché", strata: "shrub"), title: "Caché")
 
-    sign_in_as intrus
+    sign_in_as intruder
     post switch_hub_path(@hub)
     patch conception_palette_item_path(cache), params: { palette_item: { supplier: "Piraté" } }, as: :json
     assert_response :not_found

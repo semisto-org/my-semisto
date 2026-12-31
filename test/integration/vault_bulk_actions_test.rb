@@ -178,39 +178,39 @@ class VaultBulkActionsTest < ActionDispatch::IntegrationTest
   # c'est la DESTINATION acceptée (le parent direct) et le refus des cycles.
 
   test "le parent direct du coffre courant est une destination acceptée" do
-    dossier = folder!("Archives")
-    dedans = Recording.compose!(bucket: @project, creator: @user, parent: dossier,
+    folder = folder!("Archives")
+    inside = Recording.compose!(bucket: @project, creator: @user, parent: folder,
                                 recordable: Document.new, title: "Devis")
 
     # On est DANS le sous-dossier ; la cible « Remonter dans Docs & Files » nomme
     # son parent, qui n'est pas un de ses enfants — la seule voie que le
     # `select` de la barre de sélection connaissait.
     post bulk_vault_items_path,
-         params: { vault_id: dossier.id, bulk_action: "move", ids: [ dedans.id ], target_folder_id: @vault.id }
-    assert_redirected_to vault_path(dossier)
+         params: { vault_id: folder.id, bulk_action: "move", ids: [ inside.id ], target_folder_id: @vault.id }
+    assert_redirected_to vault_path(folder)
 
-    assert_equal @vault, dedans.reload.parent
+    assert_equal @vault, inside.reload.parent
   end
 
   test "un dossier d'un AUTRE coffre ne devient jamais la destination" do
-    dossier = folder!("Archives")
-    ailleurs = @project.install_tool!(kind: "vault", name: "Autre coffre", creator: @user).root_recording
+    folder = folder!("Archives")
+    elsewhere = @project.install_tool!(kind: "vault", name: "Autre coffre", creator: @user).root_recording
     document = document!("Charte")
 
     post bulk_vault_items_path,
-         params: { vault_id: @vault.id, bulk_action: "move", ids: [ document.id ], target_folder_id: ailleurs.id }
+         params: { vault_id: @vault.id, bulk_action: "move", ids: [ document.id ], target_folder_id: elsewhere.id }
 
     assert_equal @vault, document.reload.parent, "la destination retombe sur le coffre courant"
-    assert_equal 0, ailleurs.children.count
-    assert_equal 0, dossier.children.count
+    assert_equal 0, elsewhere.children.count
+    assert_equal 0, folder.children.count
   end
 
   test "un dossier d'un AUTRE hub ne devient jamais la destination" do
-    etranger = foreign_document!.parent # la racine du coffre de l'autre hub
+    foreign = foreign_document!.parent # la racine du coffre de l'autre hub
     document = document!("Charte")
 
     post bulk_vault_items_path,
-         params: { vault_id: @vault.id, bulk_action: "move", ids: [ document.id ], target_folder_id: etranger.id }
+         params: { vault_id: @vault.id, bulk_action: "move", ids: [ document.id ], target_folder_id: foreign.id }
 
     assert_equal @vault, document.reload.parent
   end
@@ -229,10 +229,10 @@ class VaultBulkActionsTest < ActionDispatch::IntegrationTest
     b = Recording.compose!(bucket: @project, creator: @user, parent: a, recordable: Vault.new, title: "A/B")
     c = Recording.compose!(bucket: @project, creator: @user, parent: b, recordable: Vault.new, title: "A/B/C")
 
-    [ b, c ].each do |cible|
+    [ b, c ].each do |target|
       post bulk_vault_items_path,
-           params: { vault_id: @vault.id, bulk_action: "move", ids: [ a.id ], target_folder_id: cible.id }
-      assert_equal @vault, a.reload.parent, "A ne doit pas descendre sous #{cible.title}"
+           params: { vault_id: @vault.id, bulk_action: "move", ids: [ a.id ], target_folder_id: target.id }
+      assert_equal @vault, a.reload.parent, "A ne doit pas descendre sous #{target.title}"
     end
 
     # L'arbre est entier : chaque dossier se rejoint toujours depuis la racine.

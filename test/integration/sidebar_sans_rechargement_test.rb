@@ -71,7 +71,7 @@ class SidebarSansRechargementTest < ActionDispatch::IntegrationTest
   # ── ISC-1351 — tout marquer lu ─────────────────────────────────────────────
 
   test "ISC-1351 — « Tout marquer lu » vide les listes et range les lignes sans rechargement" do
-    trois = 3.times.map { notifier }
+    three = 3.times.map { notifier }
 
     post read_all_notifications_path, headers: TURBO
 
@@ -84,18 +84,18 @@ class SidebarSansRechargementTest < ActionDispatch::IntegrationTest
       "chaque ligne lue rejoint « Précédentes »"
     assert_select "turbo-stream[action=replace][target=notif_new_for_you_header]", 1
     assert_select "turbo-stream[action=replace][target=sidebar_pill]", 1
-    assert trois.all? { |n| n.reload.read? }
+    assert three.all? { |n| n.reload.read? }
   end
 
   test "ISC-1351 — les lignes rangées arrivent dans l'ordre, la plus récente en tête" do
-    vieille = notifier
-    vieille.update_columns(created_at: 3.days.ago)
-    recente = notifier
+    old = notifier
+    old.update_columns(created_at: 3.days.ago)
+    recent = notifier
 
     post read_all_notifications_path, headers: TURBO
 
-    corps = response.body
-    assert corps.index(dom_id(vieille)) < corps.index(dom_id(recente)),
+    body = response.body
+    assert body.index(dom_id(old)) < body.index(dom_id(recent)),
       "chaque ligne part en `prepend` : la DERNIÈRE posée finit en tête, " \
       "donc la plus récente doit être écrite en dernier"
   end
@@ -181,11 +181,11 @@ class SidebarSansRechargementTest < ActionDispatch::IntegrationTest
     notifier(kind: "document")
 
     get panneau_notifications_path
-    familles = css_select("[data-testid=notif-tile]").map { |t| t["data-famille"] }
-    assert_includes familles, "discussion"
-    assert_includes familles, "agenda"
-    assert_includes familles, "docs"
-    assert_equal 3, familles.uniq.size, "trois familles distinctes, trois tuiles distinctes"
+    families = css_select("[data-testid=notif-tile]").map { |t| t["data-famille"] }
+    assert_includes families, "discussion"
+    assert_includes families, "agenda"
+    assert_includes families, "docs"
+    assert_equal 3, families.uniq.size, "trois familles distinctes, trois tuiles distinctes"
   end
 
   test "ISC-1348 — le filet de non-lu remplace le point, et la ligne dit son heure" do
@@ -226,10 +226,10 @@ class SidebarSansRechargementTest < ActionDispatch::IntegrationTest
 
   test "ISC-1356 — le hash `labels` a disparu des appelants" do
     [ "app/views/shared/_notifications_sidebar.html.erb",
-      "app/views/shared/_notification_item.html.erb" ].each do |chemin|
-      source = File.read(Rails.root.join(chemin))
-      assert_no_match(/labels\[/, source, "#{chemin} lit encore un hash de libellés parallèle")
-      assert_no_match(/labels: /, source, "#{chemin} passe encore un hash de libellés")
+      "app/views/shared/_notification_item.html.erb" ].each do |path|
+      source = File.read(Rails.root.join(path))
+      assert_no_match(/labels\[/, source, "#{path} lit encore un hash de libellés parallèle")
+      assert_no_match(/labels: /, source, "#{path} passe encore un hash de libellés")
     end
   end
 

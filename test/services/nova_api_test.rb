@@ -16,9 +16,9 @@ class NovaApiTest < ActiveSupport::TestCase
   teardown { @tools&.close }
 
   test "les quatre outils API sont offerts à côté des gestes dédiés" do
-    noms = @tools.definitions.map { |d| d[:name] }
-    assert_equal NovaApi::NAMES, noms & NovaApi::NAMES
-    assert_includes noms, "create_todo"
+    names = @tools.definitions.map { |d| d[:name] }
+    assert_equal NovaApi::NAMES, names & NovaApi::NAMES
+    assert_includes names, "create_todo"
   end
 
   test "api_operations lit le catalogue OpenAPI" do
@@ -43,13 +43,13 @@ class NovaApiTest < ActiveSupport::TestCase
   end
 
   test "un autre hub reste fermé, même si Nova en est membre" do
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @nova, hub: autre_hub) { |m| m.role = "member" }
-    ailleurs = Project.create!(hub: autre_hub, name: "Bosc comestible", kind: "design", creator: @owner)
-    ailleurs.project_memberships.find_or_create_by!(user: @nova)
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @nova, hub: other_hub) { |m| m.role = "member" }
+    elsewhere = Project.create!(hub: other_hub, name: "Bosc comestible", kind: "design", creator: @owner)
+    elsewhere.project_memberships.find_or_create_by!(user: @nova)
 
     assert_no_match "Bosc comestible", @tools.execute("api_read", { "path" => "/projects" })
-    assert_match "HTTP 404", @tools.execute("api_read", { "path" => "/projects/#{ailleurs.id}" })
+    assert_match "HTTP 404", @tools.execute("api_read", { "path" => "/projects/#{elsewhere.id}" })
   end
 
   test "les API d'interface suivent les droits que l'Adminland donne à Nova" do
@@ -70,13 +70,13 @@ class NovaApiTest < ActiveSupport::TestCase
 
   test "le jeton est éphémère, lié au hub, et révoqué à la fermeture" do
     @tools.execute("api_read", { "path" => "/projects" })
-    jeton = ApiToken.where(user: @nova, name: NovaApi::TOKEN_NAME).order(:id).last
-    assert_equal @hub, jeton.hub
-    assert_equal NovaApi::SCOPES, jeton.scopes
-    assert_not_includes jeton.scopes, "network"
-    assert jeton.expires_at <= NovaApi::TOKEN_TTL.from_now
+    token = ApiToken.where(user: @nova, name: NovaApi::TOKEN_NAME).order(:id).last
+    assert_equal @hub, token.hub
+    assert_equal NovaApi::SCOPES, token.scopes
+    assert_not_includes token.scopes, "network"
+    assert token.expires_at <= NovaApi::TOKEN_TTL.from_now
     @tools.close
-    assert jeton.reload.revoked_at, "révoqué en fin de réponse"
+    assert token.reload.revoked_at, "révoqué en fin de réponse"
   end
 
   test "l'appel ne laisse pas Current modifié derrière lui" do

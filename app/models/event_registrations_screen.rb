@@ -21,7 +21,7 @@ class EventRegistrationsScreen
   end
 
   def as_json(*)
-    actives = @form ? @form.active_registrations.order(:last_name, :first_name, :id).to_a : []
+    active = @form ? @form.active_registrations.order(:last_name, :first_name, :id).to_a : []
     {
       event: {
         id: @recording.id,
@@ -33,13 +33,13 @@ class EventRegistrationsScreen
       form: @form && form_json,
       can_open: @form.nil? && !@entry.cancelled?,
       impersonation: @impersonation,
-      registrations: actives.map { registration_json(_1) },
+      registrations: active.map { registration_json(_1) },
       cancelled: @form ? @form.registrations.cancelled.map { cancelled_json(_1) } : [],
       counts: {
-        total: actives.size,
-        present: actives.count(&:checked_in?),
-        excused: actives.count(&:excused?),
-        to_thank: actives.count(&:thankable?)
+        total: active.size,
+        present: active.count(&:checked_in?),
+        excused: active.count(&:excused?),
+        to_thank: active.count(&:thankable?)
       },
       emails: @form ? @form.emails_for_copy : "",
       thanks: {

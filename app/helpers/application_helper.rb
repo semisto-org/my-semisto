@@ -47,8 +47,8 @@ module ApplicationHelper
   def trashed_recording_kind(recording)
     return recording.recordable_type unless recording.recordable_type == "Comment"
 
-    porteur = recording.parent&.title.presence
-    porteur ? t("ui.corbeille_commentaire_sur", porteur: porteur) : t("ui.corbeille_commentaire")
+    bearer = recording.parent&.title.presence
+    bearer ? t("ui.corbeille_commentaire_sur", porteur: bearer) : t("ui.corbeille_commentaire")
   end
 
   # #740 — la phrase du bloc d'abonnés, ADAPTÉE au type. « Accomplir » ne veut
@@ -85,11 +85,11 @@ module ApplicationHelper
     config = cloud_link.service_config
     return nil unless config
 
-    libelle = cloud_link.service_label
+    label = cloud_link.service_label
     content_tag(:span, config[:mark],
                 class: "inline-flex flex-none items-center justify-center rounded font-bold leading-none text-white",
                 style: "width: #{size}px; height: #{size}px; background-color: #{config[:color]}; font-size: #{(size * 0.5).round}px",
-                title: libelle, "aria-label": libelle, data: { testid: "cloud-service-badge", service: cloud_link.effective_service })
+                title: label, "aria-label": label, data: { testid: "cloud-service-badge", service: cloud_link.effective_service })
   end
 
   def overflow_menu_item_class(danger: false)
@@ -322,10 +322,10 @@ module ApplicationHelper
     folded = +""
     origin = [] # index (dans folded) → index (dans text)
     text.each_char.with_index do |char, index|
-      piece = I18n.transliterate(char)
-      piece = char if piece.empty? # un caractère non translittérable reste lui-même
-      piece.each_char { origin << index }
-      folded << piece
+      record = I18n.transliterate(char)
+      record = char if record.empty? # un caractère non translittérable reste lui-même
+      record.each_char { origin << index }
+      folded << record
     end
     folded.downcase!
 
@@ -417,11 +417,11 @@ module ApplicationHelper
   SCHEMAS_EXTERNES = %w[http https].freeze
 
   def safe_external_url(url)
-    brute = url.to_s.strip
-    return nil if brute.blank?
+    raw = url.to_s.strip
+    return nil if raw.blank?
 
-    uri = URI.parse(brute)
-    SCHEMAS_EXTERNES.include?(uri.scheme) && uri.host.present? ? brute : nil
+    uri = URI.parse(raw)
+    SCHEMAS_EXTERNES.include?(uri.scheme) && uri.host.present? ? raw : nil
   rescue URI::InvalidURIError
     nil
   end

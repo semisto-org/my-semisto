@@ -38,7 +38,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   def json = JSON.parse(response.body)
-  def url(suite) = "/api/v1/my/missions/#{@mission.id}/#{suite}"
+  def url(rest) = "/api/v1/my/missions/#{@mission.id}/#{rest}"
 
   def impersonate!
     @admin_user.update!(superadmin: true)
@@ -94,14 +94,14 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   test "on retire sa nouvelle, pas celle d'un autre ; un admin retire n'importe laquelle" do
-    mienne = @mission.updates.create!(author: @hero, body: "<p>Ma nouvelle</p>")
-    autre = @mission.updates.create!(author: @admin, body: "<p>Celle du référent</p>")
-    delete url("updates/#{autre.id}"), headers: ORIGINE
+    mine = @mission.updates.create!(author: @hero, body: "<p>Ma nouvelle</p>")
+    other = @mission.updates.create!(author: @admin, body: "<p>Celle du référent</p>")
+    delete url("updates/#{other.id}"), headers: ORIGINE
     assert_response :not_found
-    assert MissionUpdate.exists?(autre.id)
-    delete url("updates/#{mienne.id}"), headers: ORIGINE
+    assert MissionUpdate.exists?(other.id)
+    delete url("updates/#{mine.id}"), headers: ORIGINE
     assert_response :success
-    assert_not MissionUpdate.exists?(mienne.id)
+    assert_not MissionUpdate.exists?(mine.id)
 
     sign_in_as @admin_user
     delete url("updates/#{@mission.updates.create!(author: @hero, body: "<p>Autre</p>").id}"), headers: ORIGINE
@@ -155,8 +155,8 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
 
   test "sans être Hero de la mission, ni pause ni renouvellement ni relais : 404" do
     sign_in_as users(:one)
-    %w[renew handover].each do |geste|
-      post url(geste), headers: ORIGINE
+    %w[renew handover].each do |action|
+      post url(action), headers: ORIGINE
       assert_response :not_found
     end
     post url("pause"), headers: ORIGINE, as: :json, params: { until: (Date.current + 1.week).iso8601 }
@@ -201,7 +201,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écusson : l'admin voit l'état et lance la génération ; sans clé rien ne part ; un membre n'y touche pas" do
-    cle_avant = ENV["MAGNIFIC_API_KEY"]
+    key_before = ENV["MAGNIFIC_API_KEY"]
     get "/api/v1/my/missions/#{@mission.id}"
     assert_nil json.dig("member_mission", "crest"), "un simple membre ne voit pas le geste"
     post url("crest"), headers: ORIGINE
@@ -234,16 +234,16 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal I18n.t("missions.crest.pending"), json["notice"], "déjà en cours : rien ne repart"
   ensure
-    cle_avant.nil? ? ENV.delete("MAGNIFIC_API_KEY") : ENV["MAGNIFIC_API_KEY"] = cle_avant
+    key_before.nil? ? ENV.delete("MAGNIFIC_API_KEY") : ENV["MAGNIFIC_API_KEY"] = key_before
   end
 
   test "l'écusson : un échec se dit, et une idée proposée n'a pas le geste" do
-    cle_avant = ENV["MAGNIFIC_API_KEY"]
+    key_before = ENV["MAGNIFIC_API_KEY"]
     ENV["MAGNIFIC_API_KEY"] = "test"
     sign_in_as @admin_user
-    refus = Object.new
-    def refus.start(_prompt) = raise(Magnific::Error, "quota atteint")
-    stub_singleton(Magnific::Client, :new, ->(**) { refus }) do
+    refusal = Object.new
+    def refusal.start(_prompt) = raise(Magnific::Error, "quota atteint")
+    stub_singleton(Magnific::Client, :new, ->(**) { refusal }) do
       post url("crest"), headers: ORIGINE
     end
     assert_response :unprocessable_content
@@ -253,13 +253,13 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     assert_equal "failed", json.dig("member_mission", "crest", "status")
     assert_match "quota atteint", json.dig("member_mission", "crest", "error")
 
-    idee = Mission.create!(hub: @hub, title: "Une idée", places: 1, status: "proposed", created_by: @hero)
-    get "/api/v1/my/missions/#{idee.id}"
+    idea = Mission.create!(hub: @hub, title: "Une idée", places: 1, status: "proposed", created_by: @hero)
+    get "/api/v1/my/missions/#{idea.id}"
     assert_nil json.dig("member_mission", "crest")
-    post "/api/v1/my/missions/#{idee.id}/crest", headers: ORIGINE
+    post "/api/v1/my/missions/#{idea.id}/crest", headers: ORIGINE
     assert_response :not_found
   ensure
-    cle_avant.nil? ? ENV.delete("MAGNIFIC_API_KEY") : ENV["MAGNIFIC_API_KEY"] = cle_avant
+    key_before.nil? ? ENV.delete("MAGNIFIC_API_KEY") : ENV["MAGNIFIC_API_KEY"] = key_before
   end
 
   test "la liste dit qui peut accomplir, remercier et retirer" do
@@ -294,11 +294,11 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   test "la mission d'un autre hub n'existe pas pour ces gestes" do
-    autre = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
-    ailleurs = Mission.create!(hub: autre, title: "Ailleurs", places: 1, duration_kind: "role", status: "filled")
-    post "/api/v1/my/missions/#{ailleurs.id}/thanks", headers: ORIGINE, as: :json, params: { to_member_id: @hero.id }
+    other = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
+    elsewhere = Mission.create!(hub: other, title: "Ailleurs", places: 1, duration_kind: "role", status: "filled")
+    post "/api/v1/my/missions/#{elsewhere.id}/thanks", headers: ORIGINE, as: :json, params: { to_member_id: @hero.id }
     assert_response :not_found
-    post "/api/v1/my/missions/#{ailleurs.id}/updates", headers: ORIGINE, as: :json, params: { body: "<p>Non</p>" }
+    post "/api/v1/my/missions/#{elsewhere.id}/updates", headers: ORIGINE, as: :json, params: { body: "<p>Non</p>" }
     assert_response :not_found
   end
 
@@ -313,9 +313,9 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     impersonate!
     [ [ :post, "updates", { body: "<p>Au nom du membre</p>" } ], [ :post, "pause", { until: (Date.current + 1.week).iso8601 } ],
       [ :delete, "pause", {} ], [ :post, "renew", {} ], [ :post, "handover", {} ], [ :post, "complete", {} ], [ :post, "crest", {} ],
-      [ :post, "assignments/#{@assignment.id}/remove", {} ], [ :post, "thanks", { to_member_id: @hero.id } ] ].each do |verbe, chemin, params|
-      send(verbe, url(chemin), headers: ORIGINE, as: :json, params: params)
-      assert_response :forbidden, "#{verbe} #{chemin}"
+      [ :post, "assignments/#{@assignment.id}/remove", {} ], [ :post, "thanks", { to_member_id: @hero.id } ] ].each do |verb, path, params|
+      send(verb, url(path), headers: ORIGINE, as: :json, params: params)
+      assert_response :forbidden, "#{verb} #{path}"
       assert_equal "impersonation_refused", json.dig("error", "code")
     end
     assert_equal 0, @mission.updates.count
@@ -325,17 +325,17 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   test "un jeton : les gestes qui engagent sont ceux de l'écran seul ; sans projecto, rien" do
-    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
-    auth = { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
-    %w[renew handover].each do |geste|
-      post url(geste), headers: auth
+    token = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    auth = { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    %w[renew handover].each do |action|
+      post url(action), headers: auth
       assert_response :forbidden
       assert_equal "screen_only", json.dig("error", "code")
     end
     assert_equal "active", @assignment.reload.status
 
-    sans = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    post url("thanks"), headers: { "Authorization" => "Bearer #{sans.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json, params: { to_member_id: @hero.id }
+    without = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    post url("thanks"), headers: { "Authorization" => "Bearer #{without.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json, params: { to_member_id: @hero.id }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
   end

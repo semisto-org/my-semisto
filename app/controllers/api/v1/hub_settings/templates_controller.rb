@@ -46,15 +46,15 @@ module Api
           end
 
           exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), @template.description)
-          attributs = {}
-          attributs[:name] = params[:name].to_s.strip.presence || @template.name if params.key?(:name)
+          attributes = {}
+          attributes[:name] = params[:name].to_s.strip.presence || @template.name if params.key?(:name)
           if params.key?(:description)
-            texte = params[:description].to_s
+            text = params[:description].to_s
             # La description garde ses fichiers joints, comme celle d'un projet.
-            attributs[:description] = texte.present? ? CorpsRicheAvecPieces.resoudre(texte, user: Current.user, hub: Current.hub,
+            attributes[:description] = text.present? ? CorpsRicheAvecPieces.resoudre(text, user: Current.user, hub: Current.hub,
                                                                                     existants: CorpsRicheAvecPieces.sgids_de(@template.description)) : ""
           end
-          @template.update!(attributs)
+          @template.update!(attributes)
           render json: { template: template_json(@template) }
         end
 
@@ -107,11 +107,11 @@ module Api
         end
 
         def listes_json(todoset)
-          listes = todoset.children.active.where(recordable_type: "Todolist").order(:position, :id).limit(LISTES_MAX).to_a
-          taches = Recording.active.where(parent_id: listes.map(&:id), recordable_type: "Todo")
+          lists = todoset.children.active.where(recordable_type: "Todolist").order(:position, :id).limit(LISTES_MAX).to_a
+          tasks = Recording.active.where(parent_id: lists.map(&:id), recordable_type: "Todo")
                             .order(:position, :id).limit(TACHES_MAX).to_a.group_by(&:parent_id)
-          listes.map do |l|
-            { id: l.id, title: l.title, todos: (taches[l.id] || []).map { |t| { id: t.id, title: t.title } } }
+          lists.map do |l|
+            { id: l.id, title: l.title, todos: (tasks[l.id] || []).map { |t| { id: t.id, title: t.title } } }
           end
         end
 

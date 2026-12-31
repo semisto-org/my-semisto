@@ -102,10 +102,10 @@ class Timesheet < ApplicationRecord
   # requête forgée ne doit pas pouvoir rouvrir le remboursement.
   #
   # Le titre du recording porte les heures : il mentirait après une correction.
-  def corriger(attributs)
-    attributs = attributs.to_h.symbolize_keys
-    attributs.delete(:kilometers) if mileage_claim_id?
-    return false unless update(attributs)
+  def corriger(attributes)
+    attributes = attributes.to_h.symbolize_keys
+    attributes.delete(:kilometers) if mileage_claim_id?
+    return false unless update(attributes)
 
     recording&.update(title: recording_title)
     true
@@ -172,30 +172,30 @@ class Timesheet < ApplicationRecord
     end
   end
 
-  def refus_de_deplacement(projet, par:)
+  def refus_de_deplacement(project, par:)
     hub = recording&.bucket&.hub
     return :admins_only unless hub.present? && par.present? && hub.memberships.find_by(user: par)&.admin?
-    return :other_hub unless projet.hub_id == hub.id
-    return :read_only_project unless projet.writable_by?(par)
+    return :other_hub unless project.hub_id == hub.id
+    return :read_only_project unless project.writable_by?(par)
     return :mileage_claim_locked if mileage_claim_id?
-    return :time_tracking_disabled unless projet.time_tracking_enabled?
+    return :time_tracking_disabled unless project.time_tracking_enabled?
 
     nil
   end
 
-  def deplacer_vers!(projet, par:)
-    refus = refus_de_deplacement(projet, par: par)
-    raise DeplacementRefuse, refus if refus
+  def deplacer_vers!(project, par:)
+    refusal = refus_de_deplacement(project, par: par)
+    raise DeplacementRefuse, refusal if refusal
 
-    depart = recording.bucket
-    return recording if depart.id == projet.id
+    departure = recording.bucket
+    return recording if departure.id == project.id
 
     transaction do
-      recording.reassign_bucket_to!(projet)
+      recording.reassign_bucket_to!(project)
       update!(schedule_entry: nil) if schedule_entry_id?
       recording.reload.record_event!(actor: par, action: "moved",
-                                     details: { from_project_id: depart.id, from_project: depart.name,
-                                                to_project_id: projet.id, to_project: projet.name })
+                                     details: { from_project_id: departure.id, from_project: departure.name,
+                                                to_project_id: project.id, to_project: project.name })
     end
     recording
   end

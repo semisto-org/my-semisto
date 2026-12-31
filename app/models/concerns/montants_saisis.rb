@@ -22,10 +22,10 @@ module MontantsSaisis
   private
 
   # Les cents lus (0 pour une saisie vide), ou nil quand la valeur ne se lit pas.
-  def lire_montant(attribut, valeur)
-    cents = valeur.blank? ? 0 : MontantSaisi.cents(valeur)
+  def lire_montant(attribute, value)
+    cents = value.blank? ? 0 : MontantSaisi.cents(value)
     @montants_illisibles ||= Set.new
-    cents.nil? ? @montants_illisibles << attribut : @montants_illisibles.delete(attribut)
+    cents.nil? ? @montants_illisibles << attribute : @montants_illisibles.delete(attribute)
     cents
   end
 

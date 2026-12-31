@@ -97,50 +97,50 @@ class BillitInvoicePeppolTest < ActiveSupport::TestCase
   end
 
   test "rattacher à la dépense née du relevé : le justificatif, le fournisseur et la TVA de la facture" do
-    banque = @hub.expenses.create!(name: "Achat carte — Epicerie des Massennes", supplier: "Epicerie des Massennes",
+    bank = @hub.expenses.create!(name: "Achat carte — Epicerie des Massennes", supplier: "Epicerie des Massennes",
                                    amount_excl_vat_cents: 27_250, vat_rate: "exempt", invoice_date: Date.new(2026, 9, 11),
                                    expense_type: "services_and_goods", status: "paid", payment_date: Date.new(2026, 9, 11),
                                    payment_type: "bank_card")
     stage
 
-    proposition = invoice.propositions.first
-    assert_equal banque, proposition.record
-    assert proposition.sur?, "montant exact, lendemain de la facture, même fournisseur : #{proposition.score}"
-    assert_includes proposition.raisons, I18n.t("administratio.peppol_invoices.raison.sans_justificatif")
+    proposal = invoice.propositions.first
+    assert_equal bank, proposal.record
+    assert proposal.sur?, "montant exact, lendemain de la facture, même fournisseur : #{proposal.score}"
+    assert_includes proposal.raisons, I18n.t("administratio.peppol_invoices.raison.sans_justificatif")
 
     assert_no_difference -> { @hub.expenses.count } do
-      invoice.attach_to!(banque, users(:one))
+      invoice.attach_to!(bank, users(:one))
     end
 
-    banque.reload
-    assert banque.documents.attached?
-    assert_equal "551", banque.billit_order_id
-    assert_equal "EDM2026-31", banque.external_ref
-    assert_equal "multi", banque.vat_rate
-    assert_equal 2250, banque.vat_cents
-    assert_equal 27_250, banque.total_incl_vat_cents
-    assert_equal "paid", banque.status, "le paiement de la dépense ne bouge pas"
-    assert_equal "Epicerie des Massennes", banque.supplier_contact.organisation_name
+    bank.reload
+    assert bank.documents.attached?
+    assert_equal "551", bank.billit_order_id
+    assert_equal "EDM2026-31", bank.external_ref
+    assert_equal "multi", bank.vat_rate
+    assert_equal 2250, bank.vat_cents
+    assert_equal 27_250, bank.total_incl_vat_cents
+    assert_equal "paid", bank.status, "le paiement de la dépense ne bouge pas"
+    assert_equal "Epicerie des Massennes", bank.supplier_contact.organisation_name
     assert_equal "attached", invoice.reload.status
     assert_empty stage.staged, "la facture rattachée n'est plus jamais reproposée"
   end
 
   test "rattacher à une dépense d'un autre montant : le justificatif seulement, ses montants ne bougent pas" do
-    proche = @hub.expenses.create!(name: "Epicerie (frais de port en plus)", supplier: "Epicerie des Massennes",
+    near = @hub.expenses.create!(name: "Epicerie (frais de port en plus)", supplier: "Epicerie des Massennes",
                                    amount_excl_vat_cents: 28_000, vat_rate: "exempt", invoice_date: Date.new(2026, 9, 10),
                                    expense_type: "services_and_goods")
     stage
 
-    proposition = invoice.propositions.first
-    assert_equal proche, proposition.record
-    assert proposition.approchante?
-    assert_not proposition.sur?, "un autre montant n'est jamais sûr"
+    proposal = invoice.propositions.first
+    assert_equal near, proposal.record
+    assert proposal.approchante?
+    assert_not proposal.sur?, "un autre montant n'est jamais sûr"
 
-    invoice.attach_to!(proche, nil)
-    proche.reload
-    assert_equal "exempt", proche.vat_rate
-    assert_equal 28_000, proche.total_incl_vat_cents
-    assert proche.documents.attached?
+    invoice.attach_to!(near, nil)
+    near.reload
+    assert_equal "exempt", near.vat_rate
+    assert_equal 28_000, near.total_incl_vat_cents
+    assert near.documents.attached?
   end
 
   test "une dépense d'un autre montant chez un autre fournisseur n'est pas proposée ; une dépense déjà liée à une facture non plus" do

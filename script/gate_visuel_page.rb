@@ -26,8 +26,8 @@ FileUtils.mkdir_p(CACHE)
 # compter les pixels. Le jugement porte sur la composition, pas sur le rendu.
 LARGEUR = 1100
 
-def echappe(texte)
-  texte.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub('"', "&quot;")
+def echappe(text)
+  text.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;").gsub('"', "&quot;")
 end
 
 # Les captures pèsent lourd en PNG. `sips` est natif macOS : pas de dépendance.
@@ -35,48 +35,48 @@ def vignette(slug, viewport)
   source = File.join(CAPTURES, "#{slug}-#{viewport}.png")
   return nil unless File.exist?(source)
 
-  cible = File.join(CACHE, "#{slug}-#{viewport}.jpg")
-  if !File.exist?(cible) || File.mtime(source) > File.mtime(cible)
+  target = File.join(CACHE, "#{slug}-#{viewport}.jpg")
+  if !File.exist?(target) || File.mtime(source) > File.mtime(target)
     ok = system("sips", "-s", "format", "jpeg", "-s", "formatOptions", "70",
-                "-Z", LARGEUR.to_s, source, "--out", cible,
+                "-Z", LARGEUR.to_s, source, "--out", target,
                 out: File::NULL, err: File::NULL)
     return nil unless ok
   end
-  "data:image/jpeg;base64,#{Base64.strict_encode64(File.binread(cible))}"
+  "data:image/jpeg;base64,#{Base64.strict_encode64(File.binread(target))}"
 end
 
 # Le texte du critère vient de l'ISA, source de vérité — jamais recopié à la
 # main, sinon la planche et le registre divergent au premier amendement.
 def criteres_de_lisa
   table = {}
-  File.readlines(ISA, chomp: true).each do |ligne|
-    next unless ligne =~ /^- \[([x~ ])\] (ISC-[0-9.]+): (.+)$/
-    etat, id, reste = $1, $2, $3
+  File.readlines(ISA, chomp: true).each do |row|
+    next unless row =~ /^- \[([x~ ])\] (ISC-[0-9.]+): (.+)$/
+    state, id, remainder = $1, $2, $3
 
     # Le titre est en gras s'il y en a un ; sinon la première phrase fait office.
-    titre = reste[/\A\*\*(.+?)\*\*/, 1] || reste.split(/[—.] /).first.to_s
-    corps = reste.sub(/\A\*\*.+?\*\*\s*[—-]?\s*/, "")
+    title = remainder[/\A\*\*(.+?)\*\*/, 1] || remainder.split(/[—.] /).first.to_s
+    body = remainder.sub(/\A\*\*.+?\*\*\s*[—-]?\s*/, "")
     # On coupe à la preuve : ce qui suit « ✓ » est le journal de livraison,
     # pas la promesse. Michael juge la promesse contre l'écran.
     # Une ligne d'ISA porte la PROMESSE, puis le JOURNAL de sa livraison. Le
     # journal s'annonce par un marqueur en gras — « **✓ 2026-08-10** » ou
     # « **[~] T5 (acecfb8)** » selon la vague. Michael juge la promesse contre
     # l'écran ; le journal, il l'a déjà lu dans SEQUENCING.
-    promesse = corps.split(/\*\*\s*(?:✓|\[[x~ ]\])|\*\(/).first.to_s.strip
-    promesse = promesse.sub(/\s*(?:Probe|Probes)\s*:.*\z/m, "").strip
-    promesse = promesse[0, 420].sub(/\s+\S*\z/, "") + "…" if promesse.length > 420
+    promise = body.split(/\*\*\s*(?:✓|\[[x~ ]\])|\*\(/).first.to_s.strip
+    promise = promise.sub(/\s*(?:Probe|Probes)\s*:.*\z/m, "").strip
+    promise = promise[0, 420].sub(/\s+\S*\z/, "") + "…" if promise.length > 420
 
     table[id] = {
-      etat: etat,
-      titre: titre.gsub(/[*`]/, ""),
-      promesse: promesse.gsub(/\*\*/, "").gsub(/`/, "").strip
+      etat: state,
+      titre: title.gsub(/[*`]/, ""),
+      promesse: promise.gsub(/\*\*/, "").gsub(/`/, "").strip
     }
   end
   table
 end
 
-manifeste = JSON.parse(File.read(MANIFESTE))
-criteres  = criteres_de_lisa
+manifest = JSON.parse(File.read(MANIFESTE))
+criteria  = criteres_de_lisa
 
 # SECOND FILET. Le générateur ne sait pas à quoi un écran DEVRAIT ressembler,
 # mais il sait reconnaître le même écran rendu plusieurs fois : des captures
@@ -87,16 +87,16 @@ criteres  = criteres_de_lisa
 # par lesquels une page unique peut se retrouver partout.
 def refuse_les_captures_jumelles!
   %w[desktop mobile].each do |viewport|
-    tailles = Hash.new { |h, k| h[k] = [] }
+    sizes = Hash.new { |h, k| h[k] = [] }
     Dir[File.join(CAPTURES, "cx-*-#{viewport}.png")].each do |f|
-      tailles[File.size(f)] << File.basename(f)
+      sizes[File.size(f)] << File.basename(f)
     end
-    jumelles = tailles.select { |_, fichiers| fichiers.size >= 3 }
-    next if jumelles.empty?
+    twins = sizes.select { |_, files| files.size >= 3 }
+    next if twins.empty?
 
-    jumelles.each do |taille, fichiers|
-      warn "!! #{fichiers.size} captures #{viewport} pèsent #{taille} octets À L'OCTET PRÈS :"
-      fichiers.sort.each { |f| warn "     #{f}" }
+    twins.each do |size, files|
+      warn "!! #{files.size} captures #{viewport} pèsent #{size} octets À L'OCTET PRÈS :"
+      files.sort.each { |f| warn "     #{f}" }
     end
     abort "ABANDON : des écrans différents rendent la même image. Recapture avant de publier."
   end
@@ -104,23 +104,23 @@ end
 
 refuse_les_captures_jumelles!
 
-blocs = []
-manquants = []
-total_criteres = 0
+blocks = []
+missing = []
+criteria_total = 0
 
-manifeste["ecrans"].each do |ecran|
-  desktop = vignette(ecran["slug"], "desktop")
-  mobile  = vignette(ecran["slug"], "mobile")
+manifest["ecrans"].each do |screen|
+  desktop = vignette(screen["slug"], "desktop")
+  mobile  = vignette(screen["slug"], "mobile")
 
   if desktop.nil? && mobile.nil?
-    manquants << ecran
+    missing << screen
     next
   end
 
-  liste = ecran["criteres"].map do |id|
-    c = criteres[id]
+  list = screen["criteres"].map do |id|
+    c = criteria[id]
     next unless c
-    total_criteres += 1
+    criteria_total += 1
     <<~HTML
       <li class="critere">
         <span class="cid">#{echappe(id)}</span>
@@ -132,28 +132,28 @@ manifeste["ecrans"].each do |ecran|
     HTML
   end.compact.join
 
-  vues = []
-  vues << %(<figure class="vue vue-desktop"><img src="#{desktop}" alt="#{echappe(ecran['nom'])} en 1440 px" loading="lazy"><figcaption>1440 × 900</figcaption></figure>) if desktop
-  vues << %(<figure class="vue vue-mobile"><img src="#{mobile}" alt="#{echappe(ecran['nom'])} en 390 px" loading="lazy"><figcaption>390 × 844</figcaption></figure>) if mobile
+  views = []
+  views << %(<figure class="vue vue-desktop"><img src="#{desktop}" alt="#{echappe(screen['nom'])} en 1440 px" loading="lazy"><figcaption>1440 × 900</figcaption></figure>) if desktop
+  views << %(<figure class="vue vue-mobile"><img src="#{mobile}" alt="#{echappe(screen['nom'])} en 390 px" loading="lazy"><figcaption>390 × 844</figcaption></figure>) if mobile
 
-  blocs << <<~HTML
-    <section class="ecran" id="#{echappe(ecran['slug'])}">
+  blocks << <<~HTML
+    <section class="ecran" id="#{echappe(screen['slug'])}">
       <header class="ecran-tete">
-        <h2>#{echappe(ecran['nom'])}</h2>
-        <code>#{echappe(ecran['chemin'])}</code>
+        <h2>#{echappe(screen['nom'])}</h2>
+        <code>#{echappe(screen['chemin'])}</code>
       </header>
-      #{liste.empty? ? '' : %(<ul class="criteres">#{liste}</ul>)}
-      <div class="vues">#{vues.join}</div>
+      #{list.empty? ? '' : %(<ul class="criteres">#{list}</ul>)}
+      <div class="vues">#{views.join}</div>
     </section>
   HTML
 end
 
-hors = manifeste["hors_ecran"].map do |h|
-  c = criteres[h["critere"]]
+outside = manifest["hors_ecran"].map do |h|
+  c = criteria[h["critere"]]
   %(<li><span class="cid">#{echappe(h['critere'])}</span><div class="ctxt"><p class="ctitre">#{echappe(c ? c[:titre] : '')}</p><p class="cpromesse">#{echappe(h['note'])}</p></div></li>)
 end.join
 
-absents = manquants.map { |e| %(<li><span class="cid">#{echappe(e['criteres'].join(' '))}</span><div class="ctxt"><p class="ctitre">#{echappe(e['nom'])}</p><p class="cpromesse">Pas de capture — #{echappe(e['chemin'])}</p></div></li>) }.join
+absent = missing.map { |e| %(<li><span class="cid">#{echappe(e['criteres'].join(' '))}</span><div class="ctxt"><p class="ctitre">#{echappe(e['nom'])}</p><p class="cpromesse">Pas de capture — #{echappe(e['chemin'])}</p></div></li>) }.join
 
 html = <<~HTML
   <title>Gate visuel — Conceptio</title>
@@ -280,31 +280,31 @@ html = <<~HTML
   <div class="wrap">
     <header class="chapeau">
       <p class="eyebrow">Terranova · règle 7 de SEQUENCING</p>
-      <h1>#{echappe(manifeste['titre'])}</h1>
-      <p>#{echappe(manifeste['sous_titre'])}</p>
+      <h1>#{echappe(manifest['titre'])}</h1>
+      <p>#{echappe(manifest['sous_titre'])}</p>
       <div class="compteurs">
-        <div class="compteur"><strong>#{total_criteres}</strong><span>critères montrés</span></div>
-        <div class="compteur"><strong>#{blocs.size}</strong><span>écrans capturés</span></div>
+        <div class="compteur"><strong>#{criteria_total}</strong><span>critères montrés</span></div>
+        <div class="compteur"><strong>#{blocks.size}</strong><span>écrans capturés</span></div>
         <div class="compteur"><strong>2</strong><span>formats par écran</span></div>
       </div>
       <div class="mode-emploi">
         <p><b>Comment juger.</b> Descends la page. Pour chaque critère, la question est : <b>l'écran tient-il la promesse écrite à côté&nbsp;?</b> Réponds-moi par numéro — « 488 oui, 495 non, 497 à revoir » suffit. Ce qui passe devient <code>[x]</code> dans l'ISA ; ce qui ne passe pas devient une ligne de défaut que je corrige.</p>
-        <p style="margin-top:.75rem"><b>Les données sont réelles</b> — #{echappe(manifeste['design'])}. Pas de fixtures&nbsp;: un état jugé sans données est un état non vérifié.</p>
+        <p style="margin-top:.75rem"><b>Les données sont réelles</b> — #{echappe(manifest['design'])}. Pas de fixtures&nbsp;: un état jugé sans données est un état non vérifié.</p>
       </div>
     </header>
 
-    #{blocs.join}
+    #{blocks.join}
 
     <section class="annexe">
       <h2>Ce qui ne se juge pas sur un écran</h2>
-      <ul class="liste-plate">#{hors}</ul>
+      <ul class="liste-plate">#{outside}</ul>
     </section>
 
-    #{absents.empty? ? '' : %(<section class="annexe"><h2>Ce que je n'ai pas pu te montrer</h2><ul class="liste-plate">#{absents}</ul></section>)}
+    #{absent.empty? ? '' : %(<section class="annexe"><h2>Ce que je n'ai pas pu te montrer</h2><ul class="liste-plate">#{absent}</ul></section>)}
   </div>
 HTML
 
 File.write(SORTIE, html)
-poids = (File.size(SORTIE) / 1024.0 / 1024.0).round(2)
-warn "#{SORTIE} — #{blocs.size} écrans, #{total_criteres} critères, #{poids} Mo"
-warn "MANQUANTS : #{manquants.map { |m| m['slug'] }.join(', ')}" unless manquants.empty?
+weight = (File.size(SORTIE) / 1024.0 / 1024.0).round(2)
+warn "#{SORTIE} — #{blocks.size} écrans, #{criteria_total} critères, #{weight} Mo"
+warn "MANQUANTS : #{missing.map { |m| m['slug'] }.join(', ')}" unless missing.empty?

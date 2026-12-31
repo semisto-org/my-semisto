@@ -225,9 +225,9 @@ class CalendarController < ApplicationController
     event_ids = feed_event_projects.map(&:id)
     task_ids  = active_member_projects.map(&:id)
     if params[:project_ids].present?
-      demandes = Array(params[:project_ids]).map(&:to_i)
-      event_ids &= demandes
-      task_ids  &= demandes
+      requests = Array(params[:project_ids]).map(&:to_i)
+      event_ids &= requests
+      task_ids  &= requests
     end
     # #1379 (ISC-1462) — « Le flux iCal honore le filtre de pôle comme les
     # autres filtres. » Un abonnement copié depuis un écran filtré sur
@@ -236,8 +236,8 @@ class CalendarController < ApplicationController
     # #1382 (ISC-1477) — c'est `poles[]` (le vrai pôle), plus `kinds[]`. Les
     # clés valides sont les pôles ACTIVÉS du hub et `none` : une clé inconnue
     # (ou celle d'un autre hub) ne filtre rien.
-    valides = hub.poles.where(enabled: true).pluck(:id).map(&:to_s) + [ TRANSVERSAL ]
-    poles = Array(params[:poles]).map(&:to_s) & valides
+    valid = hub.poles.where(enabled: true).pluck(:id).map(&:to_s) + [ TRANSVERSAL ]
+    poles = Array(params[:poles]).map(&:to_s) & valid
     task_ids &= active_member_projects.select { |p| poles.include?(pole_key(p)) }.map(&:id) if poles.any?
     range = (Date.current.beginning_of_month - 1.month)..(Date.current + 1.year)
 
@@ -265,12 +265,12 @@ class CalendarController < ApplicationController
     ids = Array(params[:project_ids]).map { |i| i.to_s =~ /\A\d+\z/ ? i.to_i : nil }.compact & @projects.map(&:id)
     # Un filtre de projets qui ne retient rien (ids étrangers) reste un filtre : jamais « tous ».
     ids = [ 0 ] if params[:project_ids].present? && ids.empty?
-    mois = params[:month].present? ? parse_month(params[:month]) : nil
+    month = params[:month].present? ? parse_month(params[:month]) : nil
     redirige_ecran_du_hub_vers_react(
       # La semaine est le défaut de l'Agenda React (#381) : le mois ne s'écrit que si la page v1 le demandait, par sa
       # grille choisie (`view=calendar`) ou par un mois visé sans vue choisie (un lien `calendar_path(month:)`).
-      vue: (params[:view] == "calendar" || (params[:view].blank? && mois) ? "mois" : nil),
-      date: mois&.iso8601,
+      vue: (params[:view] == "calendar" || (params[:view].blank? && month) ? "mois" : nil),
+      date: month&.iso8601,
       scope: (params[:scope] == "mine" ? "moi" : nil),
       personne: filtered_person_id,
       q: (params[:q].is_a?(String) ? params[:q].strip.first(100).presence : nil),
@@ -283,14 +283,14 @@ class CalendarController < ApplicationController
 
   # Les pôles demandés (identifiants du hub, ou `none`) en clés de pastille de l'Agenda React : la clé canonique du
   # pôle ACTIVÉ du hub courant, `pole-<id>` pour un pôle propre au hub, `transversal` pour « sans pôle ».
-  def poles_react(demandes)
-    cles = current_hub.poles.where(enabled: true, id: demandes.grep(/\A\d+\z/)).order(:id).map { |po| po.canonical_key.presence || "pole-#{po.id}" }
-    cles << "transversal" if demandes.include?(TRANSVERSAL)
-    cles.uniq.join(",").presence
+  def poles_react(requests)
+    keys = current_hub.poles.where(enabled: true, id: requests.grep(/\A\d+\z/)).order(:id).map { |po| po.canonical_key.presence || "pole-#{po.id}" }
+    keys << "transversal" if requests.include?(TRANSVERSAL)
+    keys.uniq.join(",").presence
   end
 
-  def date_iso(valeur)
-    Date.iso8601(valeur.to_s).iso8601
+  def date_iso(value)
+    Date.iso8601(value.to_s).iso8601
   rescue ArgumentError, TypeError, Date::Error
     nil
   end
@@ -476,16 +476,16 @@ class CalendarController < ApplicationController
   # l'ordre de `position`, puis « Transversal » s'il y a des projets sans pôle.
   # Une pastille pour un pôle sans projet serait un filtre qui ne filtre rien.
   def present_pole_keys
-    cles = @projects.map { |p| pole_key(p) }.uniq
-    poles = (cles - [ TRANSVERSAL ]).map { |k| pole_of_key(k) }.sort_by { |po| [ po.position, po.id ] }
-    poles.map { |po| po.id.to_s } + (cles.include?(TRANSVERSAL) ? [ TRANSVERSAL ] : [])
+    keys = @projects.map { |p| pole_key(p) }.uniq
+    poles = (keys - [ TRANSVERSAL ]).map { |k| pole_of_key(k) }.sort_by { |po| [ po.position, po.id ] }
+    poles.map { |po| po.id.to_s } + (keys.include?(TRANSVERSAL) ? [ TRANSVERSAL ] : [])
   end
 
   # Les pôles allumés d'après l'URL, bornés aux pôles présents. Tous allumés
   # s'écrit `[]` : « aucune pastille éteinte = tous les pôles ».
   def requested_poles(present)
-    demandes = Array(params[:poles]).map(&:to_s) & present
-    demandes.sort == present.sort ? [] : demandes
+    requests = Array(params[:poles]).map(&:to_s) & present
+    requests.sort == present.sort ? [] : requests
   end
 
   # #1379 (ISC-1462) — le compteur de chaque pastille : les événements du MOIS
@@ -494,10 +494,10 @@ class CalendarController < ApplicationController
   def pole_counts
     return {} unless show_events?
 
-    mois = @month.beginning_of_month..@month.end_of_month
-    cle_de = @projects.to_h { |p| [ p.id, pole_key(p) ] }
-    event_recordings(selected_project_ids(poles: []), mois)
-      .pluck("recordings.bucket_id").map { |id| cle_de[id] }.tally
+    month = @month.beginning_of_month..@month.end_of_month
+    key_of = @projects.to_h { |p| [ p.id, pole_key(p) ] }
+    event_recordings(selected_project_ids(poles: []), month)
+      .pluck("recordings.bucket_id").map { |id| key_of[id] }.tally
   end
 
   # #1379 (ISC-1466) — LA COLONNE « À VENIR ». Elle part d'AUJOURD'HUI, pas du
@@ -509,25 +509,25 @@ class CalendarController < ApplicationController
   # viennent (plafonnées), puis les quatre suivants. Un événement annulé n'y
   # entre pas : on n'annonce pas ce qui n'aura pas lieu.
   def build_upcoming
-    groupes = { this_week: [], next_week: [], later: [] }
-    return groupes unless show_events?
+    groups = { this_week: [], next_week: [], later: [] }
+    return groups unless show_events?
 
     today     = Date.current
-    fin_sem   = today.end_of_week(:monday)
-    fin_proch = fin_sem + 7
-    proches = event_recordings(@selected_project_ids, today..fin_proch)
+    week_end   = today.end_of_week(:monday)
+    proch_end = week_end + 7
+    near = event_recordings(@selected_project_ids, today..proch_end)
                 .where("se.cancelled_at IS NULL")
                 .reorder("se.starts_at ASC", "recordings.id ASC").limit(UPCOMING_NEAR_LIMIT).to_a
-    plus_tard = event_recordings(@selected_project_ids, (fin_proch + 1)..(today + 1.year))
-                  .where("se.cancelled_at IS NULL").where("se.starts_at > ?", fin_proch.end_of_day)
+    later = event_recordings(@selected_project_ids, (proch_end + 1)..(today + 1.year))
+                  .where("se.cancelled_at IS NULL").where("se.starts_at > ?", proch_end.end_of_day)
                   .reorder("se.starts_at ASC", "recordings.id ASC").limit(UPCOMING_LATER_LIMIT).to_a
 
-    proches.each do |r|
-      jour = [ r.recordable.starts_at.to_date, today ].max
-      groupes[jour <= fin_sem ? :this_week : :next_week] << event_card(r).merge(day: jour)
+    near.each do |r|
+      day = [ r.recordable.starts_at.to_date, today ].max
+      groups[day <= week_end ? :this_week : :next_week] << event_card(r).merge(day: day)
     end
-    plus_tard.each { |r| groupes[:later] << event_card(r).merge(day: r.recordable.starts_at.to_date) }
-    groupes
+    later.each { |r| groups[:later] << event_card(r).merge(day: r.recordable.starts_at.to_date) }
+    groups
   end
 
   # #1379 (ISC-1463/1464/1465) — LA FICHE d'un événement, calculée UNE fois par
@@ -540,16 +540,16 @@ class CalendarController < ApplicationController
   def event_card(recording)
     @cards[recording.id] ||= begin
       e = recording.recordable
-      orgas = e.organizers.to_a
+      organizations = e.organizers.to_a
       parts = e.participants.to_a
-      orga_ids = orgas.map(&:id).to_set
-      moi = Current.user&.id
+      organization_ids = organizations.map(&:id).to_set
+      me = Current.user&.id
       # … et la bulle n'ouvre la COORDINATION (inscriptions, présences, to-dos)
       # qu'à qui en fait partie : depuis « Fermer Academy » (2026-10-05), une
       # session n'est plus lisible par le reste du hub, sa séance n'est qu'une
       # vitrine. Lue pour TOUTE fiche, academy ou non : une requête par écran,
       # fixe, quel que soit le mélange de projets du mois (cf. ISC-1463).
-      ouvrable = coordination_project_ids.include?(recording.bucket_id) || !recording.bucket.academy?
+      workable = coordination_project_ids.include?(recording.bucket_id) || !recording.bucket.academy?
       # Retour terrain du 2026-10-05 — une séance Academy renvoie tout le hub
       # vers la page publique de son ACTIVITÉ (le type), pas vers la
       # coordination. `training_type` est préchargé par `event_recordings`.
@@ -560,21 +560,21 @@ class CalendarController < ApplicationController
         # Academy », ou « Transversal · Semisto HQ » pour un projet sans pôle.
         pole_label: helpers.pole_label(recording.bucket) || t("ui.cal_hub_transversal"),
         color: project_color(recording.bucket),
-        organizers: orgas, participants: parts,
-        people: orgas.map { |u| [ u, true ] } + parts.reject { |u| orga_ids.include?(u.id) }.map { |u| [ u, false ] },
+        organizers: organizations, participants: parts,
+        people: organizations.map { |u| [ u, true ] } + parts.reject { |u| organization_ids.include?(u.id) }.map { |u| [ u, false ] },
         # ISC-1464 — « à moi » = je suis dans les PARTICIPANTS. Organiser ne
         # suffit pas (décision Michael, 2026-09-22) ; le filtre, lui, reste large.
-        mine: parts.any? { |u| u.id == moi },
-        organizes: orga_ids.include?(moi),
+        mine: parts.any? { |u| u.id == me },
+        organizes: organization_ids.include?(me),
         cancelled: e.cancelled?,
         archived: archived_project_ids.include?(recording.bucket_id),
         time_label: (e.all_day ? nil : e.starts_at.strftime("%H:%M")),
         website_url: site,
-        openable: ouvrable,
+        openable: workable,
         # La destination des puces (grille, agenda, « À venir ») quand la bulle
         # ne s'ouvre pas : la fiche si on peut l'ouvrir, sinon la page du site,
         # sinon rien — jamais un lien qui rendrait 404.
-        href: (ouvrable ? schedule_entry_path(recording) : site)
+        href: (workable ? schedule_entry_path(recording) : site)
       }
     end
   end
@@ -595,21 +595,21 @@ class CalendarController < ApplicationController
   # RETIRE des événements ; le mode Événements/Tâches n'en est pas un (c'est ce
   # qu'on montre, pas ce qu'on cache).
   def active_filters
-    filtres = []
-    filtres << t("ui.cal_filtered_mine") if @scope == "mine"
+    filters = []
+    filters << t("ui.cal_filtered_mine") if @scope == "mine"
     if @person_id
-      personne = @people.find { |u| u.id == @person_id }
-      filtres << t("ui.cal_filtered_person", name: personne&.display_name.to_s)
+      person = @people.find { |u| u.id == @person_id }
+      filters << t("ui.cal_filtered_person", name: person&.display_name.to_s)
     end
     if @selected_poles.any?
-      filtres << t("ui.cal_filtered_poles", poles: @selected_poles.map { |k| @pole_labels[k] }.to_sentence)
+      filters << t("ui.cal_filtered_poles", poles: @selected_poles.map { |k| @pole_labels[k] }.to_sentence)
     end
-    filtres << t("ui.cal_filtered_starred") if @only_starred
+    filters << t("ui.cal_filtered_starred") if @only_starred
     if params[:project_ids].present?
-      filtres << t("ui.cal_filtered_projects", count: @selected_project_ids.size, total: @projects.size)
+      filters << t("ui.cal_filtered_projects", count: @selected_project_ids.size, total: @projects.size)
     end
-    filtres << t("ui.cal_filtered_query", query: @query) if @query.present?
-    filtres
+    filters << t("ui.cal_filtered_query", query: @query) if @query.present?
+    filters
   end
 
   # Combien d'événements du MOIS AFFICHÉ les filtres retirent : ceux de tout le
@@ -618,22 +618,22 @@ class CalendarController < ApplicationController
   def hidden_event_count
     return 0 unless show_events?
 
-    mois = @month.beginning_of_month..@month.end_of_month
-    vus = event_recordings(@selected_project_ids, mois).count
-    tous = without_person_and_query { event_recordings(@projects.map(&:id), mois).count }
-    [ tous - vus, 0 ].max
+    month = @month.beginning_of_month..@month.end_of_month
+    seen = event_recordings(@selected_project_ids, month).count
+    all = without_person_and_query { event_recordings(@projects.map(&:id), month).count }
+    [ all - seen, 0 ].max
   end
 
   # `event_recordings` lit la personne et la recherche sur l'instance : on les
   # lève le temps d'un bloc, et on les repose quoi qu'il arrive.
   def without_person_and_query
-    personne, requete = @filter_user_id, @query
+    person, query = @filter_user_id, @query
     @filter_user_id = nil
     @query = nil
     yield
   ensure
-    @filter_user_id = personne
-    @query = requete
+    @filter_user_id = person
+    @query = query
   end
 
   # ISC-1078 (#1171) — LES RECORDINGS QUI SONT « À MOI », la TEINTE de l'écran.
@@ -678,15 +678,15 @@ class CalendarController < ApplicationController
   #     l'agenda abonné déroule lui-même (`SchedulesController#event_feed_recordings`).
   #     La règle y reste tant qu'elle existe, même partie avant la fenêtre.
   def event_recordings(ids, range, base: Recording.on_hub_calendar_for(Current.user, current_hub), flux: false)
-    fenetre = "se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut"
-    fenetre = "se.recurrence_role = 'series' OR (#{fenetre})" if flux
+    pane = "se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut"
+    pane = "se.recurrence_role = 'series' OR (#{pane})" if flux
     rel = base.active
             .not_in_cancelled_activity # #995 — vaut pour l'écran ET pour le flux iCal, qui passe ici
             .where(recordable_type: "ScheduleEntry", bucket_id: ids)
             .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
             .where("se.starts_at IS NOT NULL")
             .where("se.recurrence_role != ?", flux ? "instance" : "series")
-            .where(fenetre, fin: range.last.end_of_day, debut: range.first.beginning_of_day)
+            .where(pane, fin: range.last.end_of_day, debut: range.first.beginning_of_day)
             # ISC-1078 (#1171) — les ORGANISATEURS sont préchargés parce que la
             # vue Agenda les rend sous chaque ligne (#746). Un `organizers` par
             # événement se payait déjà ; depuis que l'écran agrège TOUT le hub,

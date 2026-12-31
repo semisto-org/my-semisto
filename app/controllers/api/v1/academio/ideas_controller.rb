@@ -52,12 +52,12 @@ module Api
 
         # `tags` : un texte « a, b, c » (comme le formulaire) ou un tableau.
         def idea_params(idea = nil)
-          attributs = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, tags: [])
-          if attributs[:notes].present?
-            attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: Current.hub,
+          attributes = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, tags: [])
+          if attributes[:notes].present?
+            attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: Current.hub,
                                                               existants: CorpsRicheAvecPieces.sgids_de(idea&.notes))
           end
-          attributs
+          attributes
         end
 
         def serialize(idea)

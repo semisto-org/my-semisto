@@ -15,27 +15,27 @@ module Administratio::ChoixCherches
 
   module_function
 
-  def contacts(hub, requete)
-    q = requete.to_s.strip
+  def contacts(hub, query)
+    q = query.to_s.strip
     scope = q.present? ? hub.contacts.recherche(q) : hub.contacts
     scope.tries_par_nom_affiche.limit(LIMITE).map { |c| { cle: c.id.to_s, libelle: c.display_name.to_s } }
   end
 
-  def projets(hub, requete, ventiles: nil)
-    q = cle_de_tri(requete.to_s.strip)
-    liste = projets_proposes(hub, ventiles).to_a
-    liste = liste.select { |p| cle_de_tri(p.name).include?(q) } if q.present?
-    liste.group_by(&:kind)
+  def projets(hub, query, ventiles: nil)
+    q = cle_de_tri(query.to_s.strip)
+    list = projets_proposes(hub, ventiles).to_a
+    list = list.select { |p| cle_de_tri(p.name).include?(q) } if q.present?
+    list.group_by(&:kind)
          .map { |kind, l| { libelle: I18n.t("enums.project_kind.#{kind}", default: kind.to_s), options: l.sort_by { |p| cle_de_tri(p.name) }.map { |p| { cle: p.id.to_s, libelle: p.name } } } }
          .sort_by { |g| cle_de_tri(g[:libelle]) }
   end
 
-  def projets_proposes(hub, ventiles)
-    modele, colonne, pieces = VENTILATIONS[ventiles]
-    return hub.projects.active.where(is_template: false) unless modele
+  def projets_proposes(hub, allocated)
+    template, column, records = VENTILATIONS[allocated]
+    return hub.projects.active.where(is_template: false) unless template
 
-    hub.projects.where(id: modele.where(colonne => hub.public_send(pieces).select(:id)).select(:project_id))
+    hub.projects.where(id: template.where(column => hub.public_send(records).select(:id)).select(:project_id))
   end
 
-  def cle_de_tri(texte) = I18n.transliterate(texte.to_s).downcase
+  def cle_de_tri(text) = I18n.transliterate(text.to_s).downcase
 end

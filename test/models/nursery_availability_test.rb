@@ -42,11 +42,11 @@ class NurseryAvailabilityTest < ActiveSupport::TestCase
   end
 
   test "lots of another hub are invisible and unattached items are skipped" do
-    autre_site = Nursery::Site.create!(hub: hubs(:catalunya), name: "Ailleurs")
-    lot!(status: "available", available: 9, site: autre_site)
+    other_site = Nursery::Site.create!(hub: hubs(:catalunya), name: "Ailleurs")
+    lot!(status: "available", available: 9, site: other_site)
     assert_empty NurseryAvailability.for([ @item ], hub: @hub)
 
-    libre = PaletteItem.new(id: 43, name: "Saisie libre", strata: "shrub")
-    assert_empty NurseryAvailability.for([ libre ], hub: @hub)
+    free = PaletteItem.new(id: 43, name: "Saisie libre", strata: "shrub")
+    assert_empty NurseryAvailability.for([ free ], hub: @hub)
   end
 end

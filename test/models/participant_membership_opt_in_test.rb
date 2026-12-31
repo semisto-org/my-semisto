@@ -75,10 +75,10 @@ class ParticipantMembershipOptInTest < ActiveSupport::TestCase
   end
 
   test "contact sans email : no-op propre" do
-    sans_email = Participant.create!(contact: @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Email"),
+    without_email = Participant.create!(contact: @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Email"),
       status: "registered", source: "manual", membership_opt_in: true)
     assert_no_difference -> { MemberEnrollment.count } do
-      sans_email.payments.create!(amount_cents: 1000, status: "pending").mark_paid!
+      without_email.payments.create!(amount_cents: 1000, status: "pending").mark_paid!
     end
   end
 

@@ -119,7 +119,7 @@ class AcademySessionEmailsResource
 
     def reuse_label(m) = I18n.t("training_messages.new.reuse_option", subject: m.subject, session: m.project.name, date: reuse_date(m))
 
-    def taille(octets) = ActiveSupport::NumberHelper.number_to_human_size(octets, locale: :fr)
+    def taille(bytes) = ActiveSupport::NumberHelper.number_to_human_size(bytes, locale: :fr)
 
     def entete(page)
       { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
@@ -211,9 +211,9 @@ class AcademySessionEmailsResource
         hint: I18n.t("training.emails.upcoming_hint", lead: AcademyLifecycleEmailsJob::REMINDER_LEAD_DAYS),
         sessions: sessions.map do |rec|
           entry = rec.recordable
-          rappel = AcademyLifecycleEmailsJob.reminder_date_for(entry)
-          retour = AcademyLifecycleEmailsJob.feedback_date_for(entry)
-          cells = [ [ "reminder", rappel ], [ "balance", rappel ], [ "feedback", retour ] ].map do |kind, date|
+          reminder = AcademyLifecycleEmailsJob.reminder_date_for(entry)
+          back = AcademyLifecycleEmailsJob.feedback_date_for(entry)
+          cells = [ [ "reminder", reminder ], [ "balance", reminder ], [ "feedback", back ] ].map do |kind, date|
             label = if !enabled[kind] then off.(kind)
             elsif date then I18n.l(date, format: :long_day)
             else I18n.t("training.emails.session_undated")

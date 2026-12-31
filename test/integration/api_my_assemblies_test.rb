@@ -41,9 +41,9 @@ class ApiMyAssembliesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans titre ni notes ni documents : null et liste vide" do
-    nue = @hub.general_assemblies.create!(held_on: Date.new(2026, 10, 3))
+    bare = @hub.general_assemblies.create!(held_on: Date.new(2026, 10, 3))
     @enrollment.change_type!("effectif", effective_on: Date.new(2026, 8, 1))
-    lire(nue.id)
+    lire(bare.id)
     a = body["member_assembly"]
     assert_nil a["title"]
     assert_nil a["notes"]
@@ -57,15 +57,15 @@ class ApiMyAssembliesTest < ActionDispatch::IntegrationTest
   end
 
   test "une AG hors de ses périodes d'effectif, inexistante ou d'un autre hub : 404" do
-    ancienne = @hub.general_assemblies.create!(held_on: Date.new(2025, 6, 14), title: "AG passée")
+    former = @hub.general_assemblies.create!(held_on: Date.new(2025, 6, 14), title: "AG passée")
     @enrollment.change_type!("effectif", effective_on: Date.new(2026, 8, 1))
-    lire(ancienne.id)
+    lire(former.id)
     assert_response :not_found
     lire(0)
     assert_response :not_found
 
-    autre = hubs(:catalunya).general_assemblies.create!(held_on: Date.new(2026, 9, 12), title: "AG d'ailleurs")
-    lire(autre.id)
+    other = hubs(:catalunya).general_assemblies.create!(held_on: Date.new(2026, 9, 12), title: "AG d'ailleurs")
+    lire(other.id)
     assert_response :not_found
   end
 
@@ -76,10 +76,10 @@ class ApiMyAssembliesTest < ActionDispatch::IntegrationTest
     assert_equal "not_a_member", body.dig("error", "code")
 
     reset!
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil)
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil)
+    sign_in_as without
     lire
     assert_response :not_found
     assert_equal "no_member", body.dig("error", "code")
@@ -93,20 +93,20 @@ class ApiMyAssembliesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "AG 2026", body.dig("member_assembly", "title")
 
-    autre = ApiToken.create!(user: @user, name: "autre-#{SecureRandom.hex(3)}", scopes: %w[academio])
-    lire(@ag.id, { "Authorization" => "Bearer #{autre.raw_token}", "X-Hub-Id" => @hub.id.to_s })
+    other = ApiToken.create!(user: @user, name: "autre-#{SecureRandom.hex(3)}", scopes: %w[academio])
+    lire(@ag.id, { "Authorization" => "Bearer #{other.raw_token}", "X-Hub-Id" => @hub.id.to_s })
     assert_response :forbidden
   end
 
   test "la prise d'identité lit la fiche de la personne, sans geste" do
-    cible = users(:two)
-    MemberEnrollment.where(member: cible.member).destroy_all
-    enr = MemberEnrollment.create!(member: cible.member, hub: @hub, structure: structures(:semisto_asbl), status: "active",
+    target = users(:two)
+    MemberEnrollment.where(member: target.member).destroy_all
+    enr = MemberEnrollment.create!(member: target.member, hub: @hub, structure: structures(:semisto_asbl), status: "active",
                                    membership_type: "adherent", joined_on: Date.new(2026, 1, 10))
     enr.change_type!("effectif", effective_on: Date.new(2026, 8, 1))
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     lire
     assert_response :success
     assert_equal "AG 2026", body.dig("member_assembly", "title")

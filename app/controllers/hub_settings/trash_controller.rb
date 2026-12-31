@@ -19,9 +19,9 @@ module HubSettings
     # #807 — remettre un projet en service. `Project#restore!` rend le statut ET
     # efface `trashed_at`, ce qui le sort de la file de purge du même geste.
     def restore_project
-      projet = current_hub.projects.trashed.find(params[:id])
-      projet.restore!
-      redirect_to hub_settings_trash_path, notice: t("flash.projects.restored", name: projet.name)
+      project = current_hub.projects.trashed.find(params[:id])
+      project.restore!
+      redirect_to hub_settings_trash_path, notice: t("flash.projects.restored", name: project.name)
     end
   end
 end

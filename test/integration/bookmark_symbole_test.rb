@@ -27,10 +27,10 @@ class BookmarkSymboleTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_response :success
 
-    onglet = css_select("[data-testid=tray-toggle-bookmarks]").first.to_s
-    assert_includes onglet, trace_du_signet, "l'onglet doit rendre LE signet du registre"
+    tab = css_select("[data-testid=tray-toggle-bookmarks]").first.to_s
+    assert_includes tab, trace_du_signet, "l'onglet doit rendre LE signet du registre"
     # L'étoile a un tracé reconnaissable — un polygone à dix points.
-    assert_no_match(/polygon/, onglet, "plus aucune étoile ne désigne ce geste")
+    assert_no_match(/polygon/, tab, "plus aucune étoile ne désigne ce geste")
   end
 
   test "la barre permanente rend EXACTEMENT le même tracé" do
@@ -42,8 +42,8 @@ class BookmarkSymboleTest < ActionDispatch::IntegrationTest
 
     get message_path(message)
     assert_response :success
-    bouton = css_select("[data-testid=pt-bookmark]").first.to_s
-    assert_includes bouton, trace_du_signet,
+    button = css_select("[data-testid=pt-bookmark]").first.to_s
+    assert_includes button, trace_du_signet,
                     "le bouton « Bookmark » et l'onglet doivent dessiner la MÊME chose"
   end
 
@@ -51,10 +51,10 @@ class BookmarkSymboleTest < ActionDispatch::IntegrationTest
     # Le tracé est au REGISTRE. S'il réapparaît écrit à la main dans une vue,
     # c'est que la divergence est en train de revenir — et c'est exactement
     # comme ça qu'elle était née.
-    coupables = Dir.glob(Rails.root.join("app/views/**/*.erb")).select do |f|
+    offenders = Dir.glob(Rails.root.join("app/views/**/*.erb")).select do |f|
       File.read(f).include?(trace_du_signet)
     end
-    assert_empty coupables.map { |f| f.sub("#{Rails.root}/", "") },
+    assert_empty offenders.map { |f| f.sub("#{Rails.root}/", "") },
                  "le signet se rend par `dash_icon(\"bookmark\")`, il ne se redessine pas"
   end
 

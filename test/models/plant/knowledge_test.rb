@@ -11,60 +11,60 @@ class Plant::KnowledgeTest < ActiveSupport::TestCase
   setup { Rails.cache.clear }
 
   test "une fiche jamais renseignée n'affirme aucun de ses défauts" do
-    coquille = Plant::Species.create!(latin_name: "Lonicera implexa", common_names_fr: "Chèvrefeuille des Baléares")
+    shell = Plant::Species.create!(latin_name: "Lonicera implexa", common_names_fr: "Chèvrefeuille des Baléares")
 
     %w[plant_type soil_moisture fertility foliage_type life_cycle root_system growth_rate soil_richness].each do |field|
-      assert_not Plant::Knowledge.known?(coquille, field),
+      assert_not Plant::Knowledge.known?(shell, field),
                  "#{field} porte le défaut du schéma sur une fiche vide : il ne doit rien affirmer"
     end
 
-    completeness = Plant::Knowledge.completeness(coquille)
+    completeness = Plant::Knowledge.completeness(shell)
     assert_equal 0, completeness.known
     assert_equal :undocumented, completeness.level
   end
 
   test "la même valeur devient un constat dès que la fiche porte une mesure" do
     # Une hauteur ne s'invente pas : elle prouve que quelqu'un a renseigné la fiche.
-    mesuree = Plant::Species.create!(latin_name: "Corylus avellana", height_max_cm: 600)
+    measured = Plant::Species.create!(latin_name: "Corylus avellana", height_max_cm: 600)
 
-    assert Plant::Knowledge.known?(mesuree, "soil_moisture")
-    assert Plant::Knowledge.known?(mesuree, "height")
-    assert_not Plant::Knowledge.known?(mesuree, "spread"), "l'emprise reste inconnue tant qu'elle n'est pas mesurée"
+    assert Plant::Knowledge.known?(measured, "soil_moisture")
+    assert Plant::Knowledge.known?(measured, "height")
+    assert_not Plant::Knowledge.known?(measured, "spread"), "l'emprise reste inconnue tant qu'elle n'est pas mesurée"
   end
 
   test "une fiche auditée est crue sur parole" do
-    auditee = Plant::Species.create!(latin_name: "Malus sylvestris", audited_at: Time.current, audited_by: "Nova")
+    audited = Plant::Species.create!(latin_name: "Malus sylvestris", audited_at: Time.current, audited_by: "Nova")
 
-    assert Plant::Knowledge.known?(auditee, "fertility")
-    assert Plant::Knowledge.known?(auditee, "plant_type")
+    assert Plant::Knowledge.known?(audited, "fertility")
+    assert Plant::Knowledge.known?(audited, "plant_type")
   end
 
   test "une valeur hors défaut est toujours un constat" do
-    sec = Plant::Species.create!(latin_name: "Rosmarinus officinalis", soil_moisture: "dry")
+    dry = Plant::Species.create!(latin_name: "Rosmarinus officinalis", soil_moisture: "dry")
 
-    assert Plant::Knowledge.known?(sec, "soil_moisture")
-    assert_not Plant::Knowledge.known?(sec, "foliage_type"), "le feuillage, lui, porte encore son défaut"
+    assert Plant::Knowledge.known?(dry, "soil_moisture")
+    assert_not Plant::Knowledge.known?(dry, "foliage_type"), "le feuillage, lui, porte encore son défaut"
   end
 
   test "une liste vide ne sait rien, une liste remplie sait" do
-    muette = Plant::Species.create!(latin_name: "Rubus phoenicolasius")
+    muted = Plant::Species.create!(latin_name: "Rubus phoenicolasius")
     parlante = Plant::Species.create!(latin_name: "Rubus idaeus", exposures: %w[sun], harvest_months: %w[jul aug])
 
-    assert_not Plant::Knowledge.known?(muette, "exposures")
-    assert_not Plant::Knowledge.known?(muette, "harvest_months")
+    assert_not Plant::Knowledge.known?(muted, "exposures")
+    assert_not Plant::Knowledge.known?(muted, "harvest_months")
     assert Plant::Knowledge.known?(parlante, "exposures")
     assert Plant::Knowledge.known?(parlante, "harvest_months")
   end
 
   test "la complétude se mesure sur les douze critères de conception" do
-    riche = Plant::Species.create!(
+    rich = Plant::Species.create!(
       latin_name: "Elaeagnus umbellata", plant_type: "shrub", height_max_cm: 500, spread_max_cm: 500,
       hardiness: "zone-5", exposures: %w[sun], soil_moisture: "dry", edible_parts: %w[fruit],
       harvest_months: %w[sep oct], foliage_type: "deciduous", life_cycle: "perennial",
       fertility: "self-sterile", eco_services_provided: %w[nitrogen], audited_at: Time.current
     )
 
-    completeness = Plant::Knowledge.completeness(riche)
+    completeness = Plant::Knowledge.completeness(rich)
     assert_equal 12, completeness.known
     assert_equal 100, completeness.percent
     assert_equal :documented, completeness.level

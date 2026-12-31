@@ -31,19 +31,19 @@ class Administratio::SalesController < Administratio::BaseController
     message = locked_message if @sale.fiscal_locked?
     message ||= t("administratio.sales.tableau.note_fiche") if field == "note" && @sale.note.to_s.include?("\n")
     if message.nil?
-      valeur = params[:value].to_s.strip
-      valeur = (valeur.presence && Date.iso8601(valeur) rescue :invalide) if field == "sold_at"
-      if valeur == :invalide || !@sale.update(field => valeur)
-        detail = valeur == :invalide ? t("errors.messages.invalid") : @sale.errors.messages_for(field.to_sym).to_sentence.presence || @sale.errors.full_messages.to_sentence
+      value = params[:value].to_s.strip
+      value = (value.presence && Date.iso8601(value) rescue :invalide) if field == "sold_at"
+      if value == :invalide || !@sale.update(field => value)
+        detail = value == :invalide ? t("errors.messages.invalid") : @sale.errors.messages_for(field.to_sym).to_sentence.presence || @sale.errors.full_messages.to_sentence
         message = "#{t("administratio.sales.tableau.colonnes.#{field}")} : #{detail}"
         @sale.reload
       end
     end
-    erreur = ({ field: field, message: message, valeur: params[:value] } if message)
-    flux = [ turbo_stream.replace(helpers.dom_id(@sale, :rangee), partial: "rangee",
-                                  locals: { sale: @sale, courante: params[:courante].present?, enregistre: (field unless erreur), erreur: erreur }) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless erreur
-    render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
+    error = ({ field: field, message: message, valeur: params[:value] } if message)
+    stream = [ turbo_stream.replace(helpers.dom_id(@sale, :rangee), partial: "rangee",
+                                  locals: { sale: @sale, courante: params[:courante].present?, enregistre: (field unless error), erreur: error }) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
+    render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
 
   # La fiche d'une vente est le tiroir React (`/app/administration/sales?record=`) ; le

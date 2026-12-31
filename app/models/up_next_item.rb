@@ -15,8 +15,8 @@ class UpNextItem < ApplicationRecord
   # Le geste vit sur le modèle : l'API polymorphe pourrait sinon l'écrire à la
   # main et rater la position — la liste perdrait son ordre, qui EST son sens.
   def self.toggle!(user:, recording:)
-    existant = find_by(user: user, recording: recording)
-    return false if existant&.destroy
+    existing = find_by(user: user, recording: recording)
+    return false if existing&.destroy
 
     create!(user: user, recording: recording,
             position: (where(user: user).maximum(:position) || -1) + 1)
@@ -30,12 +30,12 @@ class UpNextItem < ApplicationRecord
     ids = where(user: user).ordered.pluck(:recording_id)
     return [] if ids.empty?
 
-    par_id = Recording.visible_to(user, hub).active.where(id: ids)
+    by_id = Recording.visible_to(user, hub).active.where(id: ids)
                       .preload(:recordable, :bucket, parent: :recordable).index_by(&:id)
     # Une tâche COCHÉE quitte la liste (2026-10-08) : sans ce filtre, cocher une
     # prioritaire la terminait bien, mais elle revenait aussitôt à sa place, case
     # vide — « ça ne se coche pas ». Rouverte, elle y retrouve son rang : on ne
     # détruit pas le choix, on cesse de montrer ce qui est fait.
-    ids.filter_map { |id| par_id[id] }.reject { |r| MyTasksQuery.finished?(r) }
+    ids.filter_map { |id| by_id[id] }.reject { |r| MyTasksQuery.finished?(r) }
   end
 end

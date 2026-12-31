@@ -29,38 +29,38 @@ class DigestWaitingTest < ActionMailer::TestCase
 
     mail = DigestMailer.daily(@moi)
     assert_equal "My Semisto : 1 discussion t'attend", mail.subject
-    corps = mail.html_part.body.to_s
-    assert_includes corps, "Ce qui t&#39;attend"
-    assert_includes corps, "Tu peux relire le devis de Barsy ?"
-    assert_includes corps, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + Messagerie::Liens.direct(conv)
-    refute_includes corps, "Dans tes projets", "sans activité, pas de section d'activité vide"
+    body = mail.html_part.body.to_s
+    assert_includes body, "Ce qui t&#39;attend"
+    assert_includes body, "Tu peux relire le devis de Barsy ?"
+    assert_includes body, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + Messagerie::Liens.direct(conv)
+    refute_includes body, "Dans tes projets", "sans activité, pas de section d'activité vide"
     assert_includes mail.text_part.body.to_s, "Tu peux relire le devis de Barsy ?"
   end
 
   test "un salon en attente passe AVANT l'activité de la veille, et le sujet dit les deux" do
-    projet = Project.create!(hub: @hub, name: "Jardins d'ici", kind: "circle", creator: @autre)
-    projet.project_memberships.create!(user: @autre)
-    projet.project_memberships.create!(user: @moi).update_column(:created_at, 3.days.ago)
-    salon = projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
-    Recording.compose!(bucket: projet, creator: @autre, parent: board, recordable: Message.new, title: "Programme d'automne")
+    project = Project.create!(hub: @hub, name: "Jardins d'ici", kind: "circle", creator: @autre)
+    project.project_memberships.create!(user: @autre)
+    project.project_memberships.create!(user: @moi).update_column(:created_at, 3.days.ago)
+    channel = project.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
+    Recording.compose!(bucket: project, creator: @autre, parent: board, recordable: Message.new, title: "Programme d'automne")
              .record_event!(actor: @autre, action: "created")
     hier!
-    salon.recordable.lines.create!(creator: @autre, body: "On se voit jeudi pour la serre ?")
+    channel.recordable.lines.create!(creator: @autre, body: "On se voit jeudi pour la serre ?")
 
     mail = DigestMailer.daily(@moi)
     assert_equal "My Semisto : 1 discussion t'attend · 1 nouveauté dans tes projets", mail.subject
-    corps = mail.html_part.body.to_s
-    assert_operator corps.index("On se voit jeudi pour la serre ?"), :<, corps.index(ERB::Util.html_escape("Programme d'automne")),
+    body = mail.html_part.body.to_s
+    assert_operator body.index("On se voit jeudi pour la serre ?"), :<, body.index(ERB::Util.html_escape("Programme d'automne")),
       "ce qui attend une réponse passe avant ce qui s'est passé"
-    assert_includes corps, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + Messagerie::Liens.salon(salon)
+    assert_includes body, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + Messagerie::Liens.salon(channel)
   end
 
   test "rien en attente : le sujet reste celui de l'activité" do
-    projet = Project.create!(hub: @hub, name: "Ateliers", kind: "circle", creator: @autre)
-    projet.project_memberships.create!(user: @moi)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
-    Recording.compose!(bucket: projet, creator: @autre, parent: board, recordable: Message.new, title: "Programme")
+    project = Project.create!(hub: @hub, name: "Ateliers", kind: "circle", creator: @autre)
+    project.project_memberships.create!(user: @moi)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
+    Recording.compose!(bucket: project, creator: @autre, parent: board, recordable: Message.new, title: "Programme")
              .record_event!(actor: @autre, action: "created")
     hier!
 
@@ -77,14 +77,14 @@ class DigestWaitingTest < ActionMailer::TestCase
   end
 
   test "les notifications : fraîches, sans les miennes, une par objet, un rappel ne vit qu'un jour" do
-    projet = Project.create!(hub: @hub, name: "Conseil", kind: "circle", creator: @autre)
-    projet.project_memberships.create!(user: @moi)
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
-    compose = ->(titre) { Recording.compose!(bucket: projet, creator: @autre, parent: board, recordable: Message.new, title: titre) }
+    project = Project.create!(hub: @hub, name: "Conseil", kind: "circle", creator: @autre)
+    project.project_memberships.create!(user: @moi)
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @autre).root_recording
+    compose = ->(title) { Recording.compose!(bucket: project, creator: @autre, parent: board, recordable: Message.new, title: title) }
     ca = compose.("CA du 21 septembre")
     ag = compose.("Date de l'AG")
     archive = compose.("Archive")
-    vieux = compose.("Vieux sujet")
+    old = compose.("Vieux sujet")
     ca.record_event!(actor: @autre, action: "created")
     hier!
 
@@ -96,23 +96,23 @@ class DigestWaitingTest < ActionMailer::TestCase
     notifier.("reminder", ag, @autre, 3.days)       # rappel d'avant-hier : périmé
     notifier.("vault_archive", archive, @moi, 1.hour) # c'est moi qui l'ai fait : dehors
     notifier.("mention", ag, @autre, 1.hour)        # adressée à moi : gardée
-    notifier.("mention", vieux, @autre, 10.days)    # plus d'une semaine : compteur seulement
+    notifier.("mention", old, @autre, 10.days)    # plus d'une semaine : compteur seulement
     notifier.("chat", ag, @autre, 1.hour)           # le salon est déjà en tête : dehors
 
     digest = DailyDigest.new(user: @moi)
-    garde = digest.unread_notifications.map { |n| [ n.kind, n.recording.title ] }
-    assert_equal [ [ "reminder", "CA du 21 septembre" ], [ "mention", "Date de l'AG" ] ].sort, garde.sort
+    guard = digest.unread_notifications.map { |n| [ n.kind, n.recording.title ] }
+    assert_equal [ [ "reminder", "CA du 21 septembre" ], [ "mention", "Date de l'AG" ] ].sort, guard.sort
     assert_equal 1, digest.older_unread_count
 
-    corps = DigestMailer.daily(@moi).html_part.body.to_s
-    refute_includes corps, "#{@moi.full_name}</strong>", "un rappel ne nomme pas son acteur"
-    assert_includes corps, "et 1 autre notification"
+    body = DigestMailer.daily(@moi).html_part.body.to_s
+    refute_includes body, "#{@moi.full_name}</strong>", "un rappel ne nomme pas son acteur"
+    assert_includes body, "et 1 autre notification"
   end
 
   private
 
   def hier!
-    veille = Time.zone.yesterday
-    Event.update_all(created_at: Time.zone.local(veille.year, veille.month, veille.day, 12, 0))
+    eve = Time.zone.yesterday
+    Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
   end
 end

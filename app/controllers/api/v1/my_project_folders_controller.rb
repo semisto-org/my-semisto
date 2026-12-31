@@ -15,8 +15,8 @@ module Api
 
       # « Dossier » in the « + Nouveau » menu.
       def create
-        writable_folders do |coffres|
-          parent = coffres.dossier!(params[:vault_id])
+        writable_folders do |vaults|
+          parent = vaults.dossier!(params[:vault_id])
           title = params[:title].to_s.strip
           next render_error("title_required", :unprocessable_content, field: "title") if title.empty?
 
@@ -27,7 +27,7 @@ module Api
 
       # Rename (`VaultBulk#rename`, a selection of one).
       def update
-        movable_folder do |folder, _coffres|
+        movable_folder do |folder, _vaults|
           title = params[:title].to_s.strip
           next render_error("title_required", :unprocessable_content, field: "title") if title.empty?
 
@@ -40,16 +40,16 @@ module Api
       # Where this folder can go: its sibling folders, and the folder above its
       # own (when that is not the vault it already sits in).
       def destinations
-        movable_folder do |folder, coffres|
-          render json: { folder: folder_json(folder), destinations: destinations_of(folder, coffres).map { { id: _1.id, title: _1.title, plus_haut: _1.id == folder.parent.parent_id } } }
+        movable_folder do |folder, vaults|
+          render json: { folder: folder_json(folder), destinations: destinations_of(folder, vaults).map { { id: _1.id, title: _1.title, plus_haut: _1.id == folder.parent.parent_id } } }
         end
       end
 
       # Move (`VaultBulk#move`) to one of `destinations`; anything else is 422
       # invalid_destination, never a silent no-op.
       def move
-        movable_folder do |folder, coffres|
-          target = destinations_of(folder, coffres).find { _1.id.to_s == params[:target_id].to_s }
+        movable_folder do |folder, vaults|
+          target = destinations_of(folder, vaults).find { _1.id.to_s == params[:target_id].to_s }
           next render_error("invalid_destination", :unprocessable_content, field: "target_id") unless target
 
           moved = VaultBulk.new(vault: folder.parent, actor: Current.user, scope: visible_recordings)
@@ -71,18 +71,18 @@ module Api
       end
 
       def movable_folder
-        writable_folders do |coffres|
-          folder = coffres.dossier!(params[:id])
-          next render_error("root_folder", :unprocessable_content) if coffres.racines.include?(folder)
+        writable_folders do |vaults|
+          folder = vaults.dossier!(params[:id])
+          next render_error("root_folder", :unprocessable_content) if vaults.racines.include?(folder)
 
-          yield folder, coffres
+          yield folder, vaults
         end
       end
 
-      def destinations_of(folder, coffres)
+      def destinations_of(folder, vaults)
         parent = folder.parent
         siblings = VaultOrdering.apply(parent.children.active.where(recordable_type: "Vault").where.not(id: folder.id)).to_a
-        above = parent.parent if !coffres.racines.include?(parent) && parent.parent&.recordable_type == "Vault"
+        above = parent.parent if !vaults.racines.include?(parent) && parent.parent&.recordable_type == "Vault"
         [ above, *siblings ].compact
       end
 

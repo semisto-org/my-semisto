@@ -21,10 +21,10 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
     @schedule = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
   end
 
-  def editer!(titre, quand, projet: @project, calendrier: @schedule, type: @type)
+  def editer!(title, at_time, projet: @project, calendrier: @schedule, type: @type)
     recording = Recording.compose!(bucket: projet, creator: @orga, parent: calendrier,
-                                   recordable: ScheduleEntry.new(starts_at: quand, meeting_type: type),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: at_time, meeting_type: type),
+                                   title: title)
     recording.recordable
   end
 
@@ -35,41 +35,41 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
   # ── Les éditions ────────────────────────────────────────────────────────────
 
   test "les éditions sont listées de la plus récente à la plus ancienne" do
-    juin = editer!("Semisto Day — été", 90.days.ago)
-    septembre = editer!("Semisto Day — automne", 2.days.ago)
-    decembre = editer!("Semisto Day — hiver", 60.days.from_now)
+    june = editer!("Semisto Day — été", 90.days.ago)
+    september = editer!("Semisto Day — automne", 2.days.ago)
+    december = editer!("Semisto Day — hiver", 60.days.from_now)
 
-    assert_equal [ decembre.id, septembre.id, juin.id ], ledger.editions.map { |e| e.entry.id }
+    assert_equal [ december.id, september.id, june.id ], ledger.editions.map { |e| e.entry.id }
   end
 
   test "une édition d'un projet fermé n'apparaît pas pour qui n'y a pas accès" do
-    ouverte = editer!("Semisto Day — ouvert", 10.days.ago)
-    ferme = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
-    calendrier = ferme.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    cachee = editer!("Semisto Day — fermé", 5.days.ago, projet: ferme, calendrier: calendrier)
+    open = editer!("Semisto Day — ouvert", 10.days.ago)
+    closed = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
+    calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    hidden = editer!("Semisto Day — fermé", 5.days.ago, projet: closed, calendrier: calendar)
 
-    assert_equal [ cachee.id, ouverte.id ], ledger(@orga).editions.map { |e| e.entry.id },
+    assert_equal [ hidden.id, open.id ], ledger(@orga).editions.map { |e| e.entry.id },
       "le créateur du projet fermé voit les deux"
-    assert_equal [ ouverte.id ], ledger(@autre).editions.map { |e| e.entry.id },
+    assert_equal [ open.id ], ledger(@autre).editions.map { |e| e.entry.id },
       "un membre du hub sans accès au projet fermé ne voit que l'édition ouverte"
   end
 
   test "une édition à la corbeille sort de la liste" do
-    gardee = editer!("Semisto Day — été", 30.days.ago)
-    jetee = editer!("Semisto Day — brouillon", 20.days.ago)
-    jetee.recording.trash!
+    kept = editer!("Semisto Day — été", 30.days.ago)
+    discarded = editer!("Semisto Day — brouillon", 20.days.ago)
+    discarded.recording.trash!
 
-    assert_equal [ gardee.id ], ledger.editions.map { |e| e.entry.id }
+    assert_equal [ kept.id ], ledger.editions.map { |e| e.entry.id }
   end
 
   # ── Le taux de complétion ───────────────────────────────────────────────────
 
   test "le taux par édition compte les actions soldées, pas les to-dos promus" do
-    juin = editer!("Semisto Day — été", 30.days.ago)
-    reglee = action!(juin, "Recompter la caisse")
-    reglee.settle!
-    action!(juin, "Signer le devis")
-    action!(juin, "Écrire le protocole")
+    june = editer!("Semisto Day — été", 30.days.ago)
+    settled = action!(june, "Recompter la caisse")
+    settled.settle!
+    action!(june, "Signer le devis")
+    action!(june, "Écrire le protocole")
 
     edition = ledger.editions.first
     assert_equal 3, edition.total
@@ -89,11 +89,11 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
   end
 
   test "le cumul de l'en-tête additionne toutes les éditions visibles" do
-    juin = editer!("Semisto Day — été", 60.days.ago)
-    septembre = editer!("Semisto Day — automne", 10.days.ago)
-    action!(juin, "A").settle!
-    action!(juin, "B")
-    action!(septembre, "C").settle!
+    june = editer!("Semisto Day — été", 60.days.ago)
+    september = editer!("Semisto Day — automne", 10.days.ago)
+    action!(june, "A").settle!
+    action!(june, "B")
+    action!(september, "C").settle!
 
     assert_equal 3, ledger.total_actions
     assert_equal 2, ledger.settled_actions
@@ -107,8 +107,8 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
   end
 
   test "les décisions sont extraites de la section « Décisions », telles quelles" do
-    juin = editer!("Semisto Day — été", 30.days.ago)
-    cr!(juin, <<~HTML)
+    june = editer!("Semisto Day — été", 30.days.ago)
+    cr!(june, <<~HTML)
       <h2>L'essentiel</h2>
       <ul><li>Le cursus tient sa promesse.</li></ul>
       <h2>Décisions</h2>
@@ -128,53 +128,53 @@ class MeetingTypeLedgerTest < ActiveSupport::TestCase
   end
 
   test "un titre de section qui varie est reconnu ; « Par sujet » n'entre jamais dans le registre" do
-    juin = editer!("Semisto Day — été", 30.days.ago)
-    cr!(juin, "<h3>Nos décisions prises</h3><ul><li>On garde la serre.</li></ul><h3>Par sujet</h3><ul><li>Pas une décision.</li></ul>")
+    june = editer!("Semisto Day — été", 30.days.ago)
+    cr!(june, "<h3>Nos décisions prises</h3><ul><li>On garde la serre.</li></ul><h3>Par sujet</h3><ul><li>Pas une décision.</li></ul>")
 
     assert_equal [ "On garde la serre." ], ledger.editions.first.decisions
   end
 
   test "« Aucune décision formelle » ne remplit pas le registre" do
-    juin = editer!("Semisto Day — été", 30.days.ago)
-    cr!(juin, "<h2>Décisions</h2><p>Aucune décision formelle.</p>")
+    june = editer!("Semisto Day — été", 30.days.ago)
+    cr!(june, "<h2>Décisions</h2><p>Aucune décision formelle.</p>")
 
     assert_empty ledger.editions.first.decisions
     assert_not ledger.decisions?, "un registre de non-décisions ne vaut rien"
   end
 
   test "sans compte rendu, ou sans section Décisions, aucune décision n'est inventée" do
-    sans_cr = editer!("Semisto Day — été", 30.days.ago)
-    autre = editer!("Semisto Day — automne", 10.days.ago)
-    cr!(autre, "<h2>L'essentiel</h2><ul><li>Trois chiffres.</li></ul>")
+    without_cr = editer!("Semisto Day — été", 30.days.ago)
+    other = editer!("Semisto Day — automne", 10.days.ago)
+    cr!(other, "<h2>L'essentiel</h2><ul><li>Trois chiffres.</li></ul>")
 
     assert(ledger.editions.all? { |e| e.decisions.empty? })
     assert_not ledger.decisions?
     assert_equal 0, ledger.decisions_count
-    assert sans_cr.persisted?
+    assert without_cr.persisted?
   end
 
   test "le registre garde l'ordre des éditions — la plus récente d'abord" do
-    juin = editer!("Semisto Day — été", 60.days.ago)
-    septembre = editer!("Semisto Day — automne", 10.days.ago)
-    cr!(juin, "<h2>Décisions</h2><ul><li>Décision de juin.</li></ul>")
-    cr!(septembre, "<h2>Décisions</h2><ul><li>Décision de septembre.</li></ul>")
+    june = editer!("Semisto Day — été", 60.days.ago)
+    september = editer!("Semisto Day — automne", 10.days.ago)
+    cr!(june, "<h2>Décisions</h2><ul><li>Décision de juin.</li></ul>")
+    cr!(september, "<h2>Décisions</h2><ul><li>Décision de septembre.</li></ul>")
 
     assert_equal [ "Décision de septembre.", "Décision de juin." ],
       ledger.decisions_register.flat_map(&:decisions)
   end
 
   test "les décisions consignées en séance entrent au registre, avant celles du compte rendu, sans doublon" do
-    juin = editer!("Semisto Day — été", 30.days.ago)
-    juin.meeting_decisions.create!(subject: "Serre", outcome: "On garde la serre.", created_by: @orga)
-    cr!(juin, "<h2>Décisions</h2><ul><li>Serre : on garde la serre.</li><li>Un second devis sera demandé.</li></ul>")
+    june = editer!("Semisto Day — été", 30.days.ago)
+    june.meeting_decisions.create!(subject: "Serre", outcome: "On garde la serre.", created_by: @orga)
+    cr!(june, "<h2>Décisions</h2><ul><li>Serre : on garde la serre.</li><li>Un second devis sera demandé.</li></ul>")
 
     assert_equal [ "Serre : On garde la serre.", "Un second devis sera demandé." ], ledger.editions.first.decisions
     assert_equal 2, ledger.decisions_count
   end
 
   test "une décision consignée suffit, même sans compte rendu" do
-    juin = editer!("Semisto Day — été", 30.days.ago)
-    juin.meeting_decisions.create!(subject: "Budget plants validé", created_by: @orga)
+    june = editer!("Semisto Day — été", 30.days.ago)
+    june.meeting_decisions.create!(subject: "Budget plants validé", created_by: @orga)
 
     assert_equal [ "Budget plants validé" ], ledger.editions.first.decisions
     assert ledger.decisions?

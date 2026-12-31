@@ -26,7 +26,7 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
     visit conceptio_designs_path
     assert_selector "[data-testid=row-phase]", text: "Co-gestion"
 
-    releve = page.evaluate_script(<<~JS)
+    statement = page.evaluate_script(<<~JS)
       (() => {
         const rail = document.querySelector('[data-testid=phase-rail]')
         const r = rail.getBoundingClientRect()
@@ -42,11 +42,11 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_equal 7, releve["segments"], "le rail se dérive de DESIGN_PHASES : sept phases, sept segments"
-    assert_equal 6, releve["allumes"], "Co-gestion est la sixième phase : six segments allumés sur sept"
-    assert_operator releve["largeur"], :>, 0
-    assert_not releve["deborde"], "le rail déborde de sa cellule"
-    assert_operator releve["documentLargeur"], :<=, releve["viewport"] + 1,
+    assert_equal 7, statement["segments"], "le rail se dérive de DESIGN_PHASES : sept phases, sept segments"
+    assert_equal 6, statement["allumes"], "Co-gestion est la sixième phase : six segments allumés sur sept"
+    assert_operator statement["largeur"], :>, 0
+    assert_not statement["deborde"], "le rail déborde de sa cellule"
+    assert_operator statement["documentLargeur"], :<=, statement["viewport"] + 1,
       "le septième segment ne doit pas pousser la page"
   end
 
@@ -90,18 +90,18 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
     visit conceptio_designs_path
     assert_selector "[data-testid=row-hold]"
 
-    dossier = Rails.root.join("tmp/screenshots")
-    FileUtils.mkdir_p(dossier)
-    puts "SHOT liste: #{page.save_screenshot(dossier.join('1061-projets-veille-1440.png').to_s)}"
+    folder = Rails.root.join("tmp/screenshots")
+    FileUtils.mkdir_p(folder)
+    puts "SHOT liste: #{page.save_screenshot(folder.join('1061-projets-veille-1440.png').to_s)}"
 
     # La demande classée sans suite, et l'endroit où on la retrouve.
-    demande = Project.create!(hub: @hub, name: "Genappe", kind: "design", creator: @user,
+    request = Project.create!(hub: @hub, name: "Genappe", kind: "design", creator: @user,
                               access: "all_access", design_phase: "offer")
-    demande.drop_design!(outcome: "declined", note: "Budget trop serré", on: Date.new(2026, 8, 12))
+    request.drop_design!(outcome: "declined", note: "Budget trop serré", on: Date.new(2026, 8, 12))
     visit conceptio_requests_path
     find("[data-testid=dropped-section] summary").click
     assert_selector "[data-testid=dropped-row]"
-    puts "SHOT classées: #{page.save_screenshot(dossier.join('1061-classees-sans-suite-1440.png').to_s)}"
+    puts "SHOT classées: #{page.save_screenshot(folder.join('1061-classees-sans-suite-1440.png').to_s)}"
   end
 
   private
@@ -110,13 +110,13 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # une fois, indexée dans un Hash, puis gardée en variable pendant trois gestes :
   # un re-rendu du tableau entre deux la périmait, et l'échec accusait le nœud
   # mort plutôt que le code fautif.
-  def ligne_de(nom) = find("[data-testid=design-row]", text: nom)
+  def ligne_de(name) = find("[data-testid=design-row]", text: name)
 
   # Lève l'opacité du groupe d'actions, comme le ferait le survol.
-  def reveler_les_actions!(nom)
-    sur_le_noeud_vivant!("actions de la ligne #{nom}") do
+  def reveler_les_actions!(name)
+    sur_le_noeud_vivant!("actions de la ligne #{name}") do
       page.execute_script("arguments[0].closest('form').style.opacity = 1",
-                          ligne_de(nom).find("[data-testid=put-on-hold]", visible: :all).native)
+                          ligne_de(name).find("[data-testid=put-on-hold]", visible: :all).native)
     end
   end
 
@@ -124,9 +124,9 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # ligne — plusieurs lignes portent le même testid. Le geste reste écrit ici,
   # mais c'est la reprise PARTAGÉE qui le tient, pas une boucle locale, et le
   # `find` est DANS le bloc — un seul geste à effet par enveloppe (ISC-1433).
-  def js_click_dans(nom, selecteur)
-    sur_le_noeud_vivant!("clic sur #{selecteur} dans la ligne #{nom}") do
-      el = ligne_de(nom).find(selecteur, visible: :all)
+  def js_click_dans(name, selector)
+    sur_le_noeud_vivant!("clic sur #{selector} dans la ligne #{name}") do
+      el = ligne_de(name).find(selector, visible: :all)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' }); arguments[0].click()", el.native)
     end
   end
@@ -135,9 +135,9 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
   # le clic à l'aplomb du bouton ; un nœud rogné rend le contenu derrière lui.
   # Les deux instructions sont sans EFFET (un défilement et une lecture) : les
   # rejouer ensemble ne peut rien envoyer deux fois.
-  def assert_atteignable!(nom, selecteur, message)
-    recu = sur_le_noeud_vivant!("atteignabilité de #{selecteur} dans la ligne #{nom}") do
-      el = ligne_de(nom).find(selecteur, visible: :all)
+  def assert_atteignable!(name, selector, message)
+    received = sur_le_noeud_vivant!("atteignabilité de #{selector} dans la ligne #{name}") do
+      el = ligne_de(name).find(selector, visible: :all)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", el.native)
       page.evaluate_script(<<~JS, el.native)
         ((node) => {
@@ -147,6 +147,6 @@ class ConceptioDesignLifecycleSystemTest < ApplicationSystemTestCase
         })(arguments[0])
       JS
     end
-    assert_equal "ok", recu, message
+    assert_equal "ok", received, message
   end
 end

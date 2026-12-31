@@ -5,8 +5,8 @@
 # sans rappel où se brancher).
 ActiveSupport.on_load(:active_storage_attachment) do
   after_create do
-    piece = record
-    piece.journal_document_added!(self) if name == "documents" && piece.is_a?(FinanceJournaled)
+    the_record = record
+    the_record.journal_document_added!(self) if name == "documents" && the_record.is_a?(FinanceJournaled)
   end
 end
 

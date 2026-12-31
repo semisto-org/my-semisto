@@ -44,15 +44,15 @@ class NotificationsController < ApplicationController
   # geste lisait aussi les notifications des autres hubs, sans les montrer.
   def read_all
     @group = params[:group].presence
-    portee = Notification.where(recipient: Current.user, read_at: nil).in_hub(current_hub)
-    portee = portee.in_group(@group) if @group
+    reach = Notification.where(recipient: Current.user, read_at: nil).in_hub(current_hub)
+    reach = reach.in_group(@group) if @group
     # Les lignes concernées AVANT le geste : c'est d'elles qu'est faite la
     # réponse, et `update_all` ne les retrouverait plus après coup. Ordre
     # CROISSANT parce que chacune part en `prepend` : la dernière posée finit en
     # tête de « Précédentes », donc la plus récente.
-    @lues = portee.outside_messaging.includes(:actor, recording: :bucket)
+    @lues = reach.outside_messaging.includes(:actor, recording: :bucket)
                   .order(created_at: :asc).to_a
-    portee.update_all(read_at: Time.current)
+    reach.update_all(read_at: Time.current)
     # #804 — `update_all` ne déclenche aucun callback : le badge se diffuse ici,
     # sinon les autres onglets gardent leur compteur jusqu'au rechargement.
     Notification.broadcast_count_to(Current.user, Current.hub)

@@ -43,8 +43,8 @@ module ScheduleEntries
     end
 
     def postpone
-      cible = @proposal.postpone!(Current.user)
-      render turbo_stream: [ stream_section, stream_avis(t("agenda_proposals.report_fait", title: cible.recording&.title)) ]
+      target = @proposal.postpone!(Current.user)
+      render turbo_stream: [ stream_section, stream_avis(t("agenda_proposals.report_fait", title: target.recording&.title)) ]
     rescue AgendaProposal::NoNextMeeting => e
       render turbo_stream: stream_avis(e.message, alerte: true), status: :unprocessable_content
     end

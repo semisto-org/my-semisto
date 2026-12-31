@@ -54,10 +54,10 @@ module Api
         params.require(:schedule_entry)
         # Résolu AVANT toute écriture : un projet cible refusé (404) ne doit pas
         # laisser derrière lui des horaires enregistrés à moitié.
-        cible = requested_target_project(entry_recording)
+        target = requested_target_project(entry_recording)
         scope = recurring_scope
         completer_les_champs_absents!(entry_recording.recordable, scope)
-        update_schedule_entry!(entry_recording, entry_recording.recordable, scope: scope, cible: cible)
+        update_schedule_entry!(entry_recording, entry_recording.recordable, scope: scope, cible: target)
         render json: RecordingResource.new(entry_recording.reload).serialize
       end
 
@@ -83,9 +83,9 @@ module Api
       # pas ceux de l'occurrence visée), l'occurrence sinon.
       def completer_les_champs_absents!(entry, scope)
         source = %w[all following].include?(scope) ? series_for(entry).recordable : entry
-        champs = params[:schedule_entry]
-        CHAMPS_DE_FORMULAIRE.each do |champ|
-          champs[champ] = source.public_send(champ) unless champs.key?(champ)
+        fields = params[:schedule_entry]
+        CHAMPS_DE_FORMULAIRE.each do |field|
+          fields[field] = source.public_send(field) unless fields.key?(field)
         end
       end
 
@@ -108,15 +108,15 @@ module Api
       # `BlocsGardes.reunir` ne donne jamais plus d'exemplaires que l'un des deux corps ne
       # porte). Le 422 de non-relisibilité se juge, lui, sur le texte réellement servi à
       # l'écran, celui de l'occurrence. Sans `:id` (création), il n'y a qu'`entry`.
-      def logistique_riche(entry, champ, html)
-        affichee = params[:id].present? ? entry_recording.recordable : entry
-        servi = affichee.public_send(champ)
-        code = "#{champ}_not_editable"
-        exiger_corps_relisible!(code, champ.to_s, true, servi) if entry.persisted?
+      def logistique_riche(entry, field, html)
+        shown = params[:id].present? ? entry_recording.recordable : entry
+        served = shown.public_send(field)
+        code = "#{field}_not_editable"
+        exiger_corps_relisible!(code, field.to_s, true, served) if entry.persisted?
         return html if html.blank?
 
-        existants = CorpsRicheAvecPieces.sgids_de(servi, entry.public_send(champ))
-        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: Current.hub, existants: existants)
+        existing = CorpsRicheAvecPieces.sgids_de(served, entry.public_send(field))
+        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: Current.hub, existants: existing)
       end
 
       def organizers_only = render_error("organizers_only", :forbidden)

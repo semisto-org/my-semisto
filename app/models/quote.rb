@@ -29,10 +29,10 @@ class Quote < ApplicationRecord
   # La comparaison ignore la casse, les accents et la ponctuation : « Jardin
   # forêt Dupont » dit la même chose que « Jardin-forêt Dupont ».
   def self.default_title(project_name)
-    nom = project_name.to_s.strip
-    prefixe = I18n.t("conceptio.quotes.title_prefix")
-    return nom if nom.blank? || comparison_key(nom).start_with?(comparison_key(prefixe))
-    I18n.t("conceptio.quotes.default_title", prefix: prefixe, project: nom)
+    name = project_name.to_s.strip
+    prefix = I18n.t("conceptio.quotes.title_prefix")
+    return name if name.blank? || comparison_key(name).start_with?(comparison_key(prefix))
+    I18n.t("conceptio.quotes.default_title", prefix: prefix, project: name)
   end
 
   def self.comparison_key(text) = I18n.transliterate(text.to_s).downcase.gsub(/[^a-z0-9]/, "")

@@ -39,12 +39,12 @@ class TrainingDocument < ApplicationRecord
   # renomme un document qui reste introuvable sous son ancien nom. Rend false
   # quand le nom est vide. Partagé par l'écran et l'API.
   def rename!(new_name)
-    nom = new_name.to_s.strip
-    return false if nom.blank?
+    name = new_name.to_s.strip
+    return false if name.blank?
 
     transaction do
-      update!(name: nom)
-      recording.update!(title: nom)
+      update!(name: name)
+      recording.update!(title: name)
     end
     true
   end

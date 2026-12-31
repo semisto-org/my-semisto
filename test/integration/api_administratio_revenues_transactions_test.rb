@@ -125,19 +125,19 @@ class ApiAdministratioRevenuesTransactionsTest < ActionDispatch::IntegrationTest
 
   # 2026-10-22 — payer la TVA règle la déclaration déposée : aucune dépense.
   test "reconcile a VAT payment with its filed declaration, proposed by the engine" do
-    banque = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
+    bank = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
     declaration = @hub.vat_declarations.create!(structure: structures(:semisto_asbl), year: 2026, quarter: 2,
                                                 filed_on: Date.new(2026, 7, 20), balance_cents: 35_617)
-    tx = banque.transactions.create!(date: Date.new(2026, 7, 23), amount_cents: -35_617, counterpart: "Recettes TVA 2026",
+    tx = bank.transactions.create!(date: Date.new(2026, 7, 23), amount_cents: -35_617, counterpart: "Recettes TVA 2026",
                                      source: "manual", status: "unmatched", currency: "EUR")
 
     get "/api/v1/administratio/transactions/#{tx.id}/proposals", headers: @auth
-    proposition = response.parsed_body["propositions"].sole
-    assert_equal [ "vat_declaration", declaration.id, true ], proposition.values_at("kind", "id", "obvious")
-    assert_equal({ "document_type" => "VatDeclaration", "document_id" => declaration.id }, proposition.dig("action", "params"))
+    proposal = response.parsed_body["propositions"].sole
+    assert_equal [ "vat_declaration", declaration.id, true ], proposal.values_at("kind", "id", "obvious")
+    assert_equal({ "document_type" => "VatDeclaration", "document_id" => declaration.id }, proposal.dig("action", "params"))
 
     post "/api/v1/administratio/transactions/#{tx.id}/reconcile", headers: @auth,
-      params: proposition.dig("action", "params"), as: :json
+      params: proposal.dig("action", "params"), as: :json
     assert_response :success
     assert_equal "VatDeclaration", response.parsed_body.dig("transaction", "reconciled_document_type")
     assert_equal Date.new(2026, 7, 23), declaration.reload.paid_on

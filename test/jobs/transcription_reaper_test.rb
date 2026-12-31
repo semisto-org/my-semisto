@@ -93,13 +93,13 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   test "Solid Queue relâche lui-même la serrure quand il élague un processus mort" do
     transcript = en_cours!(duree: 600, depuis: 10.hours.ago)
     job = mettre_en_file!(transcript)
-    cle = Transcription::Watchdog.cle_de_serrure
+    key = Transcription::Watchdog.cle_de_serrure
 
-    assert_equal 0, SolidQueue::Semaphore.find_by(key: cle).value, "la serrure est PRISE pendant le travail"
+    assert_equal 0, SolidQueue::Semaphore.find_by(key: key).value, "la serrure est PRISE pendant le travail"
 
     tuer_le_worker!(job)
 
-    assert_equal 1, SolidQueue::Semaphore.find_by(key: cle).value,
+    assert_equal 1, SolidQueue::Semaphore.find_by(key: key).value,
       "élaguer le processus rend la serrure (Process#prune → ClaimedExecution#failed_with → unblock_next_blocked_job)"
     assert job.reload.failed_execution.present?, "et le job porte une FailedExecution, il ne repartira pas seul"
     assert_nil SolidQueue::ClaimedExecution.find_by(job_id: job.id)
@@ -107,12 +107,12 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
 
   test "une serrure restée prise sans aucun job vivant est relâchée par le balayage" do
     transcript = en_cours!(duree: 600, depuis: 10.hours.ago)
-    cle = Transcription::Watchdog.cle_de_serrure
-    SolidQueue::Semaphore.create!(key: cle, value: 0, expires_at: 12.hours.from_now)
+    key = Transcription::Watchdog.cle_de_serrure
+    SolidQueue::Semaphore.create!(key: key, value: 0, expires_at: 12.hours.from_now)
 
     Transcription::Watchdog.balayer!
 
-    assert_nil SolidQueue::Semaphore.find_by(key: cle),
+    assert_nil SolidQueue::Semaphore.find_by(key: key),
       "plus personne pour la rendre : elle bloquerait douze heures de transcriptions"
     assert transcript.reload.failed?
   end
@@ -120,11 +120,11 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   test "une serrure prise par un travail VIVANT n'est jamais relâchée" do
     transcript = en_cours!(duree: 600, depuis: 10.hours.ago)
     mettre_en_file!(transcript)
-    cle = Transcription::Watchdog.cle_de_serrure
+    key = Transcription::Watchdog.cle_de_serrure
 
     Transcription::Watchdog.balayer!
 
-    assert_equal 0, SolidQueue::Semaphore.find_by(key: cle).value, "la serrure appartient au travail en cours"
+    assert_equal 0, SolidQueue::Semaphore.find_by(key: key).value, "la serrure appartient au travail en cours"
   end
 
   # ── Le job récurrent ────────────────────────────────────────────────────────
@@ -165,12 +165,12 @@ class TranscriptionReaperTest < ActiveSupport::TestCase
   # puis son conteneur a disparu — plus de battement. C'est le superviseur du
   # conteneur SUIVANT qui l'élague (`SolidQueue.process_alive_threshold`).
   def tuer_le_worker!(job)
-    processus = SolidQueue::Process.register(kind: "Worker", pid: 4242, name: "worker-mort", metadata: {})
+    process = SolidQueue::Process.register(kind: "Worker", pid: 4242, name: "worker-mort", metadata: {})
     job.ready_execution&.destroy!
-    SolidQueue::ClaimedExecution.create!(job: job, process: processus)
-    processus.update!(last_heartbeat_at: (SolidQueue.process_alive_threshold + 1.minute).ago)
+    SolidQueue::ClaimedExecution.create!(job: job, process: process)
+    process.update!(last_heartbeat_at: (SolidQueue.process_alive_threshold + 1.minute).ago)
 
-    assert_includes SolidQueue::Process.prunable, processus, "un processus sans battement est élaguable"
-    processus.prune
+    assert_includes SolidQueue::Process.prunable, process, "un processus sans battement est élaguable"
+    process.prune
   end
 end

@@ -37,46 +37,46 @@ class TraySegmentContrastTest < ActiveSupport::TestCase
   SEUIL_CHOIX_CONTRE_ACTION = 2.0
 
   test "les deux états du sélecteur et le bouton restent lisibles" do
-    gouttiere = token("loam-100") # le fond de la barre — `.tn-segbar`
-    encre     = token("loam-900") # la pastille retenue  — `.tn-seg:has(input:checked)`
-    repos     = token("loam-500") # le libellé non retenu — `.tn-seg`
+    gutter = token("loam-100") # le fond de la barre — `.tn-segbar`
+    ink     = token("loam-900") # la pastille retenue  — `.tn-seg:has(input:checked)`
+    rest     = token("loam-500") # le libellé non retenu — `.tn-seg`
     action    = token("brand-600") # le bouton `.btn-primary`
 
     couples = {
-      "segment RETENU : blanc sur l'encre"        => [ BLANC, encre ],
-      "segment au repos : loam-500 sur gouttière" => [ repos, gouttiere ],
+      "segment RETENU : blanc sur l'encre"        => [ BLANC, ink ],
+      "segment au repos : loam-500 sur gouttière" => [ rest, gutter ],
       "bouton d'action : blanc sur brand-600"     => [ BLANC, action ]
     }
 
-    releve = couples.map { |quoi, (a, b)| [ quoi, a, b, contraste(a, b) ] }
+    statement = couples.map { |what, (a, b)| [ what, a, b, contraste(a, b) ] }
 
     # Le relevé, IMPRIMÉ : c'est ce qui va dans la PR, et il vient du calcul.
     puts "\n  couple                                        texte     fond      écart"
-    releve.each { |quoi, a, b, e| puts format("  %-44s %-9s %-9s %5.2f:1", quoi, a, b, e) }
+    statement.each { |what, a, b, e| puts format("  %-44s %-9s %-9s %5.2f:1", what, a, b, e) }
 
-    releve.each do |quoi, _a, _b, ecart|
-      assert_operator ecart, :>=, SEUIL_TEXTE, "#{quoi} : #{ecart}:1 — sous AA (#{SEUIL_TEXTE})"
+    statement.each do |what, _a, _b, gap|
+      assert_operator gap, :>=, SEUIL_TEXTE, "#{what} : #{gap}:1 — sous AA (#{SEUIL_TEXTE})"
     end
   end
 
   test "la pastille retenue se détache franchement de sa gouttière" do
-    ecart = contraste(token("loam-900"), token("loam-100"))
-    puts format("\n  pastille retenue (loam-900) sur sa gouttière (loam-100) : %.2f:1", ecart)
-    assert_operator ecart, :>=, SEUIL_PASTILLE,
-      "le segment retenu ne se détache plus : #{ecart}:1 contre #{SEUIL_PASTILLE} exigés"
+    gap = contraste(token("loam-900"), token("loam-100"))
+    puts format("\n  pastille retenue (loam-900) sur sa gouttière (loam-100) : %.2f:1", gap)
+    assert_operator gap, :>=, SEUIL_PASTILLE,
+      "le segment retenu ne se détache plus : #{gap}:1 contre #{SEUIL_PASTILLE} exigés"
   end
 
   test "le choix ne porte plus la couleur de l'action" do
-    choix  = token("loam-900")
+    choice  = token("loam-900")
     action = token("brand-600")
 
-    assert_not_equal choix, action,
+    assert_not_equal choice, action,
       "le segment retenu et le bouton d'enregistrement repartagent la même teinte (ISC-899)"
 
-    ecart = contraste(choix, action)
-    puts format("\n  segment retenu (%s) contre bouton (%s) : %.2f:1", choix, action, ecart)
-    assert_operator ecart, :>=, SEUIL_CHOIX_CONTRE_ACTION,
-      "les deux aplats se ressemblent trop : #{ecart}:1 contre #{SEUIL_CHOIX_CONTRE_ACTION} exigés"
+    gap = contraste(choice, action)
+    puts format("\n  segment retenu (%s) contre bouton (%s) : %.2f:1", choice, action, gap)
+    assert_operator gap, :>=, SEUIL_CHOIX_CONTRE_ACTION,
+      "les deux aplats se ressemblent trop : #{gap}:1 contre #{SEUIL_CHOIX_CONTRE_ACTION} exigés"
   end
 
   # Sans ce cas, une teinte changée dans la vue et pas ici laisserait le banc

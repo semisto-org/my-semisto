@@ -38,12 +38,12 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque page d'Academy porte le fil Academy › onglet › parents" do
-    pages.each do |path, attendu|
+    pages.each do |path, expected|
       get path
       assert_response :success, path
-      fil = css_select("[data-testid=perma-crumbs]").map { |n| n.text.squish }
-      assert_equal 1, fil.size, "#{path} : une et une seule barre"
-      assert_equal attendu.join(" › "), fil.first, path
+      thread = css_select("[data-testid=perma-crumbs]").map { |n| n.text.squish }
+      assert_equal 1, thread.size, "#{path} : une et une seule barre"
+      assert_equal expected.join(" › "), thread.first, path
       assert_select "[data-testid=perma-crumbs] a[href=?]", academio_root_path, { text: "Academy" }, path
     end
   end

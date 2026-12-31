@@ -60,9 +60,9 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
   test "la ligne d'une ancienne tâche à plage ne montre que l'échéance" do
     compose_legacy_range
     get todoset_path(@set, ancienne: 1)
-    pastille = css_select("[data-testid=todo-line-due]").first
-    assert_equal (@lundi + 4).strftime("%d/%m"), pastille.text.strip
-    assert_not_includes pastille.text, "→"
+    badge = css_select("[data-testid=todo-line-due]").first
+    assert_equal (@lundi + 4).strftime("%d/%m"), badge.text.strip
+    assert_not_includes badge.text, "→"
   end
 
   test "au calendrier, une ancienne plage n'est plus un bandeau : une pastille au jour d'échéance" do

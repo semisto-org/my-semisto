@@ -27,15 +27,15 @@ class CampfireWakeTest < ActionDispatch::IntegrationTest
   end
 
   test "un nouveau membre est abonné aux salons existants, et désabonné en partant" do
-    nouveau = User.create!(email_address: "nouveau-chat@terranova.test", full_name: "Nadia Nouvelle",
+    new = User.create!(email_address: "nouveau-chat@terranova.test", full_name: "Nadia Nouvelle",
                            kind: "human", password: "password")
-    Membership.find_or_create_by!(user: nouveau, hub: @hub) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: new, hub: @hub) { |m| m.role = "member" }
 
-    adhesion = @project.project_memberships.create!(user: nouveau)
-    assert @recording.reload.subscribed?(nouveau), "arriver dans le projet abonne au salon"
+    membership = @project.project_memberships.create!(user: new)
+    assert @recording.reload.subscribed?(new), "arriver dans le projet abonne au salon"
 
-    adhesion.destroy!
-    assert_not @recording.reload.subscribed?(nouveau), "partir retire l'abonnement"
+    membership.destroy!
+    assert_not @recording.reload.subscribed?(new), "partir retire l'abonnement"
   end
 
   test "un message après 7 h de silence réveille le projet" do
@@ -69,8 +69,8 @@ class CampfireWakeTest < ActionDispatch::IntegrationTest
 
   test "chaque ligne entretient last_activity_at" do
     assert_nil @campfire.reload.last_activity_at
-    ligne = @campfire.lines.create!(creator: @auteur, body: "Première.")
-    assert_equal ligne.created_at.to_i, @campfire.reload.last_activity_at.to_i
+    row = @campfire.lines.create!(creator: @auteur, body: "Première.")
+    assert_equal row.created_at.to_i, @campfire.reload.last_activity_at.to_i
   end
 
   test "un salon qui n'a jamais parlé compte comme endormi" do

@@ -30,9 +30,9 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
 
   test "la réservation automatique est marquée automatique, jamais manuelle" do
     AcademyEmailDelivery.record_once!(participant: @participant, kind: "confirmation")
-    ligne = AcademyEmailDelivery.find_by!(participant: @participant, kind: "confirmation")
-    assert_not ligne.manual
-    assert_not_nil ligne.sent_at
+    row = AcademyEmailDelivery.find_by!(participant: @participant, kind: "confirmation")
+    assert_not row.manual
+    assert_not_nil row.sent_at
   end
 
   test "une ligne manuelle N'EMPÊCHE PAS l'envoi automatique du même type" do
@@ -51,26 +51,26 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
 
   test "un envoi manuel s'écrit AUTANT DE FOIS qu'on le fait" do
     3.times { AcademyEmailDelivery.record_manual!(participant: @participant, kind: "payment_link") }
-    lignes = AcademyEmailDelivery.where(participant: @participant, kind: "payment_link")
-    assert_equal 3, lignes.count
-    assert lignes.all?(&:manual)
+    rows = AcademyEmailDelivery.where(participant: @participant, kind: "payment_link")
+    assert_equal 3, rows.count
+    assert rows.all?(&:manual)
   end
 
   test "l'idempotence automatique se compte PAR SÉANCE" do
-    une = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9))
-    deux = seance!("Week-end 2", Time.zone.local(2026, 11, 7, 9))
+    one = seance!("Week-end 1", Time.zone.local(2026, 10, 3, 9))
+    two = seance!("Week-end 2", Time.zone.local(2026, 11, 7, 9))
 
-    assert AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: une)
-    assert_not AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: une)
-    assert AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: deux),
+    assert AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: one)
+    assert_not AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: one)
+    assert AcademyEmailDelivery.record_once!(participant: @participant, kind: "reminder", schedule_entry: two),
       "la seconde séance a son propre rappel"
   end
 
   test "`payment_link` est un type valide du journal, et `spam` ne l'est pas" do
     assert_includes AcademyEmailDelivery::KINDS, "payment_link"
-    ligne = AcademyEmailDelivery.new(participant: @participant, kind: "spam", sent_at: Time.current)
-    assert_not ligne.valid?
-    assert_includes ligne.errors[:kind], I18n.t("errors.messages.inclusion")
+    row = AcademyEmailDelivery.new(participant: @participant, kind: "spam", sent_at: Time.current)
+    assert_not row.valid?
+    assert_includes row.errors[:kind], I18n.t("errors.messages.inclusion")
   end
 
   test "le scope `automatic` ne voit que les lignes non manuelles" do
@@ -104,16 +104,16 @@ class AcademyEmailDeliveryTest < ActiveSupport::TestCase
 
   private
 
-  def inscrire!(prenom, email)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Journal", email: email)
+  def inscrire!(first_name, email)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Journal", email: email)
     Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"),
       title: contact.display_name).recordable
   end
 
-  def seance!(titre, starts_at, ends_at = nil)
+  def seance!(title, starts_at, ends_at = nil)
     Recording.compose!(bucket: @activity, creator: @user,
       recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at),
-      title: titre).recordable
+      title: title).recordable
   end
 end

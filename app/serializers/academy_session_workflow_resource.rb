@@ -39,27 +39,27 @@ class AcademySessionWorkflowResource
 
     steps = h[:activity].training_type ? h[:activity].training_type.workflow_steps.includes(:actions).to_a : []
     steps.map do |step|
-      genres = step.actions.map { |a| I18n.t("#{WF}.kinds.#{a.kind}") }.tally.map { |k, n| "#{n} #{k.downcase}" }
-      { id: step.id, moment: step.moment_label, titre: step.title, cree: genres.join(" · ") }
+      kinds = step.actions.map { |a| I18n.t("#{WF}.kinds.#{a.kind}") }.tally.map { |k, n| "#{n} #{k.downcase}" }
+      { id: step.id, moment: step.moment_label, titre: step.title, cree: kinds.join(" · ") }
     end
   end
 
   attribute :verifications do |h|
-    ::Academio::SessionWorkflow.checks(h[:activity]).map do |cle, ok|
-      { cle: cle.to_s, libelle: I18n.t("#{WF}.auto_checks.#{cle}"), ok: ok ? true : false }
+    ::Academio::SessionWorkflow.checks(h[:activity]).map do |key, ok|
+      { cle: key.to_s, libelle: I18n.t("#{WF}.auto_checks.#{key}"), ok: ok ? true : false }
     end
   end
 
   attribute :roles do |h|
     a = h[:activity]
     WorkflowAction::ROLES.map do |role|
-      titulaire = ::Academio::WorkflowRoles.holder(a, role)
-      defaut = ::Academio::WorkflowRoles.holder(a, role, session: false)
+      holder = ::Academio::WorkflowRoles.holder(a, role)
+      default = ::Academio::WorkflowRoles.holder(a, role, session: false)
       {
         cle: role, libelle: I18n.t("#{WF}.roles.#{role}"),
-        titulaire: titulaire&.full_name,
+        titulaire: holder&.full_name,
         choisi_id: ::Academio::WorkflowRoles.chosen_id(a, role),
-        defaut: I18n.t("#{WF}.session.role_default", name: defaut&.full_name)
+        defaut: I18n.t("#{WF}.session.role_default", name: default&.full_name)
       }
     end
   end
@@ -74,10 +74,10 @@ class AcademySessionWorkflowResource
   attribute :phases do |h|
     runs = h[:runs].sort_by { |r| [ r.due_at ? 0 : 1, r.due_at || Time.zone.at(0), r.step&.position.to_i, r.id ] }.group_by(&:phase)
     WorkflowStep::PHASES.filter_map do |phase|
-      liste = runs[phase]
-      next if liste.blank?
+      list = runs[phase]
+      next if list.blank?
 
-      { cle: phase, libelle: I18n.t("#{WF}.phases.#{phase}"), echeances: liste.map { |r| self.class.echeance(h, r) } }
+      { cle: phase, libelle: I18n.t("#{WF}.phases.#{phase}"), echeances: list.map { |r| self.class.echeance(h, r) } }
     end
   end
 
@@ -92,7 +92,7 @@ class AcademySessionWorkflowResource
         I18n.t("#{WF}.session.to", recipients: action.recipients.map { |r| I18n.t("#{WF}.recipients.#{r}") }.join(", "))
       end
     message = run.done? && run.kind == "email" ? run.journal_message : nil
-    tache = run.todo_recording if run.todo_recording&.status == "active"
+    task = run.todo_recording if run.todo_recording&.status == "active"
     {
       id: run.id,
       genre: run.kind,
@@ -107,7 +107,7 @@ class AcademySessionWorkflowResource
       decale: (I18n.t("#{WF}.session.shifted", count: run.shift_days) if run.shift_days.nonzero?),
       remarque: remarque(run),
       apercu: (apercu(run) if run.review? && action),
-      tache_id: tache&.id,
+      tache_id: task&.id,
       message_url: message && "/app/academy/sessions/#{h[:list].id}/messages/#{message.id}",
       gestes: {
         envoyer: (if run.review? then "send" elsif run.failed? then "retry" end),
@@ -137,8 +137,8 @@ class AcademySessionWorkflowResource
   # nettoyé comme à l'écran v1 (`sanitize`).
   def self.apercu(run)
     vars = ::Academio::WorkflowVariables.new(run)
-    prenom = I18n.t("#{WF}.session.example_first_name")
-    { sujet: vars.subject(run.action, first_name: prenom),
-      corps_html: ActionController::Base.helpers.sanitize(vars.body(run.action, first_name: prenom)) }
+    first_name = I18n.t("#{WF}.session.example_first_name")
+    { sujet: vars.subject(run.action, first_name: first_name),
+      corps_html: ActionController::Base.helpers.sanitize(vars.body(run.action, first_name: first_name)) }
   end
 end

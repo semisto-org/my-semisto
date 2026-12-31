@@ -35,44 +35,44 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   ].freeze
 
   test "aucun balisage de boost hors des partials partagés et du registre des réactions" do
-    coupables = Dir.glob(Rails.root.join("app/views/**/*.erb")).filter_map do |chemin|
-      relatif = Pathname(chemin).relative_path_from(Rails.root).to_s
-      next if PARTIALS.include?(relatif) || REGISTRE_DES_REACTIONS.include?(relatif)
+    offenders = Dir.glob(Rails.root.join("app/views/**/*.erb")).filter_map do |path|
+      relative = Pathname(path).relative_path_from(Rails.root).to_s
+      next if PARTIALS.include?(relative) || REGISTRE_DES_REACTIONS.include?(relative)
 
-      source = File.read(chemin)
+      source = File.read(path)
       # Le balisage de boost, c'est : poster un boost, ou en retirer un.
       next unless source.match?(/boosts_path\(|boost_path\(/)
 
-      relatif
+      relative
     end
 
-    assert_empty coupables, <<~MSG
+    assert_empty offenders, <<~MSG
       Ces vues écrivent leur propre balisage de boost au lieu de rendre
-      `shared/boost_bar` : #{coupables.join(", ")}.
+      `shared/boost_bar` : #{offenders.join(", ")}.
       Un bouton identique partout ne le reste que s'il n'existe qu'à un endroit.
     MSG
   end
 
   # Le DÉCLENCHEUR, lui, n'a aucune exception : il n'existe qu'au composeur.
   test "le composeur n'est rendu que par la barre partagée" do
-    appelants = Dir.glob(Rails.root.join("app/views/**/*.erb")).select do |chemin|
-      File.read(chemin).include?(%(render "shared/boost_composer"))
+    callers = Dir.glob(Rails.root.join("app/views/**/*.erb")).select do |path|
+      File.read(path).include?(%(render "shared/boost_composer"))
     end.map { |c| Pathname(c).relative_path_from(Rails.root).to_s }
 
-    assert_equal [ "app/views/shared/_boost_bar.html.erb" ], appelants,
+    assert_equal [ "app/views/shared/_boost_bar.html.erb" ], callers,
       "un écran qui rendrait le composeur en direct pourrait lui redonner une forme à lui"
   end
 
   test "le déclencheur porte la forme canonique par DÉFAUT, pas par recopie" do
-    composeur = File.read(Rails.root.join("app/views/shared/_boost_composer.html.erb"))
+    composer = File.read(Rails.root.join("app/views/shared/_boost_composer.html.erb"))
 
-    assert_match "bg-humus-50", composeur, "pilule à fond crème"
-    assert_match "text-humus-700", composeur, "texte brun foncé"
-    assert_match "ui.booster_x", composeur, "le libellé nomme la personne"
+    assert_match "bg-humus-50", composer, "pilule à fond crème"
+    assert_match "text-humus-700", composer, "texte brun foncé"
+    assert_match "ui.booster_x", composer, "le libellé nomme la personne"
 
-    appelants = Dir.glob(Rails.root.join("app/views/**/*.erb")).reject { |c| c.include?("_boost_composer") }
-    surcharges = appelants.select { |c| File.read(c).match?(/boost_composer[^%]*summary_class:/) }
-    assert_empty surcharges.map { |c| Pathname(c).relative_path_from(Rails.root).to_s },
+    callers = Dir.glob(Rails.root.join("app/views/**/*.erb")).reject { |c| c.include?("_boost_composer") }
+    overrides = callers.select { |c| File.read(c).match?(/boost_composer[^%]*summary_class:/) }
+    assert_empty overrides.map { |c| Pathname(c).relative_path_from(Rails.root).to_s },
       "aucun écran ne redécrit l'habillage : le défaut du partial EST la forme"
   end
 
@@ -93,12 +93,12 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   # Ce banc épingle l'exception : elle ne se retouche pas en silence.
   test "ISC-886 : la règle de survol des liens épargne les liens à encre blanche" do
     css = File.read(Rails.root.join("app/assets/tailwind/application.css"))
-    regle = css[/^a:not\(\[role="menuitem"\].*?:hover,$/m]
-    assert regle, "la règle de survol de #885 est toujours là"
-    assert_match '[class*="text-white"]', regle,
+    rule = css[/^a:not\(\[role="menuitem"\].*?:hover,$/m]
+    assert rule, "la règle de survol de #885 est toujours là"
+    assert_match '[class*="text-white"]', rule,
       "un lien qui déclare son encre BLANCHE est posé sur un aplat plein : le repeindre est toujours faux"
-    bloc = css[/^a:not\(\[role="menuitem"\].*?\}/m].to_s
-    assert_no_match(/!important/, bloc, "la cause est traitée, pas couverte")
+    block = css[/^a:not\(\[role="menuitem"\].*?\}/m].to_s
+    assert_no_match(/!important/, block, "la cause est traitée, pas couverte")
   end
 
   # Le défaut était GÉNÉRIQUE, et c'est ce qui justifie de le corriger à la
@@ -114,37 +114,37 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   SOLIDE = /(?<![-:\w])bg-(?:brand|success|danger|humus|pole)-(?:600|700|800|900)\b/
 
   test "ISC-886 : tous les liens à fond plein de l'app portent le tell qui les protège" do
-    pleins = []
-    nus = []
+    full = []
+    bare = []
 
-    Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.each do |chemin|
-      source = File.read(chemin)
-      relatif = Pathname(chemin).relative_path_from(Rails.root).to_s
+    Dir.glob(Rails.root.join("app/views/**/*.erb")).sort.each do |path|
+      source = File.read(path)
+      relative = Pathname(path).relative_path_from(Rails.root).to_s
 
       source.to_enum(:scan, /link_to\b/).each do
-        debut = Regexp.last_match.begin(0)
+        start = Regexp.last_match.begin(0)
         # La portée d'UN appel : de `link_to` jusqu'au prochain, borne à 600
         # caractères. Sans elle, un `bg-brand-600` posé sur le `<div>` d'à côté
         # se ferait passer pour la classe du lien — c'est exactement l'erreur
         # qu'un premier jet de ce banc a commise, et qui nommait 44 fichiers
         # innocents.
-        portee = source[debut, 600]
-        portee = portee[0, portee.index("link_to", 7) || portee.length]
-        classes = portee.scan(/class:\s*"([^"]*)"/).flatten.join(" ")
+        reach = source[start, 600]
+        reach = reach[0, reach.index("link_to", 7) || reach.length]
+        classes = reach.scan(/class:\s*"([^"]*)"/).flatten.join(" ")
         next unless classes.match?(SOLIDE)
 
-        pleins << relatif
-        nus << "#{relatif} — #{classes[0, 80]}" unless classes.include?("text-white")
+        full << relative
+        bare << "#{relative} — #{classes[0, 80]}" unless classes.include?("text-white")
       end
     end
 
-    assert_operator pleins.size, :>=, 20,
+    assert_operator full.size, :>=, 20,
       "le relevé compte au moins une vingtaine de boutons pleins ; s'il n'en voit plus, c'est le banc qui a cassé"
-    assert_empty nus, <<~MSG
+    assert_empty bare, <<~MSG
       Ces liens portent un fond plein SANS déclarer `text-white` : la règle de
       survol de #885 les repeindra en bleu souligné, et l'exception ne les
       attrape pas.
-      #{nus.join("\n")}
+      #{bare.join("\n")}
     MSG
   end
 end

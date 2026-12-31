@@ -50,14 +50,14 @@ module Api
       # GET /my/academy/contacts/new : `Academio::ContactsController#new`, ce que
       # le formulaire porte à l'ouverture (étiquettes posées, `q` pré-rempli).
       def new
-        formateur = params[:role] == "facilitator"
+        trainer = params[:role] == "facilitator"
         contact = current_hub.contacts.new(kind: Contact::KINDS.include?(params[:kind]) ? params[:kind] : "person")
         preremplir(contact, params[:q].to_s.strip)
         # Les étiquettes telles que le hub les écrit (« Academy », « Formateur·rice »…),
         # trouvées sans tenir compte de la casse comme `academy_tag` en v1.
-        etiquettes = [ nom_d_etiquette(Contact::ACADEMY_TAG) ]
-        etiquettes << nom_d_etiquette(Contact::FACILITATOR_TAG) if formateur
-        render json: AcademyContactResource.formulaire(contact, formateur: formateur, etiquettes: etiquettes,
+        labels = [ nom_d_etiquette(Contact::ACADEMY_TAG) ]
+        labels << nom_d_etiquette(Contact::FACILITATOR_TAG) if trainer
+        render json: AcademyContactResource.formulaire(contact, formateur: trainer, etiquettes: labels,
                                                                 etiquettes_du_hub: current_hub.tags.order(:name).pluck(:name))
       end
 
@@ -67,14 +67,14 @@ module Api
         aligner_les_etiquettes!
         # La fiche, ses étiquettes et « academy » : tout ou rien. Une étiquette
         # refusée ne laisse pas derrière elle un contact hors de l'annuaire.
-        cree = Contact.transaction do
+        created = Contact.transaction do
           raise ActiveRecord::Rollback unless @contact.save
 
           sync_associations!(@contact)
           @contact.ranger_dans_academy!
           true
         end
-        unless cree
+        unless created
           return render_error("invalid", :unprocessable_content,
                               messages: @contact.errors.full_messages,
                               champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
@@ -100,14 +100,14 @@ module Api
         @contact = academy_contacts.find(params[:id])
         @contact.assign_attributes(contact_params)
         aligner_les_etiquettes!
-        enregistre = Contact.transaction do
+        saved = Contact.transaction do
           raise ActiveRecord::Rollback unless @contact.save
 
           sync_associations!(@contact)
           @contact.ranger_dans_academy!
           true
         end
-        unless enregistre
+        unless saved
           return render_error("invalid", :unprocessable_content,
                               messages: @contact.errors.full_messages,
                               champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
@@ -126,8 +126,8 @@ module Api
         recording = contact.recording || contact.send(:ensure_recording) || contact.reload.recording
         mentioned = MentionParser.new(hub: current_hub, text: body,
                                       audience: recording.mentionable_users).users - [ Current.user ]
-        commentaire = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
-        render json: { commentaire: AcademyContactResource.commentaire(commentaire), message: I18n.t("flash.comments.added") },
+        comment = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
+        render json: { commentaire: AcademyContactResource.commentaire(comment), message: I18n.t("flash.comments.added") },
                status: :created
       end
 
@@ -146,17 +146,17 @@ module Api
       private
 
       def contact_params
-        attributs = super
-        exiger_corps_relisible!("notes_not_editable", "notes", attributs.key?(:notes), @contact.notes) if @contact&.persisted?
-        if attributs[:notes].present?
-          attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: current_hub,
+        attributes = super
+        exiger_corps_relisible!("notes_not_editable", "notes", attributes.key?(:notes), @contact.notes) if @contact&.persisted?
+        if attributes[:notes].present?
+          attributes[:notes] = CorpsRicheAvecPieces.resoudre(attributes[:notes].to_s, user: Current.user, hub: current_hub,
                                                             existants: CorpsRicheAvecPieces.sgids_de(@contact&.notes))
         end
-        attributs
+        attributes
       end
 
-      def nom_d_etiquette(nom)
-        current_hub.tags.where("LOWER(name) = ?", nom.downcase).pick(:name) || nom
+      def nom_d_etiquette(name)
+        current_hub.tags.where("LOWER(name) = ?", name.downcase).pick(:name) || name
       end
 
       # Le champ « Étiquettes » nomme une étiquette existante dans une autre casse
@@ -165,24 +165,24 @@ module Api
       def aligner_les_etiquettes!
         return unless params[:contact].respond_to?(:key?) && params[:contact].key?(:tag_list)
 
-        noms = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
-        existants = current_hub.tags.where("LOWER(name) IN (?)", noms.map(&:downcase)).pluck(:name).index_by(&:downcase)
-        params[:contact][:tag_list] = noms.map { |n| existants[n.downcase] || n }.uniq.join(", ")
+        names = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
+        existing = current_hub.tags.where("LOWER(name) IN (?)", names.map(&:downcase)).pluck(:name).index_by(&:downcase)
+        params[:contact][:tag_list] = names.map { |n| existing[n.downcase] || n }.uniq.join(", ")
       end
 
       # `Academio::ContactsController#preremplir` : un e-mail, un numéro, ou un
       # « Prénom Nom ».
-      def preremplir(contact, texte)
-        return if texte.blank?
+      def preremplir(contact, text)
+        return if text.blank?
 
-        if texte.include?("@")
-          contact.email = texte
-        elsif Contact.chiffres_de_telephone(texte).present?
-          contact.phone = texte
+        if text.include?("@")
+          contact.email = text
+        elsif Contact.chiffres_de_telephone(text).present?
+          contact.phone = text
         else
-          prenom, nom = texte.split(/\s+/, 2)
-          contact.first_name = prenom
-          contact.last_name = nom
+          first_name, name = text.split(/\s+/, 2)
+          contact.first_name = first_name
+          contact.last_name = name
         end
       end
     end

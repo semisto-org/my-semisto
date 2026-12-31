@@ -78,15 +78,15 @@ class TemporalScene
   # qui informe : « 40 plantées sur 52 prévues, 3 mortes ».
   def observed
     return nil if @plant_records.empty?
-    vivantes = @plant_records.count { |r| r.status == "alive" }
-    { recorded: @plant_records.size, alive: vivantes,
+    live = @plant_records.count { |r| r.status == "alive" }
+    { recorded: @plant_records.size, alive: live,
       lost: @plant_records.count { |r| %w[dead replaced].include?(r.status) },
       planned: specimens.sum { |s| s[:quantity] } }
   end
 
   def max_height_m
-    hauteurs = specimens.map { |s| s[:height_m] }.compact
-    [ hauteurs.max.to_f.ceil, 4 ].max
+    heights = specimens.map { |s| s[:height_m] }.compact
+    [ heights.max.to_f.ceil, 4 ].max
   end
 
   # ── Les specimens, dénormalisés une fois ──────────────────────────────────
@@ -169,13 +169,13 @@ class TemporalScene
   end
 
   def global_cover_at(year)
-    couverts = @patch_recordings.filter_map do |recording|
+    covered = @patch_recordings.filter_map do |recording|
       area = recording.recordable.area_m2
       next if area.nil?
       mine = specimens.select { |s| s[:patch_id] == recording.id }
       { area_m2: area, cover: GrowthModel.patch_cover(year: year, specimens: mine) }
     end
-    GrowthModel.cover_percent(GrowthModel.global_cover(couverts))
+    GrowthModel.cover_percent(GrowthModel.global_cover(covered))
   end
 
   # Remplissage par strate : le couvert qu'apporte CETTE strate seule, pondéré
@@ -190,13 +190,13 @@ class TemporalScene
   def shading_at(year) = cover_of(strata_filter: SHADING_STRATA, year: year)
 
   def cover_of(strata_filter:, year:)
-    couverts = @patch_recordings.filter_map do |recording|
+    covered = @patch_recordings.filter_map do |recording|
       area = recording.recordable.area_m2
       next if area.nil?
       mine = specimens.select { |s| s[:patch_id] == recording.id && strata_filter.include?(s[:strata]) }
       { area_m2: area, cover: GrowthModel.patch_cover(year: year, specimens: mine) }
     end
-    GrowthModel.cover_percent(GrowthModel.global_cover(couverts))
+    GrowthModel.cover_percent(GrowthModel.global_cover(covered))
   end
 
   # Une espèce entre en production une fois — même si elle est plantée dans

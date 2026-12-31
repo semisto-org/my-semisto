@@ -34,8 +34,8 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["administratif_volontaires"]
   end
 
-  def personne(cle)
-    get "/api/v1/my/administration/volunteers/person", params: { key: cle, fiscal_year: @annee }
+  def personne(key)
+    get "/api/v1/my/administration/volunteers/person", params: { key: key, fiscal_year: @annee }
     JSON.parse(response.body)
   end
 
@@ -55,9 +55,9 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
   test "la liste et le barème sont ceux de la v1 ; un membre ne voit que sa ligne" do
     connecter(@admin)
     v = lire
-    liste = VolontariatAnnuel.new(@hub, @annee)
-    assert_equal liste.rows.map(&:key), v["lignes"].map { |l| l["cle"] }
-    assert_equal [ liste.rows.size, liste.total_cents ], v["totaux"].values_at("personnes", "montant_cents")
+    list = VolontariatAnnuel.new(@hub, @annee)
+    assert_equal list.rows.map(&:key), v["lignes"].map { |l| l["cle"] }
+    assert_equal [ list.rows.size, list.total_cents ], v["totaux"].values_at("personnes", "montant_cents")
     assert_equal 2_150, v["totaux"]["km"]
     assert_equal({ "jour_cents" => 4402, "an_cents" => 176_083, "an_majore_cents" => 323_391, "velo" => "0.37" }, v["bareme"]["forfait"])
     assert_equal 2_000, v["bareme"]["km_cumul_max"]
@@ -145,10 +145,10 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
 
   test "un montant qui ne se lit pas est refusé, jamais arrondi" do
     connecter(@admin)
-    %w[44,025 abc].each do |saisie|
-      r = forfait(volunteer_name: "Camille Exemple", amount_euros: saisie)
+    %w[44,025 abc].each do |input|
+      r = forfait(volunteer_name: "Camille Exemple", amount_euros: input)
       assert_response :unprocessable_content
-      assert r.dig("error", "champs", "amount_euros").present?, saisie
+      assert r.dig("error", "champs", "amount_euros").present?, input
     end
     assert_equal 0, VolunteerAllowance.count
     assert_equal 4402, VolunteerAllowance.new(amount_euros: "44,02").amount_cents
@@ -165,34 +165,34 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
 
     connecter(@admin)
-    autre_hub = hubs(:catalunya)
+    other_hub = hubs(:catalunya)
     forfait(volunteer_name: "X", amount_euros: "10", structure_id: structures(:catalunya_default).id)
     assert_response :not_found
-    etranger = User.joins(:memberships).where(memberships: { hub_id: autre_hub.id }).where.not(id: @hub.users.select(:id)).first
-    if etranger
-      forfait(user_id: etranger.id, amount_euros: "10")
+    foreign = User.joins(:memberships).where(memberships: { hub_id: other_hub.id }).where.not(id: @hub.users.select(:id)).first
+    if foreign
+      forfait(user_id: foreign.id, amount_euros: "10")
       assert_response :not_found
     end
-    ailleurs = autre_hub.volunteer_allowances.create!(volunteer_name: "Ailleurs", on: Date.new(@annee, 3, 1), days: 1, amount_euros: "10")
-    delete "/api/v1/my/administration/volunteers/allowances/#{ailleurs.id}", headers: ORIGINE
+    elsewhere = other_hub.volunteer_allowances.create!(volunteer_name: "Ailleurs", on: Date.new(@annee, 3, 1), days: 1, amount_euros: "10")
+    delete "/api/v1/my/administration/volunteers/allowances/#{elsewhere.id}", headers: ORIGINE
     assert_response :not_found
-    assert VolunteerAllowance.exists?(ailleurs.id)
+    assert VolunteerAllowance.exists?(elsewhere.id)
   end
 
   test "Volontaires figure dans la barre, en v2" do
     connecter(@admin)
-    entree = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "volunteers" }
-    assert_match %r{\A/app/administration/volunteers\?}, entree["url"]
+    entry = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "volunteers" }
+    assert_match %r{\A/app/administration/volunteers\?}, entry["url"]
   end
 
   test "un exercice clôturé : ni forfait enregistré, ni forfait retiré, et le refus le dit" do
-    passe = @annee - 1
-    a = @hub.volunteer_allowances.create!(user: @membre, on: Date.new(passe, 3, 1), days: 1, amount_euros: "10", created_by: @admin)
-    @hub.fiscal_years.create!(structure: Structure.default_for(@hub), starts_on: Date.new(passe, 1, 1), ends_on: Date.new(passe, 12, 31))
+    past = @annee - 1
+    a = @hub.volunteer_allowances.create!(user: @membre, on: Date.new(past, 3, 1), days: 1, amount_euros: "10", created_by: @admin)
+    @hub.fiscal_years.create!(structure: Structure.default_for(@hub), starts_on: Date.new(past, 1, 1), ends_on: Date.new(past, 12, 31))
         .update_column(:status, "closed")
     connecter(@admin)
     assert_no_difference -> { VolunteerAllowance.count } do
-      r = forfait(volunteer_name: "Camille Exemple", amount_euros: "10", on: "#{passe}-06-01")
+      r = forfait(volunteer_name: "Camille Exemple", amount_euros: "10", on: "#{past}-06-01")
       assert_response :unprocessable_content
       assert_equal "fiscal_year_closed", r.dig("error", "code")
       assert_match(/clôturé/, r.dig("error", "messages").join)

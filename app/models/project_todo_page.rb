@@ -140,8 +140,8 @@ class ProjectTodoPage
       end
       { role: "series", label: t.recurrence_label, series: nil, instances: instances }
     elsif t.instance?
-      serie = t.series_parent&.recording
-      { role: "instance", label: t.series_parent&.recurrence_label, series: serie && { id: serie.id, title: serie.title }, instances: [] }
+      series = t.series_parent&.recording
+      { role: "instance", label: t.series_parent&.recurrence_label, series: series && { id: series.id, title: series.title }, instances: [] }
     end
   end
 

@@ -25,32 +25,32 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres: [ @moi ], hub: @hub)
+  def projet(name, membres: [ @moi ], hub: @hub)
     Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @coffre = p.install_tool!(kind: "vault", creator: @autre).root_recording
       p
     end
   end
 
-  def dossier(projet, titre, parent: @coffre)
-    Current.set(user: @autre, hub: projet.hub) do
-      Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Vault.new, title: titre)
+  def dossier(project, title, parent: @coffre)
+    Current.set(user: @autre, hub: project.hub) do
+      Recording.compose!(bucket: project, creator: @autre, parent: parent, recordable: Vault.new, title: title)
     end
   end
 
-  def fichier(projet, nom, parent: @coffre, contenu: "plan")
-    Current.set(user: @autre, hub: projet.hub) do
-      r = Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Upload.new, title: nom)
-      r.recordable.file.attach(io: StringIO.new(contenu), filename: nom, content_type: "application/pdf")
+  def fichier(project, name, parent: @coffre, contenu: "plan")
+    Current.set(user: @autre, hub: project.hub) do
+      r = Recording.compose!(bucket: project, creator: @autre, parent: parent, recordable: Upload.new, title: name)
+      r.recordable.file.attach(io: StringIO.new(contenu), filename: name, content_type: "application/pdf")
       r.recordable.save!
       r
     end
   end
 
-  def reserve(nom = "photo.png", par: @moi, hub: @hub)
-    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: nom, content_type: "image/png",
+  def reserve(name = "photo.png", par: @moi, hub: @hub)
+    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: name, content_type: "image/png",
                                            metadata: { "api_upload" => { "user_id" => par.id, "hub_id" => hub.id } }).signed_id
   end
 
@@ -95,23 +95,23 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
   # `?ancienne=1`) et que l'écran React lit ici.
   test "les voisins : l'ordre de la liste du coffre, jamais au-delà du dossier, rien pour un fichier seul" do
     p = projet("Verger")
-    racine = fichier(p, "racine.pdf")
+    root = fichier(p, "racine.pdf")
     plans = dossier(p, "Plans")
-    seul = fichier(p, "seul.pdf", parent: plans)
-    page = lire(p, seul)
+    single = fichier(p, "seul.pdf", parent: plans)
+    page = lire(p, single)
     assert_nil page.dig("voisins", "precedent")
     assert_nil page.dig("voisins", "suivant")
     # Le fichier de la racine ne devient pas le voisin d'un fichier du sous-dossier, ni l'inverse.
-    assert_nil lire(p, racine).dig("voisins", "suivant")
+    assert_nil lire(p, root).dig("voisins", "suivant")
 
-    premier = fichier(p, "z-premier.pdf", parent: plans)
-    dernier = fichier(p, "a-dernier.pdf", parent: plans)
-    ordre = VaultOrdering.apply(plans.children.active.where(recordable_type: "Upload")).to_a.map(&:id)
-    assert_equal [ seul.id, premier.id, dernier.id ], ordre, "l'ordre de la liste : par création, pas par nom"
-    milieu = lire(p, premier)
-    assert_equal seul.id, milieu.dig("voisins", "precedent", "id")
-    assert_equal dernier.id, milieu.dig("voisins", "suivant", "id")
-    assert_nil lire(p, dernier).dig("voisins", "suivant")
+    first = fichier(p, "z-premier.pdf", parent: plans)
+    last = fichier(p, "a-dernier.pdf", parent: plans)
+    order = VaultOrdering.apply(plans.children.active.where(recordable_type: "Upload")).to_a.map(&:id)
+    assert_equal [ single.id, first.id, last.id ], order, "l'ordre de la liste : par création, pas par nom"
+    middle = lire(p, first)
+    assert_equal single.id, middle.dig("voisins", "precedent", "id")
+    assert_equal last.id, middle.dig("voisins", "suivant", "id")
+    assert_nil lire(p, last).dig("voisins", "suivant")
   end
 
   test "l'aperçu et la transcription suivent le type : lien d'aperçu pour tout fichier, « transcribable » pour l'audio et la vidéo seulement" do
@@ -119,40 +119,40 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     types = { "note.mp3" => "audio/mpeg", "iphone.m4a" => "audio/mp4", "ancien.caf" => "audio/x-caf",
               "visite.mp4" => "video/mp4", "visite.mov" => "video/quicktime",
               "plan.pdf" => "application/pdf", "photo.png" => "image/png", "archive.zip" => "application/zip" }
-    recus = types.to_h do |nom, type|
+    received = types.to_h do |name, type|
       r = Current.set(user: @autre, hub: @hub) do
-        rec = Recording.compose!(bucket: p, creator: @autre, parent: @coffre, recordable: Upload.new, title: nom)
-        rec.recordable.file.attach(io: StringIO.new("octets"), filename: nom, content_type: type, identify: false)
+        rec = Recording.compose!(bucket: p, creator: @autre, parent: @coffre, recordable: Upload.new, title: name)
+        rec.recordable.file.attach(io: StringIO.new("octets"), filename: name, content_type: type, identify: false)
         rec.recordable.save!
         rec
       end
-      [ nom, lire(p, r).fetch("fichier") ]
+      [ name, lire(p, r).fetch("fichier") ]
     end
-    recus.each do |nom, fiche|
-      assert_equal types.fetch(nom), fiche.dig("file", "content_type"), "#{nom} : le type reste brut"
-      assert_match %r{/rails/active_storage/blobs/}, fiche.dig("file", "preview_url"), nom
-      assert_match %r{/rails/active_storage/blobs/}, fiche.dig("file", "download_url"), nom
+    received.each do |name, record|
+      assert_equal types.fetch(name), record.dig("file", "content_type"), "#{name} : le type reste brut"
+      assert_match %r{/rails/active_storage/blobs/}, record.dig("file", "preview_url"), name
+      assert_match %r{/rails/active_storage/blobs/}, record.dig("file", "download_url"), name
     end
-    assert_equal %w[ancien.caf iphone.m4a note.mp3 visite.mov visite.mp4], recus.select { |_, f| f["transcribable"] }.keys.sort
+    assert_equal %w[ancien.caf iphone.m4a note.mp3 visite.mov visite.mp4], received.select { |_, f| f["transcribable"] }.keys.sort
   end
 
   test "un fichier glissé dans un document n'a pas de page ici (sa page reste v1)" do
     p = projet("Verger")
     document = Current.set(user: @autre, hub: @hub) { Recording.compose!(bucket: p, creator: @autre, parent: @coffre, recordable: Document.new, title: "Charte") }
-    piece = fichier(p, "annexe.pdf", parent: document)
-    get "#{base(p)}/#{piece.id}"
+    record = fichier(p, "annexe.pdf", parent: document)
+    get "#{base(p)}/#{record.id}"
     assert_response :not_found
   end
 
   test "hors d'un coffre visible ou à la corbeille : 404" do
     p = projet("Verger")
-    jete = fichier(p, "jete.pdf")
-    Current.set(user: @autre, hub: @hub) { jete.trash! }
-    get "#{base(p)}/#{jete.id}"
+    discarded = fichier(p, "jete.pdf")
+    Current.set(user: @autre, hub: @hub) { discarded.trash! }
+    get "#{base(p)}/#{discarded.id}"
     assert_response :not_found
 
-    autre = projet("Ailleurs")
-    f = fichier(autre, "ailleurs.pdf")
+    other = projet("Ailleurs")
+    f = fichier(other, "ailleurs.pdf")
     get "#{base(p)}/#{f.id}"
     assert_response :not_found
   end
@@ -160,17 +160,17 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
   test "déposer : chaque fichier dans le dossier ; un signed_id étranger échoue seul" do
     p = projet("Verger")
     plans = dossier(p, "Plans")
-    a_moi = reserve("plan-1.png")
-    pas_a_moi = reserve("intrus.png", par: @autre)
+    at_me = reserve("plan-1.png")
+    not_mine = reserve("intrus.png", par: @autre)
     assert_difference -> { Recording.where(bucket: p, recordable_type: "Upload").count }, 1 do
-      post base(p), params: { vault_id: plans.id, signed_ids: [ a_moi, pas_a_moi ], caption: "Chantier" }, headers: ORIGINE, as: :json
+      post base(p), params: { vault_id: plans.id, signed_ids: [ at_me, not_mine ], caption: "Chantier" }, headers: ORIGINE, as: :json
     end
     assert_response :created
-    corps = JSON.parse(response.body)
-    r = Recording.find(corps["uploads"].first["id"])
+    body = JSON.parse(response.body)
+    r = Recording.find(body["uploads"].first["id"])
     assert_equal [ "plan-1.png", plans.id, "Chantier" ], [ r.title, r.parent_id, r.recordable.caption ]
     assert r.recordable.file.attached?
-    assert_equal [ { "signed_id" => pas_a_moi, "code" => "invalid_signed_id" } ], corps["failures"]
+    assert_equal [ { "signed_id" => not_mine, "code" => "invalid_signed_id" } ], body["failures"]
 
     post base(p), params: { signed_ids: [ reserve("autre-hub.png", hub: hubs(:catalunya)) ] }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
@@ -180,8 +180,8 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     post base(p), params: { signed_ids: [] }, headers: ORIGINE, as: :json
     assert_equal "files_required", erreur
 
-    ailleurs = projet("Ailleurs")
-    post base(p), params: { vault_id: ailleurs.tools.find_by(kind: "vault").root_recording.id, signed_ids: [ reserve ] }, headers: ORIGINE, as: :json
+    elsewhere = projet("Ailleurs")
+    post base(p), params: { vault_id: elsewhere.tools.find_by(kind: "vault").root_recording.id, signed_ids: [ reserve ] }, headers: ORIGINE, as: :json
     assert_response :not_found
   end
 
@@ -210,8 +210,8 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ "croquis.png" ], f.recordable.reload.notes.body.attachments.map { _1.attachable.filename.to_s }
     # Un sgid d'un fichier qui n'est pas dans ces notes ne s'attache pas.
-    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
-    patch "#{base(p)}/#{f.id}", params: { notes: %(<p>Autre</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    patch "#{base(p)}/#{f.id}", params: { notes: %(<p>Autre</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
     assert_response :success
     assert_equal [], f.recordable.reload.notes.body.attachments.map { _1.attachable.filename.to_s }
     patch "#{base(p)}/#{f.id}", params: { title: "Plan du notaire" }, headers: ORIGINE, as: :json

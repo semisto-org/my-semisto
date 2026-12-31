@@ -122,9 +122,9 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   # 2026-10-23 (Michael) — les projets qui ont des recettes sont l'analyse ; ceux
   # qui n'en ont pas (arrêtés à l'offre, la plupart) viennent à part, avec leur temps.
   test "Design Lab : les projets sans recette sont à part, avec le temps passé jusqu'à l'offre" do
-    offre = Project.create!(hub: @hub, name: "Verger de Godinne", kind: "design", creator: @user, access: "all_access",
+    offer = Project.create!(hub: @hub, name: "Verger de Godinne", kind: "design", creator: @user, access: "all_access",
                             pole: @world[:design], design_phase: "offer")
-    financio_timesheet!(offre, user: @user, hours: 6, on: Date.current - 4, phase: "Offre")
+    financio_timesheet!(offer, user: @user, hours: 6, on: Date.current - 4, phase: "Offre")
     get conceptio_reporting_path
     assert_select "[data-testid=financio-dl-projects] [data-testid=financio-dl-row]", count: 1, text: /Chapelle/
     assert_select "[data-testid=financio-dl-projects]", text: /Verger de Godinne/, count: 0
@@ -168,14 +168,14 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     # L'ouverture tombe AVANT tout le décor de `build_financio_world!` (pointé
     # jusqu'à J-10), jamais au 1er du mois courant : les dix premiers jours du
     # mois, ses 3 h « Semos » de J-9 tombaient sinon dans l'historique (123 h).
-    ouverture = (Date.current - 10).beginning_of_month
-    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: ouverture))
+    opening = (Date.current - 10).beginning_of_month
+    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: opening))
     Semos::Wallet.activate!(members(:one_member), accepted_version: SemosCharter::VERSION)
     project = Project.create!(hub: @hub, name: "Jardin", kind: "circle", creator: users(:one), time_tracking_enabled: true)
     Current.set(user: nil, session: nil) do # le décor, pas un geste du lecteur connecté
       { users(:one) => 90, users(:two) => 30 }.each do |user, hours|
         Recording.compose!(bucket: project, creator: users(:one), parent: nil, title: "temps",
-                           recordable: Timesheet.new(user: user, hours: hours, billable: false, worked_on: ouverture - 40))
+                           recordable: Timesheet.new(user: user, hours: hours, billable: false, worked_on: opening - 40))
       end
     end
     history = finances("semos")["history"].to_json
@@ -231,16 +231,16 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=reporting-design-brought]", text: /Aucune contribution/
     assert_select "[data-testid=reporting-design-contribution]", count: 0
 
-    acompte = @hub.revenues.find_by!(name: "Acompte Chapelle")
-    acompte.update!(contribution_cents: 120_000) # 15 % de 8 000 € de prestations
+    deposit = @hub.revenues.find_by!(name: "Acompte Chapelle")
+    deposit.update!(contribution_cents: 120_000) # 15 % de 8 000 € de prestations
     get project_reporting_path(@world[:project], ancienne: 1)
     assert_select "[data-testid=reporting-design-contribution]", text: /8[[:space:]]000[[:space:]]€ de prestations.*1[[:space:]]200[[:space:]]€.*15[[:space:]]%/
     assert_select "[data-testid=reporting-design-brought]", text: /1[[:space:]]200[[:space:]]€/
 
     # Une recette partagée entre deux chantiers ne cède ici que sa part.
-    autre = Project.create!(hub: @hub, name: "Voisin", kind: "design", creator: users(:one), access: "all_access")
-    acompte.allocations.first.update!(amount_cents: 690_000)
-    acompte.allocations.create!(project: autre, amount_cents: 230_000)
+    other = Project.create!(hub: @hub, name: "Voisin", kind: "design", creator: users(:one), access: "all_access")
+    deposit.allocations.first.update!(amount_cents: 690_000)
+    deposit.allocations.create!(project: other, amount_cents: 230_000)
     assert_equal 90_000, Financio::ProjectReport.new(@world[:project]).contribution_cents
   end
 
@@ -250,14 +250,14 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   # PLUS : le facturé reste 5 000 €, et ce que le projet laisse à l'équipe se
   # calcule sur les seules prestations.
   test "Reporting d'un projet de design : la contribution laissée à côté des prestations vient en plus" do
-    projet = Project.create!(hub: @hub, name: "Bois-Joli-Est", kind: "design", creator: users(:one), access: "all_access")
-    recette = @hub.revenues.create!(name: "Design des abords", amount_excl_vat_cents: 500_000, contribution_cents: 65_217,
+    project = Project.create!(hub: @hub, name: "Bois-Joli-Est", kind: "design", creator: users(:one), access: "all_access")
+    revenue = @hub.revenues.create!(name: "Design des abords", amount_excl_vat_cents: 500_000, contribution_cents: 65_217,
                                     date: Date.current, status: "received")
-    recette.allocations.create!(project: projet, amount_cents: 434_783)
-    depense = @hub.expenses.create!(name: "Prestations Chris", amount_excl_vat_cents: 452_300, invoice_date: Date.current)
-    depense.allocations.create!(project: projet, amount_cents: 452_300)
+    revenue.allocations.create!(project: project, amount_cents: 434_783)
+    expense = @hub.expenses.create!(name: "Prestations Chris", amount_excl_vat_cents: 452_300, invoice_date: Date.current)
+    expense.allocations.create!(project: project, amount_cents: 452_300)
 
-    report = Financio::ProjectReport.new(projet)
+    report = Financio::ProjectReport.new(project)
     assert_equal 500_000, report.invoiced_cents
     assert_equal 500_000, report.received_cents
     assert_equal 65_217, report.contribution_cents
@@ -265,7 +265,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     assert_in_delta 15.0, report.contribution_rate, 0.01
     assert_equal(-17_517, report.margin_cents)
 
-    get project_reporting_path(projet, ancienne: 1)
+    get project_reporting_path(project, ancienne: 1)
     assert_select "[data-testid=reporting-design-invoiced]", text: /5[[:space:]]000[[:space:]]€/
     assert_select "[data-testid=reporting-design-contribution]", text: /4[[:space:]]348[[:space:]]€ de prestations.*652[[:space:]]€ de contribution à Semisto.*15[[:space:]]%/
     assert_select "[data-testid=reporting-design-brought]", text: /652[[:space:]]€/

@@ -43,8 +43,8 @@ class ApplicationController < ActionController::Base
     return @current_event_windows if defined?(@current_event_windows)
     return @current_event_windows = [] unless Current.user && current_hub
 
-    fenetres = CurrentEventsQuery.new(user: Current.user, hub: current_hub).windows
-    @current_event_windows = fenetres.reject { |f| sur_la_page_de_l_evenement?(f.recording_id) }
+    panes = CurrentEventsQuery.new(user: Current.user, hub: current_hub).windows
+    @current_event_windows = panes.reject { |f| sur_la_page_de_l_evenement?(f.recording_id) }
   end
 
   helper_method :unread_notifications_count
@@ -116,15 +116,15 @@ class ApplicationController < ActionController::Base
   # posent les navigateurs pour leur propre spéculation. On lit les deux.
   helper_method :requete_speculative?
   def requete_speculative?
-    %w[X-Sec-Purpose Sec-Purpose].any? { |cle| request.headers[cle].to_s.include?("prefetch") }
+    %w[X-Sec-Purpose Sec-Purpose].any? { |key| request.headers[key].to_s.include?("prefetch") }
   end
 
   private
 
   # ISC-1271 (#1256) — « je suis déjà sur cette page ». Voir `current_event_windows`.
   def sur_la_page_de_l_evenement?(recording_id)
-    racine = schedule_entry_path(recording_id)
-    request.path == racine || request.path.start_with?("#{racine}/")
+    root = schedule_entry_path(recording_id)
+    request.path == root || request.path.start_with?("#{root}/")
   end
 
   # ISC-1072 — le refus se DIT, sans corps : Turbo affiche l'écran d'erreur, l'API
@@ -142,8 +142,8 @@ class ApplicationController < ActionController::Base
   #
   # Même refus, même code, même exception : c'est la lecture du même invariant,
   # pas une seconde règle.
-  def exiger_ecriture!(projet)
-    raise Project::ReadOnlyAccess, projet unless projet&.writable_by?(Current.user)
+  def exiger_ecriture!(project)
+    raise Project::ReadOnlyAccess, project unless project&.writable_by?(Current.user)
   end
 
   def record_user_presence
@@ -209,10 +209,10 @@ class ApplicationController < ActionController::Base
   # Ce n'est PAS la frontière : elle est au modèle (`ProjectWriteGuarded`). C'est
   # ce qui évite de proposer un geste qui répondra 403.
   helper_method :lecture_seule?
-  def lecture_seule?(cible = nil)
-    return true if salon_archive?(cible)
+  def lecture_seule?(target = nil)
+    return true if salon_archive?(target)
 
-    project_read_only?(projet_de_l_ecran(cible) || projet_de_l_ecran(@project))
+    project_read_only?(projet_de_l_ecran(target) || projet_de_l_ecran(@project))
   end
 
   # Michael, 2026-10-07 — le salon d'un projet ARCHIVÉ se lit, on n'y écrit
@@ -220,15 +220,15 @@ class ApplicationController < ActionController::Base
   # garde ses règles ; seul le chat se fige. La frontière est au modèle
   # (`CampfireLine#refuser_si_salon_archive`), ceci évite d'offrir le geste.
   helper_method :salon_archive?
-  def salon_archive?(cible)
-    cible.is_a?(Recording) && cible.recordable_type == "Campfire" && cible.bucket&.archived? == true
+  def salon_archive?(target)
+    target.is_a?(Recording) && target.recordable_type == "Campfire" && target.bucket&.archived? == true
   end
 
-  def projet_de_l_ecran(cible)
-    return nil if cible.nil?
-    return cible if cible.is_a?(Project)
+  def projet_de_l_ecran(target)
+    return nil if target.nil?
+    return target if target.is_a?(Project)
 
-    cible.respond_to?(:bucket) ? cible.bucket : nil
+    target.respond_to?(:bucket) ? target.bucket : nil
   end
 
   # #479 — l'écran d'un outil ne rend JAMAIS un recording d'un autre type :
@@ -291,10 +291,10 @@ class ApplicationController < ActionController::Base
   # projet. Le Referer ne choisit qu'une page de la lentille et ses deux filtres,
   # jamais une URL libre : aucune redirection ouverte possible.
   def todoset_return_path(todoset, **opts)
-    lentille = academio_tasks_referer_state
-    return todoset_path(todoset, **opts) unless lentille
+    lens = academio_tasks_referer_state
+    return todoset_path(todoset, **opts) unless lens
 
-    academio_tasks_path(**lentille, **opts.except(:display).compact)
+    academio_tasks_path(**lens, **opts.except(:display).compact)
   end
 
   def academio_tasks_referer_state
@@ -318,10 +318,10 @@ class ApplicationController < ActionController::Base
   # des parents — on ne la paie que dans un hub qui a vraiment éteint quelque
   # chose.
   def tool_disabled_dans_le_hub?(recording)
-    eteints = Tool.disabled_kinds_for(current_hub)
-    return false if eteints.empty?
+    off = Tool.disabled_kinds_for(current_hub)
+    return false if off.empty?
 
-    eteints.include?(recording.tool_kind)
+    off.include?(recording.tool_kind)
   end
 
   def note_visit(recording)

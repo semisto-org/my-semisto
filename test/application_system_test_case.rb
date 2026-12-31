@@ -315,14 +315,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # une seule variante), et cinq copies d'un helper d'attente finissent toujours
   # par diverger sur le seuil ou sur le pas.
   def assert_eventually(expected, timeout: ATTENTE_SERVEUR)
-    lu = nil
+    read = nil
     attendre_en_base!("attendu #{expected.inspect}, jamais atteint", timeout: timeout) do
-      lu = yield
-      lu == expected
+      read = yield
+      read == expected
     end
-    assert_equal expected, lu
+    assert_equal expected, read
   rescue Minitest::Assertion
-    assert_equal expected, lu # rejoue l'échec avec le diff lisible de Minitest
+    assert_equal expected, read # rejoue l'échec avec le diff lisible de Minitest
   end
 
   # ── #1231 — « LE CONTRÔLEUR EST-IL BRANCHÉ ? », ÉCRIT UNE FOIS ───────────────
@@ -349,13 +349,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   #
   # Ce n'est pas un `sleep` : on sonde une condition et on sort dès qu'elle est
   # vraie. `timeout` est un SEUIL D'ABANDON, et c'est celui du dépôt.
-  def wait_for_stimulus(identifier, scope: nil, timeout: ATTENTE_SERVEUR)
-    selecteur = scope || "[data-controller~=\"#{identifier}\"]"
+  def wait_for_stimulus(identify, scope: nil, timeout: ATTENTE_SERVEUR)
+    selector = scope || "[data-controller~=\"#{identify}\"]"
     deadline = Time.now + timeout
-    script = "!!(window.Stimulus && document.querySelector('#{selecteur}') && " \
-             "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('#{selecteur}'), '#{identifier}'))"
+    script = "!!(window.Stimulus && document.querySelector('#{selector}') && " \
+             "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('#{selector}'), '#{identify}'))"
     until page.evaluate_script(script)
-      raise "contrôleur Stimulus « #{identifier} » jamais connecté sur #{selecteur}" if Time.now > deadline
+      raise "contrôleur Stimulus « #{identify} » jamais connecté sur #{selector}" if Time.now > deadline
       sleep 0.1
     end
   end
@@ -383,11 +383,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # des deux côtés du re-rendu, et l'ambiguïté reste ce qu'elle doit être — une
   # erreur.
   def cliquer_volatil!(*args, timeout: ATTENTE_SERVEUR, **options)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     begin
       find(*args, **options).click
     rescue *VOLATILES => e
-      raise e if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      raise e if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
       sleep 0.05
       retry
     end
@@ -470,11 +470,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # lieu de figer un chiffre trouvé un jour de calme (le cas d'origine scrutait
   # 2 s en dur, et rougissait sous charge).
   def attendre_en_base!(message = "l'écriture n'a pas atterri", timeout: ATTENTE_SERVEUR)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
-      valeur = yield
-      return valeur if valeur
-      flunk(message) if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      value = yield
+      return value if value
+      flunk(message) if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
       sleep 0.05
     end
   end
@@ -504,8 +504,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   #
   # `preview({})` sans transformation ne fabrique QUE l'image d'aperçu
   # (`variant?` est faux) : on ne pré-cuit pas une variante dont personne ne veut.
-  def precuire_apercu!(fichier)
-    fichier.preview({}).processed if fichier.attached? && fichier.previewable?
+  def precuire_apercu!(file)
+    file.preview({}).processed if file.attached? && file.previewable?
   end
 
   DESKTOP = [ 1440, 900 ].freeze
@@ -658,15 +658,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Le même banc le vérifie en comptant les captures — un recouvrement en coûte
   # une, pas deux.
   def sur_le_noeud_vivant!(description, timeout: ATTENTE_SERVEUR)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-    reprises = 0
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    resumptions = 0
     begin
       yield
     rescue Selenium::WebDriver::Error::StaleElementReferenceError
-      reprises += 1
-      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      resumptions += 1
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
         flunk("#{description} : le nœud a été remplacé sous le geste à chaque essai — " \
-              "#{reprises} reprises, seuil de #{timeout} s épuisé (#1344). La page se " \
+              "#{resumptions} reprises, seuil de #{timeout} s épuisé (#1344). La page se " \
               "re-rend sans fin ; ce n'est pas une assertion métier qui tombe.")
       end
       sleep 0.05
@@ -782,7 +782,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     sur_le_noeud_vivant!("js_click #{selector}") do
       el = find(*args, **options)
       page.execute_script("arguments[0].scrollIntoView({ block: 'center', inline: 'nearest' })", el)
-      etat = page.evaluate_script(<<~JS, el)
+      state = page.evaluate_script(<<~JS, el)
         ((node) => {
           const r = node.getBoundingClientRect()
           const cx = r.left + r.width / 2, cy = r.top + r.height / 2
@@ -793,10 +793,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
           return (top && top.tagName ? top.tagName.toLowerCase() : "rien")
         })(arguments[0])
       JS
-      case etat
+      case state
       when "ok"         then nil
       when "hors-ecran" then flunk("#{selector} reste hors de l'écran même après défilement")
-      else                   flunk("#{selector} est recouvert par <#{etat}> : un vrai clic n'y arriverait pas")
+      else                   flunk("#{selector} est recouvert par <#{state}> : un vrai clic n'y arriverait pas")
       end
       if evenement
         page.execute_script(
@@ -837,19 +837,19 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # son projet, par le sélecteur enrichi — le geste même de la personne. `nom`
   # est le libellé exact de l'option ; la recherche le cadre, le premier visible
   # est donc lui.
-  def choisir_le_projet_du_tiroir!(nom)
+  def choisir_le_projet_du_tiroir!(name)
     js_click "[data-testid=tray-timesheet-project-button]"
     assert_selector "[data-testid=tray-timesheet-project-search]"
-    js_fill "project_q", nom
+    js_fill "project_q", name
     js_click "[data-testid=tray-timesheet-project-list] [data-value]:not([hidden])"
-    assert_selector "[data-testid=tray-timesheet-project-button]", text: nom
+    assert_selector "[data-testid=tray-timesheet-project-button]", text: name
   end
 
-  def ouvrir_le_tiroir!(selecteur)
-    return if has_selector?("#{selecteur}[open]", visible: :all, wait: 0)
-    js_click "#{selecteur} summary"
-    assert has_selector?("#{selecteur}[open]", visible: :all, wait: ATTENTE_SERVEUR),
-           "le tiroir #{selecteur} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
+  def ouvrir_le_tiroir!(selector)
+    return if has_selector?("#{selector}[open]", visible: :all, wait: 0)
+    js_click "#{selector} summary"
+    assert has_selector?("#{selector}[open]", visible: :all, wait: ATTENTE_SERVEUR),
+           "le tiroir #{selector} ne s'est pas ouvert : le clic sur son <summary> n'a pas porté"
   end
 
   # ── #1042 — UNE FRAPPE CLAVIER QUI ARRIVE VRAIMENT ───────────────────────────
@@ -884,10 +884,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # sa seule spécificité : ses appelants visent le `[contenteditable]` et
   # veulent en plus l'oracle sur le TEXTE RENDU, parce que c'est l'écran qu'ils
   # mesurent. L'enveloppe `<lexxy-editor>` s'en déduit.
-  def frapper_dans_lediteur!(selecteur, texte, extrait: texte, timeout: ATTENTE_SERVEUR)
-    saisir_dans_lediteur!(enveloppe_lexxy(selecteur), texte, extrait: extrait, timeout: timeout)
-    assert_selector selecteur, text: extrait, wait: timeout
-    find(selecteur)
+  def frapper_dans_lediteur!(selector, text, extrait: text, timeout: ATTENTE_SERVEUR)
+    saisir_dans_lediteur!(enveloppe_lexxy(selector), text, extrait: extrait, timeout: timeout)
+    assert_selector selector, text: extrait, wait: timeout
+    find(selector)
   end
 
   # L'enveloppe `<lexxy-editor>` qui gouverne un `[contenteditable]` visé. Les
@@ -895,9 +895,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # « [data-testid=x] [contenteditable] » (le partiel `shared/_rich_editor` pose
   # le `data-testid` SUR le `<lexxy-editor>`) : dans les deux cas, l'enveloppe
   # est ce qui précède le dernier `[contenteditable]`.
-  def enveloppe_lexxy(selecteur)
-    enveloppe = selecteur.sub(/\s*\[contenteditable\][^\]]*\z/, "").strip
-    enveloppe.empty? ? "lexxy-editor" : enveloppe
+  def enveloppe_lexxy(selector)
+    envelope = selector.sub(/\s*\[contenteditable\][^\]]*\z/, "").strip
+    envelope.empty? ? "lexxy-editor" : envelope
   end
 
   # ── #1198 — ÉCRIRE DANS UN ÉDITEUR RICHE, ET LE PROUVER SUR L'ÉTAT DE LEXXY ──
@@ -944,17 +944,17 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # le bouton « Envoyer » s'allume — or il s'allume sur `lexxy:change`, que seul
   # Lexical émet. `send_keys`, lui, est mesuré perdu sous trois Chrome (#1073),
   # systématiquement sur les éditeurs Lexxy (relevé de la PR #1201).
-  def saisir_dans_lediteur!(selecteur, texte, extrait: texte, timeout: ATTENTE_SERVEUR)
-    editeur_pret!(selecteur)
+  def saisir_dans_lediteur!(selector, text, extrait: text, timeout: ATTENTE_SERVEUR)
+    editeur_pret!(selector)
     # L'oracle SONDE pendant un budget dérivé du seuil partagé au lieu de rendre
     # la main aussitôt : Lexical réconcilie son arbre en différé, et une lecture
     # immédiate ferait rejouer la saisie sur un éditeur qui l'a déjà acceptée.
     # `rejouer_le_geste!` n'attend pas pour nous — son `using_wait_time` ne
     # gouverne que les prédicats Capybara, et `lediteur_tient?` n'en est pas un.
-    arrive = -> { patienter_jusqua(timeout / 8.0) { lediteur_tient?(selecteur, extrait) } }
-    rejouer_le_geste!("la saisie #{texte.inspect} dans #{selecteur}", timeout: timeout,
-                      arrive: arrive) do
-      page.execute_script(<<~JS, find("#{selecteur} [contenteditable]", visible: :all), texte)
+    arrived = -> { patienter_jusqua(timeout / 8.0) { lediteur_tient?(selector, extrait) } }
+    rejouer_le_geste!("la saisie #{text.inspect} dans #{selector}", timeout: timeout,
+                      arrive: arrived) do
+      page.execute_script(<<~JS, find("#{selector} [contenteditable]", visible: :all), text)
         const zone = arguments[0]
         zone.focus()
         const plage = document.createRange()
@@ -989,16 +989,16 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Capybara — et comme lui, il rend la main DÈS que la condition est vraie :
   # il ne coûte rien quand tout va bien.
   def patienter_jusqua(budget)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + budget
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + budget
     loop do
       return true if yield
-      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
       sleep 0.05
     end
   end
 
-  def lediteur_tient?(selecteur, texte)
-    page.evaluate_script(<<~JS, selecteur, texte.to_s.tr(" ", " "))
+  def lediteur_tient?(selector, text)
+    page.evaluate_script(<<~JS, selector, text.to_s.tr(" ", " "))
       (() => {
         const champ = document.querySelector(arguments[0])
         if (!champ || !("isBlank" in champ)) return false
@@ -1048,8 +1048,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # ferme. Elle est gratuite (l'attribut arrive de toute façon) et elle retire
   # une variable. `builder_test` la portait en local sous le nom
   # `editeur_branche!` depuis la PR #1201 ; elle vit ici désormais.
-  def editeur_pret!(selecteur = "lexxy-editor")
-    assert_selector "#{selecteur} [contenteditable][data-lexical-editor=true]",
+  def editeur_pret!(selector = "lexxy-editor")
+    assert_selector "#{selector} [contenteditable][data-lexical-editor=true]",
                     visible: :all, wait: ATTENTE_SERVEUR
   end
 
@@ -1107,19 +1107,19 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   #
   # Un échec dit désormais LEQUEL des deux défauts on a : « jamais reçue » (le
   # geste se perd, #1073) ou « reçue, conséquence absente » (le produit).
-  def frapper_touche!(selecteur, touche, timeout: ATTENTE_SERVEUR, &arrive)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-    until touche_recue!(selecteur, touche, budget: timeout / 8.0)
-      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
-        flunk("la touche #{touche.inspect} sur #{selecteur} n'a JAMAIS été reçue par la page en " \
+  def frapper_touche!(selector, key, timeout: ATTENTE_SERVEUR, &arrived)
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    until touche_recue!(selector, key, budget: timeout / 8.0)
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
+        flunk("la touche #{key.inspect} sur #{selector} n'a JAMAIS été reçue par la page en " \
               "#{timeout.round} s : le geste synthétique se perd sous charge (#1073). Ce n'est pas " \
               "le produit qui est en cause.")
       end
     end
 
-    return if Capybara.using_wait_time(timeout) { arrive.call }
+    return if Capybara.using_wait_time(timeout) { arrived.call }
 
-    flunk("la touche #{touche.inspect} sur #{selecteur} a bien été REÇUE par la page, et sa " \
+    flunk("la touche #{key.inspect} sur #{selector} a bien été REÇUE par la page, et sa " \
           "conséquence n'est jamais venue en #{timeout.round} s. Ce n'est donc pas un geste perdu " \
           "(#1073) : c'est la conséquence attendue qui manque.")
   end
@@ -1134,7 +1134,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # recopié est un seuil qui diverge). Il est court parce que la livraison d'une
   # touche est quasi synchrone du retour de la commande WebDriver — c'est sa
   # PERTE qui est l'événement rare, pas son retard.
-  def touche_recue!(selecteur, touche, budget:)
+  def touche_recue!(selector, key, budget:)
     page.execute_script(<<~JS)
       window.__tnTouchesRecues = 0
       if (!window.__tnJournalDesTouches) {
@@ -1144,7 +1144,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
         }, true)
       }
     JS
-    find(selecteur).send_keys(touche)
+    find(selector).send_keys(key)
 
     patienter_jusqua(budget) { page.evaluate_script("window.__tnTouchesRecues || 0").to_i.positive? }
   end
@@ -1173,11 +1173,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # un geste dont l'oracle est « est-il seulement arrivé ? » (`frapper_touche!`,
   # qui mesure la réception de la touche et ne rejoue plus au-delà).
   def rejouer_le_geste!(description, arrive:, timeout: ATTENTE_SERVEUR)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
       yield
       return if Capybara.using_wait_time(timeout / 8.0) { arrive.call }
-      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
         flunk("#{description} n'a jamais porté : le geste synthétique se perd sous charge " \
               "(#1073), et sa conséquence n'est jamais venue")
       end
@@ -1204,24 +1204,24 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # On attend donc l'ARRIVÉE : la couleur attendue, ou l'échec au bout du seuil
   # PARTAGÉ, en disant ce qu'on a lu. C'est un oracle POSITIF — il ne peut pas
   # masquer une régression de style : une couleur qui ne vient jamais rougit.
-  def couleur_posee!(element, attendue:, propriete: "background-color", timeout: ATTENTE_SERVEUR)
-    lue = nil
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+  def couleur_posee!(item, attendue:, propriete: "background-color", timeout: ATTENTE_SERVEUR)
+    read = nil
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
-      lue = lire_couleur(element.native.css_value(propriete))
-      return lue if lue == attendue
-      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      read = lire_couleur(item.native.css_value(propriete))
+      return read if read == attendue
+      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
       sleep 0.05
     end
-    assert_equal attendue, lue,
+    assert_equal attendue, read,
       "la #{propriete} n'a jamais atteint la valeur attendue en #{timeout.round} s (dernière lecture ci-dessus)"
-    lue
+    read
   end
 
   # `rgb(a)` de Chrome → `[r, g, b, alpha]`. Chrome rend tantôt `rgb(...)`,
   # tantôt `rgba(..., 1)` : on compare par VALEUR, jamais par chaîne.
-  def lire_couleur(brute)
-    n = brute.to_s.scan(/[\d.]+/).map(&:to_f)
+  def lire_couleur(raw)
+    n = raw.to_s.scan(/[\d.]+/).map(&:to_f)
     [ n[0].to_i, n[1].to_i, n[2].to_i, n[3] || 1.0 ]
   end
 
@@ -1259,10 +1259,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Un vrai téléphone ne fait pas ça : les gabarits déclarent
   # `initial-scale=1`, l'échelle est donc 1 et le contenu qui dépasse… dépasse.
   # On pose l'échelle à 1 pour rendre ce que la personne voit vraiment.
-  def poser_viewport!(largeur, hauteur, dpr:, mobile:)
+  def poser_viewport!(width, height, dpr:, mobile:)
     garantir_meta_viewport!
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
-      width: largeur, height: hauteur, deviceScaleFactor: dpr, mobile: mobile)
+      width: width, height: height, deviceScaleFactor: dpr, mobile: mobile)
     page.driver.browser.execute_cdp("Emulation.setPageScaleFactor", pageScaleFactor: 1)
   end
 
@@ -1358,17 +1358,17 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # course, et resterait vert le jour où quelqu'un retirerait l'attente.
   attr_reader :pose_du_viewport
 
-  def emuler_viewport!(largeur, hauteur, dpr:, mobile:)
-    deja_pose = jalonner_le_redimensionnement!(largeur, hauteur)
-    poser_viewport!(largeur, hauteur, dpr: dpr, mobile: mobile)
-    @pose_du_viewport = deja_pose ? :deja_pose : attendre_le_redimensionnement!
-    tracer_la_pose!(largeur, hauteur)
-    obtenue = page.evaluate_script("document.documentElement.clientWidth").to_i
-    assert_equal largeur, obtenue,
-      "viewport de mise en page de #{obtenue} px alors que la capture demande #{largeur} px — " \
+  def emuler_viewport!(width, height, dpr:, mobile:)
+    already_set = jalonner_le_redimensionnement!(width, height)
+    poser_viewport!(width, height, dpr: dpr, mobile: mobile)
+    @pose_du_viewport = already_set ? :deja_pose : attendre_le_redimensionnement!
+    tracer_la_pose!(width, height)
+    obtained = page.evaluate_script("document.documentElement.clientWidth").to_i
+    assert_equal width, obtained,
+      "viewport de mise en page de #{obtained} px alors que la capture demande #{width} px — " \
       "la capture mentirait (cf. #1215 : la FENÊTRE Chrome a un plancher à ~500 px, " \
       "seule l'émulation d'appareil descend en dessous)"
-    obtenue
+    obtained
   end
 
   # #1358 — `TN_TRACE_VIEWPORT=1` rend la barrière VISIBLE, banc par banc.
@@ -1380,11 +1380,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # inexistant pendant deux nuits. Une ligne par pose, sur `stderr`, hors du
   # rapport Minitest — même forme que `TN_TRACE_BASES=1`. Rien n'est tracé par
   # défaut, et rien de ce qui est tracé ne change ce que le banc fait.
-  def tracer_la_pose!(largeur, hauteur)
+  def tracer_la_pose!(width, height)
     return unless ENV["TN_TRACE_VIEWPORT"] == "1"
 
     warn format("[viewport] %-58s %4d x %-4d pose_du_viewport=%s",
-                "#{self.class.name}##{name}", largeur, hauteur, @pose_du_viewport.inspect)
+                "#{self.class.name}##{name}", width, height, @pose_du_viewport.inspect)
   end
 
   # Le seuil est court exprès : le `resize` arrive en quelques dizaines de
@@ -1401,7 +1401,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # au bureau, où la hauteur de mise en page ne vaut pas forcément celle de la
   # fenêtre (barres de défilement, chrome du navigateur) et ferait attendre un
   # `resize` qui ne viendrait jamais.
-  def jalonner_le_redimensionnement!(largeur, hauteur = nil)
+  def jalonner_le_redimensionnement!(width, height = nil)
     page.evaluate_script(<<~JS)
       (() => {
         if (typeof window.__tnRedimensionnements !== 'number') {
@@ -1410,8 +1410,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
         }
         window.__tnJalonRedimensionnement = window.__tnRedimensionnements
         const r = document.documentElement
-        return r.clientWidth === #{largeur} &&
-               (#{hauteur.nil? ? 'true' : "r.clientHeight === #{hauteur}"})
+        return r.clientWidth === #{width} &&
+               (#{height.nil? ? 'true' : "r.clientHeight === #{height}"})
       })()
     JS
   end
@@ -1426,14 +1426,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # page qui devait le recevoir. On sort au lieu d'immobiliser l'appelant
   # pendant `ATTENTE_VIEWPORT` secondes pour rien.
   def attendre_le_redimensionnement!
-    fin = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_VIEWPORT
+    finish = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_VIEWPORT
     loop do
-      etat = page.evaluate_script(<<~JS)
+      state = page.evaluate_script(<<~JS)
         (typeof window.__tnRedimensionnements !== 'number') ? 'document neuf'
           : (window.__tnRedimensionnements > window.__tnJalonRedimensionnement)
       JS
-      return etat if etat != false
-      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= fin
+      return state if state != false
+      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= finish
       sleep 0.02
     end
   end
@@ -1451,7 +1451,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # propres erreurs : un navigateur déjà parti ne doit pas voler la cause à
   # l'exception qui remonte.
   def rendre_la_fenetre_au_desktop!
-    deja_pose = begin
+    already_set = begin
       jalonner_le_redimensionnement!(DESKTOP[0])
     rescue StandardError
       true
@@ -1460,7 +1460,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     page.driver.browser.manage.window.resize_to(*DESKTOP)
     begin
-      attendre_le_redimensionnement! unless deja_pose
+      attendre_le_redimensionnement! unless already_set
     rescue StandardError
       nil
     end
@@ -1509,11 +1509,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # `page.save_screenshot` rend le viewport visuel : si une échelle traînait, le
   # PNG sortirait à une autre largeur que celle annoncée. Ici, `width` px de CSS
   # donnent `width × dPR` px de fichier, toujours.
-  def capturer_cadre!(chemin, cadre)
+  def capturer_cadre!(path, frame)
     image = page.driver.browser.execute_cdp("Page.captureScreenshot",
-      format: "png", captureBeyondViewport: true, clip: cadre.merge("scale" => 1))
-    File.binwrite(chemin, Base64.decode64(image["data"]))
-    chemin
+      format: "png", captureBeyondViewport: true, clip: frame.merge("scale" => 1))
+    File.binwrite(path, Base64.decode64(image["data"]))
+    path
   end
 
   # Capture desktop puis mobile dans tmp/screenshots, retourne les chemins.
@@ -1522,11 +1522,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     FileUtils.mkdir_p(dir)
     paths = {}
     begin
-      VUES_CAPTURE.each do |label, (largeur, hauteur), dpr, mobile|
-        emuler_viewport!(largeur, hauteur, dpr: dpr, mobile: mobile)
+      VUES_CAPTURE.each do |label, (width, height), dpr, mobile|
+        emuler_viewport!(width, height, dpr: dpr, mobile: mobile)
         paths[label] = capturer_cadre!(
           dir.join("#{name}-#{label}.png").to_s,
-          { "x" => 0, "y" => 0, "width" => largeur, "height" => hauteur }
+          { "x" => 0, "y" => 0, "width" => width, "height" => height }
         )
       end
     ensure
@@ -1555,10 +1555,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     FileUtils.mkdir_p(dir)
     paths = {}
     begin
-      VUES_CAPTURE.each do |label, (largeur, hauteur), dpr, mobile|
-        emuler_viewport!(largeur, hauteur, dpr: dpr, mobile: mobile)
+      VUES_CAPTURE.each do |label, (width, height), dpr, mobile|
+        emuler_viewport!(width, height, dpr: dpr, mobile: mobile)
         page.execute_script("window.scrollTo(0, 0)")
-        hauteur_document = page.evaluate_script(
+        document_height = page.evaluate_script(
           "Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, " \
           "document.documentElement.clientHeight)"
         ).to_i
@@ -1567,7 +1567,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
         # hauteur, et elle seule, qui suit le document.
         paths[label] = capturer_cadre!(
           dir.join("#{name}-#{label}.png").to_s,
-          { "x" => 0, "y" => 0, "width" => largeur, "height" => hauteur_document }
+          { "x" => 0, "y" => 0, "width" => width, "height" => document_height }
         )
       end
     ensure
@@ -1649,19 +1649,19 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # combien ont été relâchées SUR une navigation en vol. `liberees` positif est
   # la preuve que la collision a eu lieu — c'est lui qu'un banc doit asserter.
   def collision_de_visite_de_frame
-    lu = page.evaluate_script("window.collisionFrame1367 || null")
-    return { garees: 0, liberees: 0 } if lu.nil?
+    read = page.evaluate_script("window.collisionFrame1367 || null")
+    return { garees: 0, liberees: 0 } if read.nil?
 
-    { garees: lu["garees"].to_i, liberees: lu["liberees"].to_i }
+    { garees: read["garees"].to_i, liberees: read["liberees"].to_i }
   end
 
   # « La visite différée de la frame est-elle proposée ? » — le seul instant où
   # cliquer a un sens pour ce banc. On attend un ÉTAT, pas une durée : le décor
   # l'expose, et le seuil partagé borne l'attente.
-  def attendre_la_visite_de_frame_garee!(compte = 1)
+  def attendre_la_visite_de_frame_garee!(account = 1)
     attendre_en_base!("la visite différée de la frame n'a jamais été proposée — " \
                       "le décor de #1367 n'a rien eu à garer") do
-      collision_de_visite_de_frame[:garees] >= compte
+      collision_de_visite_de_frame[:garees] >= account
     end
   end
 end

@@ -130,13 +130,13 @@ class AccueilMembre
   def notebooks
     return [] unless impersonation? || member.asbl_member?
 
-    Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(NOTEBOOKS).map do |carnet|
+    Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(NOTEBOOKS).map do |notebook|
       {
-        id: carnet.id,
-        title: carnet.title,
-        authors: carnet.authors.any? ? t("carnets.by", names: carnet.author_names.to_sentence) : nil,
-        cover: carnet.cover_available? ? "/my/notebooks/#{carnet.id}/cover" : nil,
-        url: "/app/member/notebooks/#{carnet.id}"
+        id: notebook.id,
+        title: notebook.title,
+        authors: notebook.authors.any? ? t("carnets.by", names: notebook.author_names.to_sentence) : nil,
+        cover: notebook.cover_available? ? "/my/notebooks/#{notebook.id}/cover" : nil,
+        url: "/app/member/notebooks/#{notebook.id}"
       }
     end
   end
@@ -154,14 +154,14 @@ class AccueilMembre
 
   # ── The thank-yous of the week ───────────────────────────────────────────
   def mercis
-    home.thanks.map do |merci|
+    home.thanks.map do |thanks|
       {
-        de: visage(merci.from),
+        de: visage(thanks.from),
         # As v1, only the recipient's first name: they may not be in the
         # directory, so neither their full name nor their photo goes out.
-        a: merci.to.id == member.id ? nil : { prenom: my_semisto_first_name(merci.to) },
-        note: merci.note,
-        mission: { id: merci.href_mission.id, titre: merci.href_mission.title, lien: "/app/member/missions/#{merci.href_mission.id}" }
+        a: thanks.to.id == member.id ? nil : { prenom: my_semisto_first_name(thanks.to) },
+        note: thanks.note,
+        mission: { id: thanks.href_mission.id, titre: thanks.href_mission.title, lien: "/app/member/missions/#{thanks.href_mission.id}" }
       }
     end
   end

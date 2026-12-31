@@ -29,14 +29,14 @@ class PrenomNomTest < ApplicationSystemTestCase
     @todoset = @projet.install_tool!(kind: "todoset", creator: @moi).root_recording
     @liste = Recording.compose!(bucket: @projet, creator: @moi, parent: @todoset,
                                 recordable: Todolist.new, title: "Taille d'hiver")
-    tache = Recording.compose!(bucket: @projet, creator: @moi, parent: @liste,
+    task = Recording.compose!(bucket: @projet, creator: @moi, parent: @liste,
                                recordable: Todo.new, title: "Tailler les pommiers")
-    tache.recordable.assignees << @coequipiere
+    task.recordable.assignees << @coequipiere
 
     sign_in_as @moi
   end
 
-  def capture(nom) = page.save_screenshot(Rails.root.join("tmp", "screenshots", "1063-#{nom}.png").to_s)
+  def capture(name) = page.save_screenshot(Rails.root.join("tmp", "screenshots", "1063-#{name}.png").to_s)
 
   test "un écran à avatars montre le prénom, la pastille garde deux initiales" do
     visit todolist_path(@liste, ancienne: 1)
@@ -46,14 +46,14 @@ class PrenomNomTest < ApplicationSystemTestCase
     # nom court « Prénom I. » — jamais « MA », qui ne désigne personne.
     # « Marie-Claire B. » et non « V. » : `prenom_initiale` prend l'initiale du
     # DERNIER mot, règle inchangée depuis la parité Basecamp « Cheryl W. ».
-    pastille = find("[data-testid=todo-line-assignee]", match: :first, wait: ATTENTE_SERVEUR)
-    assert_match(/Marie-Claire B\./, pastille.text)
-    assert_equal "MV", pastille.find("span", text: /\A[A-Z]{2}\z/, match: :first).text
+    badge = find("[data-testid=todo-line-assignee]", match: :first, wait: ATTENTE_SERVEUR)
+    assert_match(/Marie-Claire B\./, badge.text)
+    assert_equal "MV", badge.find("span", text: /\A[A-Z]{2}\z/, match: :first).text
 
     # Le `title` de l'avatar — le point de propagation du nom dans toute l'app.
-    titres = page.evaluate_script("Array.from(document.querySelectorAll('[title]')).map(n => n.title)")
-    assert_includes titres, "Marie-Claire", "le prénom, à côté de l'avatar"
-    assert_not_includes titres, "Marie-Claire Van den Berg"
+    titles = page.evaluate_script("Array.from(document.querySelectorAll('[title]')).map(n => n.title)")
+    assert_includes titles, "Marie-Claire", "le prénom, à côté de l'avatar"
+    assert_not_includes titles, "Marie-Claire Van den Berg"
 
     capture "ecran-avatars-desktop"
   end

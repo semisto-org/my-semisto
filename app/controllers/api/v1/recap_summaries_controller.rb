@@ -49,15 +49,15 @@ module Api
         return render_read_only_project unless entry.recording.bucket&.writable_by?(Current.user)
         return render_error("no_minutes", :conflict) unless entry.minutes?
 
-        texte = params[:summary].to_s.strip
+        text = params[:summary].to_s.strip
         if params[:source].to_s == "routine"
           return render_error("summary_by_hand", :conflict) if entry.recap_summary_by_hand?
-          return render_error("summary_too_long", :unprocessable_content) if texte.length > ScheduleEntry::RECAP_SUMMARY_MAX
-          return render_error("summary_missing", :unprocessable_content) if texte.empty?
+          return render_error("summary_too_long", :unprocessable_content) if text.length > ScheduleEntry::RECAP_SUMMARY_MAX
+          return render_error("summary_missing", :unprocessable_content) if text.empty?
 
-          entry.write_recap_summary!(texte)
+          entry.write_recap_summary!(text)
         else
-          entry.write_recap_summary_by_hand!(Current.user, texte)
+          entry.write_recap_summary_by_hand!(Current.user, text)
         end
         render json: { recap_summary: MeetingPageResource.resume(entry.reload) }
       rescue ScheduleEntry::RecapSummaryTooLong
@@ -70,10 +70,10 @@ module Api
         visible_recordings.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
       end
 
-      def instant(valeur)
-        return nil if valeur.blank?
+      def instant(value)
+        return nil if value.blank?
 
-        valeur.to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/) ? Date.iso8601(valeur.to_s).beginning_of_day : Time.zone.iso8601(valeur.to_s)
+        value.to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/) ? Date.iso8601(value.to_s).beginning_of_day : Time.zone.iso8601(value.to_s)
       rescue ArgumentError
         raise InvalidDate
       end

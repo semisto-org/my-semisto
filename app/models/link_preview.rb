@@ -47,22 +47,22 @@ class LinkPreview < ApplicationRecord
   # « conÃ§ois » → « conçois » : on refait les octets tels que libxml les a lus,
   # puis on les relit en UTF-8. Un texte sain, ou qui ne redevient pas de
   # l'UTF-8 valide, est rendu tel quel.
-  def self.reparer_accents(texte)
-    return texte unless texte.is_a?(String) && texte.match?(MOJIBAKE)
+  def self.reparer_accents(text)
+    return text unless text.is_a?(String) && text.match?(MOJIBAKE)
 
-    repare = texte.encode("ISO-8859-1").force_encoding(Encoding::UTF_8)
-    repare.valid_encoding? ? repare : texte
+    repaired = text.encode("ISO-8859-1").force_encoding(Encoding::UTF_8)
+    repaired.valid_encoding? ? repaired : text
   rescue EncodingError
-    texte
+    text
   end
 
   # Répare la carte en place, sans retourner sur le web. Rend true si elle a changé.
   def reparer_accents!
-    corriges = TEXTES.to_h { |champ| [ champ, self.class.reparer_accents(self[champ]) ] }
-                     .reject { |champ, valeur| valeur == self[champ] }
-    return false if corriges.empty?
+    corrected = TEXTES.to_h { |field| [ field, self.class.reparer_accents(self[field]) ] }
+                     .reject { |field, value| value == self[field] }
+    return false if corrected.empty?
 
-    update_columns(corriges)
+    update_columns(corrected)
     true
   end
 
@@ -118,29 +118,29 @@ class LinkPreview < ApplicationRecord
   # Toujours `ready` : même sans nom (pas de jeton, fichier non partagé avec
   # `google@semisto.org`), la carte montre le type et l'aperçu intégré, que
   # Google sert à chacun avec SA session. Un échec garde le nom déjà connu.
-  def rafraichir_google!(lien)
-    fichier = GoogleDrive.fichier(lien.id)
-    update!(status: "ready", fetched_at: Time.current, site_name: lien.service, title: fichier.nom,
-            description: description_google(fichier))
-    if fichier.vignette
-      extension = fichier.vignette.content_type.split("/").last.sub("jpeg", "jpg")
-      image.attach(io: StringIO.new(fichier.vignette.corps), filename: "apercu.#{extension}", content_type: fichier.vignette.content_type)
+  def rafraichir_google!(link)
+    file = GoogleDrive.fichier(link.id)
+    update!(status: "ready", fetched_at: Time.current, site_name: link.service, title: file.nom,
+            description: description_google(file))
+    if file.vignette
+      extension = file.vignette.content_type.split("/").last.sub("jpeg", "jpg")
+      image.attach(io: StringIO.new(file.vignette.corps), filename: "apercu.#{extension}", content_type: file.vignette.content_type)
     elsif image.attached?
       image.purge_later
     end
     self
   rescue GoogleDrive::Error => e
-    Rails.logger.info("[aperçu Google] #{lien.genre} #{lien.id} : #{e.message}") unless e.is_a?(GoogleDrive::NotConfigured)
-    update!(status: "ready", fetched_at: Time.current, site_name: lien.service)
+    Rails.logger.info("[aperçu Google] #{link.genre} #{link.id} : #{e.message}") unless e.is_a?(GoogleDrive::NotConfigured)
+    update!(status: "ready", fetched_at: Time.current, site_name: link.service)
     self
   end
 
-  def description_google(fichier)
-    return nil if fichier.modifie_le.nil?
+  def description_google(file)
+    return nil if file.modifie_le.nil?
 
-    date = I18n.l(fichier.modifie_le.to_date, format: :long)
-    if fichier.modifie_par
-      I18n.t("ui.link_preview_google_modified_by", date:, name: fichier.modifie_par)
+    date = I18n.l(file.modifie_le.to_date, format: :long)
+    if file.modifie_par
+      I18n.t("ui.link_preview_google_modified_by", date:, name: file.modifie_par)
     else
       I18n.t("ui.link_preview_google_modified", date:)
     end
@@ -152,12 +152,12 @@ class LinkPreview < ApplicationRecord
       return
     end
 
-    fichier = fetcher.get(url_image, accepte: ->(type) { type.in?(%w[image/jpeg image/png image/gif image/webp]) }, max_octets: IMAGE_MAX)
+    file = fetcher.get(url_image, accepte: ->(type) { type.in?(%w[image/jpeg image/png image/gif image/webp]) }, max_octets: IMAGE_MAX)
     # Une image tronquée à la borne serait illisible : on n'en garde pas.
-    return if fichier.corps.bytesize >= IMAGE_MAX
+    return if file.corps.bytesize >= IMAGE_MAX
 
-    extension = fichier.content_type.split("/").last.sub("jpeg", "jpg")
-    image.attach(io: StringIO.new(fichier.corps), filename: "apercu.#{extension}", content_type: fichier.content_type)
+    extension = file.content_type.split("/").last.sub("jpeg", "jpg")
+    image.attach(io: StringIO.new(file.corps), filename: "apercu.#{extension}", content_type: file.content_type)
   rescue Fetcher::Refus
     nil
   end

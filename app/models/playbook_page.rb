@@ -47,19 +47,19 @@ class PlaybookPage < ApplicationRecord
 
   # Modifier une page : la version d'AVANT est gardée (titre et corps), puis
   # le titre, le corps et les réglages. Qui modifie devient auteur.
-  def revise!(author:, title: nil, body: nil, **reglages)
+  def revise!(author:, title: nil, body: nil, **settings)
     body = self.class.avec_envois(body) unless body.nil?
-    corps_change = !body.nil? && body.to_s != self.body.to_s
-    titre_change = title.present? && title != recording.title
-    if corps_change || titre_change
+    change_body = !body.nil? && body.to_s != self.body.to_s
+    change_title = title.present? && title != recording.title
+    if change_body || change_title
       versions.create!(author: author, title: recording.title, body: self.body.to_s)
     end
-    recording.update!(title: title) if titre_change
-    self.body = body if corps_change
-    assign_attributes(reglages.slice(:status, :key_page, :review_on))
+    recording.update!(title: title) if change_title
+    self.body = body if change_body
+    assign_attributes(settings.slice(:status, :key_page, :review_on))
     self.review_reminded_on = nil if review_on_changed?
     save!
-    add_author!(author) if corps_change || titre_change
+    add_author!(author) if change_body || change_title
     recording.record_event!(actor: author, action: "updated")
     recording
   end
@@ -72,13 +72,13 @@ class PlaybookPage < ApplicationRecord
     return html unless html.to_s.include?("signed-id")
 
     fragment = Nokogiri::HTML::DocumentFragment.parse(html.to_s)
-    fragment.css("action-text-attachment[signed-id]").each do |noeud|
-      blob = ActiveStorage::Blob.find_signed(noeud["signed-id"])
+    fragment.css("action-text-attachment[signed-id]").each do |node|
+      blob = ActiveStorage::Blob.find_signed(node["signed-id"])
       if blob
-        piece = ActionText::Attachment.from_attachable(blob, caption: noeud["caption"].presence)
-        noeud.replace(Nokogiri::HTML::DocumentFragment.parse(piece.to_html))
+        record = ActionText::Attachment.from_attachable(blob, caption: node["caption"].presence)
+        node.replace(Nokogiri::HTML::DocumentFragment.parse(record.to_html))
       else
-        noeud.remove
+        node.remove
       end
     end
     fragment.to_html

@@ -6,9 +6,9 @@ class ThreadRead < ApplicationRecord
   belongs_to :root, polymorphic: true
 
   def self.marquer!(user:, root:, at: Time.current)
-    lecture = find_or_initialize_by(user: user, root_type: root.class.name, root_id: root.id)
-    lecture.update!(read_at: at) if lecture.new_record? || lecture.read_at < at
-    lecture
+    reading = find_or_initialize_by(user: user, root_type: root.class.name, root_id: root.id)
+    reading.update!(read_at: at) if reading.new_record? || reading.read_at < at
+    reading
   rescue ActiveRecord::RecordNotUnique
     retry
   end

@@ -1,7 +1,7 @@
 # Ce que partagent la matrice des présences et le Jour J (v2) : l'en-tête de la
 # session, ses liens et la description d'une séance.
 module AcademyPresencesSupport
-  def self.session(page, lecture)
+  def self.session(page, reading)
     list = page.list
     {
       id: list.id,
@@ -10,18 +10,18 @@ module AcademyPresencesSupport
       presences_url: "/app/academy/sessions/#{list.id}/attendance",
       jour_j_url: "/app/academy/sessions/#{list.id}/day-of",
       bascule_url: "/api/v1/participant_lists/#{list.id}/attendance/toggle",
-      lecture: lecture
+      lecture: reading
     }
   end
 
   # L'en-tête et les onglets de la session, les mêmes que sur la page
   # Inscrit·es (`AcademySessionResource`).
-  def self.entete(page, lecture)
+  def self.entete(page, reading)
     ps = page.page_session
     {
       session: AcademySessionResource.session(ps),
-      onglets: AcademySessionResource.onglets(ps, lecture),
-      reglages: lecture ? nil : "/app/academy/sessions/#{ps.list.id}/settings"
+      onglets: AcademySessionResource.onglets(ps, reading),
+      reglages: reading ? nil : "/app/academy/sessions/#{ps.list.id}/settings"
     }
   end
 

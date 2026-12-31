@@ -49,15 +49,15 @@ module Carnet::Editorial
     # dans un hub où il adhère. Il en est le premier auteur ; les relecteurs
     # sont prévenus.
     def propose(member:, hub:, attributes:)
-      carnet = new(hub: hub, proposed_by: member, stage: "topic_proposed", stage_changed_at: Time.current)
+      notebook = new(hub: hub, proposed_by: member, stage: "topic_proposed", stage_changed_at: Time.current)
       unless member.member_enrollments.exists?(hub_id: hub&.id)
-        carnet.errors.add(:base, :hub_not_enrolled)
-        return carnet
+        notebook.errors.add(:base, :hub_not_enrolled)
+        return notebook
       end
-      if carnet.apply(attributes, author_ids: [ member.id ], publish: false)
-        carnet.send(:notify_team, :reviewer, :topic_proposed)
+      if notebook.apply(attributes, author_ids: [ member.id ], publish: false)
+        notebook.send(:notify_team, :reviewer, :topic_proposed)
       end
-      carnet
+      notebook
     end
   end
 

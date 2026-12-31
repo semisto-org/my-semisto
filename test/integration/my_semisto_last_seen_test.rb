@@ -37,27 +37,27 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
   test "une seconde requête dans l'heure ne réécrit pas la dernière visite" do
     entrer_au_portail!
     get "/my"
-    pose = @member.reload.last_seen_at
-    assert_not_nil pose
+    set = @member.reload.last_seen_at
+    assert_not_nil set
 
     # Une écriture par requête sur chaque page du portail serait une régression
     # de perf pour une donnée qu'on lit à la journée.
     travel 30.minutes do
       get "/my"
       assert_redirected_to "/app"
-      assert_equal pose, @member.reload.last_seen_at
+      assert_equal set, @member.reload.last_seen_at
     end
 
     # Au-delà de l'heure, la visite est une NOUVELLE visite.
     travel 2.hours do
       get "/my"
-      assert_operator @member.reload.last_seen_at, :>, pose
+      assert_operator @member.reload.last_seen_at, :>, set
     end
   end
 
   test "une visite en prise d'identité n'écrit rien, même sur une fraîcheur périmée" do
-    vieille = 30.days.ago.change(usec: 0)
-    @member.update_column(:last_seen_at, vieille)
+    old = 30.days.ago.change(usec: 0)
+    @member.update_column(:last_seen_at, old)
 
     # La porte d'impersonation du portail : le jeton pose le cookie dédié.
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@member) }
@@ -67,14 +67,14 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
     # Un admin qui ouvre le portail au nom de quelqu'un ne fabrique pas une
     # visite qui n'a pas eu lieu — sinon la donnée mentirait exactement là où on
     # la consulte, sur la carte du porteur.
-    assert_equal vieille, @member.reload.last_seen_at
+    assert_equal old, @member.reload.last_seen_at
   end
 
   test "la colonne existe, nullable, et vaut nil tant que personne n'est revenu" do
-    colonne = Member.columns_hash["last_seen_at"]
-    assert_not_nil colonne, "members.last_seen_at manque — la migration n'a pas été jouée"
-    assert_equal :datetime, colonne.type
-    assert colonne.null, "la colonne doit rester nullable : vide veut dire « jamais venu »"
+    column = Member.columns_hash["last_seen_at"]
+    assert_not_nil column, "members.last_seen_at manque — la migration n'a pas été jouée"
+    assert_equal :datetime, column.type
+    assert column.null, "la colonne doit rester nullable : vide veut dire « jamais venu »"
     assert_nil Member.create!(email: "neuf-1179@example.com", name: "Neuf", locale: "fr").last_seen_at
   end
 end

@@ -46,19 +46,19 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
     sign_in_as @user
     choisir_le_hub
     visit chemin_react(@image)
-    voisins = "nav[aria-label='Fichiers voisins du dossier']"
+    neighbours = "nav[aria-label='Fichiers voisins du dossier']"
 
     # Premier fichier : pas de « précédent », un « suivant » vers le PDF.
     assert_selector "h1", text: "avatar.png", wait: ATTENTE_SERVEUR
-    assert_no_selector "#{voisins} a", text: "Précédent"
-    find("#{voisins} a", text: "Suivant").click
+    assert_no_selector "#{neighbours} a", text: "Précédent"
+    find("#{neighbours} a", text: "Suivant").click
     assert_current_path chemin_react(@pdf), wait: ATTENTE_SERVEUR
     assert_selector "h1", text: "document.pdf", wait: ATTENTE_SERVEUR
     screenshot_responsive "970-fleches"
 
     # Dernier fichier : le « suivant » disparaît plutôt que de pointer ailleurs.
-    assert_no_selector "#{voisins} a", text: "Suivant"
-    find("#{voisins} a", text: "Précédent").click
+    assert_no_selector "#{neighbours} a", text: "Suivant"
+    find("#{neighbours} a", text: "Précédent").click
     assert_current_path chemin_react(@image), wait: ATTENTE_SERVEUR
   end
 
@@ -69,16 +69,16 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
     visit upload_path(@image, ancienne: 1)
 
     assert_selector "form[action='#{upload_comments_path(@image)}']"
-    editeur = find("lexxy-editor [contenteditable]")
-    editeur.click
-    editeur.send_keys("Le plan est bon pour la parcelle nord")
+    editor = find("lexxy-editor [contenteditable]")
+    editor.click
+    editor.send_keys("Le plan est bon pour la parcelle nord")
     click_button "Commenter"
     assert_text "Le plan est bon pour la parcelle nord", wait: ATTENTE_SERVEUR
   end
 
   private
 
-    def chemin_react(fichier) = "/app/projects/#{@project.id}/documents/file/#{fichier.id}"
+    def chemin_react(file) = "/app/projects/#{@project.id}/documents/file/#{file.id}"
 
     # L'écran React lit le hub de la session : on le choisit comme le fait la personne (`/hubs`).
     def choisir_le_hub

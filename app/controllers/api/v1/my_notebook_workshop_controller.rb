@@ -35,9 +35,9 @@ module Api
         step = params[:step].to_s
         return render_error("unknown_step", :unprocessable_content) unless STEPS.key?(step)
 
-        carnet = @atelier.carnet(params[:id])
-        return render_error("not_found", :not_found) unless carnet
-        unless @atelier.peut?(carnet, STEPS[step])
+        notebook = @atelier.carnet(params[:id])
+        return render_error("not_found", :not_found) unless notebook
+        unless @atelier.peut?(notebook, STEPS[step])
           return render_error("not_your_role", :forbidden, message: I18n.t("carnets.workshop.flash.not_your_role"))
         end
 
@@ -47,19 +47,19 @@ module Api
           if pdf && ApiDirectUpload.sniffed_type(pdf) != "application/pdf"
             return render_error("pdf_invalid", :unprocessable_content, message: I18n.t("carnets.workshop.flash.pdf_invalid"), field: "pdf")
           end
-          unless pdf || carnet.pdf.attached?
+          unless pdf || notebook.pdf.attached?
             return render_error("pdf_required", :unprocessable_content, message: I18n.t("carnets.workshop.flash.pdf_required"), field: "pdf")
           end
-          carnet.publish_design!(pdf)
+          notebook.publish_design!(pdf)
         else
-          carnet.public_send(:"#{step}!", params[:note])
+          notebook.public_send(:"#{step}!", params[:note])
         end
         flash = step == "publish" ? "published" : step
         render json: { workshop: @atelier.as_json, message: I18n.t("carnets.workshop.flash.#{flash}") }
       rescue Carnet::Editorial::StepRefused
         render_error("wrong_stage", :conflict, message: I18n.t("carnets.workshop.flash.stale"))
       rescue ActiveRecord::RecordInvalid
-        render_invalid(carnet)
+        render_invalid(notebook)
       rescue ApiDirectUpload::Refused => e
         render_error(e.code, :unprocessable_content, field: "pdf")
       end

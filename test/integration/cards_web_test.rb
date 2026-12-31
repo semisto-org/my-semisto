@@ -201,11 +201,11 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran de modification d'une carte est celui de l'app React" do
-    cercle = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
-    cercle.project_memberships.create!(user: @user)
-    table = cercle.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonne = table.children.where(recordable_type: "CardColumn").order(:position).first
-    post card_column_cards_path(colonne), params: { card: { title: "Bug", due_on: "2026-07-02" } }
+    circle = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    circle.project_memberships.create!(user: @user)
+    table = circle.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    column = table.children.where(recordable_type: "CardColumn").order(:position).first
+    post card_column_cards_path(column), params: { card: { title: "Bug", due_on: "2026-07-02" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
     get edit_card_path(card)
     assert_redirected_to "/app/projects/#{card.bucket_id}/cards/#{card.id}"
@@ -680,34 +680,34 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "creer une carte avec un utilisateur d'un autre hub : alerte, aucune carte, aucune notification" do
-    etranger = etranger_au_projet
+    foreign = etranger_au_projet
     assert_no_difference -> { Card.count } do
-      assert_no_difference -> { Notification.where(recipient: etranger).count } do
-        post card_column_cards_path(@triage), params: { card: { title: "Intrus", assignee_ids: [ etranger.id ] } }
+      assert_no_difference -> { Notification.where(recipient: foreign).count } do
+        post card_column_cards_path(@triage), params: { card: { title: "Intrus", assignee_ids: [ foreign.id ] } }
       end
     end
     assert_redirected_to root_path
     assert_equal I18n.t("flash.cards.assignees_not_members"), flash[:alert]
-    assert_empty TodoAssignment.where(user: etranger)
+    assert_empty TodoAssignment.where(user: foreign)
   end
 
   test "creer une carte avec une sous-tache confiee a un utilisateur d'un autre hub : rien n'est ecrit" do
-    etranger = etranger_au_projet
+    foreign = etranger_au_projet
     assert_no_difference -> { Recording.where(bucket: @project, recordable_type: %w[Card Todo]).count } do
       post card_column_cards_path(@triage), params: {
         card: { title: "Intrus" },
-        subtasks: { "0" => { title: "Creuser", assignee_ids: [ etranger.id ] } }
+        subtasks: { "0" => { title: "Creuser", assignee_ids: [ foreign.id ] } }
       }
     end
     assert_equal I18n.t("flash.cards.assignees_not_members"), flash[:alert]
-    assert_equal 0, Notification.where(recipient: etranger).count
+    assert_equal 0, Notification.where(recipient: foreign).count
   end
 
   test "modifier une carte avec un utilisateur d'un autre hub : alerte, aucune assignation" do
-    etranger = etranger_au_projet
+    foreign = etranger_au_projet
     card = Card.post!(@triage, creator: @user, title: "Planter")
-    assert_no_difference -> { Notification.where(recipient: etranger).count } do
-      patch card_path(card), params: { card: { title: "Renommee", assignee_ids: [ etranger.id ] } }
+    assert_no_difference -> { Notification.where(recipient: foreign).count } do
+      patch card_path(card), params: { card: { title: "Renommee", assignee_ids: [ foreign.id ] } }
     end
     assert_equal I18n.t("flash.cards.assignees_not_members"), flash[:alert]
     assert_equal "Planter", card.reload.title

@@ -57,10 +57,10 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
   def academy_vault
     @hub.ensure_default_poles!
     pole = @hub.poles.find_by!(canonical_key: "academy")
-    projet = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: pole,
+    project = Project.create!(hub: @hub, name: "Academy", kind: "circle", creator: @user, pole: pole,
                              featured: true, access: "invite_only")
-    projet.project_memberships.create!(user: @user)
-    projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    project.project_memberships.create!(user: @user)
+    project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
   def upload_in(folder, title)
@@ -135,8 +135,8 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
 
   # ── La fiche formateur ─────────────────────────────────────────────────────
   test "the activity page shows dates, places and confirmed participants" do
-    lieu = TrainingLocation.create!(hub: @hub, name: "Jardins d'ici", address: "Naninne")
-    activity = create_activity(name: "Greffe", training_location: lieu, max_participants: 12)
+    venue = TrainingLocation.create!(hub: @hub, name: "Jardins d'ici", address: "Naninne")
+    activity = create_activity(name: "Greffe", training_location: venue, max_participants: 12)
     make_trainer(activity)
     add_session(activity, title: "Jour 1", starts_at: Time.zone.local(2027, 3, 13, 9), ends_at: Time.zone.local(2027, 3, 13, 17),
                           location: "Verger de Wépion")

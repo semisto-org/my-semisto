@@ -81,9 +81,9 @@ class MeetingModeWebTest < ActionDispatch::IntegrationTest
 
   private
 
-  def commenter(texte, at:)
+  def commenter(text, at:)
     Recording.compose!(bucket: @project, creator: @lecteur, parent: @recording,
-                       recordable: Comment.new(body: texte), title: nil)
+                       recordable: Comment.new(body: text), title: nil)
              .tap { |r| r.update_columns(created_at: at) }
   end
 end

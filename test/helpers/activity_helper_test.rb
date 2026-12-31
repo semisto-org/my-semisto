@@ -108,58 +108,58 @@ class ActivityHelperTest < ActionView::TestCase
   # helper qui les porte, plutôt que sur l'écran suivant qui les affichera.
 
   test "un bloc d'actions IDENTIQUES prend leur nom compté" do
-    meteo = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
-    trois = 3.times.map { meteo.record_event!(actor: @user, action: "commented") }
+    weather = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
+    three = 3.times.map { weather.record_event!(actor: @user, action: "commented") }
 
-    assert_equal I18n.t("activity.group.commented", count: 3), activity_group_label(trois)
+    assert_equal I18n.t("activity.group.commented", count: 3), activity_group_label(three)
   end
 
   # ISC-939 — un mélange d'actions les NOMME, une par une. Avant, il retombait
   # sur le compte muet (« 2 activités ») : on lisait qu'il s'était passé quelque
   # chose, jamais quoi.
   test "un bloc d'actions MÉLANGÉES nomme chaque geste" do
-    meteo = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
+    weather = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
     # Le fil arrive du plus récent au plus ancien — le libellé, lui, raconte
     # l'histoire dans son sens.
-    melange = [ meteo.record_event!(actor: @user, action: "commented"),
-                meteo.record_event!(actor: @user, action: "created") ]
+    mix = [ weather.record_event!(actor: @user, action: "commented"),
+                weather.record_event!(actor: @user, action: "created") ]
 
-    phrase = activity_group_label(melange)
+    sentence = activity_group_label(mix)
 
-    assert_equal "1 ajout et 1 commentaire", phrase
-    assert_not_includes phrase, "activité", "plus de compte muet sur ce chemin"
+    assert_equal "1 ajout et 1 commentaire", sentence
+    assert_not_includes sentence, "activité", "plus de compte muet sur ce chemin"
   end
 
   # LE cas de Michael : une tâche ajoutée puis terminée le même jour. Le repli
   # par sujet les réunissait déjà ; il n'en disait rien.
   test "une tâche ajoutée puis terminée le même jour nomme les deux gestes" do
-    tache = Recording.compose!(bucket: @project, creator: @user, recordable: Todo.new, title: "Commander les tuteurs")
-    bloc = [ tache.record_event!(actor: @user, action: "completed"),
-             tache.record_event!(actor: @user, action: "created") ]
+    task = Recording.compose!(bucket: @project, creator: @user, recordable: Todo.new, title: "Commander les tuteurs")
+    block = [ task.record_event!(actor: @user, action: "completed"),
+             task.record_event!(actor: @user, action: "created") ]
 
-    assert_equal "1 tâche ajoutée et 1 tâche terminée", activity_group_label(bloc)
+    assert_equal "1 tâche ajoutée et 1 tâche terminée", activity_group_label(block)
   end
 
   # Le pluriel passe par les règles i18n, jamais par une concaténation : chaque
   # fragment est compté par sa propre clé.
   test "chaque geste porte son propre pluriel" do
-    tache = Recording.compose!(bucket: @project, creator: @user, recordable: Todo.new, title: "Commander")
-    bloc = [ tache.record_event!(actor: @user, action: "completed"),
-             tache.record_event!(actor: @user, action: "created"),
-             tache.record_event!(actor: @user, action: "created") ]
+    task = Recording.compose!(bucket: @project, creator: @user, recordable: Todo.new, title: "Commander")
+    block = [ task.record_event!(actor: @user, action: "completed"),
+             task.record_event!(actor: @user, action: "created"),
+             task.record_event!(actor: @user, action: "created") ]
 
-    assert_equal "2 tâches ajoutées et 1 tâche terminée", activity_group_label(bloc)
+    assert_equal "2 tâches ajoutées et 1 tâche terminée", activity_group_label(block)
   end
 
   # Une tâche ROUVERTE se dit aussi — et en français : l'action n'avait aucun
   # libellé, elle se rendait « reopened ».
   test "une tâche rouverte se lit en français, seule comme en repli" do
-    tache = Recording.compose!(bucket: @project, creator: @user, recordable: Todo.new, title: "Commander")
-    seule = tache.record_event!(actor: @user, action: "reopened")
+    task = Recording.compose!(bucket: @project, creator: @user, recordable: Todo.new, title: "Commander")
+    single = task.record_event!(actor: @user, action: "reopened")
 
-    assert_includes activity_summary(seule), "a rouvert"
-    assert_not_includes activity_summary(seule), "reopened"
-    assert_equal "1 tâche rouverte", activity_group_label([ seule ])
+    assert_includes activity_summary(single), "a rouvert"
+    assert_not_includes activity_summary(single), "reopened"
+    assert_equal "1 tâche rouverte", activity_group_label([ single ])
   end
 
   # ISC-941 — le Hill Chart se nomme, et sa phrase se suffit à elle-même : ni
@@ -168,46 +168,46 @@ class ActivityHelperTest < ActionView::TestCase
     todoset = Recording.compose!(bucket: @project, creator: @user, recordable: Todoset.new, title: "To-dos")
     snapshot = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                   recordable: HillChartSnapshot.new(positions: {}), title: nil)
-    phrase = activity_summary(snapshot.record_event!(actor: @user, action: "hill_charted"))
+    sentence = activity_summary(snapshot.record_event!(actor: @user, action: "hill_charted"))
 
-    assert_equal "Hill Chart mis à jour", phrase
-    assert_not_includes phrase, I18n.t("activity.untitled")
+    assert_equal "Hill Chart mis à jour", sentence
+    assert_not_includes sentence, I18n.t("activity.untitled")
   end
 
   # Un verbe qui ne se nominalise pas garde le compte générique : inventer un nom
   # pour chaque verbe produirait des à-peu-près (« 3 transferts d'email dans »).
   test "un verbe sans nom garde le compte générique" do
-    meteo = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
-    bloc = 2.times.map { meteo.record_event!(actor: @user, action: "forwarded") }
+    weather = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
+    block = 2.times.map { weather.record_event!(actor: @user, action: "forwarded") }
 
-    assert_equal I18n.t("activity.group.default", count: 2), activity_group_label(bloc)
+    assert_equal I18n.t("activity.group.default", count: 2), activity_group_label(block)
   end
 
   test "les acteurs d'un bloc s'agrègent en une phrase, sans doublon" do
-    autre = users(:two)
-    meteo = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
-    bloc = [ meteo.record_event!(actor: @user, action: "commented"),
-             meteo.record_event!(actor: autre, action: "commented"),
-             meteo.record_event!(actor: @user, action: "commented") ]
+    other = users(:two)
+    weather = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
+    block = [ weather.record_event!(actor: @user, action: "commented"),
+             weather.record_event!(actor: other, action: "commented"),
+             weather.record_event!(actor: @user, action: "commented") ]
 
-    phrase = activity_group_actors(bloc)
-    assert_includes phrase, @user.display_name
-    assert_includes phrase, autre.display_name
-    assert_equal 1, phrase.scan(@user.display_name).size, "trois événements, deux personnes — un nom chacune"
+    sentence = activity_group_actors(block)
+    assert_includes sentence, @user.display_name
+    assert_includes sentence, other.display_name
+    assert_equal 1, sentence.scan(@user.display_name).size, "trois événements, deux personnes — un nom chacune"
   end
 
   # Au-delà de trois noms, on compte le reste : un bloc n'est pas une liste de
   # présence, les premiers noms suffisent à l'attribution.
   test "au-delà de trois acteurs, le reste se compte" do
-    meteo = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
-    gens = 5.times.map do |i|
+    weather = Recording.compose!(bucket: @project, creator: @user, recordable: Message.new, title: "Point météo")
+    people = 5.times.map do |i|
       User.create!(full_name: "Personne#{i} Dupont", email_address: "bloc-#{i}@terranova.test", password: "password-bloc-#{i}")
     end
-    bloc = gens.map { |g| meteo.record_event!(actor: g, action: "commented") }
+    block = people.map { |g| weather.record_event!(actor: g, action: "commented") }
 
-    phrase = activity_group_actors(bloc)
-    assert_includes phrase, I18n.t("activity.group.more_actors", count: 2)
-    assert_not_includes phrase, gens.last.display_name
+    sentence = activity_group_actors(block)
+    assert_includes sentence, I18n.t("activity.group.more_actors", count: 2)
+    assert_not_includes sentence, people.last.display_name
   end
 
   # ── Événements portail / impersonation My Semisto (cible = Contact) ──────────

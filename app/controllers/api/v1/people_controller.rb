@@ -46,9 +46,9 @@ module Api
         # la personne, le retrait individuel ne ferme rien. La garde vit au
         # MODÈLE (`ProjectMembership`) ; l'API la traduit en code d'erreur
         # nommé plutôt qu'en 422 générique.
-        porteurs = project.groupes_porteurs(membership.user).pluck(:name)
-        if porteurs.any?
-          return render_error("carried_by_groups", :unprocessable_content, groups: porteurs)
+        holders = project.groupes_porteurs(membership.user).pluck(:name)
+        if holders.any?
+          return render_error("carried_by_groups", :unprocessable_content, groups: holders)
         end
 
         membership.destroy!

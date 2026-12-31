@@ -59,7 +59,7 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
 
   test "#802 — la suite ramène le reste, sans doublon ni trou" do
     seed_events(PAGE + 50)
-    tous = Event.order(created_at: :desc, id: :desc).limit(PAGE + 50).pluck(:id)
+    all = Event.order(created_at: :desc, id: :desc).limit(PAGE + 50).pluck(:id)
 
     get activity_feed_path
     page1 = Event.visible_to(@user, @hub).order(created_at: :desc, id: :desc).limit(PAGE).pluck(:id)
@@ -72,7 +72,7 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
                  .order(created_at: :desc, id: :desc).limit(PAGE).pluck(:id)
 
     assert_empty page1 & page2, "aucun doublon entre deux tranches"
-    assert_equal tous.first(page1.size + page2.size), page1 + page2, "aucun trou : les deux tranches se suivent exactement"
+    assert_equal all.first(page1.size + page2.size), page1 + page2, "aucun trou : les deux tranches se suivent exactement"
   end
 
   test "#802 — deux événements de la MÊME microseconde ne tombent pas dans le trou" do
@@ -100,18 +100,18 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
     # Le décor porte aussi les événements de la pose du tableau : ce qui compte,
     # c'est qu'il ne manque RIEN et qu'il n'y ait AUCUN doublon à la frontière —
     # pas un compte absolu.
-    tous = Event.visible_to(@user, @hub).order(created_at: :desc, id: :desc).pluck(:id)
+    all = Event.visible_to(@user, @hub).order(created_at: :desc, id: :desc).pluck(:id)
     assert_empty page1 & page2, "aucun doublon à la frontière, même à horodatage identique"
-    assert_equal tous.first(page1.size + page2.size), page1 + page2,
+    assert_equal all.first(page1.size + page2.size), page1 + page2,
       "aucun perdu à la frontière : deux événements de la même microseconde ne se disputent pas la place"
     assert_operator page2.size, :>=, 2
   end
 
   test "#802 — le curseur RESPECTE les filtres projet, personne et texte" do
-    autre_projet = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @user)
-    autre_projet.project_memberships.create!(user: @user)
+    other_project = Project.create!(hub: @hub, name: "Ailleurs", kind: "circle", creator: @user)
+    other_project.project_memberships.create!(user: @user)
     seed_events(PAGE + 10, bucket: @project)
-    seed_events(PAGE + 10, bucket: autre_projet, base: 1.day.ago)
+    seed_events(PAGE + 10, bucket: other_project, base: 1.day.ago)
 
     get activity_feed_path(project_id: @project.id)
     at, id = cursor_from(response.body)
@@ -121,10 +121,10 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
     assert_response :success
     # Un curseur qui perdrait le filtre ramènerait la suite d'un AUTRE fil : ce
     # qui le prouve, c'est que la suite ne contient que le projet demandé.
-    suite = Event.visible_to(@user, @hub).where(bucket_id: @project.id)
+    rest = Event.visible_to(@user, @hub).where(bucket_id: @project.id)
                  .where("(events.created_at, events.id) < (?, ?)", Time.zone.parse(at), id.to_i)
                  .order(created_at: :desc, id: :desc).limit(PAGE)
-    assert suite.all? { |e| e.bucket_id == @project.id }
+    assert rest.all? { |e| e.bucket_id == @project.id }
     assert_no_match(/Ailleurs/, response.body)
   end
 
@@ -134,9 +134,9 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
 
     get activity_feed_path
     at, id = cursor_from(response.body)
-    jour = Event.find(id.to_i).created_at.to_date.iso8601
+    day = Event.find(id.to_i).created_at.to_date.iso8601
 
-    get activity_page_path(cursor_at: at, cursor_id: id, after_day: jour)
+    get activity_page_path(cursor_at: at, cursor_id: id, after_day: day)
     assert_response :success
     assert_select "[data-testid=activity-day]", 1, "la journée continue, mais sans se réannoncer"
     assert_select "[data-testid=activity-actors]", 0,
@@ -175,15 +175,15 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
   end
 
   test "#802 — l'isolation de hub tient aussi sur la tranche suivante" do
-    autre_hub = hubs(:catalunya)
-    autre_projet = Project.create!(hub: autre_hub, name: "Secret catalan", kind: "circle", creator: @user)
-    autre_projet.project_memberships.create!(user: @user)
-    autre_board = autre_projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    other_hub = hubs(:catalunya)
+    other_project = Project.create!(hub: other_hub, name: "Secret catalan", kind: "circle", creator: @user)
+    other_project.project_memberships.create!(user: @user)
+    other_board = other_project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     Event.insert_all(
       Array.new(5) do |i|
         moment = Time.current - i.minutes
-        { action: "created", actor_id: @user.id, bucket_id: autre_projet.id,
-          target_type: "Recording", target_id: autre_board.id, details: {},
+        { action: "created", actor_id: @user.id, bucket_id: other_project.id,
+          target_type: "Recording", target_id: other_board.id, details: {},
           created_at: moment, updated_at: moment }
       end
     )
@@ -212,19 +212,19 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
   end
 
   test "#802 — la suite de « Mon activité » ne montre que MES événements" do
-    autre = users(:two)
-    @project.project_memberships.find_or_create_by!(user: autre)
+    other = users(:two)
+    @project.project_memberships.find_or_create_by!(user: other)
     seed_events(MyActivityController::PAGE_LIMIT + 5)
-    seed_events(20, actor: autre, base: 2.days.ago)
+    seed_events(20, actor: other, base: 2.days.ago)
 
     get my_activity_path(ancienne: 1)
     at, id = cursor_from(response.body)
     get my_activity_page_path(cursor_at: at, cursor_id: id)
     assert_response :success
-    suite = Event.visible_to(@user, @hub).where(actor_id: @user.id)
+    rest = Event.visible_to(@user, @hub).where(actor_id: @user.id)
                  .where("(events.created_at, events.id) < (?, ?)", Time.zone.parse(at), id.to_i)
                  .order(created_at: :desc, id: :desc).limit(MyActivityController::PAGE_LIMIT)
-    assert suite.all? { |e| e.actor_id == @user.id }
+    assert rest.all? { |e| e.actor_id == @user.id }
   end
 
   # --- Rapport « activité d'une personne » -----------------------------------

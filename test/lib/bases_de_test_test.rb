@@ -31,12 +31,12 @@ class BasesDeTestTest < ActiveSupport::TestCase
   end
 
   teardown do
-    @bases_creees.each { |nom| supprimer_base(nom) }
+    @bases_creees.each { |name| supprimer_base(name) }
     @dossiers.each { |d| FileUtils.remove_entry(d) if Dir.exist?(d) }
     FileUtils.remove_entry(@etat) if Dir.exist?(@etat)
     %w[TN_PURGE_BASES_ETAT TN_PURGE_BASES TN_PURGE_BASES_JOURS TN_PURGE_BASES_BUDGET CI
-       TN_ESPACE_SEUIL_GO TN_ESPACE_CHEMIN].each do |cle|
-      @env_origine.key?(cle) ? ENV[cle] = @env_origine[cle] : ENV.delete(cle)
+       TN_ESPACE_SEUIL_GO TN_ESPACE_CHEMIN].each do |key|
+      @env_origine.key?(key) ? ENV[key] = @env_origine[key] : ENV.delete(key)
     end
   end
 
@@ -47,16 +47,16 @@ class BasesDeTestTest < ActiveSupport::TestCase
   test "le nom calculé est celui que la suite utilise réellement" do
     skip "TEST_DATABASE force un nom explicite" if ENV["TEST_DATABASE"].present?
 
-    reelle = ActiveRecord::Base.connection_db_config.database
-    mere = reelle.sub(/_\d+\z/, "") # `…_3` en run parallélisé
+    actual = ActiveRecord::Base.connection_db_config.database
+    mother = actual.sub(/_\d+\z/, "") # `…_3` en run parallélisé
 
-    assert_equal BasesDeTest.nom_pour(Rails.root.to_s), mere,
+    assert_equal BasesDeTest.nom_pour(Rails.root.to_s), mother,
       "le nommage de lib/bases_de_test.rb a divergé de celui de config/database.yml (#968)"
   end
 
   test "une base de worker appartient à sa mère et se protège avec elle" do
-    proteges = [ "terranova_2026_test_alpha_1234" ]
-    noms = %w[
+    protected = [ "terranova_2026_test_alpha_1234" ]
+    names = %w[
       terranova_2026_test_alpha_1234
       terranova_2026_test_alpha_1234_0
       terranova_2026_test_alpha_1234_queue
@@ -66,146 +66,146 @@ class BasesDeTestTest < ActiveSupport::TestCase
     ]
 
     assert_equal %w[terranova_2026_test_beta_9999 terranova_2026_test_beta_9999_0],
-      BasesDeTest.orphelines(noms: noms, proteges: proteges)
+      BasesDeTest.orphelines(noms: names, proteges: protected)
   end
 
   # ── ISC-1199 + ISC-1200 — LE BANC QUI COMPTE ──────────────────────────────
   test "la passe supprime l'orpheline mûre et ne touche JAMAIS celle d'un répertoire vivant" do
-    vivant = repertoire("vivant")
-    orphelin = repertoire("orphelin")
+    live = repertoire("vivant")
+    orphaned = repertoire("orphelin")
 
-    base_vivante = creer_base_pour(vivant)
-    worker_vivant = creer_base("#{base_vivante}_0")
-    base_orpheline = creer_base_pour(orphelin)
-    file_orpheline = creer_base("#{base_orpheline}_queue")
+    base_live = creer_base_pour(live)
+    worker_live = creer_base("#{base_live}_0")
+    base_orphaned = creer_base_pour(orphaned)
+    file_orphaned = creer_base("#{base_orphaned}_queue")
 
     # Le répertoire orphelin disparaît — exactement ce que fait
     # `git worktree remove`. Sa base, elle, reste derrière.
-    FileUtils.remove_entry(orphelin)
-    refute Dir.exist?(orphelin)
+    FileUtils.remove_entry(orphaned)
+    refute Dir.exist?(orphaned)
 
     # ── Côté JEUNE de la frontière : les quatre bases viennent de naître ─────
-    jeune = passe(racines: [ vivant ], maintenant: Time.now)
-    assert_empty jeune.supprimees, "une orpheline de quelques secondes a été supprimée"
-    assert_equal 2, jeune.trop_jeunes
-    [ base_vivante, worker_vivant, base_orpheline, file_orpheline ].each do |nom|
-      assert base_existe?(nom), "#{nom} a disparu alors que rien n'était mûr"
+    young = passe(racines: [ live ], maintenant: Time.now)
+    assert_empty young.supprimees, "une orpheline de quelques secondes a été supprimée"
+    assert_equal 2, young.trop_jeunes
+    [ base_live, worker_live, base_orphaned, file_orphaned ].each do |name|
+      assert base_existe?(name), "#{name} a disparu alors que rien n'était mûr"
     end
 
     # ── Côté MÛR : on avance l'horloge de la passe au-delà de la fenêtre ─────
-    mure = passe(racines: [ vivant ], maintenant: Time.now + 8 * 86_400)
+    mature = passe(racines: [ live ], maintenant: Time.now + 8 * 86_400)
 
-    assert_equal [ base_orpheline, file_orpheline ].sort, mure.supprimees.sort
-    refute base_existe?(base_orpheline)
-    refute base_existe?(file_orpheline)
+    assert_equal [ base_orphaned, file_orphaned ].sort, mature.supprimees.sort
+    refute base_existe?(base_orphaned)
+    refute base_existe?(file_orphaned)
 
     # L'INVARIANT DUR : le répertoire vivant garde sa base ET celle de son worker.
-    assert base_existe?(base_vivante), "la base d'un répertoire de travail VIVANT a été supprimée"
-    assert base_existe?(worker_vivant), "la base de worker d'un répertoire VIVANT a été supprimée"
+    assert base_existe?(base_live), "la base d'un répertoire de travail VIVANT a été supprimée"
+    assert base_existe?(worker_live), "la base de worker d'un répertoire VIVANT a été supprimée"
 
     # ISC-1204 — la trace se relit.
     journal = File.read(BasesDeTest.fichier_journal)
-    assert_includes journal, base_orpheline
+    assert_includes journal, base_orphaned
     assert_includes journal, "supprimée"
-    refute_includes journal, "supprimée : #{base_vivante}"
+    refute_includes journal, "supprimée : #{base_live}"
   end
 
   test "un répertoire absent du dépôt courant mais connu du registre est protégé" do
     # Le cas réel : deux CLONES distincts sur la même machine. `git worktree
     # list` du clone nocturne ne mentionne pas le clone interactif — c'est le
     # registre qui rattrape, et c'est lui qu'on éprouve ici.
-    autre_clone = repertoire("clone")
-    base = creer_base_pour(autre_clone)
+    other_clone = repertoire("clone")
+    base = creer_base_pour(other_clone)
 
-    BasesDeTest.enregistrer_racine(autre_clone)
-    assert_includes BasesDeTest.racines_du_registre, autre_clone
-    assert_includes BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s), autre_clone
+    BasesDeTest.enregistrer_racine(other_clone)
+    assert_includes BasesDeTest.racines_du_registre, other_clone
+    assert_includes BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s), other_clone
 
-    rapport = passe(racines: nil, maintenant: Time.now + 30 * 86_400)
+    report = passe(racines: nil, maintenant: Time.now + 30 * 86_400)
 
-    assert_empty rapport.supprimees
+    assert_empty report.supprimees
     assert base_existe?(base), "la base d'un clone connu du registre a été supprimée"
   end
 
   test "un worktree voisin d'un répertoire connu est protégé sans avoir rien lancé" do
     # `~/code/terranova-2026-wt-1075` à côté de `~/code/terranova-2026` : vu
     # d'un autre clone, personne ne le connaît. Le voisinage le rattrape.
-    connu = repertoire("connu")
-    voisin = File.join(File.dirname(connu), "tn1191-#{@jeton}-voisin")
-    FileUtils.mkdir_p(File.join(voisin, "config"))
-    FileUtils.touch([ File.join(voisin, "config", "database.yml"), File.join(voisin, ".git") ])
-    @dossiers << voisin
+    known = repertoire("connu")
+    neighbour = File.join(File.dirname(known), "tn1191-#{@jeton}-voisin")
+    FileUtils.mkdir_p(File.join(neighbour, "config"))
+    FileUtils.touch([ File.join(neighbour, "config", "database.yml"), File.join(neighbour, ".git") ])
+    @dossiers << neighbour
 
-    base = creer_base_pour(voisin)
-    BasesDeTest.enregistrer_racine(connu)
+    base = creer_base_pour(neighbour)
+    BasesDeTest.enregistrer_racine(known)
 
-    assert_includes BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s), voisin
+    assert_includes BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s), neighbour
 
-    rapport = passe(racines: nil, maintenant: Time.now + 30 * 86_400)
+    report = passe(racines: nil, maintenant: Time.now + 30 * 86_400)
 
-    assert_empty rapport.supprimees
+    assert_empty report.supprimees
     assert base_existe?(base), "la base d'un worktree voisin, jamais vu, a été supprimée"
   end
 
   test "un répertoire du registre qui a disparu ne protège plus rien" do
-    disparu = repertoire("disparu")
-    base = creer_base_pour(disparu)
-    BasesDeTest.enregistrer_racine(disparu)
-    FileUtils.remove_entry(disparu)
+    gone = repertoire("disparu")
+    base = creer_base_pour(gone)
+    BasesDeTest.enregistrer_racine(gone)
+    FileUtils.remove_entry(gone)
 
-    refute_includes BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s), disparu
+    refute_includes BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s), gone
 
-    rapport = passe(racines: nil, maintenant: Time.now + 30 * 86_400)
+    report = passe(racines: nil, maintenant: Time.now + 30 * 86_400)
 
-    assert_includes rapport.supprimees, base
+    assert_includes report.supprimees, base
     refute base_existe?(base)
   end
 
   test "une base de worker vieille est épargnée si sa mère a servi récemment" do
-    mere = "terranova_2026_test_tn1191_#{@jeton}_m"
-    connexion = ConnexionFactice.new(bases: {
-      mere => Time.now - 3600,                 # la mère a servi il y a une heure
-      "#{mere}_3" => Time.now - 30 * 86_400,   # ce worker-ci n'a pas resservi depuis
-      "#{mere}_queue" => Time.now - 30 * 86_400
+    mother = "terranova_2026_test_tn1191_#{@jeton}_m"
+    connection = ConnexionFactice.new(bases: {
+      mother => Time.now - 3600,                 # la mère a servi il y a une heure
+      "#{mother}_3" => Time.now - 30 * 86_400,   # ce worker-ci n'a pas resservi depuis
+      "#{mother}_queue" => Time.now - 30 * 86_400
     })
 
-    rapport = BasesDeTest::Passe.new(
-      racine: Rails.root.to_s, maintenant: Time.now, connexion: connexion,
+    report = BasesDeTest::Passe.new(
+      racine: Rails.root.to_s, maintenant: Time.now, connexion: connection,
       motif: @motif, racines: [], jours: 7
     ).executer
 
-    assert_empty rapport.supprimees, "une famille dont la mère a servi ce matin a été ramassée"
-    assert_equal 3, rapport.trop_jeunes
+    assert_empty report.supprimees, "une famille dont la mère a servi ce matin a été ramassée"
+    assert_equal 3, report.trop_jeunes
   end
 
   # ── ISC-1203 — LA PASSE NE FAIT JAMAIS ÉCHOUER CE À QUOI ELLE S'ACCROCHE ───
   test "un DROP refusé est noté, pas propagé" do
-    connexion = ConnexionFactice.new(
+    connection = ConnexionFactice.new(
       bases: { "terranova_2026_test_tn1191_#{@jeton}_faux" => Time.now - 30 * 86_400 },
       erreur_au_drop: "ERROR:  database is being accessed by other users"
     )
 
-    rapport = BasesDeTest::Passe.new(
-      racine: Rails.root.to_s, maintenant: Time.now, connexion: connexion,
+    report = BasesDeTest::Passe.new(
+      racine: Rails.root.to_s, maintenant: Time.now, connexion: connection,
       motif: @motif, racines: [], jours: 7
     ).executer
 
-    assert_empty rapport.supprimees
-    assert_equal 1, rapport.echecs.size
-    assert_match(/other users/, rapport.echecs.first.last)
+    assert_empty report.supprimees
+    assert_equal 1, report.echecs.size
+    assert_match(/other users/, report.echecs.first.last)
     assert_includes File.read(BasesDeTest.fichier_journal), "refusée"
   end
 
   test "un inventaire impossible ne supprime rien et le dit" do
-    connexion = ConnexionFactice.new(bases: {}, erreur_a_l_inventaire: "permission denied for function pg_stat_file")
+    connection = ConnexionFactice.new(bases: {}, erreur_a_l_inventaire: "permission denied for function pg_stat_file")
 
-    rapport = BasesDeTest::Passe.new(
-      racine: Rails.root.to_s, maintenant: Time.now, connexion: connexion,
+    report = BasesDeTest::Passe.new(
+      racine: Rails.root.to_s, maintenant: Time.now, connexion: connection,
       motif: @motif, racines: [], jours: 7
     ).executer
 
-    assert_equal 0, rapport.examinees
-    assert_empty rapport.supprimees
+    assert_equal 0, report.examinees
+    assert_empty report.supprimees
     assert_includes File.read(BasesDeTest.fichier_journal), "inventaire impossible"
   end
 
@@ -220,23 +220,23 @@ class BasesDeTestTest < ActiveSupport::TestCase
   # ── ISC-1202 — AU PLUS UNE PASSE PAR JOUR ─────────────────────────────────
   test "une seconde suite le même jour ne relance pas la passe" do
     ramassage_actif!
-    passes = 0
-    fabrique = lambda do |**_options|
-      Object.new.tap do |faux|
-        faux.define_singleton_method(:executer) do
-          passes += 1
+    past = 0
+    factory = lambda do |**_options|
+      Object.new.tap do |no|
+        no.define_singleton_method(:executer) do
+          past += 1
           nil
         end
       end
     end
 
-    stub_singleton(BasesDeTest::Passe, :new, fabrique) do
+    stub_singleton(BasesDeTest::Passe, :new, factory) do
       BasesDeTest.ramasser_si_besoin(racine: Rails.root.to_s)
       BasesDeTest.ramasser_si_besoin(racine: Rails.root.to_s)
       BasesDeTest.ramasser_si_besoin(racine: Rails.root.to_s)
     end
 
-    assert_equal 1, passes, "la passe a tourné plus d'une fois dans la même journée"
+    assert_equal 1, past, "la passe a tourné plus d'une fois dans la même journée"
     assert File.exist?(BasesDeTest.fichier_passe)
   end
 
@@ -281,31 +281,31 @@ class BasesDeTestTest < ActiveSupport::TestCase
     ramassage_actif!
     ENV["TN_PURGE_BASES"] = "0"
 
-    sortie, _err = capture_io { BasesDeTest.ramasser_si_besoin(racine: Rails.root.to_s) }
+    output, _err = capture_io { BasesDeTest.ramasser_si_besoin(racine: Rails.root.to_s) }
 
-    assert_match(/ramassage DÉSARMÉ par TN_PURGE_BASES=0/, sortie)
-    assert_match(/agent nocturne ne doit pas le poser/, sortie)
+    assert_match(/ramassage DÉSARMÉ par TN_PURGE_BASES=0/, output)
+    assert_match(/agent nocturne ne doit pas le poser/, output)
   end
 
   test "un runner de CI se tait, lui : ce n'est le choix de personne" do
     ramassage_actif!
     ENV["CI"] = "true"
 
-    sortie, _err = capture_io { BasesDeTest.ramasser_si_besoin(racine: Rails.root.to_s) }
+    output, _err = capture_io { BasesDeTest.ramasser_si_besoin(racine: Rails.root.to_s) }
 
-    assert_empty sortie
+    assert_empty output
   end
 
   # ── #1236 — LE GARDE-FOU D'ESPACE ────────────────────────────────────────
   test "sous le seuil, l'alerte nomme l'espace restant, le seuil et le chemin" do
-    ligne = BasesDeTest.alerte_espace(libres: 3 * 1024**3, seuil: 10 * 1024**3, chemin: "/Volumes/Donnees")
+    row = BasesDeTest.alerte_espace(libres: 3 * 1024**3, seuil: 10 * 1024**3, chemin: "/Volumes/Donnees")
 
-    assert_match(/\[espace\] ALERTE/, ligne)
-    assert_match(/3\.0 Go libres/, ligne)
-    assert_match(/seuil 10\.0 Go/, ligne)
-    assert_match(%r{/Volumes/Donnees}, ligne)
-    assert_match(/PG::DiskFull/, ligne, "l'alerte doit nommer la panne qu'elle prévient")
-    assert_match(/purge_bases_test/, ligne, "l'alerte doit dire quoi faire")
+    assert_match(/\[espace\] ALERTE/, row)
+    assert_match(/3\.0 Go libres/, row)
+    assert_match(/seuil 10\.0 Go/, row)
+    assert_match(%r{/Volumes/Donnees}, row)
+    assert_match(/PG::DiskFull/, row, "l'alerte doit nommer la panne qu'elle prévient")
+    assert_match(/purge_bases_test/, row, "l'alerte doit dire quoi faire")
   end
 
   test "au-dessus du seuil, l'alerte se tait" do
@@ -321,19 +321,19 @@ class BasesDeTestTest < ActiveSupport::TestCase
     # libres (8,8 Go dans le conteneur des agents, décembre 2026). L'illisible
     # se pose donc pour de bon : un chemin que `df` ne sait pas lire, puis une
     # mesure qui ne rend rien.
-    illisible = "/ce/chemin/n/existe/pas"
-    assert_nil BasesDeTest.octets_libres(illisible)
-    assert_nil BasesDeTest.alerte_espace(chemin: illisible, seuil: 10 * 1024**3)
+    unreadable = "/ce/chemin/n/existe/pas"
+    assert_nil BasesDeTest.octets_libres(unreadable)
+    assert_nil BasesDeTest.alerte_espace(chemin: unreadable, seuil: 10 * 1024**3)
     stub_singleton(BasesDeTest, :octets_libres, ->(*_args) { nil }) do
       assert_nil BasesDeTest.alerte_espace(seuil: 10 * 1024**3)
     end
   end
 
   test "octets_libres lit vraiment le système de fichiers" do
-    libres = BasesDeTest.octets_libres(Dir.home)
+    free = BasesDeTest.octets_libres(Dir.home)
 
-    assert_kind_of Integer, libres
-    assert_operator libres, :>=, 0
+    assert_kind_of Integer, free
+    assert_operator free, :>=, 0
   end
 
   test "le seuil est réglable et une valeur absurde retombe sur le défaut" do
@@ -349,9 +349,9 @@ class BasesDeTestTest < ActiveSupport::TestCase
     ENV["TN_ESPACE_SEUIL_GO"] = (10 * 1024 * 1024).to_s
     ENV["TN_ESPACE_CHEMIN"] = Dir.home
 
-    sortie, _err = capture_io { BasesDeTest.alerter_si_disque_plein }
+    output, _err = capture_io { BasesDeTest.alerter_si_disque_plein }
 
-    assert_match(/\[espace\] ALERTE/, sortie)
+    assert_match(/\[espace\] ALERTE/, output)
     assert_match(/\[espace\] ALERTE/, File.read(BasesDeTest.fichier_journal))
   end
 
@@ -381,7 +381,7 @@ class BasesDeTestTest < ActiveSupport::TestCase
       return [ [ "4096" ] ] if sql.include?("pg_database_size")
       raise PG::InsufficientPrivilege, @erreur_a_l_inventaire if @erreur_a_l_inventaire
 
-      @bases.map { |nom, date| [ nom, date.to_f.to_s ] }
+      @bases.map { |name, date| [ name, date.to_f.to_s ] }
     end
 
     def executer(sql)
@@ -390,7 +390,7 @@ class BasesDeTestTest < ActiveSupport::TestCase
       @drops << sql
     end
 
-    def echapper(valeur) = "'#{valeur}'"
+    def echapper(value) = "'#{value}'"
     def fermer = nil
   end
 
@@ -421,34 +421,34 @@ class BasesDeTestTest < ActiveSupport::TestCase
       Dir.mktmpdir("tn1191-#{@jeton}-#{role}").tap { |d| @dossiers << d }
     end
 
-    def creer_base_pour(racine) = creer_base(BasesDeTest.nom_pour(racine))
+    def creer_base_pour(root) = creer_base(BasesDeTest.nom_pour(root))
 
-    def creer_base(nom)
-      administrer { |c| c.executer(%(CREATE DATABASE "#{nom}" TEMPLATE template0)) }
-      @bases_creees << nom
-      nom
+    def creer_base(name)
+      administrer { |c| c.executer(%(CREATE DATABASE "#{name}" TEMPLATE template0)) }
+      @bases_creees << name
+      name
     end
 
-    def supprimer_base(nom)
+    def supprimer_base(name)
       # `DROP … IF EXISTS` sur une base déjà partie fait crier un NOTICE au
       # serveur, qui atterrit dans la sortie du banc. On regarde d'abord.
-      return unless base_existe?(nom)
+      return unless base_existe?(name)
 
-      administrer { |c| c.executer(%(DROP DATABASE IF EXISTS "#{nom}")) }
+      administrer { |c| c.executer(%(DROP DATABASE IF EXISTS "#{name}")) }
     rescue StandardError
       nil
     end
 
-    def base_existe?(nom)
+    def base_existe?(name)
       administrer do |c|
-        c.lignes("select 1 from pg_database where datname = #{c.echapper(nom)}").any?
+        c.lignes("select 1 from pg_database where datname = #{c.echapper(name)}").any?
       end
     end
 
     def administrer
-      connexion = BasesDeTest::Connexion.ouvrir(BasesDeTest.configuration_serveur)
-      yield connexion
+      connection = BasesDeTest::Connexion.ouvrir(BasesDeTest.configuration_serveur)
+      yield connection
     ensure
-      connexion&.fermer
+      connection&.fermer
     end
 end

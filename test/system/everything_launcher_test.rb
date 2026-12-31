@@ -40,15 +40,15 @@ class EverythingLauncherSystemTest < ApplicationSystemTestCase
 
       # Aucun débordement HORIZONTAL du document : c'est le défaut qu'une grille
       # figée aurait produit là où le relevé demande un flex qui se replie.
-      debordement = page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-      assert debordement <= 0, "le document déborde de #{debordement} px à 390"
+      overflow = page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+      assert overflow <= 0, "le document déborde de #{overflow} px à 390"
 
       # Et les quatre cartes sont empilées, chacune pleine largeur.
-      largeurs = page.evaluate_script(<<~JS)
+      widths = page.evaluate_script(<<~JS)
         Array.from(document.querySelectorAll('.tn-launch-card')).map(c => Math.round(c.getBoundingClientRect().width))
       JS
-      assert_equal 4, largeurs.size
-      assert largeurs.all? { |l| l <= 390 }, "une carte déborde : #{largeurs.inspect}"
+      assert_equal 4, widths.size
+      assert widths.all? { |l| l <= 390 }, "une carte déborde : #{widths.inspect}"
       puts "SHOT mobile: #{page.save_screenshot(Rails.root.join("tmp/screenshots/772-lanceur-mobile.png").to_s)}"
     end
   end

@@ -26,10 +26,10 @@ class RecordablePresentationTest < ActionDispatch::IntegrationTest
   include AbstractController::Translation
 
   test "chaque type de la spine a son icône, explicitement" do
-    sans_icone = Recording.recordable_types.reject { |type| SearchHelper::RECORDABLE_ICON.key?(type) }
+    without_icon = Recording.recordable_types.reject { |type| SearchHelper::RECORDABLE_ICON.key?(type) }
 
-    assert_empty sans_icone,
-      "ces types tomberaient sur la flèche « lien externe » : #{sans_icone.join(', ')}"
+    assert_empty without_icon,
+      "ces types tomberaient sur la flèche « lien externe » : #{without_icon.join(', ')}"
   end
 
   # #1030 — et le glyphe SORT vraiment. Le test au-dessus regarde la table ;
@@ -41,51 +41,51 @@ class RecordablePresentationTest < ActionDispatch::IntegrationTest
     # tableau de cartes est fait de trois rectangles) ou `circle`. Un `<svg>`
     # vide passerait une vérification naïve en laissant un trou dans la ligne.
     traces = /<(?:path|rect|circle|line|polyline|polygon)\b/
-    muets = Recording.recordable_types.reject do |type|
-      rendu = recordable_icon(type).to_s
-      rendu.include?("<svg") && rendu.match?(traces)
+    muted = Recording.recordable_types.reject do |type|
+      render = recordable_icon(type).to_s
+      render.include?("<svg") && render.match?(traces)
     end
 
-    assert_empty muets, "ces types ne rendent aucun glyphe : #{muets.join(', ')}"
+    assert_empty muted, "ces types ne rendent aucun glyphe : #{muted.join(', ')}"
   end
 
   # Le REPLI est honnête. Il l'était si peu qu'un type non prévu s'affichait avec
   # la flèche d'un lien vers un autre site — un glyphe qui ment sur ce qu'on
   # regarde. Il rend désormais une fiche neutre, qui ne prétend rien.
   test "un type non prévu rend une fiche neutre, pas une flèche de lien externe" do
-    rendu = recordable_icon("TypeQuiNExistePasEncore").to_s
+    render = recordable_icon("TypeQuiNExistePasEncore").to_s
 
-    assert_includes rendu, "<svg"
-    assert_includes rendu, ApplicationHelper::NAV_ICONS["record"]
-    assert_not_includes rendu, ApplicationHelper::NAV_ICONS["external_link"],
+    assert_includes render, "<svg"
+    assert_includes render, ApplicationHelper::NAV_ICONS["record"]
+    assert_not_includes render, ApplicationHelper::NAV_ICONS["external_link"],
       "le repli ne doit pas prétendre qu'on regarde un lien vers un autre site"
   end
 
   test "chaque icône désignée existe vraiment" do
-    inconnues = SearchHelper::RECORDABLE_ICON.values.uniq.reject { |cle| ApplicationHelper::NAV_ICONS.key?(cle) }
+    unknowns = SearchHelper::RECORDABLE_ICON.values.uniq.reject { |key| ApplicationHelper::NAV_ICONS.key?(key) }
 
-    assert_empty inconnues,
-      "icônes nommées mais absentes de NAV_ICONS (donc repli silencieux) : #{inconnues.join(', ')}"
+    assert_empty unknowns,
+      "icônes nommées mais absentes de NAV_ICONS (donc repli silencieux) : #{unknowns.join(', ')}"
   end
 
   test "chaque type de la spine a son nom en français, explicitement" do
-    sans_nom = Recording.recordable_types.reject do |type|
+    without_name = Recording.recordable_types.reject do |type|
       I18n.t("search.types.#{type.underscore}", default: nil).present?
     end
 
-    assert_empty sans_nom,
-      "ces types s'afficheraient avec le nom de leur classe anglaise : #{sans_nom.join(', ')}"
+    assert_empty without_name,
+      "ces types s'afficheraient avec le nom de leur classe anglaise : #{without_name.join(', ')}"
   end
 
   # Et le nom rendu n'est jamais celui de la classe : c'est exactement la forme
   # que produisait le repli.
   test "aucun nom de type n'est le nom de sa classe titleizé" do
-    fautifs = Recording.recordable_types.select do |type|
+    faulty = Recording.recordable_types.select do |type|
       recordable_label(type) == type.titleize && type.titleize.include?(" ")
     end
 
-    assert_empty fautifs,
-      "« #{fautifs.map(&:titleize).join(' », « ')} » est le repli, pas une traduction"
+    assert_empty faulty,
+      "« #{faulty.map(&:titleize).join(' », « ')} » est le repli, pas une traduction"
   end
 
   # La preuve à l'écran : une feuille d'heures cherchée n'affiche ni la flèche

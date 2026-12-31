@@ -54,8 +54,8 @@ class Todo < ApplicationRecord
   # hub, tout le hub (`Project#assignable_users`, 2026-10-31). Un POST forgé et
   # la spine API tombent sur la même règle — même raison que `complete!`.
   def completion_watcher_ids=(ids)
-    membres = recording&.bucket&.assignable_users&.ids || []
-    super(Array(ids).reject(&:blank?).map(&:to_i).uniq & membres)
+    members = recording&.bucket&.assignable_users&.ids || []
+    super(Array(ids).reject(&:blank?).map(&:to_i).uniq & members)
   end
 
   def complete!(by:)

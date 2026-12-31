@@ -21,10 +21,10 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     @recording = @juin.recording
   end
 
-  def editer!(titre, debut, fin = nil, type: @type)
+  def editer!(title, start, finish = nil, type: @type)
     recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-                                   recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin, meeting_type: type),
-                                   title: titre)
+                                   recordable: ScheduleEntry.new(starts_at: start, ends_at: finish, meeting_type: type),
+                                   title: title)
     entry = recording.recordable
     entry.designate_organizers!([ @orga.id ])
     entry.designate_participants!([ @orga.id, @lecteur.id ])
@@ -75,9 +75,9 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
       schedule_entry: { title: "Semisto Day — automne", meeting_type_id: @type.id,
                         starts_at_date: 30.days.from_now.to_date.iso8601, starts_at_time: "09:30" }
     }
-    suivante = ScheduleEntry.joins(:recording).order(:id).last
-    assert_equal @type.id, suivante.meeting_type_id
-    assert_equal @juin.id, suivante.previous_meeting(@orga).id
+    following = ScheduleEntry.joins(:recording).order(:id).last
+    assert_equal @type.id, following.meeting_type_id
+    assert_equal @juin.id, following.previous_meeting(@orga).id
   end
 
   # ── ISC-830 — le mode projection ────────────────────────────────────────────
@@ -90,38 +90,38 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
   # LIT par tout membre du hub. Ce qui reste fermé — et ce que ce test garde
   # désormais — c'est d'y ÉCRIRE : aucune affordance rendue, et le modèle refuse.
   test "le mur d'un projet fermé se LIT, mais ne s'écrit pas (#1170)" do
-    ferme = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
-    calendrier = ferme.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    cachee = Recording.compose!(bucket: ferme, creator: @orga, parent: calendrier,
+    closed = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
+    calendar = closed.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+    hidden = Recording.compose!(bucket: closed, creator: @orga, parent: calendar,
                                 recordable: ScheduleEntry.new(starts_at: 1.hour.ago), title: "Bureau")
 
     connecter @lecteur
 
     # La frontière, elle, est au modèle (ISC-1072).
-    assert_not ferme.writable_by?(@lecteur)
+    assert_not closed.writable_by?(@lecteur)
   end
 
   # ── ISC-826 — le rappel J-5 enrichi ─────────────────────────────────────────
 
   test "la ligne du rappel porte les deux comptes et le lien vers l'ordre du jour" do
-    septembre = editer!("Semisto Day — automne", 5.days.from_now.change(hour: 9))
-    septembre.agenda_items.create!(kind: "point", title: "Météo", position: 1)
+    september = editer!("Semisto Day — automne", 5.days.from_now.change(hour: 9))
+    september.agenda_items.create!(kind: "point", title: "Météo", position: 1)
     @juin.meeting_actions.create!(body: "Signer le devis", created_by: @orga)
     @juin.meeting_actions.create!(body: "Écrire le protocole", created_by: @orga)
-    Notification.create!(recipient: @orga, actor: @orga, recording: septembre.recording, kind: "reminder")
+    Notification.create!(recipient: @orga, actor: @orga, recording: september.recording, kind: "reminder")
 
     connecter @orga
     get panneau_notifications_path
     assert_select "[data-testid=notif-meeting-brief]", text: /2 tâches encore ouvertes de la dernière fois/
     assert_select "[data-testid=notif-meeting-brief]", text: /1 point à l'ordre du jour/
-    assert_select "[data-testid=notif-meeting-agenda]" do |lien|
-      assert_equal "#{schedule_entry_path(septembre.recording)}#ordre-du-jour", lien.first["href"]
+    assert_select "[data-testid=notif-meeting-agenda]" do |link|
+      assert_equal "#{schedule_entry_path(september.recording)}#ordre-du-jour", link.first["href"]
     end
   end
 
   test "un rappel d'événement ordinaire reste nu — rien à préparer" do
-    ordinaire = editer!("Chantier participatif", 5.days.from_now.change(hour: 9), nil, type: nil)
-    Notification.create!(recipient: @orga, actor: @orga, recording: ordinaire.recording, kind: "reminder")
+    ordinary = editer!("Chantier participatif", 5.days.from_now.change(hour: 9), nil, type: nil)
+    Notification.create!(recipient: @orga, actor: @orga, recording: ordinary.recording, kind: "reminder")
 
     connecter @orga
     get panneau_notifications_path

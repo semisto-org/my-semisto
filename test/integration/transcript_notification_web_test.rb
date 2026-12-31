@@ -56,7 +56,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
 
   test "rien à attribuer, rien à réclamer : pas de complément quand les voix sont toutes posées" do
     @transcript.mark_ready!(lines: lignes)
-    @transcript.speakers.each_with_index { |voix, i| voix.update!(user_id: [ @deposant, @autre ][i].id) }
+    @transcript.speakers.each_with_index { |voice, i| voice.update!(user_id: [ @deposant, @autre ][i].id) }
     connecter
     hey!
 

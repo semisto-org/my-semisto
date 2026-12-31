@@ -25,9 +25,9 @@ module HubSettings
         return render :new, status: :unprocessable_content
       end
 
-      touches = reassignment.apply!
+      keys = reassignment.apply!
       redirect_to hub_settings_root_path,
-                  notice: t("ui.reassign_done", count: touches.values.sum, person: @person.display_name)
+                  notice: t("ui.reassign_done", count: keys.values.sum, person: @person.display_name)
     end
 
     private

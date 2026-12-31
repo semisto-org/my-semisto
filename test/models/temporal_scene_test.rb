@@ -96,14 +96,14 @@ class TemporalSceneTest < ActiveSupport::TestCase
   end
 
   test "la frise liste chaque espèce UNE fois, à sa première année de production" do
-    autre = compose_patch(QUART, [ [ @item, 4 ] ])
-    premier = compose_patch(QUART, [ [ @item, 6 ], [ @herb, 30 ] ])
-    payload = scene_for([ premier, autre ], horizon: 15).to_payload
+    other = compose_patch(QUART, [ [ @item, 4 ] ])
+    first = compose_patch(QUART, [ [ @item, 6 ], [ @herb, 30 ] ])
+    payload = scene_for([ first, other ], horizon: 15).to_payload
 
-    annees = payload[:milestones].map { |m| m[:year] }
-    assert_equal annees.sort, annees, "la frise est chronologique"
-    pommier = payload[:milestones].find { |m| m[:species].include?("Pommier") }
-    assert_equal 5, pommier[:year], "l'année vient de Planto (production_start_year)"
+    years = payload[:milestones].map { |m| m[:year] }
+    assert_equal years.sort, years, "la frise est chronologique"
+    apple_tree = payload[:milestones].find { |m| m[:species].include?("Pommier") }
+    assert_equal 5, apple_tree[:year], "l'année vient de Planto (production_start_year)"
     assert_equal 1, payload[:milestones].count { |m| m[:species].include?("Pommier") },
       "un pommier planté dans deux patches n'entre en production qu'une fois"
     assert_equal 2, payload[:production_total]
@@ -134,8 +134,8 @@ class TemporalSceneTest < ActiveSupport::TestCase
     payload = scene_for([ compose_patch(QUART, [ [ @herb, 30 ] ]) ], horizon: 15).to_payload
     assert payload[:indicative], "la consoude n'a pas de données de croissance : défaut de strate"
 
-    plein = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]) ], horizon: 15).to_payload
-    assert_not plein[:indicative], "le pommier porte ses deux valeurs : rien n'est supposé"
+    full = scene_for([ compose_patch(QUART, [ [ @item, 10 ] ]) ], horizon: 15).to_payload
+    assert_not full[:indicative], "le pommier porte ses deux valeurs : rien n'est supposé"
   end
 
   test "la coupe dédoublonne les espèces et se borne" do

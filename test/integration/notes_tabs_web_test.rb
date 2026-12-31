@@ -24,14 +24,14 @@ class NotesTabsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "créer un onglet l'ouvre en mode renommage, au bout de la rangée" do
-    premier = Note.pad_for(@user, @hub)
+    first = Note.pad_for(@user, @hub)
     assert_difference -> { Note.where(user: @user, hub: @hub).count }, 1 do
       post my_note_tabs_path
     end
-    nouveau = Note.where(user: @user, hub: @hub).ordered.last
-    assert_redirected_to my_notes_tray_path(tab: nouveau.id, rename: 1)
-    assert_equal "Nouvelle note", nouveau.title
-    assert_operator nouveau.position, :>, premier.position
+    new = Note.where(user: @user, hub: @hub).ordered.last
+    assert_redirected_to my_notes_tray_path(tab: new.id, rename: 1)
+    assert_equal "Nouvelle note", new.title
+    assert_operator new.position, :>, first.position
 
     follow_redirect!
     assert_select "[data-testid=notes-tabs][data-notes-tabs-rename-value=true]"
@@ -55,13 +55,13 @@ class NotesTabsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'auto-save écrit dans l'onglet visé, pas dans le premier" do
-    premier = Note.pad_for(@user, @hub)
+    first = Note.pad_for(@user, @hub)
     second = Note.add_tab!(@user, @hub, title: "Pépinière")
 
     patch my_note_tab_path(second), params: { note: { body: "<p>Greffer les pommiers</p>" } }
     assert_response :no_content
     assert_includes second.reload.body.to_s, "pommiers"
-    assert_nil premier.reload.body.body
+    assert_nil first.reload.body.body
 
     get my_notes_tray_path(tab: second.id)
     assert_select "[data-testid=notes-pad][data-notes-pad-url-value=?]", my_note_tab_path(second)
@@ -80,7 +80,7 @@ class NotesTabsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "supprimer retire l'onglet et son contenu ; le dernier onglet reste" do
-    premier = Note.pad_for(@user, @hub)
+    first = Note.pad_for(@user, @hub)
     second = Note.add_tab!(@user, @hub, title: "À jeter")
     second.update!(body: "<p>Vieux</p>")
 
@@ -90,9 +90,9 @@ class NotesTabsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to my_notes_tray_path
 
     assert_no_difference -> { Note.count } do
-      delete my_note_tab_path(premier)
+      delete my_note_tab_path(first)
     end
-    assert Note.exists?(premier.id)
+    assert Note.exists?(first.id)
   end
 
   test "glisser un onglet le déplace et renumérote la rangée" do
@@ -106,23 +106,23 @@ class NotesTabsWebTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 1, 2 ], Note.where(user: @user, hub: @hub).ordered.pluck(:position)
 
     get my_notes_tray_path(tab: a.id)
-    noms = css_select("[data-testid=notes-tabs] [data-testid^=notes-tab-]").filter_map { |n| n.text.strip.presence if n.name.in?(%w[a span]) && n["role"] == "tab" }
-    assert_equal [ "C", "Mes notes", "B" ], noms
+    names = css_select("[data-testid=notes-tabs] [data-testid^=notes-tab-]").filter_map { |n| n.text.strip.presence if n.name.in?(%w[a span]) && n["role"] == "tab" }
+    assert_equal [ "C", "Mes notes", "B" ], names
   end
 
   test "les onglets des autres sont hors d'atteinte" do
-    autre = users(:two)
-    sienne = Note.add_tab!(autre, @hub, title: "Privée")
+    other = users(:two)
+    own = Note.add_tab!(other, @hub, title: "Privée")
 
-    patch my_note_tab_path(sienne), params: { note: { body: "<p>pirate</p>" } }
+    patch my_note_tab_path(own), params: { note: { body: "<p>pirate</p>" } }
     assert_response :not_found
-    delete my_note_tab_path(sienne)
+    delete my_note_tab_path(own)
     assert_response :not_found
-    patch move_my_note_tab_path(sienne), params: { position: 0 }
+    patch move_my_note_tab_path(own), params: { position: 0 }
     assert_response :not_found
-    assert Note.exists?(sienne.id)
+    assert Note.exists?(own.id)
 
-    get my_notes_tray_path(tab: sienne.id)
+    get my_notes_tray_path(tab: own.id)
     assert_no_match "Privée", response.body
   end
 end

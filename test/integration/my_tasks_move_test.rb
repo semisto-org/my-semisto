@@ -29,14 +29,14 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
 
   teardown { Current.user = nil }
 
-  def projet!(nom)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, access: "invite_only")
+  def projet!(name)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, access: "invite_only")
     p.project_memberships.create!(user: @user)
     p
   end
 
-  def liste!(projet, set, titre)
-    Recording.compose!(bucket: projet, creator: @user, parent: set, recordable: Todolist.new, title: titre)
+  def liste!(project, set, title)
+    Recording.compose!(bucket: project, creator: @user, parent: set, recordable: Todolist.new, title: title)
   end
 
   # ── L'ouverture du geste ──────────────────────────────────────────────────
@@ -96,8 +96,8 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
     design = projet!("Jardin Dupont")
     design.update_columns(kind: "design")
     design.install_tool!(kind: "todoset", name: "À faire", creator: @user)
-    ferme = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @autre, access: "invite_only")
-    ferme.install_tool!(kind: "todoset", name: "À faire", creator: @autre)
+    closed = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @autre, access: "invite_only")
+    closed.install_tool!(kind: "todoset", name: "À faire", creator: @autre)
 
     get my_tasks_popup_path(move: "todo-#{@tache.id}")
     assert_select "[data-testid=task-move-destination] optgroup[label=?]", "Jardin Dupont", count: 0
@@ -135,11 +135,11 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
   end
 
   test "une destination forgée (autre projet, liste inconnue) est refusée sans rien bouger" do
-    ferme = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @autre, access: "invite_only")
-    set = ferme.install_tool!(kind: "todoset", name: "À faire", creator: @autre).root_recording
-    cachee = Recording.compose!(bucket: ferme, creator: @autre, parent: set, recordable: Todolist.new, title: "Secrète")
+    closed = Project.create!(hub: @hub, name: "Projet fermé", kind: "circle", creator: @autre, access: "invite_only")
+    set = closed.install_tool!(kind: "todoset", name: "À faire", creator: @autre).root_recording
+    hidden = Recording.compose!(bucket: closed, creator: @autre, parent: set, recordable: Todolist.new, title: "Secrète")
 
-    [ "list:#{cachee.id}", "project:#{ferme.id}", "list:0", "n'importe quoi" ].each do |dest|
+    [ "list:#{hidden.id}", "project:#{closed.id}", "list:0", "n'importe quoi" ].each do |dest|
       patch move_my_task_path(@tache), params: { destination: dest, popup: "1" }
       assert_redirected_to my_tasks_popup_path
       follow_redirect!
@@ -150,24 +150,24 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
 
   test "une carte n'a pas de bouton « Déplacer » (elle vit dans une colonne)" do
     assert TaskMove.movable?(@tache)
-    sous = Recording.compose!(bucket: @verger, creator: @user, parent: @tache, recordable: Todo.new, title: "Sous")
-    assert_not TaskMove.movable?(sous)
+    under = Recording.compose!(bucket: @verger, creator: @user, parent: @tache, recordable: Todo.new, title: "Sous")
+    assert_not TaskMove.movable?(under)
   end
 
   # ── Un rappel ─────────────────────────────────────────────────────────────
 
   test "ranger un rappel : il devient une tâche assignée à soi, avec son échéance, et quitte « Mes rappels »" do
-    rappel = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler le pépiniériste", due_on: Date.new(2026, 11, 3))
+    reminder = PersonalReminder.create!(user: @user, hub: @hub, title: "Appeler le pépiniériste", due_on: Date.new(2026, 11, 3))
 
     get my_tasks_popup_path
     assert_select "[data-testid=my-reminder] [data-testid=task-move-open][href=?]",
-                  my_tasks_popup_path(move: "reminder-#{rappel.id}")
-    get my_tasks_popup_path(move: "reminder-#{rappel.id}")
-    assert_select "form[data-testid=task-move-form][action=?]", move_personal_reminder_path(rappel)
+                  my_tasks_popup_path(move: "reminder-#{reminder.id}")
+    get my_tasks_popup_path(move: "reminder-#{reminder.id}")
+    assert_select "form[data-testid=task-move-form][action=?]", move_personal_reminder_path(reminder)
     assert_select "[data-testid=task-move]", text: /Il devient une tâche du projet choisi/
 
     assert_difference -> { Todo.count } => 1, -> { PersonalReminder.count } => -1 do
-      patch move_personal_reminder_path(rappel), params: { destination: "list:#{@semis.id}", popup: "1" }
+      patch move_personal_reminder_path(reminder), params: { destination: "list:#{@semis.id}", popup: "1" }
     end
     assert_redirected_to my_tasks_popup_path
 
@@ -182,15 +182,15 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
   end
 
   test "le rappel d'un autre répond 404, et un refus garde le rappel" do
-    autre = PersonalReminder.create!(user: @autre, hub: @hub, title: "Le sien")
-    patch move_personal_reminder_path(autre), params: { destination: "list:#{@semis.id}" }
+    other = PersonalReminder.create!(user: @autre, hub: @hub, title: "Le sien")
+    patch move_personal_reminder_path(other), params: { destination: "list:#{@semis.id}" }
     assert_response :not_found
 
-    mien = PersonalReminder.create!(user: @user, hub: @hub, title: "Le mien")
+    mine = PersonalReminder.create!(user: @user, hub: @hub, title: "Le mien")
     assert_no_difference -> { Todo.count } do
-      patch move_personal_reminder_path(mien), params: { destination: "list:0" }
+      patch move_personal_reminder_path(mine), params: { destination: "list:0" }
     end
-    assert PersonalReminder.exists?(mien.id)
+    assert PersonalReminder.exists?(mine.id)
   end
 
   test "un rappel terminé n'a pas de bouton « Déplacer »" do
@@ -203,25 +203,25 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
   # ── L'API ─────────────────────────────────────────────────────────────────
 
   test "API : ranger un rappel par jeton" do
-    jeton = ApiToken.create!(user: @user, hub: @hub, name: "cli-ranger")
-    auth = { "Authorization" => "Bearer #{jeton.raw_token}" }
-    rappel = PersonalReminder.create!(user: @user, hub: @hub, title: "Trier les étiquettes")
+    token = ApiToken.create!(user: @user, hub: @hub, name: "cli-ranger")
+    auth = { "Authorization" => "Bearer #{token.raw_token}" }
+    reminder = PersonalReminder.create!(user: @user, hub: @hub, title: "Trier les étiquettes")
 
-    post "/api/v1/my/reminders/#{rappel.id}/move", params: { destination: "project:#{@verger.id}" }, headers: auth, as: :json
+    post "/api/v1/my/reminders/#{reminder.id}/move", params: { destination: "project:#{@verger.id}" }, headers: auth, as: :json
     assert_response :created
-    assert_not PersonalReminder.exists?(rappel.id)
+    assert_not PersonalReminder.exists?(reminder.id)
     todo = Recording.where(recordable_type: "Todo").order(:id).last
     assert todo.parent.recordable.loose?
 
     # 2026-12-16 — les détails du rappel deviennent les notes de la tâche.
-    detaille = PersonalReminder.create!(user: @user, hub: @hub, title: "Avec détails", notes: "<p>Les étiquettes <em>bleues</em></p>")
-    post "/api/v1/my/reminders/#{detaille.id}/move", params: { destination: "project:#{@verger.id}" }, headers: auth, as: :json
+    detailed = PersonalReminder.create!(user: @user, hub: @hub, title: "Avec détails", notes: "<p>Les étiquettes <em>bleues</em></p>")
+    post "/api/v1/my/reminders/#{detailed.id}/move", params: { destination: "project:#{@verger.id}" }, headers: auth, as: :json
     assert_response :created
     notes = Recording.where(recordable_type: "Todo").order(:id).last.recordable.notes
     assert_includes notes.to_s, "<em>bleues</em>"
 
-    autre = PersonalReminder.create!(user: @user, hub: @hub, title: "Encore")
-    post "/api/v1/my/reminders/#{autre.id}/move", params: { destination: "list:0" }, headers: auth, as: :json
+    other = PersonalReminder.create!(user: @user, hub: @hub, title: "Encore")
+    post "/api/v1/my/reminders/#{other.id}/move", params: { destination: "list:0" }, headers: auth, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_destination", JSON.parse(response.body).dig("error", "code")
   end

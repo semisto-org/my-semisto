@@ -48,16 +48,16 @@ class CloudLink < ApplicationRecord
   # par `drive.google.com`. Comparaison sur le SUFFIXE d'hôte, pour que
   # `equipe.sharepoint.com` compte comme SharePoint.
   def self.detect_service(url)
-    hote = begin
+    host = begin
       URI.parse(url.to_s.strip).host.to_s.downcase.delete_prefix("www.")
     rescue URI::InvalidURIError
       ""
     end
-    return nil if hote.blank?
+    return nil if host.blank?
 
-    SERVICES.each do |cle, config|
+    SERVICES.each do |key, config|
       next if config[:hosts].empty?
-      return cle if config[:hosts].any? { |h| hote == h.delete_prefix("www.") || hote.end_with?(".#{h.delete_prefix('www.')}") }
+      return key if config[:hosts].any? { |h| host == h.delete_prefix("www.") || host.end_with?(".#{h.delete_prefix('www.')}") }
     end
     nil
   end

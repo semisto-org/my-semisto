@@ -45,15 +45,15 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
   end
 
   test "renommer un outil métier depuis les réglages du projet, et voir l'onglet suivre" do
-    tableau = @project.install_tool!(kind: "message_board", creator: @user)
+    table = @project.install_tool!(kind: "message_board", creator: @user)
 
-    visit "/app/projects/#{@project.id}/settings/tools/#{tableau.id}"
+    visit "/app/projects/#{@project.id}/settings/tools/#{table.id}"
     assert_selector "h1", text: "Réglages de l'outil", wait: ATTENTE_SERVEUR
     fill_in "Nom", with: "Les annonces du verger"
     click_button "Enregistrer"
 
-    assert wait_until(timeout: ATTENTE_SERVEUR) { tableau.reload.name == "Les annonces du verger" }, "le nom est enregistré"
+    assert wait_until(timeout: ATTENTE_SERVEUR) { table.reload.name == "Les annonces du verger" }, "le nom est enregistré"
     visit project_path(@project, ancienne: 1)
-    assert_selector "a[data-testid=project-tab-#{tableau.id}]", text: "Les annonces du verger"
+    assert_selector "a[data-testid=project-tab-#{table.id}]", text: "Les annonces du verger"
   end
 end

@@ -21,9 +21,9 @@ class TrainingSessionTrashWebTest < ActionDispatch::IntegrationTest
     get edit_project_training_path(@activity)
     assert_redirected_to project_path(@activity)
 
-    liste = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
+    list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
     get edit_project_training_path(@activity)
-    assert_redirected_to "/app/academy/sessions/#{liste.id}/settings"
+    assert_redirected_to "/app/academy/sessions/#{list.id}/settings"
   end
 
   test "un admin met la session à la corbeille" do

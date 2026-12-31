@@ -160,8 +160,8 @@ class ProjectMerge
     rest = loose.children.where(bucket_id: source.id).to_a
     return if rest.empty?
 
-    accueil = landing.loose_todolist!(creator: actor)
-    rest.each { |c| move_under!(c, accueil) }
+    home = landing.loose_todolist!(creator: actor)
+    rest.each { |c| move_under!(c, home) }
   end
 
   def merge_card_table!(root, landing)

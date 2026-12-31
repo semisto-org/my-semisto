@@ -175,7 +175,7 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
   end
 
   test "la recette créée d'une facture de vente reçoit son client, retrouvé ou créé avec son n° de TVA" do
-    commune = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Essai")
+    municipality = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Essai")
     revenues = [
       facture(1, number: "V-1", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100,
                  counterparty: "Commune d'Essai", counterparty_vat: "BE 0412.345.614"),
@@ -184,8 +184,8 @@ class BillitInvoiceQueueTest < ActiveSupport::TestCase
       facture(3, number: "V-3", date: "2026-05-12", excl: 10_000, vat: 2100, incl: 12_100, counterparty: "Paule Essai")
     ].map { _1.convert!(nil) }
 
-    assert_equal commune, revenues[0].contact
-    assert_equal "BE0412345614", commune.reload.vat_number
+    assert_equal municipality, revenues[0].contact
+    assert_equal "BE0412345614", municipality.reload.vat_number
     assert_equal "Ferme Essai", revenues[1].contact.organisation_name
     assert_equal "BE0800000075", revenues[1].contact.vat_number
     assert_nil revenues[2].contact, "un particulier sans fiche n'en reçoit pas une"

@@ -27,16 +27,16 @@ module Api
 
         # GET /administratio/suppliers[?structure_id=&year=&q=&roles[]=&sort=&direction=]
         def index
-          tri = params[:sort].presence_in(AdministratioFournisseur::TRIS.keys)
-          lignes = AdministratioFournisseur.repertoire(current_hub, structure: structure, periode: periode,
+          sort = params[:sort].presence_in(AdministratioFournisseur::TRIS.keys)
+          rows = AdministratioFournisseur.repertoire(current_hub, structure: structure, periode: periode,
                                                                     q: params[:q].presence, roles: Array(params[:roles]),
-                                                                    tri: tri, sens: (tri && params[:direction] == "asc" ? "asc" : "desc"))
+                                                                    tri: sort, sens: (sort && params[:direction] == "asc" ? "asc" : "desc"))
           render json: { suppliers: {
             year: annee, structure_id: structure&.id,
-            total_count: lignes.size, cap: plafond, capped: lignes.size > plafond,
-            totals: { expenses_excl_vat_cents: lignes.sum(&:depenses_ht), revenues_excl_vat_cents: lignes.sum(&:recettes_ht),
-                      to_pay_cents: lignes.sum(&:a_payer) },
-            rows: lignes.first(plafond).map { |l| row_json(l) }
+            total_count: rows.size, cap: plafond, capped: rows.size > plafond,
+            totals: { expenses_excl_vat_cents: rows.sum(&:depenses_ht), revenues_excl_vat_cents: rows.sum(&:recettes_ht),
+                      to_pay_cents: rows.sum(&:a_payer) },
+            rows: rows.first(plafond).map { |l| row_json(l) }
           } }
         end
 
@@ -48,11 +48,11 @@ module Api
         # GET /administratio/suppliers/by-name?name= — un fournisseur tapé ; un
         # nom qui désigne un seul contact du hub rend la fiche de ce contact.
         def by_name
-          nom = params[:name].to_s.squish
-          return render_error("name_required", :unprocessable_content) if nom.blank?
+          name = params[:name].to_s.squish
+          return render_error("name_required", :unprocessable_content) if name.blank?
 
-          contact = AdministratioFournisseur.contact_au_nom(current_hub, nom)
-          render json: { supplier: fiche_json(contact ? fournisseur(contact: contact) : fournisseur(nom: nom)) }
+          contact = AdministratioFournisseur.contact_au_nom(current_hub, name)
+          render json: { supplier: fiche_json(contact ? fournisseur(contact: contact) : fournisseur(nom: name)) }
         end
 
         # PATCH /administratio/suppliers/:id/field {field, value} — UN champ de
@@ -61,18 +61,18 @@ module Api
         # Un contact ne porte pas de date de pièce : aucun exercice ne le
         # verrouille, en v1 non plus.
         def field
-          champ = params[:field].to_s
-          return render_error("field_not_editable", :unprocessable_content, fields: FIELDS) unless FIELDS.include?(champ)
+          field = params[:field].to_s
+          return render_error("field_not_editable", :unprocessable_content, fields: FIELDS) unless FIELDS.include?(field)
 
           contact = current_hub.contacts.find(params[:id])
-          unless contact.update(champ => params[:value].to_s.strip.presence)
-            return render_error("invalid", :unprocessable_content, field: champ, value: params[:value].to_s,
-                                                                    messages: contact.errors.full_messages_for(champ.to_sym))
+          unless contact.update(field => params[:value].to_s.strip.presence)
+            return render_error("invalid", :unprocessable_content, field: field, value: params[:value].to_s,
+                                                                    messages: contact.errors.full_messages_for(field.to_sym))
           end
 
-          ligne = AdministratioFournisseur.repertoire(current_hub, structure: structure, periode: periode)
+          row = AdministratioFournisseur.repertoire(current_hub, structure: structure, periode: periode)
                                           .find { |l| l.contact&.id == contact.id }
-          render json: { contact: contact_json(contact), row: ligne && row_json(ligne) }
+          render json: { contact: contact_json(contact), row: row && row_json(row) }
         end
 
         private
@@ -118,8 +118,8 @@ module Api
             to_pay_cents: f.a_payer_cents, to_collect_cents: f.a_encaisser_cents, missing_receipts_count: f.sans_justificatif_nb,
             contact: f.contact && contact_json(f.contact),
             recent_pieces: dernieres(f).map do |p|
-              depense = p.is_a?(Expense)
-              { type: depense ? "expense" : "revenue", id: p.id, date: depense ? p.invoice_date : p.date,
+              expense = p.is_a?(Expense)
+              { type: expense ? "expense" : "revenue", id: p.id, date: expense ? p.invoice_date : p.date,
                 name: p.name, total_incl_vat_cents: p.total_incl_vat_cents }
             end
           }

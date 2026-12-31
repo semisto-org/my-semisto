@@ -29,10 +29,10 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
   # l'adresse dédiée, et l'accueil comme « Mes Semos » renvoient vers l'app React : la
   # règle du cadre se lit sur la page v1 que l'adresse de l'app sert encore avec
   # `?ancienne=1`, celle de la personne en prise d'identité (avec son cadre).
-  def lire_dans_le_cadre(chemin, membre = @member)
+  def lire_dans_le_cadre(path, member = @member)
     sur_l_adresse_de_l_app do
-      get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(membre) }
-      get chemin, params: { ancienne: 1 }
+      get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(member) }
+      get path, params: { ancienne: 1 }
       assert_response :success
     end
   end
@@ -91,12 +91,12 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
     open_semos!
     wallet = Semos::Wallet.activate!(@member, accepted_version: SemosCharter::VERSION)
     lire_dans_le_cadre("/my/semos")
-    pied = css_select("[data-testid=cadre] [data-testid=cadre-pied]").first
-    semos = pied.at_css("[data-testid=cadre-semos]")
+    footer = css_select("[data-testid=cadre] [data-testid=cadre-pied]").first
+    semos = footer.at_css("[data-testid=cadre-semos]")
     assert_equal "page", semos["aria-current"]
     assert_equal I18n.t("cadre.semos.aide", amount: Semos.amount(wallet.balance_cents)), semos["data-cadre-libelle"]
-    liens = pied.css("a").map { |a| a["data-testid"] }
-    assert_operator liens.index("cadre-semos"), :<, liens.index("cadre-identity")
+    links = footer.css("a").map { |a| a["data-testid"] }
+    assert_operator links.index("cadre-semos"), :<, links.index("cadre-identity")
   end
 
   test "une version de charte périmée est refusée, sans rien ouvrir" do

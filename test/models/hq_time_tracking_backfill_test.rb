@@ -15,27 +15,27 @@ class HqTimeTrackingBackfillTest < ActiveSupport::TestCase
   end
 
   test "seul le QG non activé change — le QG déjà activé et les autres projets sont laissés tels quels" do
-    qg_eteint = qg_du_hub(@hub, time_tracking: false)
-    qg_allume = qg_du_hub(@autre_hub, time_tracking: true)
-    ordinaire = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user,
+    qg_off = qg_du_hub(@hub, time_tracking: false)
+    qg_on = qg_du_hub(@autre_hub, time_tracking: true)
+    ordinary = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user,
                                 time_tracking_enabled: false)
 
     EnableTimeTrackingOnHqProjects.backfill!
 
-    assert qg_eteint.reload.time_tracking_enabled?, "le QG qui ne l'avait pas devient pointable"
-    assert qg_allume.reload.time_tracking_enabled?, "celui qui l'avait le garde"
-    assert_not ordinaire.reload.time_tracking_enabled?, "le défaut false reste le bon pour un projet ordinaire"
+    assert qg_off.reload.time_tracking_enabled?, "le QG qui ne l'avait pas devient pointable"
+    assert qg_on.reload.time_tracking_enabled?, "celui qui l'avait le garde"
+    assert_not ordinary.reload.time_tracking_enabled?, "le défaut false reste le bon pour un projet ordinaire"
   end
 
   test "la passe est rejouable — la repasser ne change rien" do
     qg = qg_du_hub(@hub, time_tracking: false)
-    ordinaire = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user,
+    ordinary = Project.create!(hub: @hub, name: "Pépinière", kind: "circle", creator: @user,
                                 time_tracking_enabled: false)
 
     3.times { EnableTimeTrackingOnHqProjects.backfill! }
 
     assert qg.reload.time_tracking_enabled?
-    assert_not ordinaire.reload.time_tracking_enabled?
+    assert_not ordinary.reload.time_tracking_enabled?
   end
 
   private

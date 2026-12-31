@@ -51,39 +51,39 @@ class ContactDoublons
 
   # Les clés d'une fiche — publiques pour les tests et pour la prévention.
   def self.cles(contact)
-    cles = []
+    keys = []
     email = contact.email.to_s.strip.downcase
-    cles << [ :email, email ] if email.present?
+    keys << [ :email, email ] if email.present?
 
     if contact.organisation?
-      raison = raison_normalisee(contact.organisation_name)
-      cles << [ :raison, raison ] if raison.present?
-      tva = contact.vat_number.to_s.gsub(/[^0-9A-Za-z]/, "").upcase.delete_prefix("BE")
-      cles << [ :tva, tva ] if tva.length >= 9
+      reason = raison_normalisee(contact.organisation_name)
+      keys << [ :raison, reason ] if reason.present?
+      vat = contact.vat_number.to_s.gsub(/[^0-9A-Za-z]/, "").upcase.delete_prefix("BE")
+      keys << [ :tva, vat ] if vat.length >= 9
     else
-      nom = nom_normalise(contact.first_name, contact.last_name)
-      cles << [ :nom, nom ] if nom.present?
+      name = nom_normalise(contact.first_name, contact.last_name)
+      keys << [ :nom, name ] if name.present?
     end
 
-    tel = Contact.chiffres_de_telephone(contact.phone.to_s)
-    cles << [ :telephone, tel ] if tel.length >= 8
-    cles
+    phone = Contact.chiffres_de_telephone(contact.phone.to_s)
+    keys << [ :telephone, phone ] if phone.length >= 8
+    keys
   end
 
   # « Lydie  LAMBOT », « lambot lydie », « Lydie Lambot » → la même
   # clé. Deux mots au moins.
-  def self.nom_normalise(*morceaux)
-    mots = mots_de(morceaux.compact.join(" "))
-    mots.size >= 2 ? mots.sort.join(" ") : nil
+  def self.nom_normalise(*chunks)
+    words = mots_de(chunks.compact.join(" "))
+    words.size >= 2 ? words.sort.join(" ") : nil
   end
 
-  def self.raison_normalisee(nom)
-    mots = mots_de(nom) - FORMES_JURIDIQUES
-    mots.empty? ? nil : mots.join(" ")
+  def self.raison_normalisee(name)
+    words = mots_de(name) - FORMES_JURIDIQUES
+    words.empty? ? nil : words.join(" ")
   end
 
-  def self.mots_de(texte)
-    I18n.transliterate(texte.to_s).downcase.gsub(/[^a-z0-9]+/, " ").split
+  def self.mots_de(text)
+    I18n.transliterate(text.to_s).downcase.gsub(/[^a-z0-9]+/, " ").split
   end
 
   private
@@ -93,28 +93,28 @@ class ContactDoublons
     return [] if contacts.size < 2
 
     parent = contacts.to_h { |c| [ c.id, c.id ] }
-    trouver = ->(id) { parent[id] == id ? id : (parent[id] = trouver.(parent[id])) }
-    raisons = Hash.new { |h, k| h[k] = Set.new }
+    find = ->(id) { parent[id] == id ? id : (parent[id] = find.(parent[id])) }
+    reasons = Hash.new { |h, k| h[k] = Set.new }
 
     index = Hash.new { |h, k| h[k] = [] }
-    contacts.each { |c| self.class.cles(c).each { |cle| index[[ c.kind, *cle ]] << c.id } }
+    contacts.each { |c| self.class.cles(c).each { |key| index[[ c.kind, *key ]] << c.id } }
 
     index.each do |(_, type, _), ids|
       next if ids.size < 2
 
-      ids.each_cons(2) { |a, b| parent[trouver.(a)] = trouver.(b) }
-      ids.each { |id| raisons[id] << type }
+      ids.each_cons(2) { |a, b| parent[find.(a)] = find.(b) }
+      ids.each { |id| reasons[id] << type }
     end
 
-    familles = contacts.group_by { |c| trouver.(c.id) }.values.select { |g| g.size > 1 }
-    return [] if familles.empty?
+    families = contacts.group_by { |c| find.(c.id) }.values.select { |g| g.size > 1 }
+    return [] if families.empty?
 
-    liens = self.class.liens_par_contact(familles.flatten.map(&:id))
-    familles.map { |membres|
+    links = self.class.liens_par_contact(families.flatten.map(&:id))
+    families.map { |members|
       Groupe.new(
-        kind: membres.first.kind,
-        fiches: membres.sort_by(&:id).map { |c| Fiche.new(contact: c, liens: liens[c.id]) },
-        raisons: membres.flat_map { |c| raisons[c.id].to_a }.uniq.sort
+        kind: members.first.kind,
+        fiches: members.sort_by(&:id).map { |c| Fiche.new(contact: c, liens: links[c.id]) },
+        raisons: members.flat_map { |c| reasons[c.id].to_a }.uniq.sort
       )
     }.sort_by { |g| g.a_garder.contact.display_name.to_s.downcase }
   end
@@ -122,19 +122,19 @@ class ContactDoublons
   # Ce que chaque fiche porte — ce que la fusion déplacera. Une requête groupée
   # par table, pas une par fiche. Sert aussi à l'écran de fusion unitaire.
   def self.liens_par_contact(ids)
-    compte = ->(rel, col = :contact_id) { rel.where(col => ids).group(col).count }
+    account = ->(rel, col = :contact_id) { rel.where(col => ids).group(col).count }
     tables = {
-      inscriptions: compte.(Participant.all),
-      recettes: compte.(Revenue.all),
-      depenses: merge_counts(compte.(Expense.all, :supplier_contact_id), compte.(Expense.all, :beneficiary_contact_id)),
-      ventes: compte.(Shop::Sale.all),
-      projets: compte.(ProjectHolder.all),
-      etiquettes: compte.(ContactTag.all),
-      liens: merge_counts(compte.(ContactLink.all, :person_contact_id), compte.(ContactLink.all, :organisation_contact_id)),
+      inscriptions: account.(Participant.all),
+      recettes: account.(Revenue.all),
+      depenses: merge_counts(account.(Expense.all, :supplier_contact_id), account.(Expense.all, :beneficiary_contact_id)),
+      ventes: account.(Shop::Sale.all),
+      projets: account.(ProjectHolder.all),
+      etiquettes: account.(ContactTag.all),
+      liens: merge_counts(account.(ContactLink.all, :person_contact_id), account.(ContactLink.all, :organisation_contact_id)),
       # C3 (v2) : ce que la fusion déplace aussi, pour que la fiche proposée
       # soit bien celle qui porte le plus.
-      factures: compte.(SalesInvoice.all),
-      subsides: compte.(Subsidy.all, :funder_id),
+      factures: account.(SalesInvoice.all),
+      subsides: account.(Subsidy.all, :funder_id),
       roles: roles_academy(ids),
       commentaires: Recording.joins("INNER JOIN recordings fiches ON fiches.id = recordings.parent_id")
                              .where(fiches: { recordable_type: "Contact", recordable_id: ids })
@@ -152,10 +152,10 @@ class ContactDoublons
   def self.roles_academy(ids)
     return {} if ids.empty?
 
-    textes = ids.map(&:to_s)
-    LISTES_IDS.flat_map { |table, colonnes| colonnes.map { |c| [ table, c ] } }.reduce({}) do |total, (table, colonne)|
-      sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, textes ])
-        SELECT e.v::bigint, COUNT(*) FROM #{table}, jsonb_array_elements_text(#{table}.#{colonne}) AS e(v)
+    texts = ids.map(&:to_s)
+    LISTES_IDS.flat_map { |table, columns| columns.map { |c| [ table, c ] } }.reduce({}) do |total, (table, column)|
+      sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, texts ])
+        SELECT e.v::bigint, COUNT(*) FROM #{table}, jsonb_array_elements_text(#{table}.#{column}) AS e(v)
         WHERE e.v IN (?) GROUP BY e.v
       SQL
       merge_counts(total, ActiveRecord::Base.connection.select_rows(sql).to_h { |id, n| [ id.to_i, n.to_i ] })

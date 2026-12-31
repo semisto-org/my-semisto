@@ -51,11 +51,11 @@ class AssignmentNotificationsTest < ActionDispatch::IntegrationTest
 
   test "assigner une CARTE notifie pareil — le même concern, l'autre jointure" do
     table = @project.install_tool!(kind: "card_table", name: "Cartes", creator: @qui_assigne).root_recording
-    colonne = table.children.detect { |c| c.recordable.kind == "normal" } || table.children.second
-    carte = Recording.compose!(bucket: @project, creator: @qui_assigne, parent: colonne,
+    column = table.children.detect { |c| c.recordable.kind == "normal" } || table.children.second
+    card = Recording.compose!(bucket: @project, creator: @qui_assigne, parent: column,
                                recordable: Card.new, title: "Appeler le pépiniériste")
     assert_difference -> { notifs(@assigne).count }, 1 do
-      carte.recordable.update!(assignee_ids: [ @assigne.id ])
+      card.recordable.update!(assignee_ids: [ @assigne.id ])
     end
   end
 
@@ -78,13 +78,13 @@ class AssignmentNotificationsTest < ActionDispatch::IntegrationTest
   end
 
   test "une OCCURRENCE de série n'annonce pas ses assignations — la série a déjà prévenu" do
-    serie = Recording.compose!(bucket: @project, creator: @qui_assigne, parent: @liste,
+    series = Recording.compose!(bucket: @project, creator: @qui_assigne, parent: @liste,
                                recordable: Todo.new(due_on: Date.current, recurrence: "weekly", recurrence_role: "series"),
                                title: "Arroser la serre")
-    serie.recordable.assignee_ids = [ @assigne.id ]
-    avant = notifs(@assigne).count
-    TodoSeries.new(serie.recordable).seed!
-    assert_equal avant, notifs(@assigne).count,
+    series.recordable.assignee_ids = [ @assigne.id ]
+    before = notifs(@assigne).count
+    TodoSeries.new(series.recordable).seed!
+    assert_equal before, notifs(@assigne).count,
       "la graine copie les assignés de la série sans re-notifier"
   end
 

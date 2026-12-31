@@ -9,8 +9,8 @@ class NetworkSuperadminSystemTest < ApplicationSystemTestCase
 
   # Un champ contrôlé par React : sa valeur passe par le setter natif, puis
   # l'événement que React écoute.
-  def saisir(libelle, valeur)
-    page.execute_script(<<~JS, find_field(libelle), valeur)
+  def saisir(label, value)
+    page.execute_script(<<~JS, find_field(label), value)
       const [el, v] = arguments
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v)
       el.dispatchEvent(new Event("input", { bubbles: true }))

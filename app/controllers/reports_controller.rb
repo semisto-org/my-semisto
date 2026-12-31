@@ -95,11 +95,11 @@ class ReportsController < ApplicationController
   def mission_control_rows
     # La dernière aiguille de CHAQUE projet en une requête (DISTINCT ON), pas
     # une par projet : sur un hub de 120 projets, c'était 111 requêtes.
-    derniere = NeedleUpdate.where(project_id: @projects.map(&:id))
+    last = NeedleUpdate.where(project_id: @projects.map(&:id))
                            .select("DISTINCT ON (project_id) needle_updates.*")
                            .order(:project_id, created_at: :desc, id: :desc)
                            .index_by(&:project_id)
-    @projects.map { |project| { project: project, needle: derniere[project.id] } }
+    @projects.map { |project| { project: project, needle: last[project.id] } }
              .sort_by { |row| [ ATTENTION_ORDER.fetch(row[:needle]&.status, 3), row[:project].name ] }
   end
 

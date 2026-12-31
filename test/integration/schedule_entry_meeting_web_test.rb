@@ -75,12 +75,12 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
 
   test "une transition illégale redevient une phrase, rien ne bouge" do
     @entry.start_meeting!(@organisateur)
-    premier = @entry.meeting_started_at
+    first = @entry.meeting_started_at
 
     connecte(@organisateur)
     post meeting_start_schedule_entry_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
     assert_equal I18n.t("flash.schedule_entries.meeting_wrong_state"), flash[:alert]
-    assert_equal premier, @entry.reload.meeting_started_at
+    assert_equal first, @entry.reload.meeting_started_at
   end
 end

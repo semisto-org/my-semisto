@@ -25,8 +25,8 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(nom = "Chantier", entre_le: 3.days.ago)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @autre)
+  def projet(name = "Chantier", entre_le: 3.days.ago)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre)
     p.project_memberships.create!(user: @autre)
     p.project_memberships.create!(user: @moi).update_column(:created_at, entre_le)
     p
@@ -34,10 +34,10 @@ class HomeALireTest < ActionDispatch::IntegrationTest
 
   # Membre du projet, PAS abonné au salon — le décor de #1262.
   def salon(p, nom: "Chat")
-    outil = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
-    outil.update!(settings: { "auto_subscribe" => false })
-    outil.root_recording.subscriptions.destroy_all
-    outil.root_recording
+    tool = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
+    tool.update!(settings: { "auto_subscribe" => false })
+    tool.root_recording.subscriptions.destroy_all
+    tool.root_recording
   end
 
   def ligne(recording, corps: "Coucou", auteur: @autre, le: nil)
@@ -46,8 +46,8 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     l
   end
 
-  def groupe(nom)
-    conv = PingConversation.create!(hub: @hub, name: nom)
+  def groupe(name)
+    conv = PingConversation.create!(hub: @hub, name: name)
     [ @moi, @autre ].each { |u| conv.ping_participants.create!(user: u) }
     conv
   end
@@ -60,7 +60,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
 
   def compte_requetes
     n = 0
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA"
       next if charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
 
@@ -69,7 +69,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     yield
     n
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
   # ── ISC-1328 — la place, et l'absence ──────────────────────────────────────
@@ -86,8 +86,8 @@ class HomeALireTest < ActionDispatch::IntegrationTest
 
   test "la section s'intercale ENTRE le bandeau du QG et les dossiers" do
     @hub.ensure_hq!(@moi)
-    dossier = @hub.folders.create!(name: "Terrains")
-    projet("Rangé").update!(folder: dossier)
+    folder = @hub.folders.create!(name: "Terrains")
+    projet("Rangé").update!(folder: folder)
     poster(groupe("Devis serre"))
 
     get root_path(ancienne: 1)
@@ -97,10 +97,10 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=home-folders]", 1
 
     qg = response.body.index('data-testid="home-hq-band"')
-    a_lire = response.body.index('data-testid="home-a-lire"')
-    dossiers = response.body.index('data-testid="home-folders"')
-    assert_operator qg, :<, a_lire, "« À lire » se lit APRÈS le bandeau du QG"
-    assert_operator a_lire, :<, dossiers, "…et AVANT les dossiers"
+    to_read = response.body.index('data-testid="home-a-lire"')
+    folders = response.body.index('data-testid="home-folders"')
+    assert_operator qg, :<, to_read, "« À lire » se lit APRÈS le bandeau du QG"
+    assert_operator to_read, :<, folders, "…et AVANT les dossiers"
   end
 
   test "sans QG, la section garde sa place logique — avant les dossiers" do
@@ -134,13 +134,13 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     poster(conv, corps: "Tu as vu le devis ?")
 
     get root_path(ancienne: 1)
-    lien = css_select("[data-testid=a-lire-ping]").sole
-    assert_equal Messagerie::Liens.direct(conv), lien["href"]
-    assert_nil lien["data-turbo-frame"], "plus de cadre de barre latérale à viser"
-    assert_equal "false", lien["data-turbo-prefetch"], "#872 — survoler ne marque rien lu"
-    assert_match "Devis serre", lien.to_s
-    assert_match "Tu as vu le devis ?", lien.to_s
-    assert_match "1", lien.at_css("[data-testid=a-lire-ping-ball]").text
+    link = css_select("[data-testid=a-lire-ping]").sole
+    assert_equal Messagerie::Liens.direct(conv), link["href"]
+    assert_nil link["data-turbo-frame"], "plus de cadre de barre latérale à viser"
+    assert_equal "false", link["data-turbo-prefetch"], "#872 — survoler ne marque rien lu"
+    assert_match "Devis serre", link.to_s
+    assert_match "Tu as vu le devis ?", link.to_s
+    assert_match "1", link.at_css("[data-testid=a-lire-ping-ball]").text
   end
 
   test "l'ordre suit le dernier message, et le plafond de huit a sa phrase" do
@@ -149,17 +149,17 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_select "[data-testid=a-lire-ping]", 8
     assert_select "[data-testid=a-lire-pings-autres]", text: /et 2 autres conversations/
-    titres = css_select("[data-testid=a-lire-ping]").map { |l| l.to_s[/Groupe \d/] }
-    assert_equal "Groupe 0", titres.first, "le plus récent en tête"
+    titles = css_select("[data-testid=a-lire-ping]").map { |l| l.to_s[/Groupe \d/] }
+    assert_equal "Groupe 0", titles.first, "le plus récent en tête"
   end
 
   test "« et N autres conversations » ouvre la barre — il n'y a pas d'écran /pings" do
     10.times { |i| poster(groupe("Groupe #{i}")) }
 
     get root_path(ancienne: 1)
-    bouton = css_select("[data-testid=a-lire-pings-autres]").sole
-    assert_equal "button", bouton.name, "ce n'est pas une navigation : pas un lien"
-    assert_equal "sidebar-launcher#open", bouton["data-action"]
+    button = css_select("[data-testid=a-lire-pings-autres]").sole
+    assert_equal "button", button.name, "ce n'est pas une navigation : pas un lien"
+    assert_equal "sidebar-launcher#open", button["data-action"]
   end
 
   # ── ISC-1330 — les salons ──────────────────────────────────────────────────
@@ -186,7 +186,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     ligne(chat)
     get root_path(ancienne: 1) # préchauffage : vues compilées, schéma chargé
 
-    avec = compte_requetes { get root_path(ancienne: 1) }
+    with = compte_requetes { get root_path(ancienne: 1) }
     assert_select "[data-testid=home-a-lire]", 1
 
     # MÊME décor, mais tout est lu : la seule chose qui change entre les deux
@@ -196,14 +196,14 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     conversations.each { |c| c.mark_read_for(@moi) }
     CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
     get root_path(ancienne: 1)
-    sans_rien = compte_requetes { get root_path(ancienne: 1) }
+    without_nothing = compte_requetes { get root_path(ancienne: 1) }
     assert_select "[data-testid=home-a-lire]", 0
 
     # 13 mesurées : deux `DISTINCT ON` et leurs préchargements (visages,
     # participants, couvertures ; projets, pôles, pastilles). C'est un coût
     # FIXE — le banc suivant prouve qu'il ne suit pas le nombre de lignes — et il
     # n'est payé que quand il y a quelque chose à montrer.
-    assert_operator avec - sans_rien, :<=, 15,
+    assert_operator with - without_nothing, :<=, 15,
       "trois lignes à lire ne doivent pas multiplier les requêtes de l'accueil"
   end
 
@@ -211,34 +211,34 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     2.times { |i| poster(groupe("Petit #{i}")) }
     ligne(salon(projet("Petit chat")))
     get root_path(ancienne: 1)
-    petite = compte_requetes { get root_path(ancienne: 1) }
+    small = compte_requetes { get root_path(ancienne: 1) }
 
     6.times { |i| poster(groupe("Encore #{i}")) }
     7.times { |i| ligne(salon(projet("Chat #{i}")), corps: "L#{i}") }
     get root_path(ancienne: 1)
-    grande = compte_requetes { get root_path(ancienne: 1) }
+    large = compte_requetes { get root_path(ancienne: 1) }
 
     assert_select "[data-testid=a-lire-ping]", 8
     assert_select "[data-testid=a-lire-campfire]", 8
-    assert_operator grande - petite, :<=, 12,
+    assert_operator large - small, :<=, 12,
       "passer de 3 à 16 lignes ne doit pas coûter 13 requêtes de plus"
   end
 
   # ── ISC-195 — pas de fuite entre hubs ──────────────────────────────────────
 
   test "un ping du hub B n'apparaît pas dans l'accueil du hub A" do
-    autre_hub = hubs(:catalunya)
+    other_hub = hubs(:catalunya)
     [ @moi, @autre ].each do |u|
-      Membership.find_or_create_by!(user: u, hub: autre_hub) { |m| m.role = "member" }
+      Membership.find_or_create_by!(user: u, hub: other_hub) { |m| m.role = "member" }
     end
-    ailleurs = PingConversation.create!(hub: autre_hub, name: "Là-bas")
-    [ @moi, @autre ].each { |u| ailleurs.ping_participants.create!(user: u) }
-    ailleurs.ping_messages.create!(creator: @autre, body: "Hola")
+    elsewhere = PingConversation.create!(hub: other_hub, name: "Là-bas")
+    [ @moi, @autre ].each { |u| elsewhere.ping_participants.create!(user: u) }
+    elsewhere.ping_messages.create!(creator: @autre, body: "Hola")
 
     get root_path(ancienne: 1)
     assert_select "[data-testid=home-a-lire]", 0
 
-    post switch_hub_path(autre_hub)
+    post switch_hub_path(other_hub)
     get root_path(ancienne: 1)
     assert_select "[data-testid=home-a-lire]", 1
     assert_match "Là-bas", response.body
@@ -289,12 +289,12 @@ class HomeALireTest < ActionDispatch::IntegrationTest
   end
 
   test "la diffusion garde les lignes qui restent à lire" do
-    lue = groupe("Devis serre")
-    poster(lue)
-    restante = groupe("Livraison plants")
-    poster(restante, corps: "Elle arrive demain")
+    read = groupe("Devis serre")
+    poster(read)
+    remaining = groupe("Livraison plants")
+    poster(remaining, corps: "Elle arrive demain")
 
-    diffusions = capture_broadcasts(flux_des_compteurs) { lue.mark_read_for(@moi) }
+    diffusions = capture_broadcasts(flux_des_compteurs) { read.mark_read_for(@moi) }
     charge = diffusions.last.to_s
 
     assert_includes charge, "Livraison plants"

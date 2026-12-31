@@ -13,12 +13,12 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        projet = RapportDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = RapportDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        render json: { project_reporting: RapportDuProjet.new(Current.user, projet).as_json }
+        render json: { project_reporting: RapportDuProjet.new(Current.user, project).as_json }
       end
     end
   end

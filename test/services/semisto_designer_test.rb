@@ -10,15 +10,15 @@ class SemistoDesignerTest < ActiveSupport::TestCase
   class FauxTransport
     attr_reader :appels
 
-    def initialize(reponses)
-      @reponses = reponses
+    def initialize(answers)
+      @reponses = answers
       @appels = []
     end
 
     def call_tool(name, arguments)
       @appels << [ name, arguments ]
-      reponse = @reponses.fetch(name)
-      reponse.is_a?(Proc) ? reponse.call(arguments) : reponse
+      answer = @reponses.fetch(name)
+      answer.is_a?(Proc) ? answer.call(arguments) : answer
     end
   end
 
@@ -57,17 +57,17 @@ class SemistoDesignerTest < ActiveSupport::TestCase
       }
     )
 
-    carte = SemistoDesigner::Card.fetch(14, transport: transport)
+    card = SemistoDesigner::Card.fetch(14, transport: transport)
 
-    assert_equal "Flaya", carte["name"]
-    assert_equal "design", carte["stage"]
-    assert_equal 169, carte["placed"]
-    assert_equal({ "canopy" => 1, "shrub" => 1 }, carte["palette"])
-    assert_equal 1, carte["boundary"].size
-    assert_equal [ [ 4.9784, 50.3431, "canopy" ], [ 4.9785, 50.3432, "shrub" ] ], carte["plants"]
-    assert_nil carte["project"], "la fiche projet n'a rien à faire dans une tuile"
-    assert_equal 2, carte.dig("offer", "versions")
-    assert_equal({ "number" => 2, "label" => "V2", "total_htva" => 8264.46, "hours_max" => 52 }, carte.dig("offer", "accepted"))
+    assert_equal "Flaya", card["name"]
+    assert_equal "design", card["stage"]
+    assert_equal 169, card["placed"]
+    assert_equal({ "canopy" => 1, "shrub" => 1 }, card["palette"])
+    assert_equal 1, card["boundary"].size
+    assert_equal [ [ 4.9784, 50.3431, "canopy" ], [ 4.9785, 50.3432, "shrub" ] ], card["plants"]
+    assert_nil card["project"], "la fiche projet n'a rien à faire dans une tuile"
+    assert_equal 2, card.dig("offer", "versions")
+    assert_equal({ "number" => 2, "label" => "V2", "total_htva" => 8264.46, "hours_max" => 52 }, card.dig("offer", "accepted"))
   end
 
   test "une étape inconnue ne se recopie pas telle quelle" do
@@ -82,8 +82,8 @@ class SemistoDesignerTest < ActiveSupport::TestCase
   test "le job garde la lecture sur l'outil, et encaisse une panne du Designer" do
     hub = hubs(:wallonie)
     user = users(:one)
-    projet = Project.create!(hub: hub, name: "Flaya", kind: "design", creator: user)
-    outil = projet.install_tool!(kind: "designer_map", creator: user, url: "https://designer.semisto.org/maps/14")
+    project = Project.create!(hub: hub, name: "Flaya", kind: "design", creator: user)
+    tool = project.install_tool!(kind: "designer_map", creator: user, url: "https://designer.semisto.org/maps/14")
 
     transport = FauxTransport.new(
       "get_map" => { "id" => 14, "name" => "Flaya", "stage" => "observe", "area_m2" => 1000, "palette" => [] },
@@ -91,15 +91,15 @@ class SemistoDesignerTest < ActiveSupport::TestCase
     )
 
     ENV["SEMISTO_DESIGNER_TOKEN"] = "sdp_faux"
-    DesignerMapRefreshJob.new.perform(outil, transport: transport)
-    assert_equal "Flaya", outil.reload.designer_card["name"]
-    assert_not outil.designer_card_stale?
+    DesignerMapRefreshJob.new.perform(tool, transport: transport)
+    assert_equal "Flaya", tool.reload.designer_card["name"]
+    assert_not tool.designer_card_stale?
 
     # Designer en panne : la lecture d'avant reste, le job ne lève pas.
-    en_panne = Object.new
-    def en_panne.call_tool(*) = raise(SemistoDesigner::Error, "Designer injoignable")
-    DesignerMapRefreshJob.new.perform(outil, transport: en_panne)
-    assert_equal "Flaya", outil.reload.designer_card["name"]
+    in_outage = Object.new
+    def in_outage.call_tool(*) = raise(SemistoDesigner::Error, "Designer injoignable")
+    DesignerMapRefreshJob.new.perform(tool, transport: in_outage)
+    assert_equal "Flaya", tool.reload.designer_card["name"]
   ensure
     ENV.delete("SEMISTO_DESIGNER_TOKEN")
   end
@@ -107,10 +107,10 @@ class SemistoDesignerTest < ActiveSupport::TestCase
   test "sans jeton, rien n'est demandé au Designer" do
     hub = hubs(:wallonie)
     user = users(:one)
-    projet = Project.create!(hub: hub, name: "Flaya", kind: "design", creator: user)
-    outil = projet.install_tool!(kind: "designer_map", creator: user, url: "https://designer.semisto.org/maps/14")
+    project = Project.create!(hub: hub, name: "Flaya", kind: "design", creator: user)
+    tool = project.install_tool!(kind: "designer_map", creator: user, url: "https://designer.semisto.org/maps/14")
 
-    assert_no_enqueued_jobs(only: DesignerMapRefreshJob) { outil.refresh_designer_card_later }
-    assert_nil outil.reload.designer_card
+    assert_no_enqueued_jobs(only: DesignerMapRefreshJob) { tool.refresh_designer_card_later }
+    assert_nil tool.reload.designer_card
   end
 end

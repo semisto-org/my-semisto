@@ -11,9 +11,9 @@ namespace :slack do
   desc "Importe l'historique Slack (EXPORT=zip|dossier CORRESPONDANCE=json) dans les salons Chat. À blanc sans CONFIRM=oui-importer."
   task import: :environment do
     export = ENV["EXPORT"].presence or abort("[slack:import] EXPORT=… (le ZIP de l'export Slack, ou son dossier décompressé)")
-    correspondance = ENV["CORRESPONDANCE"].presence or abort("[slack:import] CORRESPONDANCE=… (correspondance.json)")
+    match = ENV["CORRESPONDANCE"].presence or abort("[slack:import] CORRESPONDANCE=… (correspondance.json)")
     abort("[slack:import] export introuvable : #{export}") unless File.exist?(export)
-    abort("[slack:import] correspondance introuvable : #{correspondance}") unless File.exist?(correspondance)
+    abort("[slack:import] correspondance introuvable : #{match}") unless File.exist?(match)
 
     hub =
       if ENV["HUB_SLUG"].present?
@@ -23,25 +23,25 @@ namespace :slack do
           (Hub.count == 1 ? Hub.first : abort("[slack:import] plusieurs hubs — préciser HUB_SLUG="))
       end
 
-    a_blanc = ENV["CONFIRM"] != "oui-importer"
-    importeur = Legacy::SlackImporter.new(hub:, export:, correspondance:)
+    dry_run = ENV["CONFIRM"] != "oui-importer"
+    importer = Legacy::SlackImporter.new(hub:, export:, correspondance: match)
 
-    if importeur.problemes.any?
-      puts "[slack:import] #{importeur.problemes.size} problème(s) — rien n'a été écrit :"
-      importeur.problemes.each { |p| puts "  - #{p}" }
+    if importer.problemes.any?
+      puts "[slack:import] #{importer.problemes.size} problème(s) — rien n'a été écrit :"
+      importer.problemes.each { |p| puts "  - #{p}" }
       exit 1
     end
 
-    puts "[slack:import] hub=#{hub.slug} — #{a_blanc ? "À BLANC (CONFIRM=oui-importer pour écrire)" : "IMPORT"}"
-    importeur.importer!(a_blanc:)
-    if importeur.comptes_crees.any?
-      puts "  Anciens membres #{a_blanc ? "à créer" : "créés"} (sans accès, sans e-mail) : #{importeur.comptes_crees.join(", ")}"
+    puts "[slack:import] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-importer pour écrire)" : "IMPORT"}"
+    importer.importer!(a_blanc: dry_run)
+    if importer.comptes_crees.any?
+      puts "  Anciens membres #{dry_run ? "à créer" : "créés"} (sans accès, sans e-mail) : #{importer.comptes_crees.join(", ")}"
     end
-    importeur.rapport.each do |r|
+    importer.rapport.each do |r|
       puts format("  %-32s → %-34s %-28s %6d messages · %6d à importer · %6d importés · %6d écartés",
                   r[:canal], r[:projet], r[:salon], r[:messages], r[:a_importer], r[:importes], r[:ecartes])
     end
-    puts "[slack:import] total : #{importeur.rapport.sum { |r| r[:importes] }} lignes importées"
+    puts "[slack:import] total : #{importer.rapport.sum { |r| r[:importes] }} lignes importées"
   end
 
   # Les FICHIERS des messages importés (les pièces jointes n'arrivaient que par
@@ -55,9 +55,9 @@ namespace :slack do
   desc "Rapatrie les fichiers joints des messages Slack importés. À blanc sans CONFIRM=oui-rapatrier."
   task fichiers: :environment do
     export = ENV["EXPORT"].presence or abort("[slack:fichiers] EXPORT=… (le ZIP de l'export Slack, ou son dossier décompressé)")
-    correspondance = ENV["CORRESPONDANCE"].presence or abort("[slack:fichiers] CORRESPONDANCE=… (correspondance.json)")
+    match = ENV["CORRESPONDANCE"].presence or abort("[slack:fichiers] CORRESPONDANCE=… (correspondance.json)")
     abort("[slack:fichiers] export introuvable : #{export}") unless File.exist?(export)
-    abort("[slack:fichiers] correspondance introuvable : #{correspondance}") unless File.exist?(correspondance)
+    abort("[slack:fichiers] correspondance introuvable : #{match}") unless File.exist?(match)
 
     hub =
       if ENV["HUB_SLUG"].present?
@@ -67,20 +67,20 @@ namespace :slack do
           (Hub.count == 1 ? Hub.first : abort("[slack:fichiers] plusieurs hubs — préciser HUB_SLUG="))
       end
 
-    a_blanc = ENV["CONFIRM"] != "oui-rapatrier"
-    importeur = Legacy::SlackImporter.new(hub:, export:, correspondance:)
-    if importeur.problemes.any?
-      puts "[slack:fichiers] #{importeur.problemes.size} problème(s) — rien n'a été écrit :"
-      importeur.problemes.each { |p| puts "  - #{p}" }
+    dry_run = ENV["CONFIRM"] != "oui-rapatrier"
+    importer = Legacy::SlackImporter.new(hub:, export:, correspondance: match)
+    if importer.problemes.any?
+      puts "[slack:fichiers] #{importer.problemes.size} problème(s) — rien n'a été écrit :"
+      importer.problemes.each { |p| puts "  - #{p}" }
       exit 1
     end
 
-    puts "[slack:fichiers] hub=#{hub.slug} — #{a_blanc ? "À BLANC (CONFIRM=oui-rapatrier pour écrire)" : "RAPATRIEMENT"}"
-    b = importeur.rapatrier_fichiers!(a_blanc:)
+    puts "[slack:fichiers] hub=#{hub.slug} — #{dry_run ? "À BLANC (CONFIRM=oui-rapatrier pour écrire)" : "RAPATRIEMENT"}"
+    b = importer.rapatrier_fichiers!(a_blanc: dry_run)
     puts "  #{b[:fichiers]} fichier(s) dans l'export · #{b[:deja_la]} déjà joint(s) · " \
          "#{b[:indisponibles]} indisponible(s) chez Slack · #{b[:sans_ligne]} sans ligne importée"
-    puts "  Essai de téléchargement : #{b[:essai] || "aucun fichier à essayer"}" if a_blanc
-    unless a_blanc
+    puts "  Essai de téléchargement : #{b[:essai] || "aucun fichier à essayer"}" if dry_run
+    unless dry_run
       puts "  #{b[:rapatries]} rapatrié(s) · #{b[:echecs].size} échec(s)"
       b[:echecs].first(50).each { |e| puts "    - #{e}" }
       puts "    … et #{b[:echecs].size - 50} autre(s)" if b[:echecs].size > 50
@@ -93,16 +93,16 @@ namespace :slack do
   # le message garde sa date Slack.
   desc "Convertit les :codes: d'émoji des lignes importées de Slack. À blanc sans CONFIRM=oui-convertir."
   task emojis: :environment do
-    a_blanc = ENV["CONFIRM"] != "oui-convertir"
-    lignes = CampfireLine.where("import_ref LIKE 'slack:%'").where("body ~ ':[a-z0-9_+-]+:'")
-    changees = 0
-    lignes.find_each do |ligne|
-      corps = Legacy::SlackEmojis.convertir(ligne.body)
-      next if corps == ligne.body
+    dry_run = ENV["CONFIRM"] != "oui-convertir"
+    rows = CampfireLine.where("import_ref LIKE 'slack:%'").where("body ~ ':[a-z0-9_+-]+:'")
+    changed = 0
+    rows.find_each do |row|
+      body = Legacy::SlackEmojis.convertir(row.body)
+      next if body == row.body
 
-      changees += 1
-      ligne.update_column(:body, corps) unless a_blanc
+      changed += 1
+      row.update_column(:body, body) unless dry_run
     end
-    puts "[slack:emojis] #{changees} ligne(s) #{a_blanc ? "à convertir — À BLANC (CONFIRM=oui-convertir pour écrire)" : "converties"}"
+    puts "[slack:emojis] #{changed} ligne(s) #{dry_run ? "à convertir — À BLANC (CONFIRM=oui-convertir pour écrire)" : "converties"}"
   end
 end

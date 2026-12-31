@@ -40,7 +40,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
 
     private
 
-    def note(nom) = (@appels << nom) && yield
+    def note(name) = (@appels << name) && yield
   end
 
   setup do
@@ -64,20 +64,20 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
 
   # ── Le décor ──────────────────────────────────────────────────────────────
 
-  def poser_plant(espece, projet: @design, parent: nil)
+  def poser_plant(species, projet: @design, parent: nil)
     Recording.compose!(bucket: projet, creator: @user, parent: parent || concept_de(projet),
-                       recordable: PlantMarker.new(x: 0.4, y: 0.6, species_name: espece),
-                       title: espece)
+                       recordable: PlantMarker.new(x: 0.4, y: 0.6, species_name: species),
+                       title: species)
   end
 
-  def poser_element(kind, nom, projet: @design)
+  def poser_element(kind, name, projet: @design)
     points = kind == "water" ? [ [ 0.1, 0.1 ], [ 0.2, 0.1 ], [ 0.2, 0.2 ] ] : [ [ 0.3, 0.3 ] ]
-    feature = CanvasFeature.new(kind: kind, name: nom, geometry: { "points" => points })
+    feature = CanvasFeature.new(kind: kind, name: name, geometry: { "points" => points })
     Recording.compose!(bucket: projet, creator: @user, parent: concept_de(projet),
                        recordable: feature, title: feature.display_label)
   end
 
-  def concept_de(projet) = projet.tools.find_by(kind: "plan").root_recording
+  def concept_de(project) = project.tools.find_by(kind: "plan").root_recording
 
   def media(id, lat: nil, lng: nil, caption: nil)
     ImmichClient::Media.new(id: id, kind: "IMAGE", duration: nil, caption: caption,
@@ -98,14 +98,14 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   end
 
   # Le geste livré, tel que la visionneuse le pose.
-  def rattacher(asset_id, sujet, projet: @design, **options)
+  def rattacher(asset_id, topic, projet: @design, **options)
     post project_worksite_photo_links_path(projet),
-         params: { asset_id: asset_id, subject_recording_id: sujet.id }, **options
+         params: { asset_id: asset_id, subject_recording_id: topic.id }, **options
   end
 
-  def lien_de(sujet)
+  def lien_de(topic)
     Recording.where(recordable_type: "WorksitePhotoLink")
-             .find { |r| r.recordable.subject_recording_id == sujet.id }
+             .find { |r| r.recordable.subject_recording_id == topic.id }
   end
 
   # ══ 1. Le rattachement se pose, et c'est un objet de la SPINE ══════════════
@@ -142,8 +142,8 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
     recording = lien_de(@pommier)
 
     # Commentaires — sans une ligne de code dédiée.
-    commentaire = recording.comment!(creator: @user, body: "<div>Collet enterré, à reprendre</div>")
-    assert_equal recording.id, commentaire.parent_id
+    comment = recording.comment!(creator: @user, body: "<div>Collet enterré, à reprendre</div>")
+    assert_equal recording.id, comment.parent_id
     assert_equal 1, recording.children.active.where(recordable_type: "Comment").count
 
     # Activité — l'événement est posé par le geste, sur la spine partagée.
@@ -287,13 +287,13 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   # ══ 5. Les invariants de la spine ══════════════════════════════════════════
 
   test "un plant d'un AUTRE projet est refusé — les projets sont la colonne vertébrale" do
-    autre = Project.create!(hub: @hub, name: "Chantier voisin", kind: "design",
+    other = Project.create!(hub: @hub, name: "Chantier voisin", kind: "design",
                             creator: @user, access: "all_access")
-    autre.install_tool!(kind: "plan", creator: @user)
-    etranger = poser_plant("Noyer du voisin", projet: autre)
+    other.install_tool!(kind: "plan", creator: @user)
+    foreign = poser_plant("Noyer du voisin", projet: other)
 
     assert_no_difference -> { Recording.where(recordable_type: "WorksitePhotoLink").count } do
-      rattacher("photo-1", etranger)
+      rattacher("photo-1", foreign)
     end
     assert_response :see_other
     assert_equal I18n.t("errors.worksite_photo_link.subject_other_project"), flash[:alert]
@@ -301,11 +301,11 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
 
   test "un sujet qui n'est ni plant ni élément de calque est refusé" do
     todoset = @design.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @design, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @design, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Plantation")
 
     assert_no_difference -> { Recording.where(recordable_type: "WorksitePhotoLink").count } do
-      rattacher("photo-1", liste)
+      rattacher("photo-1", list)
     end
     assert_equal I18n.t("errors.worksite_photo_link.subject_not_attachable"), flash[:alert]
   end
@@ -323,28 +323,28 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   # c'est la seule preuve qui compte : un contrôleur qui garderait seul serait
   # contourné par le jeton.
   test "la spine refuse un sujet étranger même sans passer par l'écran" do
-    autre = Project.create!(hub: @hub, name: "Chantier voisin", kind: "design",
+    other = Project.create!(hub: @hub, name: "Chantier voisin", kind: "design",
                             creator: @user, access: "all_access")
-    autre.install_tool!(kind: "plan", creator: @user)
-    etranger = poser_plant("Noyer du voisin", projet: autre)
+    other.install_tool!(kind: "plan", creator: @user)
+    foreign = poser_plant("Noyer du voisin", projet: other)
 
-    erreur = assert_raises(ActiveRecord::RecordInvalid) do
+    error = assert_raises(ActiveRecord::RecordInvalid) do
       Recording.compose!(bucket: @design, creator: @user, parent: @concept,
-                         recordable: WorksitePhotoLink.new(asset_id: "photo-1", subject_recording: etranger),
+                         recordable: WorksitePhotoLink.new(asset_id: "photo-1", subject_recording: foreign),
                          title: "Photo")
     end
-    assert_match(/autre projet/, erreur.message)
+    assert_match(/autre projet/, error.message)
   end
 
   # ══ 6. La porte : lire n'est pas écrire ════════════════════════════════════
 
   test "un coordinateur non membre LIT l'album mais ne peut pas rattacher" do
     @design.update!(access: "invite_only")
-    lecteur = users(:two)
-    Membership.find_or_create_by!(user: lecteur, hub: @hub).update_column(:role, "member")
-    InterfaceGrant.find_or_create_by!(user: lecteur, hub: @hub, interface: "conceptio")
+    reader = users(:two)
+    Membership.find_or_create_by!(user: reader, hub: @hub).update_column(:role, "member")
+    InterfaceGrant.find_or_create_by!(user: reader, hub: @hub, interface: "conceptio")
 
-    sign_in_as lecteur
+    sign_in_as reader
     post switch_hub_path(@hub)
 
     # LECTURE — 200. Le chantier est listé dans Design Labs ; il ne peut pas
@@ -366,11 +366,11 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet d'un AUTRE hub n'existe pas — 404, jamais 403" do
-    autre_hub = hubs(:catalunya)
-    intrus = users(:two)
-    Membership.find_or_create_by!(user: intrus, hub: autre_hub).update!(role: "admin")
-    sign_in_as intrus
-    post switch_hub_path(autre_hub)
+    other_hub = hubs(:catalunya)
+    intruder = users(:two)
+    Membership.find_or_create_by!(user: intruder, hub: other_hub).update!(role: "admin")
+    sign_in_as intruder
+    post switch_hub_path(other_hub)
 
     avec_immich(medias: []) { get project_worksite_photos_path(@design) }
     assert_response :not_found
@@ -392,7 +392,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
       get project_worksite_photos_path(@design)
       delete project_worksite_photo_link_path(@design, lien_de(@pommier))
 
-      assert client.appels.all? { |appel| %i[albums album album_media thumbnail].include?(appel) },
+      assert client.appels.all? { |call| %i[albums album album_media thumbnail].include?(call) },
         "seules des lectures sont permises ; vu : #{client.appels.uniq.inspect}"
     end
     # L'album de la scène n'a pas bougé : ni son identifiant, ni son nom.

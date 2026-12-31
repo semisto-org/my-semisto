@@ -66,9 +66,9 @@ class ConceptioPresenceTest < ApplicationSystemTestCase
     #
     # Ce n'est pas la famille des oracles faibles : `data-cursor-user` n'existe
     # bien qu'APRÈS l'action. C'est l'action elle-même qui devait être répétable.
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
-    vu = false
-    until vu
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
+    seen = false
+    until seen
       using_session(:deuxieme) do
         page.execute_script(<<~JS)
           const svg = document.querySelector('[data-concept-canvas-target=svg]')
@@ -78,9 +78,9 @@ class ConceptioPresenceTest < ApplicationSystemTestCase
           }
         JS
       end
-      vu = has_selector?("[data-cursor-user='#{@two.id}']", wait: 1)
-      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      seen = has_selector?("[data-cursor-user='#{@two.id}']", wait: 1)
+      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
     end
-    assert vu, "le curseur de l'autre session n'est jamais apparu, malgré des rafales répétées"
+    assert seen, "le curseur de l'autre session n'est jamais apparu, malgré des rafales répétées"
   end
 end

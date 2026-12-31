@@ -65,13 +65,13 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   end
 
   test "calendrier unique : une série part entière dans l'Agenda du hub" do
-    serie = Recording.compose!(bucket: @source, creator: @user, parent: @schedule,
+    series = Recording.compose!(bucket: @source, creator: @user, parent: @schedule,
                                recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 5, 9),
                                                              recurrence: "weekly", recurrence_role: "series",
                                                              recurrence_until: Date.new(2026, 11, 30)),
                                title: "Point hebdo")
-    RecurrenceExpander.expand!(serie.recordable)
-    occurrences = serie.recordable.series_instances.filter_map(&:recording)
+    RecurrenceExpander.expand!(series.recordable)
+    occurrences = series.recordable.series_instances.filter_map(&:recording)
     assert_operator occurrences.size, :>, 1
 
     patch schedule_entry_path(occurrences.first),
@@ -79,8 +79,8 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
                     .merge(target_project_id: @cible.id, recurring_scope: "all")
 
     qg = @hub.ensure_hq!(@user)
-    assert_equal qg.id, serie.reload.bucket_id
-    serie.recordable.reload.series_instances.filter_map(&:recording).each do |r|
+    assert_equal qg.id, series.reload.bucket_id
+    series.recordable.reload.series_instances.filter_map(&:recording).each do |r|
       assert_equal qg.id, r.bucket_id, "occurrence #{r.id} restée dans l'ancien projet"
     end
     assert_equal [ @recording.id ],

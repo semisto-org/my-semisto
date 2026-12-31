@@ -144,24 +144,24 @@ class EchelleVisuelleLintTest < ActiveSupport::TestCase
   # Les mailers sont hors périmètre : un client mail ne connaît ni les
   # variables CSS ni les classes utilitaires — tout y est en dur par nécessité.
   # Le corps de la vue, commentaires ERB retirés.
-  def rendu(chemin) = File.read(chemin).gsub(COMMENTAIRE_ERB, "")
+  def rendu(path) = File.read(path).gsub(COMMENTAIRE_ERB, "")
 
   def self.vues
     Dir[Rails.root.join("app/views/**/*.erb")].reject { |f| f.include?("_mailer/") }
   end
 
   test "aucun cran d'échelle n'est inventé dans une vue de plus qu'hier" do
-    par_fichier = self.class.vues.filter_map do |f|
+    by_file = self.class.vues.filter_map do |f|
       n = rendu(f).scan(ECHAPPEMENT_TAILLE).size
       [ f.sub("#{Rails.root}/", ""), n ] if n > 0
     end
-    total = par_fichier.sum(&:last)
+    total = by_file.sum(&:last)
 
     assert_operator total, :<=, PLAFOND_TAILLES, <<~MSG
       #{total} échappements de taille (`text-[Npx]`) contre #{PLAFOND_TAILLES} au plafond.
       Le compte ne monte pas. Remède : poser la valeur dans `@theme`
       (app/assets/tailwind/application.css) et l'appeler par son nom.
-      Les plus chargés : #{par_fichier.max_by(5, &:last).map { |f, n| "#{f} (#{n})" }.join(', ')}
+      Les plus chargés : #{by_file.max_by(5, &:last).map { |f, n| "#{f} (#{n})" }.join(', ')}
     MSG
 
     assert_equal PLAFOND_TAILLES, total, <<~MSG
@@ -171,16 +171,16 @@ class EchelleVisuelleLintTest < ActiveSupport::TestCase
   end
 
   test "aucune couleur n'est écrite à la main dans une vue de plus qu'hier" do
-    fichiers = self.class.vues.select { |f| rendu(f).match?(COULEUR_EN_DUR) }
+    files = self.class.vues.select { |f| rendu(f).match?(COULEUR_EN_DUR) }
       .map { |f| f.sub("#{Rails.root}/", "") }.sort
 
-    assert_operator fichiers.size, :<=, PLAFOND_FICHIERS_HEX, <<~MSG
-      #{fichiers.size} vues portent une couleur en dur contre #{PLAFOND_FICHIERS_HEX} au plafond.
+    assert_operator files.size, :<=, PLAFOND_FICHIERS_HEX, <<~MSG
+      #{files.size} vues portent une couleur en dur contre #{PLAFOND_FICHIERS_HEX} au plafond.
       Remède : un token dans `@theme`, ou un helper de couleur (`pole_color`, `avatar_color`).
     MSG
 
-    assert_equal PLAFOND_FICHIERS_HEX, fichiers.size, <<~MSG
-      Le compte est descendu à #{fichiers.size} : descends `PLAFOND_FICHIERS_HEX` d'autant.
+    assert_equal PLAFOND_FICHIERS_HEX, files.size, <<~MSG
+      Le compte est descendu à #{files.size} : descends `PLAFOND_FICHIERS_HEX` d'autant.
     MSG
   end
 
@@ -191,17 +191,17 @@ class EchelleVisuelleLintTest < ActiveSupport::TestCase
   GLYPHE_HORS_BOITE = /["'`]([^"'`\n]*(?<![\w-])text-glyph(?![\w-])[^"'`\n]*)["'`]/
 
   test "aucun texte sous le plancher de 13 px" do
-    fautifs = (self.class.vues + Dir[Rails.root.join("app/{helpers,javascript}/**/*.{rb,js}")]).filter_map do |f|
+    faulty = (self.class.vues + Dir[Rails.root.join("app/{helpers,javascript}/**/*.{rb,js}")]).filter_map do |f|
       f.sub("#{Rails.root}/", "") if File.read(f).match?(SOUS_PLANCHER)
     end
-    assert_empty fautifs, "Texte sous 13 px (text-micro/badge/meta ou text-[≤12px]) : passe-le à `text-xs`."
+    assert_empty faulty, "Texte sous 13 px (text-micro/badge/meta ou text-[≤12px]) : passe-le à `text-xs`."
   end
 
   test "text-glyph ne sert qu'aux petites boîtes carrées" do
-    fautifs = (self.class.vues + Dir[Rails.root.join("app/{helpers,javascript}/**/*.{rb,js}")]).flat_map do |f|
+    faulty = (self.class.vues + Dir[Rails.root.join("app/{helpers,javascript}/**/*.{rb,js}")]).flat_map do |f|
       File.read(f).scan(GLYPHE_HORS_BOITE).flatten.reject { |cl| cl.match?(/(?<![\w-])h-(?:3\.5|4|5|6|\[\d+px\])(?![\w.-])/) }
               .map { |cl| "#{f.sub("#{Rails.root}/", "")} : #{cl}" }
     end
-    assert_empty fautifs, "`text-glyph` hors d'une boîte de 14 à 24 px :\n#{fautifs.join("\n")}"
+    assert_empty faulty, "`text-glyph` hors d'une boîte de 14 à 24 px :\n#{faulty.join("\n")}"
   end
 end

@@ -42,14 +42,14 @@ class AdministratioAccueil
   # structure assujettie, la prochaine assemblée générale.
   def echeances(today: Date.current)
     @echeances ||= begin
-      tva = structures_assujetties.map do |st|
+      vat = structures_assujetties.map do |st|
         q, due = prochaine_tva(today, structure: st)
         Echeance.new(:tva, due, q.label, st.name, [ :tva, { quarter: q.key, structure_id: st.id } ])
       end
       ag = GeneralAssembly.next_for(hub, on: today, structure: structure)
-      liste = tva
-      liste += [ Echeance.new(:ag, ag.held_on, ag.title.presence, ag.structure&.name, [ :general_assemblies, {} ]) ] if ag
-      liste.sort_by(&:date)
+      list = vat
+      list += [ Echeance.new(:ag, ag.held_on, ag.title.presence, ag.structure&.name, [ :general_assemblies, {} ]) ] if ag
+      list.sort_by(&:date)
     end
   end
 
@@ -66,24 +66,24 @@ class AdministratioAccueil
   # Sommes TTC par mois sur `range` jusqu'au mois en cours (mois sans pièce = 0),
   # pour les courbes.
   def serie_mensuelle(scope, date_sql, range)
-    mois = mois_de(range).select { |m| m <= Date.current }
-    sommes = scope.where("#{date_sql} BETWEEN ? AND ?", range.first, range.last)
+    month = mois_de(range).select { |m| m <= Date.current }
+    sums = scope.where("#{date_sql} BETWEEN ? AND ?", range.first, range.last)
                   .group(Arel.sql("date_trunc('month', #{date_sql})"))
                   .sum(:total_incl_vat_cents)
                   .transform_keys { |k| k.to_date.beginning_of_month }
-    mois.map { |m| sommes[m].to_i }
+    month.map { |m| sums[m].to_i }
   end
 
   # Solde de la caisse à la fin de chaque mois de `range` (mois futurs exclus).
-  def solde_mensuel(caisse, range)
-    mois = mois_de(range).select { |m| m <= Date.current }
-    return [] if mois.empty?
-    avant = caisse.transactions.where(date: ...mois.first).sum(:amount_cents)
-    par_mois = caisse.transactions.where(date: mois.first..mois.last.end_of_month)
+  def solde_mensuel(cash_register, range)
+    month = mois_de(range).select { |m| m <= Date.current }
+    return [] if month.empty?
+    before = cash_register.transactions.where(date: ...month.first).sum(:amount_cents)
+    by_month = cash_register.transactions.where(date: month.first..month.last.end_of_month)
                      .group(Arel.sql("date_trunc('month', date)")).sum(:amount_cents)
                      .transform_keys { |k| k.to_date.beginning_of_month }
-    cumul = avant
-    mois.map { |m| cumul += par_mois[m].to_i }
+    running_total = before
+    month.map { |m| running_total += by_month[m].to_i }
   end
 
   def mois_de(range)
@@ -117,38 +117,38 @@ class AdministratioAccueil
 
   # 2026-10-21 — les pièces entrées dans les comptes qui attendent encore leur
   # justificatif : le point de départ de la compta du trimestre.
-  def sans_justificatif(cle, scope)
+  def sans_justificatif(key, scope)
     scope = scope.sans_justificatif
-    Ligne.new(:"#{cle}_sans_justificatif", :a_faire, scope.count, scope.sum(:total_incl_vat_cents),
-              [ (cle == :depenses ? :expenses : :revenues), { justificatif: "manquant" } ], nil)
+    Ligne.new(:"#{key}_sans_justificatif", :a_faire, scope.count, scope.sum(:total_incl_vat_cents),
+              [ (key == :depenses ? :expenses : :revenues), { justificatif: "manquant" } ], nil)
   end
 
-  def frais_km(status, ton)
+  def frais_km(status, tone)
     scope = par_structure(MileageClaim.visible_to(user, hub)).where(status: status)
     scope = scope.where(created_at: periode.first.beginning_of_day..periode.last.end_of_day) if periode
-    Ligne.new(:"frais_km_#{status}", ton, scope.count, scope.sum(:amount_cents),
+    Ligne.new(:"frais_km_#{status}", tone, scope.count, scope.sum(:amount_cents),
               [ :mileage_claims, { status: status } ], nil)
   end
 
   # Audit comptable (#1583) — les exercices terminés mais encore ouverts. La
   # ligne mène au plus ancien : c'est par lui que la clôture commence.
   def exercices_a_cloturer
-    liste = par_structure(FiscalYear.a_cloturer(hub)).includes(:structure).to_a
-    return Ligne.new(:exercices_a_cloturer, :a_faire, 0, nil, nil, nil) if liste.empty?
-    plus_ancien = liste.first
-    hint = [ :exercice_a_cloturer, { count: liste.size, exercice: plus_ancien.label, structure: plus_ancien.structure.name } ]
-    Ligne.new(:exercices_a_cloturer, :a_faire, liste.size, nil, [ :fiscal_year, { id: plus_ancien.id } ], hint)
+    list = par_structure(FiscalYear.a_cloturer(hub)).includes(:structure).to_a
+    return Ligne.new(:exercices_a_cloturer, :a_faire, 0, nil, nil, nil) if list.empty?
+    older = list.first
+    hint = [ :exercice_a_cloturer, { count: list.size, exercice: older.label, structure: older.structure.name } ]
+    Ligne.new(:exercices_a_cloturer, :a_faire, list.size, nil, [ :fiscal_year, { id: older.id } ], hint)
   end
 
   # Même compte que les pastilles de la liste des membres
   # (`MemberEnrollment.fee_status_counts`).
-  def cotisations(statut, ton)
+  def cotisations(status, tone)
     @inscriptions ||= par_structure(hub.member_enrollments).includes(:membership_fees).to_a
     @comptes_cotisations ||= MemberEnrollment.fee_status_counts(@inscriptions)
-    choisies = @inscriptions.select { |e| e.fee_status == statut }
-    montant = statut == :pending ? choisies.sum { |e| e.membership_fees.select { |f| f.status == "pending" }.sum(&:amount_cents) } : nil
-    Ligne.new(:"cotisations_#{statut}", ton, @comptes_cotisations[statut.to_s].to_i, montant,
-              [ :members, { fee_status: statut.to_s } ], nil)
+    chosen = @inscriptions.select { |e| e.fee_status == status }
+    amount = status == :pending ? chosen.sum { |e| e.membership_fees.select { |f| f.status == "pending" }.sum(&:amount_cents) } : nil
+    Ligne.new(:"cotisations_#{status}", tone, @comptes_cotisations[status.to_s].to_i, amount,
+              [ :members, { fee_status: status.to_s } ], nil)
   end
 
   def devenir_effectif
@@ -161,7 +161,7 @@ class AdministratioAccueil
   end
 
   def structures_assujetties
-    liste = structure ? [ structure ] : hub.structures.ordered.to_a
-    liste.reject(&:franchise?)
+    list = structure ? [ structure ] : hub.structures.ordered.to_a
+    list.reject(&:franchise?)
   end
 end

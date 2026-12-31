@@ -11,12 +11,12 @@ module Api
     # coordination.
     class MyAcademyDocumentsController < Academio::BaseController
       def show
-        projet = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
-        absence, racine_id = racine_du_coffre(projet)
+        project = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
+        absence, root_id = racine_du_coffre(project)
         render json: AcademyDocumentsResource.new(
-          { projet: projet, absence: absence, racine_id: racine_id,
-            dossier_formateurs_id: (dossier_formateurs_id if racine_id),
-            peut_ecrire: racine_id.present? && projet.writable_by?(Current.user) }
+          { projet: project, absence: absence, racine_id: root_id,
+            dossier_formateurs_id: (dossier_formateurs_id if root_id),
+            peut_ecrire: root_id.present? && project.writable_by?(Current.user) }
         ).serialize
       end
 
@@ -27,27 +27,27 @@ module Api
       def dossier_formateurs
         return render_error("impersonation_refused", :forbidden, message: I18n.t("academio.documents.impersonation_refused")) if Current.impersonation
 
-        projet = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
-        _absence, racine_id = racine_du_coffre(projet)
-        return render_not_found unless racine_id
-        return render_error("read_only_project", :forbidden) unless projet.writable_by?(Current.user)
+        project = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
+        _absence, root_id = racine_du_coffre(project)
+        return render_not_found unless root_id
+        return render_error("read_only_project", :forbidden) unless project.writable_by?(Current.user)
 
-        ressources = ::MySemisto::TrainerResources.new(Current.hub)
-        existant = ressources.folder
-        dossier = existant || ressources.ensure!(creator: Current.user)
-        render json: { dossier_formateurs_id: dossier.id }, status: (existant ? :ok : :created)
+        resources = ::MySemisto::TrainerResources.new(Current.hub)
+        existing = resources.folder
+        folder = existing || resources.ensure!(creator: Current.user)
+        render json: { dossier_formateurs_id: folder.id }, status: (existing ? :ok : :created)
       end
 
       private
 
-      def racine_du_coffre(projet)
-        return [ :no_project, nil ] unless projet
+      def racine_du_coffre(project)
+        return [ :no_project, nil ] unless project
 
-        outil = projet.tools.visible.where(kind: "vault").ordered.first
-        return [ :no_vault, nil ] unless outil&.root_recording_id
-        return [ :no_access, nil ] unless openable_recordings.where(recordable_type: "Vault").exists?(id: outil.root_recording_id)
+        tool = project.tools.visible.where(kind: "vault").ordered.first
+        return [ :no_vault, nil ] unless tool&.root_recording_id
+        return [ :no_access, nil ] unless openable_recordings.where(recordable_type: "Vault").exists?(id: tool.root_recording_id)
 
-        [ nil, outil.root_recording_id ]
+        [ nil, tool.root_recording_id ]
       end
 
       # Le dossier « Espace formateur » (`MySemisto::TrainerResources`), s'il

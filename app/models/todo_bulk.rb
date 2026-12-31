@@ -66,8 +66,8 @@ class TodoBulk
     end
   end
 
-  def due(valeur)
-    date = Date.parse(valeur.to_s) rescue nil
+  def due(value)
+    date = Date.parse(value.to_s) rescue nil
     return 0 if date.nil?
 
     @selection.count { |todo| todo.recordable.update(due_on: date) && journaliser(todo, "updated") }
@@ -77,21 +77,21 @@ class TodoBulk
   # Une tâche SANS échéance n'est pas touchée — lui en inventer une serait
   # décider à la place de quelqu'un.
   def shift(days)
-    jours = days.to_i
-    return 0 if jours.zero?
+    days_list = days.to_i
+    return 0 if days_list.zero?
 
     @selection.count do |todo|
       t = todo.recordable
       next false if t.due_on.blank?
 
-      t.update(due_on: t.due_on + jours.days) && journaliser(todo, "updated")
+      t.update(due_on: t.due_on + days_list.days) && journaliser(todo, "updated")
     end
   end
 
-  def move(cible)
-    return 0 if cible.nil?
+  def move(target)
+    return 0 if target.nil?
 
-    @selection.reject { |todo| todo.parent_id == cible.id }
-              .count { |todo| todo.move_to_list!(cible, actor: @actor) && journaliser(todo, "updated") }
+    @selection.reject { |todo| todo.parent_id == target.id }
+              .count { |todo| todo.move_to_list!(target, actor: @actor) && journaliser(todo, "updated") }
   end
 end

@@ -11,29 +11,29 @@ module CalendarHubHelper
   # toute la journée », « Du samedi 12 au lundi 14 septembre ». Weekdays stay
   # lowercase in French; only the sentence opener « Du » is capitalised.
   def cal_hub_when(entry)
-    debut = entry.starts_at.to_date
-    fin   = (entry.ends_at || entry.starts_at).to_date
-    if fin > debut
-      de = debut.month == fin.month ? l(debut, format: "%A %-d") : l(debut, format: "%A %-d %B")
-      return t("ui.cal_hub_from_to", from: de, to: l(fin, format: "%A %-d %B"))
+    start = entry.starts_at.to_date
+    finish   = (entry.ends_at || entry.starts_at).to_date
+    if finish > start
+      de = start.month == finish.month ? l(start, format: "%A %-d") : l(start, format: "%A %-d %B")
+      return t("ui.cal_hub_from_to", from: de, to: l(finish, format: "%A %-d %B"))
     end
 
-    jour = l(debut, format: "%A %-d %B")
-    heure = entry.all_day ? t("ui.cal_hub_all_day") : entry.starts_at.strftime("%H:%M")
-    "#{jour} · #{heure}"
+    day = l(start, format: "%A %-d %B")
+    hour = entry.all_day ? t("ui.cal_hub_all_day") : entry.starts_at.strftime("%H:%M")
+    "#{day} · #{hour}"
   end
 
   # ISC-1468 — « mar. 1 · rien de prévu » (un jour), « 23 – 24 sept. · rien de
   # prévu » (plusieurs). La fenêtre de l'agenda est un mois : les bornes d'une
   # plage vide partagent donc toujours leur mois.
   def cal_hub_empty_run(days)
-    libelle = if days.size == 1
+    label = if days.size == 1
       # rails-i18n abrège « lun » sans point ; la maquette écrit « mar. 1 ».
       "#{l(days.first, format: '%a').delete_suffix('.')}. #{days.first.day}"
     else
       "#{days.first.day} – #{l(days.last, format: '%-d %b')}"
     end
-    t("ui.cal_hub_nothing_run", days: libelle)
+    t("ui.cal_hub_nothing_run", days: label)
   end
 
   # ISC-1468 — « Semaine du 7 septembre » (le lundi de la semaine).
@@ -45,7 +45,7 @@ module CalendarHubHelper
   # rend « lun. » ; la grille les veut sans point — les capitales « LUN »
   # viennent du CSS `uppercase`, le texte reste en minuscules).
   def cal_hub_weekday_labels
-    noms = t("date.abbr_day_names")
-    (noms.drop(1) + noms.first(1)).map { |n| n.delete_suffix(".") }
+    names = t("date.abbr_day_names")
+    (names.drop(1) + names.first(1)).map { |n| n.delete_suffix(".") }
   end
 end

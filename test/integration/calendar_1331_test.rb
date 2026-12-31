@@ -30,30 +30,30 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
   # Le décor est posé PAR @patron : depuis #1170 la garde d'écriture refuse
   # toute écriture dans un projet dont `Current.user` n'est pas membre.
   def en_tant_que_patron
-    precedent = Current.user
+    previous = Current.user
     Current.user = @patron
     Current.projets_ecrivables = nil
     yield
   ensure
-    Current.user = precedent
+    Current.user = previous
     Current.projets_ecrivables = nil
   end
 
-  def projet_avec_agenda(nom)
+  def projet_avec_agenda(name)
     en_tant_que_patron do
-      projet = Project.create!(hub: @hub, name: nom, kind: "circle",
+      project = Project.create!(hub: @hub, name: name, kind: "circle",
                                access: "invite_only", creator: @patron)
-      projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
-      projet
+      project.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
+      project
     end
   end
 
-  def evenement(projet, titre:, starts_at: Date.current.noon, ends_at: nil,
+  def evenement(project, titre:, starts_at: Date.current.noon, ends_at: nil,
                 all_day: false, participants: [])
     en_tant_que_patron do
       rec = Recording.compose!(
-        bucket: projet, creator: @patron,
-        parent: projet.tools.find_by(kind: "schedule").root_recording,
+        bucket: project, creator: @patron,
+        parent: project.tools.find_by(kind: "schedule").root_recording,
         recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at, all_day: all_day),
         title: titre
       )
@@ -62,26 +62,26 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     end
   end
 
-  def agenda_de(projet) = projet.tools.find_by(kind: "schedule").root_recording
+  def agenda_de(project) = project.tools.find_by(kind: "schedule").root_recording
 
-  def puce_de(titre)
-    css_select("[data-testid=cal-event]").find { |n| n["title"].to_s.include?(titre) }
+  def puce_de(title)
+    css_select("[data-testid=cal-event]").find { |n| n["title"].to_s.include?(title) }
   end
 
   # Les requêtes réellement jouées, hors bruit (schéma, transactions) — le
   # patron de `current_event_button_test`, faute d'`assert_queries_count` maison
   # à l'`ActiveSupport::TestCase` de l'application.
   def mesurer
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA" ||
               charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
-      requetes << charge[:sql].to_s
+      queries << charge[:sql].to_s
     end
     yield
-    [ requetes.size, requetes ]
+    [ queries.size, queries ]
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
   # ── ISC-1406 — le titre se replie sur deux lignes ───────────────────────────
@@ -96,11 +96,11 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
-    titre = css_select("[data-testid=cal-event-title]").first
-    assert titre, "la puce doit porter son titre"
-    assert_includes titre["class"], "line-clamp-2",
+    title = css_select("[data-testid=cal-event-title]").first
+    assert title, "la puce doit porter son titre"
+    assert_includes title["class"], "line-clamp-2",
       "le titre se replie sur deux lignes — Basecamp ne coupe pas au premier mot"
-    assert_not_includes titre["class"].split, "truncate",
+    assert_not_includes title["class"].split, "truncate",
       "`truncate` et `line-clamp-2` ne cohabitent pas : le premier gagne, et on serait revenu à une ligne"
   end
 
@@ -111,8 +111,8 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     # À l'heure du banc : posé à midi sans plus, l'événement devenait « en cours »
     # (`is-live`) quand la suite tournait entre midi et 13 h. On le pose demain,
     # ou hier le dernier jour du mois, pour rester dans la grille affichée.
-    jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
-    evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
+    day = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
+    evenement(@collectif, titre: "Comite de pilotage", starts_at: day.noon)
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
@@ -128,23 +128,23 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     # À l'heure du banc : posé à midi sans plus, l'événement devenait « en cours »
     # (`is-live`) quand la suite tournait entre midi et 13 h. On le pose demain,
     # ou hier le dernier jour du mois, pour rester dans la grille affichée.
-    jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
-    evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
+    day = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
+    evenement(@collectif, titre: "Comite de pilotage", starts_at: day.noon)
 
     get calendar_path(view: "calendar", ancienne: 1)
-    mienne = puce_de("Weekly Academy")
-    autre  = puce_de("Comite de pilotage")
+    mine = puce_de("Weekly Academy")
+    other  = puce_de("Comite de pilotage")
 
-    assert_includes mienne["title"],      I18n.t("ui.cal_event_mine")
-    assert_includes mienne["aria-label"], I18n.t("ui.cal_event_mine"),
+    assert_includes mine["title"],      I18n.t("ui.cal_event_mine")
+    assert_includes mine["aria-label"], I18n.t("ui.cal_event_mine"),
       "ce que portait la pastille ne peut pas partir avec elle"
-    assert_not_includes autre["title"], I18n.t("ui.cal_event_mine")
+    assert_not_includes other["title"], I18n.t("ui.cal_event_mine")
   end
 
   test "ISC-1407 le BANDEAU garde sa pastille — c'est le seul marqueur qu'il puisse porter" do
-    debut = Date.current.beginning_of_month + 8
-    evenement(@collectif, titre: "Stage immersion", starts_at: debut.to_time,
-              ends_at: (debut + 2).to_time, all_day: true, participants: [ @stagiaire ])
+    start = Date.current.beginning_of_month + 8
+    evenement(@collectif, titre: "Stage immersion", starts_at: start.to_time,
+              ends_at: (start + 2).to_time, all_day: true, participants: [ @stagiaire ])
 
     get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_select "[data-testid=cal-event-span] [data-testid=cal-event-mine]", 1,
@@ -161,8 +161,8 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     # À l'heure du banc : posé à midi sans plus, l'événement devenait « en cours »
     # (`is-live`) quand la suite tournait entre midi et 13 h. On le pose demain,
     # ou hier le dernier jour du mois, pour rester dans la grille affichée.
-    jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
-    evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
+    day = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
+    evenement(@collectif, titre: "Comite de pilotage", starts_at: day.noon)
 
     get calendar_path(view: "calendar", ancienne: 1)
     classes = puce_de("Comite de pilotage")["class"].split
@@ -195,9 +195,9 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1409 sans heure, l'infobulle se referme sur « Projet · Titre »" do
-    jour = Date.current.beginning_of_month + 3
+    day = Date.current.beginning_of_month + 3
     evenement(@collectif, titre: "Journee portes ouvertes",
-              starts_at: jour.to_time, all_day: true)
+              starts_at: day.to_time, all_day: true)
 
     get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_equal "Cursus 2026-2027 · Journee portes ouvertes",
@@ -208,35 +208,35 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
 
   test "ISC-1410 le bandeau coupé porte « › », celui qui reprend porte « ‹ »" do
     # Samedi → mardi : deux segments, dans deux semaines.
-    samedi = Date.current.beginning_of_month.beginning_of_week(:monday) + 5
-    evenement(@collectif, titre: "Hortifolies 2026", starts_at: samedi.to_time,
-              ends_at: (samedi + 3).to_time, all_day: true)
+    saturday = Date.current.beginning_of_month.beginning_of_week(:monday) + 5
+    evenement(@collectif, titre: "Hortifolies 2026", starts_at: saturday.to_time,
+              ends_at: (saturday + 3).to_time, all_day: true)
 
     get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
-    bandes = css_select("[data-testid=cal-event-span]")
-    assert_equal 2, bandes.size, "une grille revient à la ligne : le bandeau se coupe à la semaine"
+    strips = css_select("[data-testid=cal-event-span]")
+    assert_equal 2, strips.size, "une grille revient à la ligne : le bandeau se coupe à la semaine"
 
-    coupe  = bandes.find { |b| b.css("[data-testid=cal-band-continue]").any? }
-    reprise = bandes.find { |b| b.css("[data-testid=cal-band-reprend]").any? }
-    assert coupe,   "le segment qui continue la semaine suivante doit porter « › »"
-    assert reprise, "le segment qui reprend doit porter « ‹ »"
-    assert_not_equal coupe.to_s, reprise.to_s, "ce sont deux segments distincts"
+    cut  = strips.find { |b| b.css("[data-testid=cal-band-continue]").any? }
+    resumption = strips.find { |b| b.css("[data-testid=cal-band-reprend]").any? }
+    assert cut,   "le segment qui continue la semaine suivante doit porter « › »"
+    assert resumption, "le segment qui reprend doit porter « ‹ »"
+    assert_not_equal cut.to_s, resumption.to_s, "ce sont deux segments distincts"
 
-    assert_equal "›", coupe.css("[data-testid=cal-band-continue]").first.text.strip
-    assert_equal "‹", reprise.css("[data-testid=cal-band-reprend]").first.text.strip
-    assert_equal "true", coupe.css("[data-testid=cal-band-continue]").first["aria-hidden"]
-    assert_equal "true", reprise.css("[data-testid=cal-band-reprend]").first["aria-hidden"]
+    assert_equal "›", cut.css("[data-testid=cal-band-continue]").first.text.strip
+    assert_equal "‹", resumption.css("[data-testid=cal-band-reprend]").first.text.strip
+    assert_equal "true", cut.css("[data-testid=cal-band-continue]").first["aria-hidden"]
+    assert_equal "true", resumption.css("[data-testid=cal-band-reprend]").first["aria-hidden"]
 
     # Le titre reste DANS le lien, aux deux bouts : une barre anonyme en tête de
     # semaine ne dit pas de quoi il s'agit.
-    assert bandes.all? { |b| b.text.include?("Hortifolies 2026") }
+    assert strips.all? { |b| b.text.include?("Hortifolies 2026") }
   end
 
   test "ISC-1410 un bandeau contenu dans sa semaine ne porte aucun chevron" do
-    mardi = Date.current.beginning_of_month.beginning_of_week(:monday) + 8
-    evenement(@collectif, titre: "Chantier de la semaine", starts_at: mardi.to_time,
-              ends_at: (mardi + 2).to_time, all_day: true)
+    tuesday = Date.current.beginning_of_month.beginning_of_week(:monday) + 8
+    evenement(@collectif, titre: "Chantier de la semaine", starts_at: tuesday.to_time,
+              ends_at: (tuesday + 2).to_time, all_day: true)
 
     get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_select "[data-testid=cal-event-span]", 1
@@ -250,17 +250,17 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
 
-    corps    = response.body
-    prev_pos = corps.index('data-testid="cal-prev"')
-    next_pos = corps.index('data-testid="cal-next"')
-    titre    = corps.index('data-testid="cal-month-picker"')
-    aujourd  = corps.index('data-shortcut="today"')
+    body    = response.body
+    prev_pos = body.index('data-testid="cal-prev"')
+    next_pos = body.index('data-testid="cal-next"')
+    title    = body.index('data-testid="cal-month-picker"')
+    today  = body.index('data-shortcut="today"')
 
-    assert prev_pos && next_pos && titre && aujourd
+    assert prev_pos && next_pos && title && today
     assert prev_pos < next_pos, "« mois précédent » d'abord"
-    assert next_pos < titre,
+    assert next_pos < title,
       "les deux flèches se suivent : le curseur ne traverse plus la barre pour avancer puis reculer"
-    assert titre < aujourd, "« Aujourd'hui » reste à droite"
+    assert title < today, "« Aujourd'hui » reste à droite"
   end
 
   test "ISC-1411 les flèches gardent leurs libellés, leurs raccourcis et leurs cibles" do
@@ -282,7 +282,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
   # PROJET garde ses trois (test suivant) — un paramètre explicite (`hub: true`)
   # sépare les deux rendus.
   test "ISC-1412/1463 la puce du hub montre les visages, trois au plus et un « +N »" do
-    sept = 7.times.map do |i|
+    seven = 7.times.map do |i|
       en_tant_que_patron do
         u = User.create!(email_address: "part#{i}-1331@example.com", password: "password",
                          full_name: "Participante #{i}")
@@ -290,23 +290,23 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
         u
       end
     end
-    evenement(@collectif, titre: "Comite elargi", participants: sept)
+    evenement(@collectif, titre: "Comite elargi", participants: seven)
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event] [data-testid=cal-event-participants]", 1
-    grappe = css_select("[data-testid=cal-event] [data-testid=cal-event-participants]").first
-    assert_equal 3, grappe.css("> span").count { |n| n["title"].present? },
+    cluster = css_select("[data-testid=cal-event] [data-testid=cal-event-participants]").first
+    assert_equal 3, cluster.css("> span").count { |n| n["title"].present? },
       "trois visages au plus sur le hub (« Carnet de saison », 2026-11-27)"
-    assert_includes grappe.text, "+4", "et le compte de ceux qui ne tiennent pas"
+    assert_includes cluster.text, "+4", "et le compte de ceux qui ne tiennent pas"
   end
 
   test "ISC-1412 un événement sans participant ne rend aucune grappe" do
     # À l'heure du banc : posé à midi sans plus, l'événement devenait « en cours »
     # (`is-live`) quand la suite tournait entre midi et 13 h. On le pose demain,
     # ou hier le dernier jour du mois, pour rester dans la grille affichée.
-    jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
-    evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
+    day = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
+    evenement(@collectif, titre: "Comite de pilotage", starts_at: day.noon)
 
     get calendar_path(view: "calendar", ancienne: 1)
     assert_select "[data-testid=cal-event]", 1
@@ -345,7 +345,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
   # lundi 26) : la case « aujourd'hui » n'y change rien non plus.
   test "ISC-1412 un mois à 20 événements ne coûte pas une requête de plus qu'un mois à 2" do
     travel_to Time.zone.local(2026, 10, 20, 9, 0)
-    vivier = 60.times.map do |i|
+    pool = 60.times.map do |i|
       en_tant_que_patron do
         u = User.create!(email_address: "n1-#{i}-1331@example.com", password: "password",
                          full_name: "Membre #{i}")
@@ -353,41 +353,41 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
         u
       end
     end
-    debut = Date.new(2026, 11, 1) # un dimanche : la frontière `proches` / `plus_tard`
-    poser = ->(i) do
+    start = Date.new(2026, 11, 1) # un dimanche : la frontière `proches` / `plus_tard`
+    set = ->(i) do
       evenement(@collectif, titre: "Reunion #{i}",
-                starts_at: (debut + i).in_time_zone.change(hour: 10),
-                participants: vivier[(i * 3), 3])
+                starts_at: (start + i).in_time_zone.change(hour: 10),
+                participants: pool[(i * 3), 3])
     end
 
-    2.times { |i| poser.call(i) }
+    2.times { |i| set.call(i) }
     # Une passe à blanc : le premier rendu charge des choses (traductions,
     # préférences) qu'on ne veut pas compter comme un coût de mois chargé.
-    get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1)
-    petit, = mesurer { get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1) }
+    get calendar_path(view: "calendar", month: start.strftime("%Y-%m"), ancienne: 1)
+    small, = mesurer { get calendar_path(view: "calendar", month: start.strftime("%Y-%m"), ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=cal-event-participants]", 2
     assert_select "[data-testid=upcoming-group-next_week] [data-testid=upcoming-event]", 1
     assert_select "[data-testid=upcoming-group-later] [data-testid=upcoming-event]", 1,
       "dès deux événements, `plus_tard` rend une ligne — sinon son préchargement sauterait et fausserait la mesure"
 
-    (2...20).each { |i| poser.call(i) }
-    get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1)
-    grand, sql = mesurer { get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1) }
+    (2...20).each { |i| set.call(i) }
+    get calendar_path(view: "calendar", month: start.strftime("%Y-%m"), ancienne: 1)
+    large, sql = mesurer { get calendar_path(view: "calendar", month: start.strftime("%Y-%m"), ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=cal-event-participants]", 20,
       "les vingt puces montrent bien leurs visages — sans quoi la mesure serait vide de sens"
     assert_select "[data-testid=upcoming-group-next_week] [data-testid=upcoming-event]", 1
     assert_select "[data-testid=upcoming-group-later] [data-testid=upcoming-event]", 4
 
-    assert_equal petit, grand,
+    assert_equal small, large,
       "dix fois plus d'événements, le même nombre de requêtes — sinon c'est un N+1 :\n#{sql.join("\n")}"
   end
 
   # L'isolation inter-hubs vaut aussi pour les visages : un participant est un
   # membre du projet, donc du hub, par construction — ce banc l'ancre.
   test "ISC-1412 aucun visage d'un autre hub n'entre dans la grille" do
-    etranger = en_tant_que_patron do
+    foreign = en_tant_que_patron do
       u = User.create!(email_address: "catalan-1331@example.com", password: "password",
                        full_name: "Jordi Catala")
       Membership.create!(user: u, hub: hubs(:catalunya), role: "member")
@@ -399,6 +399,6 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match(/Jordi Catala/, response.body)
     assert_select "[data-testid=cal-event-participants] span[title=?]", @stagiaire.display_name
-    assert_not_nil etranger
+    assert_not_nil foreign
   end
 end

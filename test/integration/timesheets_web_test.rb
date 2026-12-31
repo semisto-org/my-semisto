@@ -67,11 +67,11 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     get my_timesheets_path(format: :csv, from: "2026-07-01", to: "2026-07-03")
     assert_response :success
 
-    lignes = CSV.parse(response.body, headers: true)
-    natures = lignes.to_h { |l| [ l["Description"], [ l["Facturable"], l["Hors_forfait"] ] ] }
-    assert_equal %w[oui non], natures["Forfait"]
-    assert_equal %w[oui oui], natures["Dépassement"], "hors forfait RESTE facturable"
-    assert_equal %w[non non], natures["Semos"]
+    rows = CSV.parse(response.body, headers: true)
+    kinds = rows.to_h { |l| [ l["Description"], [ l["Facturable"], l["Hors_forfait"] ] ] }
+    assert_equal %w[oui non], kinds["Forfait"]
+    assert_equal %w[oui oui], kinds["Dépassement"], "hors forfait RESTE facturable"
+    assert_equal %w[non non], kinds["Semos"]
   end
 
   # ISC-1239 (#1242) — le Reporting du projet porte les mêmes trois totaux, et
@@ -93,8 +93,8 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=reporting-beyond-package-hours]", text: /1/
     assert_select "[data-testid=reporting-volunteer-hours]", text: /1/
 
-    natures = css_select("[data-testid=reporting-timesheet-nature]").map { |n| n.text.strip }
-    assert_equal 1, natures.count { |n| n.include?(I18n.t("ui.facturable_hors_forfait")) }
+    kinds = css_select("[data-testid=reporting-timesheet-nature]").map { |n| n.text.strip }
+    assert_equal 1, kinds.count { |n| n.include?(I18n.t("ui.facturable_hors_forfait")) }
   end
 
   # --- #112 : toggle « activer le suivi du temps » par projet -----------------

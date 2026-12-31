@@ -32,9 +32,9 @@ class ApiCurrentAgendaItemTest < ActionDispatch::IntegrationTest
     patch "/api/v1/recordings/#{@recording.id}/current_agenda_item", headers: @auth_orga,
           params: { agenda_item_id: @meteo.id }
     assert_response :success
-    corps = JSON.parse(response.body)["current_agenda_item"]
-    assert_equal @meteo.id, corps["current_agenda_item_id"]
-    assert_not_nil corps["current_agenda_item_since"]
+    body = JSON.parse(response.body)["current_agenda_item"]
+    assert_equal @meteo.id, body["current_agenda_item_id"]
+    assert_not_nil body["current_agenda_item_since"]
 
     # ISC-822 — l'état se relit sur le recording lui-même.
     get "/api/v1/recordings/#{@recording.id}", headers: @auth_orga
@@ -69,16 +69,16 @@ class ApiCurrentAgendaItemTest < ActionDispatch::IntegrationTest
 
   test "un point d'un autre événement est un 404 — l'isolation ne se contourne pas" do
     @entry.start_meeting!(@orga)
-    autre = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
+    other = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
                                recordable: ScheduleEntry.new(starts_at: 30.days.from_now),
                                title: "Autre réunion")
-    autre.recordable.designate_organizers!([ @orga.id ])
+    other.recordable.designate_organizers!([ @orga.id ])
     Current.user = @orga
-    intrus = autre.recordable.agenda_items.create!(kind: "point", title: "Intrus", position: 0)
+    intruder = other.recordable.agenda_items.create!(kind: "point", title: "Intrus", position: 0)
     Current.user = nil
 
     patch "/api/v1/recordings/#{@recording.id}/current_agenda_item", headers: @auth_orga,
-          params: { agenda_item_id: intrus.id }
+          params: { agenda_item_id: intruder.id }
     assert_response :not_found
     assert_nil @entry.reload.current_agenda_item_id
   end

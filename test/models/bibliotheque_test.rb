@@ -23,12 +23,12 @@ class BibliothequeTest < ActiveSupport::TestCase
   end
 
   test "a library recording is not a project" do
-    dossier = Recording.compose!(
+    folder = Recording.compose!(
       bucket: @library, creator: @admin, parent: @library.root_recording,
       recordable: Vault.new, title: "Statuts"
     )
-    assert_instance_of Library, dossier.bucket
-    assert_not_kind_of Project, dossier.bucket
+    assert_instance_of Library, folder.bucket
+    assert_not_kind_of Project, folder.bucket
   end
 
   test "membre actif with open enrollment can access; left member cannot" do
@@ -42,39 +42,39 @@ class BibliothequeTest < ActiveSupport::TestCase
   end
 
   test "folder restricted to a group hides content from others" do
-    groupe = Group.create!(hub: @hub, name: "Bureau")
-    dossier = Recording.compose!(
+    group = Group.create!(hub: @hub, name: "Bureau")
+    folder = Recording.compose!(
       bucket: @library, creator: @admin, parent: @library.root_recording,
       recordable: Vault.new, title: "Confidentiel"
     )
-    VaultGroupGrant.create!(recording: dossier, group: groupe)
-    GroupMembership.create!(group: groupe, user: @admin)
+    VaultGroupGrant.create!(recording: folder, group: group)
+    GroupMembership.create!(group: group, user: @admin)
 
-    assert Bibliotheque.peut_voir_dossier?(@admin, dossier)
-    assert_not Bibliotheque.peut_voir_dossier?(@autre, dossier)
+    assert Bibliotheque.peut_voir_dossier?(@admin, folder)
+    assert_not Bibliotheque.peut_voir_dossier?(@autre, folder)
 
-    fichier = Recording.compose!(
-      bucket: @library, creator: @admin, parent: dossier,
+    file = Recording.compose!(
+      bucket: @library, creator: @admin, parent: folder,
       recordable: Upload.new, title: "secret.pdf"
     )
-    assert Bibliotheque.peut_voir?(@admin, fichier)
-    assert_not Bibliotheque.peut_voir?(@autre, fichier)
+    assert Bibliotheque.peut_voir?(@admin, file)
+    assert_not Bibliotheque.peut_voir?(@autre, file)
   end
 
   test "child folder cannot reopen a restricted parent" do
-    groupe = Group.create!(hub: @hub, name: "CA")
-    GroupMembership.create!(group: groupe, user: @admin)
+    group = Group.create!(hub: @hub, name: "CA")
+    GroupMembership.create!(group: group, user: @admin)
     parent = Recording.compose!(
       bucket: @library, creator: @admin, parent: @library.root_recording,
       recordable: Vault.new, title: "Parent restreint"
     )
-    VaultGroupGrant.create!(recording: parent, group: groupe)
-    enfant = Recording.compose!(
+    VaultGroupGrant.create!(recording: parent, group: group)
+    child = Recording.compose!(
       bucket: @library, creator: @admin, parent: parent,
       recordable: Vault.new, title: "Enfant ouvert"
     )
 
-    assert_not Bibliotheque.peut_voir_dossier?(@autre, enfant)
+    assert_not Bibliotheque.peut_voir_dossier?(@autre, child)
   end
 
   test "Recording.in_hub includes library recordings" do
@@ -85,25 +85,25 @@ class BibliothequeTest < ActiveSupport::TestCase
     project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @admin)
     project.project_memberships.create!(user: @admin)
     vault = project.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
-    dossier = Recording.compose!(bucket: project, creator: @admin, parent: vault, recordable: Vault.new, title: "Plans")
-    doc = Document.post!(dossier, creator: @admin, title: "Coupe", body: "<p>A</p>", notify: "none")
+    folder = Recording.compose!(bucket: project, creator: @admin, parent: vault, recordable: Vault.new, title: "Plans")
+    doc = Document.post!(folder, creator: @admin, title: "Coupe", body: "<p>A</p>", notify: "none")
     comment = Recording.compose!(
       bucket: project, creator: @admin, parent: doc,
       recordable: Comment.new, title: "ok"
     )
 
-    assert dossier.movable_to_library?
-    dossier.move_to_library!(@library.root_recording, actor: @admin)
+    assert folder.movable_to_library?
+    folder.move_to_library!(@library.root_recording, actor: @admin)
 
-    [ dossier, doc, comment ].each(&:reload)
-    assert_equal "Library", dossier.bucket_type
-    assert_equal @library.id, dossier.bucket_id
-    assert_equal @library.root_recording_id, dossier.parent_id
+    [ folder, doc, comment ].each(&:reload)
+    assert_equal "Library", folder.bucket_type
+    assert_equal @library.id, folder.bucket_id
+    assert_equal @library.root_recording_id, folder.parent_id
     assert_equal "Library", doc.bucket_type
-    assert_equal dossier.id, doc.parent_id
+    assert_equal folder.id, doc.parent_id
     assert_equal "Library", comment.bucket_type
     assert_equal @library.id, comment.bucket_id
-    assert_not_equal project.id, dossier.bucket_id
+    assert_not_equal project.id, folder.bucket_id
   end
 
   test "vault tool root itself is not movable to library" do

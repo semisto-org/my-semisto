@@ -23,9 +23,9 @@ class MissionCrest
   }.freeze
 
   def self.prompt_for(mission)
-    motif = CATEGORY_MOTIFS[mission.category] || "a young edible forest with layered trees"
+    reason = CATEGORY_MOTIFS[mission.category] || "a young edible forest with layered trees"
     "Round embroidered patch badge, flat illustration, for a volunteer mission called \"#{mission.title}\" " \
-      "in a food forest association. Central motif: #{motif}. Warm natural palette of forest green, plum and soft cream, " \
+      "in a food forest association. Central motif: #{reason}. Warm natural palette of forest green, plum and soft cream, " \
       "stitched border, simple shapes, no text, no letters, centered on a plain off-white background."
   end
 

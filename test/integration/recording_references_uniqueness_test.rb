@@ -27,11 +27,11 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'un message ne rend le bloc des références qu'une seule fois" do
-    cible = compose_message("Compte rendu du chantier de mars", academy: true)
+    target = compose_message("Compte rendu du chantier de mars", academy: true)
     source = compose_message("Plan de plantation 2026", academy: true)
-    RecordingReference.create!(source_recording: source, target_recording: cible)
+    RecordingReference.create!(source_recording: source, target_recording: target)
 
-    get message_path(cible)
+    get message_path(target)
     assert_response :success
 
     # Le message d'échec est le TROISIÈME argument d'`assert_select` : glissé dans
@@ -52,8 +52,8 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
     # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
     # le bloc « Référencé dans » est celui de `FilDuRecording.test.tsx` et de `api_fil_gestes_commentaire_test`.
     session = session_academy!(hub: @hub, user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    document = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+    vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    document = Recording.compose!(bucket: session, creator: @user, parent: vault,
                                   recordable: Document.new, title: "Plan de gestion")
     document.recordable.update!(body: "<div>corps</div>")
     source = compose_message("Suite du plan de gestion", academy: true)
@@ -80,13 +80,13 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
     def compose_message(title, academy: false)
       if academy
         @session ||= session_academy!(hub: @hub, user: @user)
-        projet = @session
-        tableau = (@tableau_session ||= @session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording)
+        project = @session
+        table = (@tableau_session ||= @session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording)
       else
-        projet = @project
-        tableau = @board
+        project = @project
+        table = @board
       end
-      message = Recording.compose!(bucket: projet, creator: @user, parent: tableau,
+      message = Recording.compose!(bucket: project, creator: @user, parent: table,
                                    recordable: Message.new, title: title)
       message.recordable.update!(body: "<div>#{title}</div>")
       message

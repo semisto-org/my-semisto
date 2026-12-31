@@ -79,10 +79,10 @@ class ParticipantsRefundTest < ActionDispatch::IntegrationTest
 
   test "le paiement d'une autre inscription est introuvable par cette fiche" do
     contact = @hub.contacts.create!(kind: "person", first_name: "Autre", email: "autre@example.com")
-    autre = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
+    other = Recording.compose!(bucket: @activity, creator: @user, parent: @list,
       recordable: Participant.new(contact: contact, participant_category: @cat, status: "registered", source: "manual"),
       title: "Autre").recordable
-    payment = autre.payments.create!(amount_cents: 35000, kind: "deposit", status: "paid", paid_at: Time.current, stripe_payment_intent_id: "pi_autre")
+    payment = other.payments.create!(amount_cents: 35000, kind: "deposit", status: "paid", paid_at: Time.current, stripe_payment_intent_id: "pi_autre")
 
     post refund_payment_participant_path(@recording, payment_id: payment.id)
     assert_response :not_found

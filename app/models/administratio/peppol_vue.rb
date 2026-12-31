@@ -28,60 +28,60 @@ class Administratio::PeppolVue
   def factures = @hub.billit_invoices.cost
 
   def as_json(*)
-    a_traiter = factures.pending.count
-    traitees = factures.processed.count
+    to_process = factures.pending.count
+    processed = factures.processed.count
     scope = if vue == "processed"
       factures.processed.order(processed_at: :desc, id: :desc).includes(:expense, :processed_by)
     else
       factures.pending.recent.with_attached_document
     end
-    total = vue == "processed" ? traitees : a_traiter
-    lignes = scope.limit(PLAFOND).to_a
+    total = vue == "processed" ? processed : to_process
+    rows = scope.limit(PLAFOND).to_a
     {
       vue: vue,
-      compteurs: { a_traiter: a_traiter, traitees: traitees },
+      compteurs: { a_traiter: to_process, traitees: processed },
       colonnes: colonnes,
-      lignes: lignes.map { |f| vue == "processed" ? ligne_traitee(f) : ligne_a_traiter(f) },
-      total: total, plafond: PLAFOND, tronque: total > lignes.size,
+      lignes: rows.map { |f| vue == "processed" ? ligne_traitee(f) : ligne_a_traiter(f) },
+      total: total, plafond: PLAFOND, tronque: total > rows.size,
       totaux: { ttc_cents: scope.unscope(:order, :includes).sum(:total_incl_vat_cents).to_i }
     }
   end
 
   # La fiche d'une facture du hub : ce qu'elle dit, et selon son état les
   # propositions et la recherche (`q`), ou ce qui en est sorti.
-  def fiche(facture, q: nil)
+  def fiche(invoice, q: nil)
     q = q.to_s.strip.presence
-    corps = {
-      id: facture.id,
-      nom: facture.name,
-      statut: { cle: facture.status, libelle: statut(facture) },
-      date: facture.order_date&.iso8601,
-      numero: facture.order_number.presence,
-      objet: facture.title.presence,
-      communication: facture.payment_reference.presence,
-      fournisseur: { nom: facture.counterparty.presence, tva: facture.counterparty_vat.presence,
-                     email: facture.counterparty_email.presence, pays: facture.counterparty_country.presence },
-      ht_cents: facture.amount_excl_vat_cents.to_i, tva_cents: facture.vat_cents.to_i, ttc_cents: facture.total_incl_vat_cents.to_i,
-      groupes_tva: Array(facture.vat_groups).map do |g|
+    body = {
+      id: invoice.id,
+      nom: invoice.name,
+      statut: { cle: invoice.status, libelle: statut(invoice) },
+      date: invoice.order_date&.iso8601,
+      numero: invoice.order_number.presence,
+      objet: invoice.title.presence,
+      communication: invoice.payment_reference.presence,
+      fournisseur: { nom: invoice.counterparty.presence, tva: invoice.counterparty_vat.presence,
+                     email: invoice.counterparty_email.presence, pays: invoice.counterparty_country.presence },
+      ht_cents: invoice.amount_excl_vat_cents.to_i, tva_cents: invoice.vat_cents.to_i, ttc_cents: invoice.total_incl_vat_cents.to_i,
+      groupes_tva: Array(invoice.vat_groups).map do |g|
         { taux: "#{g["rate"].to_s.tr(".", ",")} %", ht_cents: g["excl_cents"].to_i, tva_cents: g["vat_cents"].to_i }
       end,
-      note_de_credit: facture.credit_note?,
-      recue: (if facture.peppol?
-                I18n.t("administratio.peppol_invoices.#{facture.via_recommand? ? "recue_recommand" : "recue_peppol"}")
+      note_de_credit: invoice.credit_note?,
+      recue: (if invoice.peppol?
+                I18n.t("administratio.peppol_invoices.#{invoice.via_recommand? ? "recue_recommand" : "recue_peppol"}")
               end),
-      paiement: paiement(facture),
-      pdf: pdf(facture),
-      traitement: traitement(facture),
-      gestes: { creer: facture.pending?, rattacher: facture.pending?, ecarter: facture.pending?, remettre: facture.ignored? }
+      paiement: paiement(invoice),
+      pdf: pdf(invoice),
+      traitement: traitement(invoice),
+      gestes: { creer: invoice.pending?, rattacher: invoice.pending?, ecarter: invoice.pending?, remettre: invoice.ignored? }
     }
-    return corps unless facture.pending?
+    return body unless invoice.pending?
 
-    corps.merge(
-      verrou_creation: verrou_creation(facture),
-      propositions: facture.propositions.each_with_index.map do |p, i|
-        proposition(facture, p, meilleure: i.zero? && !p.faible?)
+    body.merge(
+      verrou_creation: verrou_creation(invoice),
+      propositions: invoice.propositions.each_with_index.map do |p, i|
+        proposition(invoice, p, meilleure: i.zero? && !p.faible?)
       end,
-      recherche: { q: q, resultats: facture.search_candidates(q).map { |e| depense(facture, e) } }
+      recherche: { q: q, resultats: invoice.search_candidates(q).map { |e| depense(invoice, e) } }
     )
   end
 
@@ -116,8 +116,8 @@ class Administratio::PeppolVue
 
   def paiement(f)
     return { payee: false, libelle: I18n.t("administratio.peppol_invoices.a_payer") } unless f.paid?
-    libelle = f.paid_date ? I18n.t("administratio.peppol_invoices.payee_le", date: f.paid_date.strftime("%d/%m/%Y")) : I18n.t("administratio.peppol_invoices.payee")
-    { payee: true, libelle: libelle }
+    label = f.paid_date ? I18n.t("administratio.peppol_invoices.payee_le", date: f.paid_date.strftime("%d/%m/%Y")) : I18n.t("administratio.peppol_invoices.payee")
+    { payee: true, libelle: label }
   end
 
   def pdf(f)
@@ -135,17 +135,17 @@ class Administratio::PeppolVue
   # hub, datée de la facture : un exercice clôturé l'y refuserait.
   def verrou_creation(f)
     structure = Structure.default_for(@hub)
-    annee = structure && FiscalYear.closed_covering(structure.id, f.order_date || Date.current)
-    annee && message_verrou(annee)
+    year = structure && FiscalYear.closed_covering(structure.id, f.order_date || Date.current)
+    year && message_verrou(year)
   end
 
-  def message_verrou(annee)
-    Expense.new.tap { |e| e.errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name) }.errors.full_messages.first
+  def message_verrou(year)
+    Expense.new.tap { |e| e.errors.add(:base, :fiscal_year_closed, label: year.label, structure: year.structure.name) }.errors.full_messages.first
   end
 
-  def proposition(facture, p, meilleure:)
+  def proposition(invoice, p, meilleure:)
     e = p.record
-    depense(facture, e).merge(
+    depense(invoice, e).merge(
       fournisseur: p.tiers, reference: p.reference, ecart_cents: p.ecart_cents,
       niveau: { cle: p.niveau.to_s, libelle: I18n.t("administratio.reconciliation.niveau.#{p.niveau}") },
       raisons: p.raisons, alertes: p.alertes, meilleure: meilleure
@@ -154,24 +154,24 @@ class Administratio::PeppolVue
 
   # Une dépense candidate : ce que la v1 en montre, son lien (le tiroir de la
   # liste v2) et son verrou d'exercice.
-  def depense(facture, e)
+  def depense(invoice, e)
     date = e.invoice_date
-    annee = e.closed_fiscal_year
+    year = e.closed_fiscal_year
     {
       id: e.id, nom: e.name.presence || "Sans libellé", date: date&.iso8601,
-      ecart: date && H.peppol_ecart(date, facture.order_date),
+      ecart: date && H.peppol_ecart(date, invoice.order_date),
       fournisseur: e.supplier_contact&.display_name.presence || e.supplier.presence,
       reference: e.piece_reference.presence,
       statut: { cle: e.status, libelle: H.expense_status_badge(e.status).last },
-      ttc_cents: e.total_incl_vat_cents.to_i, ecart_cents: e.total_incl_vat_cents.to_i.abs - facture.total_incl_vat_cents.to_i.abs,
+      ttc_cents: e.total_incl_vat_cents.to_i, ecart_cents: e.total_incl_vat_cents.to_i.abs - invoice.total_incl_vat_cents.to_i.abs,
       justifiee: e.documents.attached?,
       url: depense_url(e),
-      verrou: annee && message_verrou(annee)
+      verrou: year && message_verrou(year)
     }
   end
 
   def depense_url(e)
-    annee = (e.invoice_date || e.created_at&.to_date)&.year
-    "/app/administration/expenses?#{{ fiscal_year: annee, record: e.id }.compact.to_query}"
+    year = (e.invoice_date || e.created_at&.to_date)&.year
+    "/app/administration/expenses?#{{ fiscal_year: year, record: e.id }.compact.to_query}"
   end
 end

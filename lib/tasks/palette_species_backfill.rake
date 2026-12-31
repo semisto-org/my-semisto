@@ -27,30 +27,30 @@ namespace :conceptio do
   desc "Rattache les specimens de palette à leur espèce Planto (nom latin strictement égal). APPLY=1 pour écrire."
   task link_palette_species: :environment do
     apply = ENV["APPLY"].present?
-    orphelins = PaletteItem.where(variety_id: nil, species_id: nil).to_a
+    orphaned = PaletteItem.where(variety_id: nil, species_id: nil).to_a
 
-    noms = orphelins.filter_map { |item| item.name.presence&.strip&.downcase }.uniq
-    par_nom = Plant::Species.where("LOWER(TRIM(latin_name)) IN (?)", noms.presence || [ "" ])
+    names = orphaned.filter_map { |item| item.name.presence&.strip&.downcase }.uniq
+    by_name = Plant::Species.where("LOWER(TRIM(latin_name)) IN (?)", names.presence || [ "" ])
                             .group_by { |species| species.latin_name.to_s.strip.downcase }
-    resolus, ambigus, inconnus = [], [], []
+    resolved, ambiguous, unknown = [], [], []
 
-    orphelins.each do |item|
-      candidats = par_nom[item.name.to_s.strip.downcase] || []
-      case candidats.size
-      when 1 then resolus << [ item, candidats.first ]
-      when 0 then inconnus << item
-      else ambigus << [ item, candidats ]
+    orphaned.each do |item|
+      candidates = by_name[item.name.to_s.strip.downcase] || []
+      case candidates.size
+      when 1 then resolved << [ item, candidates.first ]
+      when 0 then unknown << item
+      else ambiguous << [ item, candidates ]
       end
     end
 
-    resolus.each { |item, species| item.update!(plant_species: species) } if apply
+    resolved.each { |item, species| item.update!(plant_species: species) } if apply
 
-    puts "Specimens sans rattachement : #{orphelins.size}"
-    puts "  résolus par nom latin exact : #{resolus.size}#{apply ? ' (ÉCRITS)' : ' (simulation — relancer avec APPLY=1)'}"
-    puts "  ambigus (plusieurs espèces portent ce nom) : #{ambigus.size}"
-    ambigus.first(10).each { |item, c| puts "    « #{item.name} » → #{c.map(&:id).inspect}" }
-    puts "  sans correspondance au catalogue : #{inconnus.size}"
-    puts "    #{inconnus.filter_map(&:name).uniq.first(10).inspect}" if inconnus.any?
+    puts "Specimens sans rattachement : #{orphaned.size}"
+    puts "  résolus par nom latin exact : #{resolved.size}#{apply ? ' (ÉCRITS)' : ' (simulation — relancer avec APPLY=1)'}"
+    puts "  ambigus (plusieurs espèces portent ce nom) : #{ambiguous.size}"
+    ambiguous.first(10).each { |item, c| puts "    « #{item.name} » → #{c.map(&:id).inspect}" }
+    puts "  sans correspondance au catalogue : #{unknown.size}"
+    puts "    #{unknown.filter_map(&:name).uniq.first(10).inspect}" if unknown.any?
     puts "  (un specimen saisi à la main hors catalogue est LÉGITIME — « — » est sa vérité.)"
   end
 end

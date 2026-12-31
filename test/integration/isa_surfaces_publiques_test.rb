@@ -42,45 +42,45 @@ class IsaSurfacesPubliquesTest < ActiveSupport::TestCase
   end
 
   test "chaque chemin de la liste close de ISC-41 est encore servi par le routeur" do
-    fantomes = @declarees.reject { |chemin| chemins_servis.any? { |servi| couvre?(chemin, servi) } }
+    ghosts = @declarees.reject { |path| chemins_servis.any? { |served| couvre?(path, served) } }
 
-    assert_empty fantomes, <<~MSG
-      #{fantomes.size} entrée(s) de la liste close de ISC-41 ne correspondent à AUCUNE route servie.
+    assert_empty ghosts, <<~MSG
+      #{ghosts.size} entrée(s) de la liste close de ISC-41 ne correspondent à AUCUNE route servie.
       Une surface retirée du produit doit sortir de la liste (ou y rester avec la mention de sa
       date de retrait) — sinon l'ISA décrit un produit qui n'existe plus :
-      #{fantomes.join("\n")}
+      #{ghosts.join("\n")}
     MSG
   end
 
   test "chaque route du namespace public/ figure dans la liste close de ISC-41" do
-    servies = routes_par_controleur.filter_map { |c, chemins| chemins if c.start_with?("public/") }.flatten.uniq
-    assert_operator servies.size, :>, 3, "le namespace public/ semble vide (#{servies.size} routes)"
+    served = routes_par_controleur.filter_map { |c, paths| paths if c.start_with?("public/") }.flatten.uniq
+    assert_operator served.size, :>, 3, "le namespace public/ semble vide (#{served.size} routes)"
 
-    indeclarees = servies.reject { |servi| @declarees.any? { |chemin| couvre?(chemin, servi) } }
+    undeclared = served.reject { |the_served| @declarees.any? { |path| couvre?(path, the_served) } }
 
-    assert_empty indeclarees, <<~MSG
-      #{indeclarees.size} route(s) du namespace public/ sont servies sans figurer dans la liste
+    assert_empty undeclared, <<~MSG
+      #{undeclared.size} route(s) du namespace public/ sont servies sans figurer dans la liste
       close de ISC-41 (ISA.md). Une surface publique non déclarée est un défaut : déclare-la dans
       ISC-41 avec sa raison, ou retire la route.
-      #{indeclarees.join("\n")}
+      #{undeclared.join("\n")}
     MSG
   end
 
   test "chaque contrôleur qui ouvre un accès non authentifié est déclaré dans ISC-41" do
-    manquants = controleurs_non_authentifies.filter_map do |klass|
+    missing = controleurs_non_authentifies.filter_map do |klass|
       next if HORS_LISTE.key?(klass.name)
-      chemins = chemins_du_controleur(klass)
-      next if chemins.any? { |servi| @declarees.any? { |chemin| couvre?(chemin, servi) } }
+      paths = chemins_du_controleur(klass)
+      next if paths.any? { |served| @declarees.any? { |path| couvre?(path, served) } }
       next if klass.name.start_with?("MySemisto::") && @ligne_isc41.include?(HOTE_PORTAIL_MEMBRE)
-      "#{klass.name} → #{chemins.first(4).join(', ')}"
+      "#{klass.name} → #{paths.first(4).join(', ')}"
     end
 
-    assert_empty manquants, <<~MSG
-      #{manquants.size} contrôleur(s) ouvrent un accès non authentifié (`allow_unauthenticated_access`
+    assert_empty missing, <<~MSG
+      #{missing.size} contrôleur(s) ouvrent un accès non authentifié (`allow_unauthenticated_access`
       ou héritage direct d'ActionController::Base) sans qu'aucun de leurs chemins figure dans la
       liste close de ISC-41 (ISA.md), et sans être déclarés hors-liste ici avec leur raison.
       Ce n'est pas une coquille de documentation : c'est une surface publique dont l'ISA ne parle pas.
-      #{manquants.join("\n")}
+      #{missing.join("\n")}
     MSG
   end
 
@@ -89,8 +89,8 @@ class IsaSurfacesPubliquesTest < ActiveSupport::TestCase
   # Un chemin déclaré COUVRE une route servie s'il en est le préfixe :
   # `/registration/:token` couvre `/registration/:token/thanks`, et `/pay/:token`
   # couvre `/pay/:token/checkout` — c'est bien la même surface.
-  def couvre?(declare, servi)
-    servi == declare || servi.start_with?("#{declare}/")
+  def couvre?(declare, served)
+    served == declare || served.start_with?("#{declare}/")
   end
 
   def chemins_servis
@@ -99,20 +99,20 @@ class IsaSurfacesPubliquesTest < ActiveSupport::TestCase
 
   def routes_par_controleur
     @routes_par_controleur ||= Rails.application.routes.routes.each_with_object({}) do |route, acc|
-      controleur = route.defaults[:controller]
-      next if controleur.blank?
-      (acc[controleur] ||= []) << route.path.spec.to_s.sub("(.:format)", "")
+      controller = route.defaults[:controller]
+      next if controller.blank?
+      (acc[controller] ||= []) << route.path.spec.to_s.sub("(.:format)", "")
     end.transform_values(&:uniq)
   end
 
   def chemins_du_controleur(klass)
-    routes_par_controleur.filter_map do |controleur, chemins|
-      chemins if classe_du_controleur(controleur)&.<=(klass)
+    routes_par_controleur.filter_map do |controller, paths|
+      paths if classe_du_controleur(controller)&.<=(klass)
     end.flatten.uniq
   end
 
-  def classe_du_controleur(controleur)
-    "#{controleur.camelize}Controller".constantize
+  def classe_du_controleur(controller)
+    "#{controller.camelize}Controller".constantize
   rescue NameError
     nil
   end
@@ -123,13 +123,13 @@ class IsaSurfacesPubliquesTest < ActiveSupport::TestCase
   def controleurs_non_authentifies
     @controleurs_non_authentifies ||= begin
       Rails.application.eager_load!
-      racine = Rails.root.join("app/controllers")
-      Dir.glob(racine.join("**/*.rb")).filter_map do |fichier|
-        source = File.read(fichier, encoding: "UTF-8")
+      root = Rails.root.join("app/controllers")
+      Dir.glob(root.join("**/*.rb")).filter_map do |file|
+        source = File.read(file, encoding: "UTF-8")
         next unless source.match?(/^\s*allow_unauthenticated_access\b/) ||
                     source.match?(/^\s*class \w+ < ActionController::Base\b/)
-        nom = Pathname.new(fichier).relative_path_from(racine).to_s.delete_suffix(".rb").camelize
-        klass = nom.safe_constantize
+        name = Pathname.new(file).relative_path_from(root).to_s.delete_suffix(".rb").camelize
+        klass = name.safe_constantize
         next if klass.nil? || klass == ApplicationController # la base authentifiée elle-même
         klass
       end

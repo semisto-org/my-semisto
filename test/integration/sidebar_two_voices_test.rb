@@ -24,10 +24,10 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_response :success
 
-    panneau = css_select("[data-testid=notifications-sidebar]").first
-    assert panneau, "la barre latérale est rendue sur toutes les pages internes"
+    panel = css_select("[data-testid=notifications-sidebar]").first
+    assert panel, "la barre latérale est rendue sur toutes les pages internes"
 
-    classes = panneau["class"].split
+    classes = panel["class"].split
     assert_includes classes, "bg-white", "le panneau prend un fond blanc franc"
     assert_not_includes classes, "bg-canvas",
       "le panneau ne peut plus porter la teinte EXACTE de la page qu'il recouvre"
@@ -44,10 +44,10 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
   test "aucune surface du panneau ne reste posée en transparence" do
     get root_path(ancienne: 1)
 
-    rendu = css_select("[data-testid=notifications-sidebar]").first.to_html
-    assert_no_match(/bg-humus-50\/\d+/, rendu,
+    render = css_select("[data-testid=notifications-sidebar]").first.to_html
+    assert_no_match(/bg-humus-50\/\d+/, render,
       "une teinte à 40 % ou 60 % composée sur du blanc ne se voit plus (1,02:1)")
-    assert_no_match(/bg-canvas/, rendu,
+    assert_no_match(/bg-canvas/, render,
       "plus aucune dalle grise au milieu d'un panneau blanc")
   end
 
@@ -68,14 +68,14 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
     Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
 
     get root_path(ancienne: 1)
-    lanceur = css_select("[data-testid=notif-launcher]").first
-    assert_equal "Il y a du nouveau", lanceur.text.strip
+    launcher = css_select("[data-testid=notif-launcher]").first
+    assert_equal "Il y a du nouveau", launcher.text.strip
     assert_select "[data-testid=notif-launcher-dot]", 1, "le point rouge ne bouge pas"
 
     # Ni la clé, ni les testids, ni la route : seule la VALEUR a changé.
-    assert_equal "notifications_launcher", lanceur["id"]
-    assert_includes lanceur["data-controller"].to_s.split, "sidebar-launcher"
-    assert_equal "sidebar-launcher#toggle", lanceur["data-action"]
+    assert_equal "notifications_launcher", launcher["id"]
+    assert_includes launcher["data-controller"].to_s.split, "sidebar-launcher"
+    assert_equal "sidebar-launcher#toggle", launcher["data-action"]
   end
 
   test "« Hey! » reste le titre de l'écran des notifications — deux endroits, deux noms" do

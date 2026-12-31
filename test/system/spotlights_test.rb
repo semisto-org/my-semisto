@@ -84,9 +84,9 @@ class SpotlightsTest < ApplicationSystemTestCase
     # …et l'élément est bien sur la page du projet ensuite, avec un lien vers LUI.
     visit project_path(@project, ancienne: 1)
     assert_selector '[data-testid="project-spotlights"]', wait: ATTENTE_SERVEUR
-    lien = find('[data-testid="spotlight-row"] [data-testid="spotlight-link"]')
-    assert_equal "Point météo de mars", lien.text.split("·").first.strip
-    assert_equal message_path(@message), URI.parse(lien[:href]).path,
+    link = find('[data-testid="spotlight-row"] [data-testid="spotlight-link"]')
+    assert_equal "Point météo de mars", link.text.split("·").first.strip
+    assert_equal message_path(@message), URI.parse(link[:href]).path,
                  "le raccourci mène à l'élément, pas au projet"
   end
 
@@ -131,12 +131,12 @@ class SpotlightsTest < ApplicationSystemTestCase
   # de ce qui est testé ici.
   test "captures — le menu, la section peuplée, et la page sans rien mis en avant" do
     todoset = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Semis de printemps")
-    todo = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+    todo = Recording.compose!(bucket: @project, creator: @user, parent: list,
                               recordable: Todo.new, title: "Commander les tuteurs de châtaignier")
     agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
-    evenement = Recording.compose!(bucket: @project, creator: @user, parent: agenda,
+    event = Recording.compose!(bucket: @project, creator: @user, parent: agenda,
                                    recordable: ScheduleEntry.new(starts_at: 5.days.from_now.change(hour: 9)),
                                    title: "Chantier taille douce")
 
@@ -156,7 +156,7 @@ class SpotlightsTest < ApplicationSystemTestCase
     page.save_screenshot(Rails.root.join("tmp/captures/1062-menu-mettre-en-avant.png").to_s)
 
     # 3. La page du projet APRÈS, avec trois types différents.
-    [ @message, todo, evenement ].each_with_index do |recording, i|
+    [ @message, todo, event ].each_with_index do |recording, i|
       recording.update!(spotlighted_at: (3 - i).hours.ago, spotlighted_by: @user)
     end
     visit project_path(@project, ancienne: 1)

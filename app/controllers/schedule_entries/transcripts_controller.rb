@@ -30,10 +30,10 @@ module ScheduleEntries
     # l'état — pas ce contrôleur : on ne refuse pas un dépôt parce que la
     # machine n'est pas prête, on garde le fichier et on le dit.
     def audio
-      fichier = params[:audio]
-      return renvoyer(alert: t("meeting_transcript.erreur_audio_manquant")) if fichier.blank?
+      file = params[:audio]
+      return renvoyer(alert: t("meeting_transcript.erreur_audio_manquant")) if file.blank?
 
-      transcript = MeetingTranscript.deposer_audio!(entry: @entry, by: Current.user, fichier: fichier)
+      transcript = MeetingTranscript.deposer_audio!(entry: @entry, by: Current.user, fichier: file)
       TranscriptionJob.perform_later(transcript.id)
       renvoyer(notice: t("meeting_transcript.flash_audio_depose"))
     end
@@ -42,10 +42,10 @@ module ScheduleEntries
     # Ce chemin ne dépend de RIEN : il marche identiquement quand la chaîne
     # serveur est absente.
     def create
-      contenu = params[:transcript_file].presence || params[:transcript_json].presence
-      return renvoyer(alert: t("meeting_transcript.erreur_json_manquant")) if contenu.blank?
+      content = params[:transcript_file].presence || params[:transcript_json].presence
+      return renvoyer(alert: t("meeting_transcript.erreur_json_manquant")) if content.blank?
 
-      MeetingTranscript.deposer_json!(entry: @entry, by: Current.user, contenu: contenu)
+      MeetingTranscript.deposer_json!(entry: @entry, by: Current.user, contenu: content)
       renvoyer(notice: t("meeting_transcript.flash_transcript_depose"))
     end
 
@@ -84,17 +84,17 @@ module ScheduleEntries
       # construction, donc on ne « permit » rien — on lit clé par clé, et on
       # refuse tout ce qui n'est pas un scalaire (une structure imbriquée n'a
       # aucune raison d'arriver là, sinon forgée).
-      touchees = attributions.filter_map do |id, user_id|
-        voix = @transcript.speakers.find_by(id: id)
-        next if voix.nil?
+      touched = attributions.filter_map do |id, user_id|
+        voice = @transcript.speakers.find_by(id: id)
+        next if voice.nil?
 
-        voix.attribuer!(user_id)
-        voix
+        voice.attribuer!(user_id)
+        voice
       end
       MeetingTranscript.diffuser(@entry)
 
       respond_to do |format|
-        format.json { render json: etat_attribution(touchees) }
+        format.json { render json: etat_attribution(touched) }
         format.any { redirect_to voices_schedule_entry_transcript_path(@recording) }
       end
     end
@@ -120,16 +120,16 @@ module ScheduleEntries
     # profitent) et `attribuer!` garde la porte. On rend du JSON — le sélecteur
     # doit recevoir sa nouvelle option sans que l'écran soit rechargé.
     def create_contact
-      voix = @transcript.speakers.find_by(id: params[:speaker_id])
-      return refus_contact(t("meeting_transcript.erreur_voix_inconnue"), :not_found) if voix.nil?
+      voice = @transcript.speakers.find_by(id: params[:speaker_id])
+      return refus_contact(t("meeting_transcript.erreur_voix_inconnue"), :not_found) if voice.nil?
 
-      nom = params[:full_name].to_s.squish
-      return refus_contact(t("meeting_transcript.erreur_contact_nom")) if nom.blank?
+      name = params[:full_name].to_s.squish
+      return refus_contact(t("meeting_transcript.erreur_contact_nom")) if name.blank?
 
       # Le geste vit au MODÈLE (`attribuer_contact!`, hub du TRANSCRIPT) : l'API
       # emprunte la même porte.
-      contact = @transcript.attribuer_contact!(voix, nom: nom, email: params[:email])
-      render json: contact_paye(voix, contact)
+      contact = @transcript.attribuer_contact!(voice, nom: name, email: params[:email])
+      render json: contact_paye(voice, contact)
     rescue ActiveRecord::RecordInvalid => e
       refus_contact(e.record.errors.full_messages.to_sentence)
     end
@@ -157,14 +157,14 @@ module ScheduleEntries
     # `voices` : { "<id de voix>" => "<id de personne ou vide>" }. Lu clé par
     # clé, jamais « permit! » : les clés sont des identifiants, pas un schéma.
     def attributions
-      demandes = params[:voices]
-      return {} unless demandes.respond_to?(:each_key)
+      requests = params[:voices]
+      return {} unless requests.respond_to?(:each_key)
 
-      demandes.each_key.to_h do |id|
-        valeur = demandes[id]
-        raise MeetingTranscript::InvalidPayload unless valeur.nil? || valeur.is_a?(String) || valeur.is_a?(Integer)
+      requests.each_key.to_h do |id|
+        value = requests[id]
+        raise MeetingTranscript::InvalidPayload unless value.nil? || value.is_a?(String) || value.is_a?(Integer)
 
-        [ id, valeur ]
+        [ id, value ]
       end
     end
 
@@ -172,16 +172,16 @@ module ScheduleEntries
     # l'option à ajouter aux sélecteurs, le nom à peindre sur les répliques de
     # cette voix, et le compteur RÉDIGÉ par le serveur (le pluriel est une
     # affaire d'i18n, jamais de JavaScript).
-    def contact_paye(voix, contact)
+    def contact_paye(voice, contact)
       @transcript.reload
       { option: { value: "contact:#{contact.id}", label: contact.display_name },
-        voice: { label: voix.label, name: voix.reload.display_name },
+        voice: { label: voice.label, name: voice.reload.display_name },
         counter: t("meeting_transcript.compteur_attribution",
                    count: @transcript.voices_attributed, total: @transcript.voices_total) }
     end
 
-    def refus_contact(message, statut = :unprocessable_content)
-      render json: { error: message }, status: statut
+    def refus_contact(message, status = :unprocessable_content)
+      render json: { error: message }, status: status
     end
 
     def set_entry
@@ -202,12 +202,12 @@ module ScheduleEntries
     # attribution : le nom à poser sur toutes les répliques de la voix, et le
     # compteur, RÉDIGÉ ICI. Le pluriel est une affaire d'i18n, jamais de
     # JavaScript.
-    def etat_attribution(touchees)
+    def etat_attribution(touched)
       @transcript.speakers.reset
       {
-        voices: touchees.map do |voix|
-          { id: voix.id, label: voix.label, name: voix.display_name,
-            attributed: voix.attributed?, recognized: voix.recognized }
+        voices: touched.map do |voice|
+          { id: voice.id, label: voice.label, name: voice.display_name,
+            attributed: voice.attributed?, recognized: voice.recognized }
         end,
         attributed: @transcript.voices_attributed,
         total: @transcript.voices_total,

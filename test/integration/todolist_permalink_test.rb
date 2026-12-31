@@ -31,10 +31,10 @@ class TodolistPermalinkTest < ActionDispatch::IntegrationTest
     get todoset_path(@todoset, ancienne: 1)
     assert_response :success
 
-    lien = css_select("[data-testid=todolist-permalink]").first
-    assert lien, "le titre de la liste doit porter son testid de permalien"
-    assert_equal todolist_path(@liste), lien["href"]
-    assert_equal "_top", lien["data-turbo-frame"],
+    link = css_select("[data-testid=todolist-permalink]").first
+    assert link, "le titre de la liste doit porter son testid de permalien"
+    assert_equal todolist_path(@liste), link["href"]
+    assert_equal "_top", link["data-turbo-frame"],
       "sans `_top`, Turbo cherche `todolist_#{@liste.id}` dans la réponse et n'y trouve rien"
   end
 

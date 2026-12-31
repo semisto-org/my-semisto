@@ -30,24 +30,24 @@ module Api
         session = sessions.find { |s| s.id == params[:session_id].to_i } if params[:session_id].present?
         q = params[:q].to_s.strip
 
-        inscriptions = academy_participants.where.not(status: "cancelled")
-        inscriptions = inscriptions.where(recordings: { bucket_id: academy_projects.where(training_type_id: type.id).select(:id) }) if type
-        inscriptions = inscriptions.where(recordings: { bucket_id: session.id }) if session
+        registrations = academy_participants.where.not(status: "cancelled")
+        registrations = registrations.where(recordings: { bucket_id: academy_projects.where(training_type_id: type.id).select(:id) }) if type
+        registrations = registrations.where(recordings: { bucket_id: session.id }) if session
 
-        scope = current_hub.contacts.where(id: inscriptions.select(:contact_id))
+        scope = current_hub.contacts.where(id: registrations.select(:contact_id))
         scope = scope.recherche_complete(q) if q.present?
         paginate_contacts(scope.includes(:member).tries_par_nom_affiche)
 
-        rows = inscriptions.where(contact_id: @contacts.map(&:id))
+        rows = registrations.where(contact_id: @contacts.map(&:id))
                            .joins("JOIN projects ON projects.id = recordings.bucket_id AND recordings.bucket_type = 'Project'")
                            .order(Arel.sql("projects.starts_on DESC NULLS LAST, projects.name"))
                            .pluck("participants.contact_id", "projects.id")
-        projets = Project.where(id: rows.map(&:second)).includes(tools: :root_recording).index_by(&:id)
-        activites = rows.group_by(&:first).transform_values { |r| r.map { |_, id| projets[id] }.compact.uniq }
+        projects = Project.where(id: rows.map(&:second)).includes(tools: :root_recording).index_by(&:id)
+        activities = rows.group_by(&:first).transform_values { |r| r.map { |_, id| projects[id] }.compact.uniq }
 
         render json: AcademyAnnuaireResource.participants(
           contexte, types: types, type: type, sessions: sessions, session: session, q: q,
-                    activites: activites, resumes: people_history.summaries(@contacts.map(&:id))
+                    activites: activities, resumes: people_history.summaries(@contacts.map(&:id))
         )
       end
 
@@ -57,8 +57,8 @@ module Api
         types = current_hub.training_types.order(:name).each_with_object(Hash.new { |h, k| h[k] = [] }) do |type, acc|
           type.trainer_ids.each { |id| acc[id] << type }
         end
-        etiquetes = current_hub.contacts.etiquetes(Contact::ACADEMY_TAG).etiquetes(Contact::FACILITATOR_TAG).pluck(:id)
-        ids = sessions.keys | types.keys | etiquetes
+        labelled = current_hub.contacts.etiquetes(Contact::ACADEMY_TAG).etiquetes(Contact::FACILITATOR_TAG).pluck(:id)
+        ids = sessions.keys | types.keys | labelled
         paginate_contacts(current_hub.contacts.where(id: ids).includes(:member).tries_par_nom_affiche)
 
         render json: AcademyAnnuaireResource.formateurs(contexte, sessions: sessions, types: types)
@@ -68,22 +68,22 @@ module Api
       def reseau
         base = current_hub.contacts.etiquetes(Contact::ACADEMY_TAG)
         q = params[:q].to_s.strip
-        etiquettes = current_hub.tags.where(id: ContactTag.where(contact_id: base.select(:id)).select(:tag_id))
+        labels = current_hub.tags.where(id: ContactTag.where(contact_id: base.select(:id)).select(:tag_id))
                                 .where.not("LOWER(tags.name) = ?", Contact::ACADEMY_TAG).order(:name).to_a
-        etiquette = etiquettes.find { |t| t.id == params[:tag_id].to_i } if params[:tag_id].present?
+        label = labels.find { |t| t.id == params[:tag_id].to_i } if params[:tag_id].present?
 
         scope = base
         scope = scope.recherche_complete(q) if q.present?
-        scope = scope.where(id: ContactTag.where(tag_id: etiquette.id).select(:contact_id)) if etiquette
+        scope = scope.where(id: ContactTag.where(tag_id: label.id).select(:contact_id)) if label
         paginate_contacts(scope.includes(:member, :tags).tries_par_nom_affiche)
 
-        ailleurs = nil
+        elsewhere = nil
         if q.present?
-          autres = current_hub.contacts.where.not(id: base.select(:id)).recherche_complete(q)
-          ailleurs = { total: autres.count, contacts: autres.includes(:tags).tries_par_nom_affiche.limit(AUTRES_CONTACTS_MAX).to_a }
+          other = current_hub.contacts.where.not(id: base.select(:id)).recherche_complete(q)
+          elsewhere = { total: other.count, contacts: other.includes(:tags).tries_par_nom_affiche.limit(AUTRES_CONTACTS_MAX).to_a }
         end
 
-        render json: AcademyAnnuaireResource.reseau(contexte, q: q, etiquettes: etiquettes, etiquette: etiquette, ailleurs: ailleurs)
+        render json: AcademyAnnuaireResource.reseau(contexte, q: q, etiquettes: labels, etiquette: label, ailleurs: elsewhere)
       end
 
       # POST /my/academy/directory/network/{id}/add, comme `Academio::ContactsController#add_to_academy` :

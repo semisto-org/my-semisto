@@ -28,12 +28,12 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
     [ @moi, @autre ].each do |u|
       @projet.project_memberships.create!(user: u).update_column(:created_at, 2.days.ago)
     end
-    outil = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre)
-    outil.update!(settings: { "auto_subscribe" => false })
+    tool = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre)
+    tool.update!(settings: { "auto_subscribe" => false })
     # Le décor de l'issue : membre du projet, PAS abonné au salon. Sans ça, la
     # `Notification` d'abonnement diffuserait elle aussi et l'on ne saurait plus
     # qui a parlé.
-    @chat = outil.root_recording
+    @chat = tool.root_recording
     @chat.subscriptions.destroy_all
   end
 

@@ -28,9 +28,9 @@ class ApiSearchChatNotificationsTest < ActionDispatch::IntegrationTest
     get "/api/v1/search", headers: @auth
     assert_response :unprocessable_content
 
-    autre = Project.create!(hub: hubs(:catalunya), name: "Paillatge", kind: "circle", creator: @user)
-    board = autre.install_tool!(kind: "message_board", name: "A", creator: @user).root_recording
-    Recording.compose!(bucket: autre, creator: @user, parent: board, recordable: Message.new, title: "Paillage catalan")
+    other = Project.create!(hub: hubs(:catalunya), name: "Paillatge", kind: "circle", creator: @user)
+    board = other.install_tool!(kind: "message_board", name: "A", creator: @user).root_recording
+    Recording.compose!(bucket: other, creator: @user, parent: board, recordable: Message.new, title: "Paillage catalan")
     get "/api/v1/search?q=paillage", headers: @auth
     assert_no_match(/catalan/, response.body)
     assert_no_match(/Paillatge/, response.body)
@@ -57,36 +57,36 @@ class ApiSearchChatNotificationsTest < ActionDispatch::IntegrationTest
   # à l'ancienne règle. `@user` est admin de wallonie (fixture `one_wallonie`).
   test "#799 — on n'édite que SA propre ligne ; un admin de hub peut supprimer celle d'un autre" do
     campfire = @project.install_tool!(kind: "campfire", name: "Feu", creator: @user).root_recording
-    autre = users(:two)
-    @project.project_memberships.create!(user: autre)
-    ligne = campfire.recordable.lines.create!(creator: autre, body: "à moi")
+    other = users(:two)
+    @project.project_memberships.create!(user: other)
+    row = campfire.recordable.lines.create!(creator: other, body: "à moi")
 
-    patch "/api/v1/recordings/#{campfire.id}/lines/#{ligne.id}", params: { body: "piraté" }, headers: @auth
+    patch "/api/v1/recordings/#{campfire.id}/lines/#{row.id}", params: { body: "piraté" }, headers: @auth
     assert_response :forbidden
-    assert_equal "à moi", ligne.reload.body
+    assert_equal "à moi", row.reload.body
 
-    delete "/api/v1/recordings/#{campfire.id}/lines/#{ligne.id}", headers: @auth
+    delete "/api/v1/recordings/#{campfire.id}/lines/#{row.id}", headers: @auth
     assert_response :no_content
-    assert_not CampfireLine.exists?(ligne.id)
+    assert_not CampfireLine.exists?(row.id)
   end
 
   # Et le refus, pour qui n'est pas admin : un membre ordinaire ne touche pas la
   # ligne d'un autre, par l'API pas plus que par l'écran.
   test "#799 — par l'API, un membre ordinaire ne supprime pas la ligne d'un autre" do
     campfire = @project.install_tool!(kind: "campfire", name: "Feu", creator: @user).root_recording
-    autre = users(:two)
-    membre = User.create!(email_address: "membre-api-799@terranova.test", full_name: "Mia Membre",
+    other = users(:two)
+    member = User.create!(email_address: "membre-api-799@terranova.test", full_name: "Mia Membre",
                           kind: "human", password: "password")
-    Membership.create!(user: membre, hub: @hub, role: "member")
-    [ autre, membre ].each { |u| @project.project_memberships.create!(user: u) }
-    ligne = campfire.recordable.lines.create!(creator: autre, body: "à moi")
+    Membership.create!(user: member, hub: @hub, role: "member")
+    [ other, member ].each { |u| @project.project_memberships.create!(user: u) }
+    row = campfire.recordable.lines.create!(creator: other, body: "à moi")
 
-    jeton = ApiToken.create!(user: membre, hub: @hub, name: "cli-membre")
-    entetes = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: member, hub: @hub, name: "cli-membre")
+    headers = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    delete "/api/v1/recordings/#{campfire.id}/lines/#{ligne.id}", headers: entetes
+    delete "/api/v1/recordings/#{campfire.id}/lines/#{row.id}", headers: headers
     assert_response :forbidden
-    assert_equal "à moi", ligne.reload.body
+    assert_equal "à moi", row.reload.body
   end
 
   test "poster sur un recording qui n'est pas un Campfire rend 404" do
@@ -122,9 +122,9 @@ class ApiSearchChatNotificationsTest < ActionDispatch::IntegrationTest
     recording = Recording.compose!(bucket: @project, creator: @user,
                                    parent: @project.tools.find_by(kind: "message_board").root_recording,
                                    recordable: Message.new, title: "Privée")
-    autre = Notification.create!(recipient: users(:two), actor: @user, recording: recording, kind: "comment")
-    post "/api/v1/notifications/#{autre.id}/read", headers: @auth
+    other = Notification.create!(recipient: users(:two), actor: @user, recording: recording, kind: "comment")
+    post "/api/v1/notifications/#{other.id}/read", headers: @auth
     assert_response :not_found
-    assert autre.reload.unread?
+    assert other.reload.unread?
   end
 end

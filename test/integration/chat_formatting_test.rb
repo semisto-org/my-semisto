@@ -34,11 +34,11 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   # LA règle de sécurité : on échappe d'abord, on marque ensuite. L'ordre inverse
   # laisserait passer du HTML écrit par l'auteur du message.
   test "le HTML d'un message est échappé avant toute mise en forme" do
-    rendu = chat_body("<script>alert(1)</script> et **gras**")
+    render = chat_body("<script>alert(1)</script> et **gras**")
 
-    assert_no_match(/<script>/, rendu)
-    assert_match "&lt;script&gt;", rendu
-    assert_match "<strong>gras</strong>", rendu, "la mise en forme s'applique quand même"
+    assert_no_match(/<script>/, render)
+    assert_match "&lt;script&gt;", render
+    assert_match "<strong>gras</strong>", render, "la mise en forme s'applique quand même"
   end
 
   test "gras, italique et code" do
@@ -50,40 +50,40 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   # Le tiret bas au milieu d'un mot n'est PAS de l'italique : `nom_de_fichier`
   # s'écrit tous les jours dans un chat de chantier.
   test "un tiret bas dans un mot ne devient pas de l'italique" do
-    rendu = chat_body("le fichier releve_sol_2026.csv")
+    render = chat_body("le fichier releve_sol_2026.csv")
 
-    assert_no_match(/<em>/, rendu)
-    assert_match "releve_sol_2026.csv", rendu
+    assert_no_match(/<em>/, render)
+    assert_match "releve_sol_2026.csv", render
   end
 
   test "une URL devient un lien, et son adresse n'est pas échappée" do
-    rendu = chat_body("voir https://semisto.org/a?b=1&c=2 merci")
+    render = chat_body("voir https://semisto.org/a?b=1&c=2 merci")
 
-    assert_match 'href="https://semisto.org/a?b=1&amp;c=2"', rendu,
+    assert_match 'href="https://semisto.org/a?b=1&amp;c=2"', render,
       "l'attribut est échappé une fois par Rails, pas deux"
     # Le TEXTE aussi : en passant l'URL déjà échappée, le lien s'affichait
     # « …?b=1&amp;c=2 » à l'écran. Mon assertion ne portait que sur le `href`.
-    assert_match ">https://semisto.org/a?b=1&amp;c=2</a>", rendu
-    assert_match 'rel="noopener nofollow"', rendu
+    assert_match ">https://semisto.org/a?b=1&amp;c=2</a>", render
+    assert_match 'rel="noopener nofollow"', render
   end
 
   test "une ligne préfixée d'un chevron devient une citation" do
-    rendu = chat_body("> il a dit oui")
+    render = chat_body("> il a dit oui")
 
     # Valeurs mesurées sur le `blockquote` de Basecamp le 2026-08-02 : filet de
     # 3 px, retrait de 16 px. Et le texte n'est PAS grisé — le filet suffit à
     # dire « ceci est cité », alors qu'un ton plus pâle rendait la citation moins
     # lisible que le message qui la porte.
-    assert_match "border-l-[3px]", rendu
-    assert_match "pl-4", rendu
-    assert_no_match(/text-loam-500/, rendu, "une citation se lit aussi bien que le corps")
-    assert_match "il a dit oui", rendu
-    assert_no_match(/&gt;/, rendu, "le chevron est consommé, pas affiché")
+    assert_match "border-l-[3px]", render
+    assert_match "pl-4", render
+    assert_no_match(/text-loam-500/, render, "une citation se lit aussi bien que le corps")
+    assert_match "il a dit oui", render
+    assert_no_match(/&gt;/, render, "le chevron est consommé, pas affiché")
   end
 
   test "les retours à la ligne survivent" do
-    rendu = chat_body("ligne 1\nligne 2")
-    assert_match "<br", rendu
+    render = chat_body("ligne 1\nligne 2")
+    assert_match "<br", render
   end
 
   # L'ordre relevé sur LEUR barre le 2026-08-03, moins ce que l'issue met hors

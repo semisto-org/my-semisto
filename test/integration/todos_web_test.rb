@@ -126,11 +126,11 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     assert_includes todo.assignees, users(:two)
     assert_match "Sécateur affûté", todo.notes.to_plain_text
 
-    enfants = recording.children.where(recordable_type: "Todo").order(:position)
-    assert_equal [ "Affûter le sécateur", "Sortir l'échelle" ], enfants.map(&:title),
+    children = recording.children.where(recordable_type: "Todo").order(:position)
+    assert_equal [ "Affûter le sécateur", "Sortir l'échelle" ], children.map(&:title),
       "une rangée laissée vide ne doit pas créer une sous-tâche sans titre"
-    assert_equal [ 0, 1 ], enfants.map(&:position)
-    assert enfants.all? { |e| e.recordable_type == "Todo" },
+    assert_equal [ 0, 1 ], children.map(&:position)
+    assert children.all? { |e| e.recordable_type == "Todo" },
       "une sous-tâche est un Recording enfant, comme depuis la fiche — pas une table parallèle"
   end
 
@@ -155,14 +155,14 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   # imbriquée, filtrer les seules tâches ne suffit pas : il faut décider ce que
   # devient la liste qui les porte.
 
-  def liste(titre)
+  def liste(title)
     Recording.compose!(bucket: @project, creator: @user, parent: @set,
-                       recordable: Todolist.new, title: titre)
+                       recordable: Todolist.new, title: title)
   end
 
-  def tache(liste, titre)
-    Recording.compose!(bucket: @project, creator: @user, parent: liste,
-                       recordable: Todo.new, title: titre)
+  def tache(list, title)
+    Recording.compose!(bucket: @project, creator: @user, parent: list,
+                       recordable: Todo.new, title: title)
   end
 
   test "le filtre ne garde que les tâches qui correspondent" do
@@ -191,8 +191,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   test "une liste sans correspondance disparaît au lieu de laisser un en-tête vide" do
     prep = liste("Préparation du terrain")
     tache(prep, "Commander le paillage")
-    autre = liste("Plantation d'automne")
-    tache(autre, "Creuser les trous")
+    other = liste("Plantation d'automne")
+    tache(other, "Creuser les trous")
 
     get todoset_path(@set, q: "paillage", ancienne: 1)
 
@@ -248,12 +248,12 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     body = response.body
-    bouton = body.index('data-testid="todoset-new-list"')
-    premiere_liste = body.index("Préparation du terrain")
+    button = body.index('data-testid="todoset-new-list"')
+    first_list = body.index("Préparation du terrain")
 
-    assert bouton, "le bouton « Nouvelle liste » doit exister en tête"
-    assert premiere_liste, "la liste doit être rendue"
-    assert bouton < premiere_liste,
+    assert button, "le bouton « Nouvelle liste » doit exister en tête"
+    assert first_list, "la liste doit être rendue"
+    assert button < first_list,
       "le bouton de création doit précéder les listes — sinon il faut tout faire défiler pour l'atteindre"
   end
 
@@ -434,22 +434,22 @@ class TodosWebTest < ActionDispatch::IntegrationTest
 
     # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
     get response.location, params: { ancienne: 1 }
-    corps = response.body
-    assert corps.index("Bravo") < corps.index("Insérée"), "à l'écran aussi"
-    assert corps.index("Insérée") < corps.index("Charlie")
+    body = response.body
+    assert body.index("Bravo") < body.index("Insérée"), "à l'écran aussi"
+    assert body.index("Insérée") < body.index("Charlie")
   end
 
   test "l'insertion renumérote une liste legacy (positions vides), puis s'y glisse" do
     post todoset_todolists_path(@set), params: { todolist: { title: "Sprint" } }
     list = Recording.where(recordable_type: "Todolist").order(:created_at).last
     # Des tâches SANS position — composées directement, comme les données d'avant.
-    anciennes = %w[Un Deux Trois].map do |t|
+    former = %w[Un Deux Trois].map do |t|
       Recording.compose!(bucket: @project, creator: @user, parent: list,
                          recordable: Todo.new, title: t)
     end
-    assert anciennes.all? { |t| t.position.nil? }, "prémisse : le legacy n'a pas de positions"
+    assert former.all? { |t| t.position.nil? }, "prémisse : le legacy n'a pas de positions"
 
-    post todolist_todos_path(list), params: { apres: anciennes[0].id, todo: { title: "Glissée" } }
+    post todolist_todos_path(list), params: { apres: former[0].id, todo: { title: "Glissée" } }
 
     todos = list.children.where(recordable_type: "Todo").active.order(:position, :created_at)
     assert_equal %w[Un Glissée Deux Trois], todos.map(&:title)
@@ -476,8 +476,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     post todoset_todolists_path(@set), params: { todolist: { title: "Sprint" } }
     list = Recording.where(recordable_type: "Todolist").order(:created_at).last
     %w[A B].each { |t| post todolist_todos_path(list), params: { todo: { title: t } } }
-    premiere = Recording.where(recordable_type: "Todo").find_by(title: "A")
-    post todolist_todos_path(list), params: { apres: premiere.id, todo: { title: "X" } }
+    first = Recording.where(recordable_type: "Todo").find_by(title: "A")
+    post todolist_todos_path(list), params: { apres: first.id, todo: { title: "X" } }
 
     post todolist_todos_path(list), params: { todo: { title: "Fin" } }
 
@@ -493,10 +493,10 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   # aux membres de l'ancien projet.
   test "déplacer vers une liste du même projet : re-parent, append, retour à la source" do
     post todoset_todolists_path(@set), params: { todolist: { title: "Origine" } }
-    origine = Recording.where(recordable_type: "Todolist").order(:created_at).last
+    origin = Recording.where(recordable_type: "Todolist").order(:created_at).last
     post todoset_todolists_path(@set), params: { todolist: { title: "Destination" } }
     destination = Recording.where(recordable_type: "Todolist").order(:created_at).last
-    post todolist_todos_path(origine), params: { todo: { title: "Nomade" } }
+    post todolist_todos_path(origin), params: { todo: { title: "Nomade" } }
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
     post todolist_todos_path(destination), params: { todo: { title: "Locale" } }
 
@@ -508,47 +508,47 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     assert_equal %w[Locale Nomade],
       destination.children.where(recordable_type: "Todo").active.order(:position, :created_at).map(&:title),
       "la déplacée atterrit au PIED de la destination"
-    assert_equal 0, origine.children.where(recordable_type: "Todo").active.count
+    assert_equal 0, origin.children.where(recordable_type: "Todo").active.count
   end
 
   test "déplacer vers un AUTRE projet : le bucket suit la tâche et sa descendance" do
-    autre = Project.create!(hub: @hub, name: "Rucher", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    set_ailleurs = autre.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    liste_ailleurs = Recording.compose!(bucket: autre, creator: @user, parent: set_ailleurs,
+    other = Project.create!(hub: @hub, name: "Rucher", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    set_elsewhere = other.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    list_elsewhere = Recording.compose!(bucket: other, creator: @user, parent: set_elsewhere,
                                         recordable: Todolist.new, title: "Essaims")
 
     post todoset_todolists_path(@set), params: { todolist: { title: "Origine" } }
-    origine = Recording.where(recordable_type: "Todolist").order(:created_at).last
-    post todolist_todos_path(origine), params: { todo: { title: "Migrante", subtask_titles: [ "Bagage" ] } }
+    origin = Recording.where(recordable_type: "Todolist").order(:created_at).last
+    post todolist_todos_path(origin), params: { todo: { title: "Migrante", subtask_titles: [ "Bagage" ] } }
     todo = Recording.where(recordable_type: "Todo").find_by!(title: "Migrante")
     post todo_comments_path(todo), params: { comment: { body: "<div>Bon voyage.</div>" } }
 
-    patch move_recording_path(todo), params: { destination_parent_id: liste_ailleurs.id, retour: "todoset" }
+    patch move_recording_path(todo), params: { destination_parent_id: list_elsewhere.id, retour: "todoset" }
     assert_redirected_to todoset_path(@set)
 
     todo.reload
-    assert_equal liste_ailleurs.id, todo.parent_id
-    assert_equal autre.id, todo.bucket_id, "le recording change de projet"
-    assert_equal [ autre.id ], todo.children.map(&:bucket_id).uniq,
+    assert_equal list_elsewhere.id, todo.parent_id
+    assert_equal other.id, todo.bucket_id, "le recording change de projet"
+    assert_equal [ other.id ], todo.children.map(&:bucket_id).uniq,
       "sous-tâches ET commentaires suivent — sinon ils resteraient visibles à l'ancien projet"
   end
 
   test "la destination doit être une liste VISIBLE — pas celle d'un autre hub" do
-    autre_hub = hubs(:catalunya)
-    projet_ailleurs = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    set_ailleurs = projet_ailleurs.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    liste_ailleurs = Recording.compose!(bucket: projet_ailleurs, creator: @user, parent: set_ailleurs,
+    other_hub = hubs(:catalunya)
+    project_elsewhere = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    set_elsewhere = project_elsewhere.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    list_elsewhere = Recording.compose!(bucket: project_elsewhere, creator: @user, parent: set_elsewhere,
                                         recordable: Todolist.new, title: "Interdite")
 
     post todoset_todolists_path(@set), params: { todolist: { title: "Origine" } }
-    origine = Recording.where(recordable_type: "Todolist").order(:created_at).last
-    post todolist_todos_path(origine), params: { todo: { title: "Sédentaire" } }
+    origin = Recording.where(recordable_type: "Todolist").order(:created_at).last
+    post todolist_todos_path(origin), params: { todo: { title: "Sédentaire" } }
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
 
-    patch move_recording_path(todo), params: { destination_parent_id: liste_ailleurs.id, retour: "todoset" }
+    patch move_recording_path(todo), params: { destination_parent_id: list_elsewhere.id, retour: "todoset" }
     assert_response :not_found
-    assert_equal origine.id, todo.reload.parent_id, "rien n'a bougé"
+    assert_equal origin.id, todo.reload.parent_id, "rien n'a bougé"
   end
 
   # T-h — COPIER une tâche (spine étendue : `recordings#copy` +
@@ -559,8 +559,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   test "copier une tâche : tout suit sauf les commentaires, l'original reste" do
     @project.project_memberships.create!(user: users(:two))
     post todoset_todolists_path(@set), params: { todolist: { title: "Souche" } }
-    liste_source = Recording.where(recordable_type: "Todolist").order(:created_at).last
-    post todolist_todos_path(liste_source), params: { todo: {
+    source_list = Recording.where(recordable_type: "Todolist").order(:created_at).last
+    post todolist_todos_path(source_list), params: { todo: {
       title: "Matrice", due_on: "2026-09-01", assignee_ids: [ users(:two).id ],
       notes: "<div>Recette complète.</div>", subtask_titles: [ "Étape un", "Étape deux" ] } }
     original = Recording.where(recordable_type: "Todo").find_by!(title: "Matrice")
@@ -574,38 +574,38 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to todoset_path(@set)
 
-    copie = destination.children.where(recordable_type: "Todo").order(:created_at).last
-    assert_equal "Matrice", copie.title
-    assert_equal Date.new(2026, 9, 1), copie.recordable.due_on
-    assert_equal [ users(:two).id ], copie.recordable.assignee_ids
-    assert_match "Recette", copie.recordable.notes.to_plain_text
+    copy = destination.children.where(recordable_type: "Todo").order(:created_at).last
+    assert_equal "Matrice", copy.title
+    assert_equal Date.new(2026, 9, 1), copy.recordable.due_on
+    assert_equal [ users(:two).id ], copy.recordable.assignee_ids
+    assert_match "Recette", copy.recordable.notes.to_plain_text
     assert_equal [ "Étape un", "Étape deux" ],
-      copie.children.where(recordable_type: "Todo").order(:position).map(&:title)
-    assert_equal 0, copie.comments.count, "sans la case, la discussion ne suit pas"
-    assert_not copie.recordable.completed?, "une copie est une tâche NEUVE"
+      copy.children.where(recordable_type: "Todo").order(:position).map(&:title)
+    assert_equal 0, copy.comments.count, "sans la case, la discussion ne suit pas"
+    assert_not copy.recordable.completed?, "une copie est une tâche NEUVE"
 
     original.reload
-    assert_equal liste_source.id, original.parent_id, "l'original n'a pas bougé"
+    assert_equal source_list.id, original.parent_id, "l'original n'a pas bougé"
     assert_equal 1, original.comments.count
   end
 
   test "copier avec « inclure les commentaires » : la discussion suit, auteurs compris" do
-    autre = users(:two)
-    @project.project_memberships.create!(user: autre)
+    other = users(:two)
+    @project.project_memberships.create!(user: other)
     post todoset_todolists_path(@set), params: { todolist: { title: "Souche" } }
-    liste_source = Recording.where(recordable_type: "Todolist").order(:created_at).last
-    post todolist_todos_path(liste_source), params: { todo: { title: "Bavarde" } }
+    source_list = Recording.where(recordable_type: "Todolist").order(:created_at).last
+    post todolist_todos_path(source_list), params: { todo: { title: "Bavarde" } }
     original = Recording.where(recordable_type: "Todo").find_by!(title: "Bavarde")
-    Recording.compose!(bucket: @project, creator: autre, parent: original,
+    Recording.compose!(bucket: @project, creator: other, parent: original,
                        recordable: Comment.new(body: "<div>Mot d'un autre.</div>"))
 
-    patch copy_recording_path(original), params: { destination_parent_id: liste_source.id,
+    patch copy_recording_path(original), params: { destination_parent_id: source_list.id,
                                                    include_comments: "1", retour: "todoset" }
 
-    copie = liste_source.children.where(recordable_type: "Todo").order(:created_at).last
-    assert_not_equal original.id, copie.id, "la liste courante est une destination légale"
-    assert_equal 1, copie.comments.count
-    assert_equal autre.id, copie.comments.first.creator_id,
+    copy = source_list.children.where(recordable_type: "Todo").order(:created_at).last
+    assert_not_equal original.id, copy.id, "la liste courante est une destination légale"
+    assert_equal 1, copy.comments.count
+    assert_equal other.id, copy.comments.first.creator_id,
       "la copie d'une discussion garde ses auteurs — la signer autrement serait la réécrire"
   end
 

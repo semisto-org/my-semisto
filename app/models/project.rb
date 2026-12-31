@@ -115,8 +115,8 @@ class Project < ApplicationRecord
   #     inutilisable — on retombe alors sur les humains du hub, plutôt que de
   #     laisser un menu vide. La liste n'est jamais vide pour qui peut éditer.
   def people_candidates
-    humains = members.select(&:human?)
-    return humains.sort_by(&:display_name) if humains.any? && access != "all_access"
+    humans = members.select(&:human?)
+    return humans.sort_by(&:display_name) if humans.any? && access != "all_access"
 
     hub.users.where(kind: "human").par_nom.to_a
   end
@@ -209,9 +209,9 @@ class Project < ApplicationRecord
   # et dans un projet design la Palette, la Conception et ce qui a rejoint le
   # Designer.
   def settings_tools(hub = self.hub)
-    masques = Tool.hidden_kinds_for(hub) + Tool::OFF_DOCK_KINDS + Tool::OFF_TAB_KINDS
-    masques += DESIGN_HIDDEN_DOCK_TOOLS if design?
-    tools.tab_ordered.where.not(kind: masques)
+    masks = Tool.hidden_kinds_for(hub) + Tool::OFF_DOCK_KINDS + Tool::OFF_TAB_KINDS
+    masks += DESIGN_HIDDEN_DOCK_TOOLS if design?
+    tools.tab_ordered.where.not(kind: masks)
   end
 
   def tab_tools(hub = self.hub) = settings_tools(hub).where(enabled: true)
@@ -294,7 +294,7 @@ class Project < ApplicationRecord
     # premier n'inclut pas tout le monde d'office. On ne saute donc l'abonnement
     # que si le réglage de CETTE instance le dit.
     if kind == "campfire" && root && settings["auto_subscribe"] != false
-      root.bucket.members.reject(&:ai?).each { |membre| root.subscribe!(membre) }
+      root.bucket.members.reject(&:ai?).each { |member| root.subscribe!(member) }
     end
 
     tools.create!(kind: kind, name: name, position: (tools.maximum(:position) || -1) + 1, root_recording: root,
@@ -325,9 +325,9 @@ class Project < ApplicationRecord
   # Le nom n'est pas celui du projet : la Messagerie accole déjà le titre du
   # salon au nom du projet quand il y en a plusieurs (« QG · Général »).
   def enable_chat!(creator:)
-    existants = salons
-    if existants.any?
-      existants.each { |t| t.update!(enabled: true) unless t.enabled }
+    existing = salons
+    if existing.any?
+      existing.each { |t| t.update!(enabled: true) unless t.enabled }
     else
       install_tool!(kind: "campfire", name: I18n.t("ui.chat_salon_general"), creator: creator)
     end
@@ -481,11 +481,11 @@ class Project < ApplicationRecord
   # hub (le QG) EN TÊTE s'il est actif, écrit par la personne et différent du
   # projet actuel, même sans outil Calendrier (le déplacement l'installe).
   def self.event_move_targets_for(user, hub, excluding:)
-    cibles = calendar_targets_for(user, hub).where.not(id: excluding).order(:name).to_a
+    targets = calendar_targets_for(user, hub).where.not(id: excluding).order(:name).to_a
     qg = hub.hq_project
-    return cibles unless qg && qg.status == "active" && qg.id != excluding && qg.writable_by?(user)
+    return targets unless qg && qg.status == "active" && qg.id != excluding && qg.writable_by?(user)
 
-    [ qg ] + (cibles - [ qg ])
+    [ qg ] + (targets - [ qg ])
   end
 
   # OÙ UNE TÂCHE PEUT NAÎTRE d'un geste rapide (« Mes tâches » #1683, la tâche
@@ -558,9 +558,9 @@ class Project < ApplicationRecord
   # le statut, donc il verrait aussi la corbeille. Passer par l'un des deux scopes
   # ci-dessous, qui la bornent chacun.
   scope :design_porte_for, ->(user, hub) {
-    porte = user && hub &&
+    gate = user && hub &&
             InterfaceGrant.exists?(user_id: user.id, hub_id: hub.id, interface: "conceptio")
-    base = porte ? in_hub(hub) : accessible_to(user, hub)
+    base = gate ? in_hub(hub) : accessible_to(user, hub)
     base.where(kind: "design", is_template: false)
   }
 
@@ -644,11 +644,11 @@ class Project < ApplicationRecord
   scope :readable_in_hub, ->(user, hub) {
     next none unless hub
 
-    vivants = in_hub(hub).where.not(status: "trashed").where(is_template: false)
-    mine = vivants.where(id: accessible_to(user, hub).select(:id))
+    live = in_hub(hub).where.not(status: "trashed").where(is_template: false)
+    mine = live.where(id: accessible_to(user, hub).select(:id))
     next mine if user && Membership.exists?(user_id: user.id, hub_id: hub.id, projects_access: "own")
 
-    vivants.where.not(kind: "academy").or(mine)
+    live.where.not(kind: "academy").or(mine)
   }
 
   # LA VITRINE ACADEMY du calendrier global : les sessions vivantes du hub, que
@@ -1219,8 +1219,8 @@ class Project < ApplicationRecord
     tt = training_type
     changed = false
 
-    if facilitator_ids.empty? && (du_hub = tt.trainer_ids_du_hub).any?
-      update!(facilitator_ids: du_hub) # durcissement : jamais un id de contact disparu
+    if facilitator_ids.empty? && (of_the_hub = tt.trainer_ids_du_hub).any?
+      update!(facilitator_ids: of_the_hub) # durcissement : jamais un id de contact disparu
       changed = true
     end
 
@@ -1367,8 +1367,8 @@ class Project < ApplicationRecord
       project = create!(hub: hub, name: name, kind: template.kind, creator: creator)
       project.project_memberships.find_or_create_by!(user: creator)
       template.tools.ordered.each do |tool|
-        nouvel_outil = project.install_tool!(kind: tool.kind, name: tool.name, creator: creator, url: tool.url)
-        clone_tool_content(tool, nouvel_outil, project, creator)
+        new_tool = project.install_tool!(kind: tool.kind, name: tool.name, creator: creator, url: tool.url)
+        clone_tool_content(tool, new_tool, project, creator)
       end
       project
     end
@@ -1379,8 +1379,8 @@ class Project < ApplicationRecord
   # défaut de l'écran. Une seule écriture pour les Réglages du hub et l'API
   # (`POST /api/v1/hub_settings/templates`).
   def self.create_template!(hub:, name:, creator:)
-    nom = name.to_s.strip.presence || I18n.t("ui.templates_default_name")
-    project = hub.projects.create!(name: nom, kind: "circle", creator: creator, is_template: true)
+    the_name = name.to_s.strip.presence || I18n.t("ui.templates_default_name")
+    project = hub.projects.create!(name: the_name, kind: "circle", creator: creator, is_template: true)
     project.project_memberships.find_or_create_by!(user: creator)
     project
   end
@@ -1427,19 +1427,19 @@ class Project < ApplicationRecord
         # tout son mode d'emploi dans ses notes ; les perdre ne laisse qu'un
         # titre, et le modèle ne dit plus comment faire.
         # Ni assigné, ni échéance, ni état de complétion : un clone naît neuf.
-        nouvelle = Recording.compose!(bucket: project, creator: creator, parent: new_list,
+        new = Recording.compose!(bucket: project, creator: creator, parent: new_list,
                                       recordable: Todo.new, title: todo.title)
-        copier_texte_riche(todo.recordable.notes, nouvelle.recordable, :notes)
+        copier_texte_riche(todo.recordable.notes, new.recordable, :notes)
       end
     end
   end
 
   def self.clone_message_board_content(source_board, target_board, project, creator)
     source_board.children.where(recordable_type: "Message").active.order(:created_at, :id).each do |message|
-      nouveau = Recording.compose!(bucket: project, creator: creator, parent: target_board,
+      new = Recording.compose!(bucket: project, creator: creator, parent: target_board,
                                    recordable: Message.new(category: message.recordable.category),
                                    title: message.title)
-      copier_texte_riche(message.recordable.body, nouveau.recordable, :body)
+      copier_texte_riche(message.recordable.body, new.recordable, :body)
     end
   end
 
@@ -1448,15 +1448,15 @@ class Project < ApplicationRecord
   # (ActiveStorage) est un autre geste que copier une structure, et un lien cloud
   # pointe une ressource extérieure qui, elle, n'a pas été dupliquée.
   def self.clone_vault_content(source_vault, target_vault, project, creator)
-    source_vault.children.where(recordable_type: %w[Vault Document]).active.order(:position, :created_at).each do |enfant|
-      if enfant.recordable_type == "Vault"
-        sous_dossier = Recording.compose!(bucket: project, creator: creator, parent: target_vault,
-                                          recordable: Vault.new, title: enfant.title)
-        clone_vault_content(enfant, sous_dossier, project, creator)
+    source_vault.children.where(recordable_type: %w[Vault Document]).active.order(:position, :created_at).each do |child|
+      if child.recordable_type == "Vault"
+        subfolder = Recording.compose!(bucket: project, creator: creator, parent: target_vault,
+                                          recordable: Vault.new, title: child.title)
+        clone_vault_content(child, subfolder, project, creator)
       else
         document = Recording.compose!(bucket: project, creator: creator, parent: target_vault,
-                                      recordable: Document.new, title: enfant.title)
-        copier_texte_riche(enfant.recordable.body, document.recordable, :body)
+                                      recordable: Document.new, title: child.title)
+        copier_texte_riche(child.recordable.body, document.recordable, :body)
       end
     end
   end
@@ -1472,22 +1472,22 @@ class Project < ApplicationRecord
   def self.clone_card_table_content(source_table, target_table, project, creator)
     target_table.children.where(recordable_type: "CardColumn").destroy_all
 
-    colonnes = source_table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
-    nouvelles = colonnes.map.with_index do |colonne, i|
+    columns = source_table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
+    news = columns.map.with_index do |column, i|
       Recording.compose!(bucket: project, creator: creator, parent: target_table, position: i,
-                         recordable: CardColumn.new(kind: colonne.recordable.kind,
-                                                    color: colonne.recordable.color,
-                                                    on_hold_enabled: colonne.recordable.on_hold_enabled),
-                         title: colonne.title)
+                         recordable: CardColumn.new(kind: column.recordable.kind,
+                                                    color: column.recordable.color,
+                                                    on_hold_enabled: column.recordable.on_hold_enabled),
+                         title: column.title)
     end
-    triage = nouvelles.find { |c| c.recordable.kind == "triage" } || nouvelles.first
+    triage = news.find { |c| c.recordable.kind == "triage" } || news.first
     return unless triage
 
-    colonnes.each do |colonne|
-      colonne.children.where(recordable_type: "Card").active.order(:position, :created_at).each do |carte|
-        nouvelle = Recording.compose!(bucket: project, creator: creator, parent: triage,
-                                      recordable: Card.new, title: carte.title)
-        copier_texte_riche(carte.recordable.content, nouvelle.recordable, :content)
+    columns.each do |column|
+      column.children.where(recordable_type: "Card").active.order(:position, :created_at).each do |card|
+        new = Recording.compose!(bucket: project, creator: creator, parent: triage,
+                                      recordable: Card.new, title: card.title)
+        copier_texte_riche(card.recordable.content, new.recordable, :content)
       end
     end
   end
@@ -1502,15 +1502,15 @@ class Project < ApplicationRecord
     source_schedule.children.where(recordable_type: "ScheduleEntry").active
                    .without_cancelled_events # ISC-1038 (#1161) — un événement annulé ne se duplique pas
                    .where.not(id: instances_de_serie(source_schedule))
-                   .order(:created_at, :id).each do |entree|
-      evenement = entree.recordable
-      nouvelle = Recording.compose!(bucket: project, creator: creator, parent: target_schedule,
-                                    recordable: ScheduleEntry.new(starts_at: evenement.starts_at,
-                                                                  ends_at: evenement.ends_at,
-                                                                  all_day: evenement.all_day,
-                                                                  location: evenement.location),
-                                    title: entree.title)
-      copier_texte_riche(evenement.notes, nouvelle.recordable, :notes)
+                   .order(:created_at, :id).each do |entry|
+      event = entry.recordable
+      new = Recording.compose!(bucket: project, creator: creator, parent: target_schedule,
+                                    recordable: ScheduleEntry.new(starts_at: event.starts_at,
+                                                                  ends_at: event.ends_at,
+                                                                  all_day: event.all_day,
+                                                                  location: event.location),
+                                    title: entry.title)
+      copier_texte_riche(event.notes, new.recordable, :notes)
     end
   end
 
@@ -1526,11 +1526,11 @@ class Project < ApplicationRecord
   # jointes restent donc des références : le clone PARTAGE le blob de l'original,
   # il n'en fait pas une copie. C'est le comportement d'un copier-coller, et
   # l'écart est assumé pour cette v1.
-  def self.copier_texte_riche(source, cible, methode)
+  def self.copier_texte_riche(source, target, method)
     return if source.blank? || source.body.blank?
 
-    cible.public_send("#{methode}=", source.body)
-    cible.save!
+    target.public_send("#{method}=", source.body)
+    target.save!
   end
 
   private
@@ -1596,16 +1596,16 @@ class Project < ApplicationRecord
     # contacts DU HUB. Un id d'un autre hub donnerait à cette personne l'accès
     # à l'activité par le portail (`AccessibleActivities`). Contrôlé quand la
     # liste change, pour qu'une ligne ancienne n'empêche pas le reste.
-    %i[facilitator_ids access_contact_ids].each do |champ|
-      next unless will_save_change_to_attribute?(champ)
+    %i[facilitator_ids access_contact_ids].each do |field|
+      next unless will_save_change_to_attribute?(field)
 
       # Seuls les ids AJOUTÉS : un id resté d'un contact supprimé ou fusionné,
       # renvoyé par l'écran avec le reste, ne bloque pas l'enregistrement.
-      ids = Array(self[champ]).map(&:to_i) - Array(attribute_in_database(champ)).map(&:to_i)
+      ids = Array(self[field]).map(&:to_i) - Array(attribute_in_database(field)).map(&:to_i)
       next if ids.empty?
 
-      etrangers = ids - Contact.where(hub_id: hub_id, id: ids).pluck(:id)
-      errors.add(champ, :other_hub, message: I18n.t("errors.project.contacts_other_hub", default: "ne sont pas des contacts de ce hub")) if etrangers.any?
+      foreign = ids - Contact.where(hub_id: hub_id, id: ids).pluck(:id)
+      errors.add(field, :other_hub, message: I18n.t("errors.project.contacts_other_hub", default: "ne sont pas des contacts de ce hub")) if foreign.any?
     end
   end
 

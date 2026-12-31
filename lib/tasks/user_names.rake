@@ -13,9 +13,9 @@ namespace :users do
 
     desc "Applique (ou rejoue) la reprise « Nom » → « Prénom » / « Nom » — idempotente"
     task reprise: :environment do
-      lignes = UserNameBackfill.perform!
-      puts UserNameBackfill.to_text(lignes)
-      puts "\n#{lignes.count { |l| l.etat == 'repris' }} compte(s) repris sur #{lignes.size}."
+      rows = UserNameBackfill.perform!
+      puts UserNameBackfill.to_text(rows)
+      puts "\n#{rows.count { |l| l.etat == 'repris' }} compte(s) repris sur #{rows.size}."
     end
   end
 end

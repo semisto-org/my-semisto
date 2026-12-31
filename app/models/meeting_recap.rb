@@ -82,8 +82,8 @@ class MeetingRecap
     @summary_paragraphs ||= begin
       return [] unless previous.minutes?
 
-      texte = previous.recap_summary.to_s.strip
-      texte.present? ? decouper(texte) : repli_de_resume
+      text = previous.recap_summary.to_s.strip
+      text.present? ? decouper(text) : repli_de_resume
     end
   end
 
@@ -150,7 +150,7 @@ class MeetingRecap
 
   private
 
-  def textes(noeuds) = noeuds.map { |n| n.text.squish }.reject(&:blank?)
+  def textes(nodes) = nodes.map { |n| n.text.squish }.reject(&:blank?)
 
   # LE REPLI. Les paragraphes du compte rendu d'abord (`<p>`) ; à défaut, les
   # lignes du texte brut — un CR fait de puces seules n'a aucun `<p>`, et il
@@ -159,35 +159,35 @@ class MeetingRecap
   def repli_de_resume
     fragment = Nokogiri::HTML.fragment(previous.minutes.body.to_html)
     fragment.css("h1, h2, h3, h4, h5, h6").each(&:remove)
-    blocs = textes(fragment.css("p"))
-    blocs = textes(fragment.css("li")) if blocs.empty?
-    blocs = previous.minutes.body.to_plain_text.split(/\r?\n+/).map(&:squish).reject(&:blank?) if blocs.empty?
+    blocks = textes(fragment.css("p"))
+    blocks = textes(fragment.css("li")) if blocks.empty?
+    blocks = previous.minutes.body.to_plain_text.split(/\r?\n+/).map(&:squish).reject(&:blank?) if blocks.empty?
 
-    borner(blocs.first(SUMMARY_PARAGRAPHS))
+    borner(blocks.first(SUMMARY_PARAGRAPHS))
   end
 
-  def decouper(texte) = texte.split(/\r?\n{2,}|\r?\n/).map(&:squish).reject(&:blank?)
+  def decouper(text) = text.split(/\r?\n{2,}|\r?\n/).map(&:squish).reject(&:blank?)
 
   # 900 caractères AU TOTAL, coupés sur une frontière de PHRASE — jamais au
   # milieu d'un mot. Quand la coupe tombe avant la première fin de phrase, on
   # recule jusqu'au dernier espace et on pose des points de suspension : mieux
   # vaut un paragraphe visiblement tronqué qu'un mot amputé.
-  def borner(paragraphes)
-    restant = SUMMARY_LENGTH
-    paragraphes.filter_map do |bloc|
-      next if restant <= 0
+  def borner(paragraphs)
+    remaining = SUMMARY_LENGTH
+    paragraphs.filter_map do |block|
+      next if remaining <= 0
 
-      garde = bloc.length <= restant ? bloc : couper(bloc, restant)
-      restant -= (garde.length + 2)
-      garde.presence
+      guard = block.length <= remaining ? block : couper(block, remaining)
+      remaining -= (guard.length + 2)
+      guard.presence
     end
   end
 
-  def couper(texte, limite)
-    tronque = texte[0, limite]
-    fin = tronque.rindex(/[.!?…](?=\s|\z)/)
-    return tronque[0..fin].strip if fin && fin > limite / 3
+  def couper(text, limit)
+    truncated = text[0, limit]
+    finish = truncated.rindex(/[.!?…](?=\s|\z)/)
+    return truncated[0..finish].strip if finish && finish > limit / 3
 
-    "#{tronque.sub(/\s+\S*\z/, '').strip}…"
+    "#{truncated.sub(/\s+\S*\z/, '').strip}…"
   end
 end

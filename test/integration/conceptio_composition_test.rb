@@ -56,11 +56,11 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
   end
 
   test "a specimen from another project is refused by the spine guard" do
-    autre = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: @user, access: "all_access")
-    etranger = Recording.compose!(bucket: autre, creator: @user,
+    other = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: @user, access: "all_access")
+    foreign = Recording.compose!(bucket: other, creator: @user,
                                   recordable: PaletteItem.new(name: "Étranger", strata: "shrub"), title: "Étranger")
     assert_no_difference -> { PatchItem.count } do
-      post conception_patch_items_path, params: { patch_recording_id: @patch.id, palette_item_id: etranger.recordable.id }
+      post conception_patch_items_path, params: { patch_recording_id: @patch.id, palette_item_id: foreign.recordable.id }
     end
     assert_response :see_other
   end
@@ -80,8 +80,8 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
   # de geste. Elle continuait à compter dans les KPI, à alerter, à partir dans
   # les exports et le devis.
   test "une zone se retire, et emmène sa composition et ses plants placés" do
-    ligne = compose_line(@cassis, quantity: 3)
-    marqueurs = 3.times.map do |i|
+    row = compose_line(@cassis, quantity: 3)
+    markers = 3.times.map do |i|
       Recording.compose!(bucket: @design, creator: @user, parent: @patch, title: nil,
                          recordable: PlantMarker.new(number: 90 + i, x: 0.2 + i * 0.1, y: 0.3,
                                                      palette_item: @cassis.recordable))
@@ -95,10 +95,10 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
     assert_response :see_other
 
     assert_equal "trashed", @patch.reload.status
-    assert_equal "trashed", ligne.reload.status, "la composition part avec la zone"
-    marqueurs.each { |m| assert_equal "trashed", m.reload.status, "les plants placés aussi" }
+    assert_equal "trashed", row.reload.status, "la composition part avec la zone"
+    markers.each { |m| assert_equal "trashed", m.reload.status, "les plants placés aussi" }
     # Le `trashed_at` COMMUN est ce qui rend la restauration exacte.
-    assert_equal [ @patch.trashed_at ], marqueurs.map { |m| m.reload.trashed_at }.uniq
+    assert_equal [ @patch.trashed_at ], markers.map { |m| m.reload.trashed_at }.uniq
 
     # Et l'addition du projet n'en compte plus un seul.
     assert_equal 0, PlantedQuantities.for(@design).total
@@ -111,13 +111,13 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
   # sinon elles laissent des enfants ACTIFS sous un parent disparu — hors de la
   # corbeille, donc invisibles à qui voudrait les restaurer ou les purger.
   test "la corbeille générique et l'API emmènent aussi la composition" do
-    ligne = compose_line(@cassis, quantity: 5)
-    marqueur = Recording.compose!(bucket: @design, creator: @user, parent: @patch, title: nil,
+    row = compose_line(@cassis, quantity: 5)
+    marker = Recording.compose!(bucket: @design, creator: @user, parent: @patch, title: nil,
                                   recordable: PlantMarker.new(number: 7, x: 0.3, y: 0.3,
                                                               palette_item: @cassis.recordable))
 
     @patch.trash! # le chemin de la corbeille générique
-    assert_equal %w[trashed trashed], [ ligne.reload.status, marqueur.reload.status ]
+    assert_equal %w[trashed trashed], [ row.reload.status, marker.reload.status ]
     assert_equal 0, Recording.active.where(bucket: @design, recordable_type: %w[PatchItem PlantMarker]).count,
                  "aucun orphelin actif ne reste dans la spine"
   end
@@ -144,15 +144,15 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
   # strate donne au designer le nombre que la règle juge, et la ligne d'espèce
   # dit ce qu'elle est — une part.
   test "the panel shows the strata totals the density rule judges, not just per-species shares" do
-    autre_arbustif = compose_palette_item(name: "Corylus avellana", common_name: "Noisetier", strata: "shrub")
-    ligne = compose_line(@cassis, quantity: 12)  # 0,12/m²
-    compose_line(autre_arbustif, quantity: 10)   # 0,10/m² → total strate 0,22/m², dans la plage 0,2–2
+    other_arbustif = compose_palette_item(name: "Corylus avellana", common_name: "Noisetier", strata: "shrub")
+    row = compose_line(@cassis, quantity: 12)  # 0,12/m²
+    compose_line(other_arbustif, quantity: 10)   # 0,10/m² → total strate 0,22/m², dans la plage 0,2–2
 
     get conception_patch_path(@patch)
     assert_select "[data-testid=strata-density-shrub]", text: /0,22 \/m².*plage 0,2–2/
     assert_select "[data-testid=strata-density-shrub] .text-amber-600", false,
                   "une strate dans sa plage ne s'alarme pas"
-    assert_select "[data-testid=density-#{ligne.id}]", text: "0,12 /m²"
+    assert_select "[data-testid=density-#{row.id}]", text: "0,12 /m²"
   end
 
   test "resizing the patch keeps the master quantities — only density moves (D5)" do
@@ -284,30 +284,30 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
   # n'a pas bougé d'un plant.
   test "composition routes from another design are refused, and change nothing" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
-    autre.project_memberships.find_or_create_by!(user: users(:two))
+    other = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
+    other.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est posé par le membre du chantier fermé.
-    patch_ferme, item_ferme, ligne = ecrire_en_tant_que(users(:two)) do
-      scene = Recording.compose!(bucket: autre, creator: users(:two), recordable: Concept.new, title: "Concept")
-      pf = Recording.compose!(bucket: autre, creator: users(:two), parent: scene,
+    closed_patch, closed_item, row = ecrire_en_tant_que(users(:two)) do
+      scene = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Concept")
+      pf = Recording.compose!(bucket: other, creator: users(:two), parent: scene,
                               recordable: Patch.new(name: "Secret", vertices: [ [ 0, 0 ], [ 1, 0 ], [ 1, 1 ] ]), title: "Secret")
-      it = Recording.compose!(bucket: autre, creator: users(:two),
+      it = Recording.compose!(bucket: other, creator: users(:two),
                               recordable: PaletteItem.new(name: "Caché", strata: "shrub"), title: "Caché")
-      [ pf, it, Recording.compose!(bucket: autre, creator: users(:two), parent: pf,
+      [ pf, it, Recording.compose!(bucket: other, creator: users(:two), parent: pf,
                                    recordable: PatchItem.new(palette_item: it.recordable, quantity: 5), title: nil) ]
     end
 
     assert_no_difference -> { PatchItem.count } do
-      post conception_patch_items_path, params: { patch_recording_id: patch_ferme.id, palette_item_id: item_ferme.recordable.id }
+      post conception_patch_items_path, params: { patch_recording_id: closed_patch.id, palette_item_id: closed_item.recordable.id }
       assert_not response.successful?
-      patch conception_patch_item_path(ligne), params: { patch_item: { quantity: 9 } }
+      patch conception_patch_item_path(row), params: { patch_item: { quantity: 9 } }
       assert_not response.successful?
-      delete conception_patch_item_path(ligne)
+      delete conception_patch_item_path(row)
       assert_not response.successful?
-      patch conception_palette_item_path(item_ferme), params: { patch_recording_id: patch_ferme.id, palette_item: { status: "discarded" } }
+      patch conception_palette_item_path(closed_item), params: { patch_recording_id: closed_patch.id, palette_item: { status: "discarded" } }
       assert_not response.successful?
     end
-    assert_equal 5, ligne.recordable.reload.quantity
-    assert_equal "proposed", item_ferme.recordable.reload.status
+    assert_equal 5, row.recordable.reload.quantity
+    assert_equal "proposed", closed_item.recordable.reload.status
   end
 end

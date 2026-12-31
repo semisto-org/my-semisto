@@ -12,14 +12,14 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        projet = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
-        Current.hub = projet.hub
+        project = AccueilDuProjet.trouver(Current.user, params[:project_id]) or return render_not_found
+        Current.hub = project.hub
         require_scope!(:projecto)
         return if performed?
 
-        accueil = AccueilDuProjet.new(Current.user, projet)
-        noter_la_visite(projet) unless accueil.read_only
-        render json: { project_home: accueil.as_json }
+        home = AccueilDuProjet.new(Current.user, project)
+        noter_la_visite(project) unless home.read_only
+        render json: { project_home: home.as_json }
       end
 
       private
@@ -27,8 +27,8 @@ module Api
       # Comme `projects#show` : la visite d'un membre nourrit « Récemment
       # visités » et éteint le point « nouveau » de la liste des projets. Pas de
       # trace pour un lecteur (#1170).
-      def noter_la_visite(projet)
-        ProjectVisit.touch_visit(user: Current.user, project: projet)
+      def noter_la_visite(project)
+        ProjectVisit.touch_visit(user: Current.user, project: project)
       rescue StandardError
         nil
       end

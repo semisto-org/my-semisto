@@ -48,9 +48,9 @@ class ApiMeetingTypesWriteTest < ActionDispatch::IntegrationTest
   end
 
   test "un type d'un autre hub est introuvable, même pour un admin" do
-    intrus = hubs(:catalunya).meeting_types.create!(name: "Mañana")
-    delete "/api/v1/meeting_types/#{intrus.id}", headers: @admin
+    intruder = hubs(:catalunya).meeting_types.create!(name: "Mañana")
+    delete "/api/v1/meeting_types/#{intruder.id}", headers: @admin
     assert_response :not_found
-    assert MeetingType.exists?(intrus.id)
+    assert MeetingType.exists?(intruder.id)
   end
 end

@@ -15,15 +15,15 @@ class CommentairesDeTout
   # commentaires ; les autres (une réponse de check-in…) restent des lignes
   # génériques.
   def pour(recordings)
-    commentaires = recordings.select { |r| r.recordable_type == "Comment" }
-    return {} if commentaires.empty?
+    comments = recordings.select { |r| r.recordable_type == "Comment" }
+    return {} if comments.empty?
 
     ActiveRecord::Associations::Preloader.new(
-      records: commentaires, associations: [ :creator, { recordable: [ :rich_text_body, { voice_note_attachment: :blob }, { attachments_attachments: :blob } ] } ]
+      records: comments, associations: [ :creator, { recordable: [ :rich_text_body, { voice_note_attachment: :blob }, { attachments_attachments: :blob } ] } ]
     ).call
-    commentaires.group_by(&:bucket_id).flat_map do |_, lot|
-      menu = CommentMenuFields.new(lot, viewer: @user, writable: @user.present? && lot.first.bucket.writable_by?(@user))
-      lot.map { |c| [ c.id, commentaire_en_hash(c, menu.for(c)).merge(pieces: pieces(c.recordable)) ] }
+    comments.group_by(&:bucket_id).flat_map do |_, batch|
+      menu = CommentMenuFields.new(batch, viewer: @user, writable: @user.present? && batch.first.bucket.writable_by?(@user))
+      batch.map { |c| [ c.id, commentaire_en_hash(c, menu.for(c)).merge(pieces: pieces(c.recordable)) ] }
     end.to_h
   end
 
@@ -31,10 +31,10 @@ class CommentairesDeTout
 
   # Les fichiers d'une réponse ENTRANTE (v1 `shared/_comment_line`) : rien
   # d'autre n'en attache, la question ne se pose que là.
-  def pieces(commentaire)
-    return [] unless commentaire.inbound?
+  def pieces(comment)
+    return [] unless comment.inbound?
 
-    commentaire.attachments.map do |a|
+    comment.attachments.map do |a|
       { nom: a.filename.to_s, taille: a.byte_size, type: a.content_type.to_s,
         url: Rails.application.routes.url_helpers.rails_blob_path(a, disposition: "attachment", only_path: true) }
     end

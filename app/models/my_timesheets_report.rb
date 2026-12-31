@@ -22,11 +22,11 @@ class MyTimesheetsReport
   # « Tout » commence à la première heure jamais pointée par cette personne :
   # une date arbitraire (1970) ferait un champ absurde et une URL qui ne dit rien.
   def self.range(user, preset: nil, from: nil, to: nil)
-    fin = date(to) || Date.current
-    libre = date(from)
-    preset = PRESETS.key?(preset.to_s) ? preset.to_s : (libre ? nil : DEFAULT_PRESET)
-    debut = libre || (preset && PRESETS[preset].call(fin)) || Timesheet.where(user: user).minimum(:worked_on) || fin
-    Range.new(from: debut, to: fin, preset: preset)
+    finish = date(to) || Date.current
+    free = date(from)
+    preset = PRESETS.key?(preset.to_s) ? preset.to_s : (free ? nil : DEFAULT_PRESET)
+    start = free || (preset && PRESETS[preset].call(finish)) || Timesheet.where(user: user).minimum(:worked_on) || finish
+    Range.new(from: start, to: finish, preset: preset)
   end
 
   # `ArgumentError` et non `Date::Error` seul (sa sous-classe) : au-delà de 128
@@ -126,14 +126,14 @@ class MyTimesheetsReport
   # là où la porte s'ouvrirait (`readable_in_hub`), comme en v1.
   def by_project
     rows = query.by_project
-    lisibles = Project.readable_in_hub(@user, @hub).where(id: rows.map { |r| r.subject.id }).pluck(:id).to_set
+    readable = Project.readable_in_hub(@user, @hub).where(id: rows.map { |r| r.subject.id }).pluck(:id).to_set
     rows.map do |row|
-      projet = row.subject
+      project = row.subject
       {
-        project_id: projet.id, name: row.label,
+        project_id: project.id, name: row.label,
         hours: row.hours, within_package_hours: row.within_package_hours,
         beyond_package_hours: row.beyond_package_hours, volunteer_hours: row.volunteer_hours,
-        reporting_url: lisibles.include?(projet.id) ? chemins.project_reporting_path(projet) : nil
+        reporting_url: readable.include?(project.id) ? chemins.project_reporting_path(project) : nil
       }
     end
   end

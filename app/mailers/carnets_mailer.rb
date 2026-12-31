@@ -4,31 +4,31 @@
 # que son carnet est en ligne.
 class CarnetsMailer < ApplicationMailer
   # À l'équipe : `event` ∈ topic_proposed, manuscript_submitted, in_design.
-  def editorial_team(carnet, event, email, name)
-    @carnet = carnet
+  def editorial_team(notebook, event, email, name)
+    @carnet = notebook
     @event = event
     @name = name
-    @author = carnet.proposed_by
+    @author = notebook.proposed_by
     @url = MySemisto::Routing.carnets_url("/workshop")
-    mail(to: email, subject: t("carnets.mailer.team.#{event}.subject", title: carnet.title))
+    mail(to: email, subject: t("carnets.mailer.team.#{event}.subject", title: notebook.title))
   end
 
   # À l'auteur : `event` ∈ topic_approved, changes_requested, manuscript_approved, declined.
-  def editorial_author(carnet, event)
-    @carnet = carnet
+  def editorial_author(notebook, event)
+    @carnet = notebook
     @event = event
-    @note = event == "declined" ? carnet.decline_note : carnet.review_note
+    @note = event == "declined" ? notebook.decline_note : notebook.review_note
     @url = MySemisto::Routing.carnets_url
-    return if carnet.proposed_by&.email.blank?
+    return if notebook.proposed_by&.email.blank?
 
-    mail(to: carnet.proposed_by.email, subject: t("carnets.mailer.author.#{event}.subject", title: carnet.title))
+    mail(to: notebook.proposed_by.email, subject: t("carnets.mailer.author.#{event}.subject", title: notebook.title))
   end
 
-  def proposal_published(carnet)
-    @carnet = carnet
-    @url = MySemisto::Routing.carnets_url("/#{carnet.id}")
-    return if carnet.proposed_by&.email.blank?
+  def proposal_published(notebook)
+    @carnet = notebook
+    @url = MySemisto::Routing.carnets_url("/#{notebook.id}")
+    return if notebook.proposed_by&.email.blank?
 
-    mail(to: carnet.proposed_by.email, subject: t("carnets.mailer.published.subject", title: carnet.title))
+    mail(to: notebook.proposed_by.email, subject: t("carnets.mailer.published.subject", title: notebook.title))
   end
 end

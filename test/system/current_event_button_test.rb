@@ -161,7 +161,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=current-event-link]", wait: ATTENTE_SERVEUR
 
     figer_le_battement!(ms: 0)
-    repos = echelle_du_bouton
+    rest = echelle_du_bouton
     screenshot_responsive("1256-bouton-au-repos")
 
     figer_le_battement!(ms: 19_500)
@@ -170,14 +170,14 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
 
     # Les deux captures montrent bien DEUX états. Sans cette mesure, deux PNG
     # identiques passeraient pour une preuve de l'effet.
-    assert_not_equal repos, pic,
-      "le pic doit agrandir la pastille — repos #{repos.inspect}, pic #{pic.inspect}"
+    assert_not_equal rest, pic,
+      "le pic doit agrandir la pastille — repos #{rest.inspect}, pic #{pic.inspect}"
     # On mesure que la pastille AGRANDIT, et de combien — pas un nombre au
     # millième : la keyframe du pic vaut 1,055, la lecture peut tomber sur la
     # frame voisine.
-    echelle = pic[/matrix\(([\d.]+)/, 1].to_f
-    assert_operator echelle, :>, 1.03, "au pic, la pastille doit s'agrandir : #{pic.inspect}"
-    assert_operator echelle, :<, 1.10, "…et rester un battement, pas un saut : #{pic.inspect}"
+    scale = pic[/matrix\(([\d.]+)/, 1].to_f
+    assert_operator scale, :>, 1.03, "au pic, la pastille doit s'agrandir : #{pic.inspect}"
+    assert_operator scale, :<, 1.10, "…et rester un battement, pas un saut : #{pic.inspect}"
   ensure
     emuler_mouvement!
   end
@@ -195,17 +195,17 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   # Le script est RETIRÉ en fin de test : le navigateur est partagé par les tests
   # d'un même worker, et une horloge laissée de travers mentirait au banc
   # suivant. (`Date.now` est bien ce que lit `current_event_controller.js`.)
-  def decaler_l_horloge_du_navigateur!(millisecondes)
-    reponse = page.driver.browser.execute_cdp(
+  def decaler_l_horloge_du_navigateur!(milliseconds)
+    answer = page.driver.browser.execute_cdp(
       "Page.addScriptToEvaluateOnNewDocument",
       source: <<~JS
         (() => {
           const vrai = Date.now.bind(Date);
-          Date.now = () => vrai() + (#{millisecondes});
+          Date.now = () => vrai() + (#{milliseconds});
         })();
       JS
     )
-    @script_horloge = reponse.is_a?(Hash) ? reponse["identifier"] : nil
+    @script_horloge = answer.is_a?(Hash) ? answer["identifier"] : nil
   end
 
   def rendre_l_horloge_du_navigateur!
@@ -242,8 +242,8 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
   #
   # Sans argument, l'émulation est RETIRÉE : le navigateur est partagé par les
   # tests d'un même worker, et un média laissé en place mentirait au banc suivant.
-  def emuler_mouvement!(valeur = nil)
-    features = valeur ? [ { "name" => "prefers-reduced-motion", "value" => valeur } ] : []
+  def emuler_mouvement!(value = nil)
+    features = value ? [ { "name" => "prefers-reduced-motion", "value" => value } ] : []
     page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: features)
   end
 
@@ -270,8 +270,8 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     page.evaluate_script("getComputedStyle(document.querySelector('.tn-current-event')).transform")
   end
 
-  def verifier_la_geometrie!(contexte)
-    mesure = page.evaluate_script(<<~JS)
+  def verifier_la_geometrie!(context)
+    measure = page.evaluate_script(<<~JS)
       (() => {
         const lien = document.querySelector(".tn-current-event");
         const barre = document.querySelector(".tn-my-bar");
@@ -284,12 +284,12 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert mesure["dans_la_barre"], "#{contexte} : la pastille doit être un élément de la My Bar"
-    assert_operator mesure["haut"], :>=, mesure["barre_haut"],
-      "#{contexte} : la pastille (haut #{mesure["haut"]}) dépasse au-dessus de la My Bar (#{mesure["barre_haut"]}) et couvrirait la page"
-    assert_operator mesure["bas"], :<=, mesure["barre_bas"], "#{contexte} : la pastille déborde sous la barre"
-    assert_operator mesure["gauche"], :>=, 0, "#{contexte} : la pastille sort à gauche"
-    assert_operator mesure["droite"], :<=, mesure["viewport"], "#{contexte} : la pastille sort du viewport"
-    assert_equal 0, mesure["debordement"], "#{contexte} : le titre doit se tronquer, jamais déborder"
+    assert measure["dans_la_barre"], "#{context} : la pastille doit être un élément de la My Bar"
+    assert_operator measure["haut"], :>=, measure["barre_haut"],
+      "#{context} : la pastille (haut #{measure["haut"]}) dépasse au-dessus de la My Bar (#{measure["barre_haut"]}) et couvrirait la page"
+    assert_operator measure["bas"], :<=, measure["barre_bas"], "#{context} : la pastille déborde sous la barre"
+    assert_operator measure["gauche"], :>=, 0, "#{context} : la pastille sort à gauche"
+    assert_operator measure["droite"], :<=, measure["viewport"], "#{context} : la pastille sort du viewport"
+    assert_equal 0, measure["debordement"], "#{context} : le titre doit se tronquer, jamais déborder"
   end
 end

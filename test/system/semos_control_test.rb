@@ -37,12 +37,12 @@ class SemosControlSystemTest < ApplicationSystemTestCase
     JS
   end
 
-  def cliquer(element) = element.execute_script("this.click()")
+  def cliquer(item) = item.execute_script("this.click()")
 
   # Le champ est contrôlé par React : la valeur passe par le setter natif, puis
   # l'événement que React écoute.
-  def ecrire(champ, texte)
-    champ.execute_script(<<~JS, texte)
+  def ecrire(field, text)
+    field.execute_script(<<~JS, text)
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(this, arguments[0])
       this.dispatchEvent(new Event("input", { bubbles: true }))
     JS
@@ -86,12 +86,12 @@ class SemosControlSystemTest < ApplicationSystemTestCase
   # dépassait cette date. On se connecte donc à la vraie date, puis on revient
   # au jour du décor pour lire l'écran.
   def se_connecter_au_portail(member)
-    jour_du_decor = Time.current
+    setup_day = Time.current
     travel_back
     visit my_semisto_verify_path(token: MySemisto::Token.login_link(member))
     assert_no_current_path %r{/login}
   ensure
-    travel_to jour_du_decor
+    travel_to setup_day
   end
 
   test "« Mes Semos » dit ce qui attend une relecture" do

@@ -116,21 +116,21 @@ module ConceptionEditorRole
   # reste refusé — il a CHOISI de ne pas écrire.
   def ensure_coordination_editor!(design_id) = refus_ou_vrai(conception_access(design_id).coordination_refusal)
 
-  def refus_ou_vrai(refus)
-    return true unless refus
+  def refus_ou_vrai(refusal)
+    return true unless refusal
 
-    refuser_ecriture!(ConceptionWriteAccess.translation_key(refus))
+    refuser_ecriture!(ConceptionWriteAccess.translation_key(refusal))
   end
 
-  def refuser_ecriture!(cle)
+  def refuser_ecriture!(key)
     respond_to do |format|
       # #1384 — le refus DIT ce qu'il refuse : l'éditeur écrit désormais ses
       # créations en JSON (ISC-1481/1482) et affiche ce message sans quitter le
       # plan. Le statut, lui, ne change pas.
-      format.json { render json: { error: t(cle) }, status: :forbidden }
+      format.json { render json: { error: t(key) }, status: :forbidden }
       format.html do
         redirect_back fallback_location: default_editor_fallback_path,
-                      alert: t(cle), status: :see_other
+                      alert: t(key), status: :see_other
       end
     end
     false

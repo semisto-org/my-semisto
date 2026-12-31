@@ -174,8 +174,8 @@ class AdministratioPieceJournalTest < ActionDispatch::IntegrationTest
   end
 
   test "un mouvement saisi se supprime avec un motif ; rapproché ou né de la caisse, jamais" do
-    caisse = CashAccount.caisse_for(@hub)
-    tx = caisse.transactions.create!(date: Date.current, amount_euros: "5", direction: "out")
+    cash_register = CashAccount.caisse_for(@hub)
+    tx = cash_register.transactions.create!(date: Date.current, amount_euros: "5", direction: "out")
     delete administratio_transaction_path(tx)
     assert Transaction.exists?(tx.id), "sans motif, le mouvement reste"
     delete administratio_transaction_path(tx), params: { deletion_reason: "Mauvais compte" }

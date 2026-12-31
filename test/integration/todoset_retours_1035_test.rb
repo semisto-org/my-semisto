@@ -32,8 +32,8 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   def flux_hill(set = @set) = Turbo::StreamsChannel.send(:stream_name_from, [ set, :hill ])
 
-  def tache(titre, parent: @liste)
-    Recording.compose!(bucket: @project, creator: @user, parent: parent, recordable: Todo.new, title: titre)
+  def tache(title, parent: @liste)
+    Recording.compose!(bucket: @project, creator: @user, parent: parent, recordable: Todo.new, title: title)
   end
 
   # ══ ISC-889 — LE ••• DE LA PAGE ═════════════════════════════════════════════
@@ -53,29 +53,29 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   test "chaque entrée du ••• mène à son geste" do
     get todoset_path(@set, ancienne: 1)
-    assert_select "[data-testid=todoset-menu-hill-settings]" do |noeuds|
-      assert_equal hill_chart_settings_path(@set), noeuds.first["href"]
+    assert_select "[data-testid=todoset-menu-hill-settings]" do |nodes|
+      assert_equal hill_chart_settings_path(@set), nodes.first["href"]
     end
-    assert_select "[data-testid=todoset-copy-link] input[type=hidden]" do |noeuds|
-      assert_equal todoset_url(@set), noeuds.first["value"]
+    assert_select "[data-testid=todoset-copy-link] input[type=hidden]" do |nodes|
+      assert_equal todoset_url(@set), nodes.first["value"]
     end
-    assert_select "[data-testid=todoset-menu-notify]" do |noeuds|
-      assert_equal subscriptions_path(recording_id: @set.id), noeuds.first.parent["action"]
+    assert_select "[data-testid=todoset-menu-notify]" do |nodes|
+      assert_equal subscriptions_path(recording_id: @set.id), nodes.first.parent["action"]
     end
   end
 
   # LES DEUX « DÉPLACER », ET COMMENT ILS SE DISTINGUENT À L'ÉCRAN.
   test "le « Déplacer » de la page et celui d'une liste ouvrent deux panneaux distincts" do
     get todoset_path(@set, deplacement_outil: "1", ancienne: 1)
-    outil = css_select("[data-testid=todoset-move]").first
-    assert outil, "le panneau de l'outil s'ouvre sous le titre de l'écran"
-    assert_includes outil.text, I18n.t("ui.deplacer_cet_outil")
+    tool = css_select("[data-testid=todoset-move]").first
+    assert tool, "le panneau de l'outil s'ouvre sous le titre de l'écran"
+    assert_includes tool.text, I18n.t("ui.deplacer_cet_outil")
     assert_equal 0, css_select("[data-testid=todolist-move]").size, "et pas celui d'une liste"
 
     get todoset_path(@set, deplacement_liste: @liste.id, ancienne: 1)
-    liste = css_select("[data-testid=todolist-move]").first
-    assert liste, "le panneau d'une liste s'ouvre sous SON en-tête"
-    assert_includes liste.text, I18n.t("ui.deplacer_cette_liste")
+    list = css_select("[data-testid=todolist-move]").first
+    assert list, "le panneau d'une liste s'ouvre sous SON en-tête"
+    assert_includes list.text, I18n.t("ui.deplacer_cette_liste")
     assert_equal 0, css_select("[data-testid=todoset-move]").size, "et pas celui de l'outil"
 
     # Les deux libellés sont réellement différents à l'écran — deux gestes qui
@@ -86,19 +86,19 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   test "déplacer l'outil emmène ses listes ET ses tâches libres" do
     tache("Commander le paillage")
     post todoset_todos_path(@set), params: { todo: { title: "Rappeler la pépinière" } }
-    cible = Project.create!(hub: @hub, name: "Verger", kind: "design", creator: @user)
-    cible.project_memberships.create!(user: @user)
+    target = Project.create!(hub: @hub, name: "Verger", kind: "design", creator: @user)
+    target.project_memberships.create!(user: @user)
 
-    patch move_todoset_path(@set), params: { target_project_id: cible.id }
-    arrivee = cible.tools.find_by(kind: "todoset").root_recording
-    assert_redirected_to todoset_path(arrivee)
+    patch move_todoset_path(@set), params: { target_project_id: target.id }
+    arrival = target.tools.find_by(kind: "todoset").root_recording
+    assert_redirected_to todoset_path(arrival)
 
     assert_equal [ "Préparation" ],
-      arrivee.children.where(recordable_type: "Todolist").without_loose_todolist.map(&:title)
-    assert_equal cible.id, @liste.reload.bucket_id, "le bucket suit sur toute la descendance"
-    assert_equal cible.id, Recording.find_by(title: "Commander le paillage").bucket_id
-    libre = Recording.find_by(title: "Rappeler la pépinière")
-    assert_equal arrivee.loose_todolist.id, libre.reload.parent_id,
+      arrival.children.where(recordable_type: "Todolist").without_loose_todolist.map(&:title)
+    assert_equal target.id, @liste.reload.bucket_id, "le bucket suit sur toute la descendance"
+    assert_equal target.id, Recording.find_by(title: "Commander le paillage").bucket_id
+    free = Recording.find_by(title: "Rappeler la pépinière")
+    assert_equal arrival.loose_todolist.id, free.reload.parent_id,
       "une tâche libre atterrit dans les tâches libres du projet d'arrivée"
     assert_equal 0, @set.children.where(recordable_type: "Todolist").without_loose_todolist.active.count,
       "l'outil de départ est vidé de ses listes"
@@ -119,9 +119,9 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
     set = session.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
-    suivie = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Préparation")
-    autre = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Mise en œuvre")
-    suivie.recordable.update!(tracked_on_hill: true, hill_position: 40, hill_color: Todolist::HILL_COLORS.first)
+    followed = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Préparation")
+    other = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Mise en œuvre")
+    followed.recordable.update!(tracked_on_hill: true, hill_position: 40, hill_color: Todolist::HILL_COLORS.first)
 
     get hill_chart_settings_path(set)
     assert_response :success
@@ -129,7 +129,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_select "[data-testid=hill-settings-row]", 2
     assert_select "[data-testid=hill-settings-untrack]", 1, "la suivie s'y retire"
     assert_select "[data-testid=hill-settings-track]", 1, "l'autre s'y ajoute"
-    assert_match autre.title, response.body
+    assert_match other.title, response.body
   end
 
   test "le suivi demandé depuis l'écran des paramètres pose et retire le suivi, et y revient" do
@@ -153,9 +153,9 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_difference -> { Subscription.count }, 1 do
       post subscriptions_path(recording_id: @set.id)
     end
-    abonnement = Subscription.order(:created_at).last
-    assert_equal @set, abonnement.subscribable
-    assert_equal @user, abonnement.user
+    subscription = Subscription.order(:created_at).last
+    assert_equal @set, subscription.subscribable
+    assert_equal @user, subscription.user
     assert @set.subscribed?(@user)
 
     get todoset_path(@set, ancienne: 1)
@@ -199,10 +199,10 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   end
 
   test "une SOUS-tâche ne fait pas sonner l'abonnement de l'outil" do
-    porteuse = tache("Commander le paillage")
+    bearer = tache("Commander le paillage")
     @set.subscribe!(@autre)
     assert_no_difference -> { Notification.where(recipient: @autre, kind: "todo_added").count } do
-      Recording.compose!(bucket: @project, creator: @user, parent: porteuse,
+      Recording.compose!(bucket: @project, creator: @user, parent: bearer,
                          recordable: Todo.new, title: "Appeler le fournisseur")
     end
   end
@@ -228,15 +228,15 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
       "sans quoi le viewBox se centre et laisse deux marges vides (le défaut relevé)"
     assert_includes svg["class"].to_s, "w-full"
 
-    axe = svg.css("line").find { |l| l["x1"] == "0" && l["x2"] == "100" }
-    assert axe, "le trait d'axe court d'un bord à l'autre"
+    axis = svg.css("line").find { |l| l["x1"] == "0" && l["x2"] == "100" }
+    assert axis, "le trait d'axe court d'un bord à l'autre"
 
-    courbe = svg.css("[data-testid=hill-curve]").first
-    assert courbe, "la courbe est une polyline du viewBox 0..100"
-    xs = courbe["points"].split(" ").map { |p| p.split(",").first.to_i }
+    curve = svg.css("[data-testid=hill-curve]").first
+    assert curve, "la courbe est une polyline du viewBox 0..100"
+    xs = curve["points"].split(" ").map { |p| p.split(",").first.to_i }
     assert_equal 0, xs.min
     assert_equal 100, xs.max
-    assert_equal "non-scaling-stroke", courbe["vector-effect"],
+    assert_equal "non-scaling-stroke", curve["vector-effect"],
       "le trait garde son épaisseur malgré l'étirement"
   end
 
@@ -251,10 +251,10 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_includes point["style"], "left: 40%"
     assert_includes point["class"], "rounded-full", "un disque rond, pas une ellipse étirée"
 
-    etiquette = css_select("[data-testid=hill-dot-label]").first
-    assert etiquette, "le point porte son étiquette"
-    assert_includes etiquette.text, @liste.title
-    assert_includes etiquette["style"], "left: 40%"
+    label = css_select("[data-testid=hill-dot-label]").first
+    assert label, "le point porte son étiquette"
+    assert_includes label.text, @liste.title
+    assert_includes label["style"], "left: 40%"
   end
 
   test "la colline n'a plus qu'un rendu, partagé par le tableau de bord et le composer" do
@@ -354,9 +354,9 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_nil todo.recordable.starts_on
 
     get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
-    rangee = css_select("[data-testid=todo-add-repeat-row]").first
-    assert rangee, "la rangée « Répéter » est servie"
-    assert rangee.attributes.key?("hidden"), "masquée tant qu'aucune date n'est choisie"
+    row = css_select("[data-testid=todo-add-repeat-row]").first
+    assert row, "la rangée « Répéter » est servie"
+    assert row.attributes.key?("hidden"), "masquée tant qu'aucune date n'est choisie"
     assert_equal 1, css_select("[data-testid=todo-add-due][data-repeat-row-target=date]").size,
       "et c'est bien l'échéance qui la réveille"
   end
@@ -406,10 +406,10 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
       subtask_due_ons: [ "2026-09-12", "" ]
     } }
     parent = Recording.find_by(title: "Commander le paillage")
-    sous = parent.children.where(recordable_type: "Todo").first
-    assert sous, "la sous-tâche est bien composée"
-    assert_equal Date.new(2026, 9, 12), sous.recordable.due_on
-    assert_includes sous.recordable.assignees, @autre
+    under = parent.children.where(recordable_type: "Todo").first
+    assert under, "la sous-tâche est bien composée"
+    assert_equal Date.new(2026, 9, 12), under.recordable.due_on
+    assert_includes under.recordable.assignees, @autre
   end
 
   test "une ligne vide au milieu ne décale ni la personne ni la date" do
@@ -420,12 +420,12 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
       subtask_due_ons: [ "2026-09-01", "", "2026-09-20" ]
     } }
     parent = Recording.find_by(title: "Chantier")
-    sous = parent.children.where(recordable_type: "Todo").order(:position).to_a
-    assert_equal %w[Creuser Pailler], sous.map(&:title)
-    assert_empty sous.first.recordable.assignees, "la ligne vide n'a rien légué à Creuser"
-    assert_nil sous.first.recordable.due_on
-    assert_includes sous.second.recordable.assignees, @autre
-    assert_equal Date.new(2026, 9, 20), sous.second.recordable.due_on
+    under = parent.children.where(recordable_type: "Todo").order(:position).to_a
+    assert_equal %w[Creuser Pailler], under.map(&:title)
+    assert_empty under.first.recordable.assignees, "la ligne vide n'a rien légué à Creuser"
+    assert_nil under.first.recordable.due_on
+    assert_includes under.second.recordable.assignees, @autre
+    assert_equal Date.new(2026, 9, 20), under.second.recordable.due_on
   end
 
   # ══ ISC-897 — CRÉER UNE LISTE ═══════════════════════════════════════════════
@@ -442,23 +442,23 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   test "« Utiliser un modèle… » a quitté l'en-tête pour le formulaire" do
     get todoset_path(@set, ancienne: 1)
-    lien = css_select("[data-testid=todoset-use-template]").first
-    assert lien, "le testid est conservé — c'est le même lien qui change de place"
-    assert_equal new_todoset_template_copy_path(@set), lien["href"]
+    link = css_select("[data-testid=todoset-use-template]").first
+    assert link, "le testid est conservé — c'est le même lien qui change de place"
+    assert_equal new_todoset_template_copy_path(@set), link["href"]
     # Il vit DANS le panneau de création, à côté des boutons — pas dans l'en-tête.
-    panneau = css_select("[data-disclosure-target=panel]").first
-    assert panneau
-    assert_equal 1, panneau.css("[data-testid=todoset-use-template]").size
-    entete = css_select("h1").first.parent
-    assert_equal 0, entete.css("[data-testid=todoset-use-template]").size
+    panel = css_select("[data-disclosure-target=panel]").first
+    assert panel
+    assert_equal 1, panel.css("[data-testid=todoset-use-template]").size
+    header = css_select("h1").first.parent
+    assert_equal 0, header.css("[data-testid=todoset-use-template]").size
   end
 
   test "la case de suivi écrit tracked_on_hill à la création" do
     post todoset_todolists_path(@set), params: {
       todolist: { title: "Sur la colline", track_on_hill: "1" }
     }
-    liste = Recording.find_by(title: "Sur la colline")
-    assert liste.recordable.tracked_on_hill?
-    assert liste.recordable.hill_color.present?
+    list = Recording.find_by(title: "Sur la colline")
+    assert list.recordable.tracked_on_hill?
+    assert list.recordable.hill_color.present?
   end
 end

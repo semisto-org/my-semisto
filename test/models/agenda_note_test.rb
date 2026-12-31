@@ -36,23 +36,23 @@ class AgendaNoteTest < ActiveSupport::TestCase
   test "la note naît à la PREMIÈRE écriture, et il n'y en a jamais deux" do
     assert_nil @point.reload.note
 
-    premiere = AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Le devis est arrivé</div>")
-    assert premiere.persisted?
-    assert_equal @orga, premiere.last_author
-    assert_equal "Le devis est arrivé", premiere.plain_text
+    first = AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Le devis est arrivé</div>")
+    assert first.persisted?
+    assert_equal @orga, first.last_author
+    assert_equal "Le devis est arrivé", first.plain_text
 
-    seconde = AgendaNote.write!(agenda_item: @point, user: @autre, html: "<div>Le devis est arrivé. Signé.</div>")
-    assert_equal premiere.id, seconde.id, "une seconde écriture doit RÉÉCRIRE la note, pas en créer une deuxième"
+    second = AgendaNote.write!(agenda_item: @point, user: @autre, html: "<div>Le devis est arrivé. Signé.</div>")
+    assert_equal first.id, second.id, "une seconde écriture doit RÉÉCRIRE la note, pas en créer une deuxième"
     assert_equal 1, AgendaNote.where(agenda_item_id: @point.id).count
-    assert_equal @autre, seconde.reload.last_author, "la dernière plume est celle qui vient d'écrire"
+    assert_equal @autre, second.reload.last_author, "la dernière plume est celle qui vient d'écrire"
   end
 
   test "l'unicité est posée par la BASE, pas par une promesse" do
     AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>un</div>")
-    doublon = AgendaNote.new(agenda_item: @point)
-    assert_not doublon.valid?
+    duplicate = AgendaNote.new(agenda_item: @point)
+    assert_not duplicate.valid?
     assert_raises(ActiveRecord::RecordNotUnique) do
-      doublon.save!(validate: false)
+      duplicate.save!(validate: false)
     end
   end
 
@@ -90,10 +90,10 @@ class AgendaNoteTest < ActiveSupport::TestCase
   test "l'extrait est coupé, et c'est du texte brut — jamais du HTML" do
     AgendaNote.write!(agenda_item: @point, user: @orga,
                       html: "<div><strong>Décision</strong> : #{'très long ' * 40}fin</div>")
-    extrait = @point.reload.note_excerpt
-    assert_equal AgendaNote::EXCERPT_LENGTH, extrait.length
-    assert_not_includes extrait, "<"
-    assert extrait.start_with?("Décision : très long")
+    excerpt = @point.reload.note_excerpt
+    assert_equal AgendaNote::EXCERPT_LENGTH, excerpt.length
+    assert_not_includes excerpt, "<"
+    assert excerpt.start_with?("Décision : très long")
   end
 
   test "AUCUNE garde de rôle : un participant qui n'organise pas écrit la note" do
@@ -117,11 +117,11 @@ class AgendaNoteTest < ActiveSupport::TestCase
   test "UNE SAUVEGARDE DE FOND NE VIDE JAMAIS UNE NOTE QUI DIT QUELQUE CHOSE" do
     AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>Trois cents plants commandés</div>")
 
-    survivante = AgendaNote.write!(agenda_item: @point, user: @autre, html: "", background: true)
+    surviving = AgendaNote.write!(agenda_item: @point, user: @autre, html: "", background: true)
 
-    assert_equal "Trois cents plants commandés", survivante.plain_text
+    assert_equal "Trois cents plants commandés", surviving.plain_text
     assert_equal "Trois cents plants commandés", @point.reload.note.plain_text
-    assert_equal @orga, survivante.reload.last_author, "une sauvegarde refusée ne change même pas la dernière plume"
+    assert_equal @orga, surviving.reload.last_author, "une sauvegarde refusée ne change même pas la dernière plume"
   end
 
   test "le vide HABILLÉ est du vide : <div><br></div> ne vide pas non plus en fond" do
@@ -154,11 +154,11 @@ class AgendaNoteTest < ActiveSupport::TestCase
   # ── Live (D6) ───────────────────────────────────────────────────────────────
 
   test "chaque écriture rejoue la ligne de l'ODJ — et rien d'autre par Turbo" do
-    flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
+    stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :agenda ])
     # ISC-1437 (2026-09-21) — UNE diffusion : la section ODJ (la porte unique
     # `AgendaItem.diffuser`, qui emporte aussi le bandeau et le mur). Le texte
     # lui-même voyage par le document Yjs (`CollabDocChannel`), plus par Turbo.
-    assert_broadcasts flux, 1 do
+    assert_broadcasts stream, 1 do
       AgendaNote.write!(agenda_item: @point, user: @orga, html: "<div>en direct</div>")
     end
   end

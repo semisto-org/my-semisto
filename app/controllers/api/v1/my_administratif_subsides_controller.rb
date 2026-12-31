@@ -30,8 +30,8 @@ module Api
       # celle choisie, sinon la structure par défaut du hub.
       def index
         structure = structure_demandee || Structure.default_for(current_hub)
-        vue = ::Administratio::SubsidesVue.new(hub: current_hub, user: Current.user, structure: structure)
-        render json: { administratif_subsides: cadre(structure, exercice_demande).merge(vue.as_json) }
+        view = ::Administratio::SubsidesVue.new(hub: current_hub, user: Current.user, structure: structure)
+        render json: { administratif_subsides: cadre(structure, exercice_demande).merge(view.as_json) }
       end
 
       def show
@@ -61,16 +61,16 @@ module Api
       def champ
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless CHAMPS.include?(field)
-        brut = params[:value].to_s.strip
+        raw = params[:value].to_s.strip
         if DATES.include?(field)
-          date = brut.presence && (Date.iso8601(brut) rescue :invalide)
+          date = raw.presence && (Date.iso8601(raw) rescue :invalide)
           if date == :invalide
             @subside.errors.add(field, :invalid)
             return refus(@subside, field: field)
           end
           @subside.assign_attributes(field => date)
         else
-          @subside.assign_attributes((field == "granted" ? "granted_euros" : field) => brut)
+          @subside.assign_attributes((field == "granted" ? "granted_euros" : field) => raw)
         end
         return refus(@subside, field: field) unless @subside.save
         render json: { ligne: ::Administratio::SubsidesVue.ligne(@subside.reload) }
@@ -82,17 +82,17 @@ module Api
       # en v1. Une pièce qui refuse quand même est dite, les autres sont reliées.
       def relier
         scope = pieces(params[:sorte]) or return render_error("invalid", :unprocessable_content, messages: [ "Sorte de pièce inconnue" ])
-        refusees = []
-        reliees = scope.where(id: Array(params[:ids]), subsidy_id: nil, structure_id: @subside.structure_id).to_a.count do |piece|
-          piece.update(subsidy: @subside).tap { |ok| refusees << { nom: piece.name.presence || piece.piece_reference, messages: piece.errors.full_messages } unless ok }
+        refused = []
+        linked = scope.where(id: Array(params[:ids]), subsidy_id: nil, structure_id: @subside.structure_id).to_a.count do |record|
+          record.update(subsidy: @subside).tap { |ok| refused << { nom: record.name.presence || record.piece_reference, messages: record.errors.full_messages } unless ok }
         end
-        render json: { subside: fiche, message: I18n.t("administratio.subsidies.linked", count: reliees), refus: refusees }
+        render json: { subside: fiche, message: I18n.t("administratio.subsidies.linked", count: linked), refus: refused }
       end
 
       def detacher
         scope = pieces(params[:sorte]) or return render_error("invalid", :unprocessable_content, messages: [ "Sorte de pièce inconnue" ])
-        piece = scope.where(subsidy_id: @subside.id).find(params[:piece_id])
-        return refus_piece(piece) unless piece.update(subsidy: nil)
+        record = scope.where(subsidy_id: @subside.id).find(params[:piece_id])
+        return refus_piece(record) unless record.update(subsidy: nil)
         render json: { subside: fiche, message: I18n.t("administratio.subsidies.unlinked") }
       end
 
@@ -102,14 +102,14 @@ module Api
 
       def fiche = ::Administratio::SubsidesVue.fiche(@subside.reload)
 
-      def pieces(sorte)
-        association = SORTES[sorte.to_s] or return nil
+      def pieces(kind)
+        association = SORTES[kind.to_s] or return nil
         current_hub.public_send(association)
       end
 
-      def refus(subside, field: nil)
-        render_error("invalid", :unprocessable_content, messages: subside.errors.full_messages, field: field,
-                                                        champs: subside.errors.to_hash(true).transform_keys(&:to_s))
+      def refus(subsidy, field: nil)
+        render_error("invalid", :unprocessable_content, messages: subsidy.errors.full_messages, field: field,
+                                                        champs: subsidy.errors.to_hash(true).transform_keys(&:to_s))
       end
 
       # Les champs du formulaire v1 (`subsidy_params`), le montant en euros lu
@@ -119,9 +119,9 @@ module Api
         attrs = params.permit(:structure_id, :funder_id, :funder_name, :title, :reference, :project_id, :pole_id, :status, :granted_euros,
                               :decided_on, :period_starts_on, :period_ends_on, :report_due_on, :reported_on, :notes).to_h
         { "structure_id" => current_hub.structures, "funder_id" => current_hub.contacts,
-          "project_id" => current_hub.projects, "pole_id" => current_hub.poles }.each do |cle, portee|
-          next unless attrs.key?(cle)
-          attrs[cle] = attrs[cle].present? ? portee.find(attrs[cle]).id : nil
+          "project_id" => current_hub.projects, "pole_id" => current_hub.poles }.each do |key, reach|
+          next unless attrs.key?(key)
+          attrs[key] = attrs[key].present? ? reach.find(attrs[key]).id : nil
         end
         attrs.delete("structure_id") if attrs["structure_id"].nil? && attrs.key?("structure_id")
         %w[title reference funder_name notes].each { |k| attrs[k] = attrs[k].to_s.strip if attrs.key?(k) }

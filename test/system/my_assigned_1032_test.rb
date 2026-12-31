@@ -59,13 +59,13 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
     visit my_assigned_tasks_path(ancienne: 1, completed: "1")
     assert_selector "[data-testid=assigned-completed]", wait: 10
 
-    en_mobile do |largeur|
-      assert_equal 390, largeur, "l'émulation CDP a bien pris (resize_window, lui, ment)"
+    en_mobile do |width|
+      assert_equal 390, width, "l'émulation CDP a bien pris (resize_window, lui, ment)"
       assert_selector "[data-testid=assigned-task-place]"
-      deborde = page.evaluate_script(
+      overflowed = page.evaluate_script(
         "document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
       )
-      assert_not deborde, "l'onglet déborde horizontalement à 390 px"
+      assert_not overflowed, "l'onglet déborde horizontalement à 390 px"
       page.execute_script("window.scrollTo(200, 0)")
       assert_equal 0, page.evaluate_script("window.scrollX")
     end
@@ -73,36 +73,36 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
 
   private
 
-  def membre(email, nom)
-    u = User.create!(email_address: email, password: "password-1032-abcd", full_name: nom)
+  def membre(email, name)
+    u = User.create!(email_address: email, password: "password-1032-abcd", full_name: name)
     Membership.create!(user: u, hub: @hub, role: "member")
     u
   end
 
-  def projet(nom, pole)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user, pole: pole)
+  def projet(name, pole)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user, pole: pole)
     [ @user, @mailys, @louis ].each { |u| p.project_memberships.find_or_create_by!(user: u) }
     p
   end
 
-  def confier(projet, liste_titre, titre, personne, due: nil)
-    todoset = projet.tools.find_by(kind: "todoset")&.root_recording ||
-              projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = todoset.children.detect { |c| c.recordable_type == "Todolist" && c.title == liste_titre } ||
-            Recording.compose!(bucket: projet, creator: @user, parent: todoset,
-                               recordable: Todolist.new, title: liste_titre)
-    rec = Recording.compose!(bucket: projet, creator: @user, parent: liste,
-                             recordable: Todo.new(due_on: due), title: titre)
-    TodoAssignment.create!(todo: rec.recordable, user: personne, assigner: @user)
+  def confier(project, title_list, title, person, due: nil)
+    todoset = project.tools.find_by(kind: "todoset")&.root_recording ||
+              project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    list = todoset.children.detect { |c| c.recordable_type == "Todolist" && c.title == title_list } ||
+            Recording.compose!(bucket: project, creator: @user, parent: todoset,
+                               recordable: Todolist.new, title: title_list)
+    rec = Recording.compose!(bucket: project, creator: @user, parent: list,
+                             recordable: Todo.new(due_on: due), title: title)
+    TodoAssignment.create!(todo: rec.recordable, user: person, assigner: @user)
     rec
   end
 
-  def carte(projet, titre, personne)
-    tableau = projet.install_tool!(kind: "card_table", name: "Chantiers 2026", creator: @user).root_recording
-    colonne = tableau.children.detect { |c| c.recordable_type == "CardColumn" }
-    rec = Recording.compose!(bucket: projet, creator: @user, parent: colonne,
-                             recordable: Card.new, title: titre)
-    CardAssignment.create!(card: rec.recordable, user: personne, assigner: @user)
+  def carte(project, title, person)
+    table = project.install_tool!(kind: "card_table", name: "Chantiers 2026", creator: @user).root_recording
+    column = table.children.detect { |c| c.recordable_type == "CardColumn" }
+    rec = Recording.compose!(bucket: project, creator: @user, parent: column,
+                             recordable: Card.new, title: title)
+    CardAssignment.create!(card: rec.recordable, user: person, assigner: @user)
     rec
   end
 
@@ -110,15 +110,15 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
   # Le mobile passe par l'émulation CDP, pas par `resize_to` : une capture prise
   # dans une fenêtre qu'on croit à 390 px sans qu'elle y soit est rassurante et
   # fausse.
-  def capture(nom)
+  def capture(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
-    hauteur = -> { page.evaluate_script("Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)").to_i }
+    height = -> { page.evaluate_script("Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)").to_i }
 
     page.driver.browser.manage.window.resize_to(*ApplicationSystemTestCase::DESKTOP)
-    page.driver.browser.manage.window.resize_to(ApplicationSystemTestCase::DESKTOP[0], hauteur.call + 120)
+    page.driver.browser.manage.window.resize_to(ApplicationSystemTestCase::DESKTOP[0], height.call + 120)
     page.execute_script("window.scrollTo(0, 0)")
-    page.save_screenshot(dir.join("#{nom}-desktop.png").to_s)
+    page.save_screenshot(dir.join("#{name}-desktop.png").to_s)
     page.driver.browser.manage.window.resize_to(*ApplicationSystemTestCase::DESKTOP)
 
     # #1358 — UNE SEULE POSE, ET C'EST CELLE DU SOCLE.
@@ -137,8 +137,8 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
     en_mobile(largeur: MOBILE_390[0], hauteur: MOBILE_390[1]) do |viewport|
       page.execute_script("window.scrollTo(0, 0)")
       capturer_cadre!(
-        dir.join("#{nom}-mobile390.png").to_s,
-        { "x" => 0, "y" => 0, "width" => viewport, "height" => [ hauteur.call + 60, MOBILE_390[1] ].max }
+        dir.join("#{name}-mobile390.png").to_s,
+        { "x" => 0, "y" => 0, "width" => viewport, "height" => [ height.call + 60, MOBILE_390[1] ].max }
       )
     end
   end

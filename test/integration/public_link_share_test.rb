@@ -109,8 +109,8 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
     # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
     # l'entrée de partage est `shareable` des gestes de l'élément (test ci-dessus).
     session = session_academy!(hub: @hub, user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    document = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    document = Recording.compose!(bucket: session, creator: @user, parent: vault,
                                   recordable: Document.new, title: "Charte")
 
     get document_path(document)

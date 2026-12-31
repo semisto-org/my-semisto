@@ -25,8 +25,8 @@ class ReportingMontantDevisTest < ActionDispatch::IntegrationTest
   end
 
   test "un montant saisi devient le budget du projet, et prime sur l'offre du Designer" do
-    outil = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://terranova.semisto.org/maps/14")
-    outil.store_designer_card!("id" => 14, "name" => "Flaya",
+    tool = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://terranova.semisto.org/maps/14")
+    tool.store_designer_card!("id" => 14, "name" => "Flaya",
                                "offer" => { "url" => "u", "versions" => 1,
                                             "accepted" => { "number" => 1, "accepted_at" => Time.current.iso8601, "total_htva" => 1000.0 } })
     assert Financio::ProjectReport.new(@project).budget.designer?

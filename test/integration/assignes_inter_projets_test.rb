@@ -29,14 +29,14 @@ class AssignesInterProjetsTest < ActionDispatch::IntegrationTest
     @todo = tache_assignee_a_deux(@liste_ouverte)
   end
 
-  def liste_dans(projet)
-    set = projet.install_tool!(kind: "todoset", name: "À faire", creator: @admin).root_recording
-    Recording.compose!(bucket: projet, creator: @admin, parent: set, recordable: Todolist.new, title: "Semis")
+  def liste_dans(project)
+    set = project.install_tool!(kind: "todoset", name: "À faire", creator: @admin).root_recording
+    Recording.compose!(bucket: project, creator: @admin, parent: set, recordable: Todolist.new, title: "Semis")
   end
 
   # Une tâche d'un projet ouvert, confiée à un membre du projet fermé ET à un non-membre.
-  def tache_assignee_a_deux(liste, titre: "Greffer les pommiers")
-    todo = Recording.compose!(bucket: liste.bucket, creator: @admin, parent: liste, recordable: Todo.new, title: titre)
+  def tache_assignee_a_deux(list, titre: "Greffer les pommiers")
+    todo = Recording.compose!(bucket: list.bucket, creator: @admin, parent: list, recordable: Todo.new, title: titre)
     Current.set(user: @admin, hub: @hub) { todo.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
     todo
   end
@@ -50,19 +50,19 @@ class AssignesInterProjetsTest < ActionDispatch::IntegrationTest
       end
     end
 
-    copie = @liste_fermee.children.where(recordable_type: "Todo").order(:created_at).last
-    assert_equal "Greffer les pommiers", copie.title
-    assert_equal [ @membre.id ], copie.recordable.assignee_ids
+    copy = @liste_fermee.children.where(recordable_type: "Todo").order(:created_at).last
+    assert_equal "Greffer les pommiers", copy.title
+    assert_equal [ @membre.id ], copy.recordable.assignee_ids
     assert_equal [ @membre.id, @dehors.id ].sort, @todo.recordable.reload.assignee_ids.sort, "l'original ne bouge pas"
   end
 
   test "copier vers un autre projet ouvert : tout le hub reste assignable, les deux sont gardés" do
-    autre = Project.create!(hub: @hub, name: "Potager ouvert", kind: "circle", creator: @admin, access: "all_access")
-    liste = liste_dans(autre)
-    patch copy_recording_path(@todo), params: { destination_parent_id: liste.id }
+    other = Project.create!(hub: @hub, name: "Potager ouvert", kind: "circle", creator: @admin, access: "all_access")
+    list = liste_dans(other)
+    patch copy_recording_path(@todo), params: { destination_parent_id: list.id }
 
-    copie = liste.children.where(recordable_type: "Todo").order(:created_at).last
-    assert_equal [ @membre.id, @dehors.id ].sort, copie.recordable.assignee_ids.sort
+    copy = list.children.where(recordable_type: "Todo").order(:created_at).last
+    assert_equal [ @membre.id, @dehors.id ].sort, copy.recordable.assignee_ids.sort
   end
 
   test "déplacer vers un projet sur invitation : le non-membre perd son assignation, le membre la garde" do
@@ -75,46 +75,46 @@ class AssignesInterProjetsTest < ActionDispatch::IntegrationTest
   end
 
   test "déplacer une tâche : ses sous-tâches perdent aussi leurs assignés non membres" do
-    sous = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @todo, recordable: Todo.new, title: "Scier le porte-greffe")
-    Current.set(user: @admin, hub: @hub) { sous.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
+    under = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @todo, recordable: Todo.new, title: "Scier le porte-greffe")
+    Current.set(user: @admin, hub: @hub) { under.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
 
     @todo.move_to_list!(@liste_fermee, actor: @admin)
 
-    assert_equal @ferme.id, sous.reload.bucket_id
-    assert_equal [ @membre.id ], sous.recordable.assignee_ids
+    assert_equal @ferme.id, under.reload.bucket_id
+    assert_equal [ @membre.id ], under.recordable.assignee_ids
   end
 
   test "déplacer dans le même projet ne touche à aucune assignation" do
-    autre_liste = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @liste_ouverte.parent,
+    other_list = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @liste_ouverte.parent,
                                      recordable: Todolist.new, title: "Taille")
-    @todo.move_to_list!(autre_liste, actor: @admin)
+    @todo.move_to_list!(other_list, actor: @admin)
 
     assert_equal [ @membre.id, @dehors.id ].sort, @todo.reload.recordable.assignee_ids.sort
   end
 
   test "déplacer une liste vers un projet sur invitation : ses tâches et sous-tâches perdent les non-membres, sans notification" do
-    sous = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @todo, recordable: Todo.new, title: "Scier le porte-greffe")
-    Current.set(user: @admin, hub: @hub) { sous.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
+    under = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @todo, recordable: Todo.new, title: "Scier le porte-greffe")
+    Current.set(user: @admin, hub: @hub) { under.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
 
     assert_no_difference -> { Notification.where(recipient: @dehors).count } do
       @liste_ouverte.move_to_project!(@ferme, actor: @admin)
     end
 
-    assert_equal [ @ferme.id ] * 3, [ @liste_ouverte, @todo, sous ].map { |r| r.reload.bucket_id }
+    assert_equal [ @ferme.id ] * 3, [ @liste_ouverte, @todo, under ].map { |r| r.reload.bucket_id }
     assert_equal [ @membre.id ], @todo.recordable.assignee_ids
-    assert_equal [ @membre.id ], sous.recordable.assignee_ids
+    assert_equal [ @membre.id ], under.recordable.assignee_ids
   end
 
   test "déplacer l'outil To-dos vers un projet sur invitation : même borne, tâches libres comprises" do
-    libre = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @ouvert.tools.find_by(kind: "todoset").root_recording.loose_todolist!(creator: @admin),
+    free = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @ouvert.tools.find_by(kind: "todoset").root_recording.loose_todolist!(creator: @admin),
                                recordable: Todo.new, title: "Tâche libre")
-    Current.set(user: @admin, hub: @hub) { libre.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
+    Current.set(user: @admin, hub: @hub) { free.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
 
     @ouvert.tools.find_by(kind: "todoset").root_recording.move_tool_contents_to!(@ferme, actor: @admin)
 
     assert_equal [ @membre.id ], @todo.reload.recordable.assignee_ids
-    assert_equal @ferme.id, libre.reload.bucket_id
-    assert_equal [ @membre.id ], libre.recordable.assignee_ids
+    assert_equal @ferme.id, free.reload.bucket_id
+    assert_equal [ @membre.id ], free.recordable.assignee_ids
   end
 
   test "déplacer une liste dans le même projet ne touche à aucune assignation" do
@@ -123,24 +123,24 @@ class AssignesInterProjetsTest < ActionDispatch::IntegrationTest
   end
 
   test "imbriquer sous une tâche d'un projet sur invitation : le non-membre perd son assignation, le membre la garde" do
-    hote = Recording.compose!(bucket: @ferme, creator: @admin, parent: @liste_fermee, recordable: Todo.new, title: "Hôte")
+    host = Recording.compose!(bucket: @ferme, creator: @admin, parent: @liste_fermee, recordable: Todo.new, title: "Hôte")
 
-    @todo.nest_under_todo!(hote, actor: @admin)
+    @todo.nest_under_todo!(host, actor: @admin)
 
     @todo.reload
-    assert_equal [ @ferme.id, hote.id ], [ @todo.bucket_id, @todo.parent_id ]
+    assert_equal [ @ferme.id, host.id ], [ @todo.bucket_id, @todo.parent_id ]
     assert_equal [ @membre.id ], @todo.recordable.assignee_ids
   end
 
   test "promouvoir une sous-tâche vers une liste d'un projet sur invitation : même borne" do
-    hote = tache_assignee_a_deux(@liste_ouverte, titre: "Porteuse")
-    sous = Recording.compose!(bucket: @ouvert, creator: @admin, parent: hote, recordable: Todo.new, title: "Sous-tâche")
-    Current.set(user: @admin, hub: @hub) { sous.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
+    host = tache_assignee_a_deux(@liste_ouverte, titre: "Porteuse")
+    under = Recording.compose!(bucket: @ouvert, creator: @admin, parent: host, recordable: Todo.new, title: "Sous-tâche")
+    Current.set(user: @admin, hub: @hub) { under.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
 
-    sous.unnest_to_list!(@liste_fermee, actor: @admin)
+    under.unnest_to_list!(@liste_fermee, actor: @admin)
 
-    sous.reload
-    assert_equal @ferme.id, sous.bucket_id
-    assert_equal [ @membre.id ], sous.recordable.assignee_ids
+    under.reload
+    assert_equal @ferme.id, under.bucket_id
+    assert_equal [ @membre.id ], under.recordable.assignee_ids
   end
 end

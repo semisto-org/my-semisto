@@ -27,16 +27,16 @@ class Administratio::FournisseursVue
   end
 
   def as_json(*)
-    toutes = lignes
+    all = lignes
     {
       filtres: filtres_json,
       colonnes: Administratio::DepensesVue.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: toutes.first(plafond).map { |l| ligne(l) },
-      total: toutes.size,
+      lignes: all.first(plafond).map { |l| ligne(l) },
+      total: all.size,
       plafond: plafond,
-      tronque: toutes.size > plafond,
-      totaux: { depenses: toutes.sum(&:depenses_ht), recettes: toutes.sum(&:recettes_ht), a_payer: toutes.sum(&:a_payer) },
-      aucun: toutes.empty? && !hub.expenses.exists? && !hub.revenues.where.not(contact_id: nil).exists?
+      tronque: all.size > plafond,
+      totaux: { depenses: all.sum(&:depenses_ht), recettes: all.sum(&:recettes_ht), a_payer: all.sum(&:a_payer) },
+      aucun: all.empty? && !hub.expenses.exists? && !hub.revenues.where.not(contact_id: nil).exists?
     }
   end
 

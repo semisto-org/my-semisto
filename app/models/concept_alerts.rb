@@ -134,8 +134,8 @@ class ConceptAlerts
       next [] if total < 1
       strata_label = group.first.palette_item.strata_label
 
-      gourmands = group.select { |item| item.quantity >= 1 && item.quantity / area > range.max }
-      found = gourmands.map do |item|
+      greedy = group.select { |item| item.quantity >= 1 && item.quantity / area > range.max }
+      found = greedy.map do |item|
         density_alert("density_item_high", recording, range, item.quantity / area, strata_label,
                       name: item.palette_item.display_name)
       end
@@ -143,7 +143,7 @@ class ConceptAlerts
       density = total / area
       if density < range.min
         found << density_alert("density_low", recording, range, density, strata_label)
-      elsif density > range.max && gourmands.empty?
+      elsif density > range.max && greedy.empty?
         found << density_alert("density_high", recording, range, density, strata_label)
       end
       found
@@ -179,21 +179,21 @@ class ConceptAlerts
   # En stock, mais pas forcément assez, ni au prix qu'on avait noté.
   def in_stock_alerts(item, entry, palette_item, recording)
     alerts = []
-    demande = item.quantity.to_i
+    request = item.quantity.to_i
 
-    if demande > entry.quantity.to_i
+    if request > entry.quantity.to_i
       alerts << alert("warning",
                       I18n.t("conceptio.alerts.supply_short", name: palette_item.display_name,
-                                                              wanted: demande, available: entry.quantity.to_i),
+                                                              wanted: request, available: entry.quantity.to_i),
                       recording, palette_item)
     end
 
-    saisi = palette_item.unit_price_cents.to_i
-    courant = entry.price_cents.to_i
-    if saisi.positive? && courant.positive? && saisi != courant
+    entered = palette_item.unit_price_cents.to_i
+    current = entry.price_cents.to_i
+    if entered.positive? && current.positive? && entered != current
       alerts << alert("warning",
                       I18n.t("conceptio.alerts.supply_price_changed", name: palette_item.display_name,
-                                                                      old: euros(saisi), new: euros(courant)),
+                                                                      old: euros(entered), new: euros(current)),
                       recording, nil)
     end
 
@@ -209,8 +209,8 @@ class ConceptAlerts
     ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", format: "%n %u", precision: 2)
   end
 
-  def format_density(value, precision = 2)
-    ActiveSupport::NumberHelper.number_to_rounded(value, precision: precision, strip_insignificant_zeros: true)
+  def format_density(value, detail = 2)
+    ActiveSupport::NumberHelper.number_to_rounded(value, precision: detail, strip_insignificant_zeros: true)
   end
 
   # « Noyer commun : 0,01/m² hors plage 0,01–0,1 » — deux décimales suffisaient à
@@ -218,7 +218,7 @@ class ConceptAlerts
   # et le designer lisait une contradiction. On montre juste assez de décimales
   # pour que le nombre lu soit visiblement hors de la plage lue.
   def readable_density(value, range)
-    precision = (2..4).find { |p| value.round(p) < range.min || value.round(p) > range.max } || 4
-    format_density(value, precision)
+    detail = (2..4).find { |p| value.round(p) < range.min || value.round(p) > range.max } || 4
+    format_density(value, detail)
   end
 end

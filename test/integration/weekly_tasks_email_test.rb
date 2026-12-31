@@ -67,10 +67,10 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
 
     # L'autre a du travail ouvert, LUI AUSSI : sans ça, il ne recevrait rien de
     # toute façon et le test ne prouverait pas l'opt-in.
-    autre = users(:two)
-    @projet.project_memberships.create!(user: autre)
-    tache("Sa tâche à lui").recordable.assignees << autre
-    autre.update!(weekly_tasks_email_enabled: false)
+    other = users(:two)
+    @projet.project_memberships.create!(user: other)
+    tache("Sa tâche à lui").recordable.assignees << other
+    other.update!(weekly_tasks_email_enabled: false)
     @user.update!(weekly_tasks_email_enabled: true)
 
     assert_emails 1 do
@@ -99,74 +99,74 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
     tache("Préparer l'AG", due_on: Date.current.end_of_week + 3)   # la semaine prochaine
     @user.update!(weekly_tasks_email_enabled: true)
 
-    courriel = MyTasksMailer.weekly(@user)
-    corps = courriel.html_part.body.to_s
+    email = MyTasksMailer.weekly(@user)
+    body = email.html_part.body.to_s
 
-    assert_match @hub.name, corps
-    assert_match "Tailler les pommiers", corps
-    assert_match "Commander les greffons", corps
-    assert_no_match(/Relire le guide/, corps, "sans échéance ni priorité : compté, pas listé")
-    assert_no_match(/Préparer l&#39;AG/, corps, "la semaine prochaine n'est pas cette semaine")
-    assert_match "Et 2 autres tâches ouvertes, sans échéance cette semaine.", corps
-    assert_equal "2 tâches pour ta semaine, dont 1 en retard", courriel.subject
-    assert_match "Tailler les pommiers", courriel.text_part.body.to_s
+    assert_match @hub.name, body
+    assert_match "Tailler les pommiers", body
+    assert_match "Commander les greffons", body
+    assert_no_match(/Relire le guide/, body, "sans échéance ni priorité : compté, pas listé")
+    assert_no_match(/Préparer l&#39;AG/, body, "la semaine prochaine n'est pas cette semaine")
+    assert_match "Et 2 autres tâches ouvertes, sans échéance cette semaine.", body
+    assert_equal "2 tâches pour ta semaine, dont 1 en retard", email.subject
+    assert_match "Tailler les pommiers", email.text_part.body.to_s
   end
 
   test "rien d'urgent cette semaine : l'email le dit, sans prétendre le contraire" do
     tache("Relire le guide des variétés")
     @user.update!(weekly_tasks_email_enabled: true)
 
-    courriel = MyTasksMailer.weekly(@user)
-    assert_equal "Ta semaine sur My Semisto : rien d'urgent", courriel.subject
-    assert_match I18n.t("mailers.weekly_tasks.nothing_urgent").split(".").first, courriel.html_part.body.to_s
+    email = MyTasksMailer.weekly(@user)
+    assert_equal "Ta semaine sur My Semisto : rien d'urgent", email.subject
+    assert_match I18n.t("mailers.weekly_tasks.nothing_urgent").split(".").first, email.html_part.body.to_s
   end
 
   test "un retard d'une autre année dit son année" do
-    ancienne = Date.new(Date.current.year - 1, 11, 1)
-    tache("Contracter l'assurance", due_on: ancienne)
+    former = Date.new(Date.current.year - 1, 11, 1)
+    tache("Contracter l'assurance", due_on: former)
     @user.update!(weekly_tasks_email_enabled: true)
 
-    corps = MyTasksMailer.weekly(@user).html_part.body.to_s
-    assert_match I18n.l(ancienne, format: :long), corps, "« 1 nov. » se lisait comme une date à venir"
+    body = MyTasksMailer.weekly(@user).html_part.body.to_s
+    assert_match I18n.l(former, format: :long), body, "« 1 nov. » se lisait comme une date à venir"
   end
 
   test "dix lignes par pile, puis un lien vers « Mes tâches »" do
     12.times { |i| tache("Échéance #{i}", due_on: Date.current) }
     @user.update!(weekly_tasks_email_enabled: true)
 
-    corps = MyTasksMailer.weekly(@user).html_part.body.to_s
-    assert_match "et 2 autres →", corps
-    assert_equal 10, corps.scan(/Échéance \d+/).size
+    body = MyTasksMailer.weekly(@user).html_part.body.to_s
+    assert_match "et 2 autres →", body
+    assert_equal 10, body.scan(/Échéance \d+/).size
   end
 
   # L'email dit la même chose que l'écran : une tâche terminée n'y est plus.
   test "une tâche terminée ne figure pas dans l'email" do
-    faite = tache("Faite")
-    faite.recordable.complete!(by: @user)
+    done = tache("Faite")
+    done.recordable.complete!(by: @user)
     tache("Restante", due_on: Date.current)
     @user.update!(weekly_tasks_email_enabled: true)
 
-    corps = MyTasksMailer.weekly(@user).html_part.body.to_s
-    assert_match "Restante", corps
-    assert_no_match(/Faite/, corps)
+    body = MyTasksMailer.weekly(@user).html_part.body.to_s
+    assert_match "Restante", body
+    assert_no_match(/Faite/, body)
   end
 
   # Le bornage vaut aussi hors écran : un email est le pire endroit où faire
   # fuiter un titre, puisqu'il quitte l'application.
   test "l'email ne sort pas de ce que la personne a le droit de voir" do
-    ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    closed = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             access: "invite_only", creator: users(:two))
-    todoset = ferme.install_tool!(kind: "todoset", name: "À faire", creator: users(:two)).root_recording
-    secrete = Recording.compose!(bucket: ferme, creator: users(:two), parent: todoset,
+    todoset = closed.install_tool!(kind: "todoset", name: "À faire", creator: users(:two)).root_recording
+    secret = Recording.compose!(bucket: closed, creator: users(:two), parent: todoset,
                                  recordable: Todo.new(due_on: Date.current), title: "Secrète")
-    secrete.recordable.assignees << @user
+    secret.recordable.assignees << @user
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
     tache("Visible", due_on: Date.current)
     @user.update!(weekly_tasks_email_enabled: true)
 
-    corps = MyTasksMailer.weekly(@user).html_part.body.to_s
-    assert_match "Visible", corps
-    assert_no_match(/Secrète/, corps)
+    body = MyTasksMailer.weekly(@user).html_part.body.to_s
+    assert_match "Visible", body
+    assert_no_match(/Secrète/, body)
   end
 
   # Trouvé en LISANT l'email rendu, pas en lisant le code : la signature sortait
@@ -177,23 +177,23 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
     tache("Une tâche")
     @user.update!(weekly_tasks_email_enabled: true)
 
-    corps = MyTasksMailer.weekly(@user).html_part.body.to_s
-    assert_no_match(/&amp;amp;/, corps, "le lecteur verrait « Bee &amp; My Semisto »")
-    assert_match "Bee &amp; My Semisto", corps
+    body = MyTasksMailer.weekly(@user).html_part.body.to_s
+    assert_no_match(/&amp;amp;/, body, "le lecteur verrait « Bee &amp; My Semisto »")
+    assert_match "Bee &amp; My Semisto", body
   end
 
   # Et le résumé quotidien, qui partage la même signature. Depuis #803 il parle de
   # l'activité de la VEILLE : sans activité datée d'hier, il n'y a pas de mail à
   # lire — la notification, elle, ne le déclenche plus.
   test "le résumé quotidien non plus" do
-    vue = tache("Vue")
-    Notification.create!(recipient: @user, actor: users(:two), recording: vue, kind: "comment")
-    vue.record_event!(actor: users(:two), action: "created")
-    veille = Time.zone.yesterday
-    Event.update_all(created_at: Time.zone.local(veille.year, veille.month, veille.day, 12, 0))
+    view = tache("Vue")
+    Notification.create!(recipient: @user, actor: users(:two), recording: view, kind: "comment")
+    view.record_event!(actor: users(:two), action: "created")
+    eve = Time.zone.yesterday
+    Event.update_all(created_at: Time.zone.local(eve.year, eve.month, eve.day, 12, 0))
 
-    corps = DigestMailer.daily(@user).html_part.body.to_s
-    assert_no_match(/&amp;amp;/, corps)
+    body = DigestMailer.daily(@user).html_part.body.to_s
+    assert_no_match(/&amp;amp;/, body)
   end
 
   # L'écran et l'email lisent la MÊME requête : réécrite d'un côté, elle aurait
@@ -203,18 +203,18 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
     tache("Commander les greffons", due_on: Date.current + 3)
 
     get my_tasks_path(ancienne: 1)
-    a_l_ecran = css_select("[data-testid=my-task]").size
-    par_la_requete = MyTasksQuery.new(@user, @hub).open_recordings.size
+    has_l_screen = css_select("[data-testid=my-task]").size
+    by_query = MyTasksQuery.new(@user, @hub).open_recordings.size
 
-    assert_equal par_la_requete, a_l_ecran
-    assert_equal 2, par_la_requete
+    assert_equal by_query, has_l_screen
+    assert_equal 2, by_query
   end
 
   private
 
-  def tache(titre, due_on: nil)
+  def tache(title, due_on: nil)
     recording = Recording.compose!(bucket: @projet, creator: @user, parent: @liste,
-                                   recordable: Todo.new(due_on: due_on), title: titre)
+                                   recordable: Todo.new(due_on: due_on), title: title)
     recording.recordable.assignees << @user
     recording
   end

@@ -29,13 +29,13 @@ module Projects
     end
 
     def salons
-      nom = params[:name].to_s.strip
-      return redirect_to(@project, alert: t("flash.chats.name_required")) if nom.blank?
+      name = params[:name].to_s.strip
+      return redirect_to(@project, alert: t("flash.chats.name_required")) if name.blank?
 
       # Un salon ajouté à un chat désactivé le rallume : on ne crée pas une
       # pièce pour la laisser dans le noir.
       @project.enable_chat!(creator: Current.user) unless @project.chat_enabled?
-      tool = @project.install_tool!(kind: "campfire", name: nom, creator: Current.user)
+      tool = @project.install_tool!(kind: "campfire", name: name, creator: Current.user)
       redirect_to Messagerie::Liens.salon(tool.root_recording), notice: t("flash.chats.salon_created")
     end
 

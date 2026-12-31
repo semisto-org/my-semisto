@@ -8,12 +8,12 @@ class MontantSaisiPariteTest < ActiveSupport::TestCase
 
   test "les cas partagés avec le front" do
     assert_operator CAS.size, :>=, 30
-    CAS.each do |texte, attendu|
-      lu = MontantSaisi.cents(texte)
-      if attendu.nil?
-        assert_nil lu, "« #{texte} » ne devrait pas se lire"
+    CAS.each do |text, expected|
+      read = MontantSaisi.cents(text)
+      if expected.nil?
+        assert_nil read, "« #{text} » ne devrait pas se lire"
       else
-        assert_equal attendu, lu, "« #{texte} »"
+        assert_equal expected, read, "« #{text} »"
       end
     end
   end

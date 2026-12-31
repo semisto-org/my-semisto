@@ -49,10 +49,10 @@ module RepriseDeBrouillon
 
     # Titre, corps et date sont du texte : une liste ou un objet est refusé
     # sur son champ, comme une valeur invalide de l'écran.
-    %i[title body publish_at].each do |champ|
-      next if params[champ].nil? || params[champ].is_a?(String)
+    %i[title body publish_at].each do |field|
+      next if params[field].nil? || params[field].is_a?(String)
 
-      return render_error("invalid", :unprocessable_content, field: champ.to_s)
+      return render_error("invalid", :unprocessable_content, field: field.to_s)
     end
 
     if action == "schedule"
@@ -71,9 +71,9 @@ module RepriseDeBrouillon
     # Fichiers gardés, neufs (envoi direct à moi dans ce hub) ou retirés.
     draft.body = CorpsRicheAvecPieces.resoudre(params[:body].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(draft.body))
     adopter_la_destination(draft, destination)
-    categorie = params.key?(:category_id) ? params[:category_id] : draft.message_category_id
-    categorie = nil unless categorie.nil? || categorie.is_a?(String) || categorie.is_a?(Integer)
-    draft.apply_composer_choices(category_id: categorie, notify: params[:notify], notify_user_ids: params[:notify_user_ids])
+    category = params.key?(:category_id) ? params[:category_id] : draft.message_category_id
+    category = nil unless category.nil? || category.is_a?(String) || category.is_a?(Integer)
+    draft.apply_composer_choices(category_id: category, notify: params[:notify], notify_user_ids: params[:notify_user_ids])
     draft.save!
     return render(json: { draft: { id: draft.id, publish_at: draft.publish_at&.iso8601 } }) unless action == "publish"
 

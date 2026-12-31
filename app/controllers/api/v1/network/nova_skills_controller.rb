@@ -60,11 +60,11 @@ module Api
         def set_skill = @skill = globaux.find(params[:id])
 
         def skill_params(existants: [])
-          champs = params.permit(:title, :usage, :enabled, :body)
-          champs = champs.merge(params[:nova_skill].permit(:title, :usage, :enabled, :body)) if params[:nova_skill].respond_to?(:permit)
+          fields = params.permit(:title, :usage, :enabled, :body)
+          fields = fields.merge(params[:nova_skill].permit(:title, :usage, :enabled, :body)) if params[:nova_skill].respond_to?(:permit)
           # Le corps garde ses fichiers joints : gardés, neufs (envoi direct) ou retirés.
-          champs[:body] = CorpsRicheAvecPieces.resoudre(champs[:body].to_s, user: Current.user, hub: hub_des_envois, existants: existants) if champs[:body].present?
-          champs.merge(hub_id: nil, kind: NovaSkill::SAVOIR)
+          fields[:body] = CorpsRicheAvecPieces.resoudre(fields[:body].to_s, user: Current.user, hub: hub_des_envois, existants: existants) if fields[:body].present?
+          fields.merge(hub_id: nil, kind: NovaSkill::SAVOIR)
         end
 
         # Le réseau saute `set_api_hub` : `Current.hub` est vide. Un fichier joint s'est

@@ -29,10 +29,10 @@ class ApiAgendaItemPostponeTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
   def url(item) = "/api/v1/recordings/#{@recording.id}/agenda_items/#{item.id}/postpone"
 
-  def reunion!(titre, quand)
+  def reunion!(title, at_time)
     Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-      recordable: ScheduleEntry.new(starts_at: quand, ends_at: quand + 1.hour, meeting_type: @type, meeting_mode: true),
-      title: titre).recordable
+      recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 1.hour, meeting_type: @type, meeting_mode: true),
+      title: title).recordable
   end
 
   test "sans prochaine réunion du type, le refus est nommé et porte son message" do
@@ -42,25 +42,25 @@ class ApiAgendaItemPostponeTest < ActionDispatch::IntegrationTest
   end
 
   test "l'organisateur reporte : une proposition naît dans la prochaine, une seule, le point reste ici" do
-    prochaine = reunion!("Weekly Academy — 23 déc.", 7.days.from_now)
+    following = reunion!("Weekly Academy — 23 déc.", 7.days.from_now)
 
-    assert_difference -> { prochaine.agenda_proposals.count }, 1 do
+    assert_difference -> { following.agenda_proposals.count }, 1 do
       post url(@point), headers: @auth_orga
       assert_response :success
     end
-    assert_equal prochaine.recording.id, json.dig("postponed_to", "recording_id")
-    proposition = prochaine.agenda_proposals.last
-    assert_equal "Étalement des paiements", proposition.title
-    assert_equal @entry, proposition.postponed_from
-    assert_equal @orga, proposition.author
-    assert_includes proposition.description, "6 mois max"
+    assert_equal following.recording.id, json.dig("postponed_to", "recording_id")
+    proposal = following.agenda_proposals.last
+    assert_equal "Étalement des paiements", proposal.title
+    assert_equal @entry, proposal.postponed_from
+    assert_equal @orga, proposal.author
+    assert_includes proposal.description, "6 mois max"
     assert AgendaItem.exists?(@point.id)
 
     assert_no_difference -> { AgendaProposal.count } do
       post url(@point), headers: @auth_orga
       assert_response :success
     end
-    assert_equal proposition, @point.reload.postponed_proposal
+    assert_equal proposal, @point.reload.postponed_proposal
   end
 
   test "un participant qui n'organise pas ne reporte pas ; une pause ne se reporte pas" do

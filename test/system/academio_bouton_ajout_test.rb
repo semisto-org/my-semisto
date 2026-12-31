@@ -25,31 +25,31 @@ class AcademioBoutonAjoutTest < ApplicationSystemTestCase
     idees:     [ :academio_ideas_path,     "new-idea",    "new-idea-title" ]
   }.freeze
 
-  def assert_bouton_ouvre_le_formulaire(chemin, bouton, champ)
-    visit public_send(chemin)
-    panneau = find(".tn-acc-panel", visible: :all)
-    assert panneau.evaluate_script("this.inert"), "le formulaire doit démarrer replié"
+  def assert_bouton_ouvre_le_formulaire(path, button, field)
+    visit public_send(path)
+    panel = find(".tn-acc-panel", visible: :all)
+    assert panel.evaluate_script("this.inert"), "le formulaire doit démarrer replié"
 
-    find("[data-testid=#{bouton}]").click
+    find("[data-testid=#{button}]").click
 
     assert_selector ".tn-acc-panel:not([inert])", visible: :all
     assert_selector "[data-controller~=disclosure][data-disclosure-open-value=true] > .tn-acc-panel", visible: :all
-    assert_selector "[data-testid=#{champ}]" if champ
+    assert_selector "[data-testid=#{field}]" if field
 
     # Un second clic replie : c'est un bouton bascule.
-    find("[data-testid=#{bouton}]").click
+    find("[data-testid=#{button}]").click
     assert_selector ".tn-acc-panel[inert]", visible: :all
   end
 
-  ECRANS.each do |nom, (chemin, bouton, champ)|
-    test "#{nom} : le bouton d'en-tête ouvre le formulaire (desktop)" do
+  ECRANS.each do |name, (path, button, field)|
+    test "#{name} : le bouton d'en-tête ouvre le formulaire (desktop)" do
       sign_in_as @user
-      assert_bouton_ouvre_le_formulaire(chemin, bouton, champ)
+      assert_bouton_ouvre_le_formulaire(path, button, field)
     end
 
-    test "#{nom} : le bouton d'en-tête ouvre le formulaire (mobile)" do
+    test "#{name} : le bouton d'en-tête ouvre le formulaire (mobile)" do
       sign_in_as @user
-      en_mobile { assert_bouton_ouvre_le_formulaire(chemin, bouton, champ) }
+      en_mobile { assert_bouton_ouvre_le_formulaire(path, button, field) }
     end
   end
 end

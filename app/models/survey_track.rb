@@ -58,15 +58,15 @@ class SurveyTrack
   end
 
   def build
-    fixes = accepted_fixes
-    return nil if fixes.size < MIN_POINTS
+    fixed = accepted_fixes
+    return nil if fixed.size < MIN_POINTS
 
-    runs = segments(fixes).map { |run| self.class.simplify(run, SIMPLIFY_TOLERANCE_M) }
+    runs = segments(fixed).map { |run| self.class.simplify(run, SIMPLIFY_TOLERANCE_M) }
                           .select { |run| run.size >= MIN_SEGMENT_POINTS }
     return nil if runs.empty?
 
-    Result.new(strokes: runs.map { |run| stroke_for(run) }, kept: fixes.size,
-               dropped: @points.size - fixes.size, length_m: total_length(runs).round(1))
+    Result.new(strokes: runs.map { |run| stroke_for(run) }, kept: fixed.size,
+               dropped: @points.size - fixed.size, length_m: total_length(runs).round(1))
   end
 
   # Douglas-Peucker sur des points métriques [x, y, t]. Public : le test le
@@ -113,10 +113,10 @@ class SurveyTrack
   end
 
   # Les runs continus : ni trou de temps, ni saut d'espace, ni sortie d'emprise.
-  def segments(fixes)
+  def segments(fixed)
     runs = []
     current = []
-    fixes.each do |fix|
+    fixed.each do |fix|
       unless in_scene?(fix)
         runs << current if current.size >= MIN_SEGMENT_POINTS
         current = []

@@ -15,11 +15,11 @@ class TodoGroup < ApplicationRecord
   # position posée parmi des NULL trierait le nouveau EN TÊTE (NULLS LAST) : la
   # fratrie se numérote donc d'abord si elle ne l'est pas (`landing_position_for`).
   def self.add_to!(list, creator:, title:)
-    groupe = Recording.compose!(bucket: list.bucket, creator: creator, parent: list,
+    group = Recording.compose!(bucket: list.bucket, creator: creator, parent: list,
                                 recordable: new, title: title.to_s.squish,
                                 position: list.landing_position_for("TodoGroup"))
-    groupe.record_event!(actor: creator, action: "created")
-    groupe
+    group.record_event!(actor: creator, action: "created")
+    group
   end
 
   def rename!(title) = recording.update!(title: title.to_s.squish)
@@ -28,11 +28,11 @@ class TodoGroup < ApplicationRecord
   # `scope` est la portée de qui demande : un id qui n'est pas un groupe de
   # CETTE liste n'est pas trouvé (404) — la portée de la requête EST le refus.
   def self.reorder_in!(list, entries, scope:)
-    groupes = scope.where(recordable_type: "TodoGroup", parent_id: list.id)
+    groups = scope.where(recordable_type: "TodoGroup", parent_id: list.id)
     Recording.transaction do
       Array(entries).each do |entry|
         entry = entry.to_h.with_indifferent_access
-        groupes.find(entry[:id].to_i).update!(position: entry[:position].to_i)
+        groups.find(entry[:id].to_i).update!(position: entry[:position].to_i)
       end
     end
   end

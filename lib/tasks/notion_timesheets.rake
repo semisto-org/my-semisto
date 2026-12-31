@@ -31,13 +31,13 @@ namespace :legacy do
     Current.hub = hub if defined?(Current) && Current.respond_to?(:hub=)
     puts "[legacy:notion_timesheets] #{dry ? 'À BLANC (DRY_RUN=0 pour écrire)' : 'ÉCRITURE'} · hub=#{hub.slug} creator=#{creator.email_address} lignes=#{rows.size}"
 
-    importer = Legacy::NotionTimesheetsImporter.new(hub: hub, creator: creator)
+    import = Legacy::NotionTimesheetsImporter.new(hub: hub, creator: creator)
     ActiveRecord::Base.transaction do
-      importer.run(rows)
+      import.run(rows)
       raise ActiveRecord::Rollback if dry
     end
 
-    s = importer.summary
+    s = import.summary
     puts JSON.pretty_generate(s.except(:duplicates, :corrections, :errors))
     puts "  doublons probables (#{s[:duplicates].size}) :"
     s[:duplicates].each { |d| puts "    - #{d[:worked_on]} #{d[:hours]} h #{d[:user]} → timesheet ##{d[:timesheet_id]} (notion #{d[:notion_id]})" }

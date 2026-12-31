@@ -33,12 +33,12 @@ class LoginCodeTest < ActiveSupport::TestCase
   end
 
   test "ISC-1558 — une nouvelle demande éteint la précédente" do
-    ancienne = LoginCode.issue_for(@user)
-    nouvelle = LoginCode.issue_for(@user)
+    former = LoginCode.issue_for(@user)
+    new = LoginCode.issue_for(@user)
 
-    assert_nil LoginCode.find_live_by_token(ancienne.token)
-    assert_nil LoginCode.redeem_code(@user.email_address, ancienne.code) unless ancienne.code == nouvelle.code
-    assert_equal @user, LoginCode.redeem_token(nouvelle.token)
+    assert_nil LoginCode.find_live_by_token(former.token)
+    assert_nil LoginCode.redeem_code(@user.email_address, former.code) unless former.code == new.code
+    assert_equal @user, LoginCode.redeem_token(new.token)
   end
 
   # 2026-12-16 (Michael) : 2 heures, au lieu de 15 minutes.
@@ -57,9 +57,9 @@ class LoginCodeTest < ActiveSupport::TestCase
 
   test "ISC-1560 — le code est borné à 5 essais, le bon code ne passe plus au 6e" do
     issued = LoginCode.issue_for(@user)
-    faux = issued.code == "000000" ? "111111" : "000000"
+    no = issued.code == "000000" ? "111111" : "000000"
 
-    LoginCode::MAX_ATTEMPTS.times { assert_nil LoginCode.redeem_code(@user.email_address, faux) }
+    LoginCode::MAX_ATTEMPTS.times { assert_nil LoginCode.redeem_code(@user.email_address, no) }
 
     assert issued.login_code.reload.code_exhausted?
     assert_nil LoginCode.redeem_code(@user.email_address, issued.code), "épuisé : même le bon code est refusé"
@@ -67,24 +67,24 @@ class LoginCodeTest < ActiveSupport::TestCase
 
   test "ISC-1560 — l'épuisement du code ne tue pas le lien (sinon n'importe qui bloquerait la connexion d'autrui)" do
     issued = LoginCode.issue_for(@user)
-    faux = issued.code == "000000" ? "111111" : "000000"
-    LoginCode::MAX_ATTEMPTS.times { LoginCode.redeem_code(@user.email_address, faux) }
+    no = issued.code == "000000" ? "111111" : "000000"
+    LoginCode::MAX_ATTEMPTS.times { LoginCode.redeem_code(@user.email_address, no) }
 
     assert_equal @user, LoginCode.redeem_token(issued.token)
   end
 
   test "ISC-1560 — le 5e essai peut encore être le bon ; le compteur compte les essais, pas les échecs" do
     issued = LoginCode.issue_for(@user)
-    faux = issued.code == "000000" ? "111111" : "000000"
-    (LoginCode::MAX_ATTEMPTS - 1).times { LoginCode.redeem_code(@user.email_address, faux) }
+    no = issued.code == "000000" ? "111111" : "000000"
+    (LoginCode::MAX_ATTEMPTS - 1).times { LoginCode.redeem_code(@user.email_address, no) }
 
     assert_equal @user, LoginCode.redeem_code(@user.email_address, issued.code)
   end
 
   test "ISC-1560 — le code est lié à l'adresse : le bon code sur un autre compte ne passe pas" do
     issued = LoginCode.issue_for(@user)
-    autre = LoginCode.issue_for(users(:two))
-    autre = LoginCode.issue_for(users(:two)) while autre.code == issued.code # une chance sur un million
+    other = LoginCode.issue_for(users(:two))
+    other = LoginCode.issue_for(users(:two)) while other.code == issued.code # une chance sur un million
 
     assert_nil LoginCode.redeem_code(users(:two).email_address, issued.code)
     assert_equal @user, LoginCode.redeem_code(@user.email_address, issued.code)
@@ -92,9 +92,9 @@ class LoginCodeTest < ActiveSupport::TestCase
 
   test "ISC-1560 — le code tolère espaces et casse de l'adresse" do
     issued = LoginCode.issue_for(@user)
-    saisi = "#{issued.code[0, 3]} #{issued.code[3, 3]}"
+    entered = "#{issued.code[0, 3]} #{issued.code[3, 3]}"
 
-    assert_equal @user, LoginCode.redeem_code("  #{@user.email_address.upcase} ", saisi)
+    assert_equal @user, LoginCode.redeem_code("  #{@user.email_address.upcase} ", entered)
   end
 
   test "ISC-1555 — plafond de 5 demandes par compte et par heure" do
@@ -138,21 +138,21 @@ class LoginCodeTest < ActiveSupport::TestCase
   test "ISC-1560 — 10 essais de code par compte sur 24 h, toutes demandes confondues ; le lien survit" do
     3.times do
       issued = LoginCode.issue_for(@user)
-      faux = issued.code == "000000" ? "111111" : "000000"
-      LoginCode::MAX_ATTEMPTS.times { assert_nil LoginCode.redeem_code(@user.email_address, faux) }
+      no = issued.code == "000000" ? "111111" : "000000"
+      LoginCode::MAX_ATTEMPTS.times { assert_nil LoginCode.redeem_code(@user.email_address, no) }
     end
 
-    quatrieme = LoginCode.issue_for(@user)
-    assert quatrieme, "la demande elle-même reste possible (4 dans l'heure)"
-    assert_nil LoginCode.redeem_code(@user.email_address, quatrieme.code), "budget du jour épuisé : même le bon code est refusé"
-    assert_equal @user, LoginCode.redeem_token(quatrieme.token), "le LIEN de la 4e demande marche toujours"
+    fourth = LoginCode.issue_for(@user)
+    assert fourth, "la demande elle-même reste possible (4 dans l'heure)"
+    assert_nil LoginCode.redeem_code(@user.email_address, fourth.code), "budget du jour épuisé : même le bon code est refusé"
+    assert_equal @user, LoginCode.redeem_token(fourth.token), "le LIEN de la 4e demande marche toujours"
   end
 
   test "ISC-1560 — le budget d'essais se reconstitue après 24 h" do
     2.times do
       issued = LoginCode.issue_for(@user)
-      faux = issued.code == "000000" ? "111111" : "000000"
-      LoginCode::MAX_ATTEMPTS.times { LoginCode.redeem_code(@user.email_address, faux) }
+      no = issued.code == "000000" ? "111111" : "000000"
+      LoginCode::MAX_ATTEMPTS.times { LoginCode.redeem_code(@user.email_address, no) }
     end
 
     travel 25.hours do
@@ -162,10 +162,10 @@ class LoginCodeTest < ActiveSupport::TestCase
   end
 
   test "ISC-1555 — plafond de 10 demandes par compte sur 24 h, en plus des 5 par heure" do
-    debut = Time.current
+    start = Time.current
     LoginCode::MAX_PER_HOUR.times { assert LoginCode.issue_for(@user) }
-    travel_to(debut + 61.minutes) { LoginCode::MAX_PER_HOUR.times { assert LoginCode.issue_for(@user) } }
-    travel_to(debut + 122.minutes) do
+    travel_to(start + 61.minutes) { LoginCode::MAX_PER_HOUR.times { assert LoginCode.issue_for(@user) } }
+    travel_to(start + 122.minutes) do
       assert_nil LoginCode.issue_for(@user), "la 11e demande des 24 h n'émet rien"
     end
   end
@@ -175,16 +175,16 @@ class LoginCodeTest < ActiveSupport::TestCase
   # codes vivants, et un plafond franchi. L'émission verrouille la ligne `users`
   # AVANT de compter : la seconde attend que la première ait fini.
   test "ISC-1558 — l'émission verrouille le compte avant de compter et d'éteindre" do
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, p| requetes << p[:sql] }
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, p| queries << p[:sql] }
     LoginCode.issue_for(@user)
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
 
-    verrou = requetes.index { |q| q.match?(/FROM "users".*FOR UPDATE/m) }
-    comptage = requetes.index { |q| q.match?(/SELECT COUNT\(\*\) FROM "login_codes"/) }
-    assert verrou, "aucun SELECT … FOR UPDATE sur users : #{requetes.grep(/users|login_codes/).inspect}"
-    assert comptage, "le plafond n'est pas compté"
-    assert_operator verrou, :<, comptage, "le verrou doit précéder le comptage du plafond"
+    lock = queries.index { |q| q.match?(/FROM "users".*FOR UPDATE/m) }
+    count = queries.index { |q| q.match?(/SELECT COUNT\(\*\) FROM "login_codes"/) }
+    assert lock, "aucun SELECT … FOR UPDATE sur users : #{queries.grep(/users|login_codes/).inspect}"
+    assert count, "le plafond n'est pas compté"
+    assert_operator lock, :<, count, "le verrou doit précéder le comptage du plafond"
   end
 
   test "la fusion de comptes jette les demandes de l'absorbé" do

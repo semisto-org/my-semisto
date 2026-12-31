@@ -64,9 +64,9 @@ class MeetingTranscriptNotificationTest < ActiveSupport::TestCase
         transcript.mark_failed!(code, "trace brute que personne ne doit lire")
       end
 
-      phrase = I18n.t(transcript.failure_key)
-      assert_not_includes phrase, "translation missing", "le code #{code} n'a pas de phrase"
-      assert_not_includes phrase, "trace brute", "la trace ne doit jamais servir de libellé"
+      sentence = I18n.t(transcript.failure_key)
+      assert_not_includes sentence, "translation missing", "le code #{code} n'a pas de phrase"
+      assert_not_includes sentence, "trace brute", "la trace ne doit jamais servir de libellé"
     end
   end
 

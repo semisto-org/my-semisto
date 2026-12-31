@@ -23,23 +23,23 @@ class DossiersDesProjets
 
   # La rangée : `[{ id, hub_id, name, icon, color, projets_total }]`, dans l'ordre posé à la main.
   def rangee
-    comptes = visibles.where.not(folder_id: nil).group(:folder_id).count
-    peuples = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
-    hub.folders.ordered.reject { |f| peuples.include?(f.id) && !comptes.key?(f.id) }
-       .map { |f| entete(f).merge(projets_total: comptes[f.id].to_i) }
+    accounts = visibles.where.not(folder_id: nil).group(:folder_id).count
+    populated = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
+    hub.folders.ordered.reject { |f| populated.include?(f.id) && !accounts.key?(f.id) }
+       .map { |f| entete(f).merge(projets_total: accounts[f.id].to_i) }
   end
 
   # La page d'un dossier du hub : son en-tête, ses projets (la ligne de la liste
   # des projets), l'activité du dossier seul, la porte de ses archivés.
-  def page(dossier)
-    projets = visibles.where(folder_id: dossier.id)
-    lignes = ProjetsPersonnels.new(user, vue: "all").lignes_du_hub(hub, projets).sort_by { |l| l[:name].downcase }
+  def page(folder)
+    projects = visibles.where(folder_id: folder.id)
+    rows = ProjetsPersonnels.new(user, vue: "all").lignes_du_hub(hub, projects).sort_by { |l| l[:name].downcase }
     {
-      dossier: entete(dossier).merge(projets_total: lignes.size),
+      dossier: entete(folder).merge(projets_total: rows.size),
       hub: { id: hub.id, name: hub.name },
-      projets: lignes,
-      activite: activite(lignes.map { |l| l[:id] }),
-      archives_total: Project.accessible_to(user, hub).where(folder_id: dossier.id, status: "archived", is_template: false).count
+      projets: rows,
+      activite: activite(rows.map { |l| l[:id] }),
+      archives_total: Project.accessible_to(user, hub).where(folder_id: folder.id, status: "archived", is_template: false).count
     }
   end
 
@@ -47,20 +47,20 @@ class DossiersDesProjets
 
   def visibles = Project.accessible_to(user, hub).active.where(is_template: false)
 
-  def entete(dossier)
-    { id: dossier.id, hub_id: hub.id, name: dossier.name, icon: dossier.icon.presence,
-      color: ApplicationController.helpers.folder_color(dossier) }
+  def entete(folder)
+    { id: folder.id, hub_id: hub.id, name: folder.name, icon: folder.icon.presence,
+      color: ApplicationController.helpers.folder_color(folder) }
   end
 
   # La spine Event, bornée aux projets du dossier VISIBLES par la personne.
   def activite(ids)
-    aides = ApplicationController.helpers
+    helps = ApplicationController.helpers
     Event.where(bucket_id: ids).recent.includes(:actor, :bucket, :target).limit(ACTIVITE_MAX).map do |e|
       {
         id: e.id,
         acteur: e.actor&.display_name,
-        texte: ActiviteDuProjet.texte(aides.activity_summary(e)),
-        contexte: aides.activity_context_label(e),
+        texte: ActiviteDuProjet.texte(helps.activity_summary(e)),
+        contexte: helps.activity_context_label(e),
         le: e.created_at.iso8601,
         lien: lien(e)
       }
@@ -68,10 +68,10 @@ class DossiersDesProjets
   end
 
   # L'élément touché s'ouvre dans l'écran qui le lit ; à défaut, le projet.
-  def lien(evenement)
-    cible = evenement.target
-    return ActiviteDuProjet.lien(cible) if cible.is_a?(Recording) && cible.bucket.is_a?(Project)
+  def lien(event)
+    target = event.target
+    return ActiviteDuProjet.lien(target) if target.is_a?(Recording) && target.bucket.is_a?(Project)
 
-    evenement.bucket ? { app: "/projects/#{evenement.bucket_id}" } : nil
+    event.bucket ? { app: "/projects/#{event.bucket_id}" } : nil
   end
 end

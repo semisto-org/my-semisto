@@ -25,16 +25,16 @@ class ApiActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "activity : un projet invite_only d'autrui reste muet pour un non-admin" do
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    Membership.find_by(user: autre, hub: @hub).update_column(:role, "member")
-    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: @user, access: "invite_only")
-    prive.project_memberships.create!(user: @user)
-    board = prive.install_tool!(kind: "message_board", name: "B", creator: @user).root_recording
-    secret = Recording.compose!(bucket: prive, creator: @user, parent: board, recordable: Message.new, title: "Secret")
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    Membership.find_by(user: other, hub: @hub).update_column(:role, "member")
+    private = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: @user, access: "invite_only")
+    private.project_memberships.create!(user: @user)
+    board = private.install_tool!(kind: "message_board", name: "B", creator: @user).root_recording
+    secret = Recording.compose!(bucket: private, creator: @user, parent: board, recordable: Message.new, title: "Secret")
     secret.comment!(creator: @user, body: "<div>Secret</div>")
 
-    token = ApiToken.create!(user: autre, hub: @hub, name: "nu")
+    token = ApiToken.create!(user: other, hub: @hub, name: "nu")
     get "/api/v1/activity", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_no_match(/Secret/, response.body)
   end

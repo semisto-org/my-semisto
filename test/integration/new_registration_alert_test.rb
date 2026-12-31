@@ -38,11 +38,11 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
     assert_equal "Alice MARTIN", notif.recording.title
     assert_equal @hub.id, notif.hub_id
 
-    ligne = NotificationsPersonnelles.new(@admin).as_json[:du_nouveau].find { _1[:kind] == "registration" }
-    assert ligne, "la ligne arrive dans « Du nouveau »"
-    assert_equal "Nouvelle inscription :", ligne[:phrase]
-    assert_equal [], ligne[:acteurs]
-    assert_equal "Focus forêt comestible", ligne[:project]
+    row = NotificationsPersonnelles.new(@admin).as_json[:du_nouveau].find { _1[:kind] == "registration" }
+    assert row, "la ligne arrive dans « Du nouveau »"
+    assert_equal "Nouvelle inscription :", row[:phrase]
+    assert_equal [], row[:acteurs]
+    assert_equal "Focus forêt comestible", row[:project]
   end
 
   test "pas de lentille Academy, ou une session qu'on ne peut pas ouvrir : rien" do
@@ -58,11 +58,11 @@ class NewRegistrationAlertTest < ActionDispatch::IntegrationTest
   end
 
   test "le push nomme la personne et la session, et mène à la session" do
-    envois = []
-    stub_singleton(WebPushService, :deliver, ->(**kw) { envois << kw; :sent }) do
+    sendings = []
+    stub_singleton(WebPushService, :deliver, ->(**kw) { sendings << kw; :sent }) do
       s_inscrire
     end
-    push = envois.find { _1[:user] == @admin }
+    push = sendings.find { _1[:user] == @admin }
     assert push, "un push part vers l'équipe"
     assert_equal "Nouvelle inscription · Alice MARTIN · Focus forêt comestible", push[:body]
     assert_match %r{\A/open/recording/\d+\z}, push[:path]

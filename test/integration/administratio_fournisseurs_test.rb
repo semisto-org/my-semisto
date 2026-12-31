@@ -12,8 +12,8 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
     @notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
   end
 
-  def depense(nom, supplier: "", contact: nil, euros: 100, status: "paid", date: Date.new(2026, 3, 10), vat: "21")
-    @hub.expenses.create!(name: nom, supplier: supplier, supplier_contact: contact, amount_excl_vat_euros: euros.to_s,
+  def depense(name, supplier: "", contact: nil, euros: 100, status: "paid", date: Date.new(2026, 3, 10), vat: "21")
+    @hub.expenses.create!(name: name, supplier: supplier, supplier_contact: contact, amount_excl_vat_euros: euros.to_s,
                           vat_rate: vat, status: status, payment_type: "bank_transfer", invoice_date: date)
   end
 
@@ -49,8 +49,8 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
   end
 
   test "un contact d'un autre hub reste introuvable" do
-    autre = Hub.where.not(id: @hub.id).first.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    get administratio_fournisseur_path(autre)
+    other = Hub.where.not(id: @hub.id).first.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    get administratio_fournisseur_path(other)
     assert_response :not_found
   end
 

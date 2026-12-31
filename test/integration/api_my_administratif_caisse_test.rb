@@ -65,15 +65,15 @@ class ApiMyAdministratifCaisseTest < ActionDispatch::IntegrationTest
   end
 
   test "une caisse par structure, créée à la demande ; une structure d'un autre hub retombe sur la structure par défaut" do
-    autre = @hub.structures.create!(name: "Autre structure")
+    other = @hub.structures.create!(name: "Autre structure")
     mouvement("5", "in")
-    c = lire(structure_id: autre.id)
-    assert_equal autre.id, c.dig("caisse", "structure_id")
+    c = lire(structure_id: other.id)
+    assert_equal other.id, c.dig("caisse", "structure_id")
     assert_not_equal @caisse.id, c.dig("caisse", "id")
     assert_equal [ 0, [] ], [ c.dig("solde", "cents"), c["lignes"] ]
 
-    etrangere = hubs(:catalunya).structures.create!(name: "Ailleurs")
-    c = lire(structure_id: etrangere.id)
+    foreign = hubs(:catalunya).structures.create!(name: "Ailleurs")
+    c = lire(structure_id: foreign.id)
     assert_equal @caisse.id, c.dig("caisse", "id")
     assert_equal 1, c["lignes"].size
   end
@@ -87,8 +87,8 @@ class ApiMyAdministratifCaisseTest < ActionDispatch::IntegrationTest
   end
 
   test "rien d'un autre hub : sa caisse ne compte pas dans la nôtre" do
-    ailleurs = CashAccount.caisse_for(hubs(:catalunya))
-    mouvement("7", "in", caisse: ailleurs)
+    elsewhere = CashAccount.caisse_for(hubs(:catalunya))
+    mouvement("7", "in", caisse: elsewhere)
     mouvement("3", "in")
     c = lire(exercice: 2026)
     assert_equal 300, c.dig("solde", "cents")
@@ -96,24 +96,24 @@ class ApiMyAdministratifCaisseTest < ActionDispatch::IntegrationTest
   end
 
   test "le verrou d'exercice : la ligne le dit, la saisie et la suppression sont refusées" do
-    ancien = mouvement("12", "out", date: Date.new(2025, 6, 1))
+    former = mouvement("12", "out", date: Date.new(2025, 6, 1))
     @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31)).update_column(:status, "closed")
 
     c = lire(exercice: 2025)
     assert_equal [ { "du" => "2025-01-01", "au" => "2025-12-31", "libelle" => FiscalYear.last.label } ], c["clotures"]
-    ligne = c["lignes"].sole
-    assert ligne["fiscal_locked"]
-    assert_not ligne["deletable"]
-    assert_equal %w[memo], ligne["edit_fields"]
+    row = c["lignes"].sole
+    assert row["fiscal_locked"]
+    assert_not row["deletable"]
+    assert_equal %w[memo], row["edit_fields"]
 
     post "/api/v1/administratio/transactions", params: { cash_account_id: @caisse.id, date: "2025-03-01", direction: "in", amount_euros: "10" },
                                                 headers: MEME_ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "fiscal_year_closed", code
 
-    patch "/api/v1/administratio/transactions/#{ancien.id}/field", params: { field: "debit", value: "13" }, headers: MEME_ORIGINE, as: :json
+    patch "/api/v1/administratio/transactions/#{former.id}/field", params: { field: "debit", value: "13" }, headers: MEME_ORIGINE, as: :json
     assert_response :unprocessable_content
-    assert_equal 1_200, ancien.reload.amount_cents.abs
+    assert_equal 1_200, former.reload.amount_cents.abs
   end
 
   test "la saisie de la caisse : montant lu strictement, jamais arrondi ni mis à zéro" do
@@ -122,12 +122,12 @@ class ApiMyAdministratifCaisseTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal(-123_456, response.parsed_body.dig("transaction", "amount_cents"))
 
-    %w[12,345 abc 1.234].each do |illisible|
+    %w[12,345 abc 1.234].each do |unreadable|
       assert_no_difference -> { @caisse.transactions.count } do
-        post "/api/v1/administratio/transactions", params: { cash_account_id: @caisse.id, date: "2026-03-01", direction: "in", amount_euros: illisible },
+        post "/api/v1/administratio/transactions", params: { cash_account_id: @caisse.id, date: "2026-03-01", direction: "in", amount_euros: unreadable },
                                                     headers: MEME_ORIGINE, as: :json
       end
-      assert_response :unprocessable_content, illisible
+      assert_response :unprocessable_content, unreadable
     end
   end
 
@@ -145,10 +145,10 @@ class ApiMyAdministratifCaisseTest < ActionDispatch::IntegrationTest
 
   test "une ligne née d'une pièce payée en espèces garde date et montant, ne se supprime pas" do
     tx = mouvement("8", "out", source: "cash_expense")
-    ligne = lire(exercice: 2026)["lignes"].sole
-    assert_equal [ "cash_piece", false ], ligne.values_at("frozen", "deletable")
-    assert_equal %w[counterpart memo category], ligne["edit_fields"]
-    assert_equal tx.id, ligne["id"]
+    row = lire(exercice: 2026)["lignes"].sole
+    assert_equal [ "cash_piece", false ], row.values_at("frozen", "deletable")
+    assert_equal %w[counterpart memo category], row["edit_fields"]
+    assert_equal tx.id, row["id"]
   end
 
   test "la ligne partagée garde les cellules figées de la v1" do

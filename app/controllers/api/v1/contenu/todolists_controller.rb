@@ -27,15 +27,15 @@ module Api
         # position sur la colline (`hill_position`, 0..100), par clé présente.
         def update
           list = recording_of!("Todolist", params[:id])
-          renommage = present_keys(:title, :description)
+          renaming = present_keys(:title, :description)
           exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), list.recordable.description)
           # La description garde ses fichiers joints : gardés, neufs (envoi
           # direct) ou retirés, comme un message de projet.
-          if renommage[:description].present?
-            renommage[:description] = CorpsRicheAvecPieces.resoudre(renommage[:description].to_s, user: Current.user, hub: Current.hub,
+          if renaming[:description].present?
+            renaming[:description] = CorpsRicheAvecPieces.resoudre(renaming[:description].to_s, user: Current.user, hub: Current.hub,
                                                                     existants: CorpsRicheAvecPieces.sgids_de(list.recordable.description))
           end
-          list.recordable.rename!(renommage) if renommage.any?
+          list.recordable.rename!(renaming) if renaming.any?
           list.recordable.update!(hill_position: params[:hill_position]) if params.key?(:hill_position)
           render_recording(list.reload)
         rescue ApiDirectUpload::Refused => e
@@ -110,8 +110,8 @@ module Api
           todoset = recording_of!("Todoset", params[:id])
           target = openable_projects.find(params.require(:target_project_id))
           todoset.move_tool_contents_to!(target, actor: Current.user)
-          arrivee = target.tools.find_by(kind: "todoset")&.root_recording
-          render json: { moved: true, target_project_id: target.id, todoset_id: arrivee&.id }
+          arrival = target.tools.find_by(kind: "todoset")&.root_recording
+          render json: { moved: true, target_project_id: target.id, todoset_id: arrival&.id }
         end
 
         # GET /todolist_templates — la bibliothèque du hub (le choix de l'écran).
@@ -143,8 +143,8 @@ module Api
 
         private
 
-        def parse_anchor(valeur)
-          Date.parse(valeur.to_s)
+        def parse_anchor(value)
+          Date.parse(value.to_s)
         rescue ArgumentError, TypeError
           Date.current
         end

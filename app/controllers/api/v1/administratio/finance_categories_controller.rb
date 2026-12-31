@@ -10,10 +10,10 @@ module Api
         def index
           usage = FinanceCategory.usage_for(current_hub)
           categories = current_hub.finance_categories.ordered.to_a
-          connus = categories.map { |c| c.label.downcase }
+          known = categories.map { |c| c.label.downcase }
           render json: {
             finance_categories: categories.map { |c| category_json(c, usage) },
-            unlisted: usage.reject { |cle, _| connus.include?(cle) }.values
+            unlisted: usage.reject { |key, _| known.include?(key) }.values
                            .map { |u| { label: u[:label], expenses_count: u[:expenses], revenues_count: u[:revenues] } }
           }
         end

@@ -37,10 +37,10 @@ module Projects
     # personne à retrouver l'arbre, il reste hors de la liste — l'espèce seule
     # suffit alors.
     def unrecorded_markers
-      pris = @records.filter_map { |r| r.recordable.plant_marker_id }.to_set
+      taken = @records.filter_map { |r| r.recordable.plant_marker_id }.to_set
       @design.recordings.active.where(recordable_type: "PlantMarker")
              .preload(recordable: :palette_item).map(&:recordable)
-             .select { |m| m.number.present? && !pris.include?(m.id) }
+             .select { |m| m.number.present? && !taken.include?(m.id) }
              .sort_by { |m| [ m.display_species.to_s, m.number ] }
     end
   end

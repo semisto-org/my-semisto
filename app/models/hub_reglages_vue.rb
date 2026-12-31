@@ -70,12 +70,12 @@ class HubReglagesVue
   # « Personnes et rôles » : chaque adhésion du hub, ses lentilles gouvernées
   # d'ici, et ce qu'il faut pour inviter puis affecter.
   def personnes
-    adhesions = hub.memberships.includes(user: [ :interface_grants, { avatar_attachment: :blob } ])
+    memberships = hub.memberships.includes(user: [ :interface_grants, { avatar_attachment: :blob } ])
                    .order("users.first_name", "users.last_name")
-    admins = adhesions.count(&:admin?)
+    admins = memberships.count(&:admin?)
     {
-      personnes: adhesions.map { |m| personne(m, seul_admin: m.admin? && admins == 1) },
-      lentilles: InterfaceGrant::GERABLES_DEPUIS_LE_HUB.map { |cle| { cle: cle, libelle: I18n.t("interface.#{cle}") } },
+      personnes: memberships.map { |m| personne(m, seul_admin: m.admin? && admins == 1) },
+      lentilles: InterfaceGrant::GERABLES_DEPUIS_LE_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
       projets: projets_affectables,
       # ISC-614 : pendant la période calme, l'invitation crée les comptes sans
       # envoyer d'e-mail ; l'écran le dit avant qu'on invite.
@@ -96,7 +96,7 @@ class HubReglagesVue
       moi: user.id == lecteur.id,
       avatar_url: avatar_url(user),
       vu: vu(user),
-      lentilles: InterfaceGrant::GERABLES_DEPUIS_LE_HUB.select { |cle| gouverne?(user, cle) }
+      lentilles: InterfaceGrant::GERABLES_DEPUIS_LE_HUB.select { |key| gouverne?(user, key) }
     }
   end
 
@@ -118,11 +118,11 @@ class HubReglagesVue
   # Une règle qu'un bilan clôturé a servie ne se retire plus (`retirable`).
   def poles
     hub.ensure_default_poles!
-    regles = hub.contribution_rules.includes(:closings).order(effective_from: :desc).group_by(&:pole_id)
+    rules = hub.contribution_rules.includes(:closings).order(effective_from: :desc).group_by(&:pole_id)
     {
       poles: hub.poles.order(:position, :id).map do |p|
         { id: p.id, cle: p.canonical_key, libelle: p.label, actif: p.enabled,
-          regles: Array(regles[p.id]).map do |r|
+          regles: Array(rules[p.id]).map do |r|
             { id: r.id, taux: r.rate_percent, taux_pole: r.pole_rate_percent, a_partir_du: r.effective_from.iso8601,
               retirable: r.closings.empty? }
           end }
@@ -162,16 +162,16 @@ class HubReglagesVue
 
   # Les types de réunion, leurs liens utiles (dans l'ordre) et le nombre de
   # réunions qui les portent.
-  def types_reunion(hote = nil)
+  def types_reunion(host = nil)
     types = hub.meeting_types.includes(:links).order(:name)
-    reunions = ScheduleEntry.where(meeting_type_id: types.map(&:id)).group(:meeting_type_id).count
+    meetings = ScheduleEntry.where(meeting_type_id: types.map(&:id)).group(:meeting_type_id).count
     {
       types: types.map do |t|
         { id: t.id, nom: t.name, description: t.description.to_s,
           appel_sujets: t.topics_call_enabled, rappel_organisateurs: t.organizer_reminder_enabled,
           rappel_taches: t.tasks_reminder_enabled,
-          reunions: reunions[t.id].to_i, page: "/app/meetings/types/#{t.id}",
-          liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(hote) } } }
+          reunions: meetings[t.id].to_i, page: "/app/meetings/types/#{t.id}",
+          liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(host) } } }
       end
     }
   end
@@ -182,11 +182,11 @@ class HubReglagesVue
   # HUMAINS (Nova est membre de tout projet, la compter ferait mentir la page)
   # et ses réglages en un geste. Jamais les modèles.
   def projets
-    actifs = hub.projects.active.where(is_template: false).includes(:pole, :members, :project_memberships).order(:name).to_a
-    ouverts, invitation = actifs.partition { |p| p.access == "all_access" }
+    active = hub.projects.active.where(is_template: false).includes(:pole, :members, :project_memberships).order(:name).to_a
+    open, invitation = active.partition { |p| p.access == "all_access" }
     archives = hub.projects.where(status: "archived", is_template: false).includes(:pole).order(:name)
     {
-      ouverts: ouverts.map { |p| projet(p) },
+      ouverts: open.map { |p| projet(p) },
       invitation: invitation.map { |p| projet(p) },
       archives: archives.map { |p| { id: p.id, nom: p.name, page: "/app/projects/#{p.id}", pole: p.pole&.label } }
     }
@@ -194,10 +194,10 @@ class HubReglagesVue
 
   # « Modèles de projet » : les modèles actifs et archivés, leurs outils.
   def modeles
-    modeles = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
-    actifs, archives = modeles.partition { |m| m.status == "active" }
-    ligne = ->(m) { { id: m.id, nom: m.name, page: "/app/hub/settings/templates/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
-    { modeles: actifs.map(&ligne), archives: archives.map(&ligne) }
+    templates = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
+    active, archives = templates.partition { |m| m.status == "active" }
+    row = ->(m) { { id: m.id, nom: m.name, page: "/app/hub/settings/templates/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
+    { modeles: active.map(&row), archives: archives.map(&row) }
   end
 
   # « Modèles de liste » : chaque modèle, sa description et ses tâches sous la
@@ -247,11 +247,11 @@ class HubReglagesVue
 
   # One row of « Projets » (also the answer of a project role change).
   def projet(p)
-    humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
+    humans = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
     roles = p.project_memberships.to_h { |pm| [ pm.user_id, pm.role ] }
     {
       id: p.id, nom: p.name, page: "/app/projects/#{p.id}", reglages_url: "/app/projects/#{p.id}/settings", pole: p.pole&.label,
-      acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
+      acces: p.access, membres: humans.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
       nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
       mis_en_avant: p.hq? ? nil : p.featured,
@@ -268,13 +268,13 @@ class HubReglagesVue
     all = hub.carnets.recent_first.includes(:authors, :proposed_by, :rich_text_description).with_attached_pdf.to_a
     proposals = all.select(&:pending_proposal?)
     declined = all.select(&:declined?)
-    carnets = all - proposals - declined
-    stats = Carnet.read_stats(carnets)
+    notebooks = all - proposals - declined
+    stats = Carnet.read_stats(notebooks)
     {
       candidates: member_candidates,
       open_requests: hub.carnet_requests.unresolved.count,
       proposals: proposals.map { |c| notebook(c).merge(stage_label: I18n.t("carnets.workshop.stage.#{c.stage}"), workshop_url: "/app/member/notebooks/workshop#carnet-#{c.id}") },
-      carnets: carnets.map { |c| notebook(c).merge(stats_label: notebook_stats_label(stats[c.id], c)) },
+      carnets: notebooks.map { |c| notebook(c).merge(stats_label: notebook_stats_label(stats[c.id], c)) },
       declined: declined.map { |c| notebook(c).merge(decline_note: c.decline_note.to_s) }
     }
   end
@@ -313,24 +313,24 @@ class HubReglagesVue
 
   private
 
-  def notebook(carnet)
-    pdf = carnet.pdf.attached? ? FileDownload.payload(carnet.pdf.blob) : nil
+  def notebook(notebook)
+    pdf = notebook.pdf.attached? ? FileDownload.payload(notebook.pdf.blob) : nil
     {
-      id: carnet.id, title: carnet.title,
-      description: carnet.description&.body&.to_html.to_s,
-      description_text: carnet.description&.to_plain_text.to_s,
-      published: carnet.published?,
-      state_label: carnet.published? ? I18n.t("carnets.admin.state_published", date: I18n.l(carnet.published_at.to_date, format: :long)) : I18n.t("carnets.admin.state_draft"),
-      author_ids: carnet.authors.map(&:id),
-      authors_label: carnet.authors.any? ? I18n.t("carnets.by", names: carnet.author_names.to_sentence) : I18n.t("carnets.admin.no_author"),
-      proposed_label: carnet.proposal? ? I18n.t("carnets.admin.proposals.by", name: carnet.proposed_by&.display_name || I18n.t("carnets.requests.former_member"),
-                                                                              date: I18n.l(carnet.created_at.to_date, format: :long)) : nil,
+      id: notebook.id, title: notebook.title,
+      description: notebook.description&.body&.to_html.to_s,
+      description_text: notebook.description&.to_plain_text.to_s,
+      published: notebook.published?,
+      state_label: notebook.published? ? I18n.t("carnets.admin.state_published", date: I18n.l(notebook.published_at.to_date, format: :long)) : I18n.t("carnets.admin.state_draft"),
+      author_ids: notebook.authors.map(&:id),
+      authors_label: notebook.authors.any? ? I18n.t("carnets.by", names: notebook.author_names.to_sentence) : I18n.t("carnets.admin.no_author"),
+      proposed_label: notebook.proposal? ? I18n.t("carnets.admin.proposals.by", name: notebook.proposed_by&.display_name || I18n.t("carnets.requests.former_member"),
+                                                                              date: I18n.l(notebook.created_at.to_date, format: :long)) : nil,
       pdf: pdf && pdf.merge(size_label: ActiveSupport::NumberHelper.number_to_human_size(pdf[:byte_size], locale: :fr))
     }
   end
 
-  def notebook_stats_label(stats, carnet)
-    return nil unless carnet.published?
+  def notebook_stats_label(stats, notebook)
+    return nil unless notebook.published?
     return I18n.t("carnets.admin.stats.none") unless stats
 
     [ I18n.t("carnets.admin.stats.readers", count: stats[:readers]), I18n.t("carnets.admin.stats.opens", count: stats[:opens]),
@@ -364,26 +364,26 @@ class HubReglagesVue
     }
   end
 
-  def semos_redemption(bon)
+  def semos_redemption(voucher)
     t = ->(key, **opts) { I18n.t("hub_settings.semos_outlets.#{key}", **opts) }
-    amount = Semos.amount(bon.amount_cents)
-    member = bon.member.display_name
+    amount = Semos.amount(voucher.amount_cents)
+    member = voucher.member.display_name
     closed_label =
-      case bon.status
-      when "honored" then t.("honored_on", date: I18n.l((bon.honored_at || bon.updated_at).to_date, format: :long))
-      when "cancelled" then t.("cancelled_on", date: I18n.l((bon.cancelled_at || bon.updated_at).to_date, format: :long))
+      case voucher.status
+      when "honored" then t.("honored_on", date: I18n.l((voucher.honored_at || voucher.updated_at).to_date, format: :long))
+      when "cancelled" then t.("cancelled_on", date: I18n.l((voucher.cancelled_at || voucher.updated_at).to_date, format: :long))
       end
     {
-      id: bon.id, code: bon.code, status: bon.status, quantity: bon.quantity, title: bon.title,
-      pole: bon.outlet.pole.label, member: member,
-      created_on: I18n.l(bon.created_at.to_date, format: :long),
-      amount_cents: bon.amount_cents, amount_label: t.("amount", amount: amount),
-      cancel_confirm: (t.("cancel_confirm", amount: amount, name: member) if bon.pending?),
+      id: voucher.id, code: voucher.code, status: voucher.status, quantity: voucher.quantity, title: voucher.title,
+      pole: voucher.outlet.pole.label, member: member,
+      created_on: I18n.l(voucher.created_at.to_date, format: :long),
+      amount_cents: voucher.amount_cents, amount_label: t.("amount", amount: amount),
+      cancel_confirm: (t.("cancel_confirm", amount: amount, name: member) if voucher.pending?),
       closed_label: closed_label
     }
   end
 
-  def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
+  def groupe(key, entries) = { cle: key, libelle: I18n.t("hub_reglages.groupes.#{key}"), entrees: entries }
 
   # Les catégories financières : qui a la lentille `administratio` ouvre l'écran complet de l'Administratif (ordonner,
   # supprimer, rattacher) ; tout autre admin du hub ouvre l'écran des Réglages, qui offre exactement ce que la page v1
@@ -392,7 +392,7 @@ class HubReglagesVue
     lecteur&.granted?("administratio", hub: hub) ? "/app/administration/categories" : "/app/hub/settings/finance-categories"
   end
 
-  def entree(cle, url) = { cle: cle, libelle: I18n.t("hub_reglages.entrees.#{cle}"), url: url }
+  def entree(key, url) = { cle: key, libelle: I18n.t("hub_reglages.entrees.#{key}"), url: url }
 
   def personne_courte(user) = { user_id: user.id, nom: user.full_name, email: user.email_address }
 
@@ -406,10 +406,10 @@ class HubReglagesVue
   end
 
   # Même règle que `InterfaceGrant.gouverne_par`, lue sur les grants déjà chargés.
-  def gouverne?(user, cle)
+  def gouverne?(user, key)
     user.interface_grants.any? do |g|
-      g.interface == cle &&
-        (InterfaceGrant::GLOBAL_INTERFACES.include?(cle) ? g.hub_id.nil? && g.source_hub_id == hub.id : g.hub_id == hub.id)
+      g.interface == key &&
+        (InterfaceGrant::GLOBAL_INTERFACES.include?(key) ? g.hub_id.nil? && g.source_hub_id == hub.id : g.hub_id == hub.id)
     end
   end
 

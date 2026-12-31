@@ -8,9 +8,9 @@ module Administratio::JournalDePiece
 
   module_function
 
-  def lignes(piece)
-    piece.journal_events.to_a.map do |ev|
-      changements = ev.action == "created" ? [] : H.journal_changes(ev).reject { |libelle, _a, _b| libelle == H.journal_field_label("documents") }
+  def lignes(record)
+    record.journal_events.to_a.map do |ev|
+      changes = ev.action == "created" ? [] : H.journal_changes(ev).reject { |label, _a, _b| label == H.journal_field_label("documents") }
       {
         id: ev.id,
         action: ev.action,
@@ -18,14 +18,14 @@ module Administratio::JournalDePiece
         quand: ev.created_at.iso8601,
         qui: H.journal_actor(ev),
         source: H.journal_source_label(ev),
-        changements: changements.map { |libelle, avant, apres| { champ: court(libelle), avant: court(avant), apres: court(apres) } },
+        changements: changes.map { |label, before, after| { champ: court(label), avant: court(before), apres: court(after) } },
         motif: ev.reason.presence,
-        documents: H.journal_documents(ev).map do |nom, blob|
-          { nom: court(nom), url: blob && CHEMINS.rails_blob_path(blob, disposition: "inline", only_path: true) }
+        documents: H.journal_documents(ev).map do |name, blob|
+          { nom: court(name), url: blob && CHEMINS.rails_blob_path(blob, disposition: "inline", only_path: true) }
         end
       }
     end
   end
 
-  def court(texte) = texte.to_s.tr("\u2014", "–")
+  def court(text) = text.to_s.tr("\u2014", "–")
 end

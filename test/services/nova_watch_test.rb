@@ -37,13 +37,13 @@ class NovaWatchTest < ActiveSupport::TestCase
 
   test "rien qui coince : pas de modèle, pas de message" do
     todo!("Pailler", due_on: LUNDI + 3)
-    appels = 0
-    stub_singleton(NovaBrain, :respond, ->(**) { appels += 1; "jamais" }) do
+    calls = 0
+    stub_singleton(NovaBrain, :respond, ->(**) { calls += 1; "jamais" }) do
       assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
         assert_nil watch.run!
       end
     end
-    assert_equal 0, appels, "le silence ne coûte rien : aucun appel au modèle"
+    assert_equal 0, calls, "le silence ne coûte rien : aucun appel au modèle"
     assert @project.reload.nova_watch_ran_at, "le passage est noté même quand il n'y a rien à dire"
   end
 
@@ -52,24 +52,24 @@ class NovaWatchTest < ActiveSupport::TestCase
     todo!("Tailler la haie", due_on: LUNDI - 1)
     todo!("Déjà fait", due_on: LUNDI - 9, completed: true)
 
-    faits = watch.facts
-    assert_match "En retard (2)", faits
-    assert_match "« Commander les plants »", faits
-    assert_match "assignée à #{@collegue.display_name}", faits
-    assert_match "« Tailler la haie »", faits
-    assert_match "sans responsable", faits
-    assert_no_match "Déjà fait", faits
+    done = watch.facts
+    assert_match "En retard (2)", done
+    assert_match "« Commander les plants »", done
+    assert_match "assignée à #{@collegue.display_name}", done
+    assert_match "« Tailler la haie »", done
+    assert_match "sans responsable", done
+    assert_no_match "Déjà fait", done
   end
 
   test "une question sans réponse est relevée ; une question commentée ne l'est pas" do
     message!("Qui vient au chantier samedi ?", body: "Il faut deux personnes.", at: LUNDI - 4)
-    repondue = message!("On garde les merisiers ?", body: "", at: LUNDI - 5)
-    repondue.comment!(creator: @owner, body: "Oui.")
+    answered = message!("On garde les merisiers ?", body: "", at: LUNDI - 5)
+    answered.comment!(creator: @owner, body: "Oui.")
     message!("Plan v2 en ligne", body: "Pour info.", at: LUNDI - 4)
     message!("Trop récente ?", body: "", at: LUNDI)
 
-    titres = watch.signals.unanswered.map { |i| i[:title] }
-    assert_equal [ "Qui vient au chantier samedi ?" ], titres
+    titles = watch.signals.unanswered.map { |i| i[:title] }
+    assert_equal [ "Qui vient au chantier samedi ?" ], titles
   end
 
   test "un projet endormi avec du travail ouvert est relevé" do
@@ -82,8 +82,8 @@ class NovaWatchTest < ActiveSupport::TestCase
 
   test "quand il y a quelque chose, Nova rédige et poste sur le tableau de messages" do
     todo!("Commander les plants", due_on: LUNDI - 5, assignees: [ @collegue ])
-    recu = nil
-    stub_singleton(NovaBrain, :respond, ->(**kw) { recu = kw; "Les plants ne sont pas commandés. @#{@collegue.first_name}, tu reprends ?" }) do
+    received = nil
+    stub_singleton(NovaBrain, :respond, ->(**kw) { received = kw; "Les plants ne sont pas commandés. @#{@collegue.first_name}, tu reprends ?" }) do
       message = watch.run!
       assert message
       assert_equal User.nova, message.creator
@@ -91,17 +91,17 @@ class NovaWatchTest < ActiveSupport::TestCase
       assert_match "Veille de Nova, semaine du 12 octobre 2026", message.title
       assert_match "plants ne sont pas commandés", message.recordable.body.to_plain_text
     end
-    assert_match "Commander les plants", recu[:context]
-    assert_equal NovaWatch::RULES, recu[:extra_system]
-    assert_kind_of NovaWatch::ReadOnlyTools, recu[:tools]
+    assert_match "Commander les plants", received[:context]
+    assert_equal NovaWatch::RULES, received[:extra_system]
+    assert_kind_of NovaWatch::ReadOnlyTools, received[:tools]
   ensure
-    recu&.dig(:tools)&.close
+    received&.dig(:tools)&.close
   end
 
   test "Nova peut juger que rien ne mérite d'être dit, et une panne ne poste rien" do
     todo!("Commander les plants", due_on: LUNDI - 5)
-    [ NovaBrain::SILENCE, NovaBrain::PLACEHOLDER, I18n.t("nova.failure.generic") ].each do |reponse|
-      stub_singleton(NovaBrain, :respond, ->(**) { reponse }) do
+    [ NovaBrain::SILENCE, NovaBrain::PLACEHOLDER, I18n.t("nova.failure.generic") ].each do |answer|
+      stub_singleton(NovaBrain, :respond, ->(**) { answer }) do
         assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
           assert_nil watch.run!
         end
@@ -110,22 +110,22 @@ class NovaWatchTest < ActiveSupport::TestCase
   end
 
   test "pendant la veille, Nova n'a que ses outils de lecture" do
-    outils = NovaWatch::ReadOnlyTools.new(NovaTools.new(hub: @hub, project: @project, actor: User.nova))
-    noms = outils.definitions.map { |d| d[:name] }
-    assert_includes noms, "list_todos"
-    assert_includes noms, "api_read"
-    assert_empty noms & %w[create_todo complete_todo update_todo create_document api_write propose_knowledge]
+    tools = NovaWatch::ReadOnlyTools.new(NovaTools.new(hub: @hub, project: @project, actor: User.nova))
+    names = tools.definitions.map { |d| d[:name] }
+    assert_includes names, "list_todos"
+    assert_includes names, "api_read"
+    assert_empty names & %w[create_todo complete_todo update_todo create_document api_write propose_knowledge]
     assert_no_difference -> { Recording.count } do
-      assert_match "lecture seule", outils.execute("create_todo", { "project_id" => @project.id, "title" => "x" })
+      assert_match "lecture seule", tools.execute("create_todo", { "project_id" => @project.id, "title" => "x" })
     end
   ensure
-    outils&.close
+    tools&.close
   end
 
   test "seuls les projets qui l'ont activée, au plus une fois par semaine" do
-    sans = Project.create!(hub: @hub, name: "Sans veille", kind: "circle", creator: @owner)
+    without = Project.create!(hub: @hub, name: "Sans veille", kind: "circle", creator: @owner)
     assert_includes NovaWatch.due, @project
-    assert_not_includes NovaWatch.due, sans
+    assert_not_includes NovaWatch.due, without
 
     @project.update_columns(nova_watch_ran_at: 2.days.ago)
     assert_not_includes NovaWatch.due, @project, "un rejeu dans la semaine ne reposte rien"

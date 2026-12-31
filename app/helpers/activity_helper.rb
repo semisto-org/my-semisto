@@ -84,28 +84,28 @@ module ActivityHelper
   # finirait par diverger de celle-ci au premier outil livré — c'est exactement
   # ce qui est arrivé à `DEEP_LINKED_TYPES`, restée à six entrées pendant que
   # dix-neuf outils avaient déjà leur page.
-  def activity_item_path_for(cible)
-    return campfire_line_path_for(cible) if cible.is_a?(CampfireLine)
-    return ping_message_path_for(cible) if cible.is_a?(PingMessage)
+  def activity_item_path_for(target)
+    return campfire_line_path_for(target) if target.is_a?(CampfireLine)
+    return ping_message_path_for(target) if target.is_a?(PingMessage)
 
-    return nil unless cible.respond_to?(:recordable_type)
+    return nil unless target.respond_to?(:recordable_type)
 
-    if cible.recordable_type == "Contact" && cible.recordable_id
-      return contacto_contact_path(cible.recordable_id)
+    if target.recordable_type == "Contact" && target.recordable_id
+      return contacto_contact_path(target.recordable_id)
     end
 
-    helper = EverythingHelper::DEEP_LINKED_TYPES[cible.recordable_type]
-    return public_send(helper, cible) if helper
+    helper = EverythingHelper::DEEP_LINKED_TYPES[target.recordable_type]
+    return public_send(helper, target) if helper
 
-    cible.bucket ? project_path(cible.bucket) : nil
+    target.bucket ? project_path(target.bucket) : nil
   end
 
   # Le lien mène AU MESSAGE, pas seulement à la conversation : la Messagerie
   # React lit `?message=` et se place dessus. `nil` quand le salon a disparu : la
   # vue ne lie pas, plutôt que de lier à vide.
-  def campfire_line_path_for(ligne)
-    salon = ligne.campfire&.recording
-    salon ? Messagerie::Liens.salon(salon, message: ligne.id) : nil
+  def campfire_line_path_for(row)
+    channel = row.campfire&.recording
+    channel ? Messagerie::Liens.salon(channel, message: row.id) : nil
   end
 
   def ping_message_path_for(message)
@@ -160,10 +160,10 @@ module ActivityHelper
   # transferts d'email dans » ne se dit pas).
   def activity_group_label(events)
     type = activity_target_type_key(events.first)
-    noms = events.reverse.group_by { |e| e.action.to_s }
-                 .map { |action, groupe| activity_action_noun(action, groupe.size, type) }
+    names = events.reverse.group_by { |e| e.action.to_s }
+                 .map { |action, group| activity_action_noun(action, group.size, type) }
 
-    noms.to_sentence(words_connector: ", ",
+    names.to_sentence(words_connector: ", ",
                      two_words_connector: t("activity.group.and"),
                      last_word_connector: t("activity.group.and"))
   end
@@ -173,11 +173,11 @@ module ActivityHelper
   # (« 2 tâches ajoutées »), le nom de l'action (« 2 ajouts »), le compte
   # générique (« 2 activités »).
   def activity_action_noun(action, count, type_key)
-    generique = t("activity.group.#{action}", count: count,
+    generic = t("activity.group.#{action}", count: count,
                   default: t("activity.group.default", count: count))
-    return generique if type_key.blank?
+    return generic if type_key.blank?
 
-    t("activity.group.by_type.#{type_key}.#{action}", count: count, default: generique)
+    t("activity.group.by_type.#{type_key}.#{action}", count: count, default: generic)
   end
 
   # Les acteurs d'un bloc, agrégés en une phrase : « Anne et Michael », puis
@@ -186,13 +186,13 @@ module ActivityHelper
   GROUP_ACTORS_NAMED = 3
 
   def activity_group_actors(events)
-    noms = events.map(&:actor).uniq.map(&:display_name)
-    visibles = noms.first(GROUP_ACTORS_NAMED)
-    reste = noms.size - visibles.size
+    names = events.map(&:actor).uniq.map(&:display_name)
+    visible = names.first(GROUP_ACTORS_NAMED)
+    remainder = names.size - visible.size
 
-    return "#{visibles.join(', ')} #{t('activity.group.more_actors', count: reste)}" if reste.positive?
+    return "#{visible.join(', ')} #{t('activity.group.more_actors', count: remainder)}" if remainder.positive?
 
-    visibles.to_sentence(words_connector: ", ",
+    visible.to_sentence(words_connector: ", ",
                          two_words_connector: t("activity.group.and"),
                          last_word_connector: t("activity.group.and"))
   end
@@ -220,8 +220,8 @@ module ActivityHelper
   # le projet », point), ce qui est exactement l'information qui manquait.
   def activity_target_title(event)
     target = event.target
-    titre = target.try(:title).presence || (target.is_a?(Project) ? target.name : nil)
-    titre.presence&.truncate(TITLE_TRUNCATE, omission: "…")
+    title = target.try(:title).presence || (target.is_a?(Project) ? target.name : nil)
+    title.presence&.truncate(TITLE_TRUNCATE, omission: "…")
   end
 
   private
@@ -261,17 +261,17 @@ module ActivityHelper
   EXCERPT_LENGTH = 180
 
   def activity_excerpt(event)
-    texte = activity_excerpt_source(event)
-    return nil if texte.blank?
+    text = activity_excerpt_source(event)
+    return nil if text.blank?
 
-    texte.truncate(EXCERPT_LENGTH, separator: " ")
+    text.truncate(EXCERPT_LENGTH, separator: " ")
   end
 
   def activity_excerpt_source(event)
     if (comment_id = event.details.is_a?(Hash) ? event.details["comment_id"] : nil)
       # Un commentaire mis à la corbeille ne prête plus son texte au fil.
-      commentaire = Recording.where(recordable_type: "Comment").where.not(status: "trashed").find_by(id: comment_id)
-      return rich_text_plain(commentaire&.recordable&.body)
+      comment = Recording.where(recordable_type: "Comment").where.not(status: "trashed").find_by(id: comment_id)
+      return rich_text_plain(comment&.recordable&.body)
     end
     return nil unless event.target.is_a?(Recording) && event.action.to_s == "created"
 

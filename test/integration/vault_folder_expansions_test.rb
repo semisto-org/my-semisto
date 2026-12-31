@@ -96,10 +96,10 @@ class VaultFolderExpansionsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     other_hub = hubs(:catalunya)
-    projet_ca = Project.create!(hub: other_hub, name: "Cercle CA", kind: "circle", creator: @user)
-    projet_ca.project_memberships.create!(user: @user)
-    vault_ca = projet_ca.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    foreign = Recording.compose!(bucket: projet_ca, creator: @user, parent: vault_ca,
+    ca_project = Project.create!(hub: other_hub, name: "Cercle CA", kind: "circle", creator: @user)
+    ca_project.project_memberships.create!(user: @user)
+    vault_ca = ca_project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    foreign = Recording.compose!(bucket: ca_project, creator: @user, parent: vault_ca,
                                  recordable: Vault.new, title: "Étranger")
 
     patch toggle_vault_folder_path(@vault, foreign), params: { open: "1" }

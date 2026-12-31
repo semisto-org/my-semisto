@@ -36,19 +36,19 @@ class MySemistoDesignsTest < ActionDispatch::IntegrationTest
     # Aucun vocabulaire INTERNE ne fuit dans la page du porteur. On lit le texte
     # rendu, pas la source : `_method=patch` et les noms d'assets ne sont pas des
     # mots de l'interface.
-    texte = css_select("main").text
+    text = css_select("main").text
     # Bornes de mot : « conception » est du français, « Conceptio » est le nom
     # interne de la lentille.
-    assert_no_match(/\brecordable\b|\bConceptio\b|\bpatch\b|\bbucket\b/i, texte)
+    assert_no_match(/\brecordable\b|\bConceptio\b|\bpatch\b|\bbucket\b/i, text)
   end
 
   # « Qui s'en occupe » s'adresse au porteur : ce sont des gens. Nova est membre
   # des projets par opt-in — sans filtre, le client lisait le nom d'un robot
   # dans la liste de celles et ceux qui s'occupent de son jardin.
   test "le porteur ne voit que des humains dans « qui s'en occupe »" do
-    humaine = User.create!(full_name: "Julie Dubois", email_address: "julie.d@exemple.org",
+    human = User.create!(full_name: "Julie Dubois", email_address: "julie.d@exemple.org",
                            password: "azerty1234", kind: "human")
-    [ humaine, User.nova ].each { |u| @design.members << u unless @design.members.include?(u) }
+    [ human, User.nova ].each { |u| @design.members << u unless @design.members.include?(u) }
 
     sign_in_member
     get "/my/designs/#{@design.id}"
@@ -57,8 +57,8 @@ class MySemistoDesignsTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre qui ne porte rien ne voit ni l'entrée de nav ni la page" do
-    autre = members(:two_member)
-    sign_in_member(autre)
+    other = members(:two_member)
+    sign_in_member(other)
 
     get "/my/designs"
     assert_response :success

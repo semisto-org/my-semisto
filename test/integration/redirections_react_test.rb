@@ -279,29 +279,29 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque page v1 des Réglages du hub redirige vers son écran React, en gardant ses filtres" do
-    lignes_reglages.each do |cle, v1, react|
+    lignes_reglages.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
   test "Réglages du hub : sans être admin du hub courant, le refus reste un refus (jamais l'écran React)" do
-    autre = users(:two) # membre de Wallonie ; admin de Catalunya : ce droit ne vaut pas ici
-    Membership.find_or_create_by!(user: autre, hub: @other_hub) { |m| m.role = "admin" }
+    other = users(:two) # membre de Wallonie ; admin de Catalunya : ce droit ne vaut pas ici
+    Membership.find_or_create_by!(user: other, hub: @other_hub) { |m| m.role = "admin" }
     sign_out
-    sign_in_as autre
+    sign_in_as other
     post switch_hub_path(@hub)
-    lignes_reglages.each do |cle, v1, _|
+    lignes_reglages.each do |key, v1, _|
       get v1
-      assert_redirected_to root_path, "#{cle} : un simple membre ne passe pas"
+      assert_redirected_to root_path, "#{key} : un simple membre ne passe pas"
     end
   end
 
   test "Réglages du hub : sans connexion, la porte d'entrée" do
     sign_out
-    lignes_reglages.each do |cle, v1, _|
+    lignes_reglages.each do |key, v1, _|
       get v1
-      assert_redirected_to new_session_path, cle
+      assert_redirected_to new_session_path, key
     end
   end
 
@@ -313,56 +313,56 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "l'étape « dans quels projets ? » n'emporte que les membres du hub : un compte d'un autre hub tombe, jamais emporté" do
-    etranger = User.create!(email_address: "ailleurs@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
-    @other_hub.memberships.create!(user: etranger, role: "member")
+    foreign = User.create!(email_address: "ailleurs@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: foreign, role: "member")
     local = users(:two)
 
-    get new_hub_settings_invitation_assignment_path(user_ids: [ etranger.id ])
+    get new_hub_settings_invitation_assignment_path(user_ids: [ foreign.id ])
     assert_redirected_to hub_settings_people_path, "aucun membre du hub : la liste, sans étape"
     follow_redirect!
     assert_redirected_to "/app/hub/settings/people"
 
-    get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, etranger.id, 0 ])
+    get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, foreign.id, 0 ])
     assert_redirected_to "/app/hub/settings/people?assign=#{local.id}"
 
     # Des noms distincts : sans eux, `par_nom` ne départage pas deux personnes sans nom (ordre indéterminé).
     @user.update_columns(first_name: "Anne", last_name: "Dubois")
     local.update_columns(first_name: "Luc", last_name: "Martin")
     get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, @user.id ])
-    dans_l_ordre = User.where(id: [ @user.id, local.id ]).par_nom.map(&:id).join(",") # l'ordre de l'étape v1 : par nom
-    assert_redirected_to "/app/hub/settings/people?#{{ assign: dans_l_ordre }.to_query}"
+    in_l_order = User.where(id: [ @user.id, local.id ]).par_nom.map(&:id).join(",") # l'ordre de l'étape v1 : par nom
+    assert_redirected_to "/app/hub/settings/people?#{{ assign: in_l_order }.to_query}"
 
     get new_hub_settings_invitation_assignment_path
     assert_redirected_to hub_settings_people_path
   end
 
   test "les gestes de Personnes et rôles restent en v1 : ils écrivent, puis renvoient à l'écran React avec leur message" do
-    membre = @hub.memberships.find_by!(user: users(:two))
-    patch role_hub_settings_person_path(membre), params: { role: "admin" }
+    member = @hub.memberships.find_by!(user: users(:two))
+    patch role_hub_settings_person_path(member), params: { role: "admin" }
     assert_redirected_to hub_settings_people_path
-    assert_equal "admin", membre.reload.role
+    assert_equal "admin", member.reload.role
     get hub_settings_people_path
     assert_redirected_to "/app/hub/settings/people"
     assert flash[:notice].present?, "le message du geste survit à la redirection vers l'écran React"
   end
 
   test "un modèle de liste d'un autre hub, ou inconnu, reste un 404, jamais une redirection" do
-    modele_etranger = @other_hub.todolist_templates.create!(name: "Ailleurs", creator: @user)
-    [ hub_settings_todolist_template_path(modele_etranger), hub_settings_todolist_template_path(0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    foreign_template = @other_hub.todolist_templates.create!(name: "Ailleurs", creator: @user)
+    [ hub_settings_todolist_template_path(foreign_template), hub_settings_todolist_template_path(0) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "la page v1 d'un type de réunion mène à la page React du type ; un type d'un autre hub ou inconnu reste un 404" do
-    lignes_gestes.each do |cle, v1, react|
+    lignes_gestes.each do |key, v1, react|
       get v1
-      assert_redirected_to react, cle
+      assert_redirected_to react, key
     end
-    etranger = @other_hub.meeting_types.create!(name: "Mañana")
-    [ meeting_type_path(etranger), meeting_type_path(0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    foreign = @other_hub.meeting_types.create!(name: "Mañana")
+    [ meeting_type_path(foreign), meeting_type_path(0) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
@@ -383,55 +383,55 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get new_project_path(kind: "design", return_to: "conceptio")
     assert_response :success
     assert_select "input[type=hidden][name='project[kind]'][value=design]"
-    activite = @other_hub.training_types.create!(name: "Poda")
-    get new_project_path(kind: "academy", training_type_id: activite.id)
+    activity = @other_hub.training_types.create!(name: "Poda")
+    get new_project_path(kind: "academy", training_type_id: activity.id)
     assert_response :success # l'activité d'un autre hub n'est pas rattachée : `academio_web_test` le prouve sur la page servie
     assert_select "input[name='project[training_type_id]']", 0
   end
 
   test "Projets : /projects mène à l'accueil React des projets, sans emporter ce que la requête forge" do
-    [ projects_path, projects_path(hub: @other_hub.id, vue: "tous", q: "x", racine: "1") ].each do |chemin|
-      get chemin
-      assert_redirected_to "/app/projects", chemin
+    [ projects_path, projects_path(hub: @other_hub.id, vue: "tous", q: "x", racine: "1") ].each do |path|
+      get path
+      assert_redirected_to "/app/projects", path
     end
   end
 
   test "La racine (my.semisto.org) ouvre l'accueil de l'app, pas la page des projets" do
-    [ root_path, root_path(hub: @other_hub.id, vue: "tous", q: "x") ].each do |chemin|
-      get chemin
-      assert_redirected_to "/app", chemin
+    [ root_path, root_path(hub: @other_hub.id, vue: "tous", q: "x") ].each do |path|
+      get path
+      assert_redirected_to "/app", path
     end
   end
 
   test "Projets : sans connexion, la racine garde la porte d'entrée, jamais l'écran React" do
     sign_out
-    [ root_path, projects_path ].each do |chemin|
-      get chemin
-      assert_redirected_to new_session_path, chemin
+    [ root_path, projects_path ].each do |path|
+      get path
+      assert_redirected_to new_session_path, path
     end
   end
 
   test "Projets : ?ancienne=1 garde la page v1 de l'accueil servie (sondes des lentilles, bancs de la barre permanente)" do
-    [ root_path(ancienne: 1), projects_path(ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    [ root_path(ancienne: 1), projects_path(ancienne: 1) ].each do |path|
+      get path
+      assert_response :success, path
       assert_select "[data-testid=home-quick-nav]", 1
     end
   end
 
   test "Projets : en prise d'identité, l'accueil mène aussi à l'app, qui porte le bandeau" do
     @user.update!(superadmin: true)
-    cible = users(:two)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    target = users(:two)
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     assert_redirected_to "/app"
-    [ root_path, projects_path ].each do |chemin|
-      get chemin
-      assert_match %r{\Ahttp://www.example.com/app}, response.location.to_s, chemin
+    [ root_path, projects_path ].each do |path|
+      get path
+      assert_match %r{\Ahttp://www.example.com/app}, response.location.to_s, path
     end
   end
 
   test "Projets : le message d'un geste qui renvoie à la racine traverse la redirection et se lit dans l'app React" do
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     post folders_path, params: { folder: { name: "Clients 2026" } }
     assert_redirected_to root_path
@@ -443,7 +443,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal message, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "Projets : la page d'un projet ordinaire mène à son accueil React ; ?ancienne=1 garde la page v1 servie" do
@@ -457,32 +457,32 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Projets : un lecteur d'un projet ouvert à tout le hub est redirigé vers l'accueil React (lecture seule)" do
     decor_projets
     @projet.update!(access: "all_access")
-    lecteur = users(:two)
-    Membership.find_by!(user: lecteur, hub: @hub).update!(role: "member", projects_access: "own")
+    reader = users(:two)
+    Membership.find_by!(user: reader, hub: @hub).update!(role: "member", projects_access: "own")
     sign_out
-    sign_in_as lecteur
+    sign_in_as reader
     post switch_hub_path(@hub)
     get project_path(@projet)
     assert_redirected_to "/app/projects/#{@projet.id}"
   end
 
   test "Projets : la page d'un projet d'un autre hub, ou inconnu, reste un 404 sans Location" do
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    [ project_path(ailleurs), project_path(0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que le projet existe"
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    [ project_path(elsewhere), project_path(0) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que le projet existe"
     end
   end
 
   test "Projets : un modèle et une session Academy gardent leur page v1 (l'écran React répondrait 404)" do
-    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
-    modele.project_memberships.create!(user: @user)
+    template = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    template.project_memberships.create!(user: @user)
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
-    [ modele, session ].each do |projet|
-      get project_path(projet)
-      assert_response :success, projet.name
+    [ template, session ].each do |project|
+      get project_path(project)
+      assert_response :success, project.name
     end
   end
 
@@ -490,43 +490,43 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     superadmin = users(:one)
     superadmin.update!(superadmin: true)
-    cible = users(:two)
-    @projet.project_memberships.find_or_create_by!(user: cible)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    target = users(:two)
+    @projet.project_memberships.find_or_create_by!(user: target)
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     get project_path(@projet)
     assert_redirected_to "/app/projects/#{@projet.id}"
   end
 
   test "la page v1 d'un dossier d'un autre hub, ou inconnu, reste un 404, jamais une redirection" do
-    etranger = @other_hub.folders.create!(name: "Ailleurs")
-    [ folder_path(etranger), folder_path(0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    foreign = @other_hub.folders.create!(name: "Ailleurs")
+    [ folder_path(foreign), folder_path(0) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "Réglages du hub : un type de réunion d'un autre hub ou inconnu reste un 404, jamais une redirection" do
-    etranger = @other_hub.meeting_types.create!(name: "Mañana")
-    [ hub_settings_meeting_type_path(etranger), hub_settings_meeting_type_path(0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    foreign = @other_hub.meeting_types.create!(name: "Mañana")
+    [ hub_settings_meeting_type_path(foreign), hub_settings_meeting_type_path(0) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "un refus d'un formulaire v1 des Réglages traverse la redirection et se lit dans l'app React" do
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     patch hub_settings_marketplace_path, params: { monthly_reward_cap: "-1" }
     assert_redirected_to hub_settings_marketplace_path
-    refus = flash[:alert]
-    assert_predicate refus, :present?
+    refusal = flash[:alert]
+    assert_predicate refusal, :present?
     follow_redirect!
     assert_redirected_to "/app/hub/settings/marketplace"
     follow_redirect!
     assert_response :success
-    assert_equal refus, Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')["content"]
+    assert_equal refusal, Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')["content"]
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   # --- Projets et leurs outils (lot 1) ------------------------------------------
@@ -560,9 +560,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                    recordable: Timesheet.new(user: @user, worked_on: Date.current, hours: 2))
   end
 
-  def fichier_dans(projet, coffre, notes: nil)
+  def fichier_dans(project, vault, notes: nil)
     upload = Upload.new
-    rec = Recording.compose!(bucket: projet, creator: @user, parent: coffre, recordable: upload, title: "Plan")
+    rec = Recording.compose!(bucket: project, creator: @user, parent: vault, recordable: upload, title: "Plan")
     upload.file.attach(io: file_fixture("sample.txt").open, filename: "sample.txt", content_type: "text/plain")
     upload.update!(notes: notes) if notes
     rec
@@ -632,7 +632,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   # « Annuler » du composer React revient au calendrier de CE projet (la page v1 y menait) : le chemin est posé
   # par la garde, jamais lu de la requête.
-  def retour_calendrier(projet) = CGI.escape(calendar_path(project_ids: [ projet.id ]))
+  def retour_calendrier(project) = CGI.escape(calendar_path(project_ids: [ project.id ]))
 
   def lignes_evenements
     [
@@ -644,90 +644,90 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "les pages v1 des projets et de leurs outils (lots 1 à 5) redirigent vers leur écran React, avec l'adresse exacte" do
     decor_projets
-    lignes_projets.each do |cle, v1, react|
+    lignes_projets.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
   test "Projets : un élément d'un autre hub, ou inconnu, reste un 404 et ne révèle rien" do
     decor_projets
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    lien = Recording.compose!(bucket: ailleurs, creator: @user, parent: coffre,
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    link = Recording.compose!(bucket: elsewhere, creator: @user, parent: vault,
                               recordable: CloudLink.new(url: "https://exemple.test/y", service: "other"), title: "Autre")
-    todoset = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    tableau = ailleurs.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: ailleurs, creator: @user, parent: tableau, recordable: Message.new, title: "Ailleurs")
-    document = Recording.compose!(bucket: ailleurs, creator: @user, parent: coffre, recordable: Document.new, title: "Ailleurs")
-    fichier = fichier_dans(ailleurs, coffre)
-    cartes = ailleurs.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonne = cartes.children.where(recordable_type: "CardColumn").order(:position).first
-    carte = Recording.compose!(bucket: ailleurs, creator: @user, parent: colonne, recordable: Card.new, title: "Ailleurs")
-    boite = ailleurs.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
-    transfert = Recording.compose!(bucket: ailleurs, creator: @user, parent: boite, title: "Ailleurs",
+    todoset = elsewhere.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    table = elsewhere.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: elsewhere, creator: @user, parent: table, recordable: Message.new, title: "Ailleurs")
+    document = Recording.compose!(bucket: elsewhere, creator: @user, parent: vault, recordable: Document.new, title: "Ailleurs")
+    file = fichier_dans(elsewhere, vault)
+    cards = elsewhere.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    column = cards.children.where(recordable_type: "CardColumn").order(:position).first
+    card = Recording.compose!(bucket: elsewhere, creator: @user, parent: column, recordable: Card.new, title: "Ailleurs")
+    box = elsewhere.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    transfer = Recording.compose!(bucket: elsewhere, creator: @user, parent: box, title: "Ailleurs",
                                    recordable: InboxForward.new(from_name: "X", from_email: "x@exemple.org", subject: "Ailleurs"))
-    retros = ailleurs.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+    retros = elsewhere.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
     retro = Retrospective.start!(retros, creator: @user, title: "Ailleurs")
     post_it = retro.recordable.add_note!(kind: "keep", text: "Ailleurs", creator: @user)
-    [ cloud_link_path(lien), hill_chart_settings_path(todoset), new_todoset_template_copy_path(todoset),
-      hill_chart_history_path(todoset), message_path(message), new_message_board_message_path(tableau),
-      document_path(document), new_vault_document_path(coffre), new_vault_cloud_link_path(coffre),
-      upload_path(fichier), card_column_path(colonne), card_path(carte), inbox_forward_path(transfert),
+    [ cloud_link_path(link), hill_chart_settings_path(todoset), new_todoset_template_copy_path(todoset),
+      hill_chart_history_path(todoset), message_path(message), new_message_board_message_path(table),
+      document_path(document), new_vault_document_path(vault), new_vault_cloud_link_path(vault),
+      upload_path(file), card_column_path(column), card_path(card), inbox_forward_path(transfer),
       new_retrospective_board_retrospective_path(retros), retrospective_path(retro), retro_note_path(post_it),
       cloud_link_path(id: 0), hill_chart_settings_path(todoset_id: 0), new_todoset_template_copy_path(todoset_id: 0),
       hill_chart_history_path(todoset_id: 0), message_path(id: 0), new_message_board_message_path(message_board_id: 0),
       document_path(id: 0), new_vault_document_path(vault_id: 0), new_vault_cloud_link_path(vault_id: 0),
       upload_path(id: 0), card_column_path(id: 0), card_path(id: 0), inbox_forward_path(id: 0),
-      new_retrospective_board_retrospective_path(retrospective_board_id: 0), retrospective_path(id: 0), retro_note_path(id: 0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+      new_retrospective_board_retrospective_path(retrospective_board_id: 0), retrospective_path(id: 0), retro_note_path(id: 0) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'élément existe"
     end
   end
 
   test "Projets : dans le MÊME hub, un membre « Ses projets » non membre d'un projet sur invitation reçoit un 404 sans Location" do
     decor_projets
     @projet.update!(access: "invite_only")
-    membre = users(:two) # membre de Wallonie, ni membre de « Verger » ni admin du hub
-    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    member = users(:two) # membre de Wallonie, ni membre de « Verger » ni admin du hub
+    Membership.find_by!(user: member, hub: @hub).update!(role: "member", projects_access: "own")
     sign_out
-    sign_in_as membre
+    sign_in_as member
     post switch_hub_path(@hub)
 
-    lignes_projets.each do |cle, v1, _|
+    lignes_projets.each do |key, v1, _|
       get v1
-      assert_response :not_found, cle
-      assert_nil response.headers["Location"], "#{cle} : un 404 ne dit pas que l'élément existe"
+      assert_response :not_found, key
+      assert_nil response.headers["Location"], "#{key} : un 404 ne dit pas que l'élément existe"
     end
   end
 
   test "Projets : le projet de l'adresse React est celui du recording, jamais celui de la requête" do
     decor_projets
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
 
-    get cloud_link_path(@lien, projet: autre.id)
+    get cloud_link_path(@lien, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/link/#{@lien.id}"
-    get hill_chart_settings_path(@todoset, projet: autre.id)
+    get hill_chart_settings_path(@todoset, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/tasks/hill-chart#colline-reglages"
-    get new_todoset_template_copy_path(@todoset, projet: autre.id)
+    get new_todoset_template_copy_path(@todoset, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/tasks/templates"
-    get new_vault_cloud_link_path(@coffre, projet: autre.id)
+    get new_vault_cloud_link_path(@coffre, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/links/new?folder=#{@coffre.id}"
-    get card_path(@carte, projet: autre.id)
+    get card_path(@carte, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/cards/#{@carte.id}"
-    get message_path(@message, projet: autre.id)
+    get message_path(@message, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/messages/#{@message.id}"
-    get document_path(@document, projet: autre.id)
+    get document_path(@document, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/document/#{@document.id}"
-    get new_vault_document_path(@coffre, projet: autre.id)
+    get new_vault_document_path(@coffre, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/new?folder=#{@coffre.id}"
-    get upload_path(@fichier, projet: autre.id)
+    get upload_path(@fichier, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/documents/file/#{@fichier.id}"
-    get new_message_board_message_path(@tableau, projet: autre.id)
+    get new_message_board_message_path(@tableau, projet: other.id)
     assert_redirected_to "/app/projects/#{@projet.id}/messages/new?board=#{@tableau.id}"
-    get retrospective_path(@retro, projet: autre.id, board: 0)
+    get retrospective_path(@retro, projet: other.id, board: 0)
     assert_redirected_to "/app/projects/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}"
   end
 
@@ -745,9 +745,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Projets : sans connexion, la porte d'entrée, jamais l'écran React" do
     decor_projets
     sign_out
-    lignes_projets.each do |cle, v1, _|
+    lignes_projets.each do |key, v1, _|
       get v1
-      assert_redirected_to new_session_path, cle
+      assert_redirected_to new_session_path, key
     end
   end
 
@@ -755,20 +755,20 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    lien = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    link = Recording.compose!(bucket: session, creator: @user, parent: vault,
                               recordable: CloudLink.new(url: "https://exemple.test/z", service: "other"), title: "Programme")
     todoset_academy = session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    tableau = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: session, creator: @user, parent: tableau, recordable: Message.new, title: "Infos")
-    document = Recording.compose!(bucket: session, creator: @user, parent: coffre, recordable: Document.new, title: "Programme")
+    table = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: table, recordable: Message.new, title: "Infos")
+    document = Recording.compose!(bucket: session, creator: @user, parent: vault, recordable: Document.new, title: "Programme")
     document.recordable.update!(body: "<div>corps</div>")
-    fichier = fichier_dans(session, coffre)
-    cartes = session.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonne = cartes.children.where(recordable_type: "CardColumn").order(:position).first
-    carte = Recording.compose!(bucket: session, creator: @user, parent: colonne, recordable: Card.new, title: "À faire")
-    boite = session.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
-    transfert = Recording.compose!(bucket: session, creator: @user, parent: boite, title: "Devis",
+    file = fichier_dans(session, vault)
+    cards = session.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    column = cards.children.where(recordable_type: "CardColumn").order(:position).first
+    card = Recording.compose!(bucket: session, creator: @user, parent: column, recordable: Card.new, title: "À faire")
+    box = session.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    transfer = Recording.compose!(bucket: session, creator: @user, parent: box, title: "Devis",
                                    recordable: InboxForward.new(from_name: "X", from_email: "x@exemple.org", subject: "Devis"))
     retros = session.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
     retro = Retrospective.start!(retros, creator: @user, title: "Bilan")
@@ -776,14 +776,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # Les pages React de tâches lisent LE premier outil Tâches du projet : un second reste en v1.
     second = @projet.install_tool!(kind: "todoset", name: "À faire aussi", creator: @user).root_recording
 
-    [ cloud_link_path(lien), hill_chart_settings_path(todoset_academy), new_todoset_template_copy_path(todoset_academy),
+    [ cloud_link_path(link), hill_chart_settings_path(todoset_academy), new_todoset_template_copy_path(todoset_academy),
       hill_chart_history_path(todoset_academy), hill_chart_settings_path(second), new_todoset_template_copy_path(second),
-      hill_chart_history_path(second), message_path(message), new_message_board_message_path(tableau),
-      document_path(document), new_vault_document_path(coffre), new_vault_cloud_link_path(coffre), upload_path(fichier),
-      card_column_path(colonne), card_path(carte), inbox_forward_path(transfert),
-      new_retrospective_board_retrospective_path(retros), retrospective_path(retro) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+      hill_chart_history_path(second), message_path(message), new_message_board_message_path(table),
+      document_path(document), new_vault_document_path(vault), new_vault_cloud_link_path(vault), upload_path(file),
+      card_column_path(column), card_path(card), inbox_forward_path(transfer),
+      new_retrospective_board_retrospective_path(retros), retrospective_path(retro) ].each do |path|
+      get path
+      assert_response :success, path
     end
     # Un post-it n'a pas de page : en session Academy, il mène à la page v1 de sa rétro.
     get retro_note_path(post_it)
@@ -792,53 +792,53 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Projets : un outil éteint par le projet garde sa page v1 (l'écran React répondrait 404)" do
     decor_projets
-    %w[message_board vault card_table inbox retrospective].each do |genre|
-      @projet.tools.find_by!(kind: genre).update!(enabled: false)
+    %w[message_board vault card_table inbox retrospective].each do |kind|
+      @projet.tools.find_by!(kind: kind).update!(enabled: false)
     end
     [ message_path(@message), new_message_board_message_path(@tableau), document_path(@document),
       new_vault_document_path(@coffre), new_vault_cloud_link_path(@coffre), upload_path(@fichier),
       card_column_path(@colonne), card_path(@carte), inbox_forward_path(@transfert),
-      new_retrospective_board_retrospective_path(@retros), retrospective_path(@retro) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+      new_retrospective_board_retrospective_path(@retros), retrospective_path(@retro) ].each do |path|
+      get path
+      assert_response :success, path
     end
   end
 
   test "Projets : un document que l'écran React ne lit pas (corbeille, dossier à la corbeille, page d'un événement) garde sa page v1" do
     decor_projets
-    sous = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Archives")
-    dans_dossier = Recording.compose!(bucket: @projet, creator: @user, parent: sous, recordable: Document.new, title: "Rangé")
-    jete = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Document.new, title: "Jeté")
+    under = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Archives")
+    in_folder = Recording.compose!(bucket: @projet, creator: @user, parent: under, recordable: Document.new, title: "Rangé")
+    discarded = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Document.new, title: "Jeté")
     agenda = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    evenement = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
+    event = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
                                    recordable: ScheduleEntry.new(starts_at: Time.current), title: "Atelier taille")
-    page = Recording.compose!(bucket: @projet, creator: @user, parent: evenement, recordable: Document.new, title: "Compte rendu")
+    page = Recording.compose!(bucket: @projet, creator: @user, parent: event, recordable: Document.new, title: "Compte rendu")
 
     # Un document d'un sous-dossier se lit en React, et son composeur lit ce sous-dossier.
-    get document_path(dans_dossier)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/document/#{dans_dossier.id}"
-    get new_vault_document_path(sous)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/new?folder=#{sous.id}"
+    get document_path(in_folder)
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/document/#{in_folder.id}"
+    get new_vault_document_path(under)
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/new?folder=#{under.id}"
 
     # La page d'un événement n'est sous aucun coffre : l'écran React répondrait 404.
     get document_path(page)
     assert_response :success
     # La corbeille se lit en v1 (bandeau, restauration) : l'écran React ne lit pas ce qui y est.
-    jete.update!(status: "trashed", trashed_at: Time.current)
-    get document_path(jete)
+    discarded.update!(status: "trashed", trashed_at: Time.current)
+    get document_path(discarded)
     assert_response :success
-    sous.update!(status: "trashed", trashed_at: Time.current)
-    get document_path(dans_dossier)
+    under.update!(status: "trashed", trashed_at: Time.current)
+    get document_path(in_folder)
     assert_response :success, "dans un dossier à la corbeille : hors de l'écran React"
-    get new_vault_document_path(sous)
+    get new_vault_document_path(under)
     assert_response :success
 
     # « Modifier » suit la même règle : l'éditeur React répondrait 404 pour ce que l'écran ne lit pas.
     get edit_document_path(page)
     assert_response :success
-    get edit_document_path(jete)
+    get edit_document_path(discarded)
     assert_response :success
-    get edit_document_path(dans_dossier)
+    get edit_document_path(in_folder)
     assert_response :success, "dans un dossier à la corbeille : « Modifier » reste en v1"
   end
 
@@ -852,36 +852,36 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Outils : les pages d'outil, de projet et de mes heures redirigent vers leur écran React, avec l'adresse exacte" do
     decor_projets
-    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, react|
+    (lignes_outils + lignes_pages_de_projet).each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
   test "Outils : le filtre du tableau de cartes voyage, le tableau de la carte est celui de sa colonne, `projet` celui du recording" do
     decor_projets
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
     base = "/app/projects/#{@projet.id}"
-    get card_table_path(@cartes, filter: "plants", projet: autre.id)
+    get card_table_path(@cartes, filter: "plants", projet: other.id)
     assert_redirected_to "#{base}/card-tables/#{@cartes.id}?filter=plants"
     get card_table_path(@cartes, filter: [ "x" ])
     assert_redirected_to "#{base}/card-tables/#{@cartes.id}"
-    get new_card_column_card_path(@colonne, tableau: 0, projet: autre.id)
+    get new_card_column_card_path(@colonne, tableau: 0, projet: other.id)
     assert_redirected_to "#{base}/card-tables/#{@cartes.id}/cards/new?column=#{@colonne.id}"
-    get todolist_path(@liste, projet: autre.id)
+    get todolist_path(@liste, projet: other.id)
     assert_redirected_to "#{base}/todolists/#{@liste.id}"
-    get todo_path(@tache, projet: autre.id)
+    get todo_path(@tache, projet: other.id)
     assert_redirected_to "#{base}/todos/#{@tache.id}"
-    get retrospective_board_path(@retros, projet: autre.id, board: 0)
+    get retrospective_board_path(@retros, projet: other.id, board: 0)
     assert_redirected_to "#{base}/retrospectives?board=#{@retros.id}"
   end
 
   test "Outils : ?ancienne=1 et un cadre Turbo gardent la page v1 servie ; la prise d'identité mène à l'écran React" do
     decor_projets
-    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+    (lignes_outils + lignes_pages_de_projet).each do |key, v1, _|
       get v1, params: { ancienne: 1 }
-      assert_response :success, "#{cle} en ?ancienne=1"
+      assert_response :success, "#{key} en ?ancienne=1"
     end
     # La modale d'un composeur v1 (cadre `card_modal`) et le composeur de la colline (cadre `hill_composer`).
     get new_card_column_card_path(@colonne), headers: { "Turbo-Frame" => "card_modal" }
@@ -891,75 +891,75 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get hill_chart_composer_path(@todoset), headers: { "Turbo-Frame" => "hill_composer" }
     assert_response :success
 
-    cible = users(:two)
+    target = users(:two)
     @user.update!(superadmin: true)
-    @projet.project_memberships.find_or_create_by!(user: cible)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
-    lignes_outils.each do |cle, v1, react|
+    @projet.project_memberships.find_or_create_by!(user: target)
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
+    lignes_outils.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} en prise d'identité"
+      assert_redirected_to react, "#{key} en prise d'identité"
     end
   end
 
   test "Outils : un élément d'un autre hub, ou inconnu, reste un 404 sans Location" do
     decor_projets
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    todoset = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste = Recording.compose!(bucket: ailleurs, creator: @user, parent: todoset, recordable: Todolist.new, title: "Ailleurs")
-    tache = Recording.compose!(bucket: ailleurs, creator: @user, parent: liste, recordable: Todo.new, title: "Ailleurs")
-    cartes = ailleurs.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonne = cartes.children.where(recordable_type: "CardColumn").order(:position).first
-    boite = ailleurs.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
-    retros = ailleurs.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
-    pointage = Recording.compose!(bucket: ailleurs, creator: @user, title: "Ailleurs, 1 h",
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    todoset = elsewhere.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    list = Recording.compose!(bucket: elsewhere, creator: @user, parent: todoset, recordable: Todolist.new, title: "Ailleurs")
+    task = Recording.compose!(bucket: elsewhere, creator: @user, parent: list, recordable: Todo.new, title: "Ailleurs")
+    cards = elsewhere.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    column = cards.children.where(recordable_type: "CardColumn").order(:position).first
+    box = elsewhere.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    retros = elsewhere.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+    clocking = Recording.compose!(bucket: elsewhere, creator: @user, title: "Ailleurs, 1 h",
                                   recordable: Timesheet.new(user: @user, worked_on: Date.current, hours: 1))
-    [ todolist_path(liste), todo_path(tache), card_table_path(cartes), new_card_table_card_column_path(cartes),
-      new_card_column_card_path(colonne), inbox_path(boite), retrospective_board_path(retros),
-      hill_chart_composer_path(todoset), project_reporting_path(ailleurs), edit_project_path(ailleurs),
-      edit_timesheet_path(pointage),
+    [ todolist_path(list), todo_path(task), card_table_path(cards), new_card_table_card_column_path(cards),
+      new_card_column_card_path(column), inbox_path(box), retrospective_board_path(retros),
+      hill_chart_composer_path(todoset), project_reporting_path(elsewhere), edit_project_path(elsewhere),
+      edit_timesheet_path(clocking),
       todolist_path(id: 0), todo_path(id: 0), card_table_path(id: 0), new_card_table_card_column_path(card_table_id: 0),
       new_card_column_card_path(card_column_id: 0), inbox_path(id: 0), retrospective_board_path(id: 0),
       hill_chart_composer_path(todoset_id: 0), project_reporting_path(id: 0), edit_project_path(id: 0),
-      edit_timesheet_path(id: 0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+      edit_timesheet_path(id: 0) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'élément existe"
     end
   end
 
   test "Outils : dans le MÊME hub, un membre « Ses projets » non membre d'un projet sur invitation reçoit un 404 sans Location" do
     decor_projets
     @projet.update!(access: "invite_only")
-    membre = users(:two)
-    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    member = users(:two)
+    Membership.find_by!(user: member, hub: @hub).update!(role: "member", projects_access: "own")
     sign_out
-    sign_in_as membre
+    sign_in_as member
     post switch_hub_path(@hub)
 
-    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+    (lignes_outils + lignes_pages_de_projet).each do |key, v1, _|
       get v1
-      assert_response :not_found, cle
-      assert_nil response.headers["Location"], "#{cle} : un 404 ne dit pas que l'élément existe"
+      assert_response :not_found, key
+      assert_nil response.headers["Location"], "#{key} : un 404 ne dit pas que l'élément existe"
     end
   end
 
   test "Outils : sans connexion, la porte d'entrée, jamais l'écran React" do
     decor_projets
     sign_out
-    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+    (lignes_outils + lignes_pages_de_projet).each do |key, v1, _|
       get v1
-      assert_redirected_to new_session_path, cle
+      assert_redirected_to new_session_path, key
     end
   end
 
   test "Outils : « Modifier mes heures » n'est pas celui d'un autre, et le retour est l'événement que la garde a résolu" do
     decor_projets
     decor_evenements
-    autre = users(:two)
-    @projet.project_memberships.find_or_create_by!(user: autre)
-    a_lui = Recording.compose!(bucket: @projet, creator: autre, title: "Exemple, 1 h",
-                               recordable: Timesheet.new(user: autre, worked_on: Date.current, hours: 1))
-    get edit_timesheet_path(a_lui)
+    other = users(:two)
+    @projet.project_memberships.find_or_create_by!(user: other)
+    theirs = Recording.compose!(bucket: @projet, creator: other, title: "Exemple, 1 h",
+                               recordable: Timesheet.new(user: other, worked_on: Date.current, hours: 1))
+    get edit_timesheet_path(theirs)
     assert_response :not_found, "la ligne d'une autre personne n'est pas modifiable ici"
     assert_nil response.headers["Location"]
 
@@ -977,41 +977,41 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
     todoset_a = session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    liste_a = Recording.compose!(bucket: session, creator: @user, parent: todoset_a, recordable: Todolist.new, title: "Programme")
-    tache_a = Recording.compose!(bucket: session, creator: @user, parent: liste_a, recordable: Todo.new, title: "Réserver la salle")
-    cartes_a = session.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
-    colonne_a = cartes_a.children.where(recordable_type: "CardColumn").order(:position).first
-    boite_a = session.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    a_list = Recording.compose!(bucket: session, creator: @user, parent: todoset_a, recordable: Todolist.new, title: "Programme")
+    a_task = Recording.compose!(bucket: session, creator: @user, parent: a_list, recordable: Todo.new, title: "Réserver la salle")
+    a_cards = session.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    a_column = a_cards.children.where(recordable_type: "CardColumn").order(:position).first
+    a_box = session.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
     retros_a = session.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
-    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
-    modele.project_memberships.create!(user: @user)
-    [ todolist_path(liste_a), todo_path(tache_a), card_table_path(cartes_a), new_card_table_card_column_path(cartes_a),
-      new_card_column_card_path(colonne_a), inbox_path(boite_a), retrospective_board_path(retros_a),
-      hill_chart_composer_path(todoset_a), project_reporting_path(session), edit_project_path(modele) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    template = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    template.project_memberships.create!(user: @user)
+    [ todolist_path(a_list), todo_path(a_task), card_table_path(a_cards), new_card_table_card_column_path(a_cards),
+      new_card_column_card_path(a_column), inbox_path(a_box), retrospective_board_path(retros_a),
+      hill_chart_composer_path(todoset_a), project_reporting_path(session), edit_project_path(template) ].each do |path|
+      get path
+      assert_response :success, path
     end
 
     # Les pages React de tâches lisent LE premier outil Tâches du projet : un second reste en v1.
     second = @projet.install_tool!(kind: "todoset", name: "À faire aussi", creator: @user).root_recording
-    liste_2 = Recording.compose!(bucket: @projet, creator: @user, parent: second, recordable: Todolist.new, title: "Autre liste")
-    tache_2 = Recording.compose!(bucket: @projet, creator: @user, parent: liste_2, recordable: Todo.new, title: "Autre tâche")
-    [ todolist_path(liste_2), todo_path(tache_2), hill_chart_composer_path(second) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    list2 = Recording.compose!(bucket: @projet, creator: @user, parent: second, recordable: Todolist.new, title: "Autre liste")
+    task2 = Recording.compose!(bucket: @projet, creator: @user, parent: list2, recordable: Todo.new, title: "Autre tâche")
+    [ todolist_path(list2), todo_path(task2), hill_chart_composer_path(second) ].each do |path|
+      get path
+      assert_response :success, path
     end
 
     # Un outil éteint par le projet n'a pas d'onglet React : sa page v1 reste servie.
-    %w[card_table inbox retrospective].each do |genre|
-      @projet.tools.find_by!(kind: genre).update!(enabled: false)
+    %w[card_table inbox retrospective].each do |kind|
+      @projet.tools.find_by!(kind: kind).update!(enabled: false)
     end
     # Le premier outil Tâches, nommé par sa racine : `find_by!(kind:)` sans ordre peut désigner le second.
     @projet.tools.find_by!(root_recording_id: @todoset.id).update!(enabled: false)
     [ todolist_path(@liste), todo_path(@tache), card_table_path(@cartes), new_card_table_card_column_path(@cartes),
       new_card_column_card_path(@colonne), inbox_path(@boite), retrospective_board_path(@retros),
-      hill_chart_composer_path(@todoset) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+      hill_chart_composer_path(@todoset) ].each do |path|
+      get path
+      assert_response :success, path
     end
   end
 
@@ -1058,23 +1058,23 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Projets : un fichier que l'écran React ne lit pas (corbeille, dossier à la corbeille, pièce d'un document) garde sa page v1" do
     decor_projets
-    sous = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Archives")
-    dans_dossier = fichier_dans(@projet, sous)
-    jete = fichier_dans(@projet, @coffre)
-    piece = fichier_dans(@projet, @document)
+    under = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Archives")
+    in_folder = fichier_dans(@projet, under)
+    discarded = fichier_dans(@projet, @coffre)
+    record = fichier_dans(@projet, @document)
 
     # Un fichier d'un sous-dossier se lit en React.
-    get upload_path(dans_dossier)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/file/#{dans_dossier.id}"
+    get upload_path(in_folder)
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/file/#{in_folder.id}"
     # Une pièce attachée dans un document n'est sous aucun coffre : l'écran React répondrait 404.
-    get upload_path(piece)
+    get upload_path(record)
     assert_response :success
     # Corbeille : lue en v1 (bandeau, restauration), pas par l'écran React.
-    jete.update!(status: "trashed", trashed_at: Time.current)
-    get upload_path(jete)
+    discarded.update!(status: "trashed", trashed_at: Time.current)
+    get upload_path(discarded)
     assert_response :success
-    sous.update!(status: "trashed", trashed_at: Time.current)
-    get upload_path(dans_dossier)
+    under.update!(status: "trashed", trashed_at: Time.current)
+    get upload_path(in_folder)
     assert_response :success, "dans un dossier à la corbeille : hors de l'écran React"
     # Un fichier archivé se lit en React (badge « Archivé »).
     archive = fichier_dans(@projet, @coffre)
@@ -1095,9 +1095,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # La garde passe avant : un fichier d'un autre hub ou inconnu reste un 404 avec le paramètre aussi.
     get upload_path(id: 0, ancienne: 1)
     assert_response :not_found
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    get upload_path(fichier_dans(ailleurs, coffre), ancienne: 1)
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    get upload_path(fichier_dans(elsewhere, vault), ancienne: 1)
     assert_response :not_found
 
     # La porte de l'app (`/ouvrir`) y mène aussi, sans boucle, et sans le paramètre elle ouvre l'écran React.
@@ -1109,19 +1109,19 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Projets : le fichier d'un projet modèle garde sa page v1 (l'écran React répondrait 404), sans boucle par /ouvrir" do
     decor_projets
-    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
-    modele.project_memberships.create!(user: @user)
-    coffre = modele.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    fichier = fichier_dans(modele, coffre)
-    assert_nil LienV2.app_path(fichier)
+    template = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    template.project_memberships.create!(user: @user)
+    vault = template.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    file = fichier_dans(template, vault)
+    assert_nil LienV2.app_path(file)
 
-    get upload_path(fichier)
+    get upload_path(file)
     assert_response :success
 
-    get "/open/recording/#{fichier.id}"
-    assert_redirected_to upload_path(fichier)
-    get "/open/recording/#{fichier.id}", params: { ancienne: 1 }
-    assert_redirected_to upload_path(fichier, ancienne: 1)
+    get "/open/recording/#{file.id}"
+    assert_redirected_to upload_path(file)
+    get "/open/recording/#{file.id}", params: { ancienne: 1 }
+    assert_redirected_to upload_path(file, ancienne: 1)
   end
 
   test "Projets : /open/recording?ancienne=1 depuis un autre hub choisit le hub du projet et mène à la page v1 ; 404 pour un non-membre" do
@@ -1136,10 +1136,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
     # Non-membre : le projet est sur invitation, et la personne n'est que « Ses projets » dans le hub.
     @projet.update!(access: "invite_only")
-    membre = users(:two)
-    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    member = users(:two)
+    Membership.find_by!(user: member, hub: @hub).update!(role: "member", projects_access: "own")
     sign_out
-    sign_in_as membre
+    sign_in_as member
     post switch_hub_path(@hub)
     get "/open/recording/#{@fichier.id}", params: { ancienne: 1 }
     assert_response :not_found
@@ -1147,7 +1147,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Projets : enregistrer le formulaire v1 d'un fichier ramène à l'écran React, avec son message" do
     decor_projets
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     patch upload_path(@fichier), params: { upload: { title: "Plan 2027", caption: "v2", notes: "<p>Nouvelles notes</p>" } }
     assert_redirected_to upload_path(@fichier)
@@ -1160,13 +1160,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal message, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "chaque page v1 de la liste redirige vers son écran React, en gardant ses paramètres" do
-    lignes.each do |cle, v1, react|
+    lignes.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
@@ -1179,18 +1179,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Academy : le code promo ou l'idée d'un autre hub reste un 404, jamais une redirection" do
     code = @other_hub.promo_codes.create!(code: "AILLEURS", discount_kind: "percent", percent_off: 10)
-    idee = @other_hub.idea_notes.create!(title: "Ailleurs")
-    [ edit_academio_promo_code_path(code), edit_academio_idea_path(idee) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    idea = @other_hub.idea_notes.create!(title: "Ailleurs")
+    [ edit_academio_promo_code_path(code), edit_academio_idea_path(idea) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "Événements : « Ajouter » depuis le calendrier d'un projet et « Modifier » redirigent vers le composer React, avec l'adresse exacte" do
     decor_evenements
-    lignes_evenements.each do |cle, v1, react|
+    lignes_evenements.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
@@ -1210,36 +1210,36 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Événements : le calendrier cible est celui de l'adresse, jamais celui de la requête" do
     decor_evenements
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    get new_schedule_schedule_entry_path(@calendrier, target_project_id: autre.id)
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    get new_schedule_schedule_entry_path(@calendrier, target_project_id: other.id)
     assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
   end
 
   test "Événements : une séance d'une activité Academy redirige aussi (l'écran React porte sa logistique)" do
     decor_evenements
-    activite = Project.create!(hub: @hub, name: "Stage de taille", kind: "academy", creator: @user)
-    activite.project_memberships.create!(user: @user)
-    calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    seance = Recording.compose!(bucket: activite, creator: @user, parent: calendrier,
+    activity = Project.create!(hub: @hub, name: "Stage de taille", kind: "academy", creator: @user)
+    activity.project_memberships.create!(user: @user)
+    calendar = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    class_session = Recording.compose!(bucket: activity, creator: @user, parent: calendar,
                                 recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Jour 1")
-    get new_schedule_schedule_entry_path(calendrier)
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(activite)}&target_project_id=#{activite.id}"
-    get edit_schedule_entry_path(seance)
-    assert_redirected_to "/app/events/#{seance.id}/edit"
+    get new_schedule_schedule_entry_path(calendar)
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&return_to=#{retour_calendrier(activity)}&target_project_id=#{activity.id}"
+    get edit_schedule_entry_path(class_session)
+    assert_redirected_to "/app/events/#{class_session.id}/edit"
   end
 
   test "Événements : le calendrier ou l'événement d'un autre hub, ou inconnu, reste un 404 sans Location, jamais une redirection" do
     decor_evenements
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    calendrier = ailleurs.install_tool!(kind: "schedule", name: "Calendari", creator: @user).root_recording
-    evenement = Recording.compose!(bucket: ailleurs, creator: @user, parent: calendrier,
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    calendar = elsewhere.install_tool!(kind: "schedule", name: "Calendari", creator: @user).root_recording
+    event = Recording.compose!(bucket: elsewhere, creator: @user, parent: calendar,
                                    recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Ailleurs")
-    [ new_schedule_schedule_entry_path(calendrier), edit_schedule_entry_path(evenement),
-      new_schedule_schedule_entry_path(schedule_id: 0), edit_schedule_entry_path(id: 0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    [ new_schedule_schedule_entry_path(calendar), edit_schedule_entry_path(event),
+      new_schedule_schedule_entry_path(schedule_id: 0), edit_schedule_entry_path(id: 0) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'élément existe"
     end
   end
 
@@ -1272,9 +1272,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Événements : en prise d'identité, le composer est l'écran React" do
     decor_evenements
     @user.update!(superadmin: true)
-    cible = users(:two)
-    @projet_ev.project_memberships.find_or_create_by!(user: cible)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    target = users(:two)
+    @projet_ev.project_memberships.find_or_create_by!(user: target)
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     get edit_schedule_entry_path(@evenement)
     assert_includes response.location.to_s, "/app/events/#{@evenement.id}/edit"
     get new_schedule_schedule_entry_path(@calendrier)
@@ -1284,9 +1284,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Événements : sans connexion, la porte d'entrée, jamais l'écran React" do
     decor_evenements
     sign_out
-    lignes_evenements.each do |cle, v1, _|
+    lignes_evenements.each do |key, v1, _|
       get v1
-      assert_redirected_to new_session_path, cle
+      assert_redirected_to new_session_path, key
     end
   end
 
@@ -1357,9 +1357,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Réglages fin : chaque page v1 redirige vers son écran React, avec l'adresse exacte" do
     decor_reglages_fin
-    lignes_reglages_fin.each do |cle, v1, react|
+    lignes_reglages_fin.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
@@ -1402,9 +1402,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque écran transverse du hub de la v1 redirige vers son écran React, avec ses filtres" do
-    lignes_transverses.each do |cle, v1, react|
+    lignes_transverses.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
@@ -1417,9 +1417,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Mes tâches et « Ce que j'ai confié » de la v1 redirigent vers l'écran React, avec le filtre et le dépli des terminées" do
-    lignes_taches.each do |cle, v1, react|
+    lignes_taches.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
     get my_tasks_path(completed: "1", q: "  greffons  ")
     assert_redirected_to "/app/my/tasks?q=greffons&view=completed"
@@ -1438,20 +1438,20 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Réglages fin : le hub, le calendrier cible et la personne sont ceux de la garde, jamais ceux de la requête" do
     decor_reglages_fin
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    etranger = User.create!(email_address: "ailleurs-reassign@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
-    @other_hub.memberships.create!(user: etranger, role: "member")
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    foreign = User.create!(email_address: "ailleurs-reassign@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: foreign, role: "member")
 
     get edit_schedule_entry_registration_form_path(@evenement, hub: @other_hub.id)
     assert_redirected_to "/app/events/#{@evenement.id}/registration-form?hub=#{@hub.id}"
     get schedule_entry_registrations_path(@evenement, hub: "x")
     assert_redirected_to "/app/events/#{@evenement.id}/registrations?hub=#{@hub.id}"
-    get new_schedule_entry_next_edition_path(@reunion_finie, target_project_id: autre.id, next_from: 0, hub: @other_hub.id)
+    get new_schedule_entry_next_edition_path(@reunion_finie, target_project_id: other.id, next_from: 0, hub: @other_hub.id)
     assert_redirected_to "/app/events/new?hub=#{@hub.id}&next_from=#{@reunion_finie.id}&target_project_id=#{@projet_ev.id}"
 
-    get hub_settings_new_reassignment_path(person_id: etranger.id, project_id: ailleurs.id)
+    get hub_settings_new_reassignment_path(person_id: foreign.id, project_id: elsewhere.id)
     assert_redirected_to "/app/hub/settings/reassign"
     get hub_settings_templates_path(hub: @other_hub.id)
     assert_redirected_to "/app/hub/settings/templates"
@@ -1459,27 +1459,27 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Réglages fin : un enregistrement d'un autre hub reste un 404 sans Location, jamais une redirection" do
     decor_reglages_fin
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    calendrier = ailleurs.install_tool!(kind: "schedule", name: "Calendari", creator: @user).root_recording
-    evenement = Recording.compose!(bucket: ailleurs, creator: @user, parent: calendrier, title: "Ailleurs",
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    calendar = elsewhere.install_tool!(kind: "schedule", name: "Calendari", creator: @user).root_recording
+    event = Recording.compose!(bucket: elsewhere, creator: @user, parent: calendar, title: "Ailleurs",
                                    recordable: ScheduleEntry.new(starts_at: 3.days.ago.change(hour: 9), all_day: false, meeting_type: @other_hub.meeting_types.create!(name: "Comitat")))
-    evenement.recordable.update_columns(meeting_started_at: 3.days.ago, meeting_ended_at: 3.days.ago + 1.hour)
-    carnet = @other_hub.carnets.new(created_by: @user)
-    carnet.apply({ title: "Empelt", description: "Text." }, pdf: fixture_file_upload("document.pdf", "application/pdf"), author_ids: [], publish: false)
-    savoir = @other_hub.nova_skills.create!(title: "Preus", body: "<p>x</p>")
+    event.recordable.update_columns(meeting_started_at: 3.days.ago, meeting_ended_at: 3.days.ago + 1.hour)
+    notebook = @other_hub.carnets.new(created_by: @user)
+    notebook.apply({ title: "Empelt", description: "Text." }, pdf: fixture_file_upload("document.pdf", "application/pdf"), author_ids: [], publish: false)
+    know = @other_hub.nova_skills.create!(title: "Preus", body: "<p>x</p>")
     contact = @other_hub.contacts.create!(kind: "person", first_name: "Lia", last_name: "Ailleurs")
     @other_hub.ensure_hq!(@user)
-    chapitre = PlaybookChapter.compose!(hub: @other_hub, creator: @user, title: "Governança")
-    page = PlaybookPage.compose!(chapitre, creator: @user, title: "Decisió", body: "<p>x</p>", status: "published")
+    chapter = PlaybookChapter.compose!(hub: @other_hub, creator: @user, title: "Governança")
+    page = PlaybookPage.compose!(chapter, creator: @user, title: "Decisió", body: "<p>x</p>", status: "published")
 
-    [ edit_schedule_entry_registration_form_path(evenement), schedule_entry_registrations_path(evenement),
-      new_schedule_entry_next_edition_path(evenement), new_schedule_entry_page_path(evenement),
-      hub_settings_carnet_path(carnet), edit_hub_settings_carnet_path(carnet),
-      edit_hub_settings_nova_skill_path(savoir), edit_network_nova_skill_path(savoir),
-      edit_contacto_contact_path(contact), edit_playbook_chapter_path(chapitre), edit_playbook_page_path(page) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    [ edit_schedule_entry_registration_form_path(event), schedule_entry_registrations_path(event),
+      new_schedule_entry_next_edition_path(event), new_schedule_entry_page_path(event),
+      hub_settings_carnet_path(notebook), edit_hub_settings_carnet_path(notebook),
+      edit_hub_settings_nova_skill_path(know), edit_network_nova_skill_path(know),
+      edit_contacto_contact_path(contact), edit_playbook_chapter_path(chapter), edit_playbook_page_path(page) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'élément existe"
     end
   end
 
@@ -1488,9 +1488,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     sign_out
     sign_in_as users(:two) # membre de Wallonie, sans le droit d'administrer
     post switch_hub_path(@hub)
-    lignes_reglages_fin.select { |cle, _, _| cle.start_with?("hub_settings/") }.each do |cle, v1, _|
+    lignes_reglages_fin.select { |key, _, _| key.start_with?("hub_settings/") }.each do |key, v1, _|
       get v1
-      assert_redirected_to root_path, "#{cle} : un simple membre ne passe pas"
+      assert_redirected_to root_path, "#{key} : un simple membre ne passe pas"
     end
     # Le Playbook : un chapitre passe par la garde `require_playbook_manager` (retour au sommaire avec son message) ;
     # une page par `set_page_editable` (403, comme la v1), jamais par l'écran React.
@@ -1504,29 +1504,29 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Réglages fin : un membre qui ne fait que LIRE le projet de l'événement : 404 sur le formulaire et le pointage, pas d'écran React pour « Créer la page » ni la prochaine édition" do
     decor_reglages_fin
     @projet_ev.update!(access: "invite_only")
-    lecteur = users(:two)
-    assert_not @projet_ev.writable_by?(lecteur)
+    reader = users(:two)
+    assert_not @projet_ev.writable_by?(reader)
     sign_out
-    sign_in_as lecteur
+    sign_in_as reader
     post switch_hub_path(@hub)
-    [ edit_schedule_entry_registration_form_path(@evenement), schedule_entry_registrations_path(@evenement) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], chemin
+    [ edit_schedule_entry_registration_form_path(@evenement), schedule_entry_registrations_path(@evenement) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], path
     end
-    [ new_schedule_entry_next_edition_path(@reunion_finie), new_schedule_entry_page_path(@evenement) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-      assert_not response.location.to_s.include?("/app/"), "#{chemin} : un lecteur n'est pas envoyé vers l'écran React"
+    [ new_schedule_entry_next_edition_path(@reunion_finie), new_schedule_entry_page_path(@evenement) ].each do |path|
+      get path
+      assert_response :success, path
+      assert_not response.location.to_s.include?("/app/"), "#{path} : un lecteur n'est pas envoyé vers l'écran React"
     end
   end
 
   test "Réglages fin : sans connexion, la porte d'entrée, jamais l'écran React" do
     decor_reglages_fin
     sign_out
-    lignes_reglages_fin.each do |cle, v1, _|
+    lignes_reglages_fin.each do |key, v1, _|
       get v1
-      assert_redirected_to new_session_path, cle
+      assert_redirected_to new_session_path, key
     end
   end
 
@@ -1535,33 +1535,33 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     [ hub_settings_root_path(ancienne: 1), new_hub_settings_nova_skill_path(ancienne: 1),
       edit_hub_settings_nova_skill_path(@savoir, ancienne: 1), edit_network_nova_skill_path(@savoir_global, ancienne: 1),
       edit_contacto_contact_path(@contact, ancienne: 1), edit_playbook_chapter_path(@chapitre, ancienne: 1),
-      edit_playbook_page_path(@page_playbook, ancienne: 1), new_schedule_entry_page_path(@evenement, ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+      edit_playbook_page_path(@page_playbook, ancienne: 1), new_schedule_entry_page_path(@evenement, ancienne: 1) ].each do |path|
+      get path
+      assert_response :success, path
     end
     # La garde passe avant le paramètre : un id d'un autre hub reste un 404 avec lui aussi.
-    savoir = @other_hub.nova_skills.create!(title: "Preus", body: "<p>x</p>")
-    get edit_hub_settings_nova_skill_path(savoir, ancienne: 1)
+    know = @other_hub.nova_skills.create!(title: "Preus", body: "<p>x</p>")
+    get edit_hub_settings_nova_skill_path(know, ancienne: 1)
     assert_response :not_found
   end
 
   test "Réglages fin : un texte que l'éditeur de l'app ne sait pas garder laisse le formulaire v1 servi, sinon l'écran React" do
     decor_reglages_fin
-    cas = {
+    item = {
       "la note d'un contact" => [ @contact, "notes", edit_contacto_contact_path(@contact), "/app/contacts/#{@contact.id}/edit" ],
       "le descriptif d'un chapitre" => [ @chapitre.recordable, "description", edit_playbook_chapter_path(@chapitre), "/app/playbook/chapters/#{@chapitre.id}/edit" ],
       "le corps d'une page" => [ @page_playbook.recordable, "body", edit_playbook_page_path(@page_playbook), "/app/playbook/pages/#{@page_playbook.id}/edit" ],
       "le descriptif d'un carnet" => [ @carnet, "description", edit_hub_settings_carnet_path(@carnet), "/app/hub/settings/notebooks" ]
     }
-    cas.each do |quoi, (record, nom, v1, react)|
+    item.each do |what, (record, name, v1, react)|
       get v1
-      assert_redirected_to react, "#{quoi} : un texte simple mène à l'écran React"
-      record.update!(nom => VIDEO_REGLAGES_FIN)
+      assert_redirected_to react, "#{what} : un texte simple mène à l'écran React"
+      record.update!(name => VIDEO_REGLAGES_FIN)
       get v1
-      assert_response :success, "#{quoi} : l'image d'adresse relative n'est pas gardée par l'éditeur de l'app, la page v1 reste servie"
-      record.reload.update!(nom => "<p>Revenu au texte</p>")
+      assert_response :success, "#{what} : l'image d'adresse relative n'est pas gardée par l'éditeur de l'app, la page v1 reste servie"
+      record.reload.update!(name => "<p>Revenu au texte</p>")
       get v1
-      assert_redirected_to react, "#{quoi} : revenu au texte, l'écran React"
+      assert_redirected_to react, "#{what} : revenu au texte, l'écran React"
     end
   end
 
@@ -1573,9 +1573,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/csv", response.media_type, "le CSV est un fichier : jamais redirigé"
 
-    cible = users(:two)
-    @projet_ev.project_memberships.find_or_create_by!(user: cible)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    target = users(:two)
+    @projet_ev.project_memberships.find_or_create_by!(user: target)
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     get schedule_entry_registrations_path(@evenement)
     assert_includes response.location.to_s, "/app/events/#{@evenement.id}", "en prise d'identité"
   end
@@ -1584,9 +1584,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_reglages_fin
     @evenement.update!(status: "trashed", trashed_at: Time.current)
     [ edit_schedule_entry_registration_form_path(@evenement), schedule_entry_registrations_path(@evenement),
-      new_schedule_entry_page_path(@evenement) ].each do |chemin|
-      get chemin
-      assert_not response.redirect? && response.location.to_s.include?("/app/"), "#{chemin} → #{response.location}"
+      new_schedule_entry_page_path(@evenement) ].each do |path|
+      get path
+      assert_not response.redirect? && response.location.to_s.include?("/app/"), "#{path} → #{response.location}"
     end
   end
 
@@ -1601,10 +1601,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_reglages_fin
     patch schedule_entry_registration_form_path(@evenement, enabled: false)
     assert_not @formulaire.reload.enabled?
-    projet = Project.create!(hub: @hub, name: "Vieux projet", kind: "circle", creator: @user)
-    projet.trash!
-    patch hub_settings_restore_trashed_project_path(projet)
-    assert_equal "active", projet.reload.status
+    project = Project.create!(hub: @hub, name: "Vieux projet", kind: "circle", creator: @user)
+    project.trash!
+    patch hub_settings_restore_trashed_project_path(project)
+    assert_equal "active", project.reload.status
     post hub_settings_reassignments_path(person_id: @user.id, mass_action: "unassign")
     assert_redirected_to hub_settings_root_path
   end
@@ -1675,9 +1675,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
     # Un terme de plus de 200 signes est borné, 20 projets au plus.
     get search_path(q: "p" * 500, project_ids: (1..30).to_a)
-    cible = Rack::Utils.parse_nested_query(URI(response.location).query)
-    assert_equal 200, cible["q"].size
-    assert_equal (1..20).map(&:to_s), cible["projects"].split(",")
+    target = Rack::Utils.parse_nested_query(URI(response.location).query)
+    assert_equal 200, target["q"].size
+    assert_equal (1..20).map(&:to_s), target["projects"].split(",")
 
     # Le projet courant (Maj+Entrée) est la puce de ce projet et remplace les puces ; sans id valide il tombe.
     get search_path(q: "pommiers", scope: "current", project_id: @projet_transverse.id, project_ids: [ 999 ])
@@ -1688,10 +1688,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Recherche : un compte d'un seul hub n'emporte pas de hub ; un auteur d'un autre hub voyage, l'API l'ignore ensuite" do
     decor_transverse
-    seul = User.create!(email_address: "seul-recherche@exemple.org", first_name: "Sam", last_name: "Seul", password: "secret-secret-1")
-    @hub.memberships.create!(user: seul, role: "member")
+    single = User.create!(email_address: "seul-recherche@exemple.org", first_name: "Sam", last_name: "Seul", password: "secret-secret-1")
+    @hub.memberships.create!(user: single, role: "member")
     sign_out
-    sign_in_as seul
+    sign_in_as single
     post switch_hub_path(@hub)
     get search_path(q: "pommiers", person_id: @etranger.id)
     assert_redirected_to "/app/search?person=#{@etranger.id}&q=pommiers"
@@ -1715,23 +1715,23 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "écrans transverses : sans connexion, la porte d'entrée, jamais l'écran React" do
-    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
+    paths = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
-    chemins.each do |chemin|
-      get chemin
-      assert_redirected_to new_session_path, chemin
+    paths.each do |path|
+      get path
+      assert_redirected_to new_session_path, path
     end
   end
 
   test "écrans transverses : sans hub choisi, le choix du hub, jamais l'écran React" do
     # Un compte sans hub courant garde la garde de la v1 (`require_hub`) : la redirection vient APRÈS elle.
-    neuf = User.create!(email_address: "sans-hub-transverse@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
-    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
+    new = User.create!(email_address: "sans-hub-transverse@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
+    paths = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
-    sign_in_as neuf
-    chemins.each do |chemin|
-      get chemin
-      assert_redirected_to hubs_path, chemin
+    sign_in_as new
+    paths.each do |path|
+      get path
+      assert_redirected_to hubs_path, path
     end
   end
 
@@ -1741,25 +1741,25 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       everything_files_path(person_id: @collegue.id), everything_comments_path(person_id: @collegue.id),
       reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
       my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path,
-      search_path(q: "pommiers"), search_path(q: "pommiers", tool: "chats", person_id: @collegue.id) ].each do |chemin|
-      get chemin, params: { ancienne: 1 }
-      assert_response :success, chemin
+      search_path(q: "pommiers"), search_path(q: "pommiers", tool: "chats", person_id: @collegue.id) ].each do |path|
+      get path, params: { ancienne: 1 }
+      assert_response :success, path
     end
   end
 
   test "écrans transverses : en prise d'identité, l'écran React s'ouvre, avec le bandeau de l'app" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
-    [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path, search_path(q: "pommiers") ].each do |chemin|
-      get chemin
-      assert_includes response.location.to_s, "/app/", chemin
+    [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path, search_path(q: "pommiers") ].each do |path|
+      get path
+      assert_includes response.location.to_s, "/app/", path
     end
   end
 
   test "écrans transverses : les panneaux de la barre, les gestes et le CSV ne redirigent jamais" do
-    [ my_tasks_popup_path, my_activity_tray_path, my_bookmarks_tray_path, my_timesheets_tray_path, "/my/events/tray" ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    [ my_tasks_popup_path, my_activity_tray_path, my_bookmarks_tray_path, my_timesheets_tray_path, "/my/events/tray" ].each do |path|
+      get path
+      assert_response :success, path
     end
   end
 
@@ -1795,9 +1795,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Calendrier : chaque page v1 redirige vers l'Agenda ou le composer React, avec l'adresse exacte" do
-    lignes_calendrier.each do |cle, v1, react|
+    lignes_calendrier.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
   end
 
@@ -1843,8 +1843,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Calendrier : le calendrier d'un projet d'un autre hub reste un 404 sans Location, jamais une redirection" do
     decor_calendrier
-    calendrier = @other_hub.projects.find_by!(name: "Bosc Català").tools.find_by!(kind: "schedule").root_recording
-    get schedule_path(calendrier)
+    calendar = @other_hub.projects.find_by!(name: "Bosc Català").tools.find_by!(kind: "schedule").root_recording
+    get schedule_path(calendar)
     assert_response :not_found
     assert_nil response.headers["Location"]
     get schedule_path(0)
@@ -1852,26 +1852,26 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Calendrier : sans connexion la porte d'entrée, sans hub le choix du hub, jamais l'Agenda" do
-    chemins = lignes_calendrier.map { |_, v1, _| v1 }
+    paths = lignes_calendrier.map { |_, v1, _| v1 }
     sign_out
-    chemins.each do |chemin|
-      get chemin
-      assert_redirected_to new_session_path, chemin
+    paths.each do |path|
+      get path
+      assert_redirected_to new_session_path, path
     end
-    neuf = User.create!(email_address: "sans-hub-agenda@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
-    sign_in_as neuf
-    chemins.each do |chemin|
-      get chemin
-      assert_redirected_to hubs_path, chemin
+    new = User.create!(email_address: "sans-hub-agenda@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
+    sign_in_as new
+    paths.each do |path|
+      get path
+      assert_redirected_to hubs_path, path
     end
   end
 
   test "Calendrier : sans projet où écrire, « nouvel événement » garde son refus et ne mène pas au composer" do
     decor_calendrier
-    seul = User.create!(email_address: "seul-agenda@exemple.org", first_name: "Sam", last_name: "Seul", password: "secret-secret-1")
-    @other_hub.memberships.create!(user: seul, role: "member")
+    single = User.create!(email_address: "seul-agenda@exemple.org", first_name: "Sam", last_name: "Seul", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: single, role: "member")
     sign_out
-    sign_in_as seul
+    sign_in_as single
     post switch_hub_path(@other_hub)
     Project.where(hub: @other_hub).update_all(access: "invite_only")
     get new_calendar_event_path(date: "2026-12-03")
@@ -1891,8 +1891,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get schedule_path(@calendrier_agenda, start: "2026-07-14", ancienne: 1)
     assert_redirected_to calendar_path(project_ids: [ @projet_agenda.id ], month: "2026-07", ancienne: 1)
 
-    jeton = @user.signed_id(purpose: :calendar_feed)
-    get calendar_feed_path(token: jeton, hub_id: @hub.id)
+    token = @user.signed_id(purpose: :calendar_feed)
+    get calendar_feed_path(token: token, hub_id: @hub.id)
     assert_response :success
     assert_equal "text/calendar", response.media_type
 
@@ -1930,9 +1930,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @hub.memberships.create!(user: @absorbe, role: "member")
   end
 
-  def inscrire_restes!(projet, liste, prenom, hub: @hub)
-    contact = hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}-restes@exemple.org")
-    Recording.compose!(bucket: projet, creator: @user, parent: liste,
+  def inscrire_restes!(project, list, first_name, hub: @hub)
+    contact = hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}-restes@exemple.org")
+    Recording.compose!(bucket: project, creator: @user, parent: list,
                        recordable: Participant.new(contact: contact, status: "registered", source: "manual"), title: contact.display_name)
   end
 
@@ -1952,9 +1952,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "les derniers restes de la v1 redirigent vers leur écran React" do
     decor_restes
-    lignes_restes.each do |cle, v1, react|
+    lignes_restes.each do |key, v1, react|
       get v1
-      assert_redirected_to react, "#{cle} (#{v1})"
+      assert_redirected_to react, "#{key} (#{v1})"
     end
     get edit_project_tool_path(@projet_restes, @agenda)
     assert_redirected_to "/app/projects/#{@projet_restes.id}/settings/tools/#{@agenda.id}"
@@ -1963,9 +1963,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "restes : `?ancienne=1` et le cadre Turbo gardent la page v1 ; la prise d'identité mène à l'écran React" do
     decor_restes
     [ edit_project_tool_path(@projet_restes, @salon), hubs_path, hub_settings_finance_categories_path,
-      adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: @absorbe.id), participant_list_path(@liste_vide) ].each do |chemin|
-      get chemin, params: { ancienne: 1 }
-      assert_not response.redirect?, "#{chemin} ?ancienne=1 → #{response.location}"
+      adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: @absorbe.id), participant_list_path(@liste_vide) ].each do |path|
+      get path, params: { ancienne: 1 }
+      assert_not response.redirect?, "#{path} ?ancienne=1 → #{response.location}"
     end
     get edit_project_tool_path(@projet_restes, @salon), headers: { "Turbo-Frame" => "tool_edit" }
     assert_not response.redirect?, "un cadre Turbo n'est jamais redirigé"
@@ -1980,41 +1980,41 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "restes : sans droit le refus reste un refus, sans connexion la porte d'entrée" do
     decor_restes
     sign_out
-    lignes_restes.each do |cle, v1, _|
+    lignes_restes.each do |key, v1, _|
       get v1
-      assert_redirected_to new_session_path, cle
+      assert_redirected_to new_session_path, key
     end
     sign_in_as @survivant
     post switch_hub_path(@hub)
-    [ hub_settings_finance_categories_path, adminland_new_people_merge_path ].each do |chemin|
-      get chemin
-      assert_redirected_to root_path, "#{chemin} : un simple membre ne passe pas"
+    [ hub_settings_finance_categories_path, adminland_new_people_merge_path ].each do |path|
+      get path
+      assert_redirected_to root_path, "#{path} : un simple membre ne passe pas"
     end
   end
 
   test "restes : un outil ou un projet d'un autre hub reste un 404, jamais une redirection" do
     decor_restes
-    etranger = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    salon = etranger.install_tool!(kind: "campfire", name: "Chat", creator: @user)
-    liste = Recording.compose!(bucket: etranger, creator: @user, recordable: ParticipantList.new, title: "Participants")
-    [ edit_project_tool_path(etranger, salon), participant_list_path(liste), edit_project_tool_path(@projet_restes, 0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    foreign = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    channel = foreign.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    list = Recording.compose!(bucket: foreign, creator: @user, recordable: ParticipantList.new, title: "Participants")
+    [ edit_project_tool_path(foreign, channel), participant_list_path(list), edit_project_tool_path(@projet_restes, 0) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "restes : la fusion n'emporte dans l'adresse que des membres du hub" do
     decor_restes
-    etranger = User.create!(email_address: "ailleurs-fusion@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
-    @other_hub.memberships.create!(user: etranger, role: "member")
-    get adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: etranger.id)
-    assert_not_includes response.location.to_s, etranger.id.to_s
+    foreign = User.create!(email_address: "ailleurs-fusion@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: foreign, role: "member")
+    get adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: foreign.id)
+    assert_not_includes response.location.to_s, foreign.id.to_s
   end
 
   test "restes : sans hub, `/hubs` garde la page v1 « Aucun hub »" do
     sign_out
-    seul = User.create!(email_address: "sans-hub@exemple.org", first_name: "Sans", last_name: "Hub", password: "secret-secret-1")
-    sign_in_as seul
+    single = User.create!(email_address: "sans-hub@exemple.org", first_name: "Sans", last_name: "Hub", password: "secret-secret-1")
+    sign_in_as single
     get hubs_path
     assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
   end
@@ -2110,13 +2110,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "fiche d'inscription d'un outil Participants : un autre hub reste un 404 sans Location, un projet fermé s'ouvre en lecture seule (vrais enregistrements)" do
     decor_outil_participants
-    ailleurs = Project.create!(hub: @other_hub, name: "Cercle ailleurs", kind: "circle", creator: @user)
-    liste = Recording.compose!(bucket: ailleurs, creator: @user, recordable: ParticipantList.new, title: "Participants")
-    etrangere = inscrire_restes!(ailleurs, liste, "Zoé", hub: @other_hub)
-    [ edit_participant_path(etrangere), edit_participant_path(etrangere, ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'inscription existe"
+    elsewhere = Project.create!(hub: @other_hub, name: "Cercle ailleurs", kind: "circle", creator: @user)
+    list = Recording.compose!(bucket: elsewhere, creator: @user, recordable: ParticipantList.new, title: "Participants")
+    foreign = inscrire_restes!(elsewhere, list, "Zoé", hub: @other_hub)
+    [ edit_participant_path(foreign), edit_participant_path(foreign, ancienne: 1) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'inscription existe"
     end
 
     # Un projet sur invitation reste ouvert en lecture seule aux autres membres du hub (#1170) : la v1 le sert, React aussi.
@@ -2130,13 +2130,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "fiche d'inscription : une inscription d'un autre hub, ou d'une session fermée, reste un 404 sans Location (vrais enregistrements)" do
     decor_restes
-    ailleurs = Project.create!(hub: @other_hub, name: "Session ailleurs", kind: "academy", creator: @user)
-    liste = ailleurs.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    etrangere = inscrire_restes!(ailleurs, liste, "Zoé", hub: @other_hub)
-    [ edit_participant_path(etrangere), edit_participant_path(etrangere, ancienne: 1), edit_participant_path(0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'inscription existe"
+    elsewhere = Project.create!(hub: @other_hub, name: "Session ailleurs", kind: "academy", creator: @user)
+    list = elsewhere.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    foreign = inscrire_restes!(elsewhere, list, "Zoé", hub: @other_hub)
+    [ edit_participant_path(foreign), edit_participant_path(foreign, ancienne: 1), edit_participant_path(0) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'inscription existe"
     end
 
     # Une session Academy est fermée aux non-invité·es : le refus reste un refus.
@@ -2150,14 +2150,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "un outil Participants qui porte des inscriptions, des tarifs ou des packs mène à son écran React (`?collect=` voyage)" do
     decor_outil_participants
-    categorie = Recording.compose!(bucket: @projet_outil, creator: @user, parent: @liste_outil,
+    category = Recording.compose!(bucket: @projet_outil, creator: @user, parent: @liste_outil,
                                    recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 25000, quota: 8), title: "Plein tarif")
-    assert categorie.persisted?
+    assert category.persisted?
     base = @base_outil
     get participant_list_path(@liste_outil)
     assert_redirected_to base
-    get participant_list_path(@liste_outil, collect: categorie.id)
-    assert_redirected_to "#{base}?collect=#{categorie.id}"
+    get participant_list_path(@liste_outil, collect: category.id)
+    assert_redirected_to "#{base}?collect=#{category.id}"
     get participant_list_path(@liste_outil, collect: "x<script>")
     assert_redirected_to base, "`collect` ne voyage que s'il est un identifiant"
     # Le projet et la marque « avec données » ne viennent jamais de la requête.
@@ -2197,22 +2197,22 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_reglages_fin
     decor_transverse
     decor_restes
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin + lignes_calendrier + lignes_taches + lignes_restes).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |key| key.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin + lignes_calendrier + lignes_taches + lignes_restes).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do
-    relais = relais_experience!("Lou")
-    get academio_experience_conversation_path(relais)
-    assert_redirected_to "/app/academy/experience/messages/#{relais.id}"
+    relay = relais_experience!("Lou")
+    get academio_experience_conversation_path(relay)
+    assert_redirected_to "/app/academy/experience/messages/#{relay.id}"
     assert_equal "/app/academy/experience/messages/42", RedirectionReact.chemin("academio/experience_conversations#show", {}, id: 42)
   end
 
   test "le fil d'une conversation Experience d'un autre hub ou inconnu reste un 404" do
-    d_ailleurs = relais_experience!("Zoé")
-    d_ailleurs.update_columns(hub_id: @other_hub.id)
-    [ academio_experience_conversation_path(d_ailleurs), academio_experience_conversation_path(0) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    elsewhere = relais_experience!("Zoé")
+    elsewhere.update_columns(hub_id: @other_hub.id)
+    [ academio_experience_conversation_path(elsewhere), academio_experience_conversation_path(0) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
@@ -2220,66 +2220,66 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     sign_out
     sign_in_as users(:two) # membre du hub, sans aucun grant de lentille
     post switch_hub_path(@hub)
-    lignes.reject { |cle, _, _| cle.start_with?("account#") }.each do |cle, v1, _|
+    lignes.reject { |key, _, _| key.start_with?("account#") }.each do |key, v1, _|
       get v1
-      assert_redirected_to root_path, "#{cle} sans grant doit renvoyer à la racine (refus), pas à l'écran React"
+      assert_redirected_to root_path, "#{key} sans grant doit renvoyer à la racine (refus), pas à l'écran React"
     end
   end
 
   test "sans connexion, la porte d'entrée, jamais l'écran React" do
     sign_out
-    lignes.each do |cle, v1, _|
+    lignes.each do |key, v1, _|
       get v1
-      assert_redirected_to new_session_path, cle
+      assert_redirected_to new_session_path, key
     end
   end
 
   test "un id d'un autre hub reste un 404 et ne révèle rien" do
     type = @other_hub.training_types.create!(name: "Ailleurs")
-    lieu = @other_hub.training_locations.create!(name: "Là-bas")
-    autre = @other_hub.contacts.create!(kind: "person", first_name: "Zoé", email: "zoe@exemple.org")
+    venue = @other_hub.training_locations.create!(name: "Là-bas")
+    other = @other_hub.contacts.create!(kind: "person", first_name: "Zoé", email: "zoe@exemple.org")
     type_experience = @other_hub.training_types.create!(name: "Experience ailleurs", experience: true)
-    creneau = @other_hub.experience_slots.create!(training_type: type_experience, date: Date.new(2027, 4, 10),
+    slot = @other_hub.experience_slots.create!(training_type: type_experience, date: Date.new(2027, 4, 10),
                                                   start_time: "10:00", end_time: "14:00")
     @import.update_columns(hub_id: @other_hub.id) # l'import de ce test appartient maintenant à l'autre hub
-    depense_ailleurs = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned",
+    expense_elsewhere = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned",
                                                    payment_type: "bank_transfer")
-    recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
+    revenue_elsewhere = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
                                                   payment_method: "bank_transfer")
-    structure_ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    exercice_ailleurs = @other_hub.fiscal_years.create!(structure: structure_ailleurs, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
-    [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
-      edit_academio_contact_path(autre), academio_type_workflow_path(type), contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
-      new_contacto_merge_path(contact_id: autre.id), administratio_coda_import_path(@import),
-      administratio_expense_path(depense_ailleurs), administratio_revenue_path(recette_ailleurs),
-      administratio_fiscal_year_path(exercice_ailleurs), annexe_administratio_fiscal_year_path(exercice_ailleurs) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    structure_elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    fiscal_year_elsewhere = @other_hub.fiscal_years.create!(structure: structure_elsewhere, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+    [ academio_activity_path(type), edit_academio_location_path(venue), academio_contact_path(other),
+      edit_academio_contact_path(other), academio_type_workflow_path(type), contacto_contact_path(other), edit_academio_experience_slot_path(slot),
+      new_contacto_merge_path(contact_id: other.id), administratio_coda_import_path(@import),
+      administratio_expense_path(expense_elsewhere), administratio_revenue_path(revenue_elsewhere),
+      administratio_fiscal_year_path(fiscal_year_elsewhere), annexe_administratio_fiscal_year_path(fiscal_year_elsewhere) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "Administratio, partie 2 : un id, une structure ou un pôle d'un autre hub ne s'emporte pas, une vente d'ailleurs est un 404" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    produit_ailleurs = @other_hub.shop_products.create!(name: "Autre", price_euros: "1", vat_rate: "6")
-    vente_ailleurs = @other_hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
-                                                   items_attributes: [ { shop_product_id: produit_ailleurs.id, quantity: 1 } ])
-    facture_ailleurs = @other_hub.billit_invoices.create!(billit_order_id: "999", direction: "cost", total_incl_vat_cents: 100)
-    pole_ailleurs = @other_hub.poles.create!(label: "Ailleurs", enabled: true)
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    product_elsewhere = @other_hub.shop_products.create!(name: "Autre", price_euros: "1", vat_rate: "6")
+    sale_elsewhere = @other_hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
+                                                   items_attributes: [ { shop_product_id: product_elsewhere.id, quantity: 1 } ])
+    invoice_elsewhere = @other_hub.billit_invoices.create!(billit_order_id: "999", direction: "cost", total_incl_vat_cents: 100)
+    pole_elsewhere = @other_hub.poles.create!(label: "Ailleurs", enabled: true)
 
-    get administratio_general_assemblies_path(structure_id: ailleurs.id)
+    get administratio_general_assemblies_path(structure_id: elsewhere.id)
     assert_redirected_to "/app/administration/assemblies"
-    get new_administratio_general_assembly_path(structure_id: ailleurs.id)
+    get new_administratio_general_assembly_path(structure_id: elsewhere.id)
     assert_redirected_to "/app/administration/assemblies?record=new"
-    get administratio_peppol_invoices_path(facture: facture_ailleurs.id)
+    get administratio_peppol_invoices_path(facture: invoice_elsewhere.id)
     assert_redirected_to "/app/administration/peppol"
-    get administratio_products_path(piece: produit_ailleurs.id)
+    get administratio_products_path(piece: product_elsewhere.id)
     assert_redirected_to "/app/administration/products"
-    get administratio_sales_path(piece: vente_ailleurs.id)
+    get administratio_sales_path(piece: sale_elsewhere.id)
     assert_redirected_to "/app/administration/sales"
-    [ administratio_sale_path(vente_ailleurs), administratio_edit_invoice_email_path(ailleurs, @pole),
-      administratio_edit_invoice_email_path(@structure, pole_ailleurs) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    [ administratio_sale_path(sale_elsewhere), administratio_edit_invoice_email_path(elsewhere, @pole),
+      administratio_edit_invoice_email_path(@structure, pole_elsewhere) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
@@ -2304,9 +2304,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     frame = { "Turbo-Frame" => "document_modal" }
     [ new_administratio_sale_path, edit_administratio_sale_path(@vente), new_administratio_product_path, edit_administratio_product_path(@produit),
       edit_type_administratio_member_path(@adhesion), edit_fee_administratio_member_path(@adhesion), edit_registry_administratio_member_path(@adhesion),
-      edit_emails_administratio_member_path(@adhesion), from_contacts_administratio_members_path ].each do |chemin|
-      get chemin, headers: frame
-      assert_response :success, chemin
+      edit_emails_administratio_member_path(@adhesion), from_contacts_administratio_members_path ].each do |path|
+      get path, headers: frame
+      assert_response :success, path
     end
     # Un formulaire v1 refusé se réaffiche avec son erreur (la saisie n'est pas perdue dans une redirection).
     post administratio_sales_path, params: { sale: { sold_at: Date.current, payment_method: "cash" } }
@@ -2318,36 +2318,36 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Comptoir, AG, barème et gestes d'un membre : un enregistrement d'un autre hub est un 404 sans Location, jamais une redirection" do
-    adhesion_ailleurs = member_enrollments(:one_catalunya)
-    produit_ailleurs = @other_hub.shop_products.create!(name: "Autre", price_euros: "1", vat_rate: "6")
-    vente_ailleurs = @other_hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
-                                                   items_attributes: [ { shop_product_id: produit_ailleurs.id, quantity: 1 } ])
-    assemblee_ailleurs = @other_hub.general_assemblies.create!(held_on: Date.current)
-    [ edit_type_administratio_member_path(adhesion_ailleurs), edit_fee_administratio_member_path(adhesion_ailleurs),
-      edit_registry_administratio_member_path(adhesion_ailleurs), edit_emails_administratio_member_path(adhesion_ailleurs),
-      edit_administratio_sale_path(vente_ailleurs), edit_administratio_product_path(produit_ailleurs),
-      edit_administratio_general_assembly_path(assemblee_ailleurs) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.location, chemin
+    membership_elsewhere = member_enrollments(:one_catalunya)
+    product_elsewhere = @other_hub.shop_products.create!(name: "Autre", price_euros: "1", vat_rate: "6")
+    sale_elsewhere = @other_hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
+                                                   items_attributes: [ { shop_product_id: product_elsewhere.id, quantity: 1 } ])
+    assembly_elsewhere = @other_hub.general_assemblies.create!(held_on: Date.current)
+    [ edit_type_administratio_member_path(membership_elsewhere), edit_fee_administratio_member_path(membership_elsewhere),
+      edit_registry_administratio_member_path(membership_elsewhere), edit_emails_administratio_member_path(membership_elsewhere),
+      edit_administratio_sale_path(sale_elsewhere), edit_administratio_product_path(product_elsewhere),
+      edit_administratio_general_assembly_path(assembly_elsewhere) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.location, path
     end
   end
 
   test "Comptoir, AG et gestes d'un membre : l'adresse React ne reprend que ce que la garde a retrouvé, jamais ce que la requête forge" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    adhesion_ailleurs = member_enrollments(:one_catalunya)
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    membership_elsewhere = member_enrollments(:one_catalunya)
     # L'AG est ouverte avec SA structure, pas celle de la requête.
-    get edit_administratio_general_assembly_path(@assemblee, structure_id: ailleurs.id)
+    get edit_administratio_general_assembly_path(@assemblee, structure_id: elsewhere.id)
     assert_redirected_to "/app/administration/assemblies?record=#{@assemblee.id}&structure_id=#{@structure.id}"
     # Le membre ouvert est celui de l'adresse, le geste celui de la page : ni `piece` ni `geste` de la requête.
-    get edit_type_administratio_member_path(@adhesion, piece: adhesion_ailleurs.id, geste: "payer")
+    get edit_type_administratio_member_path(@adhesion, piece: membership_elsewhere.id, geste: "payer")
     assert_redirected_to "/app/administration/members?intent=type&record=#{@adhesion.id}"
     # « Nouvelle vente », « Nouveau produit » et « Nouvelle période » n'emportent rien de la requête.
     get new_administratio_sale_path(piece: @vente.id, mode: "modifier", exercice: 2020)
     assert_redirected_to "/app/administration/sales?record=new"
     get new_administratio_product_path(piece: @produit.id)
     assert_redirected_to "/app/administration/products?record=new"
-    get new_administratio_membership_fee_rate_path(structure_id: ailleurs.id)
+    get new_administratio_membership_fee_rate_path(structure_id: elsewhere.id)
     assert_redirected_to "/app/administration/members/fee-scale?new=1"
   end
 
@@ -2382,104 +2382,104 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Rapprochement : compte, mois, sens, vue et mouvement d'un autre hub ou forgés ne s'emportent pas" do
-    ailleurs = CashAccount.caisse_for(@other_hub)
-    tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
-    get administratio_reconciliation_path(account: ailleurs.id, tx: tx_ailleurs.id, suivant: tx_ailleurs.id, month: "pas-un-mois", direction: "sideways", vue: "autre", page: "abc")
+    elsewhere = CashAccount.caisse_for(@other_hub)
+    tx_elsewhere = elsewhere.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
+    get administratio_reconciliation_path(account: elsewhere.id, tx: tx_elsewhere.id, suivant: tx_elsewhere.id, month: "pas-un-mois", direction: "sideways", vue: "autre", page: "abc")
     assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}"
     get "/administratio/reconciliation?account[]=#{@caisse.id}&tx[x]=#{@mouvement.id}&q[]=a&month[]=2026-03"
     assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}"
     # Un mouvement déjà traité cède la place au suivant, comme la page v1.
-    traite = @caisse.transactions.create!(date: Date.current, amount_euros: "11", direction: "out", status: "ignored")
-    get administratio_reconciliation_path(tx: traite.id, suivant: @mouvement.id)
+    processed = @caisse.transactions.create!(date: Date.current, amount_euros: "11", direction: "out", status: "ignored")
+    get administratio_reconciliation_path(tx: processed.id, suivant: @mouvement.id)
     assert_redirected_to "/app/administration/reconciliation?fiscal_year=#{@annee}&record=#{@mouvement.id}"
   end
 
   test "Mouvements : compte, mouvement et onglet d'un autre hub ou hors liste ne s'emportent pas, un mouvement d'ailleurs est un 404" do
-    ailleurs = CashAccount.caisse_for(@other_hub)
-    tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
-    get administratio_transactions_path(cash_account_id: ailleurs.id, piece: tx_ailleurs.id, status: "inconnu")
+    elsewhere = CashAccount.caisse_for(@other_hub)
+    tx_elsewhere = elsewhere.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
+    get administratio_transactions_path(cash_account_id: elsewhere.id, piece: tx_elsewhere.id, status: "inconnu")
     assert_redirected_to "/app/administration/transactions?fiscal_year=#{@annee}"
-    [ administratio_transaction_path(tx_ailleurs), edit_administratio_transaction_path(tx_ailleurs) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    [ administratio_transaction_path(tx_elsewhere), edit_administratio_transaction_path(tx_elsewhere) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "Dépenses et Recettes neuves : copie, mouvement et retour d'un autre hub ou hors de l'app ne s'emportent pas, une pièce d'ailleurs est un 404" do
-    ailleurs = CashAccount.caisse_for(@other_hub)
-    tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
-    depense_ailleurs = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned", payment_type: "bank_transfer")
-    recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", payment_method: "bank_transfer")
-    get new_administratio_expense_path(from_transaction: tx_ailleurs.id, return_to: "//evil.example")
+    elsewhere = CashAccount.caisse_for(@other_hub)
+    tx_elsewhere = elsewhere.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
+    expense_elsewhere = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned", payment_type: "bank_transfer")
+    revenue_elsewhere = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", payment_method: "bank_transfer")
+    get new_administratio_expense_path(from_transaction: tx_elsewhere.id, return_to: "//evil.example")
     assert_redirected_to "/app/administration/expenses?record=new"
-    get new_administratio_revenue_path(reconcile_transaction_id: tx_ailleurs.id, return_to: "/administratio/vat?quarter=2026-T1")
+    get new_administratio_revenue_path(reconcile_transaction_id: tx_elsewhere.id, return_to: "/administratio/vat?quarter=2026-T1")
     assert_redirected_to "/app/administration/revenues?record=new"
-    get new_administratio_expense_path(reconcile_transaction_id: @mouvement.id, return_to: "/administratio/reconciliation?account=#{ailleurs.id}&month=2026-03")
+    get new_administratio_expense_path(reconcile_transaction_id: @mouvement.id, return_to: "/administratio/reconciliation?account=#{elsewhere.id}&month=2026-03")
     assert_redirected_to "/app/administration/expenses?from=#{@mouvement.id}&record=new&return_to=%2Fadministration%2Freconciliation%3Fmonth%3D2026-03"
-    get new_administratio_expense_path(dupliquer: depense_ailleurs.id)
+    get new_administratio_expense_path(dupliquer: expense_elsewhere.id)
     assert_response :not_found
-    get new_administratio_revenue_path(dupliquer: recette_ailleurs.id)
+    get new_administratio_revenue_path(dupliquer: revenue_elsewhere.id)
     assert_response :not_found
-    get edit_administratio_expense_path(depense_ailleurs)
+    get edit_administratio_expense_path(expense_elsewhere)
     assert_response :not_found
-    get edit_administratio_revenue_path(recette_ailleurs)
+    get edit_administratio_revenue_path(revenue_elsewhere)
     assert_response :not_found
   end
 
   test "Rapprochement, Mouvements et formulaires : sans le grant administratio, le refus de la lentille et jamais une redirection" do
     InterfaceGrant.where(user: @user, interface: "administratio").destroy_all
     [ administratio_reconciliation_path, administratio_transactions_path, new_administratio_transaction_path, administratio_transaction_path(@mouvement),
-      new_administratio_expense_path, edit_administratio_expense_path(@depense), new_administratio_revenue_path, edit_administratio_revenue_path(@recette) ].each do |chemin|
-      get chemin
-      assert_not response.redirect? && response.location.to_s.include?("/app/administration"), chemin
+      new_administratio_expense_path, edit_administratio_expense_path(@depense), new_administratio_revenue_path, edit_administratio_revenue_path(@recette) ].each do |path|
+      get path
+      assert_not response.redirect? && response.location.to_s.include?("/app/administration"), path
     end
   end
 
   test "Administratio, le reste : un subside, une facture ou une note d'un autre hub reste un 404, jamais une redirection" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    subside_ailleurs = @other_hub.subsidies.create!(structure: ailleurs, title: "Ailleurs", status: "granted", granted_cents: 100_00)
-    facture_ailleurs = @other_hub.sales_invoices.create!(title: "Ailleurs")
-    recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    subsidy_elsewhere = @other_hub.subsidies.create!(structure: elsewhere, title: "Ailleurs", status: "granted", granted_cents: 100_00)
+    invoice_elsewhere = @other_hub.sales_invoices.create!(title: "Ailleurs")
+    revenue_elsewhere = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
                                                    payment_method: "bank_transfer")
-    emise_ailleurs = @other_hub.sales_invoices.create!(title: "Ailleurs émise", structure: ailleurs,
+    issued_elsewhere = @other_hub.sales_invoices.create!(title: "Ailleurs émise", structure: elsewhere,
                                                        lines_attributes: [ { description: "X", quantity: 1, unit_price_euros: "10,00", vat_rate: "21" } ])
-    emise_ailleurs.update_columns(status: "issued", number: 1, issue_date: Date.current)
-    note_ailleurs = @other_hub.mileage_claims.create!(user: @user, kilometers: 10, period: "2026", structure: ailleurs)
-    note_ailleurs.update_columns(status: "approved")
-    [ administratio_subsidy_path(subside_ailleurs), edit_administratio_subsidy_path(subside_ailleurs),
-      administratio_sales_invoice_path(facture_ailleurs), edit_administratio_sales_invoice_path(facture_ailleurs),
-      new_administratio_sales_invoice_path(duplicate: emise_ailleurs.id), new_administratio_sales_invoice_path(revenue_id: recette_ailleurs.id),
-      administratio_mileage_claim_path(note_ailleurs), edit_administratio_mileage_claim_path(note_ailleurs),
-      pay_administratio_mileage_claim_path(note_ailleurs) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
+    issued_elsewhere.update_columns(status: "issued", number: 1, issue_date: Date.current)
+    note_elsewhere = @other_hub.mileage_claims.create!(user: @user, kilometers: 10, period: "2026", structure: elsewhere)
+    note_elsewhere.update_columns(status: "approved")
+    [ administratio_subsidy_path(subsidy_elsewhere), edit_administratio_subsidy_path(subsidy_elsewhere),
+      administratio_sales_invoice_path(invoice_elsewhere), edit_administratio_sales_invoice_path(invoice_elsewhere),
+      new_administratio_sales_invoice_path(duplicate: issued_elsewhere.id), new_administratio_sales_invoice_path(revenue_id: revenue_elsewhere.id),
+      administratio_mileage_claim_path(note_elsewhere), edit_administratio_mileage_claim_path(note_elsewhere),
+      pay_administratio_mileage_claim_path(note_elsewhere) ].each do |path|
+      get path
+      assert_response :not_found, path
     end
   end
 
   test "Administratio, le reste : une pièce ou une structure d'un autre hub, un onglet inconnu ne s'emportent pas" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    subside_ailleurs = @other_hub.subsidies.create!(structure: ailleurs, title: "Ailleurs", status: "granted", granted_cents: 100_00)
-    facture_ailleurs = @other_hub.sales_invoices.create!(title: "Ailleurs")
-    note_ailleurs = @other_hub.mileage_claims.create!(user: @user, kilometers: 10, period: "2026", structure: ailleurs)
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    subsidy_elsewhere = @other_hub.subsidies.create!(structure: elsewhere, title: "Ailleurs", status: "granted", granted_cents: 100_00)
+    invoice_elsewhere = @other_hub.sales_invoices.create!(title: "Ailleurs")
+    note_elsewhere = @other_hub.mileage_claims.create!(user: @user, kilometers: 10, period: "2026", structure: elsewhere)
 
     # Une structure d'ailleurs retombe sur celle du hub ; un subside d'ailleurs ne s'ouvre pas.
-    get administratio_subsidies_path(structure_id: ailleurs.id, piece: subside_ailleurs.id)
+    get administratio_subsidies_path(structure_id: elsewhere.id, piece: subsidy_elsewhere.id)
     assert_redirected_to "/app/administration/subsidies?structure_id=#{@structure.id}"
-    get administratio_fiscal_years_path(structure_id: ailleurs.id)
+    get administratio_fiscal_years_path(structure_id: elsewhere.id)
     assert_redirected_to "/app/administration/fiscal-years?structure_id=#{@structure.id}"
-    get administratio_deadlines_path(structure_id: ailleurs.id, year: @an)
+    get administratio_deadlines_path(structure_id: elsewhere.id, year: @an)
     assert_redirected_to "/app/administration/deadlines?fiscal_year=#{@an}&structure_id=#{@structure.id}"
-    get new_administratio_subsidy_path(structure_id: ailleurs.id)
+    get new_administratio_subsidy_path(structure_id: elsewhere.id)
     assert_redirected_to "/app/administration/subsidies?record=new&structure_id=#{@structure.id}"
 
     # Une facture d'ailleurs ne s'ouvre pas ; un onglet inconnu tombe ; une recherche vide aussi.
-    get administratio_sales_invoices_path(piece: facture_ailleurs.id, status: "paid")
+    get administratio_sales_invoices_path(piece: invoice_elsewhere.id, status: "paid")
     assert_redirected_to "/app/administration/invoices"
     get administratio_sales_invoices_path(status: "issued", q: "  ")
     assert_redirected_to "/app/administration/invoices?status=issued"
 
     # Une note d'ailleurs ne s'ouvre pas, un onglet inconnu tombe, l'exercice « tous » voyage.
-    get administratio_mileage_claims_path(piece: note_ailleurs.id, status: "inconnu", exercice: "tous")
+    get administratio_mileage_claims_path(piece: note_elsewhere.id, status: "inconnu", exercice: "tous")
     assert_redirected_to "/app/administration/mileage?fiscal_year=all"
   end
 
@@ -2503,15 +2503,15 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Administratio, le reste : le formulaire de facture emporte la facture dupliquée ou la recette, pas les deux" do
-    emise = @hub.sales_invoices.create!(title: "Atelier", structure: @structure,
+    issued = @hub.sales_invoices.create!(title: "Atelier", structure: @structure,
                                         lines_attributes: [ { description: "X", quantity: 1, unit_price_euros: "10,00", vat_rate: "21" } ])
-    emise.update_columns(status: "issued", number: 5, issue_date: Date.current)
-    get new_administratio_sales_invoice_path(duplicate: emise.id)
-    assert_redirected_to "/app/administration/invoices?duplicate=#{emise.id}&record=new"
-    get new_administratio_sales_invoice_path(duplicate: emise.id, revenue_id: @recette.id)
-    assert_redirected_to "/app/administration/invoices?duplicate=#{emise.id}&record=new"
+    issued.update_columns(status: "issued", number: 5, issue_date: Date.current)
+    get new_administratio_sales_invoice_path(duplicate: issued.id)
+    assert_redirected_to "/app/administration/invoices?duplicate=#{issued.id}&record=new"
+    get new_administratio_sales_invoice_path(duplicate: issued.id, revenue_id: @recette.id)
+    assert_redirected_to "/app/administration/invoices?duplicate=#{issued.id}&record=new"
     # Une note de crédit ne se duplique pas : 404, comme avant.
-    note = emise.build_credit_note(@user)
+    note = issued.build_credit_note(@user)
     note.save!
     get new_administratio_sales_invoice_path(duplicate: note.id)
     assert_response :not_found
@@ -2541,11 +2541,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     # Une écriture reste une écriture (POST, puis redirection vers la fiche, qui mène à l'écran React avec son message).
     post administratio_subsidies_path, params: { subsidy: { title: "Vergers", funder_name: "SPW", status: "requested", granted: "1 000" } }
-    nouveau = @hub.subsidies.order(:id).last
-    assert_equal "Vergers", nouveau.title
-    assert_redirected_to administratio_subsidy_path(nouveau)
-    get administratio_subsidy_path(nouveau)
-    assert_redirected_to "/app/administration/subsidies?record=#{nouveau.id}&structure_id=#{@structure.id}"
+    new = @hub.subsidies.order(:id).last
+    assert_equal "Vergers", new.title
+    assert_redirected_to administratio_subsidy_path(new)
+    get administratio_subsidy_path(new)
+    assert_redirected_to "/app/administration/subsidies?record=#{new.id}&structure_id=#{@structure.id}"
     assert flash[:notice].present?, "le message du geste survit à la redirection vers l'écran React"
   end
 
@@ -2580,17 +2580,17 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     {
       "une vidéo" => %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>),
       "un cadre intégré" => %(<p>Avant</p><iframe src="https://exemple.org/c"></iframe>)
-    }.each do |quoi, corps|
-      ActionText::RichText.where(record: @type, name: "notes").update_all(body: corps)
+    }.each do |what, body|
+      ActionText::RichText.where(record: @type, name: "notes").update_all(body: body)
       get edit_academio_type_path(@type)
-      assert_redirected_to "/app/academy/types/#{@type.id}", "#{quoi} : un bloc gardé intact, la fiche React"
+      assert_redirected_to "/app/academy/types/#{@type.id}", "#{what} : un bloc gardé intact, la fiche React"
     end
     {
       "une image d'adresse relative" => %(<p>Avant</p><img src="pomme.png">)
-    }.each do |quoi, corps|
-      ActionText::RichText.where(record: @type, name: "notes").update_all(body: corps)
+    }.each do |what, body|
+      ActionText::RichText.where(record: @type, name: "notes").update_all(body: body)
       get edit_academio_type_path(@type, retour: "activite")
-      assert_response :success, "#{quoi} : la page v1 reste servie, la fiche React ne saurait pas les garder"
+      assert_response :success, "#{what} : la page v1 reste servie, la fiche React ne saurait pas les garder"
       assert_select "[data-testid=training-type-form]"
     end
     ActionText::RichText.where(record: @type, name: "notes").update_all(body: "<p>Revenue au texte</p>")
@@ -2599,39 +2599,39 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Academy : la session d'un autre hub, ou fermée à la personne, ne s'emporte pas ; le type d'un autre hub est un 404" do
-    ailleurs = Project.create!(hub: @other_hub, name: "Session catalane", kind: "academy", creator: users(:two), starts_on: 10.days.from_now.to_date)
-    fermee = Project.create!(hub: @hub, name: "Session fermée", kind: "academy", creator: users(:two), access: "invite_only", starts_on: 10.days.from_now.to_date)
+    elsewhere = Project.create!(hub: @other_hub, name: "Session catalane", kind: "academy", creator: users(:two), starts_on: 10.days.from_now.to_date)
+    closed = Project.create!(hub: @hub, name: "Session fermée", kind: "academy", creator: users(:two), access: "invite_only", starts_on: 10.days.from_now.to_date)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout : on mesure la garde d'un simple membre
-    [ ailleurs, fermee ].each do |projet|
-      get academio_tasks_path(session_id: projet.id)
-      assert_redirected_to "/app/academy/tasks", "la session ##{projet.id} ne doit pas partir dans l'adresse"
+    [ elsewhere, closed ].each do |project|
+      get academio_tasks_path(session_id: project.id)
+      assert_redirected_to "/app/academy/tasks", "la session ##{project.id} ne doit pas partir dans l'adresse"
     end
-    type_ailleurs = @other_hub.training_types.create!(name: "Type d'ailleurs")
-    get edit_academio_type_path(type_ailleurs)
+    type_elsewhere = @other_hub.training_types.create!(name: "Type d'ailleurs")
+    get edit_academio_type_path(type_elsewhere)
     assert_response :not_found
-    get edit_academio_type_path(type_ailleurs, retour: "activite")
+    get edit_academio_type_path(type_elsewhere, retour: "activite")
     assert_response :not_found
   end
 
   test "une structure d'un autre hub ne s'emporte pas dans la redirection" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    get administratio_budget_path(structure_id: ailleurs.id, year: Date.current.year)
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    get administratio_budget_path(structure_id: elsewhere.id, year: Date.current.year)
     assert_redirected_to "/app/administration/budget?structure_id=#{@structure.id}&year=#{Date.current.year}"
-    get administratio_volunteers_path(structure_id: ailleurs.id, exercice: 2025)
+    get administratio_volunteers_path(structure_id: elsewhere.id, exercice: 2025)
     assert_redirected_to "/app/administration/volunteers?fiscal_year=2025"
-    get administratio_expenses_path(structure_id: ailleurs.id, q: "terreau")
+    get administratio_expenses_path(structure_id: elsewhere.id, q: "terreau")
     assert_redirected_to "/app/administration/expenses?q=terreau"
     # Le listing de TVA retient la structure par défaut du hub, jamais celle d'un autre hub.
-    get listing_administratio_tva_path(structure_id: ailleurs.id, year: 2025)
+    get listing_administratio_tva_path(structure_id: elsewhere.id, year: 2025)
     assert_redirected_to "/app/administration/vat/listing?structure_id=#{@structure.id}&year=2025"
     get administratio_revenues_path(structure_id: @structure.id)
     assert_redirected_to "/app/administration/revenues?structure_id=#{@structure.id}"
   end
 
   test "la pièce ouverte d'une liste ne s'emporte que si elle est de ce hub" do
-    ailleurs = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned",
+    elsewhere = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned",
                                            payment_type: "bank_transfer")
-    get administratio_expenses_path(piece: ailleurs.id)
+    get administratio_expenses_path(piece: elsewhere.id)
     assert_redirected_to "/app/administration/expenses"
     get administratio_expenses_path(piece: @depense.id)
     assert_redirected_to "/app/administration/expenses?record=#{@depense.id}"
@@ -2642,15 +2642,15 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&fiscal_year=all"
     get administratio_fournisseur_path(@fournisseur, annee: 2024, structure_id: @structure.id)
     assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&fiscal_year=2024&structure_id=#{@structure.id}"
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    get administratio_fournisseur_path(@fournisseur, annee: 2024, structure_id: ailleurs.id)
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    get administratio_fournisseur_path(@fournisseur, annee: 2024, structure_id: elsewhere.id)
     assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&fiscal_year=2024"
     # Un nom qui désigne UN contact du hub mène à son tiroir ; un autre nom reste un nom tapé.
     get par_nom_administratio_fournisseurs_path(nom: "pépinière exemple")
     assert_redirected_to administratio_fournisseur_path(@fournisseur)
     # Le contact ou le nom d'un autre hub : 404, jamais une redirection qui dirait qu'il existe.
-    contact_ailleurs = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
-    get administratio_fournisseur_path(contact_ailleurs)
+    contact_elsewhere = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
+    get administratio_fournisseur_path(contact_elsewhere)
     assert_response :not_found
     # Le panneau des listes v1 reste servi.
     get administratio_fournisseur_path(@fournisseur), headers: { "Turbo-Frame" => "document_modal" }
@@ -2663,9 +2663,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Administratio : la liste des Fournisseurs ne s'emporte que ce que le hub connaît (structure, contact ouvert, rôles, tri)" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    contact_ailleurs = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
-    get administratio_fournisseurs_path(annee: "", structure_id: ailleurs.id, piece: contact_ailleurs.id, tri: "inconnu", sens: "asc", roles: %w[inconnu])
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    contact_elsewhere = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
+    get administratio_fournisseurs_path(annee: "", structure_id: elsewhere.id, piece: contact_elsewhere.id, tri: "inconnu", sens: "asc", roles: %w[inconnu])
     assert_redirected_to "/app/administration/suppliers?fiscal_year=all"
     get administratio_fournisseurs_path(annee: 2024, piece: @fournisseur.id, tri: "recettes")
     assert_redirected_to "/app/administration/suppliers?contact=#{@fournisseur.id}&direction=desc&fiscal_year=2024&sort=revenues"
@@ -2680,32 +2680,32 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Administratio : la caisse retient la structure par défaut et l'exercice du hub, jamais ceux de la requête" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    get administratio_caisse_path(structure_id: ailleurs.id, exercice: "tous")
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    get administratio_caisse_path(structure_id: elsewhere.id, exercice: "tous")
     assert_redirected_to "/app/administration/cash?fiscal_year=all&structure_id=#{@structure.id}"
-    autre = @hub.structures.create!(name: "Seconde ASBL", vat_regime: "franchise", position: 5)
-    get administratio_caisse_path(structure_id: autre.id, exercice: 2024)
-    assert_redirected_to "/app/administration/cash?fiscal_year=2024&structure_id=#{autre.id}"
+    other = @hub.structures.create!(name: "Seconde ASBL", vat_regime: "franchise", position: 5)
+    get administratio_caisse_path(structure_id: other.id, exercice: 2024)
+    assert_redirected_to "/app/administration/cash?fiscal_year=2024&structure_id=#{other.id}"
   end
 
   test "Administratio : la liste des Membres ne s'emporte que ce que le hub connaît ; ses panneaux, promotion et gestes restent servis" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
-    adhesion_ailleurs = member_enrollments(:one_catalunya)
-    assert_equal @other_hub.id, adhesion_ailleurs.hub_id
-    get administratio_members_path(structure_id: ailleurs.id, piece: adhesion_ailleurs.id, membership_type: "inconnu", fee_status: "inconnue")
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    membership_elsewhere = member_enrollments(:one_catalunya)
+    assert_equal @other_hub.id, membership_elsewhere.hub_id
+    get administratio_members_path(structure_id: elsewhere.id, piece: membership_elsewhere.id, membership_type: "inconnu", fee_status: "inconnue")
     assert_redirected_to "/app/administration/members"
     get administratio_members_path(membership_type: "adherent")
     assert_redirected_to "/app/administration/members?membership_type=adherent"
     # Le panneau d'un membre (Turbo Frame), la promotion de contacts et les pages de gestes restent servis.
-    adhesion = member_enrollments(:one_wallonie)
-    get administratio_member_path(adhesion), headers: { "Turbo-Frame" => "document_modal" }
+    membership = member_enrollments(:one_wallonie)
+    get administratio_member_path(membership), headers: { "Turbo-Frame" => "document_modal" }
     assert_response :success
-    get administratio_member_path(adhesion)
-    assert_redirected_to administratio_members_path(piece: adhesion.id)
+    get administratio_member_path(membership)
+    assert_redirected_to administratio_members_path(piece: membership.id)
     get from_contacts_administratio_members_path
     assert_redirected_to "/app/administration/members/promote"
     # Un geste qui revient à la liste y arrive avec son message, jusque dans l'écran React.
-    get edit_fee_administratio_member_path(adhesion) # aucune cotisation à régler : retour à la liste avec une alerte
+    get edit_fee_administratio_member_path(membership) # aucune cotisation à régler : retour à la liste avec une alerte
     assert_redirected_to administratio_members_path
     follow_redirect!
     assert_redirected_to "/app/administration/members"
@@ -2772,30 +2772,30 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "le refus d'un formulaire v1 gardé traverse la redirection et se lit dans l'app React" do
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     assert_no_difference -> { @hub.idea_notes.count } do
       post academio_ideas_path, params: { idea_note: { title: "" } }
     end
     assert_redirected_to academio_ideas_path
-    refus = flash[:alert]
-    assert_predicate refus, :present?
+    refusal = flash[:alert]
+    assert_predicate refusal, :present?
     follow_redirect! # la page v1 redirige à son tour vers React
     assert_redirected_to "/app/academy/ideas"
     follow_redirect!
     assert_response :success
     meta = Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')
     assert meta, "l'écran React reçoit le refus"
-    assert_equal refus, meta["content"]
+    assert_equal refusal, meta["content"]
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "Administratio : la page TVA ne retient que ce que le hub connaît ; ses fichiers et ses gestes restent servis, un refus la traverse" do
-    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    elsewhere = @other_hub.structures.create!(name: "Ailleurs ASBL")
     # Une structure d'un autre hub ne s'emporte pas (la structure par défaut du hub, jamais un 404 qui dirait qu'elle existe) ;
     # un onglet ou un filtre inconnu non plus.
-    get administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: ailleurs.id, onglet: "inconnu", a_corriger: "oui")
+    get administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: elsewhere.id, onglet: "inconnu", a_corriger: "oui")
     assert_redirected_to "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}"
     get administratio_tva_path(quarter: "n'importe quoi", exercice: 2026, onglet: "shop")
     assert_match %r{\A/app/administration/vat\?fiscal_year=2026&quarter=\d{4}-T[1-4]&structure_id=#{@structure.id}&tab=shop\z}, response.location.sub(%r{\Ahttps?://[^/]+}, "")
@@ -2803,33 +2803,33 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administration/vat?fiscal_year=all&quarter=2026-T3&structure_id=#{@structure.id}"
 
     # Un geste sur un élément d'un autre hub : 404, jamais une redirection ni un effet (une régularisation d'ailleurs).
-    regularisation = @other_hub.vat_adjustments.create!(structure: ailleurs, year: 2026, quarter: 3, grid: "61", amount_cents: 100, reason: "Ailleurs")
-    delete destroy_regularisation_administratio_tva_path(adjustment_id: regularisation.id, quarter: "2026-T3", structure_id: @structure.id)
+    adjustment = @other_hub.vat_adjustments.create!(structure: elsewhere, year: 2026, quarter: 3, grid: "61", amount_cents: 100, reason: "Ailleurs")
+    delete destroy_regularisation_administratio_tva_path(adjustment_id: adjustment.id, quarter: "2026-T3", structure_id: @structure.id)
     assert_response :not_found
-    assert VatAdjustment.exists?(regularisation.id)
+    assert VatAdjustment.exists?(adjustment.id)
 
     # Le fichier Intervat reste servi (ici : refusé faute d'adresse, puis le refus traverse la redirection vers l'écran React).
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     get intervat_administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id)
     assert_redirected_to administratio_tva_path(quarter: "2026-T3", structure_id: @structure.id)
-    refus = flash[:alert]
-    assert_predicate refus, :present?
+    refusal = flash[:alert]
+    assert_predicate refusal, :present?
     follow_redirect!
     assert_redirected_to "/app/administration/vat?fiscal_year=2026&quarter=2026-T3&structure_id=#{@structure.id}"
     follow_redirect!
     assert_response :success
-    assert_equal refus, Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')&.[]("content")
+    assert_equal refusal, Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')&.[]("content")
   ensure
-    SpaController.html_path = html_avant if html_avant
+    SpaController.html_path = html_before if html_before
   end
 
   private
 
   # Un import CODA du hub (une ligne), pour les adresses qui portent son id.
   def coda_import_pour(hub)
-    banque = hub.cash_accounts.create!(name: "Banque Exemple", kind: "bank")
-    CodaImport.import!(cash_account: banque, text: coda_extrait, filename: "exemple.cod", user: @user)
+    bank = hub.cash_accounts.create!(name: "Banque Exemple", kind: "bank")
+    CodaImport.import!(cash_account: bank, text: coda_extrait, filename: "exemple.cod", user: @user)
   end
 
   def coda_extrait
@@ -2837,23 +2837,23 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   # Le fil relais d'un inscrit d'une session Experience du hub courant (une proposition retenue, un·e formateur·rice).
-  def relais_experience!(prenom)
+  def relais_experience!(first_name)
     @activite_experience ||= begin
-      jour = 1.year.from_now.to_date
-      jour += (6 - jour.wday) % 7 # un samedi, comme les dates Experience
-      creneau = @hub.experience_slots.create!(training_type: @slot.training_type, date: jour, start_time: "09:30", end_time: "15:30")
-      formateur = @hub.contacts.create!(kind: "person", first_name: "Jean", last_name: "Greffeur", email: "jean@exemple.org")
-      accord = @hub.experience_agreements.create!(body: "Art.")
-      proposition = @hub.experience_proposals.new(experience_slot: creneau, experience_trainer: ExperienceTrainer.for_contact!(hub: @hub, contact: formateur),
+      day = 1.year.from_now.to_date
+      day += (6 - day.wday) % 7 # un samedi, comme les dates Experience
+      slot = @hub.experience_slots.create!(training_type: @slot.training_type, date: day, start_time: "09:30", end_time: "15:30")
+      trainer = @hub.contacts.create!(kind: "person", first_name: "Jean", last_name: "Greffeur", email: "jean@exemple.org")
+      agreement = @hub.experience_agreements.create!(body: "Art.")
+      proposal = @hub.experience_proposals.new(experience_slot: slot, experience_trainer: ExperienceTrainer.for_contact!(hub: @hub, contact: trainer),
                                                   title: "Greffer ses fruitiers", summary: "Une journée.", min_participants: 3, max_participants: 12,
                                                   price_euros: "60", billing_name: "Jean", billing_number: "BE01")
-      proposition.accept_agreement!(accord)
-      proposition.save!
-      proposition.select!(by: @user)
+      proposal.accept_agreement!(agreement)
+      proposal.save!
+      proposal.select!(by: @user)
     end
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Inscrit·e", email: "#{prenom.downcase}@exemple.org")
-    liste = @activite_experience.participant_list_root(creator: @user)
-    participant = Recording.compose!(bucket: @activite_experience, creator: @user, parent: liste,
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Inscrit·e", email: "#{first_name.downcase}@exemple.org")
+    list = @activite_experience.participant_list_root(creator: @user)
+    participant = Recording.compose!(bucket: @activite_experience, creator: @user, parent: list,
                                      recordable: Participant.new(contact: contact, status: "registered"), title: contact.display_name).recordable
     ExperienceRelay.for_participant(participant)
   end
@@ -2865,10 +2865,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Racines : le tri, le filtre et la catégorie voyagent, bornés par la garde ; ce qui n'est pas valable ne voyage pas" do
     decor_projets
     MessageCategory.seed_defaults!(@projet)
-    annonce = MessageCategory.where(bucket: @projet).ordered.first
+    announcement = MessageCategory.where(bucket: @projet).ordered.first
     base = "/app/projects/#{@projet.id}/messages"
-    get message_board_path(@tableau, sort: "latest_comment", q: "météo", category: annonce.id)
-    assert_redirected_to "#{base}?#{{ category: annonce.id, q: "météo", board: @tableau.id, sort: "latest_comment" }.to_query}"
+    get message_board_path(@tableau, sort: "latest_comment", q: "météo", category: announcement.id)
+    assert_redirected_to "#{base}?#{{ category: announcement.id, q: "météo", board: @tableau.id, sort: "latest_comment" }.to_query}"
     get message_board_path(@tableau, sort: "alpha")
     assert_redirected_to "#{base}?#{{ board: @tableau.id, sort: "alpha" }.to_query}"
     # Le tri par défaut, un tri inconnu, un filtre vide : rien ne voyage.
@@ -2877,10 +2877,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       assert_redirected_to "#{base}?board=#{@tableau.id}", params.inspect
     end
     # Une catégorie d'un AUTRE projet n'est pas celle de ce tableau : elle ne voyage pas (le tableau React ne la connaît pas).
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    MessageCategory.seed_defaults!(autre)
-    get message_board_path(@tableau, category: MessageCategory.where(bucket: autre).first.id, projet: autre.id)
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    MessageCategory.seed_defaults!(other)
+    get message_board_path(@tableau, category: MessageCategory.where(bucket: other).first.id, projet: other.id)
     assert_redirected_to "#{base}?board=#{@tableau.id}"
   end
 
@@ -2895,7 +2895,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Racines : le formulaire v1 des catégories finit sur l'écran React, avec son message" do
     decor_projets
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     post message_board_categories_path(@tableau), params: { message_category: { name: "Chantier", emoji: "🛠️" } }
     assert_redirected_to message_board_categories_path(@tableau)
@@ -2906,18 +2906,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal I18n.t("flash.message_categories.created"), Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "Racines : Messages : un élément d'un autre hub, ou inconnu, reste un 404 sans Location (vrais enregistrements)" do
     decor_projets
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    tableau = ailleurs.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    [ message_board_path(tableau), message_board_categories_path(tableau), message_board_path(id: 0), message_board_categories_path(message_board_id: 0),
-      message_board_path(tableau, ancienne: 1), message_board_categories_path(tableau, ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    table = elsewhere.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    [ message_board_path(table), message_board_categories_path(table), message_board_path(id: 0), message_board_categories_path(message_board_id: 0),
+      message_board_path(table, ancienne: 1), message_board_categories_path(table, ancienne: 1) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'élément existe"
     end
   end
 
@@ -2925,18 +2925,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
-    tableau_a = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
-    modele.project_memberships.create!(user: @user)
-    tableau_m = modele.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    [ message_board_path(tableau_a), message_board_categories_path(tableau_a), message_board_path(tableau_m), message_board_categories_path(tableau_m) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    a_table = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    template = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    template.project_memberships.create!(user: @user)
+    m_table = template.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    [ message_board_path(a_table), message_board_categories_path(a_table), message_board_path(m_table), message_board_categories_path(m_table) ].each do |path|
+      get path
+      assert_response :success, path
     end
     @projet.tools.find_by!(kind: "message_board").update!(enabled: false)
-    [ message_board_path(@tableau), message_board_categories_path(@tableau) ].each do |chemin|
-      get chemin
-      assert_response :success, "#{chemin} : un outil éteint n'a pas d'onglet React"
+    [ message_board_path(@tableau), message_board_categories_path(@tableau) ].each do |path|
+      get path
+      assert_response :success, "#{path} : un outil éteint n'a pas d'onglet React"
     end
   end
 
@@ -2967,9 +2967,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       assert_redirected_to base, params.inspect
     end
     # `projet` vient du recording, jamais de la requête.
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    get todoset_path(@todoset, projet: autre.id)
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    get todoset_path(@todoset, projet: other.id)
     assert_redirected_to base
   end
 
@@ -2979,12 +2979,12 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
     todoset_a = session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
-    modele.project_memberships.create!(user: @user)
-    todoset_m = modele.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    [ todoset_path(second), todoset_path(todoset_a), todoset_path(todoset_m) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    template = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    template.project_memberships.create!(user: @user)
+    todoset_m = template.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    [ todoset_path(second), todoset_path(todoset_a), todoset_path(todoset_m) ].each do |path|
+      get path
+      assert_response :success, path
     end
     @projet.tools.find_by!(kind: "todoset", root_recording_id: @todoset.id).update!(enabled: false)
     get todoset_path(@todoset)
@@ -2993,18 +2993,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Racines : Tâches : un todoset d'un autre hub, ou inconnu, reste un 404 sans Location (vrais enregistrements)" do
     decor_projets
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    todoset = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    [ todoset_path(todoset), todoset_path(id: 0), todoset_path(todoset, ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    todoset = elsewhere.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    [ todoset_path(todoset), todoset_path(id: 0), todoset_path(todoset, ancienne: 1) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'élément existe"
     end
   end
 
   test "Racines : Tâches : un geste groupé de la v1 finit sur l'écran React, avec son message" do
     decor_projets
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     post bulk_todoset_todos_path(@todoset), params: { bulk_action: "archive", ids: [ @tache.id ] }
     assert_redirected_to todoset_path(@todoset)
@@ -3017,7 +3017,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal notice, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "Racines : Tâches : la page v1 garde ses liens et son filtre dans la v1 quand elle est demandée en ?ancienne=1" do
@@ -3052,26 +3052,26 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Racines : Docs : un dossier du coffre mène à son écran React, `projet` celui du recording" do
     decor_projets
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Plans")
-    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    get vault_path(dossier, projet: autre.id)
-    assert_redirected_to "/app/projects/#{@projet.id}/documents/#{dossier.id}"
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Plans")
+    other = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    get vault_path(folder, projet: other.id)
+    assert_redirected_to "/app/projects/#{@projet.id}/documents/#{folder.id}"
   end
 
   test "Racines : Docs : un dossier à la corbeille, une session Academy, un gabarit et un outil éteint gardent leur page v1" do
     decor_projets
-    corbeille = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Vieux plans")
-    corbeille.update!(status: "trashed")
+    trash = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Vieux plans")
+    trash.update!(status: "trashed")
     session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     session.project_memberships.create!(user: @user)
-    coffre_a = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
-    modele.project_memberships.create!(user: @user)
-    coffre_m = modele.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    [ coffre_a, coffre_m ].each do |coffre|
-      get vault_path(coffre)
-      assert_response :success, coffre.bucket.name
+    a_vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    template = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    template.project_memberships.create!(user: @user)
+    m_vault = template.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    [ a_vault, m_vault ].each do |vault|
+      get vault_path(vault)
+      assert_response :success, vault.bucket.name
     end
     @projet.tools.find_by!(kind: "vault").update!(enabled: false)
     get vault_path(@coffre)
@@ -3080,18 +3080,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Racines : Docs : un coffre d'un autre hub, ou inconnu, reste un 404 sans Location (vrais enregistrements)" do
     decor_projets
-    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
-    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    [ vault_path(coffre), vault_path(id: 0), vault_path(coffre, ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :not_found, chemin
-      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    elsewhere = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    vault = elsewhere.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    [ vault_path(vault), vault_path(id: 0), vault_path(vault, ancienne: 1) ].each do |path|
+      get path
+      assert_response :not_found, path
+      assert_nil response.headers["Location"], "#{path} : un 404 ne dit pas que l'élément existe"
     end
   end
 
   test "Racines : Docs : « Télécharger ce dossier » reste servi et ramène à l'écran React, avec son message" do
     decor_projets
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     assert_enqueued_with(job: VaultZipJob) { get download_vault_path(@coffre) }
     assert_redirected_to vault_path(@coffre)
@@ -3103,7 +3103,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal notice, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
   ensure
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
   end
 
   test "Racines : Docs : la page v1 et ses gestes gardent la v1 quand elle est demandée en ?ancienne=1" do

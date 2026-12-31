@@ -22,9 +22,9 @@ class Administratio::FiscalYearsController < Administratio::BaseController
     @filter_structures = current_hub.structures.ordered
     # 2026-10-22 — changer d'exercice dans la barre, depuis la page d'un
     # exercice, ouvre celui de la même structure.
-    if (annee = params[:exercice].to_i).positive? && annee != @fiscal_year.starts_on.year
-      autre = @fiscal_year.structure.fiscal_years.where("EXTRACT(YEAR FROM starts_on) = ?", annee).first
-      return redirect_to(autre ? administratio_fiscal_year_path(autre) : administratio_fiscal_years_path(structure_id: @fiscal_year.structure_id))
+    if (year = params[:exercice].to_i).positive? && year != @fiscal_year.starts_on.year
+      other = @fiscal_year.structure.fiscal_years.where("EXTRACT(YEAR FROM starts_on) = ?", year).first
+      return redirect_to(other ? administratio_fiscal_year_path(other) : administratio_fiscal_years_path(structure_id: @fiscal_year.structure_id))
     end
     aligner_exercice_sur(@fiscal_year.starts_on.year)
     @exercice_lu = true

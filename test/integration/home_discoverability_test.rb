@@ -72,8 +72,8 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_response :success
 
-    assert_select "[data-testid=home-hq-band]", 1 do |(bandeau)|
-      assert_equal project_path(qg), bandeau["href"]
+    assert_select "[data-testid=home-hq-band]", 1 do |(banner)|
+      assert_equal project_path(qg), banner["href"]
     end
     assert_select "[data-testid=project-card-#{qg.id}]", 0,
       "le QG ne se rend pas aussi en carte : une seule place, la sienne"

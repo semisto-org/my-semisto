@@ -14,14 +14,14 @@ class FolderExpansion < ApplicationRecord
   # l'interrupteur : le réglage suit l'intention, il ne la contredit pas. Mais l'éteindre nu replierait TOUS les
   # dossiers d'un coup, alors que le lecteur n'en a replié qu'un. On fige donc l'état des autres avant : ils restent
   # ouverts, seul celui qu'on vient de fermer se ferme.
-  def self.basculer!(dossier, user, ouvert:)
-    return dossier.expand!(user) if ouvert
+  def self.basculer!(folder, user, ouvert:)
+    return folder.expand!(user) if ouvert
 
     if user.keep_folders_open?
-      (dossier.parent || dossier).children.active.where(recordable_type: "Vault").where.not(id: dossier.id)
-                                 .each { |frere| frere.expand!(user) }
+      (folder.parent || folder).children.active.where(recordable_type: "Vault").where.not(id: folder.id)
+                                 .each { |sibling| sibling.expand!(user) }
       user.update!(keep_folders_open: false)
     end
-    dossier.collapse!(user)
+    folder.collapse!(user)
   end
 end

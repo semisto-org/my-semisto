@@ -42,10 +42,10 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
   # ISC-842 — un outil `participant_list` posé sur un CERCLE n'a pas de packs de
   # formation : la surface d'écriture n'existe pas pour lui.
   test "les packs n'existent pas pour un participant_list hors formation" do
-    cercle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
-    cercle.project_memberships.create!(user: @user)
-    liste = cercle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    post participant_list_training_packs_path(liste), params: { training_pack: { name: "Pack", price_euros: "10" } }
+    circle = Project.create!(hub: @hub, name: "Cercle jardinage", kind: "circle", creator: @user)
+    circle.project_memberships.create!(user: @user)
+    list = circle.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    post participant_list_training_packs_path(list), params: { training_pack: { name: "Pack", price_euros: "10" } }
     assert_response :not_found
   end
 

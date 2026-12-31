@@ -14,9 +14,9 @@ module Api
         end
 
         def create
-          champs = params.permit(:repo_url, :access_token)
-          champs = champs.merge(params[:nova_skill_repo].permit(:repo_url, :access_token)) if params[:nova_skill_repo].respond_to?(:permit)
-          repo = NovaSkillRepo.create!(repo_url: champs[:repo_url], access_token: champs[:access_token].presence,
+          fields = params.permit(:repo_url, :access_token)
+          fields = fields.merge(params[:nova_skill_repo].permit(:repo_url, :access_token)) if params[:nova_skill_repo].respond_to?(:permit)
+          repo = NovaSkillRepo.create!(repo_url: fields[:repo_url], access_token: fields[:access_token].presence,
                                        hub_id: nil, enabled: true)
           render json: { nova_skill_repo: self.class.repo_json(repo) }, status: :created
         end

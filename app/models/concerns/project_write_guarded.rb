@@ -37,17 +37,17 @@ module ProjectWriteGuarded
   private
 
   def refuser_si_projet_en_lecture_seule
-    acteur = Current.user
-    return if acteur.nil?
+    actor = Current.user
+    return if actor.nil?
     return if Current.geste_gouverne_ailleurs
 
-    projet = respond_to?(:projet_garde_ecriture, true) ? projet_garde_ecriture : nil
-    return if projet.nil?
-    return if ProjectWriteGuarded.writable?(projet, acteur)
+    project = respond_to?(:projet_garde_ecriture, true) ? projet_garde_ecriture : nil
+    return if project.nil?
+    return if ProjectWriteGuarded.writable?(project, actor)
 
-    raise Bibliotheque::AccesRefuse, projet if projet.is_a?(Library)
+    raise Bibliotheque::AccesRefuse, project if project.is_a?(Library)
 
-    raise Project::ReadOnlyAccess, projet
+    raise Project::ReadOnlyAccess, project
   end
 
   # NB : ce concern NE DÉFINIT PAS `projet_garde_ecriture`. Ce serait le piège —
@@ -83,11 +83,11 @@ module ProjectWriteGuarded
   # elle demande une règle d'accès écrite ailleurs, et une ligne ici qui la
   # nomme. Sans ça, c'est le trou que #1170 existe pour boucher.
   def self.geste_gouverne_ailleurs
-    ancien = Current.geste_gouverne_ailleurs
+    former = Current.geste_gouverne_ailleurs
     Current.geste_gouverne_ailleurs = true
     yield
   ensure
-    Current.geste_gouverne_ailleurs = ancien
+    Current.geste_gouverne_ailleurs = former
   end
 
   # Mémo de requête. `Project#writable_by?` est une requête SQL ; composer un
@@ -96,10 +96,10 @@ module ProjectWriteGuarded
   # sur `Current`, donc il meurt avec la requête (ou avec le bloc `Current.set`
   # d'un job) : aucune décision d'accès ne survit à la requête qui l'a prise.
   def self.writable?(bucket, user)
-    cle = [ bucket.class.name, bucket.id, user.id ]
+    key = [ bucket.class.name, bucket.id, user.id ]
     cache = (Current.projets_ecrivables ||= {})
-    return cache[cle] if cache.key?(cle)
+    return cache[key] if cache.key?(key)
 
-    cache[cle] = bucket.writable_by?(user)
+    cache[key] = bucket.writable_by?(user)
   end
 end

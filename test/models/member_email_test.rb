@@ -33,18 +33,18 @@ class MemberEmailTest < ActiveSupport::TestCase
   end
 
   test "une adresse déjà à quelqu'un d'autre (membre, compte, secondaire) est refusée" do
-    autre = users(:two)
-    refus = @member.secondary_emails.build(email: autre.email_address)
-    assert_not refus.valid?
-    assert_includes refus.errors.details[:email].map { _1[:error] }, :taken
+    other = users(:two)
+    refusal = @member.secondary_emails.build(email: other.email_address)
+    assert_not refusal.valid?
+    assert_includes refusal.errors.details[:email].map { _1[:error] }, :taken
 
     secondaire
-    doublon = autre.member.secondary_emails.build(email: "one.perso@exemple.org")
-    assert_not doublon.valid?
+    duplicate = other.member.secondary_emails.build(email: "one.perso@exemple.org")
+    assert_not duplicate.valid?
 
-    propre = @member.secondary_emails.build(email: @member.email)
-    assert_not propre.valid?
-    assert_includes propre.errors.details[:email].map { _1[:error] }, :own_primary
+    own = @member.secondary_emails.build(email: @member.email)
+    assert_not own.valid?
+    assert_includes own.errors.details[:email].map { _1[:error] }, :own_primary
   end
 
   test "un compte ou un membre ne peut pas prendre l'adresse secondaire de quelqu'un" do
@@ -97,7 +97,7 @@ class MemberEmailTest < ActiveSupport::TestCase
   test "un contact du hub sous la secondaire retrouve le membre ; une inscription sous la secondaire retrouve la fiche liée" do
     secondaire
     hub = hubs(:wallonie)
-    fiche = hub.contacts.create!(kind: "person", first_name: "One", email: @member.email, member: @member)
-    assert_equal fiche, Contact.personne_par_email(hub, "one.perso@exemple.org")
+    record = hub.contacts.create!(kind: "person", first_name: "One", email: @member.email, member: @member)
+    assert_equal record, Contact.personne_par_email(hub, "one.perso@exemple.org")
   end
 end

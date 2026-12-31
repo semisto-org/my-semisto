@@ -35,8 +35,8 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   test "l'en-tête n'a plus de bouton de création ni de réglages ; le type arrive posé" do
     # 2026-10-28 (Michael) — « Nouveau jardin-forêt » et « Réglages de Design
     # Morning » retirés de l'en-tête de la lentille.
-    [ conceptio_designs_path, conceptio_requests_path, conceptio_interns_path ].each do |chemin|
-      get chemin
+    [ conceptio_designs_path, conceptio_requests_path, conceptio_interns_path ].each do |path|
+      get path
       assert_response :success
       assert_select "[data-testid=new-design]", count: 0
       assert_select "[data-testid=open-settings]", count: 0
@@ -58,8 +58,8 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     # l'outil qu'il venait de quitter.
     post projects_path(return_to: "conceptio"),
          params: { project: { name: "Jardin-forêt Renard", kind: "design" } }
-    cree = Project.order(:id).last
-    assert_redirected_to project_conception_path(cree)
+    created = Project.order(:id).last
+    assert_redirected_to project_conception_path(created)
 
     # La provenance ne détourne QUE ce qui la concerne : un cercle créé avec le
     # même paramètre reste sur sa page de projet.
@@ -77,11 +77,11 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     # écrits à la main, à moitié en anglais (« Message Board », « Card Table »),
     # alors que la base porte les titres FR posés par `Hub#tool_name_for` et que
     # le formulaire de création les nomme en français juste avant.
-    projet = Project.create!(hub: @hub, name: "Jardin neuf", kind: "design", creator: @user, access: "all_access")
-    %w[message_board card_table todoset].each { |kind| projet.install_tool!(kind: kind, creator: @user) }
-    assert projet.tools.all? { |t| t.name.blank? }, "le repli n'est éprouvé que si aucun outil n'a de nom propre"
+    project = Project.create!(hub: @hub, name: "Jardin neuf", kind: "design", creator: @user, access: "all_access")
+    %w[message_board card_table todoset].each { |kind| project.install_tool!(kind: kind, creator: @user) }
+    assert project.tools.all? { |t| t.name.blank? }, "le repli n'est éprouvé que si aucun outil n'a de nom propre"
 
-    get project_path(projet, ancienne: 1)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_no_match(/Message Board/, response.body)
     assert_no_match(/Card Table/, response.body)
@@ -113,8 +113,8 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=design-palettes] a[href=?]", palette_path(tool)
     # ISC-843 — les six portes de la conception, toutes sur la page de l'outil.
-    %w[open-editor open-analysis open-quotes open-photos open-followup open-plan-pdf].each do |porte|
-      assert_select "[data-testid=#{porte}]", { count: 1 }, "la porte #{porte} manque"
+    %w[open-editor open-analysis open-quotes open-photos open-followup open-plan-pdf].each do |gate|
+      assert_select "[data-testid=#{gate}]", { count: 1 }, "la porte #{gate} manque"
     end
     # On EST dans Projecto : plus de « Ouvrir le projet ».
     assert_select "[data-testid=open-in-projecto]", count: 0
@@ -364,7 +364,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   # ISC-849 — la lentille N'A PLUS AUCUNE route par design : le mouvement de
   # l'epic est terminé. Ce qui reste sous `/conceptio` tient en quatre écrans.
   test "la lentille se réduit à ses écrans transversaux" do
-    chemins = Rails.application.routes.routes.map { |r| r.path.spec.to_s }
+    paths = Rails.application.routes.routes.map { |r| r.path.spec.to_s }
                    .select { |c| c == "/conceptio(.:format)" || c.start_with?("/conceptio/") }
                    .uniq.sort
 
@@ -373,7 +373,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     # 2026-10-28 — « Reporting » (le portefeuille du Design Lab) aussi.
     assert_equal [ "/conceptio(.:format)", "/conceptio/designs(.:format)", "/conceptio/interns(.:format)",
                    "/conceptio/reporting(.:format)", "/conceptio/requests(.:format)", "/conceptio/settings(.:format)" ],
-                 chemins,
+                 paths,
                  "Conceptio est une lentille de coordination : Demandes, Projets, Réglages, et la racine"
   end
 
@@ -383,9 +383,9 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     get conceptio_designs_path
     assert_select "[data-testid=design-row-link][href=?]", project_conception_path(@design)
 
-    demande = Project.create!(hub: @hub, name: "Demande Chiny", kind: "design", creator: @user, access: "all_access")
+    request = Project.create!(hub: @hub, name: "Demande Chiny", kind: "design", creator: @user, access: "all_access")
     get conceptio_requests_path
-    assert_select "[data-testid=request-name][href=?]", project_conception_path(demande)
+    assert_select "[data-testid=request-name][href=?]", project_conception_path(request)
   end
 
   # ISC-221 — la fiche montre la part de palette réellement rattachée au catalogue
@@ -426,9 +426,9 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     Membership.create!(user: student, hub: @hub, role: "member")
     assert_not student.granted?("conceptio", hub: @hub), "depuis #1052, l'exercice s'ouvre sans grant"
 
-    invite = Project.create!(hub: @hub, name: "Design du cursus", kind: "design", creator: @user,
+    guest = Project.create!(hub: @hub, name: "Design du cursus", kind: "design", creator: @user,
                              access: "invite_only", design_phase: "detailed_design")
-    invite.project_memberships.create!(user: student)
+    guest.project_memberships.create!(user: student)
     secret = Project.create!(hub: @hub, name: "Design confidentiel", kind: "design", creator: @user,
                              access: "invite_only", design_phase: "detailed_design")
 
@@ -436,7 +436,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     # Son exercice s'ouvre — l'appartenance au projet suffit (ISC-933).
-    get project_conception_path(invite)
+    get project_conception_path(guest)
     assert_response :redirect
     # Le chantier client d'à côté, non : ni la page, ni son existence.
     get project_conception_path(secret)

@@ -65,21 +65,21 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
   test "un projet créé à l'écran reçoit toujours son calendrier, sans case à cocher" do
     get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    formulaire = JSON.parse(response.body)["new_project"]
-    assert_not_includes formulaire["outils"].map { _1["kind"] }, "schedule" # pas une case à cocher
-    assert_includes formulaire["outils_toujours"], "schedule" # mais envoyé avec le formulaire
+    form = JSON.parse(response.body)["new_project"]
+    assert_not_includes form["outils"].map { _1["kind"] }, "schedule" # pas une case à cocher
+    assert_includes form["outils_toujours"], "schedule" # mais envoyé avec le formulaire
 
     post projects_path, params: { project: { name: "Haie champêtre", kind: "circle" },
                                   tools: %w[message_board schedule] }
-    cree = Project.find_by!(name: "Haie champêtre")
-    assert cree.tools.exists?(kind: "schedule")
-    assert_includes Project.with_calendar, cree, "le projet doit entrer au calendrier du hub"
+    created = Project.find_by!(name: "Haie champêtre")
+    assert created.tools.exists?(kind: "schedule")
+    assert_includes Project.with_calendar, created, "le projet doit entrer au calendrier du hub"
   end
 
   test "la carte d'un projet ne montre plus l'icône du Calendrier" do
     get root_path(ancienne: 1)
     assert_response :success
-    titres = css_select("[data-testid=card-tool-icon]").map { |n| n["title"] }
-    assert_not_includes titres, @calendar.name.presence || "schedule"
+    titles = css_select("[data-testid=card-tool-icon]").map { |n| n["title"] }
+    assert_not_includes titles, @calendar.name.presence || "schedule"
   end
 end

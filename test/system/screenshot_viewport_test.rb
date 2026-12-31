@@ -25,9 +25,9 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # En-tête PNG : signature 8 octets, longueur 4, "IHDR", puis largeur et
   # hauteur sur 4 octets big-endian. Aucune dépendance, aucune image chargée en
   # mémoire — on lit 24 octets.
-  def dimensions_png(chemin)
-    entete = File.binread(chemin, 24)
-    [ entete[16, 4].unpack1("N"), entete[20, 4].unpack1("N") ]
+  def dimensions_png(path)
+    header = File.binread(path, 24)
+    [ header[16, 4].unpack1("N"), header[20, 4].unpack1("N") ]
   end
 
   # Le viewport de MISE EN PAGE — la largeur sur laquelle le CSS a été résolu.
@@ -47,23 +47,23 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # Le jour où Chrome laissera enfin passer une fenêtre de 390 px, il rougira —
   # et ce sera la bonne nouvelle qui autorise à simplifier le helper.
   test "la fenêtre Chrome a un plancher de largeur, l'émulation d'appareil ne l'a pas" do
-    demandee = MOBILE.first
+    requested = MOBILE.first
 
     page.driver.browser.manage.window.resize_to(*MOBILE)
-    par_la_fenetre = largeur_effective
+    by_pane = largeur_effective
 
     page.driver.browser.manage.window.resize_to(*DESKTOP)
     emuler_viewport!(*MOBILE, dpr: MOBILE_DPR, mobile: true)
-    par_lemulation = largeur_effective
+    by_lemulation = largeur_effective
     rendre_la_fenetre_au_desktop!
 
-    puts "[1215] largeur demandée #{demandee} · par resize_to #{par_la_fenetre} · " \
-         "par émulation CDP #{par_lemulation}"
+    puts "[1215] largeur demandée #{requested} · par resize_to #{by_pane} · " \
+         "par émulation CDP #{by_lemulation}"
 
-    assert_operator par_la_fenetre, :>, demandee,
-      "si Chrome obéit désormais à resize_to sous 500 px, #{demandee} px auraient été rendus " \
+    assert_operator by_pane, :>, requested,
+      "si Chrome obéit désormais à resize_to sous 500 px, #{requested} px auraient été rendus " \
       "— relire #1215 avant de conclure, le helper peut peut-être se simplifier"
-    assert_equal demandee, par_lemulation,
+    assert_equal requested, by_lemulation,
       "l'émulation d'appareil doit rendre EXACTEMENT la largeur demandée"
   end
 
@@ -86,27 +86,27 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
     JS
 
     emuler_viewport!(*MOBILE, dpr: MOBILE_DPR, mobile: true)
-    echelle = echelle_de_page.to_f
-    mise_en_page = largeur_effective
-    visuel = page.evaluate_script(
+    scale = echelle_de_page.to_f
+    layout = largeur_effective
+    visual = page.evaluate_script(
       "Math.round(window.visualViewport ? window.visualViewport.width : window.innerWidth)"
     ).to_i
-    deborde = page.evaluate_script("document.documentElement.scrollWidth").to_i
+    overflowed = page.evaluate_script("document.documentElement.scrollWidth").to_i
     rendre_la_fenetre_au_desktop!
 
-    puts "[1215] contenu de 900 px sur un appareil de #{MOBILE.first} px — échelle #{echelle} · " \
-         "mise en page #{mise_en_page} px · viewport visuel #{visuel} px · scrollWidth #{deborde} px"
+    puts "[1215] contenu de 900 px sur un appareil de #{MOBILE.first} px — échelle #{scale} · " \
+         "mise en page #{layout} px · viewport visuel #{visual} px · scrollWidth #{overflowed} px"
 
-    assert_equal 1.0, echelle,
+    assert_equal 1.0, scale,
       "Chrome a dézoomé : la capture ne serait plus à l'échelle d'un téléphone"
-    assert_equal MOBILE.first, mise_en_page
-    assert_equal MOBILE.first, visuel
-    assert_operator deborde, :>, MOBILE.first,
+    assert_equal MOBILE.first, layout
+    assert_equal MOBILE.first, visual
+    assert_operator overflowed, :>, MOBILE.first,
       "le décor de ce test doit vraiment déborder, sinon il ne prouve rien"
 
-    chemins = screenshot_responsive("1215-garde-debordement")
+    paths = screenshot_responsive("1215-garde-debordement")
     assert_equal [ MOBILE.first * MOBILE_DPR, MOBILE.last * MOBILE_DPR ],
-                 dimensions_png(chemins[:mobile]),
+                 dimensions_png(paths[:mobile]),
                  "une page qui déborde ne doit pas élargir le PNG"
   end
 
@@ -120,10 +120,10 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
     assert_equal 0, page.evaluate_script("document.querySelectorAll('meta[name=viewport]').length")
 
     emuler_viewport!(*MOBILE, dpr: MOBILE_DPR, mobile: true)
-    mise_en_page = largeur_effective
+    layout = largeur_effective
     rendre_la_fenetre_au_desktop!
 
-    assert_equal MOBILE.first, mise_en_page,
+    assert_equal MOBILE.first, layout,
       "sans `<meta viewport>`, Chrome met en page sur sa largeur héritée de 980 px"
   end
 
@@ -133,13 +133,13 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # de large. Le PNG mobile fait MOBILE_DPR fois la largeur CSS — 780 px de
   # fichier pour un rendu de 390 px, et c'est 390 qui juge une mise en page.
   test "screenshot_responsive rend un desktop 1440 et un mobile 390, mesurés dans le PNG" do
-    chemins = screenshot_responsive("1215-garde-responsive")
+    paths = screenshot_responsive("1215-garde-responsive")
 
     assert_equal [ DESKTOP.first * DESKTOP_DPR, DESKTOP.last * DESKTOP_DPR ],
-                 dimensions_png(chemins[:desktop]),
+                 dimensions_png(paths[:desktop]),
                  "la capture desktop doit faire #{DESKTOP.first} px CSS à dSF #{DESKTOP_DPR}"
     assert_equal [ MOBILE.first * MOBILE_DPR, MOBILE.last * MOBILE_DPR ],
-                 dimensions_png(chemins[:mobile]),
+                 dimensions_png(paths[:mobile]),
                  "la capture mobile doit faire #{MOBILE.first} px CSS à dSF #{MOBILE_DPR}"
   end
 
@@ -156,15 +156,15 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
       document.body.appendChild(cale)
     JS
 
-    chemins = screenshot_fullpage("1215-garde-fullpage")
+    paths = screenshot_fullpage("1215-garde-fullpage")
 
-    largeur_desktop, hauteur_desktop = dimensions_png(chemins[:desktop])
-    largeur_mobile, hauteur_mobile = dimensions_png(chemins[:mobile])
+    desktop_width, desktop_height = dimensions_png(paths[:desktop])
+    mobile_width, mobile_height = dimensions_png(paths[:mobile])
 
-    assert_equal DESKTOP.first * DESKTOP_DPR, largeur_desktop
-    assert_equal MOBILE.first * MOBILE_DPR, largeur_mobile
-    assert_operator hauteur_desktop, :>, DESKTOP.last * DESKTOP_DPR
-    assert_operator hauteur_mobile, :>, MOBILE.last * MOBILE_DPR
+    assert_equal DESKTOP.first * DESKTOP_DPR, desktop_width
+    assert_equal MOBILE.first * MOBILE_DPR, mobile_width
+    assert_operator desktop_height, :>, DESKTOP.last * DESKTOP_DPR
+    assert_operator mobile_height, :>, MOBILE.last * MOBILE_DPR
   end
 
   # ── 3. LE GARDE-FOU MORD ────────────────────────────────────────────────────
@@ -176,19 +176,19 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # Minitest 6 ne livre plus `minitest/mock` : le remplacement de méthode est
   # posé à la main sur le singleton de l'instance, restauré en `ensure`.
   test "une largeur effective qui ne suit pas la demande fait échouer le helper, sans PNG" do
-    mobile_attendu = Rails.root.join("tmp", "screenshots", "1215-garde-menteuse-mobile.png")
-    FileUtils.rm_f(mobile_attendu)
+    mobile_expected = Rails.root.join("tmp", "screenshots", "1215-garde-menteuse-mobile.png")
+    FileUtils.rm_f(mobile_expected)
 
-    define_singleton_method(:poser_viewport!) do |largeur, hauteur, **_reste|
-      page.driver.browser.manage.window.resize_to(largeur, hauteur)
+    define_singleton_method(:poser_viewport!) do |width, height, **_remainder|
+      page.driver.browser.manage.window.resize_to(width, height)
     end
 
-    erreur = assert_raises(Minitest::Assertion) do
+    error = assert_raises(Minitest::Assertion) do
       screenshot_responsive("1215-garde-menteuse")
     end
-    assert_match(/viewport de mise en page/, erreur.message)
-    assert_match(/#{MOBILE.first}/, erreur.message)
-    refute File.exist?(mobile_attendu),
+    assert_match(/viewport de mise en page/, error.message)
+    assert_match(/#{MOBILE.first}/, error.message)
+    refute File.exist?(mobile_expected),
       "le helper a écrit un PNG mobile alors que le viewport ne suivait pas la demande"
   ensure
     singleton_class.send(:remove_method, :poser_viewport!) if singleton_class.method_defined?(:poser_viewport!)
@@ -226,11 +226,11 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # viewport qui ne suit pas la demande.
 
   test "en_mobile tient la mise en page à 390 px, même quand le débordement naît dans le bloc" do
-    vue = avant = apres = echelle = deborde = nil
+    view = before = after = scale = overflowed = nil
 
-    en_mobile do |largeur|
-      vue = largeur
-      avant = page.evaluate_script("window.innerWidth").to_i
+    en_mobile do |width|
+      view = width
+      before = page.evaluate_script("window.innerWidth").to_i
 
       # Le débordement apparaît ICI, après la pose du viewport : c'est le cas
       # réel — un menu qu'on ouvre, une carte qui grossit — et c'est celui que
@@ -243,22 +243,22 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
         document.body.appendChild(large)
       JS
 
-      apres = largeur_effective
-      echelle = echelle_de_page.to_f
-      deborde = page.evaluate_script("document.documentElement.scrollWidth").to_i
+      after = largeur_effective
+      scale = echelle_de_page.to_f
+      overflowed = page.evaluate_script("document.documentElement.scrollWidth").to_i
     end
 
-    puts "[1225] débordement né dans le bloc — largeur rendue au bloc #{vue} px · " \
-         "innerWidth avant #{avant} px · mise en page après #{apres} px · " \
-         "échelle #{echelle} · scrollWidth #{deborde} px"
+    puts "[1225] débordement né dans le bloc — largeur rendue au bloc #{view} px · " \
+         "innerWidth avant #{before} px · mise en page après #{after} px · " \
+         "échelle #{scale} · scrollWidth #{overflowed} px"
 
-    assert_equal MOBILE.first, vue,
+    assert_equal MOBILE.first, view,
       "le bloc doit recevoir la largeur CSS réellement obtenue, pas celle qu'on espérait"
-    assert_equal MOBILE.first, apres,
+    assert_equal MOBILE.first, after,
       "la mise en page doit rester celle d'un téléphone quand le contenu déborde"
-    assert_equal 1.0, echelle,
+    assert_equal 1.0, scale,
       "Chrome a dézoomé : tout ce que le banc mesure ensuite serait à une autre échelle"
-    assert_operator deborde, :>, MOBILE.first,
+    assert_operator overflowed, :>, MOBILE.first,
       "le décor de ce test doit vraiment déborder, sinon il ne prouve rien"
   end
 
@@ -266,15 +266,15 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # et `everything_891` demandent 900 px de haut, `timesheet_tray_1036` passe sa
   # constante. Une taille demandée doit être une taille obtenue.
   test "en_mobile honore la taille demandée, et cette taille est vraiment obtenue" do
-    largeur_vue = hauteur_vue = nil
+    view_width = view_height = nil
 
-    en_mobile(largeur: 320, hauteur: 900) do |largeur|
-      largeur_vue = largeur
-      hauteur_vue = page.evaluate_script("window.visualViewport.height").to_i
+    en_mobile(largeur: 320, hauteur: 900) do |width|
+      view_width = width
+      view_height = page.evaluate_script("window.visualViewport.height").to_i
     end
 
-    assert_equal 320, largeur_vue, "une largeur autre que MOBILE doit être obtenue telle quelle"
-    assert_equal 900, hauteur_vue, "et la hauteur demandée aussi"
+    assert_equal 320, view_width, "une largeur autre que MOBILE doit être obtenue telle quelle"
+    assert_equal 900, view_height, "et la hauteur demandée aussi"
   end
 
   test "en_mobile rend la fenêtre au desktop, même quand le bloc rougit" do
@@ -291,17 +291,17 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # sans que l'auteur d'un banc ait eu à y penser. On remet la POSE dans l'ancien
   # monde et l'on exige que le bloc ne s'exécute pas du tout.
   test "en_mobile échoue bruyamment, et n'exécute pas son bloc, si la largeur ne suit pas" do
-    define_singleton_method(:poser_viewport!) do |largeur, hauteur, **_reste|
-      page.driver.browser.manage.window.resize_to(largeur, hauteur)
+    define_singleton_method(:poser_viewport!) do |width, height, **_remainder|
+      page.driver.browser.manage.window.resize_to(width, height)
     end
 
-    bloc_execute = false
-    erreur = assert_raises(Minitest::Assertion) do
-      en_mobile { bloc_execute = true }
+    run_block = false
+    error = assert_raises(Minitest::Assertion) do
+      en_mobile { run_block = true }
     end
 
-    assert_match(/viewport de mise en page/, erreur.message)
-    assert_not bloc_execute,
+    assert_match(/viewport de mise en page/, error.message)
+    assert_not run_block,
       "le bloc a tourné dans un viewport qui ne suivait pas la demande — il aurait menti"
   ensure
     singleton_class.send(:remove_method, :poser_viewport!) if singleton_class.method_defined?(:poser_viewport!)
@@ -320,22 +320,22 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   # avec un vrai débordement (`innerWidth` vaut 900 dans les deux cas).
   test "emuler_viewport! attend le resize du renderer avant de rendre la main" do
     rendre_la_fenetre_au_desktop!
-    avant = page.evaluate_script("window.innerWidth").to_i
-    assert_operator avant, :>, MOBILE.first, "le décor part bien d'une largeur de bureau"
+    before = page.evaluate_script("window.innerWidth").to_i
+    assert_operator before, :>, MOBILE.first, "le décor part bien d'une largeur de bureau"
 
     emuler_viewport!(*MOBILE, dpr: MOBILE_DPR, mobile: true)
-    attendu = pose_du_viewport
-    mesures = page.evaluate_script(
+    expected = pose_du_viewport
+    measures = page.evaluate_script(
       "[window.innerWidth, document.documentElement.scrollWidth]").map(&:to_i)
     rendre_la_fenetre_au_desktop!
 
-    assert_equal true, attendu,
+    assert_equal true, expected,
       "le helper a rendu la main sans avoir ATTENDU le `resize` du renderer — " \
-      "la barrière de #1347 a sauté (#{attendu.inspect})"
-    assert_equal MOBILE.first, mesures.first,
-      "`innerWidth` est resté sur l'ancien widget (#{mesures.first} px)"
-    assert_operator mesures.last, :<=, MOBILE.first + 1,
-      "`scrollWidth` suivait encore l'ancien widget (#{mesures.last} px) — " \
+      "la barrière de #1347 a sauté (#{expected.inspect})"
+    assert_equal MOBILE.first, measures.first,
+      "`innerWidth` est resté sur l'ancien widget (#{measures.first} px)"
+    assert_operator measures.last, :<=, MOBILE.first + 1,
+      "`scrollWidth` suivait encore l'ancien widget (#{measures.last} px) — " \
       "tout banc qui mesure ici accuserait la page d'un débordement qui n'existe pas"
   end
 
@@ -348,14 +348,14 @@ class ScreenshotViewportTest < ApplicationSystemTestCase
   test "emuler_viewport! ne s'attarde pas quand la taille est déjà posée" do
     emuler_viewport!(*MOBILE, dpr: MOBILE_DPR, mobile: true)
 
-    depart = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    departure = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     emuler_viewport!(*MOBILE, dpr: MOBILE_DPR, mobile: true)
-    ecoule = Process.clock_gettime(Process::CLOCK_MONOTONIC) - depart
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - departure
 
     assert_equal :deja_pose, pose_du_viewport,
       "la seconde pose devait reconnaître une taille déjà posée, elle a attendu un `resize`"
-    assert_operator ecoule, :<, ATTENTE_VIEWPORT,
-      "la seconde pose a attendu un `resize` qui ne pouvait pas venir (#{ecoule.round(2)} s)"
+    assert_operator elapsed, :<, ATTENTE_VIEWPORT,
+      "la seconde pose a attendu un `resize` qui ne pouvait pas venir (#{elapsed.round(2)} s)"
   ensure
     rendre_la_fenetre_au_desktop!
   end

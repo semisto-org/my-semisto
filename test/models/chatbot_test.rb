@@ -61,9 +61,9 @@ class ChatbotTest < ActiveSupport::TestCase
     on = @campfire.chatbots.create!(name: "On", service: "github")
     off = @campfire.chatbots.create!(name: "Off", service: "gitlab", active: false)
 
-    actifs = @campfire.chatbots.active
-    assert_includes actifs, on
-    assert_not_includes actifs, off
+    active = @campfire.chatbots.active
+    assert_includes active, on
+    assert_not_includes active, off
   end
 
   test "live(token) résout un chatbot actif, nil sinon" do

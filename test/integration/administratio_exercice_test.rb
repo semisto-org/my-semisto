@@ -12,8 +12,8 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     @annee = Date.current.year
   end
 
-  def depense(nom, le:, status: "processing")
-    @hub.expenses.create!(name: nom, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
+  def depense(name, le:, status: "processing")
+    @hub.expenses.create!(name: name, amount_excl_vat_euros: "10", vat_rate: "0", status: status,
                           payment_type: "bank_transfer", invoice_date: le)
   end
 
@@ -37,9 +37,9 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   end
 
   test "le rapprochement et son badge ne comptent que les mouvements de l'exercice" do
-    compte = CashAccount.caisse_for(@hub)
-    compte.transactions.create!(date: Date.new(@annee, 3, 1), direction: "out", amount_euros: "12", counterpart: "Cette année")
-    compte.transactions.create!(date: Date.new(@annee - 1, 3, 1), direction: "out", amount_euros: "15", counterpart: "L'an passé")
+    account = CashAccount.caisse_for(@hub)
+    account.transactions.create!(date: Date.new(@annee, 3, 1), direction: "out", amount_euros: "12", counterpart: "Cette année")
+    account.transactions.create!(date: Date.new(@annee - 1, 3, 1), direction: "out", amount_euros: "15", counterpart: "L'an passé")
     # La barre se lit sur une page v1 qui reste servie (l'Échéancier en `?ancienne=1`) : la page Rapprochement est celle de l'écran React.
     get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=reconcile-badge]", text: "1"
@@ -67,9 +67,9 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   test "un exercice clôturé se signale" do
     structure = Structure.default_for(@hub)
     FiscalYear.ensure_for(structure, through: Date.new(@annee, 12, 31))
-    passe = structure.fiscal_years.find_by(starts_on: Date.new(@annee - 1, 1, 1)) ||
+    past = structure.fiscal_years.find_by(starts_on: Date.new(@annee - 1, 1, 1)) ||
             FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(@annee - 1, 1, 1), ends_on: Date.new(@annee - 1, 12, 31))
-    passe.update_columns(status: "closed")
+    past.update_columns(status: "closed")
     get administratio_deadlines_path(ancienne: 1, year: @annee - 1, structure_id: structure.id)
     assert_select "[data-testid=administratio-exercice]", text: /Clôturé/
   end
@@ -77,10 +77,10 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   test "changer d'exercice depuis la page d'un exercice ouvre celui de la même structure" do
     structure = Structure.default_for(@hub)
     depense("Ancienne", le: Date.new(@annee - 1, 5, 1)).update_columns(structure_id: structure.id)
-    annees = FiscalYear.ensure_for(structure)
-    courant = annees.find { |y| y.starts_on.year == @annee }
-    passe = annees.find { |y| y.starts_on.year == @annee - 1 }
-    get administratio_fiscal_year_path(courant, exercice: @annee - 1)
-    assert_redirected_to administratio_fiscal_year_path(passe)
+    years = FiscalYear.ensure_for(structure)
+    current = years.find { |y| y.starts_on.year == @annee }
+    past = years.find { |y| y.starts_on.year == @annee - 1 }
+    get administratio_fiscal_year_path(current, exercice: @annee - 1)
+    assert_redirected_to administratio_fiscal_year_path(past)
   end
 end

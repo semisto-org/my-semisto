@@ -30,7 +30,7 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
   def json = JSON.parse(response.body)
 
   # Les phrases de la v1 portent des espaces insécables fines : on compare le texte.
-  def texte(chaine) = chaine.to_s.gsub(/[[:space:]]/, " ")
+  def texte(string) = string.to_s.gsub(/[[:space:]]/, " ")
 
   def live_mission!(title, accepted_at:, ended: nil)
     mission = Mission.create!(hub: @hub, title: title, places: 1)
@@ -73,9 +73,9 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
     assert_equal %w[Instagram Grainothèque], @p["missions"].map { _1["titre"] }
     assert_match(/\Adepuis le /, @p["missions"].first["periode"])
     assert_match(/\Adu .* au /, @p["missions"].second["periode"])
-    gagnes = @p.dig("badges", "liste").select { _1["gagne"] }
-    assert_equal %w[premier_pas relais], gagnes.map { _1["cle"] }.sort
-    assert_equal "Gagné le 18 novembre 2026", gagnes.first["le"]
+    won = @p.dig("badges", "liste").select { _1["gagne"] }
+    assert_equal %w[premier_pas relais], won.map { _1["cle"] }.sort
+    assert_equal "Gagné le 18 novembre 2026", won.first["le"]
   end
 
   test "les mercis reçus" do
@@ -129,8 +129,8 @@ class ApiMyMissionsJourneyTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "not_a_member", json.dig("error", "code")
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/missions/journey", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/missions/journey", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
   end

@@ -13,12 +13,12 @@ module WcagContrastHelper
   # la laisser mentir sur une valeur périmée.
   TOKENS_CSS = Rails.root.join("app/assets/tailwind/application.css")
 
-  def token(nom)
+  def token(name)
     @tokens_css ||= TOKENS_CSS.read
-    valeur = @tokens_css[/^\s*--color-#{Regexp.escape(nom)}:\s*(#[0-9a-fA-F]{3,8})\s*;/, 1]
-    raise "token --color-#{nom} introuvable dans #{TOKENS_CSS}" if valeur.nil?
+    value = @tokens_css[/^\s*--color-#{Regexp.escape(name)}:\s*(#[0-9a-fA-F]{3,8})\s*;/, 1]
+    raise "token --color-#{name} introuvable dans #{TOKENS_CSS}" if value.nil?
 
-    valeur.downcase
+    value.downcase
   end
 
   def rgb(hex)

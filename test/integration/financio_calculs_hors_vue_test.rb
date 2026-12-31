@@ -25,10 +25,10 @@ class FinancioCalculsHorsVueTest < ActionDispatch::IntegrationTest
   end
 
   # Ce qu'un détail montre, à plat : deux détails égaux se rendent pareil.
-  def dump(calcul)
+  def dump(calculation)
     line = ->(l) { l && l.to_h }
-    { title: calcul.title, lines: calcul.lines.map(&line), result: line.(calcul.result), note: calcul.note,
-      links: calcul.links.map(&:to_h), more: calcul.more }
+    { title: calculation.title, lines: calculation.lines.map(&line), result: line.(calculation.result), note: calculation.note,
+      links: calculation.links.map(&:to_h), more: calculation.more }
   end
 
   # Le contexte de vue d'un écran resté en Rails (le Reporting).
@@ -66,10 +66,10 @@ class FinancioCalculsHorsVueTest < ActionDispatch::IntegrationTest
     poro = Financio::Calculs.new(structure_param: structure_param)
     screen = Financio::Screen.new(hub: @hub, structure_id: structure_param.to_s)
     calls.each do |name, *args|
-      calcul = poro.public_send(name, *args)
-      assert_kind_of Financio::Calcul, calcul, name.to_s
-      expected = JSON.parse(screen.calcul_json(calcul).to_json)
-      assert_includes shown, expected, "#{key} : #{name} (« #{calcul.title} ») n'est pas ce que l'API donne à l'écran"
+      calculation = poro.public_send(name, *args)
+      assert_kind_of Financio::Calcul, calculation, name.to_s
+      expected = JSON.parse(screen.calcul_json(calculation).to_json)
+      assert_includes shown, expected, "#{key} : #{name} (« #{calculation.title} ») n'est pas ce que l'API donne à l'écran"
     end
   end
 
@@ -143,9 +143,9 @@ class FinancioCalculsHorsVueTest < ActionDispatch::IntegrationTest
   end
 
   test "aucun détail ne dépend de la requête : construit sans requête ouverte, il nomme ses liens" do
-    calcul = Financio::Calculs.new(structure_param: "all").calcul_disponible(Financio::Treasury.new(@scope, freshness: Financio::Freshness.new(@scope)))
-    assert_equal [ "/financio/treasury?structure_id=all" ], calcul.links.map(&:href)
-    assert calcul.lines.any?
+    calculation = Financio::Calculs.new(structure_param: "all").calcul_disponible(Financio::Treasury.new(@scope, freshness: Financio::Freshness.new(@scope)))
+    assert_equal [ "/financio/treasury?structure_id=all" ], calculation.links.map(&:href)
+    assert calculation.lines.any?
   end
 end
 

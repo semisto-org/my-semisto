@@ -29,16 +29,16 @@ class ApiMyMessagingFilsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def nouveau_projet(nom, membres)
-    Current.set(user: membres.first, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: membres.first, access: "invite_only")
-      membres.each { |u| p.project_memberships.create!(user: u) }
+  def nouveau_projet(name, members)
+    Current.set(user: members.first, hub: @hub) do
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: members.first, access: "invite_only")
+      members.each { |u| p.project_memberships.create!(user: u) }
       p
     end
   end
 
-  def salon_de(projet)
-    Current.set(user: projet.creator, hub: @hub) { projet.install_tool!(kind: "campfire", name: "Chat", creator: projet.creator).root_recording }
+  def salon_de(project)
+    Current.set(user: project.creator, hub: @hub) { project.install_tool!(kind: "campfire", name: "Chat", creator: project.creator).root_recording }
   end
 
   def json = JSON.parse(response.body)
@@ -49,34 +49,34 @@ class ApiMyMessagingFilsTest < ActionDispatch::IntegrationTest
       repondre(rich_body: "<p>Oui, à 9 h</p>", thread_parent_id: @racine.id)
     end
     assert_response :created
-    reponse = CampfireLine.find(json.dig("message", "id"))
-    assert_equal @racine.id, reponse.thread_parent_id
-    assert reponse.also_in_channel
+    answer = CampfireLine.find(json.dig("message", "id"))
+    assert_equal @racine.id, answer.thread_parent_id
+    assert answer.also_in_channel
     assert_equal @racine.id, json.dig("message", "fil_racine_id")
 
     repondre(rich_body: "<p>Seulement dans le fil</p>", thread_parent_id: @racine.id, also_in_channel: false)
     assert_not CampfireLine.find(json.dig("message", "id")).also_in_channel
 
     get "/api/v1/my/messaging/channels/#{@salon.id}"
-    flux = json["messages"].map { _1["corps"] }
-    assert_includes flux, "Oui, à 9 h"
-    assert_not_includes flux, "Seulement dans le fil"
-    racine = json["messages"].find { _1["id"] == @racine.id }
-    assert_equal 2, racine["reponses"]
-    assert_equal [ "Léa Martin" ].size, racine["derniers_repondants"].size
-    assert racine["derniere_reponse_at"]
+    stream = json["messages"].map { _1["corps"] }
+    assert_includes stream, "Oui, à 9 h"
+    assert_not_includes stream, "Seulement dans le fil"
+    root = json["messages"].find { _1["id"] == @racine.id }
+    assert_equal 2, root["reponses"]
+    assert_equal [ "Léa Martin" ].size, root["derniers_repondants"].size
+    assert root["derniere_reponse_at"]
   end
 
   test "une réponse à une réponse se rattache à la racine ; une racine d'ailleurs est un 404" do
     repondre(rich_body: "<p>Première</p>", thread_parent_id: @racine.id)
-    premiere = json.dig("message", "id")
-    repondre(rich_body: "<p>Seconde</p>", thread_parent_id: premiere)
+    first = json.dig("message", "id")
+    repondre(rich_body: "<p>Seconde</p>", thread_parent_id: first)
     assert_equal @racine.id, CampfireLine.find(json.dig("message", "id")).thread_parent_id
 
-    ailleurs = salon_de(nouveau_projet("Ailleurs", [ @moi ]))
-    etrangere = Current.set(user: @moi, hub: @hub) { ailleurs.recordable.lines.create!(creator: @moi, body: "Ailleurs") }
+    elsewhere = salon_de(nouveau_projet("Ailleurs", [ @moi ]))
+    foreign = Current.set(user: @moi, hub: @hub) { elsewhere.recordable.lines.create!(creator: @moi, body: "Ailleurs") }
     assert_no_difference -> { CampfireLine.count } do
-      repondre(rich_body: "<p>Fuite</p>", thread_parent_id: etrangere.id)
+      repondre(rich_body: "<p>Fuite</p>", thread_parent_id: foreign.id)
     end
     assert_response :not_found
 
@@ -87,8 +87,8 @@ class ApiMyMessagingFilsTest < ActionDispatch::IntegrationTest
 
   test "le panneau du fil : racine, réponses, suivi ; une réponse ouvre le fil de sa racine" do
     repondre(rich_body: "<p>Oui</p>", thread_parent_id: @racine.id)
-    reponse = json.dig("message", "id")
-    get "/api/v1/my/messaging/channels/#{@salon.id}/threads/#{reponse}"
+    answer = json.dig("message", "id")
+    get "/api/v1/my/messaging/channels/#{@salon.id}/threads/#{answer}"
     assert_response :success
     assert_equal @racine.id, json.dig("racine", "id")
     assert_equal [ "Oui" ], json["reponses"].map { _1["corps"] }
@@ -116,58 +116,58 @@ class ApiMyMessagingFilsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging/channels/#{@salon.id}/threads/#{secret.id}"
     assert_response :not_found
 
-    leur = PingConversation.one_on_one(hub: @hub, users: [ @autre, @dehors ])
-    mot = leur.ping_messages.create!(creator: @autre, body: "Entre nous")
-    get "/api/v1/my/messaging/pings/#{leur.id}/threads/#{mot.id}"
+    their = PingConversation.one_on_one(hub: @hub, users: [ @autre, @dehors ])
+    word = their.ping_messages.create!(creator: @autre, body: "Entre nous")
+    get "/api/v1/my/messaging/pings/#{their.id}/threads/#{word.id}"
     assert_response :not_found
 
-    ailleurs = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: ailleurs) { |m| m.role = "member" }
-    get "/api/v1/my/messaging/channels/#{@salon.id}/threads/#{@racine.id}", headers: { "X-Hub-Id" => ailleurs.id.to_s }
+    elsewhere = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
+    get "/api/v1/my/messaging/channels/#{@salon.id}/threads/#{@racine.id}", headers: { "X-Hub-Id" => elsewhere.id.to_s }
     assert_response :not_found
   end
 
   test "un fil de ping : répondre, lire, et la vue Fils compte ses non-lus" do
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    racine = conv.ping_messages.create!(creator: @moi, body: "Tu viens ?")
-    Current.set(user: @autre, hub: @hub) { conv.ping_messages.create!(creator: @autre, body: "Oui", thread_parent: racine, also_in_channel: false) }
+    root = conv.ping_messages.create!(creator: @moi, body: "Tu viens ?")
+    Current.set(user: @autre, hub: @hub) { conv.ping_messages.create!(creator: @autre, body: "Oui", thread_parent: root, also_in_channel: false) }
 
     get "/api/v1/my/messaging/threads"
     assert_response :success
-    fil = json["fils"].find { _1["racine_id"] == racine.id }
-    assert_equal "direct", fil["lieu"]
-    assert_equal conv.id, fil["conversation_id"]
-    assert_equal 1, fil["non_lus"]
+    thread = json["fils"].find { _1["racine_id"] == root.id }
+    assert_equal "direct", thread["lieu"]
+    assert_equal conv.id, thread["conversation_id"]
+    assert_equal 1, thread["non_lus"]
 
-    post "/api/v1/my/messaging/pings/#{conv.id}/threads/#{racine.id}/read", headers: ORIGINE
+    post "/api/v1/my/messaging/pings/#{conv.id}/threads/#{root.id}/read", headers: ORIGINE
     assert_response :no_content
     get "/api/v1/my/messaging/threads"
-    assert_equal 0, json["fils"].find { _1["racine_id"] == racine.id }["non_lus"]
+    assert_equal 0, json["fils"].find { _1["racine_id"] == root.id }["non_lus"]
 
-    post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>Super</p>", thread_parent_id: racine.id, also_in_channel: false }, headers: ORIGINE, as: :json
+    post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>Super</p>", thread_parent_id: root.id, also_in_channel: false }, headers: ORIGINE, as: :json
     assert_response :created
-    get "/api/v1/my/messaging/pings/#{conv.id}/threads/#{racine.id}"
+    get "/api/v1/my/messaging/pings/#{conv.id}/threads/#{root.id}"
     assert_equal %w[Oui Super], json["reponses"].map { _1["corps"] }
   end
 
   test "gardé de côté : le repère sur le message, et la liste ne montre pas un salon devenu inaccessible" do
     post "/api/v1/my/saved_messages", params: { kind: "campfire", message_id: @racine.id }, headers: ORIGINE, as: :json
     assert_response :created
-    garde = json.dig("saved_message", "id")
+    guard = json.dig("saved_message", "id")
     assert_equal "Verger", json.dig("saved_message", "channel_name")
 
     get "/api/v1/my/messaging/channels/#{@salon.id}"
-    assert_equal garde, json["messages"].find { _1["id"] == @racine.id }["garde_id"]
+    assert_equal guard, json["messages"].find { _1["id"] == @racine.id }["garde_id"]
     get "/api/v1/my/messaging"
     assert_equal 1, json.dig("messagerie", "gardes_a_traiter")
 
     get "/api/v1/my/saved_messages"
-    assert_equal [ garde ], json["saved_messages"].map { _1["id"] }
+    assert_equal [ guard ], json["saved_messages"].map { _1["id"] }
 
     @salon.update_columns(status: "trashed")
     get "/api/v1/my/saved_messages"
     assert_empty json["saved_messages"]
-    get "/api/v1/my/saved_messages/#{garde}"
+    get "/api/v1/my/saved_messages/#{guard}"
     assert_response :not_found
   end
 
@@ -179,28 +179,28 @@ class ApiMyMessagingFilsTest < ActionDispatch::IntegrationTest
 
   test "une marque devenue illisible ne se traite ni ne devient tâche (salon supprimé, conversation quittée) ; elle se retire" do
     post "/api/v1/my/saved_messages", params: { kind: "campfire", message_id: @racine.id }, headers: ORIGINE, as: :json
-    du_salon = json.dig("saved_message", "id")
+    channel = json.dig("saved_message", "id")
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     message = Current.set(user: @autre, hub: @hub) { conv.ping_messages.create!(creator: @autre, body: "Secret du direct") }
     post "/api/v1/my/saved_messages", params: { kind: "ping", message_id: message.id }, headers: ORIGINE, as: :json
-    du_direct = json.dig("saved_message", "id")
+    direct = json.dig("saved_message", "id")
 
     @salon.update_columns(status: "trashed")
     conv.remove_participant!(@moi)
 
-    [ du_salon, du_direct ].each do |garde|
-      patch "/api/v1/my/saved_messages/#{garde}", params: { saved_message: { completed: true } }, headers: ORIGINE, as: :json
+    [ channel, direct ].each do |guard|
+      patch "/api/v1/my/saved_messages/#{guard}", params: { saved_message: { completed: true } }, headers: ORIGINE, as: :json
       assert_response :not_found
       assert_not_includes response.body, "Secret"
-      post "/api/v1/my/saved_messages/#{garde}/task", headers: ORIGINE, as: :json
+      post "/api/v1/my/saved_messages/#{guard}/task", headers: ORIGINE, as: :json
       assert_response :not_found
-      assert_nil SavedMessage.find(garde).completed_at
+      assert_nil SavedMessage.find(guard).completed_at
     end
     assert_no_difference -> { PersonalReminder.count } do
-      post "/api/v1/my/saved_messages/#{du_direct}/task", headers: ORIGINE, as: :json
+      post "/api/v1/my/saved_messages/#{direct}/task", headers: ORIGINE, as: :json
     end
 
-    delete "/api/v1/my/saved_messages/#{du_direct}", headers: ORIGINE
+    delete "/api/v1/my/saved_messages/#{direct}", headers: ORIGINE
     assert_response :no_content
   end
 

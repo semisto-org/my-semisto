@@ -153,18 +153,18 @@ class PaymentTest < ActiveSupport::TestCase
   # ── 2026-12-24 : comment l'argent est arrivé ──────────────────────────────
 
   test "payé par Stripe garde le moyen du Checkout ; marqué à la main, il s'oublie" do
-    en_ligne = @participant.payments.create!(amount_cents: 5000, status: "pending", payment_method: "bancontact")
-    en_ligne.mark_paid!(payment_intent_id: "pi_moyen")
-    assert_equal "bancontact", en_ligne.reload.method_key
+    online = @participant.payments.create!(amount_cents: 5000, status: "pending", payment_method: "bancontact")
+    online.mark_paid!(payment_intent_id: "pi_moyen")
+    assert_equal "bancontact", online.reload.method_key
 
-    a_la_main = @participant.payments.create!(amount_cents: 5000, status: "pending", payment_method: "bancontact")
-    a_la_main.mark_paid!(by_hand: true)
-    assert_nil a_la_main.reload.payment_method
-    assert_equal "other", a_la_main.method_key
+    by_hand = @participant.payments.create!(amount_cents: 5000, status: "pending", payment_method: "bancontact")
+    by_hand.mark_paid!(by_hand: true)
+    assert_nil by_hand.reload.payment_method
+    assert_equal "other", by_hand.method_key
 
-    rapproche = @participant.payments.create!(amount_cents: 5000, status: "pending")
-    rapproche.mark_paid!(payment_method: "transfer")
-    assert_equal "transfer", rapproche.reload.method_key
+    reconciled = @participant.payments.create!(amount_cents: 5000, status: "pending")
+    reconciled.mark_paid!(payment_method: "transfer")
+    assert_equal "transfer", reconciled.reload.method_key
   end
 
   test "un ancien paiement Stripe lit le moyen du formulaire, sinon « en ligne »" do

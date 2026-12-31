@@ -14,12 +14,12 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
                                time_tracking_enabled: true)
     [ @orga, @invite ].each { |u| @project.project_memberships.create!(user: u) }
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
-    debut = 7.days.ago.change(hour: 9, min: 30)
+    start = 7.days.ago.change(hour: 9, min: 30)
     @recording = Recording.compose!(bucket: @project, creator: @orga, parent: @schedule,
-      recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 150.minutes),
+      recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 150.minutes),
       title: "Semisto Day — automne")
     @entry = @recording.recordable
-    @entry.update!(meeting_started_at: debut, meeting_ended_at: debut + 150.minutes)
+    @entry.update!(meeting_started_at: start, meeting_ended_at: start + 150.minutes)
     @entry.designate_organizers!([ @orga.id ])
     @entry.designate_participants!([ @orga.id, @invite.id ])
 
@@ -36,17 +36,17 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
                              { user_id: @invite.id, kilometers: 18, billable: false } ] }
     assert_response :created
 
-    corps = JSON.parse(response.body)
-    assert_equal 2, corps["recordings"].size
-    assert_equal [ "Timesheet" ], corps["recordings"].map { |r| r["recordable_type"] }.uniq
+    body = JSON.parse(response.body)
+    assert_equal 2, body["recordings"].size
+    assert_equal [ "Timesheet" ], body["recordings"].map { |r| r["recordable_type"] }.uniq
 
-    ligne = lignes.find_by(user_id: @invite.id)
-    assert_equal 2.5, ligne.hours.to_f
-    assert_equal 18, ligne.kilometers
-    assert_not ligne.billable?
-    assert_equal "Semisto Day — automne", ligne.description
-    assert_equal @entry.group_timesheet_day, ligne.worked_on
-    assert_equal @orga.id, ligne.recording.creator_id
+    row = lignes.find_by(user_id: @invite.id)
+    assert_equal 2.5, row.hours.to_f
+    assert_equal 18, row.kilometers
+    assert_not row.billable?
+    assert_equal "Semisto Day — automne", row.description
+    assert_equal @entry.group_timesheet_day, row.worked_on
+    assert_equal @orga.id, row.recording.creator_id
   end
 
   # Michael, 2026-12-17 : un participant pointe SA ligne, rattachée à
@@ -57,8 +57,8 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
            params: { hours: 2.5, people: [ { user_id: @invite.id, kilometers: 12 } ] }
     end
     assert_response :created
-    ligne = lignes.find_by!(user_id: @invite.id)
-    assert_equal [ @entry.id, 12, @invite.id ], [ ligne.schedule_entry_id, ligne.kilometers, ligne.recording.creator_id ]
+    row = lignes.find_by!(user_id: @invite.id)
+    assert_equal [ @entry.id, 12, @invite.id ], [ row.schedule_entry_id, row.kilometers, row.recording.creator_id ]
   end
 
   test "403 not_organizer : un participant ne pointe pas les heures des autres" do
@@ -110,12 +110,12 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
   end
 
   test "422 invalid : personne hors du hub, personne du tout, ou durée nulle" do
-    etranger = User.create!(email_address: "ailleurs@example.com", full_name: "Ailleurs Ourse", password: "password")
-    Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
+    foreign = User.create!(email_address: "ailleurs@example.com", full_name: "Ailleurs Ourse", password: "password")
+    Membership.create!(user: foreign, hub: hubs(:catalunya), role: "member")
 
     assert_no_difference -> { lignes.count } do
       post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_orga,
-           params: { hours: 2.5, people: [ { user_id: etranger.id } ] }
+           params: { hours: 2.5, people: [ { user_id: foreign.id } ] }
     end
     assert_response :unprocessable_content
     assert_equal "invalid", JSON.parse(response.body).dig("error", "code")
@@ -154,10 +154,10 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
   test "OpenAPI documente le chemin" do
     spec = OpenapiGenerator.call
     assert spec["paths"].key?("/recordings/{recording_id}/timesheets")
-    resume = spec.dig("paths", "/recordings/{recording_id}/timesheets", "post", "summary")
-    assert resume.present?
+    summary = spec.dig("paths", "/recordings/{recording_id}/timesheets", "post", "summary")
+    assert summary.present?
     # ISC-1238 (#1242) — le lot expose la nature complète de chaque ligne.
-    assert_match(/beyond_package/, resume)
+    assert_match(/beyond_package/, summary)
   end
 
   # ── ISC-1237/1238 (#1242) — le hors forfait par personne, par l'API ─────────
@@ -170,9 +170,9 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_response :created
 
     assert_not lignes.find_by(user_id: @orga.id).beyond_package?
-    ligne = lignes.find_by(user_id: @invite.id)
-    assert ligne.beyond_package?
-    assert ligne.billable?
+    row = lignes.find_by(user_id: @invite.id)
+    assert row.beyond_package?
+    assert row.billable?
   end
 
   # Tout ou rien : le geste est transactionnel, donc une ligne contradictoire
@@ -200,8 +200,8 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal({ "updated" => 1, "created" => 0, "trashed" => 1 }, JSON.parse(response.body))
 
-    ligne = lignes.joins(:recording).merge(Recording.active).find_by!(user_id: @invite.id)
-    assert_equal [ 3.0, 18, false, "Semisto Day, corrigé" ], [ ligne.hours.to_f, ligne.kilometers, ligne.billable?, ligne.description ]
+    row = lignes.joins(:recording).merge(Recording.active).find_by!(user_id: @invite.id)
+    assert_equal [ 3.0, 18, false, "Semisto Day, corrigé" ], [ row.hours.to_f, row.kilometers, row.billable?, row.description ]
     assert_nil lignes.joins(:recording).merge(Recording.active).find_by(user_id: @orga.id), "the unticked person's line is in the trash"
   end
 
@@ -212,9 +212,9 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
           params: { hours: 3, people: [ { user_id: @invite.id } ] }
     assert_response :success
     assert_equal({ "updated" => 1, "created" => 0, "trashed" => 0 }, JSON.parse(response.body))
-    actives = lignes.merge(Recording.active)
-    assert_equal 3.0, actives.find_by!(user_id: @invite.id).hours.to_f
-    assert_equal 2.0, actives.find_by!(user_id: @orga.id).hours.to_f, "the organizer's line is untouched"
+    active = lignes.merge(Recording.active)
+    assert_equal 3.0, active.find_by!(user_id: @invite.id).hours.to_f
+    assert_equal 2.0, active.find_by!(user_id: @orga.id).hours.to_f, "the organizer's line is untouched"
   end
 
   test "PATCH : un participant ne corrige pas les heures des autres (403 not_organizer)" do

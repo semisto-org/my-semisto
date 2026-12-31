@@ -67,9 +67,9 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   end
 
   test "le repli ne fait autorité de personne quand l'événement n'a pas de recording" do
-    orpheline = ScheduleEntry.new(starts_at: 1.day.ago)
+    orphaned = ScheduleEntry.new(starts_at: 1.day.ago)
 
-    assert_not orpheline.organized_by?(@createur), "sans recording on ne sait ni qui a créé ni quel hub"
+    assert_not orphaned.organized_by?(@createur), "sans recording on ne sait ni qui a créé ni quel hub"
   end
 
   test "Nova est exclue du repli, même quand son jeton a composé l'événement" do
@@ -127,18 +127,18 @@ class ScheduleEntryOrganizerFallbackTest < ActiveSupport::TestCase
   # ── Les autres gestes passent par la MÊME notion (une seule, un seul endroit)
 
   test "le repli ouvre aussi le démarrage, l'ordre du jour et le compte rendu" do
-    a_venir = evenement(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
+    upcoming = evenement(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 2.hours)
 
-    a_venir.start_meeting!(@createur)
-    assert a_venir.meeting_running?
+    upcoming.start_meeting!(@createur)
+    assert upcoming.meeting_running?
 
     Current.user = @createur
-    point = a_venir.agenda_items.create!(title: "Budget 2027")
-    a_venir.move_to_agenda_item!(point, @createur)
-    assert_equal point.id, a_venir.reload.current_agenda_item_id
+    point = upcoming.agenda_items.create!(title: "Budget 2027")
+    upcoming.move_to_agenda_item!(point, @createur)
+    assert_equal point.id, upcoming.reload.current_agenda_item_id
 
-    a_venir.end_meeting!(@createur)
-    assert_nothing_raised { a_venir.request_minutes!(@createur) }
+    upcoming.end_meeting!(@createur)
+    assert_nothing_raised { upcoming.request_minutes!(@createur) }
   ensure
     Current.user = nil
   end

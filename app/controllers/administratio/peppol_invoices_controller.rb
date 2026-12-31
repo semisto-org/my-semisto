@@ -18,19 +18,19 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
   # La boîte est en React (`/app/administration/peppol`) : mêmes vues, mêmes gestes. La
   # facture ouverte est une facture à traiter DU HUB ; une autre ne s'emporte pas.
   def index
-    vue = params[:vue].presence_in(VUES)
-    facture = current_hub.billit_invoices.cost.pending.find_by(id: params[:facture])&.id unless vue == "traitees"
-    redirige_vers_react(view: (vue if vue == "traitees"), invoice: facture)
+    view = params[:vue].presence_in(VUES)
+    invoice = current_hub.billit_invoices.cost.pending.find_by(id: params[:facture])&.id unless view == "traitees"
+    redirige_vers_react(view: (view if view == "traitees"), invoice: invoice)
   end
 
   # « Récupérer les factures Peppol » — relève la boîte Recommand maintenant
   # (`Administratio::RelevePeppol`, commun avec l'API de l'écran v2).
   def recuperer
-    releve = Administratio::RelevePeppol.call(current_hub)
-    if releve.etat == :non_configure
-      redirect_to administratio_peppol_invoices_path, alert: releve.message
+    statement = Administratio::RelevePeppol.call(current_hub)
+    if statement.etat == :non_configure
+      redirect_to administratio_peppol_invoices_path, alert: statement.message
     else
-      redirect_to administratio_peppol_invoices_path, notice: releve.message
+      redirect_to administratio_peppol_invoices_path, notice: statement.message
     end
   end
 
@@ -73,12 +73,12 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
   end
 
   def refus(error)
-    cle = case error
+    key = case error
     when BillitInvoice::AlreadyProcessed then "already_processed"
     when BillitInvoice::RevenueTaken then "expense_taken"
     else "invalid"
     end
     redirect_to administratio_peppol_invoices_path(facture: @invoice.id),
-                alert: t("flash.administratio_peppol_invoices.#{cle}", message: error.message)
+                alert: t("flash.administratio_peppol_invoices.#{key}", message: error.message)
   end
 end

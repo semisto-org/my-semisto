@@ -28,29 +28,29 @@ module NotesPadHelper
   }.freeze
 
   def pad_format_icon(key, size: 18)
-    chemin = PAD_ICONS[key.to_s] || ChatEditorHelper::FORMAT_ICONS.fetch(key.to_s)
-    raw %(<svg width="#{size}" height="#{size}" #{ChatEditorHelper::ICON_ATTRS}>#{chemin}</svg>)
+    path = PAD_ICONS[key.to_s] || ChatEditorHelper::FORMAT_ICONS.fetch(key.to_s)
+    raw %(<svg width="#{size}" height="#{size}" #{ChatEditorHelper::ICON_ATTRS}>#{path}</svg>)
   end
 
   # Même contrat que `chat_format_button` — `name:` reste le nom que
   # `LexicalToolbarElement#updateButtonStates` interroge pour poser
   # `aria-pressed` et `disabled` (undo/redo), il ne suit pas notre clé i18n.
   def pad_format_button(key, command:, name: nil, icon: key, testid: nil, extra_class: nil, **attrs)
-    libelle = t("ui.pad_format_#{key}")
+    label = t("ui.pad_format_#{key}")
     tag.button(pad_format_icon(icon),
       type: "button", name: name || key.to_s.dasherize,
       class: [ "lexxy-editor__toolbar-button", "tn-pad-format-button", extra_class ],
-      title: libelle, aria: { label: libelle },
+      title: label, aria: { label: label },
       data: { command: command, testid: testid || "pad-format-#{key.to_s.dasherize}" }, **attrs)
   end
 
   # Un item du panneau ··· : l'icône ET le libellé en toutes lettres — dans un
   # panneau, une icône seule ne dit plus rien.
   def pad_format_menu_item(key, command:, name: nil, icon: key, **attrs)
-    libelle = t("ui.pad_format_#{key}")
-    tag.button(safe_join([ pad_format_icon(icon, size: 16), tag.span(libelle) ]),
+    label = t("ui.pad_format_#{key}")
+    tag.button(safe_join([ pad_format_icon(icon, size: 16), tag.span(label) ]),
       type: "button", name: name || key.to_s.dasherize, role: "menuitem",
-      class: "tn-pad-format-menu-item", title: libelle,
+      class: "tn-pad-format-menu-item", title: label,
       data: { command: command, testid: "pad-format-#{key.to_s.dasherize}" }, **attrs)
   end
 end

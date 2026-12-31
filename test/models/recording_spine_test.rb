@@ -49,31 +49,31 @@ class RecordingSpineTest < ActiveSupport::TestCase
     board = Recording.compose!(bucket: @project, creator: @author, recordable: MessageBoard.new, title: "Annonces")
     message = Recording.compose!(bucket: @project, creator: @author, parent: board,
                                  recordable: Message.new(category: "Annonce"), title: "Bonjour")
-    garde = message.comment!(creator: @author, body: "<div>Je reste</div>")
-    jete = message.comment!(creator: @other, body: "<div>Je pars</div>")
+    guard = message.comment!(creator: @author, body: "<div>Je reste</div>")
+    discarded = message.comment!(creator: @other, body: "<div>Je pars</div>")
 
     assert_equal 2, message.comments.count
-    jete.trash!
+    discarded.trash!
 
-    assert_equal [ garde.id ], message.comments.pluck(:id), "le commentaire jeté quitte le fil"
+    assert_equal [ guard.id ], message.comments.pluck(:id), "le commentaire jeté quitte le fil"
     assert_equal 1, message.comments.size, "le ballon de comptage suit"
-    commentes = message.thread.select { |kind, _| kind == :comment }.map { |_, c| c.id }
-    refute_includes commentes, jete.id, "le fil daté n'affiche plus un commentaire jeté"
+    commented = message.thread.select { |kind, _| kind == :comment }.map { |_, c| c.id }
+    refute_includes commented, discarded.id, "le fil daté n'affiche plus un commentaire jeté"
   end
 
   test "restaurer un commentaire le remet à sa place chronologique dans le fil" do
     board = Recording.compose!(bucket: @project, creator: @author, recordable: MessageBoard.new, title: "Annonces")
     message = Recording.compose!(bucket: @project, creator: @author, parent: board,
                                  recordable: Message.new(category: "Annonce"), title: "Bonjour")
-    premier = message.comment!(creator: @author, body: "<div>Un</div>")
-    milieu = message.comment!(creator: @other, body: "<div>Deux</div>")
-    dernier = message.comment!(creator: @author, body: "<div>Trois</div>")
+    first = message.comment!(creator: @author, body: "<div>Un</div>")
+    middle = message.comment!(creator: @other, body: "<div>Deux</div>")
+    last = message.comment!(creator: @author, body: "<div>Trois</div>")
 
-    milieu.trash!
-    assert_equal [ premier.id, dernier.id ], message.comments.pluck(:id)
+    middle.trash!
+    assert_equal [ first.id, last.id ], message.comments.pluck(:id)
 
-    milieu.restore!
-    assert_equal [ premier.id, milieu.id, dernier.id ], message.comments.pluck(:id),
+    middle.restore!
+    assert_equal [ first.id, middle.id, last.id ], message.comments.pluck(:id),
                  "le commentaire restauré revient entre les deux, pas à la fin"
   end
 
@@ -81,17 +81,17 @@ class RecordingSpineTest < ActiveSupport::TestCase
   # plus celle qu'on lisait à l'écran.
   test "la copie d'un recording n'emporte pas les commentaires jetés" do
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @author).root_recording
-    liste = Recording.compose!(bucket: @project, creator: @author, parent: todoset,
+    list = Recording.compose!(bucket: @project, creator: @author, parent: todoset,
                                recordable: Todolist.new, title: "Semis")
-    todo = Recording.compose!(bucket: @project, creator: @author, parent: liste,
+    todo = Recording.compose!(bucket: @project, creator: @author, parent: list,
                               recordable: Todo.new, title: "Trier les graines")
     todo.comment!(creator: @author, body: "<div>Je suis copié</div>")
     todo.comment!(creator: @other, body: "<div>Je suis jeté</div>").trash!
 
-    copie = todo.copy_to_list!(liste, actor: @author, include_comments: true)
-    corps = copie.comments.map { |c| c.recordable.body.to_plain_text }
-    assert_equal 1, corps.size
-    assert_match(/copié/, corps.first)
+    copy = todo.copy_to_list!(list, actor: @author, include_comments: true)
+    body = copy.comments.map { |c| c.recordable.body.to_plain_text }
+    assert_equal 1, body.size
+    assert_match(/copié/, body.first)
   end
 
   # Un commentaire jeté restait lisible d'un lien PUBLIC — le trou le plus cher
@@ -101,10 +101,10 @@ class RecordingSpineTest < ActiveSupport::TestCase
     message = Recording.compose!(bucket: @project, creator: @author, parent: board,
                                  recordable: Message.new(category: "Annonce"), title: "Bonjour")
     message.comment!(creator: @author, body: "<div>Public</div>")
-    jete = message.comment!(creator: @other, body: "<div>Secret</div>")
-    jete.trash!
+    discarded = message.comment!(creator: @other, body: "<div>Secret</div>")
+    discarded.trash!
 
-    lien = PublicLink.create!(recording: message, creator: @author, include_comments: true)
-    refute_includes lien.visible_comments.map(&:id), jete.id
+    link = PublicLink.create!(recording: message, creator: @author, include_comments: true)
+    refute_includes link.visible_comments.map(&:id), discarded.id
   end
 end

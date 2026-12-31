@@ -59,8 +59,8 @@ class EventRegistration < ApplicationRecord
   def assign_answers(raw)
     raw = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : (raw || {}).to_h
     self.answers = form.fields.each_with_object({}) do |f, acc|
-      valeur = clean_answer(f, raw[f["id"]])
-      acc[f["id"]] = valeur unless valeur.blank? || valeur == false
+      value = clean_answer(f, raw[f["id"]])
+      acc[f["id"]] = value unless value.blank? || value == false
     end
   end
 

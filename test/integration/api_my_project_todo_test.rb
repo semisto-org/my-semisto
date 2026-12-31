@@ -222,8 +222,8 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_nil read(todo(@list, "Sans date")).dig("todo", "repeat"), "a rule needs an anchor"
 
     closed, set = project("Fermé")
-    lecture = todo(list("Liste", todoset: set, project: closed), "Lire", project: closed, due_on: Date.current + 3)
-    assert_nil read(lecture, project: closed).dig("todo", "repeat")
+    reading = todo(list("Liste", todoset: set, project: closed), "Lire", project: closed, due_on: Date.current + 3)
+    assert_nil read(reading, project: closed).dig("todo", "repeat")
   end
 
   test "changing the rule through PATCH /todos/:id: set, change with an end date, stop; a reader and a forged rule change nothing" do
@@ -249,10 +249,10 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_equal "none", read(t).dig("todo", "repeat", "rule"), "a rule outside the palette poses nothing"
 
     closed, set = project("Fermé")
-    lecture = todo(list("Liste", todoset: set, project: closed), "Lire", project: closed, due_on: Date.current + 3)
-    write(:patch, "/api/v1/todos/#{lecture.id}", { recurrence: "weekly" })
+    reading = todo(list("Liste", todoset: set, project: closed), "Lire", project: closed, due_on: Date.current + 3)
+    write(:patch, "/api/v1/todos/#{reading.id}", { recurrence: "weekly" })
     assert_response :forbidden
-    assert_equal "none", lecture.recordable.reload.recurrence
+    assert_equal "none", reading.recordable.reload.recurrence
   end
 
   test "the project resolves in its own hub, without X-Hub-Id" do
@@ -297,21 +297,21 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
   # membre se lit et s'écrit comme un projet ordinaire (renommer, cocher, déplacer dans une autre liste).
   test "an Academy session I belong to opens its to-dos and writes them like any project" do
     academy, set = project("Taille d'hiver", kind: "academy", member: true)
-    logistique = list("Logistique", todoset: set, project: academy)
-    avant = list("Avant", todoset: set, project: academy)
-    t = todo(logistique, "Réserver la salle", project: academy)
+    logistics = list("Logistique", todoset: set, project: academy)
+    before = list("Avant", todoset: set, project: academy)
+    t = todo(logistics, "Réserver la salle", project: academy)
     page = read(t, project: academy)
     assert_equal "Réserver la salle", page.dig("todo", "title")
 
     write(:patch, "/api/v1/todos/#{t.id}", { title: "Réserver la grande salle", completed: true })
     assert_response :success
     assert_equal "Réserver la grande salle", read(t, project: academy).dig("todo", "title")
-    write(:patch, "/api/v1/recordings/#{t.id}/move", { destination_parent_id: avant.id })
+    write(:patch, "/api/v1/recordings/#{t.id}/move", { destination_parent_id: before.id })
     assert_response :success
-    assert_equal avant.id, t.reload.parent_id, "glisser une tâche dans une autre liste de la session (v1 : todo-drag)"
-    write(:patch, "/api/v1/todolists/#{avant.id}", { title: "Avant la session" })
+    assert_equal before.id, t.reload.parent_id, "glisser une tâche dans une autre liste de la session (v1 : todo-drag)"
+    write(:patch, "/api/v1/todolists/#{before.id}", { title: "Avant la session" })
     assert_response :success
-    assert_equal "Avant la session", avant.reload.title.squish
+    assert_equal "Avant la session", before.reload.title.squish
   end
 
   test "closed Academy session and a hub I am not in: 404; no session: 401" do
@@ -400,14 +400,14 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_includes page["comments"].last["body_html"], "rang 1"
     assert page["subscribed"]
     # What the comment's ••• menu reads (`CommentMenuFields`, shared with meetings).
-    mien = page["comments"].last
-    assert mien["can_edit"]
-    assert mien["can_trash"]
-    assert mien["can_boost"]
-    assert_not mien["bookmarked"]
-    assert_equal [], mien["boosts"]
-    assert_kind_of Array, mien["notified"]
-    assert_match(/\.\d{3}/, mien["created_at"])
+    mine = page["comments"].last
+    assert mine["can_edit"]
+    assert mine["can_trash"]
+    assert mine["can_boost"]
+    assert_not mine["bookmarked"]
+    assert_equal [], mine["boosts"]
+    assert_kind_of Array, mine["notified"]
+    assert_match(/\.\d{3}/, mine["created_at"])
 
     write(:delete, "/api/v1/recordings/#{t.id}")
     assert_response :no_content

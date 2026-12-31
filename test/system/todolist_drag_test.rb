@@ -74,8 +74,8 @@ class TodolistDragTest < ApplicationSystemTestCase
 
     # Puis la preuve du rechargement : l'écran rend le nouvel ordre.
     visit todoset_path(@todoset, ancienne: 1)
-    rendu = all("[data-todolist-drag-list-id]").map { |el| el["data-todolist-drag-list-id"].to_i }
-    assert_equal [ @c.id, @a.id, @b.id ], rendu
+    render = all("[data-todolist-drag-list-id]").map { |el| el["data-todolist-drag-list-id"].to_i }
+    assert_equal [ @c.id, @a.id, @b.id ], render
     screenshot_fullpage("738-todoset-apres")
   end
 
@@ -84,10 +84,10 @@ class TodolistDragTest < ApplicationSystemTestCase
   # lâchée sur ses TÂCHES, là où l'œil vise, la liste revenait sans rien dire.
   test "une LISTE lâchée sur les TÂCHES d'une autre liste s'y range" do
     visit todoset_path(@todoset, ancienne: 1)
-    tache = @b.children.where(recordable_type: "Todo").first
+    task = @b.children.where(recordable_type: "Todo").first
     # « Récolte » se dépose sur la tâche de « Plantation » — sa première ligne,
     # dans la moitié haute du bloc, donc AVANT lui.
-    drag "[data-testid='todolist-drag-handle-#{@c.id}']", "li[data-todo-drag-id='#{tache.id}']"
+    drag "[data-testid='todolist-drag-handle-#{@c.id}']", "li[data-todo-drag-id='#{task.id}']"
 
     assert_eventually([ "Semis", "Récolte", "Plantation" ]) { list_order }
     # Le filet d'atterrissage ne survit pas au geste.
@@ -100,29 +100,29 @@ class TodolistDragTest < ApplicationSystemTestCase
     assert_eventually([ "Mettre en terre", "Préparer le sol" ]) { @a.todo_groups.map(&:title) }
 
     visit todoset_path(@todoset, ancienne: 1)
-    rendu = all("[data-todolist-drag-group-id]").map { |el| el["data-todolist-drag-group-id"].to_i }
-    assert_equal [ @g2.id, @g1.id ], rendu
+    render = all("[data-todolist-drag-group-id]").map { |el| el["data-todolist-drag-group-id"].to_i }
+    assert_equal [ @g2.id, @g1.id ], render
   end
 
   test "déposer un groupe sur une AUTRE liste ne le déplace pas" do
     visit todoset_path(@todoset, ancienne: 1)
-    ordre_initial = @a.todo_groups.map(&:title)
+    initial_order = @a.todo_groups.map(&:title)
     # Le groupe est traîné jusqu'à l'en-tête d'une AUTRE liste : refus propre —
     # rien ne bouge, ni au DOM ni en base.
     drag "[data-testid='todo-group-drag-handle-#{@g1.id}']", "[data-testid='todolist-drag-handle-#{@b.id}']"
     sleep 0.5 # laisser la chance à un PATCH indu de partir
     assert_equal @a.id, @g1.reload.parent_id
-    assert_equal ordre_initial, @a.todo_groups.map(&:title)
+    assert_equal initial_order, @a.todo_groups.map(&:title)
     assert_equal [ "Semis", "Plantation", "Récolte" ], list_order
   end
 
   test "le drag des TÂCHES (ISC-613) ne régresse pas — les deux gestes cohabitent" do
     visit todoset_path(@todoset, ancienne: 1)
-    tache = @b.children.where(recordable_type: "Todo").first
+    task = @b.children.where(recordable_type: "Todo").first
     # La tâche de « Plantation » se dépose dans « Semis » : c'est le geste
     # ISC-613, inchangé, sur un écran qui porte désormais AUSSI le drag de listes.
-    drag "li[data-todo-drag-id='#{tache.id}']", "[data-todo-drag-container-id='#{@a.id}']"
-    assert_eventually(@a.id) { tache.reload.parent_id }
+    drag "li[data-todo-drag-id='#{task.id}']", "[data-todo-drag-container-id='#{@a.id}']"
+    assert_eventually(@a.id) { task.reload.parent_id }
     # Et les listes n'ont pas bougé : le geste tâche n'a pas volé l'autre.
     assert_equal [ "Semis", "Plantation", "Récolte" ], list_order
   end

@@ -38,9 +38,9 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
   test "un message est une ligne de liste, pas une carte" do
     get message_board_path(@board, ancienne: 1)
 
-    ligne = css_select("[data-testid=mb-message-row]").first
-    assert ligne, "les messages se rendent en liste"
-    classes = ligne["class"].to_s
+    row = css_select("[data-testid=mb-message-row]").first
+    assert row, "les messages se rendent en liste"
+    classes = row["class"].to_s
     assert_includes classes, "border-b", "leur ligne se sépare de la suivante par un filet"
     assert_not_includes classes, "rounded-2xl"
     assert_not_includes classes, "shadow"
@@ -54,14 +54,14 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
     # On compare les deux BLOCS de texte, dans la ligne : l'avatar précède le
     # titre dans le DOM (c'est leur colonne de gauche, 40 px) et porte le nom
     # en `title`, ce qui rendrait une comparaison sur la chaîne trompeuse.
-    ligne = css_select("[data-testid=mb-message-row]").first.to_s
-    titre = css_select("[data-testid=mb-message-title]").first
+    row = css_select("[data-testid=mb-message-row]").first.to_s
+    title = css_select("[data-testid=mb-message-title]").first
     signature = css_select("[data-testid=mb-message-byline]").first
-    assert titre
+    assert title
     assert signature, "la signature vit dans son propre bloc de méta"
-    assert_includes titre["class"].to_s, "text-base", "16 px mesurés chez eux"
-    assert_includes titre["class"].to_s, "font-bold", "poids 700 mesuré chez eux"
-    assert ligne.index(titre.to_s) < ligne.index(signature.to_s),
+    assert_includes title["class"].to_s, "text-base", "16 px mesurés chez eux"
+    assert_includes title["class"].to_s, "font-bold", "poids 700 mesuré chez eux"
+    assert row.index(title.to_s) < row.index(signature.to_s),
       "l'auteur venait avant le sujet : on savait qui avant de savoir quoi"
   end
 
@@ -70,9 +70,9 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
   test "la liste occupe la largeur du panneau" do
     get message_board_path(@board, ancienne: 1)
 
-    liste = css_select("[data-testid=mb-message-list]").first
-    assert liste
-    assert_not_includes liste["class"].to_s, "max-w-"
+    list = css_select("[data-testid=mb-message-list]").first
+    assert list
+    assert_not_includes list["class"].to_s, "max-w-"
   end
 
   # L'avatar fait 40 px chez eux — c'est la même colonne que dans le chat.

@@ -19,8 +19,8 @@ module Api
 
       def assemblees
         structure = structure_demandee
-        vue = ::Administratio::AssembleesVue.new(hub: current_hub, structure: structure)
-        render json: { administratif_assemblees: cadre(structure, exercice_demande).merge(vue.as_json) }
+        view = ::Administratio::AssembleesVue.new(hub: current_hub, structure: structure)
+        render json: { administratif_assemblees: cadre(structure, exercice_demande).merge(view.as_json) }
       end
 
       # La gouvernance regarde toujours UNE structure : celle demandée, sinon la
@@ -44,10 +44,10 @@ module Api
         rescue Date::Error
           nil
         end
-        motif = if date.nil? then :ubo_bad_date
+        reason = if date.nil? then :ubo_bad_date
         elsif date > Date.current then :ubo_future_date
         end
-        return render_error("ubo_bad_date", :unprocessable_content, messages: [ I18n.t("administratio.governance.#{motif}") ]) if motif
+        return render_error("ubo_bad_date", :unprocessable_content, messages: [ I18n.t("administratio.governance.#{reason}") ]) if reason
         structure_gouvernee.update!(ubo_confirmed_on: date)
         render json: { administratif_gouvernance: corps_gouvernance }
       end
@@ -62,8 +62,8 @@ module Api
         structure = structure_gouvernee
         admin = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
         return cadre(nil, exercice_demande).merge(::Administratio::GouvernanceVue.sans_structure(admin: admin)) unless structure
-        vue = ::Administratio::GouvernanceVue.new(hub: current_hub, structure: structure, admin: admin)
-        cadre(structure, exercice_demande).merge(vue.as_json)
+        view = ::Administratio::GouvernanceVue.new(hub: current_hub, structure: structure, admin: admin)
+        cadre(structure, exercice_demande).merge(view.as_json)
       end
     end
   end

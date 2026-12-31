@@ -51,11 +51,11 @@ class ContactsListe
   # Filtre « membre ASBL » de la v1 (P6) : le Member EFFECTIF, relié ou résolu
   # par e-mail. `on` = membre, `off` = tout le reste. Sous-requêtes sur members
   # (portée globale), le scope reste celui du hub.
-  def self.filtrer_acces(scope, valeur)
+  def self.filtrer_acces(scope, value)
     enabled        = Member.where(id: MemberEnrollment.select(:member_id))
     enabled_ids    = enabled.select(:id).to_sql
     enabled_emails = enabled.select(:email).to_sql # members.email est normalisé (downcase)
-    case valeur
+    case value
     when "on"
       scope.where("contacts.member_id IN (#{enabled_ids}) OR LOWER(contacts.email) IN (#{enabled_emails})")
     when "off"
@@ -69,9 +69,9 @@ class ContactsListe
 
   # Le tri de la v1 : sans paramètre, Mise à jour décroissante. NULLS LAST pour
   # ne pas remonter les vides.
-  def self.ordre(tri, sens)
-    if TRIS.key?(tri)
-      Arel.sql("#{TRIS[tri]} #{sens == "desc" ? "DESC" : "ASC"} NULLS LAST")
+  def self.ordre(sort, direction)
+    if TRIS.key?(sort)
+      Arel.sql("#{TRIS[sort]} #{direction == "desc" ? "DESC" : "ASC"} NULLS LAST")
     else
       Arel.sql("#{TRIS[TRI_DEFAUT]} DESC NULLS LAST")
     end
@@ -122,25 +122,25 @@ class ContactsListe
   # cellule qui commencerait par = + - @ est neutralisée (injection de formule).
   def to_csv
     contacts = filtre.includes({ member: :user }, :tags, :linked_organisations).order(self.class.ordre(tri, sens)).to_a
-    lignes = lignes(contacts)
-    entetes = [ "Nom", "E-mail", "Téléphone" ]
-    entetes << "Organisations" if type == "person"
-    entetes << "Site web" if type == "organisation"
-    entetes << "Étiquettes"
-    entetes += [ "Accès My Semisto", "Dernière connexion" ] if type == "person"
-    entetes << "Mise à jour"
-    par_id = contacts.index_by(&:id)
+    rows = lignes(contacts)
+    headers = [ "Nom", "E-mail", "Téléphone" ]
+    headers << "Organisations" if type == "person"
+    headers << "Site web" if type == "organisation"
+    headers << "Étiquettes"
+    headers += [ "Accès My Semisto", "Dernière connexion" ] if type == "person"
+    headers << "Mise à jour"
+    by_id = contacts.index_by(&:id)
     "\uFEFF" + CSV.generate(col_sep: ";") do |csv|
-      csv << entetes
-      lignes.each do |l|
-        c = par_id.fetch(l[:id])
-        rangee = [ l[:nom], c.email, c.phone ]
-        rangee << l[:organisations].join(", ") if type == "person"
-        rangee << l[:site] if type == "organisation"
-        rangee << l[:etiquettes].join(", ")
-        rangee += [ ACCES_CSV[l[:acces]], l[:derniere_visite] && I18n.l(Time.zone.parse(l[:derniere_visite]), format: "%d/%m/%Y") ] if type == "person"
-        rangee << I18n.l(c.updated_at, format: "%d/%m/%Y")
-        csv << rangee.map { |v| sans_formule(v) }
+      csv << headers
+      rows.each do |l|
+        c = by_id.fetch(l[:id])
+        row = [ l[:nom], c.email, c.phone ]
+        row << l[:organisations].join(", ") if type == "person"
+        row << l[:site] if type == "organisation"
+        row << l[:etiquettes].join(", ")
+        row += [ ACCES_CSV[l[:acces]], l[:derniere_visite] && I18n.l(Time.zone.parse(l[:derniere_visite]), format: "%d/%m/%Y") ] if type == "person"
+        row << I18n.l(c.updated_at, format: "%d/%m/%Y")
+        csv << row.map { |v| sans_formule(v) }
       end
     end
   end
@@ -163,13 +163,13 @@ class ContactsListe
   end
 
   def lignes(contacts)
-    personnes = type == "organisation" ? ContactLink.where(organisation_contact_id: contacts.map(&:id)).group(:organisation_contact_id).count : {}
-    par_email = membres_par_email(contacts)
-    membres = contacts.map { |c| membre_effectif(c, par_email) }.compact
-    asbl = MemberEnrollment.where(member_id: membres.map(&:id)).distinct.pluck(:member_id).to_set
+    people = type == "organisation" ? ContactLink.where(organisation_contact_id: contacts.map(&:id)).group(:organisation_contact_id).count : {}
+    by_email = membres_par_email(contacts)
+    members = contacts.map { |c| membre_effectif(c, by_email) }.compact
+    asbl = MemberEnrollment.where(member_id: members.map(&:id)).distinct.pluck(:member_id).to_set
     contacts.map do |c|
-      membre = membre_effectif(c, par_email)
-      vu = membre && [ membre.last_seen_at, membre.user&.last_seen_at ].compact.max
+      member = membre_effectif(c, by_email)
+      seen = member && [ member.last_seen_at, member.user&.last_seen_at ].compact.max
       {
         id: c.id,
         nom: c.display_name,
@@ -183,21 +183,21 @@ class ContactsListe
         logo_url: OrganisationLogo.url(c),
         site: c.organisation? ? UrlWeb.sure(c.website_url) : nil,
         ville: c.organisation? ? c.city.presence : nil,
-        personnes: c.organisation? ? personnes.fetch(c.id, 0) : nil,
-        acces: acces_de(c, membre, asbl),
-        derniere_visite: vu&.iso8601,
-        jamais_venu: c.person? && vu.nil? && membre.present? && (membre.user.present? || asbl.include?(membre.id) || membre.portal_reachable?),
+        personnes: c.organisation? ? people.fetch(c.id, 0) : nil,
+        acces: acces_de(c, member, asbl),
+        derniere_visite: seen&.iso8601,
+        jamais_venu: c.person? && seen.nil? && member.present? && (member.user.present? || asbl.include?(member.id) || member.portal_reachable?),
         mis_a_jour: c.updated_at.iso8601
       }
     end
   end
 
   # `contacts/_portal_toggle` : admins du hub, personnes seulement.
-  def acces_de(contact, membre, asbl)
+  def acces_de(contact, member, asbl)
     return nil unless admin? && contact.person?
     return "sans_email" if contact.email.blank?
 
-    membre && asbl.include?(membre.id) ? "membre" : "promouvoir"
+    member && asbl.include?(member.id) ? "membre" : "promouvoir"
   end
 
   # `ContactsManageable#resolve_members_by_email` : un seul lot, adresses
@@ -211,8 +211,8 @@ class ContactsListe
     index
   end
 
-  def membre_effectif(contact, par_email)
-    contact.member || (contact.email.present? ? par_email[contact.email.downcase] : nil)
+  def membre_effectif(contact, by_email)
+    contact.member || (contact.email.present? ? by_email[contact.email.downcase] : nil)
   end
 
   # `ContactsHelper#contact_initials`.
@@ -222,5 +222,5 @@ class ContactsListe
   end
 
   # L'injection de formule, écrite une fois (`CelluleCsv`).
-  def sans_formule(valeur) = CelluleCsv.sans_formule(valeur)
+  def sans_formule(value) = CelluleCsv.sans_formule(value)
 end

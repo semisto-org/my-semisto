@@ -27,10 +27,10 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
       )
       assert_equal 3, GoogleMeet::Client.new(transport: double).participants_en_ligne("abc-defg-hij")
 
-      liste = double.lectures.first
-      assert_equal "https://meet.googleapis.com/v2/conferenceRecords", liste[:url]
-      assert_equal %(space.meeting_code = "abc-defg-hij" AND end_time IS NULL), liste[:params][:filter]
-      assert_equal "un-jeton", liste[:bearer]
+      list = double.lectures.first
+      assert_equal "https://meet.googleapis.com/v2/conferenceRecords", list[:url]
+      assert_equal %(space.meeting_code = "abc-defg-hij" AND end_time IS NULL), list[:params][:filter]
+      assert_equal "un-jeton", list[:bearer]
 
       participants = double.lectures.second
       assert_equal "https://meet.googleapis.com/v2/conferenceRecords/conf-1/participants", participants[:url]
@@ -49,8 +49,8 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
 
   test "la façade rend nil quand Google refuse, sans lever, et nil sans configuration" do
     avec_env(IDENTIFIANTS) do
-      erreur = ->(_code) { raise GoogleMeet::ApiError.new("403 nope", code: "PERMISSION_DENIED") }
-      stub_singleton_instance(GoogleMeet::Client, :participants_en_ligne, erreur) do
+      error = ->(_code) { raise GoogleMeet::ApiError.new("403 nope", code: "PERMISSION_DENIED") }
+      stub_singleton_instance(GoogleMeet::Client, :participants_en_ligne, error) do
         assert_nil GoogleMeet.presents("https://meet.google.com/abc-defg-hij")
       end
     end
@@ -61,22 +61,22 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
   end
 
   test "le créneau : 15 min avant, pendant, 30 min après ; jamais annulé ni terminé ni hors Meet" do
-    debut = Time.zone.parse("2026-10-28 10:00")
-    entry = ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour, location: "https://meet.google.com/abc-defg-hij")
+    start = Time.zone.parse("2026-10-28 10:00")
+    entry = ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour, location: "https://meet.google.com/abc-defg-hij")
 
-    assert_not entry.meet_presence_window?(debut - 16.minutes)
-    assert entry.meet_presence_window?(debut - 14.minutes)
-    assert entry.meet_presence_window?(debut + 30.minutes)
-    assert entry.meet_presence_window?(debut + 1.hour + 29.minutes)
-    assert_not entry.meet_presence_window?(debut + 1.hour + 31.minutes)
+    assert_not entry.meet_presence_window?(start - 16.minutes)
+    assert entry.meet_presence_window?(start - 14.minutes)
+    assert entry.meet_presence_window?(start + 30.minutes)
+    assert entry.meet_presence_window?(start + 1.hour + 29.minutes)
+    assert_not entry.meet_presence_window?(start + 1.hour + 31.minutes)
 
-    entry.meeting_started_at = debut - 2.hours
-    assert entry.meet_presence_window?(debut + 5.hours), "réunion démarrée : on compte, quelle que soit l'heure"
-    entry.meeting_ended_at = debut
-    assert_not entry.meet_presence_window?(debut + 10.minutes), "réunion terminée : plus de pastille"
+    entry.meeting_started_at = start - 2.hours
+    assert entry.meet_presence_window?(start + 5.hours), "réunion démarrée : on compte, quelle que soit l'heure"
+    entry.meeting_ended_at = start
+    assert_not entry.meet_presence_window?(start + 10.minutes), "réunion terminée : plus de pastille"
 
-    zoom = ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour, location: "https://zoom.us/j/1")
-    assert_not zoom.meet_presence_window?(debut + 10.minutes)
+    zoom = ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour, location: "https://zoom.us/j/1")
+    assert_not zoom.meet_presence_window?(start + 10.minutes)
   end
 
   private
@@ -108,11 +108,11 @@ class GoogleMeetPresenceTest < ActiveSupport::TestCase
     klass.send(:define_method, name, original)
   end
 
-  def avec_env(valeurs)
-    avant = valeurs.keys.index_with { |cle| ENV[cle] }
-    valeurs.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+  def avec_env(values)
+    before = values.keys.index_with { |key| ENV[key] }
+    values.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
     yield
   ensure
-    avant.each { |cle, valeur| valeur.nil? ? ENV.delete(cle) : ENV[cle] = valeur }
+    before.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end

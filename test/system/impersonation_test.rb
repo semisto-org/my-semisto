@@ -97,16 +97,16 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     attendre_en_base!("session encore ouverte") { ImpersonationSession.open.none? }
   end
 
-  def assert_languette_au_dessus_du_titre(contexte)
+  def assert_languette_au_dessus_du_titre(context)
     assert_selector "h1"
-    ecart = page.evaluate_script(<<~JS)
+    gap = page.evaluate_script(<<~JS)
       (() => {
         const l = document.querySelector('[data-testid=prise-identite-languette]').getBoundingClientRect()
         const h = document.querySelector('main h1').getBoundingClientRect()
         return h.top - l.bottom
       })()
     JS
-    assert_operator ecart, :>=, 0, "la languette recouvre le titre (#{contexte})"
+    assert_operator gap, :>=, 0, "la languette recouvre le titre (#{context})"
   end
 
   # ── ISC-1363/1364 (#1321) — L'ÉDITEUR SOUS PRISE D'IDENTITÉ ─────────────────
@@ -246,8 +246,8 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     # Deux mesures, pas une : la géométrie (le nœud est-il DANS le cadre ?) et le
     # hit-testing (un clic l'atteint-il ?). La première nomme le défaut d'ISC-1363
     # en clair ; la seconde est celle qui compte pour un doigt.
-    def assert_bas_de_leditateur_atteignable(contexte)
-      mesure = page.evaluate_script(<<~JS)
+    def assert_bas_de_leditateur_atteignable(context)
+      measure = page.evaluate_script(<<~JS)
         (() => {
           const z = document.querySelector('[data-testid=canvas-zoom]')
           if (!z) return { erreur: 'pas de bande basse' }
@@ -259,12 +259,12 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
                    atteint: !!(el && el.closest('[data-testid=canvas-zoom]')) }
         })()
       JS
-      assert_nil mesure["erreur"], "#{contexte} : #{mesure['erreur']}"
-      assert_operator mesure["bas"], :<=, mesure["fenetre"],
-        "#{contexte} : le bas de la bande basse est à #{mesure['bas']} px pour une fenêtre de " \
-        "#{mesure['fenetre']} px — il est coupé, exactement le défaut d'ISC-1363"
-      assert mesure["atteint"],
-        "#{contexte} : aucun clic n'atteint le bas de la bande basse de l'éditeur"
+      assert_nil measure["erreur"], "#{context} : #{measure['erreur']}"
+      assert_operator measure["bas"], :<=, measure["fenetre"],
+        "#{context} : le bas de la bande basse est à #{measure['bas']} px pour une fenêtre de " \
+        "#{measure['fenetre']} px — il est coupé, exactement le défaut d'ISC-1363"
+      assert measure["atteint"],
+        "#{context} : aucun clic n'atteint le bas de la bande basse de l'éditeur"
     end
 
     # Capture cadrée sur la FENÊTRE, et sur sa hauteur RÉELLE : ce qui est en
@@ -279,8 +279,8 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     # l'espace vide entre le titre et les boutons. On le MESURE : aucun des
     # éléments utiles du chrome ne croise son rectangle, et un clic au centre de
     # chacun l'atteint encore.
-    def assert_languette_hors_du_chrome(contexte)
-      mesure = page.evaluate_script(<<~JS)
+    def assert_languette_hors_du_chrome(context)
+      measure = page.evaluate_script(<<~JS)
         (() => {
           const tab = document.querySelector('[data-testid=impersonation-tab]')
           if (!tab) return { erreur: 'pas de languette' }
@@ -298,18 +298,18 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
           return { chevauches, languette: [Math.round(t.left), Math.round(t.right)] }
         })()
       JS
-      assert_nil mesure["erreur"], "#{contexte} : #{mesure['erreur']}"
-      assert_empty mesure["chevauches"],
-        "#{contexte} : la languette (x #{mesure['languette'].join('→')}) recouvre #{mesure['chevauches'].join(', ')}"
+      assert_nil measure["erreur"], "#{context} : #{measure['erreur']}"
+      assert_empty measure["chevauches"],
+        "#{context} : la languette (x #{measure['languette'].join('→')}) recouvre #{measure['chevauches'].join(', ')}"
     end
 
-    def capture_de_leditateur(nom)
+    def capture_de_leditateur(name)
       dir = Rails.root.join("tmp", "screenshots")
       FileUtils.mkdir_p(dir)
-      largeur = page.evaluate_script("document.documentElement.clientWidth").to_i
-      hauteur = page.evaluate_script("window.innerHeight").to_i
-      capturer_cadre!(dir.join("#{nom}.png").to_s,
-                      { "x" => 0, "y" => 0, "width" => largeur, "height" => hauteur })
+      width = page.evaluate_script("document.documentElement.clientWidth").to_i
+      height = page.evaluate_script("window.innerHeight").to_i
+      capturer_cadre!(dir.join("#{name}.png").to_s,
+                      { "x" => 0, "y" => 0, "width" => width, "height" => height })
     end
   end
 
@@ -327,8 +327,8 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
   # posée) puis `js_submit` (requestSubmit sur le form du bouton).
   # v2 : la recherche vit dans l'adresse de l'écran React (`?q=`), le même
   # chemin que le formulaire ; la saisie au clavier se perd sur ce banc.
-  def chercher!(motif)
-    visit "/app/network/impersonations?#{{ q: motif }.to_query}"
+  def chercher!(reason)
+    visit "/app/network/impersonations?#{{ q: reason }.to_query}"
     assert_selector "[data-testid=prises-identite-recherche]"
   end
 end

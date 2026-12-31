@@ -14,13 +14,13 @@ class DocumentDuProjet
 
   attr_reader :user, :projet, :hub, :document
 
-  def initialize(user, projet, hub, document_id)
+  def initialize(user, project, hub, document_id)
     @user = user
-    @projet = projet
+    @projet = project
     @hub = hub
-    @document = Recording.where(bucket: projet, recordable_type: "Document").where.not(status: "trashed")
+    @document = Recording.where(bucket: project, recordable_type: "Document").where.not(status: "trashed")
                          .includes(:creator, recordable: :rich_text_body).find(document_id)
-    raise ActiveRecord::RecordNotFound unless CoffresDuProjet.new(projet, hub).rattache?(@document)
+    raise ActiveRecord::RecordNotFound unless CoffresDuProjet.new(project, hub).rattache?(@document)
   end
 
   def as_json(*)

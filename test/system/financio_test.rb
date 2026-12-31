@@ -13,8 +13,8 @@ class FinancioTest < ApplicationSystemTestCase
 
   # Le curseur est un champ contrôlé par React : sa valeur passe par le setter
   # natif, puis l'événement que React écoute.
-  def glisser(curseur, valeur)
-    page.execute_script(<<~JS, curseur, valeur.to_s)
+  def glisser(cursor, value)
+    page.execute_script(<<~JS, cursor, value.to_s)
       const [el, v] = arguments
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v)
       el.dispatchEvent(new Event("input", { bubbles: true }))
@@ -33,11 +33,11 @@ class FinancioTest < ApplicationSystemTestCase
     visit financio_decide_path
     assert_current_path "/app/finances/decide", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=finances-simulator]", wait: ATTENTE_SERVEUR
-    marge = find("[data-testid=finances-simulator-margin] output")
-    avant = marge.text
+    margin = find("[data-testid=finances-simulator-margin] output")
+    before = margin.text
     assert_no_difference -> { @hub.expenses.count + @hub.revenues.count } do
       glisser(find("[data-testid=finances-simulator-extra]"), 15_000)
-      assert_no_selector "[data-testid=finances-simulator-margin] output", exact_text: avant, wait: ATTENTE_SERVEUR
+      assert_no_selector "[data-testid=finances-simulator-margin] output", exact_text: before, wait: ATTENTE_SERVEUR
     end
     assert_equal "ok", find("[data-testid=finances-simulator-margin]")["data-state"]
     screenshot_responsive("financio-decider")
@@ -76,8 +76,8 @@ class FinancioTest < ApplicationSystemTestCase
         assert_selector "[data-testid=finances-nav]", wait: ATTENTE_SERVEUR
         # le contenu, pas seulement le cadre (Semos fermés : une phrase, sans titre)
         assert_selector "main#contenu h2, [data-testid=finances-semos-not-open]", wait: ATTENTE_SERVEUR
-        largeurs = page.evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
-        assert largeurs[0] <= largeurs[1], "#{screen} déborde : scrollWidth #{largeurs[0]} > innerWidth #{largeurs[1]}"
+        widths = page.evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
+        assert widths[0] <= widths[1], "#{screen} déborde : scrollWidth #{widths[0]} > innerWidth #{widths[1]}"
         assert_empty page.evaluate_script(hors_du_panneau("main#contenu")), "#{screen} : un bloc sort de sa carte"
       end
     end
@@ -93,7 +93,7 @@ class FinancioTest < ApplicationSystemTestCase
   # défaut celui du panneau — et un conteneur qui défile ou rogne absout ce
   # qu'il contient : c'est le geste voulu pour les grands tableaux.
   # Le panneau : `main > [data-panel]` pour un écran Rails, `main#contenu` en v2.
-  def hors_du_panneau(panneau) = HORS_DU_PANNEAU.sub("PANNEAU", panneau)
+  def hors_du_panneau(panel) = HORS_DU_PANNEAU.sub("PANNEAU", panel)
 
   HORS_DU_PANNEAU = <<~JS.freeze
     (() => {
@@ -124,9 +124,9 @@ class FinancioTest < ApplicationSystemTestCase
   JS
 
   test "à 390 px, le Reporting d'un projet de design reste dans son panneau, même avec un long libellé" do
-    longue = @hub.expenses.create!(name: "Plants, tuteurs, protections anti-chevreuils et fournitures du chantier — deuxième saison",
+    long = @hub.expenses.create!(name: "Plants, tuteurs, protections anti-chevreuils et fournitures du chantier — deuxième saison",
                                    amount_excl_vat_cents: 12_345, vat_rate: "0", status: "paid", invoice_date: Date.current - 2)
-    longue.allocations.create!(project: @world[:project], amount_cents: 12_345)
+    long.allocations.create!(project: @world[:project], amount_cents: 12_345)
     sign_in_as @user
     en_mobile do
       visit project_reporting_path(@world[:project], ancienne: 1)

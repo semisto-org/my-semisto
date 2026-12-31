@@ -28,23 +28,23 @@ class Administratio::FraisKmVue
 
   def as_json(*)
     admin = hub.memberships.exists?(user_id: user.id, role: "admin")
-    visibles = sur_exercice(MileageClaim.visible_to(user, hub))
-    scope = visibles.with_status(statut)
-    comptes = visibles.group(:status).count
-    lignes = scope.recent.includes(:user, :expense).limit(plafond).to_a
+    visible = sur_exercice(MileageClaim.visible_to(user, hub))
+    scope = visible.with_status(statut)
+    accounts = visible.group(:status).count
+    rows = scope.recent.includes(:user, :expense).limit(plafond).to_a
     total = scope.count
     {
       filtres: { status: statut },
-      onglets: [ { cle: nil, libelle: I18n.t("administratio.mileage_claims.filter_all"), nombre: comptes.values.sum } ] +
-               MileageClaim::STATUSES.map { |s| { cle: s, libelle: libelle_statut(s), nombre: comptes[s].to_i } },
+      onglets: [ { cle: nil, libelle: I18n.t("administratio.mileage_claims.filter_all"), nombre: accounts.values.sum } ] +
+               MileageClaim::STATUSES.map { |s| { cle: s, libelle: libelle_statut(s), nombre: accounts[s].to_i } },
       colonnes: Administratio::DepensesVue.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: lignes.map { |c| ligne(c, admin) },
+      lignes: rows.map { |c| ligne(c, admin) },
       total: total,
       plafond: plafond,
       tronque: total > plafond,
       totaux: { amount: scope.sum(:amount_cents), kilometers: nombre(scope.sum(:kilometers)) },
       admin: admin,
-      aucune: comptes.empty? && !MileageClaim.visible_to(user, hub).exists?,
+      aucune: accounts.empty? && !MileageClaim.visible_to(user, hub).exists?,
       avis: I18n.t("administratio.mileage_claims.auto_notice")
     }
   end
@@ -69,7 +69,7 @@ class Administratio::FraisKmVue
   # personne peut corriger (mêmes refus que la v1 : note figée pour elle,
   # kilomètres d'une note liée à sa dépense, trajet sur plusieurs lignes).
   def ligne(c, admin)
-    modifiable = c.editable_by?(user, hub_admin: admin)
+    editable = c.editable_by?(user, hub_admin: admin)
     {
       id: c.id,
       reference: c.reference,
@@ -83,7 +83,7 @@ class Administratio::FraisKmVue
       expense: c.expense && { id: c.expense.id, name: c.expense.name },
       created: c.created_at.to_date.iso8601,
       amount_locked: c.amount_locked?,
-      edit_fields: modifiable ? CHAMPS.reject { |f| (f == "kilometers" && c.amount_locked?) || (f == "journey" && c.journey.to_s.include?("\n")) } : []
+      edit_fields: editable ? CHAMPS.reject { |f| (f == "kilometers" && c.amount_locked?) || (f == "journey" && c.journey.to_s.include?("\n")) } : []
     }
   end
 end

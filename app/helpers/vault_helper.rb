@@ -44,10 +44,10 @@ module VaultHelper
   end
 
   def champ_retour_coffre
-    champs = []
-    champs << hidden_field_tag(:retour, "academio", id: nil) if @coffre_lentille
-    champs << hidden_field_tag(:ancienne, 1, id: nil) if params[:ancienne].present?
-    safe_join(champs) if champs.any?
+    fields = []
+    fields << hidden_field_tag(:retour, "academio", id: nil) if @coffre_lentille
+    fields << hidden_field_tag(:ancienne, 1, id: nil) if params[:ancienne].present?
+    safe_join(fields) if fields.any?
   end
 
   # Les attributs de glisser d'une ligne du coffre.
@@ -79,11 +79,11 @@ module VaultHelper
   GESTES_DU_GLISSER = "dragstart->vault-drag#start dragover->vault-drag#over " \
                       "drop->vault-drag#drop dragend->vault-drag#end".freeze
 
-  def drag_attrs(recording, actif, actions: nil)
-    gestes = [ actions, (GESTES_DU_GLISSER if actif) ].compact_blank.join(" ")
-    data = { action: gestes.presence }
-    data.merge!(vault_drag_target: "item", id: recording.id) if actif
+  def drag_attrs(recording, active, actions: nil)
+    actions_list = [ actions, (GESTES_DU_GLISSER if active) ].compact_blank.join(" ")
+    data = { action: actions_list.presence }
+    data.merge!(vault_drag_target: "item", id: recording.id) if active
 
-    tag.attributes(draggable: ("true" if actif), data: data.compact)
+    tag.attributes(draggable: ("true" if active), data: data.compact)
   end
 end

@@ -21,20 +21,20 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def session!(nom, hub: @hub, membre: @moi)
-    projet = Project.create!(hub: hub, name: nom, kind: "academy", academy_status: "planned", registration_mode: "closed",
+  def session!(name, hub: @hub, membre: @moi)
+    project = Project.create!(hub: hub, name: name, kind: "academy", academy_status: "planned", registration_mode: "closed",
                              creator: @moi, access: "invite_only", max_participants: 12,
                              training_type: (hub == @hub ? @type : nil))
-    projet.project_memberships.create!(user: membre)
-    projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if projet.tools.find_by(kind: "participant_list").nil?
-    projet
+    project.project_memberships.create!(user: membre)
+    project.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if project.tools.find_by(kind: "participant_list").nil?
+    project
   end
 
   def calendrier = @calendrier ||= @session.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
 
-  def seance!(titre, debut, fin: nil, journee: false, **attrs)
+  def seance!(title, start, fin: nil, journee: false, **attrs)
     Recording.compose!(bucket: @session, creator: @moi, parent: calendrier,
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: fin, all_day: journee, **attrs), title: titre)
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: fin, all_day: journee, **attrs), title: title)
   end
 
   def lire(id = @liste.id, headers: {})
@@ -52,26 +52,26 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     a = lire
     assert_equal [ @liste.id, @session.id, false ], a.values_at("id", "projet_id", "lecture")
     assert_equal "Taille d'hiver", a.dig("entete", "session", "nom")
-    apercu = a.dig("entete", "onglets").find { |o| o["cle"] == "overview" }
-    assert_equal [ "Aperçu", "/app/academy/sessions/#{@liste.id}/overview" ], apercu.values_at("libelle", "url")
+    preview = a.dig("entete", "onglets").find { |o| o["cle"] == "overview" }
+    assert_equal [ "Aperçu", "/app/academy/sessions/#{@liste.id}/overview" ], preview.values_at("libelle", "url")
     assert_equal "/app/academy/sessions/#{@liste.id}/settings", a.dig("entete", "reglages")
     assert_equal "/app/academy/sessions/#{@liste.id}/emails", a.dig("emails_auto", "url"), "the e-mails tab is in v2"
   end
 
   test "les séances : annulées comprises, par date, lieu, rendez-vous, logistique, journée entière" do
-    tard = seance!("Jour 2", 3.days.from_now.change(hour: 9), fin: 3.days.from_now.change(hour: 17), location: "Verger du haut")
-    tot = seance!("Jour 1", 2.days.from_now.beginning_of_day, journee: true, meeting_point: "8h30 au parking")
-    annulee = seance!("Jour 0", 1.day.from_now.change(hour: 9), meeting_point: "Gare")
-    annulee.recordable.update_columns(cancelled_at: Time.current)
+    late = seance!("Jour 2", 3.days.from_now.change(hour: 9), fin: 3.days.from_now.change(hour: 17), location: "Verger du haut")
+    early = seance!("Jour 1", 2.days.from_now.beginning_of_day, journee: true, meeting_point: "8h30 au parking")
+    cancelled = seance!("Jour 0", 1.day.from_now.change(hour: 9), meeting_point: "Gare")
+    cancelled.recordable.update_columns(cancelled_at: Time.current)
 
     s = lire["seances"]
-    assert_equal [ annulee.id, tot.id, tard.id ], s.map { |x| x["id"] }
+    assert_equal [ cancelled.id, early.id, late.id ], s.map { |x| x["id"] }
     assert_equal [ true, false ], [ s[0]["annulee"], s[0]["logistique"] ], "une séance annulée ne porte pas le badge Logistique (v1)"
     assert_equal [ "Jour 1", "8h30 au parking", true, true ], s[1].values_at("titre", "point_rdv", "logistique", "journee")
     assert_equal [ "Verger du haut", false, false ], s[2].values_at("lieu", "logistique", "journee")
-    assert_equal "/app/academy/sessions/#{@liste.id}/classes/#{tard.id}", s[2]["url"]
-    assert_equal tard.recordable.starts_at.iso8601, s[2]["debut"]
-    assert_equal tard.recordable.ends_at.iso8601, s[2]["fin"]
+    assert_equal "/app/academy/sessions/#{@liste.id}/classes/#{late.id}", s[2]["url"]
+    assert_equal late.recordable.starts_at.iso8601, s[2]["debut"]
+    assert_equal late.recordable.ends_at.iso8601, s[2]["fin"]
     assert_nil s[1]["fin"]
     assert_equal "/app/academy/sessions/#{@liste.id}/classes/new", lire["ajouter_seance"]
   end
@@ -112,9 +112,9 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
                                   recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: cents, deposit_cents: 3_000))
   end
 
-  def inscrire!(prenom, paye: 0, statut: "registered", cree: Time.current)
-    contact = @hub.contacts.create!(first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
-    rec = Recording.compose!(bucket: @session, creator: @moi, parent: @liste, title: prenom,
+  def inscrire!(first_name, paye: 0, statut: "registered", cree: Time.current)
+    contact = @hub.contacts.create!(first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
+    rec = Recording.compose!(bucket: @session, creator: @moi, parent: @liste, title: first_name,
                              recordable: Participant.new(contact: contact, participant_category: tarif!.recordable, status: statut))
     rec.recordable.update_columns(created_at: cree)
     rec.recordable.payments.create!(amount_cents: paye, status: "paid", kind: "deposit", paid_at: Time.current) if paye.positive?
@@ -145,10 +145,10 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
 
     a = lire
     assert_equal %w[confirm_registrations stale_registrations program], kinds(a)
-    confirmer, traiter, programme = a["remaining"]
-    assert_equal [ 1, false, "/app/academy/sessions/#{@liste.id}?filter=confirm" ], confirmer.values_at("count", "late", "url")
-    assert_equal [ 1, true, "/app/academy/sessions/#{@liste.id}?filter=process" ], traiter.values_at("count", "late", "url")
-    assert_equal "Module 1", programme["title"]
+    confirm, process, program = a["remaining"]
+    assert_equal [ 1, false, "/app/academy/sessions/#{@liste.id}?filter=confirm" ], confirm.values_at("count", "late", "url")
+    assert_equal [ 1, true, "/app/academy/sessions/#{@liste.id}?filter=process" ], process.values_at("count", "late", "url")
+    assert_equal "Module 1", program["title"]
     assert_equal({ "taken" => 2, "capacity" => 12, "free" => 10 }, a["seats"])
     assert_equal({ "paid_cents" => 13_000, "expected_cents" => 30_000 }, a["money"])
 
@@ -158,28 +158,28 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
 
   test "la session commencée : l'argent en retard et les présences à encoder" do
     @session.update!(starts_on: 5.days.ago, ends_on: 20.days.from_now, academy_status: "confirmed", training_location: @lieu)
-    passee = seance!("Module 1", 5.days.ago.change(hour: 9))
+    past = seance!("Module 1", 5.days.ago.change(hour: 9))
     alix = inscrire!("Alix", paye: 3_000, statut: "confirmed")
 
-    retard, presences = lire["remaining"]
-    assert_equal [ "late_payments", 1, 7_000, true ], retard.values_at("kind", "count", "cents", "late")
-    assert_equal [ "attendance", 1, "Module 1" ], presences.values_at("kind", "count", "title")
+    delay, attendances = lire["remaining"]
+    assert_equal [ "late_payments", 1, 7_000, true ], delay.values_at("kind", "count", "cents", "late")
+    assert_equal [ "attendance", 1, "Module 1" ], attendances.values_at("kind", "count", "title")
 
-    Attendance.create!(schedule_entry: passee.recordable, participant: alix.recordable, present: true)
+    Attendance.create!(schedule_entry: past.recordable, participant: alix.recordable, present: true)
     assert_not_includes kinds, "attendance"
   end
 
   test "les tâches proches de l'échéance, avec leurs responsables ; les autres sont comptées" do
     todoset = @session.tools.find_by(kind: "todoset")&.root_recording || @session.install_tool!(kind: "todoset", name: "Tâches", creator: @moi).root_recording
-    liste = Recording.compose!(bucket: @session, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Logistique")
-    proche = Recording.compose!(bucket: @session, creator: @moi, parent: liste, title: "Réserver la salle", recordable: Todo.new(due_on: 2.days.ago.to_date))
-    proche.recordable.todo_assignments.create!(user: @moi)
-    Recording.compose!(bucket: @session, creator: @moi, parent: liste, title: "Un jour", recordable: Todo.new)
+    list = Recording.compose!(bucket: @session, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Logistique")
+    near = Recording.compose!(bucket: @session, creator: @moi, parent: list, title: "Réserver la salle", recordable: Todo.new(due_on: 2.days.ago.to_date))
+    near.recordable.todo_assignments.create!(user: @moi)
+    Recording.compose!(bucket: @session, creator: @moi, parent: list, title: "Un jour", recordable: Todo.new)
 
     a = lire
-    tache = a["remaining"].find { |r| r["kind"] == "task" }
-    assert_equal [ "Réserver la salle", true, [ @moi.display_name ] ], tache.values_at("title", "late", "people")
-    assert tache["url"].start_with?("/app/")
+    task = a["remaining"].find { |r| r["kind"] == "task" }
+    assert_equal [ "Réserver la salle", true, [ @moi.display_name ] ], task.values_at("title", "late", "people")
+    assert task["url"].start_with?("/app/")
     assert_equal 1, a["other_tasks"]
   end
 
@@ -216,18 +216,18 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
   end
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
-    fermee = session!("Session secrète", membre: @autre)
-    fermee.update!(coordinator_note: "Note secrète")
+    closed = session!("Session secrète", membre: @autre)
+    closed.update!(coordinator_note: "Note secrète")
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/overview"
+    get "/api/v1/my/academy/sessions/#{closed.training_root.id}/overview"
     assert_response :not_found
     assert_not_includes response.body, "secrète"
   end
 
   test "isolation : la session d'un autre hub sort en 404" do
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
-    ailleurs = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
-    get "/api/v1/my/academy/sessions/#{ailleurs.training_root.id}/overview"
+    elsewhere = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
+    get "/api/v1/my/academy/sessions/#{elsewhere.training_root.id}/overview"
     assert_response :not_found
   end
 

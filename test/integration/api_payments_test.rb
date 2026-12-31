@@ -48,15 +48,15 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   end
 
   test "un paiement d'un autre hub est invisible" do
-    autre_projet = Project.create!(hub: hubs(:catalunya), name: "Altres", kind: "circle", creator: @user)
-    parent = Recording.compose!(bucket: autre_projet, creator: @user, recordable: ParticipantList.new, title: "P")
+    other_project = Project.create!(hub: hubs(:catalunya), name: "Altres", kind: "circle", creator: @user)
+    parent = Recording.compose!(bucket: other_project, creator: @user, recordable: ParticipantList.new, title: "P")
     contact = Contact.create!(hub: hubs(:catalunya), kind: "person", first_name: "Nuria", last_name: "X", email: "nuria@exemple.org")
-    participant = Recording.compose!(bucket: autre_projet, creator: @user, parent: parent,
+    participant = Recording.compose!(bucket: other_project, creator: @user, parent: parent,
                                      recordable: Participant.new(contact_id: contact.id, status: "registered", source: "manual"),
                                      title: "Nuria").recordable
-    paiement = Payment.create!(participant: participant, kind: "full", amount_cents: 5000, status: "pending")
+    payment = Payment.create!(participant: participant, kind: "full", amount_cents: 5000, status: "pending")
 
-    get "/api/v1/payments/#{paiement.id}", headers: @auth
+    get "/api/v1/payments/#{payment.id}", headers: @auth
     assert_response :not_found
     get "/api/v1/payments", headers: @auth
     assert_no_match(/Nuria/, response.body)
@@ -74,24 +74,24 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   end
 
   test "refund : un jeton Bearer est refusé, 403 screen_only, et rien ne part" do
-    paiement = Payment.create!(participant: @participant, kind: "full", amount_cents: 12000, status: "paid", paid_at: Time.current)
+    payment = Payment.create!(participant: @participant, kind: "full", amount_cents: 12000, status: "paid", paid_at: Time.current)
     never = ->(*_a) { flunk "Stripe ne doit pas être appelé" }
     stub_singleton(Stripe::Refund, :create, never) do
-      post "/api/v1/payments/#{paiement.id}/refund", params: { manual: true }, headers: @auth
+      post "/api/v1/payments/#{payment.id}/refund", params: { manual: true }, headers: @auth
     end
     assert_response :forbidden
     assert_equal "screen_only", JSON.parse(response.body).dig("error", "code")
-    assert_equal "paid", paiement.reload.status
+    assert_equal "paid", payment.reload.status
   end
 
   test "refund : un paiement Stripe encaissé est remboursé par le geste du modèle" do
     ecran!
-    paiement = Payment.create!(participant: @participant, kind: "deposit", amount_cents: 35000, status: "paid",
+    payment = Payment.create!(participant: @participant, kind: "deposit", amount_cents: 35000, status: "paid",
                                paid_at: Time.current, stripe_payment_intent_id: "pi_api_refund")
     create = ->(params, _opts = {}) { FakeRefund.new("re_api", "ch_api", params[:amount] || 35000) }
 
     stub_singleton(Stripe::Refund, :create, create) do
-      post "/api/v1/payments/#{paiement.id}/refund", headers: ORIGIN
+      post "/api/v1/payments/#{payment.id}/refund", headers: ORIGIN
     end
     assert_response :success
     body = JSON.parse(response.body)["payment"]
@@ -103,10 +103,10 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
 
   test "refund manual=true : un paiement hors Stripe est marqué remboursé sans appel Stripe" do
     ecran!
-    paiement = Payment.create!(participant: @participant, kind: "full", amount_cents: 12000, status: "paid", paid_at: Time.current)
+    payment = Payment.create!(participant: @participant, kind: "full", amount_cents: 12000, status: "paid", paid_at: Time.current)
     never = ->(*_a) { flunk "Stripe ne doit pas être appelé" }
     stub_singleton(Stripe::Refund, :create, never) do
-      post "/api/v1/payments/#{paiement.id}/refund", params: { manual: true }, headers: ORIGIN
+      post "/api/v1/payments/#{payment.id}/refund", params: { manual: true }, headers: ORIGIN
     end
     assert_response :success
     assert_equal "refunded", JSON.parse(response.body)["payment"]["status"]
@@ -114,50 +114,50 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
 
   test "refund : un paiement qui ne se rembourse pas répond 422 et dit pourquoi" do
     ecran!
-    en_attente = Payment.create!(participant: @participant, kind: "deposit", amount_cents: 10000, status: "pending")
-    post "/api/v1/payments/#{en_attente.id}/refund", headers: ORIGIN
+    pending = Payment.create!(participant: @participant, kind: "deposit", amount_cents: 10000, status: "pending")
+    post "/api/v1/payments/#{pending.id}/refund", headers: ORIGIN
     assert_response :unprocessable_content
     error = JSON.parse(response.body)["error"]
     assert_equal "not_refundable", error["code"]
     assert_equal I18n.t("academio.payments.errors.not_paid"), error["message"]
-    assert_equal "pending", en_attente.reload.status
+    assert_equal "pending", pending.reload.status
 
-    hors_stripe = Payment.create!(participant: @participant, kind: "full", amount_cents: 12000, status: "paid", paid_at: Time.current)
-    post "/api/v1/payments/#{hors_stripe.id}/refund", headers: ORIGIN
+    outside_stripe = Payment.create!(participant: @participant, kind: "full", amount_cents: 12000, status: "paid", paid_at: Time.current)
+    post "/api/v1/payments/#{outside_stripe.id}/refund", headers: ORIGIN
     assert_response :unprocessable_content
     assert_equal I18n.t("academio.payments.errors.no_stripe"), JSON.parse(response.body)["error"]["message"]
-    assert_equal "paid", hors_stripe.reload.status
+    assert_equal "paid", outside_stripe.reload.status
   end
 
   test "refund : le paiement d'un autre hub est introuvable" do
     ecran!
-    autre_projet = Project.create!(hub: hubs(:catalunya), name: "Altres", kind: "circle", creator: @user)
-    parent = Recording.compose!(bucket: autre_projet, creator: @user, recordable: ParticipantList.new, title: "P")
+    other_project = Project.create!(hub: hubs(:catalunya), name: "Altres", kind: "circle", creator: @user)
+    parent = Recording.compose!(bucket: other_project, creator: @user, recordable: ParticipantList.new, title: "P")
     contact = Contact.create!(hub: hubs(:catalunya), kind: "person", first_name: "Nuria", last_name: "X", email: "nuria2@exemple.org")
-    participant = Recording.compose!(bucket: autre_projet, creator: @user, parent: parent,
+    participant = Recording.compose!(bucket: other_project, creator: @user, parent: parent,
                                      recordable: Participant.new(contact_id: contact.id, status: "registered", source: "manual"),
                                      title: "Nuria").recordable
-    paiement = Payment.create!(participant: participant, kind: "full", amount_cents: 5000, status: "paid", paid_at: Time.current, stripe_payment_intent_id: "pi_altre")
+    payment = Payment.create!(participant: participant, kind: "full", amount_cents: 5000, status: "paid", paid_at: Time.current, stripe_payment_intent_id: "pi_altre")
 
-    post "/api/v1/payments/#{paiement.id}/refund", headers: ORIGIN
+    post "/api/v1/payments/#{payment.id}/refund", headers: ORIGIN
     assert_response :not_found
-    assert_equal "paid", paiement.reload.status
+    assert_equal "paid", payment.reload.status
   end
 
   # La garde du lien en attente se lit SOUS le verrou du participant : la requête
   # `FOR UPDATE` sur la ligne du participant précède la lecture de ses paiements
   # et la création du lien. Deux appels simultanés se suivent donc.
   test "un lien en attente se crée sous le verrou du participant ; le second est refusé" do
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, charge| requetes << charge[:sql] }
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, charge| queries << charge[:sql] }
     post "/api/v1/payments", params: { participant_id: @participant.id, amount_cents: 10000 }, headers: @auth
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
     assert_response :created
 
-    verrou = requetes.index { |q| q.match?(/FROM "participants".*FOR UPDATE/m) }
-    insertion = requetes.index { |q| q.start_with?('INSERT INTO "payments"') }
-    assert verrou, "le participant doit être verrouillé"
-    assert insertion && verrou < insertion, "le verrou précède la création du lien"
+    lock = queries.index { |q| q.match?(/FROM "participants".*FOR UPDATE/m) }
+    insertion = queries.index { |q| q.start_with?('INSERT INTO "payments"') }
+    assert lock, "le participant doit être verrouillé"
+    assert insertion && lock < insertion, "le verrou précède la création du lien"
 
     post "/api/v1/payments", params: { participant_id: @participant.id, amount_cents: 10000 }, headers: @auth
     assert_response :unprocessable_content
@@ -166,11 +166,11 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
   end
 
   test "mark_paid relu sous verrou : un lien annulé entre-temps répond 422 cancelled_payment" do
-    lien = Payment.create!(participant: @participant, kind: "full", amount_cents: 10000, status: "pending")
-    lien.cancel!
-    post "/api/v1/payments/#{lien.id}/mark_paid", headers: @auth
+    link = Payment.create!(participant: @participant, kind: "full", amount_cents: 10000, status: "pending")
+    link.cancel!
+    post "/api/v1/payments/#{link.id}/mark_paid", headers: @auth
     assert_response :unprocessable_content
     assert_equal "cancelled_payment", JSON.parse(response.body).dig("error", "code")
-    assert_nil lien.reload.paid_at
+    assert_nil link.reload.paid_at
   end
 end

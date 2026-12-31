@@ -20,9 +20,9 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(nom, membres: [ @moi ], hub: @hub, access: "all_access")
+  def projet(name, membres: [ @moi ], hub: @hub, access: "all_access")
     Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: access)
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: access)
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       p.install_tool!(kind: "message_board", creator: @autre)
       p.install_tool!(kind: "todoset", creator: @autre)
@@ -31,11 +31,11 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def racine(projet, type) = Recording.find_by!(bucket: projet, recordable_type: type)
+  def racine(project, type) = Recording.find_by!(bucket: project, recordable_type: type)
 
-  def element(projet, parent, recordable, titre, il_y_a:, action: "created", acteur: @moi, details: nil)
-    Current.set(user: acteur, hub: projet.hub) do
-      r = Recording.compose!(bucket: projet, creator: acteur, parent: parent, recordable: recordable, title: titre)
+  def element(project, parent, recordable, title, il_y_a:, action: "created", acteur: @moi, details: nil)
+    Current.set(user: acteur, hub: project.hub) do
+      r = Recording.compose!(bucket: project, creator: acteur, parent: parent, recordable: recordable, title: title)
       Event.where(target: r).delete_all
       evenement(r, il_y_a: il_y_a, action: action, acteur: acteur, details: details)
       r
@@ -54,72 +54,72 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_activity"]
   end
 
-  def phrases(fil) = fil["jours"].flat_map { |j| j["entrees"].map { |e| e["phrase"] } }
+  def phrases(thread) = thread["jours"].flat_map { |j| j["entrees"].map { |e| e["phrase"] } }
 
   test "mes événements seulement, du plus récent au plus ancien, avec le silence, le contexte et le lien" do
     p = projet("Verger des Sources")
     message = element(p, racine(p, "MessageBoard"), Message.new, "Plan de plantation", il_y_a: 1.hour)
     element(p, racine(p, "MessageBoard"), Message.new, "Écrit par une autre", il_y_a: 2.hours, acteur: @autre)
-    liste = element(p, racine(p, "Todoset"), Todolist.new, "Chantier d'automne", il_y_a: 4.days)
+    list = element(p, racine(p, "Todoset"), Todolist.new, "Chantier d'automne", il_y_a: 4.days)
 
-    fil = lire
-    assert_equal [ Date.current.iso8601, 4.days.ago.to_date.iso8601 ], fil["jours"].map { |j| j["date"] }
-    assert fil["jours"].first["aujourdhui"]
-    assert_equal 3, fil["jours"].last["silence"]
-    entree = fil["jours"].first["entrees"].sole
-    assert_match "Plan de plantation", entree["phrase"]
-    assert_equal "Verger des Sources", entree["contexte"]
-    assert_equal({ "app" => "/projects/#{p.id}/messages/#{message.id}" }, entree["lien"])
-    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{liste.id}" }, fil["jours"].last["entrees"].sole["lien"])
-    assert_no_match(/Écrit par une autre/, phrases(fil).join)
-    assert_nil fil["suite"]
+    thread = lire
+    assert_equal [ Date.current.iso8601, 4.days.ago.to_date.iso8601 ], thread["jours"].map { |j| j["date"] }
+    assert thread["jours"].first["aujourdhui"]
+    assert_equal 3, thread["jours"].last["silence"]
+    entry = thread["jours"].first["entrees"].sole
+    assert_match "Plan de plantation", entry["phrase"]
+    assert_equal "Verger des Sources", entry["contexte"]
+    assert_equal({ "app" => "/projects/#{p.id}/messages/#{message.id}" }, entry["lien"])
+    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{list.id}" }, thread["jours"].last["entrees"].sole["lien"])
+    assert_no_match(/Écrit par une autre/, phrases(thread).join)
+    assert_nil thread["suite"]
   end
 
   test "rien d'un projet sur invitation dont je ne suis plus membre, ni d'un autre hub" do
-    ferme = projet("Projet fermé", access: "invite_only")
-    element(ferme, racine(ferme, "MessageBoard"), Message.new, "Secret d'avant", il_y_a: 1.hour)
-    ferme.project_memberships.where(user: @moi).delete_all
-    ailleurs = projet("Autre hub", hub: hubs(:catalunya))
-    element(ailleurs, racine(ailleurs, "MessageBoard"), Message.new, "Hors du hub", il_y_a: 1.hour)
-    ouvert = projet("Ouvert")
-    element(ouvert, racine(ouvert, "MessageBoard"), Message.new, "Visible", il_y_a: 1.hour)
+    closed = projet("Projet fermé", access: "invite_only")
+    element(closed, racine(closed, "MessageBoard"), Message.new, "Secret d'avant", il_y_a: 1.hour)
+    closed.project_memberships.where(user: @moi).delete_all
+    elsewhere = projet("Autre hub", hub: hubs(:catalunya))
+    element(elsewhere, racine(elsewhere, "MessageBoard"), Message.new, "Hors du hub", il_y_a: 1.hour)
+    open = projet("Ouvert")
+    element(open, racine(open, "MessageBoard"), Message.new, "Visible", il_y_a: 1.hour)
 
-    texte = phrases(lire).join(" ")
-    assert_match "Visible", texte
-    assert_no_match(/Secret d'avant|Hors du hub/, texte)
+    text = phrases(lire).join(" ")
+    assert_match "Visible", text
+    assert_no_match(/Secret d'avant|Hors du hub/, text)
   end
 
   test "l'extrait d'un commentaire, et une fournée qui liste ses éléments avec leurs liens" do
     p = projet("Pépinière")
-    liste = Current.set(user: @moi, hub: @hub) do
+    list = Current.set(user: @moi, hub: @hub) do
       Recording.compose!(bucket: p, creator: @moi, parent: racine(p, "Todoset"), recordable: Todolist.new, title: "Semis")
     end
-    Event.where(target: liste).delete_all
-    t1 = element(p, liste, Todo.new, "Semer les fèves", il_y_a: 3.minutes)
-    t2 = element(p, liste, Todo.new, "Repiquer les choux", il_y_a: 2.minutes)
+    Event.where(target: list).delete_all
+    t1 = element(p, list, Todo.new, "Semer les fèves", il_y_a: 3.minutes)
+    t2 = element(p, list, Todo.new, "Repiquer les choux", il_y_a: 2.minutes)
     message = element(p, racine(p, "MessageBoard"), Message.new, "Commande BRF", il_y_a: 2.hours)
-    commentaire = Current.set(user: @moi, hub: @hub) do
+    comment = Current.set(user: @moi, hub: @hub) do
       Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "<p>On prend trois mètres cubes.</p>"))
     end
-    evenement(message, il_y_a: 1.hour, action: "commented", details: { "comment_id" => commentaire.id })
+    evenement(message, il_y_a: 1.hour, action: "commented", details: { "comment_id" => comment.id })
 
-    entrees = lire["jours"].first["entrees"]
-    fournee = entrees.find { |e| e["elements"].any? }
-    assert_nil fournee["lien"]
-    attendus = [ [ "Repiquer les choux", { "app" => "/projects/#{p.id}/todos/#{t2.id}" } ], [ "Semer les fèves", { "app" => "/projects/#{p.id}/todos/#{t1.id}" } ] ]
-    assert_equal attendus.sort_by(&:first), fournee["elements"].map { |e| [ e["titre"], e["lien"] ] }.sort_by(&:first)
-    assert(fournee["elements"].none? { |e| e["coche"] })
-    commente = entrees.find { |e| e["extrait"].present? }
-    assert_equal "On prend trois mètres cubes.", commente["extrait"]
+    entries = lire["jours"].first["entrees"]
+    batch = entries.find { |e| e["elements"].any? }
+    assert_nil batch["lien"]
+    expected = [ [ "Repiquer les choux", { "app" => "/projects/#{p.id}/todos/#{t2.id}" } ], [ "Semer les fèves", { "app" => "/projects/#{p.id}/todos/#{t1.id}" } ] ]
+    assert_equal expected.sort_by(&:first), batch["elements"].map { |e| [ e["titre"], e["lien"] ] }.sort_by(&:first)
+    assert(batch["elements"].none? { |e| e["coche"] })
+    commented = entries.find { |e| e["extrait"].present? }
+    assert_equal "On prend trois mètres cubes.", commented["extrait"]
   end
 
   test "q filtre sur le titre ou le projet ; un élément à la corbeille ne remonte pas" do
-    verger = projet("Verger")
-    potager = projet("Potager")
-    element(verger, racine(verger, "MessageBoard"), Message.new, "Taille des pommiers", il_y_a: 1.hour)
-    element(potager, racine(potager, "MessageBoard"), Message.new, "Paillage", il_y_a: 2.hours)
-    jete = element(potager, racine(potager, "MessageBoard"), Message.new, "Brouillon jeté", il_y_a: 3.hours)
-    jete.update_column(:status, "trashed")
+    orchard = projet("Verger")
+    vegetable_garden = projet("Potager")
+    element(orchard, racine(orchard, "MessageBoard"), Message.new, "Taille des pommiers", il_y_a: 1.hour)
+    element(vegetable_garden, racine(vegetable_garden, "MessageBoard"), Message.new, "Paillage", il_y_a: 2.hours)
+    discarded = element(vegetable_garden, racine(vegetable_garden, "MessageBoard"), Message.new, "Brouillon jeté", il_y_a: 3.hours)
+    discarded.update_column(:status, "trashed")
 
     assert_equal 1, phrases(lire(q: "pommiers")).size
     assert_match "Paillage", phrases(lire(q: "potager")).join
@@ -128,22 +128,22 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
 
   test "la tranche suivante reprend où l'autre s'arrête, sans doublon" do
     p = projet("Grand fil")
-    tableau = racine(p, "MessageBoard")
-    message = element(p, tableau, Message.new, "Le fil", il_y_a: 1.day)
+    table = racine(p, "MessageBoard")
+    message = element(p, table, Message.new, "Le fil", il_y_a: 1.day)
     (MonActivite::PAGE_LIMIT + 5).times { |i| evenement(message, il_y_a: (i + 1).minutes, action: "updated") }
 
-    premiere = lire
-    suite = premiere["suite"]
-    assert suite
-    seconde = lire(**suite.symbolize_keys)
-    assert seconde["jours"].any?
-    ids = (premiere["jours"] + seconde["jours"]).flat_map { |j| j["entrees"].map { |e| e["id"] } }
+    first = lire
+    rest = first["suite"]
+    assert rest
+    second = lire(**rest.symbolize_keys)
+    assert second["jours"].any?
+    ids = (first["jours"] + second["jours"]).flat_map { |j| j["entrees"].map { |e| e["id"] } }
     assert_equal ids.uniq, ids
   end
 
   test "un jeton sans projecto : 403 ; sans session : 401" do
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
-    get "/api/v1/my/activity", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
+    get "/api/v1/my/activity", headers: { "Authorization" => "Bearer #{token.raw_token}" }
     assert_response :forbidden
     delete session_path
     get "/api/v1/my/activity"
@@ -155,27 +155,27 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
   # élément archivé (404). La fiche d'un contact est clée par l'id du contact (`LienV2`).
   test "un élément archivé ouvre sa page React ; une fiche de l'annuaire mène à sa fiche React" do
     p = projet("Archives")
-    liste = element(p, racine(p, "Todoset"), Todolist.new, "Vieille liste", il_y_a: 2.hours)
-    liste.update_column(:status, "archived")
+    list = element(p, racine(p, "Todoset"), Todolist.new, "Vieille liste", il_y_a: 2.hours)
+    list.update_column(:status, "archived")
     contact = Current.set(user: @moi, hub: @hub) do
       Contact.create!(hub: @hub, kind: "person", first_name: "Bastien", last_name: "Exemple", email: "bastien@exemple.org")
     end
     Current.set(user: @moi, hub: @hub) { contact.reload.recording.record_event!(actor: @moi, action: "my_semisto.portal_enabled") }
 
-    entrees = lire["jours"].flat_map { |j| j["entrees"] }
-    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{liste.id}" }, entrees.find { |e| e["phrase"].include?("Vieille liste") }["lien"])
-    fiche = entrees.find { |e| e["contexte"] == "Annuaire" }
-    assert_equal({ "app" => "/contacts/#{contact.id}" }, fiche["lien"])
+    entries = lire["jours"].flat_map { |j| j["entrees"] }
+    assert_equal({ "app" => "/projects/#{p.id}/todolists/#{list.id}" }, entries.find { |e| e["phrase"].include?("Vieille liste") }["lien"])
+    record = entries.find { |e| e["contexte"] == "Annuaire" }
+    assert_equal({ "app" => "/contacts/#{contact.id}" }, record["lien"])
   end
 
   test "l'extrait d'un commentaire mis à la corbeille ne remonte pas" do
     p = projet("Corbeille")
     message = element(p, racine(p, "MessageBoard"), Message.new, "Annonce", il_y_a: 2.hours)
-    commentaire = Current.set(user: @moi, hub: @hub) do
+    comment = Current.set(user: @moi, hub: @hub) do
       Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "<p>Texte retiré.</p>"))
     end
-    evenement(message, il_y_a: 1.hour, action: "commented", details: { "comment_id" => commentaire.id })
-    commentaire.update_column(:status, "trashed")
+    evenement(message, il_y_a: 1.hour, action: "commented", details: { "comment_id" => comment.id })
+    comment.update_column(:status, "trashed")
 
     assert(lire["jours"].flat_map { |j| j["entrees"] }.none? { |e| e["extrait"].to_s.include?("Texte retiré") })
   end

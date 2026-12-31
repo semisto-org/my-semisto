@@ -20,21 +20,21 @@ class AcademyIdeeResource
   attribute(:tags_du_carnet) { |p| p.tags }
 
   attribute :idee do |p|
-    idee = p.idee
-    next nil unless idee
+    idea = p.idee
+    next nil unless idea
 
-    editable = EditeurRiche.relisible_avec_pieces?(idee.notes)
+    editable = EditeurRiche.relisible_avec_pieces?(idea.notes)
     {
-      id: idee.id,
-      titre: idee.title,
-      categorie: idee.category.to_s,
-      tags: idee.tags,
-      notes: HtmlRiche.assaini(idee.notes_html),
+      id: idea.id,
+      titre: idea.title,
+      categorie: idea.category.to_s,
+      tags: idea.tags,
+      notes: HtmlRiche.assaini(idea.notes_html),
       notes_editable: editable,
-      notes_source_html: (AcademyIdeeResource.source_notes(idee) if editable)
+      notes_source_html: (AcademyIdeeResource.source_notes(idea) if editable)
     }
   end
 
   # Les notes riches avec leurs pièces, ou le texte brut d'avant l'éditeur en paragraphes.
-  def self.source_notes(idee) = idee.notes.present? ? CorpsRicheAvecPieces.source_html(idee.notes) : idee.notes_html
+  def self.source_notes(idea) = idea.notes.present? ? CorpsRicheAvecPieces.source_html(idea.notes) : idea.notes_html
 end

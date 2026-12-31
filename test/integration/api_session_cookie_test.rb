@@ -81,42 +81,42 @@ class ApiSessionCookieTest < ActionDispatch::IntegrationTest
   end
 
   test "un hub dont on n'est pas membre est refusé" do
-    autre = Hub.where.not(id: @moi.memberships.select(:hub_id)).first
-    skip "aucun hub hors rattachement dans les fixtures" unless autre
+    other = Hub.where.not(id: @moi.memberships.select(:hub_id)).first
+    skip "aucun hub hors rattachement dans les fixtures" unless other
     sign_in_as @moi
-    get "/api/v1/me", headers: { "X-Hub-Id" => autre.id.to_s }
+    get "/api/v1/me", headers: { "X-Hub-Id" => other.id.to_s }
     assert_response :unprocessable_content
   end
 
   # ISC-239 — une écriture par cookie pendant une impersonation garde l'acteur réel.
   test "pendant une impersonation, une écriture par l'API est annotée du superadmin" do
     @moi.update!(superadmin: true)
-    cible = users(:two)
+    target = users(:two)
     sign_in_as @moi
     post switch_hub_path(@hub)
-    projet = Project.create!(hub: @hub, name: "Onboarding", kind: "circle", creator: @moi, access: "all_access")
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    project = Project.create!(hub: @hub, name: "Onboarding", kind: "circle", creator: @moi, access: "all_access")
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     imp = ImpersonationSession.order(:id).last
-    assert_equal cible, imp.target_user
+    assert_equal target, imp.target_user
 
     assert_difference -> { Recording.count }, 1 do
-      post "/api/v1/recordings", params: { type: "Todoset", project_id: projet.id, title: "Liste" },
+      post "/api/v1/recordings", params: { type: "Todoset", project_id: project.id, title: "Liste" },
            headers: { "X-Hub-Id" => @hub.id.to_s, "Origin" => origine }
     end
     assert_response :created
     event = Event.where(action: "created").order(:id).last
-    assert_equal cible, event.actor
+    assert_equal target, event.actor
     assert_equal imp, event.impersonation_session
     assert_equal @moi, event.real_actor
   end
 
   test "sans X-Hub-Id, l'API suit le hub choisi à l'écran" do
-    autre = hubs(:catalunya)
+    other = hubs(:catalunya)
     sign_in_as @moi
-    post switch_hub_path(autre)
+    post switch_hub_path(other)
     get "/api/v1/me"
     assert_response :success
-    assert_equal autre.id, corps.dig("me", "current_hub", "id")
+    assert_equal other.id, corps.dig("me", "current_hub", "id")
 
     post switch_hub_path(@hub)
     get "/api/v1/me"

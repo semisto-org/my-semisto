@@ -30,14 +30,14 @@ module EditeurRiche
   PIECE = ActionText::Attachment.tag_name
 
   # `contenu` : un ActionText::RichText, son ActionText::Content, ou nil.
-  def self.relisible_avec_pieces?(contenu)
-    contenu = contenu.body if contenu.is_a?(ActionText::RichText)
-    return true if contenu.nil?
+  def self.relisible_avec_pieces?(content)
+    content = content.body if content.is_a?(ActionText::RichText)
+    return true if content.nil?
 
-    fragment = Nokogiri::HTML5.fragment(contenu.to_html)
+    fragment = Nokogiri::HTML5.fragment(content.to_html)
     !CorpsRicheAvecPieces.piece_perdue?(fragment)
   end
 
   # Même règle : les pièces de toute nature passent (voir plus haut).
-  def self.relisible?(contenu) = relisible_avec_pieces?(contenu)
+  def self.relisible?(content) = relisible_avec_pieces?(content)
 end

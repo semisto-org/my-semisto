@@ -56,10 +56,10 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
   test "une prise d'identité dans l'app reste une prise d'identité dans le portail" do
     superadmin = users(:one)
     superadmin.update!(superadmin: true)
-    cible = users(:two)
+    target = users(:two)
     sign_in_as superadmin
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
 
     get "/my/from-app"
     assert_redirected_to "/my"
@@ -68,7 +68,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     # Interface unique : l'accueil renvoie vers l'app, où la session d'équipe est
     # déjà celle de la cible (prise d'identité d'équipe, avec son bandeau).
     assert_redirected_to "/app"
-    assert_nil cible.member.reload.last_seen_at, "aucune visite fabriquée au nom de la cible"
+    assert_nil target.member.reload.last_seen_at, "aucune visite fabriquée au nom de la cible"
   end
 
   test "quitter Terranova ferme aussi My Semisto" do
@@ -93,9 +93,9 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre sans compte Terranova ne voit pas le passage vers Terranova" do
-    membre = Member.create!(email: "sans-compte@example.com", name: "Sans Compte", locale: "fr")
-    MemberEnrollment.create!(member: membre, hub: @hub, status: "active")
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
+    member = Member.create!(email: "sans-compte@example.com", name: "Sans Compte", locale: "fr")
+    MemberEnrollment.create!(member: member, hub: @hub, status: "active")
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
     get "/my/profile", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=my-to-terranova]", 0

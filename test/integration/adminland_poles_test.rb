@@ -11,9 +11,9 @@ class AdminlandPolesTest < ActionDispatch::IntegrationTest
       get "/api/v1/my/hub/settings/poles"
     end
     assert_response :success
-    libelles = JSON.parse(response.body).dig("hub_reglages_poles", "poles").map { |p| p["libelle"] }
-    assert_includes libelles, "Design Lab"
-    assert_includes libelles, "Pépinière-école"
+    labels = JSON.parse(response.body).dig("hub_reglages_poles", "poles").map { |p| p["libelle"] }
+    assert_includes labels, "Design Lab"
+    assert_includes labels, "Pépinière-école"
   end
 
   test "the v1 pôles page leads to the React screen" do

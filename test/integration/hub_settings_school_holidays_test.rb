@@ -97,8 +97,8 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     other = hubs(:catalunya).training_holidays.create!(date: Date.new(2027, 4, 6), label: "Setmana Santa")
 
     get "/api/v1/hub_settings/school_holidays"
-    conges = JSON.parse(response.body)["conges_scolaires"]
-    assert_empty conges["a_venir"] + conges["passees"], "aucun congé d'un autre hub n'est listé"
+    holidays = JSON.parse(response.body)["conges_scolaires"]
+    assert_empty holidays["a_venir"] + holidays["passees"], "aucun congé d'un autre hub n'est listé"
 
     delete hub_settings_school_holiday_path(other)
     assert_response :not_found
@@ -115,22 +115,22 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   end
 
   test "le calendrier global teinte les jours de congés et les annonce dans l'agenda" do
-    debut = Date.current.beginning_of_month + 9
-    TrainingHoliday.create_period!(hub: @hub, starts_on: debut, ends_on: debut + 2, label: "Congé de détente")
-    hubs(:catalunya).training_holidays.create!(date: debut + 5, label: "Setmana Santa")
+    start = Date.current.beginning_of_month + 9
+    TrainingHoliday.create_period!(hub: @hub, starts_on: start, ends_on: start + 2, label: "Congé de détente")
+    hubs(:catalunya).training_holidays.create!(date: start + 5, label: "Setmana Santa")
 
-    get calendar_path(month: debut.strftime("%Y-%m"), view: "calendar", ancienne: 1)
+    get calendar_path(month: start.strftime("%Y-%m"), view: "calendar", ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=day-cell-#{debut.iso8601}] [data-testid=cal-school-holiday-label]", "Congé de détente"
+    assert_select "[data-testid=day-cell-#{start.iso8601}] [data-testid=cal-school-holiday-label]", "Congé de détente"
     # Le libellé ne se répète pas le lendemain (même semaine) : l'icône et la teinte suffisent.
-    unless (debut + 1).monday?
-      assert_select "[data-testid=day-cell-#{(debut + 1).iso8601}] [data-testid=cal-school-holiday]", 1
-      assert_select "[data-testid=day-cell-#{(debut + 1).iso8601}] [data-testid=cal-school-holiday-label]", 0
+    unless (start + 1).monday?
+      assert_select "[data-testid=day-cell-#{(start + 1).iso8601}] [data-testid=cal-school-holiday]", 1
+      assert_select "[data-testid=day-cell-#{(start + 1).iso8601}] [data-testid=cal-school-holiday-label]", 0
     end
-    assert_select "[data-testid=day-cell-#{(debut + 5).iso8601}] [data-testid=cal-school-holiday]", 0
+    assert_select "[data-testid=day-cell-#{(start + 5).iso8601}] [data-testid=cal-school-holiday]", 0
     assert_no_match "Setmana Santa", response.body
 
-    get calendar_path(month: debut.strftime("%Y-%m"), view: "agenda", ancienne: 1)
+    get calendar_path(month: start.strftime("%Y-%m"), view: "agenda", ancienne: 1)
     assert_select "[data-testid=calendar-agenda] [data-testid=agenda-school-holiday]", minimum: 1
     assert_match "Congé de détente", css_select("[data-testid=agenda-school-holiday]").map(&:text).join
   end

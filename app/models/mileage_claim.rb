@@ -119,19 +119,19 @@ class MileageClaim < ApplicationRecord
   def rate_euros   = rate_cents.to_i / 100.0
 
   # Des kilomètres tapés (« 95,5 ») : une décimale au plus, comme la colonne.
-  def kilometers_saisis=(valeur)
-    centiemes = lire_montant(:kilometers, valeur)
-    if centiemes && (centiemes % 10).nonzero?
+  def kilometers_saisis=(value)
+    hundredths = lire_montant(:kilometers, value)
+    if hundredths && (hundredths % 10).nonzero?
       @montants_illisibles << :kilometers
       return
     end
-    self.kilometers = BigDecimal(centiemes) / 100 if centiemes
+    self.kilometers = BigDecimal(hundredths) / 100 if hundredths
   end
 
   # Un tarif tapé en euros (« 0,42 ») : deux décimales au plus, le stockage
   # est en cents. Le barème fédéral à quatre décimales ne s'arrondit pas ici.
-  def rate_euros=(valeur)
-    cents = lire_montant(:rate_cents, valeur)
+  def rate_euros=(value)
+    cents = lire_montant(:rate_cents, value)
     self.rate_cents = cents if cents
   end
 
@@ -157,23 +157,23 @@ class MileageClaim < ApplicationRecord
   # le marquage des timesheets. Un échec au milieu ne laisse pas des kilomètres
   # marqués « remboursés » sans note en face.
   def self.generate_for!(hub:, user:, timesheets:, period:, structure: nil)
-    lignes = Array(timesheets).select { |t| t.kilometers.to_i.positive? && t.mileage_claim_id.nil? }
-    return nil if lignes.empty?
+    rows = Array(timesheets).select { |t| t.kilometers.to_i.positive? && t.mileage_claim_id.nil? }
+    return nil if rows.empty?
 
     transaction do
       note = hub.mileage_claims.create!(
         user: user,
         structure: structure || hub.ensure_default_structure!,
-        kilometers: lignes.sum { |t| t.kilometers.to_i },
+        kilometers: rows.sum { |t| t.kilometers.to_i },
         period: period,
-        journey: journey_for(lignes),
+        journey: journey_for(rows),
         status: "approved",
         decided_by: nil,
         decided_at: Time.current,
         decision_reason: I18n.t("administratio.mileage_claims.system_decision")
       )
-      Timesheet.where(id: lignes.map(&:id)).update_all(mileage_claim_id: note.id)
-      note.create_ready_expense!(lignes)
+      Timesheet.where(id: rows.map(&:id)).update_all(mileage_claim_id: note.id)
+      note.create_ready_expense!(rows)
       note
     end
   end
@@ -182,8 +182,8 @@ class MileageClaim < ApplicationRecord
   # qui ne dirait que « 340 km » ne serait pas contrôlable.
   def self.journey_for(timesheets)
     timesheets.sort_by(&:worked_on).map do |t|
-      projet = t.recording&.bucket&.name
-      [ I18n.l(t.worked_on, format: :default), projet, t.description.presence, "#{t.kilometers} km" ]
+      project = t.recording&.bucket&.name
+      [ I18n.l(t.worked_on, format: :default), project, t.description.presence, "#{t.kilometers} km" ]
         .compact_blank.join(" · ")
     end.join("
 ")
@@ -198,29 +198,29 @@ class MileageClaim < ApplicationRecord
   # invisible. Le dernier projet absorbe l'arrondi — la somme des ventilations
   # égale le total au centime près, toujours.
   def create_ready_expense!(timesheets)
-    depense = hub.expenses.create!(
+    expense = hub.expenses.create!(
       build_expense_attributes(Date.current).merge(status: "ready_for_payment", payment_date: nil)
     )
-    allocate_by_kilometers!(depense, timesheets)
-    update!(expense: depense)
-    depense
+    allocate_by_kilometers!(expense, timesheets)
+    update!(expense: expense)
+    expense
   end
 
-  def allocate_by_kilometers!(depense, timesheets)
-    par_projet = timesheets.group_by { |t| t.recording&.bucket }.reject { |projet, _| projet.nil? }
-    return if par_projet.empty?
+  def allocate_by_kilometers!(expense, timesheets)
+    by_project = timesheets.group_by { |t| t.recording&.bucket }.reject { |project, _| project.nil? }
+    return if by_project.empty?
 
     total_km = timesheets.sum { |t| t.kilometers.to_i }
-    reparti = 0
-    lignes = par_projet.map { |projet, list| [ projet, list.sum { |t| t.kilometers.to_i } ] }
-    lignes.each_with_index do |(projet, km), i|
-      montant = if i == lignes.size - 1
-        amount_cents.to_i - reparti # le dernier absorbe l'arrondi
+    distributed = 0
+    rows = by_project.map { |project, list| [ project, list.sum { |t| t.kilometers.to_i } ] }
+    rows.each_with_index do |(project, km), i|
+      amount = if i == rows.size - 1
+        amount_cents.to_i - distributed # le dernier absorbe l'arrondi
       else
         (amount_cents.to_i * km / total_km.to_f).round
       end
-      reparti += montant
-      depense.allocations.create!(project: projet, amount_cents: montant)
+      distributed += amount
+      expense.allocations.create!(project: project, amount_cents: amount)
     end
   end
 

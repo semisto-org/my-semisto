@@ -29,8 +29,8 @@ class Mentions::PieceDeChat
     items = @personnes.sort_by { |u| u.composed_name.to_s.downcase } # #1063
                       .map { |u| personne(u, insert: self.class.handle_de_chat(u)) }
     items += @hub.groups.order(:name).filter_map do |group|
-      dans_la_piece = group.users.to_a & @personnes
-      groupe(group, count: dans_la_piece.size) unless dans_la_piece.empty?
+      in_record = group.users.to_a & @personnes
+      groupe(group, count: in_record.size) unless in_record.empty?
     end
     items = items.sort_by { |i| i[:name].to_s.downcase }
     @canal ? [ canal_item ] + items : items

@@ -11,13 +11,13 @@ module Api
 
       # `photos` is the whole list, in order: [{ id | image, caption }]. A photo
       # left out is removed. Runs inside the caller's transaction.
-      def save_photos!(venue, rows)
-        kept = venue.photos.to_a.index_by(&:id)
+      def save_photos!(come, rows)
+        kept = come.photos.to_a.index_by(&:id)
         rows = Array(rows).map { |r| r.permit(:id, :image, :caption) }
         raise ApiDirectUpload::Refused, "too_many_photos" if rows.size > TrainingLocationPhoto::MAX_PER_VENUE
 
         wanted = rows.each_with_index.map do |row, position|
-          photo = row[:id].present? ? kept[row[:id].to_i] : venue.photos.new
+          photo = row[:id].present? ? kept[row[:id].to_i] : come.photos.new
           raise ActiveRecord::RecordNotFound unless photo
 
           photo.image.attach(venue_photo_blob!(row[:image])) if photo.new_record?
@@ -25,7 +25,7 @@ module Api
           photo
         end
         (kept.values - wanted).each(&:destroy!)
-        venue.photos.reset
+        come.photos.reset
       end
 
       def venue_photo_blob!(signed_id)

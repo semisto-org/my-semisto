@@ -119,15 +119,15 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # obligeait l'œil à chercher le début de chaque ligne.
   test "le texte est aligné à gauche, dans un conteneur à l'échelle" do
     get tool_screen_path("todoset")
-    bloc = css_select(SELECTEUR).first
+    block = css_select(SELECTEUR).first
 
-    assert_not_includes bloc.to_s, "text-center", "mesuré : `text-align: start`"
-    assert_not_includes bloc.to_s, "mx-auto max-w-xs", "le corps ne se recentre plus sur lui-même"
+    assert_not_includes block.to_s, "text-center", "mesuré : `text-align: start`"
+    assert_not_includes block.to_s, "mx-auto max-w-xs", "le corps ne se recentre plus sur lui-même"
 
-    contenu = bloc.css("div").first
-    assert contenu, "le bloc porte un conteneur de texte, comme leur `div.blank-slate__content`"
-    assert_includes contenu["class"].to_s, "text-sm", "mesuré : 14 px (15 chez nous, plancher de lisibilité)"
-    assert_includes contenu["class"].to_s, "font-normal", "mesuré : poids 400"
+    content = block.css("div").first
+    assert content, "le bloc porte un conteneur de texte, comme leur `div.blank-slate__content`"
+    assert_includes content["class"].to_s, "text-sm", "mesuré : 14 px (15 chez nous, plancher de lisibilité)"
+    assert_includes content["class"].to_s, "font-normal", "mesuré : poids 400"
   end
 
   # 480 mesurés ; `max-w-lg` = 512 est le cran d'échelle le plus proche. L'écart
@@ -167,14 +167,14 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # --- La complétude : aucun écran d'outil vidable ne l'oublie ---------------
 
   test "chaque écran d'outil qui peut être vide passe par le registre" do
-    manquants = ECRANS_VIDABLES.reject do |kind, _|
+    missing = ECRANS_VIDABLES.reject do |kind, _|
       get tool_screen_path(kind)
       response.successful? && css_select(SELECTEUR).size >= 1
     end
 
-    assert_empty manquants.values,
+    assert_empty missing.values,
       "Écrans d'outil dont l'état vide n'est pas au registre : " \
-      "#{manquants.map { |kind, quoi| "#{kind} (#{quoi})" }.join(', ')}. " \
+      "#{missing.map { |kind, what| "#{kind} (#{what})" }.join(', ')}. " \
       "Remède : `<%= render \"shared/empty\", heading: … %>` — une phrase grise nue n'est pas un état vide."
   end
 
@@ -192,28 +192,28 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   ].freeze
 
   test "aucun écran d'outil ne garde une phrase grise nue à la place du registre" do
-    nues = VUES_D_OUTIL.flat_map { |dir| Dir[Rails.root.join("app/views/#{dir}/**/*.html.erb")] }.filter_map do |f|
+    bare = VUES_D_OUTIL.flat_map { |dir| Dir[Rails.root.join("app/views/#{dir}/**/*.html.erb")] }.filter_map do |f|
       source = File.read(f).gsub(/<%#.*?%>/m, "")
-      lignes = source.lines.each_with_index.filter_map do |ligne, i|
+      rows = source.lines.each_with_index.filter_map do |row, i|
         # Le motif exact qui traînait sur six écrans : un `<p>` gris dont tout
         # le contenu est une clé i18n d'absence.
-        i + 1 if ligne.match?(/<p[^>]*class="[^"]*text-loam-[45]00[^"]*"[^>]*>\s*<%=\s*t\("(ui|[a-z_]+)\.(aucun|aucune|pas_de|vide|.*_vide|.*_empty)/)
+        i + 1 if row.match?(/<p[^>]*class="[^"]*text-loam-[45]00[^"]*"[^>]*>\s*<%=\s*t\("(ui|[a-z_]+)\.(aucun|aucune|pas_de|vide|.*_vide|.*_empty)/)
       end
-      [ f.sub("#{Rails.root}/", ""), lignes ] if lignes.any?
+      [ f.sub("#{Rails.root}/", ""), rows ] if rows.any?
     end
 
-    assert_empty nues,
+    assert_empty bare,
       "Phrases grises nues restées sur un écran d'outil : " \
-      "#{nues.map { |f, l| "#{f}:#{l.join(',')}" }.join(' · ')}. " \
+      "#{bare.map { |f, l| "#{f}:#{l.join(',')}" }.join(' · ')}. " \
       "Remède : `render \"shared/empty\", heading: …` — le registre vit à un seul endroit."
   end
 
   private
 
   def classes_de_l_etat_vide
-    bloc = css_select(SELECTEUR).first
-    assert bloc, "cet écran devrait porter un état vide au registre"
-    bloc["class"].to_s
+    block = css_select(SELECTEUR).first
+    assert block, "cet écran devrait porter un état vide au registre"
+    block["class"].to_s
   end
 
   # Installe l'outil et rend le chemin de son écran. Les routes suivent toutes

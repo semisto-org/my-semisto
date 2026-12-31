@@ -67,11 +67,11 @@ class BoardMandateTest < ActiveSupport::TestCase
   end
 
   test "le registre des membres : les effectifs, admis à la date de leur passage, et leur sortie" do
-    effectif = MemberEnrollment.enroll!(hub: @hub, email: "eff@example.org", name: "Zoé Effective", membership_type: "adherent", joined_on: Date.new(2023, 1, 1))
-    effectif.change_type!("effectif", effective_on: Date.new(2024, 5, 1))
-    effectif.member.update!(address: "Rue des Sources 4\n5530 Yvoir")
-    sorti = MemberEnrollment.enroll!(hub: @hub, email: "sorti@example.org", name: "Albert Sorti", membership_type: "effectif", joined_on: Date.new(2022, 2, 1))
-    sorti.update!(left_on: Date.new(2025, 12, 31), leave_reason: "demission")
+    headcount = MemberEnrollment.enroll!(hub: @hub, email: "eff@example.org", name: "Zoé Effective", membership_type: "adherent", joined_on: Date.new(2023, 1, 1))
+    headcount.change_type!("effectif", effective_on: Date.new(2024, 5, 1))
+    headcount.member.update!(address: "Rue des Sources 4\n5530 Yvoir")
+    exited = MemberEnrollment.enroll!(hub: @hub, email: "sorti@example.org", name: "Albert Sorti", membership_type: "effectif", joined_on: Date.new(2022, 2, 1))
+    exited.update!(left_on: Date.new(2025, 12, 31), leave_reason: "demission")
     MemberEnrollment.enroll!(hub: @hub, email: "adh@example.org", name: "Adhérent", membership_type: "adherent")
 
     register = MembersRegister.new(@structure)

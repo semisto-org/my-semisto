@@ -31,16 +31,16 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
   # Chaque éditeur de la page retrouve SA barre : l'id qu'il désigne existe,
   # une seule fois, et c'est son frère précédent immédiat.
   def assert_barres_appariees(doc = Nokogiri::HTML5(response.body))
-    editeurs = doc.css("lexxy-editor[toolbar]")
-    assert editeurs.any?, "aucun éditeur partagé sur la page"
-    editeurs.each do |editeur|
-      id = editeur["toolbar"]
+    editors = doc.css("lexxy-editor[toolbar]")
+    assert editors.any?, "aucun éditeur partagé sur la page"
+    editors.each do |editor|
+      id = editor["toolbar"]
       assert_equal 1, doc.css("lexxy-toolbar##{id}").size, "la barre ##{id} doit exister une fois exactement"
-      frere = editeur.previous_element
-      assert_equal [ "lexxy-toolbar", id ], [ frere&.name, frere&.[]("id") ],
+      sibling = editor.previous_element
+      assert_equal [ "lexxy-toolbar", id ], [ sibling&.name, sibling&.[]("id") ],
         "la barre ##{id} doit être le FRÈRE précédent immédiat de son éditeur"
     end
-    editeurs
+    editors
   end
 
   test "le composer de message porte la barre complète, en frère posé avant l'éditeur" do
@@ -52,8 +52,8 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
 
     assert_barres_appariees
     assert_select "lexxy-toolbar#message_body_toolbar" do
-      BOUTONS.each do |bouton|
-        assert_select "[data-testid=editor-format-#{bouton}]", 1, "le bouton « #{bouton} » manque à la barre"
+      BOUTONS.each do |button|
+        assert_select "[data-testid=editor-format-#{button}]", 1, "le bouton « #{button} » manque à la barre"
       end
     end
     # Aucun Trix ne subsiste sur cet écran.
@@ -127,9 +127,9 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
 
     get todoset_path(set, ancienne: 1)
     assert_response :success
-    editeurs = assert_barres_appariees
-    ids = editeurs.map { |e| e["toolbar"] }
-    assert_operator editeurs.size, :>=, 2, "les deux lignes d'ajout doivent porter chacune leur éditeur"
+    editors = assert_barres_appariees
+    ids = editors.map { |e| e["toolbar"] }
+    assert_operator editors.size, :>=, 2, "les deux lignes d'ajout doivent porter chacune leur éditeur"
     assert_equal ids.uniq, ids, "deux éditeurs ne peuvent pas désigner la même barre"
   end
 

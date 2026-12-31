@@ -35,12 +35,12 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
 
   test "la carte : recto, verso, QR vers la fiche du portail, et les choix « À ton image »" do
     c = lire
-    carte = MySemisto::MemberCard.new(@member)
+    card = MySemisto::MemberCard.new(@member)
     assert_equal "Camille Essai", c["name"]
     assert_equal "CE", c["initials"]
-    assert_equal I18n.t(carte.effectif? ? "my_semisto.card.effectif" : "my_semisto.card.adherent"), c["status"]
-    assert_equal I18n.t("my_semisto.card.number", number: carte.number), c["number"]
-    assert_equal carte.hubs.map(&:name), c["hubs"]
+    assert_equal I18n.t(card.effectif? ? "my_semisto.card.effectif" : "my_semisto.card.adherent"), c["status"]
+    assert_equal I18n.t("my_semisto.card.number", number: card.number), c["number"]
+    assert_equal card.hubs.map(&:name), c["hubs"]
     assert_includes c["qr_svg"], "<svg"
     assert_includes c["qr_svg"], 'fill="currentColor"'
     assert_equal MySemisto::MemberCard::PLANTS, c["choices"]["plants"].map { _1["key"] }
@@ -55,9 +55,9 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
   test "le QR mène à la fiche de l'annuaire du portail" do
     svg = lire["qr_svg"]
     url = "http://www.example.com/my/directory/#{@member.id}"
-    attendu = RQRCode::QRCode.new(url).as_svg(module_size: 4, use_path: true, viewbox: true, standalone: true, color: "000")
-    chemin = attendu[/ d="([^"]+)"/, 1]
-    assert_includes svg, chemin
+    expected = RQRCode::QRCode.new(url).as_svg(module_size: 4, use_path: true, viewbox: true, standalone: true, color: "000")
+    path = expected[/ d="([^"]+)"/, 1]
+    assert_includes svg, path
   end
 
   test "à ton image : plante, fruit, phrase sans guillemets, verso ; un choix hors liste est refusé au champ" do
@@ -84,30 +84,30 @@ class ApiMyMemberCardTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "not_a_member", body.dig("error", "code")
 
-    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
-    @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil)
-    sign_in_as sans
+    without = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: without, role: "member")
+    without.update_columns(member_id: nil)
+    sign_in_as without
     get "/api/v1/my/card"
     assert_response :not_found
 
-    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/card", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/card", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", body.dig("error", "code")
   end
 
   test "en prise d'identité : la carte se lit, elle ne se change pas" do
-    cible = users(:two)
-    cible.member.member_enrollments.destroy_all
+    target = users(:two)
+    target.member.member_enrollments.destroy_all
     @user.update!(superadmin: true)
     post switch_hub_path(@hub)
-    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    post network_impersonations_path, params: { user_id: target.id, hub_id: @hub.id }
     c = lire
     assert_not c["can_edit"]
     ecrire card_fruit: "cherry"
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
-    assert_not_equal "cherry", cible.member.reload.card_fruit
+    assert_not_equal "cherry", target.member.reload.card_fruit
   end
 end

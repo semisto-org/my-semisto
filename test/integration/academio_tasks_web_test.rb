@@ -20,8 +20,8 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
     tache(@taille, "Réserver la salle", assignee: @user)
     tache(@greffe, "Commander les porte-greffes")
     tache(@maison, "Préparer le catalogue 2027")
-    faite = tache(@taille, "Envoyer le programme")
-    faite.recordable.complete!(by: @user)
+    done = tache(@taille, "Envoyer le programme")
+    done.recordable.complete!(by: @user)
   end
 
   # L'écran est en React : la page v1 y mène en gardant la session et le filtre (redirections_react_test), et il lit
@@ -47,10 +47,10 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
   end
 
   test "nouvelle liste dans une session, outil Tâches installé au besoin" do
-    neuve = session_project("Semis d'automne", starts_on: 60.days.from_now.to_date)
-    post lists_academio_tasks_path, params: { project_id: neuve.id, session_id: neuve.id, todolist: { title: "Avant la session" } }
-    assert_redirected_to academio_tasks_path(session_id: neuve.id, anchor: "academio-tasks-project-#{neuve.id}")
-    root = Academio::SessionTasks.todoset(neuve)
+    new = session_project("Semis d'automne", starts_on: 60.days.from_now.to_date)
+    post lists_academio_tasks_path, params: { project_id: new.id, session_id: new.id, todolist: { title: "Avant la session" } }
+    assert_redirected_to academio_tasks_path(session_id: new.id, anchor: "academio-tasks-project-#{new.id}")
+    root = Academio::SessionTasks.todoset(new)
     assert_equal [ "Avant la session" ], root.children.where(recordable_type: "Todolist").without_loose_todolist.map(&:title)
   end
 
@@ -69,26 +69,26 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
   # d'un autre. Un id forgé d'un autre hub : tâche créée, aucune assignation,
   # aucune Notification pour lui.
   test "un utilisateur d'un autre hub n'est pas assigné ni notifié par la lentille" do
-    etranger = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
+    foreign = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
                             password: "secret-secret-1")
-    hubs(:catalunya).memberships.create!(user: etranger, role: "member")
-    collegue = User.create!(email_address: "collegue@exemple.org", first_name: "Collegue", last_name: "Exemple",
+    hubs(:catalunya).memberships.create!(user: foreign, role: "member")
+    colleague = User.create!(email_address: "collegue@exemple.org", first_name: "Collegue", last_name: "Exemple",
                             password: "secret-secret-1")
-    @hub.memberships.create!(user: collegue, role: "member")
+    @hub.memberships.create!(user: colleague, role: "member")
 
-    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+    assert_no_difference -> { Notification.where(recipient: foreign).count } do
       post academio_tasks_path, params: { project_id: @greffe.id,
-                                          todo: { title: "Etiqueter", assignee_ids: [ etranger.id, collegue.id ] } }
+                                          todo: { title: "Etiqueter", assignee_ids: [ foreign.id, colleague.id ] } }
     end
     rec = Recording.where(bucket: @greffe, recordable_type: "Todo").find_by!(title: "Etiqueter")
-    assert_equal [ collegue.id ], rec.recordable.assignee_ids
-    assert_empty TodoAssignment.where(user: etranger)
+    assert_equal [ colleague.id ], rec.recordable.assignee_ids
+    assert_empty TodoAssignment.where(user: foreign)
   end
 
   test "un projet hors Academy ne reçoit pas de tâche d'ici" do
-    autre = Project.create!(hub: @hub, name: "Jardin des Sources", kind: "design", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    post academio_tasks_path, params: { project_id: autre.id, todo: { title: "Intrus" } }
+    other = Project.create!(hub: @hub, name: "Jardin des Sources", kind: "design", creator: @user)
+    other.project_memberships.create!(user: @user)
+    post academio_tasks_path, params: { project_id: other.id, todo: { title: "Intrus" } }
     assert_response :not_found
   end
 

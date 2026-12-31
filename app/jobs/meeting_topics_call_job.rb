@@ -52,11 +52,11 @@ class MeetingTopicsCallJob < ApplicationJob
       # Un événement archivé ou à la corbeille n'appelle plus personne.
       next unless recording&.status == "active"
 
-      destinataires = (entry.participants.to_a + entry.organizers.to_a).uniq
+      recipients = (entry.participants.to_a + entry.organizers.to_a).uniq
       # Personne à inviter : on POSE quand même le marqueur. Sans lui, le job
       # rechargerait la même réunion vide chaque matin jusqu'au jour J.
-      if destinataires.any?
-        recording.notify!(kind: "meeting_topics", actor: recording.creator, recipients: destinataires)
+      if recipients.any?
+        recording.notify!(kind: "meeting_topics", actor: recording.creator, recipients: recipients)
       end
       entry.update_columns(topics_called_at: now)
     end

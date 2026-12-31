@@ -25,17 +25,17 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
     @ordinaire.project_memberships.find_or_create_by!(user: @user)
   end
 
-  def etat(projet) = projet.reload.slice(:status, :trashed_at)
+  def etat(project) = project.reload.slice(:status, :trashed_at)
 
   # ── Côté serveur : refusé, et sans trace ────────────────────────────────
   test "« Enregistrer comme modèle » sur le QG est refusé, pas une 500" do
-    avant = Project.count
+    before = Project.count
 
     post save_as_template_project_path(@qg)
 
     assert_response :redirect
     assert_equal I18n.t("flash.projects.hq_protected"), flash[:alert]
-    assert_equal avant, Project.count, "aucun projet n'est né de ce clic"
+    assert_equal before, Project.count, "aucun projet n'est né de ce clic"
   end
 
   test "mettre le QG à la corbeille est refusé côté serveur" do

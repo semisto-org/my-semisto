@@ -17,16 +17,16 @@ class VaultFilterTest < ActionDispatch::IntegrationTest
     @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
-  def document(titre, corps: "<div>texte</div>")
+  def document(title, corps: "<div>texte</div>")
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
-                             recordable: Document.new, title: titre)
+                             recordable: Document.new, title: title)
     rec.recordable.update!(body: corps)
     rec
   end
 
-  def lien(titre, url: "https://exemple.test/x")
+  def lien(title, url: "https://exemple.test/x")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault,
-                       recordable: CloudLink.new(url: url, service: "other"), title: titre)
+                       recordable: CloudLink.new(url: url, service: "other"), title: title)
   end
 
   test "le filtre réduit le coffre au titre cherché" do

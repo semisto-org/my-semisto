@@ -78,11 +78,11 @@ class Todolist < ApplicationRecord
   # portée de qui demande ; la liste système des tâches libres n'en fait pas
   # partie, et un id étranger n'est pas trouvé (404).
   def self.reorder_in!(todoset, entries, scope:)
-    listes = scope.where(recordable_type: "Todolist", parent_id: todoset.id).without_loose_todolist
+    lists = scope.where(recordable_type: "Todolist", parent_id: todoset.id).without_loose_todolist
     Recording.transaction do
       Array(entries).each do |entry|
         entry = entry.to_h.with_indifferent_access
-        listes.find(entry[:id].to_i).update!(position: entry[:position].to_i)
+        lists.find(entry[:id].to_i).update!(position: entry[:position].to_i)
       end
     end
   end

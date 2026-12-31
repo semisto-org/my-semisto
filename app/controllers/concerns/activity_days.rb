@@ -139,17 +139,17 @@ module ActivityDays
   # le comportement par défaut : `wrap_up` sert aussi le résumé quotidien par
   # e-mail, qui n'a pas demandé ce repli et ne doit pas changer sous nos pieds.
   def wrap_up(events, starred_ids: starred_project_ids, fold_ancestors: false)
-    etoiles = starred_ids.to_a.map(&:to_i).to_set
-    gouvernants = fold_ancestors ? gouvernants_pour(events) : {}
+    stars = starred_ids.to_a.map(&:to_i).to_set
+    governors = fold_ancestors ? gouvernants_pour(events) : {}
 
     events.group_by(&:bucket)
-          .sort_by { |projet, _| [ etoiles.include?(projet&.id) ? 0 : 1, projet&.name.to_s.downcase ] }
-          .map do |projet, evenements|
+          .sort_by { |project, _| [ stars.include?(project&.id) ? 0 : 1, project&.name.to_s.downcase ] }
+          .map do |project, events_list|
       # Les événements qui se replient dans un objet gouvernant quittent la liste
       # des objets touchés : sans ça, le plan aurait sa ligne ET ses quinze
       # marqueurs alignés dessous.
-      replies, restants = evenements.partition { |e| gouvernant_de(e, gouvernants) }
-      cibles = restants.map(&:target).uniq.select { |t| t.is_a?(Recording) }
+      folded, remaining = events_list.partition { |e| gouvernant_de(e, governors) }
+      targets = remaining.map(&:target).uniq.select { |t| t.is_a?(Recording) }
       # #1030 — CE QUI N'EST PAS UN RECORDING. Un renommage de projet, un réglage
       # de hub, une ouverture de portail visent le projet lui-même ou un objet
       # hors spine : le résumé, qui liste des OBJETS TOUCHÉS, les laissait de
@@ -158,10 +158,10 @@ module ActivityDays
       # exactement le défaut que les marqueurs de silence servent à éviter.
       # Dédoublonnés par (action, cible) : renommer deux fois de suite ne fait pas
       # deux lignes, comme trois commentaires ne font pas trois objets.
-      autres = restants.reject { |e| e.target.is_a?(Recording) }
+      other = remaining.reject { |e| e.target.is_a?(Recording) }
                        .uniq { |e| [ e.action, e.target_type, e.target_id ] }
-      { project: projet, targets: cibles, others: autres,
-        folds: replis_de(replies, gouvernants), starred: etoiles.include?(projet&.id) }
+      { project: project, targets: targets, others: other,
+        folds: replis_de(folded, governors), starred: stars.include?(project&.id) }
     end
   end
 
@@ -173,19 +173,19 @@ module ActivityDays
   # est introuvable (objet orphelin, parent purgé) n'entre pas dans le tableau :
   # elle garde sa ligne à elle, ce qui est le comportement d'avant.
   def gouvernants_pour(events)
-    graines = events.filter_map do |e|
+    seeds = events.filter_map do |e|
       e.target_id if e.target_type == "Recording" &&
         FOLDED_INTO_ANCESTOR.key?(e.target.is_a?(Recording) ? e.target.recordable_type : nil)
     end.uniq
-    return {} if graines.empty?
+    return {} if seeds.empty?
 
-    couples = remontee_sql(graines)
-    ancetres = Recording.where(id: couples.values.uniq).includes(:bucket).index_by(&:id)
-    couples.filter_map { |graine, ancetre_id| [ graine, ancetres[ancetre_id] ] if ancetres[ancetre_id] }.to_h
+    couples = remontee_sql(seeds)
+    ancestors = Recording.where(id: couples.values.uniq).includes(:bucket).index_by(&:id)
+    couples.filter_map { |seed, ancestor_id| [ seed, ancestors[ancestor_id] ] if ancestors[ancestor_id] }.to_h
   end
 
-  def remontee_sql(graines)
-    sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, { ids: graines, types: ANCESTOR_TYPES.values, max: ANCESTOR_DEPTH } ])
+  def remontee_sql(seeds)
+    sql = ActiveRecord::Base.sanitize_sql_array([ <<~SQL.squish, { ids: seeds, types: ANCESTOR_TYPES.values, max: ANCESTOR_DEPTH } ])
       WITH RECURSIVE remontee(graine, id, parent_id, recordable_type, profondeur) AS (
         SELECT r.id, r.id, r.parent_id, r.recordable_type, 0
           FROM recordings r WHERE r.id IN (:ids)
@@ -206,19 +206,19 @@ module ActivityDays
   # par `Event.visible_to` ; refuser un ancêtre d'ailleurs garantit qu'aucun
   # repli ne peut faire apparaître une ligne d'un projet qu'on ne voit pas, même
   # si un jour la spine acceptait un parent d'un autre bucket.
-  def gouvernant_de(event, gouvernants)
+  def gouvernant_de(event, governors)
     return nil unless event.target_type == "Recording"
 
-    ancetre = gouvernants[event.target_id]
-    ancetre if ancetre && ancetre.bucket_id == event.bucket_id
+    ancestor = governors[event.target_id]
+    ancestor if ancestor && ancestor.bucket_id == event.bucket_id
   end
 
   # Une entrée par objet gouvernant : { recording:, kind:, events: }. Ordonnées
   # par titre pour que deux lectures de la même journée rangent pareil.
-  def replis_de(events, gouvernants)
-    events.group_by { |e| gouvernant_de(e, gouvernants) }
-          .map { |ancetre, groupe| { recording: ancetre, kind: ANCESTOR_TYPES.key(ancetre.recordable_type), events: groupe } }
-          .sort_by { |repli| repli[:recording].title.to_s.downcase }
+  def replis_de(events, governors)
+    events.group_by { |e| gouvernant_de(e, governors) }
+          .map { |ancestor, group| { recording: ancestor, kind: ANCESTOR_TYPES.key(ancestor.recordable_type), events: group } }
+          .sort_by { |fallback| fallback[:recording].title.to_s.downcase }
   end
 
   # Les projets étoilés de la personne courante. Sur un écran, c'est `Current.user`
@@ -249,37 +249,37 @@ module ActivityDays
   #
   # `pointages` : `{ Date => Reports::TimesheetDaySummary::Jour }`, ou `nil`.
   def build_days(events, today: Date.current, fold_creations: false, fold_ancestors: false, pointages: nil)
-    etoiles = starred_project_ids
-    par_jour = events.group_by { |e| e.created_at.to_date }
-    jours = (par_jour.keys | Array(pointages&.keys)).sort.reverse
-    groupes = jours.map { |jour| [ jour, par_jour[jour] || [] ] }
+    stars = starred_project_ids
+    by_day = events.group_by { |e| e.created_at.to_date }
+    days = (by_day.keys | Array(pointages&.keys)).sort.reverse
+    groups = days.map { |day| [ day, by_day[day] || [] ] }
 
-    groupes.each_with_index.map do |(jour, evenements), index|
+    groups.each_with_index.map do |(day, events_list), index|
       # Le silence se lit AU-DESSUS d'une journée, et décrit le trou du côté
       # RÉCENT — c'est ainsi qu'il se lit chez eux (« No activity for 4 days »
       # posé au-dessus du 29 juillet, quatre jours avant aujourd'hui). Je l'avais
       # d'abord calculé du côté ancien : le fil annonçait alors « 10 jours » entre
       # le 31 et le 30 juillet. Vu à l'écran, pas dans le test — qui encodait la
       # même erreur que le code.
-      plus_recent = index.zero? ? today : groupes[index - 1].first
-      { date: jour,
-        events: evenements,
+      newer = index.zero? ? today : groups[index - 1].first
+      { date: day,
+        events: events_list,
         # Combien de personnes ont bougé ce jour-là (leur « 1 person active »).
-        actors: evenements.map(&:actor_id).uniq.size,
+        actors: events_list.map(&:actor_id).uniq.size,
         # #1030 — et QUI, pour les visages empilés à côté du compte. Le compte
         # reste calculé comme avant (il porte la règle des tranches : il ne
         # compte que la part de la journée arrivée dans CETTE tranche) ; cette
         # liste en est la même matière, non dédoublée en une seconde règle.
         # Les acteurs sont préchargés par `includes(:actor)` — pas de N+1.
-        people: evenements.map(&:actor).uniq,
+        people: events_list.map(&:actor).uniq,
         # Jours pleins sans rien entre cette journée et la suivante vers le haut.
         # En tête de fil, c'est le temps écoulé depuis la dernière activité.
-        silence: (plus_recent - jour).to_i - (index.zero? ? 0 : 1),
-        subjects: group_by_subject(evenements, fold_creations: fold_creations),
+        silence: (newer - day).to_i - (index.zero? ? 0 : 1),
+        subjects: group_by_subject(events_list, fold_creations: fold_creations),
         # Le pointage du jour — `nil` partout où l'appelant n'en a pas demandé
         # (« Mon activité »), `nil` aussi sur une journée sans heures.
-        pointage: pointages&.[](jour),
-        wrap_up: wrap_up(evenements, starred_ids: etoiles, fold_ancestors: fold_ancestors) }
+        pointage: pointages&.[](day),
+        wrap_up: wrap_up(events_list, starred_ids: stars, fold_ancestors: fold_ancestors) }
     end
   end
 

@@ -37,7 +37,7 @@ module Academio
         recs.combination(2).each do |a, b|
           next if a.bucket_id == b.bucket_id || !seen.add?([ a.id, b.id ].sort) || !overlap?(a, b)
 
-          if (lieu = location_key(a)) && lieu == location_key(b)
+          if (venue = location_key(a)) && venue == location_key(b)
             conflicts[a.id] << Conflict.new(:location, b.bucket.name)
             conflicts[b.id] << Conflict.new(:location, a.bucket.name)
           end

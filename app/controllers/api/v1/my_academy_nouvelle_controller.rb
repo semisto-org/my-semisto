@@ -28,8 +28,8 @@ module Api
         project = form.save(creator: Current.user)
         return render_error("invalid", :unprocessable_content, messages: form.errors.full_messages) unless project
 
-        racine = project.training_root
-        render json: { session: { id: project.id, session_id: racine&.id,
+        root = project.training_root
+        render json: { session: { id: project.id, session_id: root&.id,
                                   url: ::Academio::LiensReact.session_ou_projet(project) } },
                status: :created
       end

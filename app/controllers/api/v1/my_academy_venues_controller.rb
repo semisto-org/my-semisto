@@ -11,15 +11,15 @@ module Api
     class MyAcademyVenuesController < Academio::BaseController
       def index
         VenueGeocodeJob.catch_up(current_hub)
-        venues = current_hub.training_locations.includes(photos: { image_attachment: :blob }).order(:name).to_a
-        render json: AcademyVenuesResource.index(venues: venues, sessions: sessions)
+        come = current_hub.training_locations.includes(photos: { image_attachment: :blob }).order(:name).to_a
+        render json: AcademyVenuesResource.index(venues: come, sessions: sessions)
       end
 
       def show
-        venue = current_hub.training_locations.find(params[:id])
-        held_here = sessions.select { |s| s.training_location_id == venue.id }
-        attached = current_hub.projects.active.where(kind: "academy", is_template: false, training_location_id: venue.id).count
-        render json: AcademyVenuesResource.show(venue: venue, sessions: sessions, held_here: held_here, attached: attached,
+        come = current_hub.training_locations.find(params[:id])
+        held_here = sessions.select { |s| s.training_location_id == come.id }
+        attached = current_hub.projects.active.where(kind: "academy", is_template: false, training_location_id: come.id).count
+        render json: AcademyVenuesResource.show(venue: come, sessions: sessions, held_here: held_here, attached: attached,
                                                 types: current_hub.training_types.order(:name).to_a)
       end
 

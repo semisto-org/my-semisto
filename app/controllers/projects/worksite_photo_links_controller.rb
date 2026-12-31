@@ -51,11 +51,11 @@ module Projects
       return unless ensure_editor!(@design.id)
 
       recording = @design.recordings.active.where(recordable_type: "WorksitePhotoLink").find(params[:id])
-      sujet = recording.recordable.subject_label
+      topic = recording.recordable.subject_label
       recording.trash!
       recording.record_event!(actor: Current.user, action: "trashed")
 
-      redirect_back_to_album(notice: t("conceptio.worksite.links.flash_unlinked", subject: sujet))
+      redirect_back_to_album(notice: t("conceptio.worksite.links.flash_unlinked", subject: topic))
     end
 
     private

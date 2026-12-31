@@ -10,9 +10,9 @@ module Api
       def create
         conversation = space.conversations.includes(:mailbox, :assignee).find(params[:id])
         mailbox = space.mailboxes.find(params.require(:mailbox_id))
-        assignee = params[:assignee_id].presence && space.people.find(params[:assignee_id])
+        assigned = params[:assignee_id].presence && space.people.find(params[:assignee_id])
         MailTransfer.start!(conversation, to: mailbox, by: Current.user)
-        conversation.assign!(assignee, by: Current.user) if params.key?(:assignee_id)
+        conversation.assign!(assigned, by: Current.user) if params.key?(:assignee_id)
         render json: { conversation: space.present([ conversation ]).first }
       rescue MailTransfer::Refused => e
         render_error(e.message, e.message.in?(%w[being_moved being_answered]) ? :conflict : :unprocessable_content)

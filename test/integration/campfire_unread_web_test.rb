@@ -24,8 +24,8 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def projet(nom = "Chantier", entre_le: 2.days.ago)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @autre)
+  def projet(name = "Chantier", entre_le: 2.days.ago)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @autre)
     p.project_memberships.create!(user: @autre)
     pm = p.project_memberships.create!(user: @moi)
     pm.update_column(:created_at, entre_le)
@@ -38,13 +38,13 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # — le lanceur s'allumerait alors pour la composante `notifications`, et le
   # banc ne prouverait plus rien de la composante `chats`.
   def salon(p, nom: "Chat", abonnement_auto: false)
-    outil = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
-    outil.update!(settings: { "auto_subscribe" => abonnement_auto })
+    tool = p.install_tool!(kind: "campfire", name: nom, creator: @autre)
+    tool.update!(settings: { "auto_subscribe" => abonnement_auto })
     # `install_tool!` abonne d'office les membres du projet AVANT qu'on puisse
     # poser le réglage (#795) : on défait l'abonnement pour retrouver le décor
     # de l'issue — être membre du projet sans suivre le salon.
-    outil.root_recording.subscriptions.destroy_all unless abonnement_auto
-    outil.root_recording
+    tool.root_recording.subscriptions.destroy_all unless abonnement_auto
+    tool.root_recording
   end
 
   def ligne(recording, corps: "Coucou", auteur: @autre)
@@ -103,8 +103,8 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     2.times { |i| ligne(chat, corps: "l#{i}") }
 
     get root_path(ancienne: 1)
-    assert_select "[data-testid=notif-launcher]" do |elements|
-      assert_equal I18n.t("my_bar.notifications"), elements.first["title"]
+    assert_select "[data-testid=notif-launcher]" do |items|
+      assert_equal I18n.t("my_bar.notifications"), items.first["title"]
     end
   end
 
@@ -158,12 +158,12 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     10.times { |i| ligne(salon(projet("Projet #{i}"))) }
 
     n = 0
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA"
       n += 1 if charge[:sql].to_s.include?("GROUP BY") && charge[:sql].to_s.include?("campfire_lines")
     end
     get root_path(ancienne: 1)
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
 
     assert_response :success
     assert_select "[data-testid=card-tool-unread-dot]", 10
@@ -174,10 +174,10 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1322 — hub-scopage strict ──────────────────────────────────────────
 
   test "ISC-195 — un salon non lu dans un AUTRE hub n'allume rien ici" do
-    ailleurs = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: ailleurs) { |m| m.role = "member" }
-    Membership.find_or_create_by!(user: @autre, hub: ailleurs) { |m| m.role = "member" }
-    p = Project.create!(hub: ailleurs, name: "Là-bas", kind: "circle", creator: @autre)
+    elsewhere = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @moi, hub: elsewhere) { |m| m.role = "member" }
+    Membership.find_or_create_by!(user: @autre, hub: elsewhere) { |m| m.role = "member" }
+    p = Project.create!(hub: elsewhere, name: "Là-bas", kind: "circle", creator: @autre)
     p.project_memberships.create!(user: @autre)
     p.project_memberships.create!(user: @moi).update_column(:created_at, 2.days.ago)
     ligne(Current.set(user: @autre) { salon(p) })
@@ -185,7 +185,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", 0, "la Wallonie compte un non-lu de Catalunya"
 
-    post switch_hub_path(ailleurs)
+    post switch_hub_path(elsewhere)
     get root_path(ancienne: 1)
     assert_equal "1", css_select("[data-testid=my-bar-pings-badge]").sole.text, "prémisse : le non-lu existe bien, ailleurs"
   end

@@ -30,13 +30,13 @@ class NovaReplyJobTest < ActiveSupport::TestCase
     original = NovaBrain.method(:respond)
     NovaBrain.define_singleton_method(:respond) { |**| "Voici le **plan** :\n\n- semer\n- pailler" }
     NovaReplyJob.perform_now(line.id)
-    reponse = @campfire.lines.where(creator: User.nova).last
-    assert reponse.rich_body?, "la ligne de Nova porte un corps riche"
-    assert_includes reponse.rich_body.to_s, "<strong>plan</strong>"
-    assert_includes reponse.rich_body.to_s, "<li>semer</li>"
-    assert_includes reponse.body, "Voici le plan :", "le miroir `body` est du texte plat"
-    assert_not_includes reponse.body, "**", "sans marqueurs markdown"
-    assert_not_includes reponse.body, "<strong>", "sans balises non plus"
+    answer = @campfire.lines.where(creator: User.nova).last
+    assert answer.rich_body?, "la ligne de Nova porte un corps riche"
+    assert_includes answer.rich_body.to_s, "<strong>plan</strong>"
+    assert_includes answer.rich_body.to_s, "<li>semer</li>"
+    assert_includes answer.body, "Voici le plan :", "le miroir `body` est du texte plat"
+    assert_not_includes answer.body, "**", "sans marqueurs markdown"
+    assert_not_includes answer.body, "<strong>", "sans balises non plus"
   ensure
     NovaBrain.define_singleton_method(:respond, original)
   end

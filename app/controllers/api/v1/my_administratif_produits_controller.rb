@@ -17,23 +17,23 @@ module Api
       ENTIER = /\A-?\d+\z/
 
       def index
-        vue = ::Administratio::ProduitsVue.new(hub: current_hub, user: Current.user)
-        render json: { administratif_produits: cadre(structure_demandee, exercice_demande).merge(vue.as_json) }
+        view = ::Administratio::ProduitsVue.new(hub: current_hub, user: Current.user)
+        render json: { administratif_produits: cadre(structure_demandee, exercice_demande).merge(view.as_json) }
       end
 
       def create
-        produit = current_hub.shop_products.new(stock_kind: "owned", active: true, vat_rate: current_hub.default_vat_rate)
-        produit.assign_attributes(produit_params)
-        produit.save!
-        render json: { produit: ::Administratio::ProduitsVue.ligne(produit) }, status: :created
+        product = current_hub.shop_products.new(stock_kind: "owned", active: true, vat_rate: current_hub.default_vat_rate)
+        product.assign_attributes(produit_params)
+        product.save!
+        render json: { produit: ::Administratio::ProduitsVue.ligne(product) }, status: :created
       rescue ActiveRecord::RecordInvalid => e
         refus_produit(e.record)
       end
 
       def update
-        produit = trouver
-        produit.update!(produit_params)
-        render json: { produit: ::Administratio::ProduitsVue.ligne(produit) }
+        product = trouver
+        product.update!(produit_params)
+        render json: { produit: ::Administratio::ProduitsVue.ligne(product) }
       rescue ActiveRecord::RecordInvalid => e
         refus_produit(e.record)
       end
@@ -52,18 +52,18 @@ module Api
       # blanche, les mêmes validations que le formulaire ; un stock se tape en
       # nombre entier, un prix en montant lisible (jamais lu 0).
       def champ
-        produit = trouver
+        product = trouver
         field = params[:field].to_s
         return render_error("invalid", :unprocessable_content, field: field, messages: [ "Champ non modifiable" ]) unless CHAMPS.include?(field)
-        valeur = params[:value].to_s.strip
-        valeur = valeur.gsub(/[[:space:]]/, "") if field == "stock_quantity"
-        if field == "stock_quantity" && !valeur.match?(ENTIER)
-          produit.errors.add(:stock_quantity, I18n.t("administratio.products.tableau.entier_invalide"))
-          return refus_produit(produit, field: field)
+        value = params[:value].to_s.strip
+        value = value.gsub(/[[:space:]]/, "") if field == "stock_quantity"
+        if field == "stock_quantity" && !value.match?(ENTIER)
+          product.errors.add(:stock_quantity, I18n.t("administratio.products.tableau.entier_invalide"))
+          return refus_produit(product, field: field)
         end
-        valeur = valeur == "true" if field == "active"
-        produit.update!(field => valeur)
-        render json: { ligne: ::Administratio::ProduitsVue.ligne(produit) }
+        value = value == "true" if field == "active"
+        product.update!(field => value)
+        render json: { ligne: ::Administratio::ProduitsVue.ligne(product) }
       rescue ActiveRecord::RecordInvalid => e
         refus_produit(e.record, field: field)
       end
@@ -81,16 +81,16 @@ module Api
       end
 
       # 422 `invalid` avec les messages, le champ fautif et son message nommé.
-      def refus_produit(produit, field: nil)
-        champs = produit.errors.to_hash.transform_keys { |k| k.to_s == "price_cents" ? "price_euros" : k.to_s }
-        messages = field ? [ message(produit, field) ] : produit.errors.full_messages
-        render_error("invalid", :unprocessable_content, messages: messages, field: field, champs: champs)
+      def refus_produit(product, field: nil)
+        fields = product.errors.to_hash.transform_keys { |k| k.to_s == "price_cents" ? "price_euros" : k.to_s }
+        messages = field ? [ message(product, field) ] : product.errors.full_messages
+        render_error("invalid", :unprocessable_content, messages: messages, field: field, champs: fields)
       end
 
-      def message(produit, field)
-        propres = produit.errors.messages_for(field.to_sym) + (field == "price_euros" ? produit.errors.messages_for(:price_cents) : [])
-        return produit.errors.full_messages.to_sentence if propres.empty?
-        "#{I18n.t("administratio.products.tableau.colonnes.#{field}")} : #{propres.to_sentence}"
+      def message(product, field)
+        own = product.errors.messages_for(field.to_sym) + (field == "price_euros" ? product.errors.messages_for(:price_cents) : [])
+        return product.errors.full_messages.to_sentence if own.empty?
+        "#{I18n.t("administratio.products.tableau.colonnes.#{field}")} : #{own.to_sentence}"
       end
     end
   end

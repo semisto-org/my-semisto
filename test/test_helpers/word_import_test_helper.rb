@@ -30,71 +30,71 @@ module WordImportTestHelper
   XML
 
   # Les octets d'un `.docx`. `corps` est le contenu de `<w:body>`.
-  def build_docx(corps, numbering: nil, styles: nil, rels: nil, document: nil, parts: {})
+  def build_docx(body, numbering: nil, styles: nil, rels: nil, document: nil, parts: {})
     document ||= <<~XML
       <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-      <w:document #{W} #{R}><w:body>#{corps}</w:body></w:document>
+      <w:document #{W} #{R}><w:body>#{body}</w:body></w:document>
     XML
 
-    entrees = { "[Content_Types].xml" => CONTENT_TYPES, "_rels/.rels" => PACKAGE_RELS,
+    entries = { "[Content_Types].xml" => CONTENT_TYPES, "_rels/.rels" => PACKAGE_RELS,
                 "word/document.xml" => document }
-    entrees["word/numbering.xml"] = numbering if numbering
-    entrees["word/styles.xml"] = styles if styles
-    entrees["word/_rels/document.xml.rels"] = rels if rels
-    entrees.merge!(parts)
+    entries["word/numbering.xml"] = numbering if numbering
+    entries["word/styles.xml"] = styles if styles
+    entries["word/_rels/document.xml.rels"] = rels if rels
+    entries.merge!(parts)
 
-    zipper(entrees)
+    zipper(entries)
   end
 
-  def zipper(entrees)
-    tampon = Zip::OutputStream.write_buffer(StringIO.new) do |zip|
-      entrees.each do |nom, contenu|
-        zip.put_next_entry(nom)
-        zip.write(contenu)
+  def zipper(entries)
+    buffer = Zip::OutputStream.write_buffer(StringIO.new) do |zip|
+      entries.each do |name, content|
+        zip.put_next_entry(name)
+        zip.write(content)
       end
     end
-    tampon.string
+    buffer.string
   end
 
   # ── Petits patrons OOXML, à la forme que Word écrit ───────────────────────
 
   # Un run : `texte` avec ses propriétés (`b`, `i`, `strike`, `dstrike`, `u`).
-  def w_run(texte, *props)
+  def w_run(text, *props)
     rpr = props.empty? ? "" : "<w:rPr>#{props.map { |p| "<w:#{p}/>" }.join}</w:rPr>"
-    %(<w:r>#{rpr}<w:t xml:space="preserve">#{ERB::Util.html_escape(texte)}</w:t></w:r>)
+    %(<w:r>#{rpr}<w:t xml:space="preserve">#{ERB::Util.html_escape(text)}</w:t></w:r>)
   end
 
   # Un paragraphe : `style` pose `w:pStyle`, `num` pose `w:numPr`.
-  def w_p(contenu, style: nil, num: nil, ilvl: 0)
+  def w_p(content, style: nil, num: nil, ilvl: 0)
     ppr = +""
     ppr << %(<w:pStyle w:val="#{style}"/>) if style
     ppr << %(<w:numPr><w:ilvl w:val="#{ilvl}"/><w:numId w:val="#{num}"/></w:numPr>) if num
-    "<w:p>#{ppr.empty? ? '' : "<w:pPr>#{ppr}</w:pPr>"}#{contenu}</w:p>"
+    "<w:p>#{ppr.empty? ? '' : "<w:pPr>#{ppr}</w:pPr>"}#{content}</w:p>"
   end
 
   # `styles.xml` : styleId → nom intégré (Word garde le nom ANGLAIS même en
   # interface française, où l'identifiant est localisé).
   def w_styles(couples)
-    corps = couples.map { |id, nom| %(<w:style w:styleId="#{id}"><w:name w:val="#{nom}"/></w:style>) }.join
-    %(<?xml version="1.0" encoding="UTF-8"?><w:styles #{W}>#{corps}</w:styles>)
+    body = couples.map { |id, name| %(<w:style w:styleId="#{id}"><w:name w:val="#{name}"/></w:style>) }.join
+    %(<?xml version="1.0" encoding="UTF-8"?><w:styles #{W}>#{body}</w:styles>)
   end
 
   # `numbering.xml` : numId → format par niveau, via l'abstractNum comme Word.
   # `definitions` : { "1" => [ "bullet", "bullet" ], "2" => [ "decimal" ] }
   def w_numbering(definitions)
-    abstraits = definitions.map do |num_id, formats|
-      niveaux = formats.each_with_index.map { |fmt, i| %(<w:lvl w:ilvl="#{i}"><w:numFmt w:val="#{fmt}"/></w:lvl>) }.join
-      %(<w:abstractNum w:abstractNumId="#{num_id}0">#{niveaux}</w:abstractNum>)
+    abstract = definitions.map do |num_id, formats|
+      levels = formats.each_with_index.map { |fmt, i| %(<w:lvl w:ilvl="#{i}"><w:numFmt w:val="#{fmt}"/></w:lvl>) }.join
+      %(<w:abstractNum w:abstractNumId="#{num_id}0">#{levels}</w:abstractNum>)
     end.join
     nums = definitions.keys.map { |num_id| %(<w:num w:numId="#{num_id}"><w:abstractNumId w:val="#{num_id}0"/></w:num>) }.join
-    %(<?xml version="1.0" encoding="UTF-8"?><w:numbering #{W}>#{abstraits}#{nums}</w:numbering>)
+    %(<?xml version="1.0" encoding="UTF-8"?><w:numbering #{W}>#{abstract}#{nums}</w:numbering>)
   end
 
   # `word/_rels/document.xml.rels` : rId → cible externe (un lien).
   def w_rels(couples)
-    corps = couples.map do |id, cible|
-      %(<Relationship Id="#{id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="#{cible}" TargetMode="External"/>)
+    body = couples.map do |id, target|
+      %(<Relationship Id="#{id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="#{target}" TargetMode="External"/>)
     end.join
-    %(<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">#{corps}</Relationships>)
+    %(<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">#{body}</Relationships>)
   end
 end

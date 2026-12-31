@@ -8,10 +8,10 @@
 module CelluleCsv
   module_function
 
-  def sans_formule(valeur)
-    texte = valeur.to_s
-    return texte if texte.match?(%r{\A\+[\d\s().\/-]+\z})
+  def sans_formule(value)
+    text = value.to_s
+    return text if text.match?(%r{\A\+[\d\s().\/-]+\z})
 
-    texte.match?(/\A[=+\-@\t\r]/) ? "'#{texte}" : texte
+    text.match?(/\A[=+\-@\t\r]/) ? "'#{text}" : text
   end
 end

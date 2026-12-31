@@ -47,9 +47,9 @@ class ApiMeetingDecisionsTest < ActionDispatch::IntegrationTest
   end
 
   test "qui ne fait que lire le projet ne consigne rien" do
-    lecteur = User.create!(email_address: "lecteur.decisions@exemple.org", first_name: "Lou", last_name: "Exemple", password: "password")
-    Membership.create!(user: lecteur, hub: @hub, role: "member")
-    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: lecteur, hub: @hub, name: "cli-lecteur").raw_token}" }
+    reader = User.create!(email_address: "lecteur.decisions@exemple.org", first_name: "Lou", last_name: "Exemple", password: "password")
+    Membership.create!(user: reader, hub: @hub, role: "member")
+    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: reader, hub: @hub, name: "cli-lecteur").raw_token}" }
     post base, params: { subject: "Forcé" }, headers: auth, as: :json
     assert_includes [ 403, 404 ], response.status
     assert_empty @entry.meeting_decisions
@@ -68,8 +68,8 @@ class ApiMeetingDecisionsTest < ActionDispatch::IntegrationTest
 
     assert_includes MeetingMaterial.new(@entry).to_s, "- Météo en ouverture : On la garde"
 
-    registre = MeetingTypeLedger.for(type: @type, viewer: @membre).decisions_register.sole
-    assert_equal [ "Météo en ouverture : On la garde", "Stand commun au Salon" ], registre.decisions,
+    register = MeetingTypeLedger.for(type: @type, viewer: @membre).decisions_register.sole
+    assert_equal [ "Météo en ouverture : On la garde", "Stand commun au Salon" ], register.decisions,
                  "consignées d'abord, puis celles du compte rendu qui ne les répètent pas"
   end
 end

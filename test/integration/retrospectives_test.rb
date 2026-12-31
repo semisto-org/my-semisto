@@ -29,16 +29,16 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     assert_equal "Rétrospective", @board.title
 
     # La tuile se lit sur la page d'un projet ordinaire (celle d'une session Academy est celle de sa lentille).
-    projet = Project.create!(hub: @hub, name: "Verger de l'école", kind: "design", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    tableau = projet.install_tool!(kind: "retrospective", creator: @user).root_recording
-    get project_path(projet, ancienne: 1)
+    project = Project.create!(hub: @hub, name: "Verger de l'école", kind: "design", creator: @user)
+    project.project_memberships.create!(user: @user)
+    table = project.install_tool!(kind: "retrospective", creator: @user).root_recording
+    get project_path(project, ancienne: 1)
     assert_response :success
-    assert_select "a[href=?]", retrospective_board_path(tableau)
+    assert_select "a[href=?]", retrospective_board_path(table)
 
-    get retrospective_board_path(tableau, ancienne: 1)
+    get retrospective_board_path(table, ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=retro-new][href=?]", new_retrospective_board_retrospective_path(tableau)
+    assert_select "[data-testid=retro-new][href=?]", new_retrospective_board_retrospective_path(table)
   end
 
   test "créer une rétro préremplit la fiche projet et ouvre la page guidée" do
@@ -106,13 +106,13 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     end
     notes = recording.recordable.notes
     assert_equal 5, notes.size
-    pistes = notes.select { _1.recordable.kiss? }
+    tracks = notes.select { _1.recordable.kiss? }
 
-    pistes.first(3).each { |n| patch vote_retro_note_path(n) }
+    tracks.first(3).each { |n| patch vote_retro_note_path(n) }
     assert_equal 0, recording.recordable.votes_left(@user)
-    patch vote_retro_note_path(pistes.last)
-    assert_equal 0, pistes.last.reload.recordable.votes_count, "pas de quatrième gommette"
-    patch vote_retro_note_path(pistes.first)
+    patch vote_retro_note_path(tracks.last)
+    assert_equal 0, tracks.last.reload.recordable.votes_count, "pas de quatrième gommette"
+    patch vote_retro_note_path(tracks.first)
     assert_equal 1, recording.recordable.votes_left(@user), "revoter retire le vote"
 
     get retrospective_path(recording, step: "kiss")
@@ -146,11 +146,11 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
 
   test "une action ne se pose pas sur quelqu'un qui ne voit pas le projet, même par un formulaire forgé" do
     recording = nouvelle_retro(title: "Rétro École")
-    ailleurs = User.create!(email_address: "catalunya-seulement@exemple.org", full_name: "Jordi Exemple", password: SecureRandom.hex(16))
-    hubs(:catalunya).memberships.create!(user: ailleurs, role: "member")
+    elsewhere = User.create!(email_address: "catalunya-seulement@exemple.org", full_name: "Jordi Exemple", password: SecureRandom.hex(16))
+    hubs(:catalunya).memberships.create!(user: elsewhere, role: "member")
     assert_no_difference -> { Recording.where(recordable_type: "Todo").count } do
       post retrospective_retro_actions_path(recording),
-           params: { retro_action: { title: "Fuite", assignee_ids: [ ailleurs.id ], due_on: "2026-12-01" } }
+           params: { retro_action: { title: "Fuite", assignee_ids: [ elsewhere.id ], due_on: "2026-12-01" } }
     end
     assert_equal I18n.t("retrospectives.flash.action_assignee_not_member"), flash[:alert]
     assert_empty recording.reload.recordable.actions
@@ -160,13 +160,13 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     recording = nouvelle_retro
     recording.recordable.update!(follow_up_on: Date.new(2027, 10, 1))
     post follow_up_retrospective_path(recording)
-    suivi = Recording.where(recordable_type: "Retrospective").order(:id).last
-    assert_redirected_to retrospective_path(suivi)
-    assert suivi.recordable.follow_up?
-    assert_equal Date.new(2027, 10, 1), suivi.recordable.held_on
-    get retrospective_path(suivi)
-    assert_select "[data-testid=retro-next][href=?]", retrospective_path(suivi, step: "observations")
-    get retrospective_path(suivi, step: "observations")
+    followed = Recording.where(recordable_type: "Retrospective").order(:id).last
+    assert_redirected_to retrospective_path(followed)
+    assert followed.recordable.follow_up?
+    assert_equal Date.new(2027, 10, 1), followed.recordable.held_on
+    get retrospective_path(followed)
+    assert_select "[data-testid=retro-next][href=?]", retrospective_path(followed, step: "observations")
+    get retrospective_path(followed, step: "observations")
     assert_select "[data-testid=retro-section-observations]"
   end
 

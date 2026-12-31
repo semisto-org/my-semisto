@@ -8,19 +8,19 @@ module DigestMailHelper
   ACTEURS_NOMMES = 3
 
   def digest_acteurs(actors)
-    noms = actors.map(&:display_name)
-    return noms.to_sentence if noms.size <= ACTEURS_NOMMES
+    names = actors.map(&:display_name)
+    return names.to_sentence if names.size <= ACTEURS_NOMMES
 
-    gardes = noms.first(ACTEURS_NOMMES - 1)
-    (gardes + [ t("mailers.digest.acteurs_autres", count: noms.size - gardes.size) ]).to_sentence
+    guards = names.first(ACTEURS_NOMMES - 1)
+    (guards + [ t("mailers.digest.acteurs_autres", count: names.size - guards.size) ]).to_sentence
   end
 
   # Le verbe s'accorde aux acteurs ; les objets d'un repli (« 94 espèces ») se
   # comptent à part, d'où les deux `count`.
-  def digest_verbe(ligne)
-    famille = ligne.action.sub(/_(added|changed)\z/, "")
-    objets = t("mailers.digest.objets.#{famille}", count: ligne.count, default: "")
-    t("mailers.digest.actions.#{ligne.action}", count: [ ligne.actors.size, 1 ].max, objets: objets)
+  def digest_verbe(row)
+    family = row.action.sub(/_(added|changed)\z/, "")
+    objects = t("mailers.digest.objets.#{family}", count: row.count, default: "")
+    t("mailers.digest.actions.#{row.action}", count: [ row.actors.size, 1 ].max, objets: objects)
   end
 
   def digest_titre(recording)

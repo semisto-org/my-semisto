@@ -50,10 +50,10 @@ class ApiMyAdministratifDepuisMouvementTest < ActionDispatch::IntegrationTest
   end
 
   test "le mouvement d'un autre hub est ignoré : le formulaire reste celui d'une pièce neuve, rien n'en fuit" do
-    [ [ DEPENSES, "Ailleurs SARL" ], [ RECETTES, "Ailleurs SARL" ] ].each do |url, nom|
+    [ [ DEPENSES, "Ailleurs SARL" ], [ RECETTES, "Ailleurs SARL" ] ].each do |url, name|
       v = formulaire(url, from_transaction: @ailleurs.id)
       assert_equal "", v["name"]
-      assert_not_includes response.body, nom
+      assert_not_includes response.body, name
       assert_not_equal "paid", v["status"] if url == DEPENSES
     end
     v = formulaire(DEPENSES, from_transaction: 0)
@@ -75,19 +75,19 @@ class ApiMyAdministratifDepuisMouvementTest < ActionDispatch::IntegrationTest
   end
 
   test "un mouvement que l'écran ne rapprocherait pas est refusé sous un code nommé, jamais prérempli" do
-    rapproche = @compte.transactions.create!(date: Date.new(2026, 3, 13), amount_euros: "20", direction: "out", counterpart: "Déjà Payé")
-    piece = @hub.expenses.create!(name: "Terreau", amount_excl_vat_euros: "20", vat_rate: "0", status: "paid", payment_type: "bank_transfer", invoice_date: Date.new(2026, 3, 13))
-    rapproche.update_columns(reconciled_document_type: "Expense", reconciled_document_id: piece.id)
-    ecarte = @compte.transactions.create!(date: Date.new(2026, 3, 14), amount_euros: "5", direction: "out", counterpart: "Frais", status: "ignored")
-    espece = @compte.transactions.create!(date: Date.new(2026, 3, 15), amount_euros: "8", direction: "out", counterpart: "Espèces")
-    espece.update_columns(source: "cash_expense")
+    reconciled = @compte.transactions.create!(date: Date.new(2026, 3, 13), amount_euros: "20", direction: "out", counterpart: "Déjà Payé")
+    record = @hub.expenses.create!(name: "Terreau", amount_excl_vat_euros: "20", vat_rate: "0", status: "paid", payment_type: "bank_transfer", invoice_date: Date.new(2026, 3, 13))
+    reconciled.update_columns(reconciled_document_type: "Expense", reconciled_document_id: record.id)
+    dismissed = @compte.transactions.create!(date: Date.new(2026, 3, 14), amount_euros: "5", direction: "out", counterpart: "Frais", status: "ignored")
+    species = @compte.transactions.create!(date: Date.new(2026, 3, 15), amount_euros: "8", direction: "out", counterpart: "Espèces")
+    species.update_columns(source: "cash_expense")
 
-    get DEPENSES, params: { from_transaction: rapproche.id }
+    get DEPENSES, params: { from_transaction: reconciled.id }
     assert_response :unprocessable_content
     assert_equal "movement_reconciled", response.parsed_body.dig("error", "code")
-    get DEPENSES, params: { from_transaction: ecarte.id }
+    get DEPENSES, params: { from_transaction: dismissed.id }
     assert_equal "movement_ignored", response.parsed_body.dig("error", "code")
-    get DEPENSES, params: { from_transaction: espece.id }
+    get DEPENSES, params: { from_transaction: species.id }
     assert_equal "cash_piece_movement", response.parsed_body.dig("error", "code")
     get DEPENSES, params: { from_transaction: @entree.id }
     assert_response :unprocessable_content
@@ -95,7 +95,7 @@ class ApiMyAdministratifDepuisMouvementTest < ActionDispatch::IntegrationTest
     get RECETTES, params: { from_transaction: @sortie.id }
     assert_response :unprocessable_content
     assert_equal "direction_mismatch", response.parsed_body.dig("error", "code")
-    get RECETTES, params: { from_transaction: ecarte.id }
+    get RECETTES, params: { from_transaction: dismissed.id }
     assert_equal "movement_ignored", response.parsed_body.dig("error", "code")
     assert_not_includes response.body, "Déjà Payé"
   end
@@ -103,9 +103,9 @@ class ApiMyAdministratifDepuisMouvementTest < ActionDispatch::IntegrationTest
   test "l'OpenAPI documente from_transaction sur les deux formulaires" do
     get "/api/v1/openapi.json"
     paths = response.parsed_body["paths"]
-    [ "/my/administration/expenses/form", "/my/administration/revenues/form" ].each do |chemin|
-      noms = paths.dig(chemin, "get", "parameters").map { _1["name"] }
-      assert_includes noms, "from_transaction", chemin
+    [ "/my/administration/expenses/form", "/my/administration/revenues/form" ].each do |path|
+      names = paths.dig(path, "get", "parameters").map { _1["name"] }
+      assert_includes names, "from_transaction", path
     end
   end
 end

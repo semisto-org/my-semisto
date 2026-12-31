@@ -26,10 +26,10 @@ module Api
           emails = Array(params[:emails]).map { |e| e.to_s.strip.downcase }.reject(&:blank?).uniq
           return render_error("invitees_required", :unprocessable_content) if ids.empty? && emails.empty?
 
-          resultat = ProjectInvitation.new(project: @project, hub: Current.hub, inviter: Current.user,
+          result = ProjectInvitation.new(project: @project, hub: Current.hub, inviter: Current.user,
                                            role: params[:role].to_s).call(user_ids: ids, emails: emails)
-          render json: { added: resultat.added.map(&:id), failed: resultat.failed },
-                 status: resultat.added.any? ? :created : :ok
+          render json: { added: result.added.map(&:id), failed: result.failed },
+                 status: result.added.any? ? :created : :ok
         end
 
         # `:user_id` est l'id de la PERSONNE (l'écran passe l'id de sa Membership,
@@ -56,8 +56,8 @@ module Api
           pm = @project.project_memberships.find_by(user: Current.user)
           return render_error("not_a_member", :unprocessable_content) unless pm
 
-          voulu = params.key?(:notify) ? ActiveModel::Type::Boolean.new.cast(params[:notify]) : !pm.notify
-          pm.update!(notify: voulu)
+          wanted = params.key?(:notify) ? ActiveModel::Type::Boolean.new.cast(params[:notify]) : !pm.notify
+          pm.update!(notify: wanted)
           render json: { project_id: @project.id, notify: pm.notify }
         end
 

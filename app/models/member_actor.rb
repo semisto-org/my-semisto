@@ -6,13 +6,13 @@
 module MemberActor
   module_function
 
-  def of(acteur)
-    acteur.is_a?(Member) ? acteur : acteur&.member
+  def of(actor)
+    actor.is_a?(Member) ? actor : actor&.member
   end
 
   # Le `User` de l'acteur, s'il en a un ; une fiche membre seule n'en donne
   # jamais (on ne remonte jamais d'un membre vers son compte d'équipe).
-  def user_of(acteur)
-    acteur.is_a?(Member) ? nil : acteur
+  def user_of(actor)
+    actor.is_a?(Member) ? nil : actor
   end
 end

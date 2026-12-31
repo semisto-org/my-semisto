@@ -22,20 +22,20 @@ class MobileShrinkGuardsTest < ActiveSupport::TestCase
   COFFRE = Rails.root.join("app/views/vaults/_screen.html.erb")
 
   test "la rangée d'actions de l'en-tête partagé peut rétrécir" do
-    ligne = ENTETE.read.lines.find { |l| l.include?("actions %>") && l.include?("flex") }
-    assert ligne, "la rangée d'actions a changé de forme — revérifier à 390 px"
+    row = ENTETE.read.lines.find { |l| l.include?("actions %>") && l.include?("flex") }
+    assert row, "la rangée d'actions a changé de forme — revérifier à 390 px"
 
-    assert_includes ligne, "min-w-0",
+    assert_includes row, "min-w-0",
       "sans `min-w-0`, la rangée se dimensionne sur son contenu et la page défile de côté"
-    assert_not_includes ligne, "flex-none",
+    assert_not_includes row, "flex-none",
       "`flex: none` interdit de rétrécir : c'est exactement le défaut mesuré (706 px sur 390)"
   end
 
   test "la carte d'un élément du coffre peut rétrécir" do
-    ligne = COFFRE.read.lines.find { |l| l.include?("item_card =") }
-    assert ligne, "la carte a changé de forme — revérifier à 390 px"
+    row = COFFRE.read.lines.find { |l| l.include?("item_card =") }
+    assert row, "la carte a changé de forme — revérifier à 390 px"
 
-    assert_includes ligne, "min-w-0",
+    assert_includes row, "min-w-0",
       "enfant de grille sans `min-w-0` : 403 px dans une cellule de 318"
   end
 end

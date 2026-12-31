@@ -68,13 +68,13 @@ module Api
                               fields: { subject: subject.blank?, body: body.blank? })
         end
 
-        cibles = @form.registrations.to_thank.to_a
-        if cibles.empty?
+        targets = @form.registrations.to_thank.to_a
+        if targets.empty?
           return render_error("nobody_to_thank", :unprocessable_content, message: I18n.t("flash.event_registrations.thanked", count: 0))
         end
 
-        cibles.each { |reg| EventRegistrationMailer.thank_you(reg, subject: subject, body: body).deliver_later }
-        render json: { event_registrations: screen, notice: I18n.t("flash.event_registrations.thanked", count: cibles.size) }
+        targets.each { |reg| EventRegistrationMailer.thank_you(reg, subject: subject, body: body).deliver_later }
+        render json: { event_registrations: screen, notice: I18n.t("flash.event_registrations.thanked", count: targets.size) }
       end
 
       def open_form
@@ -89,10 +89,10 @@ module Api
       def toggle
         return render_error("param_missing", :bad_request, param: "enabled") unless params.key?(:enabled)
 
-        voulu = ActiveModel::Type::Boolean.new.cast(params[:enabled]) || false
-        @form.update!(enabled: voulu)
+        wanted = ActiveModel::Type::Boolean.new.cast(params[:enabled]) || false
+        @form.update!(enabled: wanted)
         render json: { event_registrations: screen,
-                       notice: I18n.t(voulu ? "flash.event_registration_forms.opened" : "flash.event_registration_forms.closed") }
+                       notice: I18n.t(wanted ? "flash.event_registration_forms.opened" : "flash.event_registration_forms.closed") }
       end
 
       private

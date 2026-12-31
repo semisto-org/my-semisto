@@ -50,18 +50,18 @@ class PlanPdfTest < ActiveSupport::TestCase
   end
 
   test "le cartouche porte le projet, l'échelle, l'emprise et la date" do
-    contenu = textes(pdf_for.render).join(" | ")
+    content = textes(pdf_for.render).join(" | ")
 
-    assert_match "Verger de la cure", contenu
-    assert_match "Échelle 1:200", contenu.encode("UTF-8", "ISO-8859-1", invalid: :replace)
-    assert_match(/1000 m/, contenu, "l'emprise 40 × 25 m est portée au cartouche")
-    assert_match(/#{Date.current.year}/, contenu)
-    assert_match "Verger", contenu, "la légende nomme les patches"
+    assert_match "Verger de la cure", content
+    assert_match "Échelle 1:200", content.encode("UTF-8", "ISO-8859-1", invalid: :replace)
+    assert_match(/1000 m/, content, "l'emprise 40 × 25 m est portée au cartouche")
+    assert_match(/#{Date.current.year}/, content)
+    assert_match "Verger", content, "la légende nomme les patches"
   end
 
   test "la barre d'échelle porte un nombre ROND de mètres" do
-    contenu = textes(pdf_for.render).join(" | ")
-    assert_match(/\b(1|2|5|10|20) m\b/, contenu)
+    content = textes(pdf_for.render).join(" | ")
+    assert_match(/\b(1|2|5|10|20) m\b/, content)
   end
 
   test "sans scène calée, aucun PDF n'est fabriqué" do
@@ -73,10 +73,10 @@ class PlanPdfTest < ActiveSupport::TestCase
   end
 
   test "un patch dégénéré ne fait pas échouer l'export" do
-    bancal = Recording.compose!(bucket: @design, creator: @user, parent: @concept_recording, title: "Bancal",
+    lame = Recording.compose!(bucket: @design, creator: @user, parent: @concept_recording, title: "Bancal",
                                 recordable: Patch.new(name: "Bancal", color: "pas-une-couleur", state: "sketch",
                                                       vertices: [ [ 0, 0 ], [ 0.2, 0 ], [ 0.2, 0.2 ] ]))
-    bytes = pdf_for(patches: [ @patch, bancal ]).render
+    bytes = pdf_for(patches: [ @patch, lame ]).render
     assert_operator bytes.bytesize, :>, 1000
     assert_equal 1, HexaPDF::Document.new(io: StringIO.new(bytes)).pages.count
   end

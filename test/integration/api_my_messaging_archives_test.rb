@@ -28,12 +28,12 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
   end
 
   def json = JSON.parse(response.body)
-  def ecrire(verbe, chemin, **params) = send(verbe, chemin, params:, headers: ORIGINE, as: :json)
+  def ecrire(verb, path, **params) = send(verb, path, params:, headers: ORIGINE, as: :json)
 
-  def envoi(nom = "couverture.png", octets = "png", type: "image/png", user: @moi, hub: @hub)
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
-                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
-    blob.upload(StringIO.new(octets))
+  def envoi(name = "couverture.png", bytes = "png", type: "image/png", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: bytes.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(bytes), content_type: type)
+    blob.upload(StringIO.new(bytes))
     blob.signed_id
   end
 
@@ -56,28 +56,28 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
   end
 
   test "archiver : seulement une de mes conversations" do
-    autre = PingConversation.one_on_one(hub: @hub, users: [ @autre, @tiers ])
-    ecrire(:post, "/api/v1/pings/#{autre.id}/archive")
+    other = PingConversation.one_on_one(hub: @hub, users: [ @autre, @tiers ])
+    ecrire(:post, "/api/v1/pings/#{other.id}/archive")
     assert_response :not_found
-    assert_nil autre.reload.archived_at
+    assert_nil other.reload.archived_at
   end
 
   test "la couverture d'un groupe : poser, montrer, changer, retirer" do
     ecrire(:patch, "/api/v1/pings/#{@groupe.id}/cover", cover: envoi)
     assert_response :success
     assert json.dig("ping", "cover")
-    premiere = @groupe.reload.cover.blob
+    first = @groupe.reload.cover.blob
 
     get "/api/v1/my/messaging/pings/#{@groupe.id}"
     assert_match %r{\A/rails/active_storage/representations/}, json.dig("conversation", "couverture")
     get "/api/v1/my/messaging"
-    ligne = json.dig("messagerie", "directs").find { _1["id"] == @groupe.id }
-    assert ligne["couverture"].present?
+    row = json.dig("messagerie", "directs").find { _1["id"] == @groupe.id }
+    assert row["couverture"].present?
     assert_nil json.dig("messagerie", "directs").find { _1["id"] == @a_deux.id }["couverture"]
 
     ecrire(:patch, "/api/v1/pings/#{@groupe.id}/cover", cover: envoi("autre.jpg", "jpg", type: "image/jpeg"))
     assert_response :success
-    assert_not_equal premiere.id, @groupe.reload.cover.blob.id
+    assert_not_equal first.id, @groupe.reload.cover.blob.id
 
     ecrire(:delete, "/api/v1/pings/#{@groupe.id}/cover")
     assert_response :success
@@ -103,37 +103,37 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", json.dig("error", "code")
     assert_not @groupe.reload.cover.attached?
 
-    quatre = User.create!(email_address: "quatre-archives@exemple.org", password: "motdepasse-123", first_name: "Quatre", last_name: "Exemple")
-    Membership.create!(user: quatre, hub: @hub, role: "member")
-    autre = PingConversation.one_on_one(hub: @hub, users: [ @autre, @tiers, quatre ])
-    ecrire(:patch, "/api/v1/pings/#{autre.id}/cover", cover: envoi)
+    four = User.create!(email_address: "quatre-archives@exemple.org", password: "motdepasse-123", first_name: "Quatre", last_name: "Exemple")
+    Membership.create!(user: four, hub: @hub, role: "member")
+    other = PingConversation.one_on_one(hub: @hub, users: [ @autre, @tiers, four ])
+    ecrire(:patch, "/api/v1/pings/#{other.id}/cover", cover: envoi)
     assert_response :not_found
-    ecrire(:delete, "/api/v1/pings/#{autre.id}/cover")
+    ecrire(:delete, "/api/v1/pings/#{other.id}/cover")
     assert_response :not_found
   end
 
   test "isolation des hubs : ma conversation d'un autre hub ne se gère ni ne se liste depuis celui-ci" do
-    ailleurs = hubs(:catalunya)
-    [ @moi, @autre, @tiers ].each { |u| Membership.find_or_create_by!(user: u, hub: ailleurs) { |m| m.role = "member" } }
-    lointaine = PingConversation.one_on_one(hub: ailleurs, users: [ @moi, @autre, @tiers ])
-    ecrire(:patch, "/api/v1/pings/#{lointaine.id}/cover", cover: envoi)
+    elsewhere = hubs(:catalunya)
+    [ @moi, @autre, @tiers ].each { |u| Membership.find_or_create_by!(user: u, hub: elsewhere) { |m| m.role = "member" } }
+    distant = PingConversation.one_on_one(hub: elsewhere, users: [ @moi, @autre, @tiers ])
+    ecrire(:patch, "/api/v1/pings/#{distant.id}/cover", cover: envoi)
     assert_response :not_found
-    ecrire(:post, "/api/v1/pings/#{lointaine.id}/archive")
+    ecrire(:post, "/api/v1/pings/#{distant.id}/archive")
     assert_response :not_found
-    get "/api/v1/my/messaging/pings/#{lointaine.id}/files"
+    get "/api/v1/my/messaging/pings/#{distant.id}/files"
     assert_response :not_found
-    assert_nil lointaine.reload.archived_at
+    assert_nil distant.reload.archived_at
   end
 
   test "voir tous les fichiers : ceux de la conversation, fils compris, le plus récent d'abord ; 404 ailleurs" do
-    racine = nil
+    root = nil
     Current.set(user: @autre, hub: @hub) do
-      racine = @a_deux.ping_messages.create!(creator: @autre, body: "Le plan")
-      racine.files.attach(io: StringIO.new("%PDF"), filename: "plan.pdf", content_type: "application/pdf")
+      root = @a_deux.ping_messages.create!(creator: @autre, body: "Le plan")
+      root.files.attach(io: StringIO.new("%PDF"), filename: "plan.pdf", content_type: "application/pdf")
     end
     travel 1.minute
-    reponse = Current.set(user: @moi, hub: @hub) do
-      m = @a_deux.ping_messages.create!(creator: @moi, body: "La photo", thread_parent: racine, also_in_channel: false)
+    answer = Current.set(user: @moi, hub: @hub) do
+      m = @a_deux.ping_messages.create!(creator: @moi, body: "La photo", thread_parent: root, also_in_channel: false)
       m.files.attach(io: StringIO.new("jpg"), filename: "photo.jpg", content_type: "image/jpeg")
       m
     end
@@ -146,15 +146,15 @@ class ApiMyMessagingArchivesTest < ActionDispatch::IntegrationTest
     assert_equal %w[photo.jpg plan.pdf], json["fichiers"].map { _1["nom"] }
     photo = json["fichiers"].first
     assert_equal "image", photo["genre"]
-    assert_equal reponse.id, photo["message_id"]
-    assert_equal racine.id, photo["fil_racine_id"]
+    assert_equal answer.id, photo["message_id"]
+    assert_equal root.id, photo["fil_racine_id"]
     assert_equal false, photo["dans_le_flux"]
     assert_equal @moi.id, photo.dig("auteur", "id")
     assert_match %r{disposition=attachment}, photo["telechargement"]
     assert_equal @a_deux.id, json.dig("conversation", "id")
 
-    autre = PingConversation.one_on_one(hub: @hub, users: [ @autre, @tiers ])
-    get "/api/v1/my/messaging/pings/#{autre.id}/files"
+    other = PingConversation.one_on_one(hub: @hub, users: [ @autre, @tiers ])
+    get "/api/v1/my/messaging/pings/#{other.id}/files"
     assert_response :not_found
   end
 

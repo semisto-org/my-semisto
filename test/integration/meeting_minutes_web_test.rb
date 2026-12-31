@@ -34,8 +34,8 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
     @entry.end_meeting!(@orga)
   end
 
-  def ecrire_par_nova!(texte = "<h2>L'essentiel</h2><p>Trois chiffres.</p>", gabarit: nil)
-    @entry.write_nova_minutes!(texte, template_title: gabarit)
+  def ecrire_par_nova!(text = "<h2>L'essentiel</h2><p>Trois chiffres.</p>", gabarit: nil)
+    @entry.write_nova_minutes!(text, template_title: gabarit)
     @entry.reload
   end
 
@@ -148,9 +148,9 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
     terminer!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
     connecter @lecteur
-    flux = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
+    stream = Turbo::StreamsChannel.send(:stream_name_from, [ @entry, :minutes ])
 
-    assert_broadcasts(flux, 1) do
+    assert_broadcasts(stream, 1) do
       post accept_schedule_entry_meeting_action_suggestion_path(@recording, suggestion)
     end
   end

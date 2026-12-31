@@ -34,7 +34,7 @@ class FinanceAuditEvent < ApplicationRecord
   before_destroy { raise ActiveRecord::ReadOnlyRecord, I18n.t("finance_audit.errors.immutable") }
 
   scope :chronological, -> { order(:sequence) }
-  scope :for_piece, ->(piece) { where(auditable_type: piece.class.name, auditable_id: piece.id) }
+  scope :for_piece, ->(record) { where(auditable_type: record.class.name, auditable_id: record.id) }
 
   def readonly? = persisted? || super
 
@@ -47,26 +47,26 @@ class FinanceAuditEvent < ApplicationRecord
     scope = where(hub_id: hub.id)
     return scope if hub.memberships.exists?(user_id: user.id, role: "admin")
     notes = scope.where(auditable_type: "MileageClaim")
-    supprimees = notes.where(action: "deleted").where("snapshot ->> 'user_id' = ?", user.id.to_s).select(:auditable_id)
+    deleted = notes.where(action: "deleted").where("snapshot ->> 'user_id' = ?", user.id.to_s).select(:auditable_id)
     scope.where.not(auditable_type: "MileageClaim")
       .or(notes.where(auditable_id: MileageClaim.visible_to(user, hub).select(:id)))
-      .or(notes.where(auditable_id: supprimees))
+      .or(notes.where(auditable_id: deleted))
   end
 
   # Écrit une ligne pour `piece`. Appelé DANS la transaction du geste : si le
   # geste échoue, la ligne disparaît avec lui ; si la ligne ne peut pas s'écrire,
   # le geste échoue — une pièce ne bouge jamais sans laisser de trace.
-  def self.record!(piece, action, changeset: {}, snapshot: nil, reason: nil, actor_name: nil)
-    hub_id = piece.journal_hub_id
+  def self.record!(record, action, changeset: {}, snapshot: nil, reason: nil, actor_name: nil)
+    hub_id = record.journal_hub_id
     user = Current.user
     transaction do
       # Une séquence par hub, sans trou ni doublon même sous écritures concurrentes.
       connection.execute("SELECT pg_advisory_xact_lock(hashtext(#{connection.quote("finance_audit:#{hub_id}")}))")
       last = where(hub_id: hub_id).order(sequence: :desc).first
       event = new(
-        hub_id: hub_id, structure_id: piece.journal_structure_id,
-        auditable_type: piece.class.name, auditable_id: piece.id,
-        piece_reference: (piece.piece_reference if piece.respond_to?(:piece_reference)),
+        hub_id: hub_id, structure_id: record.journal_structure_id,
+        auditable_type: record.class.name, auditable_id: record.id,
+        piece_reference: (record.piece_reference if record.respond_to?(:piece_reference)),
         action: action, changeset: changeset, snapshot: snapshot, reason: reason.presence,
         user_id: user&.id, actor_name: actor_name.presence || actor_label(user),
         source: current_source, sequence: (last&.sequence || 0) + 1,

@@ -145,25 +145,25 @@ class MembershipMailer < ApplicationMailer
 
   # Demande « devenir effectif » (P6, email n°3 du flux) — confirmation au demandeur :
   # la décision sera prise à la prochaine AG (datée si planifiée).
-  def effectif_request_confirmation(effectif_request)
-    @request = effectif_request
-    @enrollment = effectif_request.member_enrollment
+  def effectif_request_confirmation(full_member_request)
+    @request = full_member_request
+    @enrollment = full_member_request.member_enrollment
     @member = @enrollment.member
     return if @member.email.blank?
 
-    @next_assembly = GeneralAssembly.next_for(effectif_request.hub)
+    @next_assembly = GeneralAssembly.next_for(full_member_request.hub)
     mail(to: @member.email, subject: t("mailers.membership.effectif_request.subject"))
   end
 
   # Demande « devenir effectif » (P6) — notification à un admin du hub.
-  def effectif_request_admin_alert(effectif_request, admin_user)
-    @request = effectif_request
-    @enrollment = effectif_request.member_enrollment
+  def effectif_request_admin_alert(full_member_request, admin_user)
+    @request = full_member_request
+    @enrollment = full_member_request.member_enrollment
     @member = @enrollment.member
     @admin = admin_user
     return if admin_user.email_address.blank?
 
-    @next_assembly = GeneralAssembly.next_for(effectif_request.hub)
+    @next_assembly = GeneralAssembly.next_for(full_member_request.hub)
     mail(to: admin_user.email_address, subject: t("mailers.membership.effectif_request_admin.subject", name: @member.name.presence || @member.email))
   end
 
@@ -191,8 +191,8 @@ class MembershipMailer < ApplicationMailer
     fragment = Nokogiri::HTML5.fragment(html)
     fragment.css("[src], [href]").each do |node|
       %w[src href].each do |attr|
-        valeur = node[attr]
-        node[attr] = "#{base}#{valeur}" if valeur&.start_with?("/") && !valeur.start_with?("//")
+        value = node[attr]
+        node[attr] = "#{base}#{value}" if value&.start_with?("/") && !value.start_with?("//")
       end
     end
     fragment.css("img").each { |img| img["style"] = "max-width:100%;height:auto;border-radius:8px;" }

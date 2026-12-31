@@ -43,9 +43,9 @@ class Notification < ApplicationRecord
   # Les notifications NAISSENT toujours (push du navigateur, résumé du jour,
   # API) : seul l'affichage dans le panneau et son compteur les ignorent.
   scope :outside_messaging, lambda {
-    salons = Recording.where(recordable_type: "Campfire").select(:id)
+    channels = Recording.where(recordable_type: "Campfire").select(:id)
     where(recording_id: nil).where.not(kind: "boost")
-      .or(where.not(recording_id: nil).where.not(recording_id: salons))
+      .or(where.not(recording_id: nil).where.not(recording_id: channels))
   }
 
   def messaging?
@@ -228,10 +228,10 @@ class Notification < ApplicationRecord
 
     # 2026-11-16 — la ligne arrive DANS SON GROUPE : le groupe entier est
     # re-rendu et posé en tête (Turbo retire l'ancien exemplaire du même `id`).
-    hubs_de_diffusion.each do |cible|
-      Turbo::StreamsChannel.broadcast_render_to recipient, cible, :notifications,
+    hubs_de_diffusion.each do |target|
+      Turbo::StreamsChannel.broadcast_render_to recipient, target, :notifications,
                                                 partial: "shared/notif_group_broadcast",
-                                                locals: { recipient: recipient, hub: cible, key: group_key }
+                                                locals: { recipient: recipient, hub: target, key: group_key }
     end
     diffuser_compteur
   end
@@ -240,8 +240,8 @@ class Notification < ApplicationRecord
   # La laisser en non-lue après lecture est pire qu'un léger retard — c'est une
   # notification qui redemande une attention déjà donnée.
   def diffuser_lecture
-    cibles = hubs_de_diffusion
-    return if cibles.empty?
+    targets = hubs_de_diffusion
+    return if targets.empty?
 
     # ISC-1350 (#1274) — la ligne DÉMÉNAGE au lieu de s'évaporer, et dans les
     # deux sens : « Nouveau pour toi » → « Précédentes » quand on la lit,
@@ -250,10 +250,10 @@ class Notification < ApplicationRecord
     # même geste, fait ici, la déplaçait. Un seul message porte les deux actions
     # (cf. `shared/_lecture_broadcast`).
     if saved_change_to_read_at? && !messaging?
-      cibles.each do |cible|
-        Turbo::StreamsChannel.broadcast_render_to recipient, cible, :notifications,
+      targets.each do |target|
+        Turbo::StreamsChannel.broadcast_render_to recipient, target, :notifications,
                                                   partial: "shared/lecture_broadcast",
-                                                  locals: { n: self, unread: unread?, hub: cible }
+                                                  locals: { n: self, unread: unread?, hub: target }
       end
     end
     diffuser_compteur
@@ -263,6 +263,6 @@ class Notification < ApplicationRecord
   # qui est aussi la porte des pings. Deux écritures du même rendu auraient
   # divergé au premier changement de surface.
   def diffuser_compteur
-    hubs_de_diffusion.each { |cible| self.class.broadcast_count_to(recipient, cible) }
+    hubs_de_diffusion.each { |target| self.class.broadcast_count_to(recipient, target) }
   end
 end

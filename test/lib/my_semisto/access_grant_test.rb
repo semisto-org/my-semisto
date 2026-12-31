@@ -101,16 +101,16 @@ class MySemistoAccessGrantTest < ActiveSupport::TestCase
   # Terranova (aucun User) est formateur quand même, et ses dépôts sont signés
   # par le créateur de l'activité.
   test "formateur = contact animateur, même sans compte Terranova" do
-    membre = Member.create!(email: "exterieur@example.org", name: "Formatrice Extérieure", locale: "fr")
+    member = Member.create!(email: "exterieur@example.org", name: "Formatrice Extérieure", locale: "fr")
     act = create_activity(name: "Animée par une extérieure")
     contact = Contact.create!(hub: act.hub, kind: "person", first_name: "Formatrice", last_name: "Extérieure",
                               email: "exterieur@example.org")
     act.update!(facilitator_ids: [ contact.id ])
 
-    assert_includes MySemisto::AccessibleActivities.for(membre).all, act
-    droits = MySemisto::ActivityRights.for(membre, act)
-    assert droits.granted?
-    assert droits.can_upload?
-    assert_equal @user, droits.uploader_user
+    assert_includes MySemisto::AccessibleActivities.for(member).all, act
+    rights = MySemisto::ActivityRights.for(member, act)
+    assert rights.granted?
+    assert rights.can_upload?
+    assert_equal @user, rights.uploader_user
   end
 end

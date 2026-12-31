@@ -25,13 +25,13 @@ class AdministratioFournisseur
   attr_reader :hub, :contact, :structure, :annee
 
   # Le contact qu'un nom tapé désigne sans ambiguïté, sinon nil.
-  def self.contact_au_nom(hub, nom)
-    n = normaliser(nom)
+  def self.contact_au_nom(hub, name)
+    n = normaliser(name)
     id = n && contacts_par_nom(hub, [ n ])[n]
     id && hub.contacts.find_by(id: id)
   end
 
-  def self.normaliser(nom) = nom.to_s.squish.downcase.presence
+  def self.normaliser(name) = name.to_s.squish.downcase.presence
 
   # ── Le répertoire : une ligne par fournisseur, pour la liste ──────────────
   # 2026-11-01 (Michael) — la liste montre les montants HTVA (`*_ht`), se trie
@@ -87,19 +87,19 @@ class AdministratioFournisseur
     d_rows = dep.pluck(:supplier_contact_id, :supplier, :total_incl_vat_cents, :amount_excl_vat_cents, :status, date_d)
     r_rows = rec.pluck(:contact_id, :total_incl_vat_cents, :amount_excl_vat_cents, date_r)
 
-    noms = d_rows.filter_map { |cid, s, *| normaliser(s) if cid.nil? }.uniq
-    par_nom = contacts_par_nom(hub, noms)
-    lignes = {}
-    ligne = lambda do |cle, nom|
-      lignes[cle] ||= Ligne.new(nom: nom, depenses_ttc: 0, depenses_ht: 0, depenses_nb: 0,
+    names = d_rows.filter_map { |cid, s, *| normaliser(s) if cid.nil? }.uniq
+    by_name = contacts_par_nom(hub, names)
+    rows = {}
+    row = lambda do |key, name|
+      rows[key] ||= Ligne.new(nom: name, depenses_ttc: 0, depenses_ht: 0, depenses_nb: 0,
                                 recettes_ttc: 0, recettes_ht: 0, recettes_nb: 0, a_payer: 0)
     end
 
     d_rows.each do |cid, s, ttc, ht, status, date|
       n = normaliser(s)
-      cid ||= par_nom[n]
+      cid ||= by_name[n]
       next if cid.nil? && n.nil?
-      l = ligne.call(cid ? [ :c, cid ] : [ :n, n ], s.to_s.squish)
+      l = row.call(cid ? [ :c, cid ] : [ :n, n ], s.to_s.squish)
       l.depenses_ttc += ttc.to_i
       l.depenses_ht += ht.to_i
       l.depenses_nb += 1
@@ -107,35 +107,35 @@ class AdministratioFournisseur
       l.derniere = [ l.derniere, date ].compact.max
     end
     r_rows.each do |cid, ttc, ht, date|
-      l = ligne.call([ :c, cid ], nil)
+      l = row.call([ :c, cid ], nil)
       l.recettes_ttc += ttc.to_i
       l.recettes_ht += ht.to_i
       l.recettes_nb += 1
       l.derniere = [ l.derniere, date ].compact.max
     end
 
-    contacts = hub.contacts.where(id: lignes.keys.filter_map { |t, id| id if t == :c }).index_by(&:id)
-    lignes.each { |(t, id), l| next unless t == :c; l.contact = contacts[id]; l.nom = l.contact&.nom_civil.presence || l.nom }
-    resultat = lignes.values.select { |l| l.nom.present? }
-    if (cherche = normaliser(q))
-      resultat = resultat.select { |l| l.nom.downcase.include?(cherche) }
+    contacts = hub.contacts.where(id: rows.keys.filter_map { |t, id| id if t == :c }).index_by(&:id)
+    rows.each { |(t, id), l| next unless t == :c; l.contact = contacts[id]; l.nom = l.contact&.nom_civil.presence || l.nom }
+    result = rows.values.select { |l| l.nom.present? }
+    if (searched = normaliser(q))
+      result = result.select { |l| l.nom.downcase.include?(searched) }
     end
     roles = Array(roles).map(&:to_s) & ROLES
-    resultat = resultat.select { |l| roles.include?(l.role) } if roles.any?
-    enrichir_membres(hub, resultat, structure: structure)
-    trier(resultat, tri, sens)
+    result = result.select { |l| roles.include?(l.role) } if roles.any?
+    enrichir_membres(hub, result, structure: structure)
+    trier(result, tri, sens)
   end
 
   # Le tri d'une colonne ; sans tri demandé, le plus lourd (HTVA) en tête. Une
   # ligne sans date (impossible en pratique) finit toujours en bas. Le nom
   # départage, pour un ordre stable d'une page à l'autre.
-  def self.trier(lignes, tri, sens)
-    cle = TRIS[tri.to_s]
-    return lignes.sort_by { |l| [ -l.total, l.nom.downcase ] } unless cle
-    avec, sans = lignes.partition { |l| cle.call(l) }
-    tries = avec.sort_by { |l| [ cle.call(l), l.nom.downcase ] }
-    tries = tries.reverse unless sens.to_s == "asc"
-    tries + sans.sort_by { |l| l.nom.downcase }
+  def self.trier(rows, sort, direction)
+    key = TRIS[sort.to_s]
+    return rows.sort_by { |l| [ -l.total, l.nom.downcase ] } unless key
+    with, without = rows.partition { |l| key.call(l) }
+    sorted = with.sort_by { |l| [ key.call(l), l.nom.downcase ] }
+    sorted = sorted.reverse unless direction.to_s == "asc"
+    sorted + without.sort_by { |l| l.nom.downcase }
   end
 
   # Le membre derrière chaque contact du répertoire (lien CRM `member_id`, à
@@ -143,51 +143,51 @@ class AdministratioFournisseur
   # Membres), sa cotisation à l'ASBL et son portefeuille Semos. En LECTURE
   # seule, et en quatre requêtes pour toute la liste. Le portefeuille n'est lu
   # que s'il est domicilié dans ce hub : rien d'un autre hub ne s'affiche ici.
-  def self.enrichir_membres(hub, lignes, structure: nil)
-    avec_contact = lignes.select(&:contact)
-    return if avec_contact.empty?
+  def self.enrichir_membres(hub, rows, structure: nil)
+    with_contact = rows.select(&:contact)
+    return if with_contact.empty?
 
-    emails = avec_contact.filter_map { |l| l.contact.email.to_s.strip.downcase.presence if l.contact.member_id.nil? }.uniq
-    par_email = {}
+    emails = with_contact.filter_map { |l| l.contact.email.to_s.strip.downcase.presence if l.contact.member_id.nil? }.uniq
+    by_email = {}
     if emails.any?
-      Member.where(email: emails).pluck(:email, :id).each { |e, id| par_email[e] ||= id }
-      MemberEmail.confirmed.where(email: emails).pluck(:email, :member_id).each { |e, id| par_email[e] ||= id }
+      Member.where(email: emails).pluck(:email, :id).each { |e, id| by_email[e] ||= id }
+      MemberEmail.confirmed.where(email: emails).pluck(:email, :member_id).each { |e, id| by_email[e] ||= id }
     end
-    membre_de = avec_contact.to_h { |l| [ l, l.contact.member_id || par_email[l.contact.email.to_s.strip.downcase] ] }
-    ids = membre_de.values.compact.uniq
+    member_of = with_contact.to_h { |l| [ l, l.contact.member_id || by_email[l.contact.email.to_s.strip.downcase] ] }
+    ids = member_of.values.compact.uniq
     return if ids.empty?
 
-    adhesions = hub.member_enrollments.where(member_id: ids)
+    memberships = hub.member_enrollments.where(member_id: ids)
                    .where("member_enrollments.left_on IS NULL OR member_enrollments.left_on > ?", Date.current)
-    adhesions = adhesions.where(structure_id: structure.id) if structure
-    adherents = adhesions.distinct.pluck(:member_id).to_set
-    jusquau = MembershipFee.paid.where(member_enrollment_id: adhesions.select(:id))
+    memberships = memberships.where(structure_id: structure.id) if structure
+    members = memberships.distinct.pluck(:member_id).to_set
+    up_to = MembershipFee.paid.where(member_enrollment_id: memberships.select(:id))
                            .joins(:member_enrollment).group("member_enrollments.member_id").maximum(:ends_on)
 
-    portefeuilles = hub.semos_accounts.open.wallets.where(member_id: ids).pluck(:member_id, :id).to_h
-    soldes = Hash.new(0)
-    if portefeuilles.any?
-      SemosEntry.where(credit_account_id: portefeuilles.values).group(:credit_account_id).sum(:amount_cents).each { |id, c| soldes[id] += c }
-      SemosEntry.where(debit_account_id: portefeuilles.values).group(:debit_account_id).sum(:amount_cents).each { |id, c| soldes[id] -= c }
+    wallets = hub.semos_accounts.open.wallets.where(member_id: ids).pluck(:member_id, :id).to_h
+    balances = Hash.new(0)
+    if wallets.any?
+      SemosEntry.where(credit_account_id: wallets.values).group(:credit_account_id).sum(:amount_cents).each { |id, c| balances[id] += c }
+      SemosEntry.where(debit_account_id: wallets.values).group(:debit_account_id).sum(:amount_cents).each { |id, c| balances[id] -= c }
     end
 
-    membre_de.each do |l, mid|
+    member_of.each do |l, mid|
       next unless mid
-      l.membre = adherents.include?(mid)
-      l.cotisation_jusquau = jusquau[mid]
-      l.semos_cents = soldes[portefeuilles[mid]] if portefeuilles[mid]
+      l.membre = members.include?(mid)
+      l.cotisation_jusquau = up_to[mid]
+      l.semos_cents = balances[wallets[mid]] if wallets[mid]
     end
   end
 
   # { nom normalisé => id du contact } pour les noms qui désignent UN contact.
-  def self.contacts_par_nom(hub, noms)
-    return {} if noms.empty?
+  def self.contacts_par_nom(hub, names)
+    return {} if names.empty?
     expr = "LOWER(BTRIM(CONCAT_WS(' ', NULLIF(BTRIM(contacts.first_name), ''), NULLIF(BTRIM(contacts.last_name), ''))))"
-    rows = hub.contacts.where("LOWER(BTRIM(contacts.organisation_name)) IN (:n) OR #{expr} IN (:n)", n: noms)
+    rows = hub.contacts.where("LOWER(BTRIM(contacts.organisation_name)) IN (:n) OR #{expr} IN (:n)", n: names)
               .pluck(:id, Arel.sql("LOWER(BTRIM(contacts.organisation_name))"), Arel.sql(expr))
-    candidats = Hash.new { |h, k| h[k] = [] }
-    rows.each { |id, org, personne| [ org, personne ].compact.uniq.each { |n| candidats[n] << id if noms.include?(n) } }
-    candidats.select { |_, ids| ids.uniq.one? }.transform_values(&:first)
+    candidates = Hash.new { |h, k| h[k] = [] }
+    rows.each { |id, org, person| [ org, person ].compact.uniq.each { |n| candidates[n] << id if names.include?(n) } }
+    candidates.select { |_, ids| ids.uniq.one? }.transform_values(&:first)
   end
 
   # `periode` : la plage exacte de l'exercice choisi quand elle n'est pas
@@ -211,11 +211,11 @@ class AdministratioFournisseur
     @toutes_depenses ||= begin
       rel = hub.expenses
       rel = rel.where(structure_id: structure.id) if structure
-      par_nom = noms.any? ? Expense.sanitize_sql([ "LOWER(BTRIM(expenses.supplier)) IN (?)", noms ]) : "FALSE"
+      by_name = noms.any? ? Expense.sanitize_sql([ "LOWER(BTRIM(expenses.supplier)) IN (?)", noms ]) : "FALSE"
       if contact
-        rel.where("expenses.supplier_contact_id = :id OR #{par_nom}", id: contact.id)
+        rel.where("expenses.supplier_contact_id = :id OR #{by_name}", id: contact.id)
       else
-        rel.where(par_nom)
+        rel.where(by_name)
       end
     end
   end
@@ -282,13 +282,13 @@ class AdministratioFournisseur
   # ou le trimestre (« T1 »…).
   def par_periode
     @par_periode ||= begin
-      cle_d = annee ? "EXTRACT(QUARTER FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int" :
+      d_key = annee ? "EXTRACT(QUARTER FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int" :
                       "EXTRACT(YEAR FROM COALESCE(expenses.invoice_date, expenses.created_at::date))::int"
-      cle_r = annee ? "EXTRACT(QUARTER FROM COALESCE(revenues.date, revenues.created_at::date))::int" :
+      r_key = annee ? "EXTRACT(QUARTER FROM COALESCE(revenues.date, revenues.created_at::date))::int" :
                       "EXTRACT(YEAR FROM COALESCE(revenues.date, revenues.created_at::date))::int"
-      d = depenses.group(Arel.sql(cle_d)).pluck(Arel.sql("#{cle_d}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
+      d = depenses.group(Arel.sql(d_key)).pluck(Arel.sql("#{d_key}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
                   .to_h { |k, *v| [ k, v ] }
-      r = recettes.group(Arel.sql(cle_r)).pluck(Arel.sql("#{cle_r}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
+      r = recettes.group(Arel.sql(r_key)).pluck(Arel.sql("#{r_key}, SUM(amount_excl_vat_cents), SUM(vat_cents), SUM(total_incl_vat_cents), COUNT(*)"))
                   .to_h { |k, *v| [ k, v ] }
       (d.keys | r.keys).compact.sort.reverse.map do |k|
         dh, dt, dc, dn = d[k] || [ 0, 0, 0, 0 ]

@@ -115,10 +115,10 @@ module LienV2
 
   # La page React de la session Academy dont la liste de participants est la racine de cet élément.
   def self.page_de_session(recording)
-    racine = recording.root_recording
-    return nil unless racine.recordable_type == "ParticipantList" && recording.bucket.academy? && outil_affiche?(recording)
+    root = recording.root_recording
+    return nil unless root.recordable_type == "ParticipantList" && recording.bucket.academy? && outil_affiche?(recording)
 
-    "/academy/sessions/#{racine.id}"
+    "/academy/sessions/#{root.id}"
   end
 
   # La page React d'un outil Participants posé sur un projet qui n'est PAS une session Academy (outil que la v2 ne
@@ -126,20 +126,20 @@ module LienV2
   # encore) : `/projects/:projet/participants/:liste`. Ni gabarit (`app_path` l'écarte) ni projet du Builder (pas de
   # page de projet), ni outil éteint ou masqué : l'écran React y répondrait 404 et la page v1 reste servie.
   def self.page_de_participants(recording)
-    racine = recording.root_recording
-    projet = recording.bucket
-    return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.is_template? && outil_affiche?(recording)
+    root = recording.root_recording
+    project = recording.bucket
+    return nil unless root.recordable_type == "ParticipantList" && project.is_a?(Project) && !project.academy? && !project.is_template? && outil_affiche?(recording)
 
-    "/projects/#{projet.id}/participants/#{racine.id}"
+    "/projects/#{project.id}/participants/#{root.id}"
   end
 
   # La fiche d'un contact range ses commentaires dans un onglet (`?tab=comments`) : sans lui,
   # l'ancre viserait un onglet qui ne les montre pas.
-  def self.ancrer_commentaire(chemin, commentaire)
-    return nil if chemin.nil? || chemin.include?("#")
+  def self.ancrer_commentaire(path, comment)
+    return nil if path.nil? || path.include?("#")
 
-    chemin = "#{chemin}?tab=comments" if commentaire.parent&.recordable_type == "Contact" && !chemin.include?("?")
-    "#{chemin}#comment-#{commentaire.id}"
+    path = "#{path}?tab=comments" if comment.parent&.recordable_type == "Contact" && !path.include?("?")
+    "#{path}#comment-#{comment.id}"
   end
 
   # Le chemin React (relatif à `/app`) de cet élément, ou nil.
@@ -151,12 +151,12 @@ module LienV2
 
     return chemin_du_collectif(recording) if recording.bucket.is_a?(Library)
 
-    construire = CHEMINS[recording.recordable_type]
-    return nil unless construire && recording.bucket.is_a?(Project)
+    build = CHEMINS[recording.recordable_type]
+    return nil unless build && recording.bucket.is_a?(Project)
     # Un projet modèle (gabarit) n'a aucun écran React : ses pages répondraient 404. L'élément garde sa page v1.
     return nil if recording.bucket.is_template?
 
-    construire.call(recording)
+    build.call(recording)
   end
 
   # Un élément du seau `Library`, hors projet : un dossier de la Bibliothèque et son contenu, une
@@ -164,26 +164,26 @@ module LienV2
   # Ces éléments n'ont pas de page v1 (elle lit un projet) : un type oublié ici y ferait une erreur.
   def self.chemin_du_collectif(recording)
     type = recording.recordable_type
-    construire = if %w[TodoGroup Comment].include?(type) then CHEMINS[type]
+    build = if %w[TodoGroup Comment].include?(type) then CHEMINS[type]
     elsif Bibliotheque.dans_les_dossiers?(recording) then CHEMINS_DE_LA_BIBLIOTHEQUE[type]
     else CHEMINS_TACHES_DU_COLLECTIF[type] || CHEMINS_MESSAGES_DU_COLLECTIF[type]
     end
-    construire&.call(recording)
+    build&.call(recording)
   end
 
   # Le même, depuis la racine du site : ce que lit une redirection ou un e-mail.
   def self.app_url_path(recording)
-    chemin = app_path(recording)
-    chemin && "#{BASE}#{chemin}"
+    path = app_path(recording)
+    path && "#{BASE}#{path}"
   end
 
   # Pour la PR et le balayage de test : type -> chemin v1 (helper de route) ->
   # modèle de chemin React, un exemple par type.
-  def self.table(recordings_par_type = {})
+  def self.table(recordings_by_type = {})
     CHEMINS.keys.index_with do |type|
       {
         v1: EverythingHelper::DEEP_LINKED_TYPES[type],
-        v2: recordings_par_type[type] && app_url_path(recordings_par_type[type])
+        v2: recordings_by_type[type] && app_url_path(recordings_by_type[type])
       }
     end
   end
@@ -192,15 +192,15 @@ module LienV2
   # `Current`, remis à zéro à chaque requête) : « Tout » et les fils d'activité
   # passent des dizaines de lignes d'un même projet par ici.
   Contexte = Struct.new(:todoset_id, :racines_affichees) do
-    def affiche?(racine_id) = racines_affichees.include?(racine_id)
+    def affiche?(root_id) = racines_affichees.include?(root_id)
   end
 
-  def self.contexte(projet)
+  def self.contexte(project)
     Current.liens_v2 ||= {}
-    Current.liens_v2[projet.id] ||= begin
-      cache = Tool.hidden_kinds_for(projet.hub)
-      racines = projet.tools.where(enabled: true).where.not(kind: cache).pluck(:root_recording_id).compact
-      Contexte.new(TachesDuProjet.new(nil, projet).todoset&.id, racines.to_set)
+    Current.liens_v2[project.id] ||= begin
+      cache = Tool.hidden_kinds_for(project.hub)
+      roots = project.tools.where(enabled: true).where.not(kind: cache).pluck(:root_recording_id).compact
+      Contexte.new(TachesDuProjet.new(nil, project).todoset&.id, roots.to_set)
     end
   end
 
@@ -213,13 +213,13 @@ module LienV2
   # son outil ? La page d'un événement (parent ScheduleEntry) ou un dossier à la corbeille : non, l'écran
   # React ne le lit pas. Même règle que `RedirigeVersReact#recording_du_coffre_lisible_en_react?`.
   def self.dans_coffre_actif?(recording)
-    courant = recording
+    current = recording
     CoffresDuProjet::PROFONDEUR_MAX.times do
-      parent = courant.parent
+      parent = current.parent
       return true if parent.nil?
       return false if parent.recordable_type != "Vault" || parent.status == "trashed"
 
-      courant = parent
+      current = parent
     end
     false
   end

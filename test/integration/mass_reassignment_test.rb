@@ -35,12 +35,12 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
 
   test "la page v1 ne reprend ni une personne ni un projet d'un autre hub" do
     cat = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle", creator: @partant)
-    etranger = User.create!(full_name: "Pau", email_address: "pau@exemple.org", password: "motdepasse123")
+    foreign = User.create!(full_name: "Pau", email_address: "pau@exemple.org", password: "motdepasse123")
 
     get hub_settings_new_reassignment_path(person_id: @partant.id, project_id: cat.id)
     assert_redirected_to "/app/hub/settings/reassign?person_id=#{@partant.id}"
 
-    get hub_settings_new_reassignment_path(person_id: etranger.id, project_id: @projet.id)
+    get hub_settings_new_reassignment_path(person_id: foreign.id, project_id: @projet.id)
     assert_redirected_to "/app/hub/settings/reassign?project_id=#{@projet.id}"
   end
 
@@ -96,11 +96,11 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
 
   test "aucun débordement sur un autre hub" do
     cat = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle", creator: @partant)
-    ailleurs = tache_dans(cat, "Feina catalana")
+    elsewhere = tache_dans(cat, "Feina catalana")
 
     post hub_settings_reassignments_path(person_id: @partant.id, mass_action: "reassign", target_id: @repreneur.id)
 
-    assert_equal [ @partant ], ailleurs.recordable.reload.assignees,
+    assert_equal [ @partant ], elsewhere.recordable.reload.assignees,
       "le bornage passe par la spine ; la table d'assignation seule ne sait rien du hub"
   end
 
@@ -118,9 +118,9 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
   end
 
   test "une personne hors du hub n'est pas une cible" do
-    etranger = User.create!(full_name: "Pau", email_address: "pau@example.org", password: "motdepasse123")
+    foreign = User.create!(full_name: "Pau", email_address: "pau@example.org", password: "motdepasse123")
 
-    post hub_settings_reassignments_path(person_id: @partant.id, mass_action: "reassign", target_id: etranger.id)
+    post hub_settings_reassignments_path(person_id: @partant.id, mass_action: "reassign", target_id: foreign.id)
     assert_response :unprocessable_content
     assert_equal [ @partant ], @tache.recordable.reload.assignees
   end
@@ -134,8 +134,8 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
 
   test "Adminland mène à l'écran" do
     get hub_settings_root_path(ancienne: 1)
-    assert_select "[data-testid=hub-settings-reassign-link]", 1 do |noeuds|
-      assert_equal "/app/hub/settings/reassign", noeuds.first["href"], "the v2 screen"
+    assert_select "[data-testid=hub-settings-reassign-link]", 1 do |nodes|
+      assert_equal "/app/hub/settings/reassign", nodes.first["href"], "the v2 screen"
     end
   end
 
@@ -143,35 +143,35 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
   # doit être traité ici — sinon le travail d'une personne qui part resterait à
   # son nom sur ce type-là, en silence.
   test "tous les porteurs d'assignation de la spine sont traités" do
-    porteurs = Recording.recordable_types.select do |type|
+    holders = Recording.recordable_types.select do |type|
       klass = type.safe_constantize
       klass&.reflect_on_association(:assignees).present?
     end
 
-    assert_equal porteurs.sort, MassReassignment::ASSIGNABLE.keys.sort,
+    assert_equal holders.sort, MassReassignment::ASSIGNABLE.keys.sort,
       "un type assignable non traité laisserait le travail du partant à son nom"
   end
 
   private
 
-  def tache_dans(projet, titre)
-    todoset = projet.tools.find_by(kind: "todoset")&.root_recording ||
-              projet.install_tool!(kind: "todoset", name: "À faire", creator: @partant).root_recording
-    liste = todoset.children.where(recordable_type: "Todolist").first ||
-            Recording.compose!(bucket: projet, creator: @partant, parent: todoset,
+  def tache_dans(project, title)
+    todoset = project.tools.find_by(kind: "todoset")&.root_recording ||
+              project.install_tool!(kind: "todoset", name: "À faire", creator: @partant).root_recording
+    list = todoset.children.where(recordable_type: "Todolist").first ||
+            Recording.compose!(bucket: project, creator: @partant, parent: todoset,
                                recordable: Todolist.new, title: "Liste")
-    recording = Recording.compose!(bucket: projet, creator: @partant, parent: liste,
-                                   recordable: Todo.new, title: titre)
+    recording = Recording.compose!(bucket: project, creator: @partant, parent: list,
+                                   recordable: Todo.new, title: title)
     recording.recordable.assignees << @partant
     recording
   end
 
-  def carte_dans(projet, titre)
-    table = projet.tools.find_by(kind: "card_table")&.root_recording ||
-            projet.install_tool!(kind: "card_table", name: "Tableau", creator: @partant).root_recording
-    colonne = table.children.where(recordable_type: "CardColumn").first
-    recording = Recording.compose!(bucket: projet, creator: @partant, parent: colonne,
-                                   recordable: Card.new, title: titre)
+  def carte_dans(project, title)
+    table = project.tools.find_by(kind: "card_table")&.root_recording ||
+            project.install_tool!(kind: "card_table", name: "Tableau", creator: @partant).root_recording
+    column = table.children.where(recordable_type: "CardColumn").first
+    recording = Recording.compose!(bucket: project, creator: @partant, parent: column,
+                                   recordable: Card.new, title: title)
     recording.recordable.assignees << @partant
     recording
   end

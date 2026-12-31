@@ -44,38 +44,38 @@ class ContactNamesUniformisation
   # Le rapport rendu en texte : une ligne par fiche EXAMINÉE qui change ou qui
   # reste ambiguë, puis les totaux. Les fiches déjà justes ne sont pas imprimées —
   # un rapport de 300 lignes « inchangée » ne se relit pas.
-  def self.to_text(lignes)
-    interessantes = lignes.select { |l| l.change? || l.ambigu? || l.etat == "refusée" }
-    corps =
-      if interessantes.empty?
+  def self.to_text(rows)
+    interesting = rows.select { |l| l.change? || l.ambigu? || l.etat == "refusée" }
+    body =
+      if interesting.empty?
         "(rien à corriger)"
       else
-        interessantes.map { |l|
+        interesting.map { |l|
           detail = l.erreur.presence || l.regle.to_s
           "##{l.id.to_s.ljust(6)} #{l.avant.ljust(40)} → #{l.apres.ljust(40)} [#{l.etat} · #{detail}]"
         }.join("\n")
       end
 
-    "#{corps}\n\n#{totaux(lignes)}"
+    "#{body}\n\n#{totaux(rows)}"
   end
 
   # Les totaux par catégorie. « ambiguës » recoupe volontairement les autres :
   # une fiche peut être recasée ET rester ambiguë sur l'ordre — les deux faits
   # comptent, et les masquer l'un derrière l'autre ferait mentir le rapport.
-  def self.totaux(lignes)
-    par_etat = lignes.group_by(&:etat).transform_values(&:size)
-    "#{par_etat['redressée'].to_i} redressée(s), #{par_etat['recasée'].to_i} recasée(s), " \
-      "#{par_etat['inchangée'].to_i} inchangée(s), #{par_etat['refusée'].to_i} refusée(s) " \
-      "— dont #{lignes.count(&:ambigu?)} ambiguë(s) — sur #{lignes.size} fiche(s) examinée(s)."
+  def self.totaux(rows)
+    by_state = rows.group_by(&:etat).transform_values(&:size)
+    "#{by_state['redressée'].to_i} redressée(s), #{by_state['recasée'].to_i} recasée(s), " \
+      "#{by_state['inchangée'].to_i} inchangée(s), #{by_state['refusée'].to_i} refusée(s) " \
+      "— dont #{rows.count(&:ambigu?)} ambiguë(s) — sur #{rows.size} fiche(s) examinée(s)."
   end
 
   # La liste des fiches que l'heuristique n'a pas su trancher : c'est le travail
   # manuel qui restera, et il a sa place dans la PR.
-  def self.ambigues_to_text(lignes)
-    ambigues = lignes.select(&:ambigu?)
-    return "(aucune fiche ambiguë)" if ambigues.empty?
+  def self.ambigues_to_text(rows)
+    ambiguous = rows.select(&:ambigu?)
+    return "(aucune fiche ambiguë)" if ambiguous.empty?
 
-    ambigues.map { |l| "##{l.id.to_s.ljust(6)} #{l.avant}  (hub #{l.hub})" }.join("\n")
+    ambiguous.map { |l| "##{l.id.to_s.ljust(6)} #{l.avant}  (hub #{l.hub})" }.join("\n")
   end
 
   def initialize(hubs: Hub.all)
@@ -85,19 +85,19 @@ class ContactNamesUniformisation
   def lignes = @lignes ||= @hubs.map { |hub| lignes_pour(hub) }.flatten
 
   def perform!
-    lignes.each do |ligne|
-      next unless ligne.change?
+    lignes.each do |row|
+      next unless row.change?
 
-      contact = Contact.find_by(id: ligne.id)
+      contact = Contact.find_by(id: row.id)
       next if contact.nil?
 
       begin
-        contact.update!(first_name: ligne.prenom_apres, last_name: ligne.nom_apres)
+        contact.update!(first_name: row.prenom_apres, last_name: row.nom_apres)
       rescue ActiveRecord::RecordInvalid => e
         # Une fiche refusée par une validation (doublon d'e-mail historique, par
         # exemple) ne doit PAS arrêter la passe : on la nomme et on continue.
-        ligne.etat = "refusée"
-        ligne.erreur = e.record.errors.full_messages.to_sentence
+        row.etat = "refusée"
+        row.erreur = e.record.errors.full_messages.to_sentence
       end
     end
     lignes
@@ -106,24 +106,24 @@ class ContactNamesUniformisation
   private
 
   def lignes_pour(hub)
-    fiches = hub.contacts.people.order(:id).pluck(:id, :first_name, :last_name)
-    normalizer = ContactNameNormalizer.new(**lexique(fiches))
+    records = hub.contacts.people.order(:id).pluck(:id, :first_name, :last_name)
+    normalizer = ContactNameNormalizer.new(**lexique(records))
 
-    fiches.map do |id, prenom, nom|
-      verdict = normalizer.verdict(first_name: prenom, last_name: nom)
+    records.map do |id, first_name, name|
+      verdict = normalizer.verdict(first_name: first_name, last_name: name)
       Ligne.new(
         id: id, hub: hub.slug,
-        prenom_avant: prenom, nom_avant: nom,
+        prenom_avant: first_name, nom_avant: name,
         prenom_apres: verdict.prenom, nom_apres: verdict.nom,
         regle: verdict.regle, ambigu: verdict.ambigu?,
-        etat: etat_pour(verdict, prenom, nom)
+        etat: etat_pour(verdict, first_name, name)
       )
     end
   end
 
-  def etat_pour(verdict, prenom, nom)
+  def etat_pour(verdict, first_name, name)
     return "redressée" if verdict.inversion?
-    return "inchangée" if verdict.prenom == prenom && verdict.nom == nom
+    return "inchangée" if verdict.prenom == first_name && verdict.nom == name
 
     "recasée"
   end
@@ -148,24 +148,24 @@ class ContactNamesUniformisation
   # prénom — et le désordre se prouverait lui-même. Vu au premier rapport de
   # simulation : « Allard » appris comme prénom bloquait la réparation de
   # « Allard / Christine ».
-  def lexique(fiches)
-    cote_prenom = Set.new
-    cote_nom    = Set.new
-    appris      = Set.new
+  def lexique(records)
+    first_name_side = Set.new
+    name_side    = Set.new
+    learned      = Set.new
 
-    fiches.each do |_id, prenom, nom|
-      cle_prenom = ContactNameNormalizer.cle(prenom)
-      cle_nom    = ContactNameNormalizer.cle(nom)
-      cote_prenom << cle_prenom if cle_prenom
-      cote_nom << cle_nom if cle_nom
-      next if cle_prenom.nil?
+    records.each do |_id, first_name, name|
+      first_name_key = ContactNameNormalizer.cle(first_name)
+      name_key    = ContactNameNormalizer.cle(name)
+      first_name_side << first_name_key if first_name_key
+      name_side << name_key if name_key
+      next if first_name_key.nil?
 
-      ordre_prouve = ContactNameNormalizer.tout_en_capitales?(nom) &&
-                     !ContactNameNormalizer.tout_en_capitales?(prenom)
-      appris << cle_prenom if ordre_prouve
+      proven_order = ContactNameNormalizer.tout_en_capitales?(name) &&
+                     !ContactNameNormalizer.tout_en_capitales?(first_name)
+      learned << first_name_key if proven_order
     end
 
-    ambigus = cote_prenom & cote_nom
-    { prenoms_connus: (appris - ambigus).to_a, mots_ambigus: ambigus.to_a }
+    ambiguous = first_name_side & name_side
+    { prenoms_connus: (learned - ambiguous).to_a, mots_ambigus: ambiguous.to_a }
   end
 end

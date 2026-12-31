@@ -29,7 +29,7 @@ class Administratio::VolontairesVue
       annee: annee,
       sous_titre: t("subtitle", year: annee),
       bareme: bareme,
-      obligations: %i[list proof inform no_slip].map { |cle| t("obligations.#{cle}") },
+      obligations: %i[list proof inform no_slip].map { |key| t("obligations.#{key}") },
       totaux: {
         personnes: rows.size, km: nombre(liste.total_kilometers), montant_cents: liste.total_cents,
         forfait_cents: rows.sum(&:forfait_cents), paiements: rows.sum { |r| r.payments.size }
@@ -45,8 +45,8 @@ class Administratio::VolontairesVue
 
   # Une personne de la liste (sa clé `user-12` ou `ext-…`), ou nil si elle n'y
   # est pas pour celui qui regarde.
-  def fiche(cle)
-    row = liste.rows.find { |r| r.key == cle.to_s } or return nil
+  def fiche(key)
+    row = liste.rows.find { |r| r.key == key.to_s } or return nil
     {
       cle: row.key, nom: row.name, email: row.email.presence, annee: annee,
       faits: { km: nombre(row.kilometers), montant_cents: row.amount_cents, forfait_cents: row.forfait? ? row.forfait_cents : nil, paiements: row.payments.size },
@@ -58,18 +58,18 @@ class Administratio::VolontairesVue
   private
 
   def bareme
-    forfait = BaremeVolontariat.forfait(annee)
-    periode = BaremeVolontariat.km_voiture_periode
+    flat_rate = BaremeVolontariat.forfait(annee)
+    period = BaremeVolontariat.km_voiture_periode
     {
       km_voiture: BaremeVolontariat.km_voiture&.to_s("F"),
-      km_voiture_du: periode&.first&.iso8601, km_voiture_au: periode&.last&.iso8601,
+      km_voiture_du: period&.first&.iso8601, km_voiture_au: period&.last&.iso8601,
       taux_hub_cents: hub.mileage_rate_cents,
       taux_hub_au_dessus: BaremeVolontariat.tarif_au_dessus?(hub.mileage_rate_cents),
-      forfait: forfait && {
-        jour_cents: (forfait[:jour] * 100).to_i, an_cents: (forfait[:an] * 100).to_i,
-        an_majore_cents: (forfait[:an_majore] * 100).to_i, velo: forfait[:velo]&.to_s("F")
+      forfait: flat_rate && {
+        jour_cents: (flat_rate[:jour] * 100).to_i, an_cents: (flat_rate[:an] * 100).to_i,
+        an_majore_cents: (flat_rate[:an_majore] * 100).to_i, velo: flat_rate[:velo]&.to_s("F")
       },
-      forfait_inconnu: forfait ? nil : t("bareme.forfait_unknown", year: annee),
+      forfait_inconnu: flat_rate ? nil : t("bareme.forfait_unknown", year: annee),
       km_cumul_max: BaremeVolontariat::KM_CUMUL_MAX,
       cumul: t("bareme.cumul", km: ActiveSupport::NumberHelper.number_to_delimited(BaremeVolontariat::KM_CUMUL_MAX, delimiter: " "))
     }
@@ -98,16 +98,16 @@ class Administratio::VolontairesVue
   # Les contrôles de la v1 (`_controle`) : tarif, plafond annuel, cumul.
   def controles(row)
     km = ActiveSupport::NumberHelper.number_to_delimited(BaremeVolontariat::KM_CUMUL_MAX, delimiter: " ")
-    liste = []
-    liste << { cle: "tarif", libelle: t("over_rate"), ton: "alerte" } if row.over_rate?
-    liste << { cle: "plafond_annuel", libelle: t("over_year"), ton: "alerte" } if row.over_forfait_year?
+    list = []
+    list << { cle: "tarif", libelle: t("over_rate"), ton: "alerte" } if row.over_rate?
+    list << { cle: "plafond_annuel", libelle: t("over_year"), ton: "alerte" } if row.over_forfait_year?
     if row.cumul_violation?
-      liste << { cle: "cumul", libelle: t("cumul_violation", km: km), ton: "alerte" }
+      list << { cle: "cumul", libelle: t("cumul_violation", km: km), ton: "alerte" }
     elsif row.over_km?
-      liste << { cle: "km", libelle: t("over_km", km: km), ton: "attention" }
+      list << { cle: "km", libelle: t("over_km", km: km), ton: "attention" }
     end
-    liste << { cle: "ok", libelle: t("ok"), ton: "ok" } if liste.empty?
-    liste
+    list << { cle: "ok", libelle: t("ok"), ton: "ok" } if list.empty?
+    list
   end
 
   def paiement(p)
@@ -122,10 +122,10 @@ class Administratio::VolontairesVue
   end
 
   # Un nombre de kilomètres sans « .0 » inutile.
-  def nombre(valeur)
-    v = valeur.to_d
+  def nombre(value)
+    v = value.to_d
     v.frac.zero? ? v.to_i : v.to_f
   end
 
-  def t(cle, **args) = I18n.t("administratio.volunteers.#{cle}", **args)
+  def t(key, **args) = I18n.t("administratio.volunteers.#{key}", **args)
 end

@@ -75,13 +75,13 @@ class ConceptsController < ApplicationController
     # vol, segment tracé — T6 ISC-496) : l'aiguillage vit au modèle
     # (`Concept#recalibrate!`), que l'API appelle aussi.
     segment = params.dig(:concept, :calibrate)
-    fait = concept.recordable.recalibrate!(
+    done = concept.recordable.recalibrate!(
       scene_width_m: params.dig(:concept, :scene_width_m),
       rescale_percent: params.dig(:concept, :rescale_percent),
       from_drone: params.dig(:concept, :calibrate_from_drone),
       segment: (segment.permit(:ax, :ay, :bx, :by, :distance_m) if segment.respond_to?(:permit))
     )
-    notice = case fait
+    notice = case done
     when :rescaled then t("flash.concepts.rescaled")
     when :calibrated_from_drone then t("flash.concepts.calibrated_from_drone")
     when :calibrated then t("flash.concepts.calibrated")

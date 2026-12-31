@@ -60,22 +60,22 @@ class ConceptioConceptionTest < ActionDispatch::IntegrationTest
   # grant, le même chantier n'existe pas.
   test "a design of the hub opens in read for the grant holder" do
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
-    ferme = Project.create!(hub: @hub, name: "Design confidentiel", kind: "design", creator: users(:two), access: "invite_only")
+    closed = Project.create!(hub: @hub, name: "Design confidentiel", kind: "design", creator: users(:two), access: "invite_only")
 
-    get project_conception_editor_path(ferme)
+    get project_conception_editor_path(closed)
 
     assert_response :success
     assert_select "[data-testid=editor-project]", text: "Design confidentiel"
   end
 
   test "the same design is a 404 without the grant" do
-    etranger = User.create!(email_address: "etranger.editeur@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    ferme = Project.create!(hub: @hub, name: "Design confidentiel", kind: "design", creator: users(:two), access: "invite_only")
+    foreign = User.create!(email_address: "etranger.editeur@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    closed = Project.create!(hub: @hub, name: "Design confidentiel", kind: "design", creator: users(:two), access: "invite_only")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
-    get project_conception_editor_path(ferme)
+    get project_conception_editor_path(closed)
 
     assert_response :not_found
   end
@@ -170,9 +170,9 @@ class ConceptioConceptionTest < ActionDispatch::IntegrationTest
   # #1059 (ISC-949/950) — le panneau d'un patch se CONSULTE sur un chantier
   # coordonné ; le renommer reste refusé, et le nom ne bouge pas.
   test "a patch from another design is read through the panel routes, never renamed" do
-    autre = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
-    scene = Recording.compose!(bucket: autre, creator: users(:two), recordable: Concept.new, title: "Plan")
-    rec = Recording.compose!(bucket: autre, creator: users(:two), parent: scene,
+    other = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
+    scene = Recording.compose!(bucket: other, creator: users(:two), recordable: Concept.new, title: "Plan")
+    rec = Recording.compose!(bucket: other, creator: users(:two), parent: scene,
                              recordable: Patch.new(name: "Secret", vertices: [ [ 0, 0 ], [ 0.5, 0 ], [ 0.5, 0.5 ] ]),
                              title: "Secret")
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")

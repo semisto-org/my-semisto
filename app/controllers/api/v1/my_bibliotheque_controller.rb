@@ -37,28 +37,28 @@ module Api
       # PATCH /my/library/folders/:id — titre, couleur, groupes
       def update_dossier
         page = BibliothequeDuHub.new(Current.user, current_hub)
-        dossier = page.dossier!(params[:id])
-        refute_lecture_seule!(dossier)
-        raise ActiveRecord::RecordNotFound if dossier.id == page.library.root_recording_id && params.key?(:group_ids)
+        folder = page.dossier!(params[:id])
+        refute_lecture_seule!(folder)
+        raise ActiveRecord::RecordNotFound if folder.id == page.library.root_recording_id && params.key?(:group_ids)
 
         Recording.transaction do
-          dossier.update!(title: title_param) if params.key?(:title)
-          dossier.recordable.update!(color: color_param) if params.key?(:color)
+          folder.update!(title: title_param) if params.key?(:title)
+          folder.recordable.update!(color: color_param) if params.key?(:color)
           if params.key?(:group_ids)
             ids = Array(params[:group_ids]).compact_blank.map(&:to_i).uniq
-            groupes = current_hub.groups.where(id: ids)
-            raise ActiveRecord::RecordInvalid, dossier if groupes.size != ids.size
+            groups = current_hub.groups.where(id: ids)
+            raise ActiveRecord::RecordInvalid, folder if groups.size != ids.size
             # Restreindre à des groupes dont on ne fait pas partie fermerait le
             # dossier à soi-même : plus personne ne pourrait rouvrir la porte d'ici.
             if ids.any? && !GroupMembership.exists?(user_id: Current.user.id, group_id: ids)
               raise VerrouillerSoiMeme
             end
 
-            VaultGroupGrant.where(recording_id: dossier.id).where.not(group_id: ids).delete_all
-            ids.each { |gid| VaultGroupGrant.find_or_create_by!(recording_id: dossier.id, group_id: gid) }
+            VaultGroupGrant.where(recording_id: folder.id).where.not(group_id: ids).delete_all
+            ids.each { |gid| VaultGroupGrant.find_or_create_by!(recording_id: folder.id, group_id: gid) }
           end
         end
-        render json: { bibliotheque: page.as_json_dossier(dossier.reload) }
+        render json: { bibliotheque: page.as_json_dossier(folder.reload) }
       rescue VerrouillerSoiMeme
         render_error("would_lock_you_out", :unprocessable_content, field: "group_ids")
       end
@@ -66,8 +66,8 @@ module Api
       # GET /my/library/search?q=…&folder_id=… — par nom, dans un dossier et ses sous-dossiers
       def search
         page = BibliothequeDuHub.new(Current.user, current_hub)
-        dossier = page.dossier!(params[:folder_id])
-        render json: { items: page.recherche(params[:q], dossier) }
+        folder = page.dossier!(params[:folder_id])
+        render json: { items: page.recherche(params[:q], folder) }
       end
 
       # PATCH /my/library/items/:id { title } — renommer un dossier, un fichier, un document ou un lien
@@ -90,42 +90,42 @@ module Api
         destination = page.dossier!(params.require(:folder_id))
         refute_lecture_seule!(destination)
 
-        deplaces = []
-        refus = []
+        moved = []
+        refusal = []
         page.selection!(params[:ids]).each do |recording|
           if recording.parent_id == destination.id
-            refus << { id: recording.id, code: "already_there" }
+            refusal << { id: recording.id, code: "already_there" }
           elsif recording.id == destination.id || recording.under_self?(destination)
-            refus << { id: recording.id, code: "into_itself" }
+            refusal << { id: recording.id, code: "into_itself" }
           elsif recording.update(parent: destination)
             recording.record_event!(actor: Current.user, action: "moved", details: { "to_folder_id" => destination.id })
-            deplaces << recording
+            moved << recording
           else
-            refus << { id: recording.id, code: "invalid" }
+            refusal << { id: recording.id, code: "invalid" }
           end
         end
-        render json: { moved: deplaces.map { page.as_json_item(_1) }, failures: refus, folder: { id: destination.id, title: destination.title } }
+        render json: { moved: moved.map { page.as_json_item(_1) }, failures: refusal, folder: { id: destination.id, title: destination.title } }
       end
 
       # POST /my/library/trash { ids } — mettre une sélection à la corbeille.
       # Un dossier part seul : ce qu'il contient le suit sans changer d'état, et revient avec lui.
       def trash
         page = BibliothequeDuHub.new(Current.user, current_hub)
-        jetes = page.selection!(params[:ids]).each do |recording|
+        discarded = page.selection!(params[:ids]).each do |recording|
           recording.trash!
           recording.record_event!(actor: Current.user, action: "trashed")
         end
-        render json: { trashed: jetes.map(&:id) }
+        render json: { trashed: discarded.map(&:id) }
       end
 
       # POST /my/library/restore { ids } — sortir de la corbeille (« Annuler » juste après, ou la page Corbeille).
       def restore
         page = BibliothequeDuHub.new(Current.user, current_hub)
-        rendus = page.selection!(params[:ids], statut: "trashed").each do |recording|
+        rendered = page.selection!(params[:ids], statut: "trashed").each do |recording|
           recording.restore!
           recording.record_event!(actor: Current.user, action: "restored")
         end
-        render json: { restored: rendus.map { page.as_json_item(_1) } }
+        render json: { restored: rendered.map { page.as_json_item(_1) } }
       end
 
       # GET /my/library/trash — la corbeille de la Bibliothèque
@@ -141,14 +141,14 @@ module Api
         ids = ActiveModel::Type::Boolean.new.cast(params[:all]) ? page.corbeille.map { _1[:id] } : params[:ids]
         return render json: { purged: [] } if Array(ids).empty?
 
-        partis = page.selection!(ids, statut: "trashed").select do |recording|
+        gone = page.selection!(ids, statut: "trashed").select do |recording|
           recording.destroy!
           true
         rescue ActiveRecord::ActiveRecordError => e
           Rails.error.report(e, context: { recording_id: recording.id }, handled: true)
           false
         end
-        render json: { purged: partis.map(&:id) }
+        render json: { purged: gone.map(&:id) }
       end
 
       # POST /my/library/uploads/:id/version { signed_id } — « Nouvelle version » d'un fichier.
@@ -187,16 +187,16 @@ module Api
       # dossier, lisible par tous ceux qui le voient (VaultZipJob).
       def archive
         page = BibliothequeDuHub.new(Current.user, current_hub)
-        dossier = page.dossier!(params[:id])
+        folder = page.dossier!(params[:id])
         ids = Array(params[:ids]).compact_blank.map(&:to_i)
-        selection = page.enfants(dossier).select { |r| ids.empty? || ids.include?(r.id) }
+        selection = page.enfants(folder).select { |r| ids.empty? || ids.include?(r.id) }
         selection = selection.reject { |r| r.recordable_type == "Vault" && VaultGroupGrant.exists?(recording_id: r.id) }
         return render_error("empty_selection", :unprocessable_content) if selection.empty?
 
-        vue = dossier.recordable
-        vue.archive.purge if vue.archive.attached?
-        vue.update!(archive_requested_at: Time.current)
-        VaultZipJob.perform_later(vault_recording_id: dossier.id, user_id: Current.user.id,
+        view = folder.recordable
+        view.archive.purge if view.archive.attached?
+        view.update!(archive_requested_at: Time.current)
+        VaultZipJob.perform_later(vault_recording_id: folder.id, user_id: Current.user.id,
                                   only_ids: ids.empty? ? nil : selection.map(&:id))
         render json: { count: selection.size, archive: { state: "preparing" } }, status: :accepted
       end
@@ -222,8 +222,8 @@ module Api
         return render_error("files_required", :unprocessable_content) if ids.empty?
         return render_error("too_many_files", :unprocessable_content, max: 50) if ids.size > 50
 
-        poses = []
-        echecs = []
+        set = []
+        failures = []
         ids.each do |signed_id|
           blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub,
                                                        purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
@@ -233,13 +233,13 @@ module Api
           )
           recording.recordable.file.attach(blob)
           recording.recordable.save!
-          poses << recording
+          set << recording
         rescue ApiDirectUpload::Refused, ActiveRecord::RecordInvalid => e
-          echecs << { signed_id: signed_id, code: e.respond_to?(:code) ? e.code : "invalid" }
+          failures << { signed_id: signed_id, code: e.respond_to?(:code) ? e.code : "invalid" }
         end
-        return render json: { uploads: poses.map { page.as_json_item(_1) }, failures: echecs }, status: :created if poses.any?
+        return render json: { uploads: set.map { page.as_json_item(_1) }, failures: failures }, status: :created if set.any?
 
-        render json: { error: { code: "no_file_added" }, uploads: [], failures: echecs }, status: :unprocessable_content
+        render json: { error: { code: "no_file_added" }, uploads: [], failures: failures }, status: :unprocessable_content
       end
 
       # GET /my/library/uploads/:id

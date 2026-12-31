@@ -17,10 +17,10 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
     [ @michael, @autre ].each { |u| u.memberships.where.not(hub_id: @hub.id).delete_all }
   end
 
-  def capture_ecran(nom)
+  def capture_ecran(name)
     dir = Rails.root.join("tmp", "screenshots")
     FileUtils.mkdir_p(dir)
-    page.save_screenshot(dir.join("#{nom}.png").to_s)
+    page.save_screenshot(dir.join("#{name}.png").to_s)
   end
 
   def fond_du_body = page.evaluate_script("getComputedStyle(document.body).backgroundColor")
@@ -28,15 +28,15 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
   # Le fond change après un aller-retour serveur. On SONDE, on ne dort pas — et
   # le seuil d'abandon est celui du banc (#919 : 5 s en dur faisait rougir des
   # tests parfaitement justes sous trois workers).
-  def attendre_le_fond(attendu, timeout: ATTENTE_SERVEUR)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-    sleep 0.05 while fond_du_body != attendu &&
-                     Process.clock_gettime(Process::CLOCK_MONOTONIC) < limite
-    assert_equal attendu, fond_du_body
+  def attendre_le_fond(expected, timeout: ATTENTE_SERVEUR)
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    sleep 0.05 while fond_du_body != expected &&
+                     Process.clock_gettime(Process::CLOCK_MONOTONIC) < limit
+    assert_equal expected, fond_du_body
   end
 
-  def rgb_de(cle)
-    r, g, b = User::BACKGROUND_TINTS.fetch(cle).delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
+  def rgb_de(key)
+    r, g, b = User::BACKGROUND_TINTS.fetch(key).delete_prefix("#").scan(/../).map { |c| c.to_i(16) }
     "rgb(#{r}, #{g}, #{b})"
   end
 
@@ -44,7 +44,7 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
     sign_in_as @michael
     visit projects_path(ancienne: 1)
 
-    defaut = fond_du_body
+    default = fond_du_body
     capture_ecran("894-avant-fond-par-defaut")
 
     find("[data-testid=tint-toggle]").click
@@ -61,7 +61,7 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
     # Le retour au défaut — une teinte qu'on ne peut pas annuler est un piège.
     find("[data-testid=tint-toggle]").click
     find("[data-testid=tint-reset]").click
-    attendre_le_fond defaut
+    attendre_le_fond default
     assert_nil @michael.reload.background_tint
   end
 
@@ -83,21 +83,21 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
   # Le périmètre, mesuré plutôt que déclaré : le fond du body change, celui des
   # cartes ne change pas. C'est ce que Michael pose pour cette première étape.
   test "la teinte s'arrête au body — les cartes restent blanches" do
-    projet = @hub.projects.create!(name: "Verger d'Yvoir", kind: "circle",
+    project = @hub.projects.create!(name: "Verger d'Yvoir", kind: "circle",
                                    creator: @michael, access: "all_access")
-    projet.project_memberships.find_or_create_by!(user: @michael)
+    project.project_memberships.find_or_create_by!(user: @michael)
 
     sign_in_as @michael
     visit projects_path(ancienne: 1)
-    carte_avant = page.evaluate_script(
-      "getComputedStyle(document.querySelector('[data-testid=project-card-#{projet.id}] a')).backgroundColor")
+    card_before = page.evaluate_script(
+      "getComputedStyle(document.querySelector('[data-testid=project-card-#{project.id}] a')).backgroundColor")
 
     find("[data-testid=tint-toggle]").click
     find("[data-testid=tint-swatch-argile]").click
     attendre_le_fond rgb_de("argile")
 
-    carte_apres = page.evaluate_script(
-      "getComputedStyle(document.querySelector('[data-testid=project-card-#{projet.id}] a')).backgroundColor")
-    assert_equal carte_avant, carte_apres, "la teinte a débordé sur la carte"
+    card_after = page.evaluate_script(
+      "getComputedStyle(document.querySelector('[data-testid=project-card-#{project.id}] a')).backgroundColor")
+    assert_equal card_before, card_after, "la teinte a débordé sur la carte"
   end
 end

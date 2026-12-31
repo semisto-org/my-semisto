@@ -54,18 +54,18 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   # Le décor est posé PAR @patron : depuis #1170 la garde d'écriture refuse
   # toute écriture dans un projet dont `Current.user` n'est pas membre.
   def en_tant_que_patron
-    precedent = Current.user
+    previous = Current.user
     Current.user = @patron
     Current.projets_ecrivables = nil
     yield
   ensure
-    Current.user = precedent
+    Current.user = previous
     Current.projets_ecrivables = nil
   end
 
-  def projet(nom, kind:, color: nil, pole: nil)
+  def projet(name, kind:, color: nil, pole: nil)
     en_tant_que_patron do
-      attrs = { hub: @hub, name: nom, kind: kind, access: "all_access", creator: @patron, pole: pole }
+      attrs = { hub: @hub, name: name, kind: kind, access: "all_access", creator: @patron, pole: pole }
       attrs[:color] = color if color
       p = Project.create!(**attrs)
       p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
@@ -73,12 +73,12 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     end
   end
 
-  def evenement(projet, titre:, starts_at:, ends_at: nil, all_day: false,
+  def evenement(project, titre:, starts_at:, ends_at: nil, all_day: false,
                 participants: [], organisateurs: [])
     en_tant_que_patron do
       rec = Recording.compose!(
-        bucket: projet, creator: @patron,
-        parent: projet.tools.find_by(kind: "schedule").root_recording,
+        bucket: project, creator: @patron,
+        parent: project.tools.find_by(kind: "schedule").root_recording,
         recordable: ScheduleEntry.new(starts_at: starts_at, ends_at: ends_at, all_day: all_day),
         title: titre
       )
@@ -88,19 +88,19 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     end
   end
 
-  def a(jour, heure = 9, min = 0) = Time.zone.local(2026, 9, jour, heure, min)
+  def a(day, hour = 9, min = 0) = Time.zone.local(2026, 9, day, hour, min)
 
-  def membre(prenom, nom = "Test")
+  def membre(first_name, name = "Test")
     en_tant_que_patron do
-      u = User.create!(email_address: "#{prenom.downcase}-#{SecureRandom.hex(3)}@example.com",
-                       password: "password", first_name: prenom, full_name: "#{prenom} #{nom}")
+      u = User.create!(email_address: "#{first_name.downcase}-#{SecureRandom.hex(3)}@example.com",
+                       password: "password", first_name: first_name, full_name: "#{first_name} #{name}")
       Membership.create!(user: u, hub: @hub, role: "member")
       u
     end
   end
 
-  def puce_de(titre)
-    css_select("[data-testid=calendar-grid] [data-testid=cal-event]").find { |n| n["title"].to_s.include?(titre) }
+  def puce_de(title)
+    css_select("[data-testid=calendar-grid] [data-testid=cal-event]").find { |n| n["title"].to_s.include?(title) }
   end
 
   def bulle_de(rec)
@@ -108,16 +108,16 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   end
 
   def mesurer
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       next if charge[:name] == "SCHEMA" ||
               charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
-      requetes << charge[:sql].to_s
+      queries << charge[:sql].to_s
     end
     yield
-    [ requetes.size, requetes ]
+    [ queries.size, queries ]
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
   # ── ISC-1476 (#1382, remplace ISC-1461) — la couleur est celle du `Pole` ────
@@ -135,8 +135,8 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     # Pôle Academy, type « Standard » : grenade (le type aurait donné prune).
     assert_includes puce_de("Weekly Academy")["style"], ACADEMY
     # Pôle Design Lab, type « Formation » : artichaut (le type aurait donné grenade).
-    bandeau = css_select("[data-testid=cal-event-span]").first
-    assert_includes bandeau["style"], DESIGN_LAB
+    banner = css_select("[data-testid=cal-event-span]").first
+    assert_includes banner["style"], DESIGN_LAB
     # Sans pôle, type « Design » : la prune par défaut (le type aurait donné artichaut).
     assert_includes puce_de("Semisto Day")["style"], PRUNE
     assert css_select("[data-testid=minimonth-dot]").any? { |d| d["style"].include?(ACADEMY) }
@@ -146,10 +146,10 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert_includes bulle_de(semisto).to_s, PRUNE
 
     # La liste des projets (modale « N projets… ») : la case de chaque projet.
-    cases = css_select("[data-testid=calendar-project-filter]").to_h { |n| [ n.text.squish, n.css("span").first["style"] ] }
-    assert_includes cases["Cursus 2026-2027"], ACADEMY
-    assert_includes cases["Design Labs"], DESIGN_LAB
-    assert_includes cases["Semisto HQ"], PRUNE
+    checkboxes = css_select("[data-testid=calendar-project-filter]").to_h { |n| [ n.text.squish, n.css("span").first["style"] ] }
+    assert_includes checkboxes["Cursus 2026-2027"], ACADEMY
+    assert_includes checkboxes["Design Labs"], DESIGN_LAB
+    assert_includes checkboxes["Semisto HQ"], PRUNE
 
     assert_no_match(/#123456/i, response.body, "la couleur du projet n'est plus lue sur cet écran")
     assert_no_match(/#abcdef/i, response.body)
@@ -183,25 +183,25 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     css_select("[data-testid=calendar-pole-pill]").to_h { |p| [ p["data-pole"], p ] }
   end
 
-  def compte(pastille) = pastille.css("[data-testid=calendar-pole-count]").text.strip
+  def compte(badge) = badge.css("[data-testid=calendar-pole-count]").text.strip
 
   test "ISC-1477 une pastille par Pole ACTIVÉ présent, ordre position, libellé Pole#label, puis « Transversal »" do
     # Un pôle ACTIVÉ sans projet (Pépinière-école) et un pôle DÉSACTIVÉ avec
     # projet (In Situ) : ni l'un ni l'autre n'a de pastille.
     in_situ = @hub.poles.find_by!(canonical_key: "in_situ")
     in_situ.update!(enabled: false)
-    chantier = projet("Chantier Ciney", kind: "circle", pole: in_situ)
+    worksite = projet("Chantier Ciney", kind: "circle", pole: in_situ)
     evenement(@formation, titre: "Weekly Academy", starts_at: a(9))
     evenement(@formation, titre: "Weekly Academy 2", starts_at: a(16))
     evenement(@design, titre: "Design Morning", starts_at: a(10))
     evenement(@transversal, titre: "Semisto Day", starts_at: a(25, 10))
-    evenement(chantier, titre: "Plantation Ciney", starts_at: a(26, 10))
+    evenement(worksite, titre: "Plantation Ciney", starts_at: a(26, 10))
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=calendar-projects-trigger]", 1, "« N projets… » ouvre toujours la modale"
-    ordre = css_select("[data-testid=calendar-toolbar-2] [data-testid=calendar-pole-pill]").map { |p| p.text.squish.sub(/\s*\d+\z/, "") }
-    assert_equal [ "Design Lab", "Academy", "Transversal" ], ordre,
+    order = css_select("[data-testid=calendar-toolbar-2] [data-testid=calendar-pole-pill]").map { |p| p.text.squish.sub(/\s*\d+\z/, "") }
+    assert_equal [ "Design Lab", "Academy", "Transversal" ], order,
       "Design Lab (position 0) puis Academy (1) ; Pépinière-école n'a pas de projet, In Situ est désactivé ; Transversal en dernier"
     p = pastilles
     assert_equal "2", compte(p[@pole_academy.id.to_s])
@@ -323,8 +323,8 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
 
   test "ISC-1477 le lien d'abonnement de l'écran filtré porte poles[]" do
     get calendar_path(view: "calendar", month: "2026-09", poles: [ @pole_design.id ], ancienne: 1)
-    lien = css_select("[data-testid=upcoming-subscribe]").first
-    assert_includes CGI.unescape(lien["href"]), "poles[]=#{@pole_design.id}"
+    link = css_select("[data-testid=upcoming-subscribe]").first
+    assert_includes CGI.unescape(link["href"]), "poles[]=#{@pole_design.id}"
   end
 
   # ── ISC-1478 (#1382) — la bulle dit le pôle ─────────────────────────────────
@@ -335,34 +335,34 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     semisto = evenement(@transversal, titre: "Semisto Day", starts_at: a(11))
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    entete = ->(rec) { bulle_de(rec).css("[data-testid=bubble-pole]").text.squish }
-    assert_equal "Academy · Cursus 2026-2027", entete.call(weekly), "et non « Standard · … »"
-    assert_equal "Design Lab · Design Labs", entete.call(morning), "et non « Formation · … »"
-    assert_equal "Transversal · Semisto HQ", entete.call(semisto), "et non « Design · … »"
+    header = ->(rec) { bulle_de(rec).css("[data-testid=bubble-pole]").text.squish }
+    assert_equal "Academy · Cursus 2026-2027", header.call(weekly), "et non « Standard · … »"
+    assert_equal "Design Lab · Design Labs", header.call(morning), "et non « Formation · … »"
+    assert_equal "Transversal · Semisto HQ", header.call(semisto), "et non « Design · … »"
   end
 
   # ── ISC-1463 — la puce dit d'où vient l'événement et qui y est ──────────────
 
   test "ISC-1463 heure en gras + projet, puis les visages, organisateurs d'abord et cerclés" do
-    orga  = membre("Olga")
+    organization  = membre("Olga")
     parts = %w[Ana Ben Cal].map { |n| membre(n) }
     # Olga est organisatrice ET participante : elle n'apparaît qu'une fois, en tête.
     evenement(@formation, titre: "Comite", starts_at: a(9, 14, 30),
-              organisateurs: [ orga ], participants: parts + [ orga ])
+              organisateurs: [ organization ], participants: parts + [ organization ])
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    puce = puce_de("Comite")
-    heure = puce.css("[data-testid=cal-event-time]").first
-    assert_equal "14:30", heure.text.strip
-    assert_includes heure["class"], "font-bold"
-    assert_equal "Cursus 2026-2027", puce.css("[data-testid=cal-event-project]").text.strip
-    assert_includes puce.css("[data-testid=cal-event-project]").first["class"], "truncate"
+    bullet = puce_de("Comite")
+    hour = bullet.css("[data-testid=cal-event-time]").first
+    assert_equal "14:30", hour.text.strip
+    assert_includes hour["class"], "font-bold"
+    assert_equal "Cursus 2026-2027", bullet.css("[data-testid=cal-event-project]").text.strip
+    assert_includes bullet.css("[data-testid=cal-event-project]").first["class"], "truncate"
 
-    visages = puce.css("[data-testid=cal-event-participants] > span[title]")
-    assert_equal [ "Olga · organise", "Ana", "Ben" ], visages.map { |v| v["title"] },
+    faces = bullet.css("[data-testid=cal-event-participants] > span[title]")
+    assert_equal [ "Olga · organise", "Ana", "Ben" ], faces.map { |v| v["title"] },
       "organisateurs d'abord, dédoublonnés, infobulle « Nom · organise »"
-    assert_includes visages.first["class"], "ring-brand-600", "l'organisatrice est cerclée de prune"
-    assert_not_includes visages[1]["class"], "ring-brand-600"
+    assert_includes faces.first["class"], "ring-brand-600", "l'organisatrice est cerclée de prune"
+    assert_not_includes faces[1]["class"], "ring-brand-600"
   end
 
   test "ISC-1463 au-delà de trois visages, « +N » ; sans personne, pas de ligne" do
@@ -370,11 +370,11 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     evenement(@formation, titre: "Seul au monde", starts_at: a(10))
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    grappe = puce_de("Assemblee").css("[data-testid=cal-event-participants]").first
+    cluster = puce_de("Assemblee").css("[data-testid=cal-event-participants]").first
     # « Carnet de saison » (2026-11-27) : les visages rejoignent la ligne de
     # l'heure, à droite — trois au plus (maquette C).
-    assert_equal 3, grappe.css("> span[title]").size
-    assert_equal "+4", grappe.css("[data-testid=cal-event-more-people]").text.strip
+    assert_equal 3, cluster.css("> span[title]").size
+    assert_equal "+4", cluster.css("[data-testid=cal-event-more-people]").text.strip
     assert_empty puce_de("Seul au monde").css("[data-testid=cal-event-participants]")
   end
 
@@ -393,26 +393,26 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   # chargeaient chacun deux pôles et un N+1 de pôle passait inaperçu (vérifié
   # en retirant `bucket: :pole` : le test restait vert).
   test "ISC-1463 ISC-1479 un mois à 20 événements de pôles différents coûte autant de requêtes qu'un mois à 2" do
-    vivier = 80.times.map { |i| membre("M#{i}") }
-    projets = [ @formation, @transversal, @design ]
-    poser = ->(i) do
-      evenement(projets[i % 3], titre: "Reunion #{i}", starts_at: a(1 + i, 10),
-                organisateurs: [ vivier[i * 4] ], participants: vivier[(i * 4 + 1), 3])
+    pool = 80.times.map { |i| membre("M#{i}") }
+    projects = [ @formation, @transversal, @design ]
+    set = ->(i) do
+      evenement(projects[i % 3], titre: "Reunion #{i}", starts_at: a(1 + i, 10),
+                organisateurs: [ pool[i * 4] ], participants: pool[(i * 4 + 1), 3])
     end
 
-    2.times { |i| poser.call(i) }
+    2.times { |i| set.call(i) }
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    petit, = mesurer { get calendar_path(view: "calendar", month: "2026-09", ancienne: 1) }
+    small, = mesurer { get calendar_path(view: "calendar", month: "2026-09", ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=calendar-grid] [data-testid=cal-event-participants]", 2
 
-    (2...20).each { |i| poser.call(i) }
+    (2...20).each { |i| set.call(i) }
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    grand, sql = mesurer { get calendar_path(view: "calendar", month: "2026-09", ancienne: 1) }
+    large, sql = mesurer { get calendar_path(view: "calendar", month: "2026-09", ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=calendar-grid] [data-testid=cal-event-participants]", 20
 
-    assert_equal petit, grand,
+    assert_equal small, large,
       "dix fois plus d'événements, le même nombre de requêtes — sinon c'est un N+1 :\n#{sql.join("\n")}"
   end
 
@@ -431,10 +431,10 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cal-event-span][data-mine=false]", 1, "le bandeau suit la même règle"
 
     get calendar_path(view: "agenda", month: "2026-09", ancienne: 1)
-    cartes = css_select("[data-testid=agenda-event]").to_h { |c| [ c["title"], c ] }
-    assert_equal "true",  cartes["J'y vais"]["data-mine"]
-    assert_equal "false", cartes["Je l'organise"]["data-mine"]
-    assert_includes cartes["J'y vais"]["class"], "bg-brand-50"
+    cards = css_select("[data-testid=agenda-event]").to_h { |c| [ c["title"], c ] }
+    assert_equal "true",  cards["J'y vais"]["data-mine"]
+    assert_equal "false", cards["Je l'organise"]["data-mine"]
+    assert_includes cards["J'y vais"]["class"], "bg-brand-50"
   end
 
   test "ISC-1464 « Ce qui me concerne » retient toujours l'organisateur non participant" do
@@ -455,9 +455,9 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     %w[cal-event cal-event-span agenda-event upcoming-event].each do |testid|
-      noeuds = css_select("[data-testid=#{testid}]")
-      assert noeuds.any?, "#{testid} présent"
-      noeuds.each do |n|
+      nodes = css_select("[data-testid=#{testid}]")
+      assert nodes.any?, "#{testid} présent"
+      nodes.each do |n|
         assert_equal "calendar-bubble#open", n["data-action"], "#{testid} ouvre la bulle"
         assert n["data-calendar-bubble-id-param"].present?
         assert_match %r{/schedule_entries/\d+}, n["href"], "#{testid} reste un lien vers l'événement"
@@ -468,45 +468,45 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1465 la bulle dit pôle · projet, titre, date, rôle, organisateurs, participants, projet — et un seul bouton" do
-    orga = membre("Olga")
+    organization = membre("Olga")
     rec = evenement(@formation, titre: "Weekly Academy", starts_at: a(9, 9),
-                    organisateurs: [ orga, @lecteur ], participants: [ @lecteur, membre("Ana") ])
+                    organisateurs: [ organization, @lecteur ], participants: [ @lecteur, membre("Ana") ])
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     b = bulle_de(rec)
-    texte = ->(id) { b.css("[data-testid=#{id}]").text.squish }
-    assert_equal "Academy · Cursus 2026-2027", texte.call("bubble-pole")
-    assert_equal "Weekly Academy", texte.call("bubble-title")
-    assert_equal "mercredi 9 septembre · 09:00", texte.call("bubble-when")
-    assert_equal "Tu organises · Tu y participes", texte.call("bubble-role")
-    assert_includes texte.call("bubble-organizers"), "Olga"
-    assert_includes texte.call("bubble-organizers"), "Lou"
-    assert_includes texte.call("bubble-participants"), "Ana"
-    assert_equal "Cursus 2026-2027", texte.call("bubble-project")
+    text = ->(id) { b.css("[data-testid=#{id}]").text.squish }
+    assert_equal "Academy · Cursus 2026-2027", text.call("bubble-pole")
+    assert_equal "Weekly Academy", text.call("bubble-title")
+    assert_equal "mercredi 9 septembre · 09:00", text.call("bubble-when")
+    assert_equal "Tu organises · Tu y participes", text.call("bubble-role")
+    assert_includes text.call("bubble-organizers"), "Olga"
+    assert_includes text.call("bubble-organizers"), "Lou"
+    assert_includes text.call("bubble-participants"), "Ana"
+    assert_equal "Cursus 2026-2027", text.call("bubble-project")
     assert b.css("[data-testid=bubble-cancelled]").empty?
 
-    liens = b.css("a")
-    assert_equal 1, liens.size, "UN SEUL bouton : « Ouvrir »"
-    assert_equal "Ouvrir", liens.first.text.strip
-    assert_equal schedule_entry_path(rec), liens.first["href"]
+    links = b.css("a")
+    assert_equal 1, links.size, "UN SEUL bouton : « Ouvrir »"
+    assert_equal "Ouvrir", links.first.text.strip
+    assert_equal schedule_entry_path(rec), links.first["href"]
   end
 
   test "ISC-1465 la date de la bulle : toute la journée, plusieurs jours, annulé" do
-    jour  = evenement(@formation, titre: "Journee", starts_at: a(12).beginning_of_day, all_day: true)
-    plage = evenement(@design, titre: "Hortifolies", starts_at: a(12).beginning_of_day,
+    day  = evenement(@formation, titre: "Journee", starts_at: a(12).beginning_of_day, all_day: true)
+    range = evenement(@design, titre: "Hortifolies", starts_at: a(12).beginning_of_day,
                       ends_at: a(14).beginning_of_day, all_day: true)
-    mois  = evenement(@design, titre: "A cheval", starts_at: a(30).beginning_of_day,
+    month  = evenement(@design, titre: "A cheval", starts_at: a(30).beginning_of_day,
                       ends_at: Time.zone.local(2026, 10, 2), all_day: true)
-    annule = evenement(@formation, titre: "Semisto Day", starts_at: a(19, 10))
-    en_tant_que_patron { annule.recordable.cancel!(@patron) }
+    cancelled = evenement(@formation, titre: "Semisto Day", starts_at: a(19, 10))
+    en_tant_que_patron { cancelled.recordable.cancel!(@patron) }
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    quand = ->(rec) { bulle_de(rec).css("[data-testid=bubble-when]").text.squish }
-    assert_equal "samedi 12 septembre · toute la journée", quand.call(jour)
-    assert_equal "Du samedi 12 au lundi 14 septembre", quand.call(plage)
-    assert_equal "Du mercredi 30 septembre au vendredi 2 octobre", quand.call(mois)
-    assert_equal "Annulé", bulle_de(annule).css("[data-testid=bubble-cancelled]").text.strip
-    assert bulle_de(jour).css("[data-testid=bubble-role]").empty?, "ni organisateur ni participant : pas de ligne de rôle"
+    at_time = ->(rec) { bulle_de(rec).css("[data-testid=bubble-when]").text.squish }
+    assert_equal "samedi 12 septembre · toute la journée", at_time.call(day)
+    assert_equal "Du samedi 12 au lundi 14 septembre", at_time.call(range)
+    assert_equal "Du mercredi 30 septembre au vendredi 2 octobre", at_time.call(month)
+    assert_equal "Annulé", bulle_de(cancelled).css("[data-testid=bubble-cancelled]").text.strip
+    assert bulle_de(day).css("[data-testid=bubble-role]").empty?, "ni organisateur ni participant : pas de ligne de rôle"
   end
 
   # ── ISC-1466 — la colonne « À venir » ───────────────────────────────────────
@@ -514,25 +514,25 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   test "ISC-1466 trois groupes, traverse le mois, exclut annulés et passés, quatre au plus dans « Plus tard »" do
     evenement(@formation, titre: "Hier", starts_at: a(21, 10))
     evenement(@formation, titre: "Demain", starts_at: a(23, 10))
-    annule = evenement(@formation, titre: "Annule jeudi", starts_at: a(24, 10))
-    en_tant_que_patron { annule.recordable.cancel!(@patron) }
+    cancelled = evenement(@formation, titre: "Annule jeudi", starts_at: a(24, 10))
+    en_tant_que_patron { cancelled.recordable.cancel!(@patron) }
     evenement(@design, titre: "Lundi prochain", starts_at: a(28, 14))
     (5..9).each { |j| evenement(@formation, titre: "Octobre #{j}", starts_at: Time.zone.local(2026, 10, j, 9)) }
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    groupe = ->(cle) { css_select("[data-testid=upcoming-group-#{cle}] [data-testid=upcoming-title]").map { |n| n.text.strip } }
-    assert_equal [ "Demain" ], groupe.call("this_week")
-    assert_equal [ "Lundi prochain" ], groupe.call("next_week")
-    assert_equal [ "Octobre 5", "Octobre 6", "Octobre 7", "Octobre 8" ], groupe.call("later"),
+    group = ->(key) { css_select("[data-testid=upcoming-group-#{key}] [data-testid=upcoming-title]").map { |n| n.text.strip } }
+    assert_equal [ "Demain" ], group.call("this_week")
+    assert_equal [ "Lundi prochain" ], group.call("next_week")
+    assert_equal [ "Octobre 5", "Octobre 6", "Octobre 7", "Octobre 8" ], group.call("later"),
       "octobre apparaît le 22 septembre ; quatre au plus"
     assert_not_includes response.body.scan(/data-testid="upcoming-title">([^<]+)/).flatten, "Hier"
 
-    entree = css_select("[data-testid=upcoming-event]").first
-    assert_includes entree.text, "mer"
-    assert_includes entree.text, "23"
-    assert_includes entree.text, "sept."
-    assert_includes entree.text, "10:00"
-    assert_includes entree.text, "Cursus 2026-2027"
+    entry = css_select("[data-testid=upcoming-event]").first
+    assert_includes entry.text, "mer"
+    assert_includes entry.text, "23"
+    assert_includes entry.text, "sept."
+    assert_includes entry.text, "10:00"
+    assert_includes entry.text, "Cursus 2026-2027"
     assert_select "[data-testid=upcoming-subscribe-card] [data-testid=upcoming-subscribe]", 1
   end
 
@@ -541,8 +541,8 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     evenement(@design, titre: "Design demain", starts_at: a(23, 11))
 
     get calendar_path(view: "calendar", month: "2026-09", poles: [ @pole_design.id ], ancienne: 1)
-    titres = css_select("[data-testid=upcoming-title]").map { |n| n.text.strip }
-    assert_equal [ "Design demain" ], titres
+    titles = css_select("[data-testid=upcoming-title]").map { |n| n.text.strip }
+    assert_equal [ "Design demain" ], titles
     assert_equal "Rien de prévu.", css_select("[data-testid=upcoming-group-next_week] [data-testid=upcoming-nothing]").text.strip
 
     get calendar_path(view: "calendar", month: "2026-09", q: "Weekly", ancienne: 1)
@@ -552,9 +552,9 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   test "ISC-1466 la requête est bornée : elle ne charge pas tout le hub" do
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     _, sql = mesurer { get calendar_path(view: "calendar", month: "2026-09", ancienne: 1) }
-    avenir = sql.select { |q| q.include?("cancelled_at IS NULL") }
-    assert_equal 2, avenir.size, "deux requêtes pour « À venir » :\n#{avenir.join("\n")}"
-    assert avenir.all? { |q| q.match?(/LIMIT/i) }, "chacune plafonnée"
+    upcoming = sql.select { |q| q.include?("cancelled_at IS NULL") }
+    assert_equal 2, upcoming.size, "deux requêtes pour « À venir » :\n#{upcoming.join("\n")}"
+    assert upcoming.all? { |q| q.match?(/LIMIT/i) }, "chacune plafonnée"
   end
 
   # ── ISC-1467 — la grille ────────────────────────────────────────────────────
@@ -563,27 +563,27 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     evenement(@formation, titre: "Passe", starts_at: a(9))
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
-    entetes = css_select("[data-testid=calendar-weekday]")
-    assert_equal %w[lun mar mer jeu ven sam dim], entetes.map { |n| n.text.strip }
-    assert_includes entetes[1]["class"], "text-brand-600", "mardi 22 : l'en-tête MAR est prune"
-    assert_not_includes entetes[0]["class"], "text-brand-600"
+    headers = css_select("[data-testid=calendar-weekday]")
+    assert_equal %w[lun mar mer jeu ven sam dim], headers.map { |n| n.text.strip }
+    assert_includes headers[1]["class"], "text-brand-600", "mardi 22 : l'en-tête MAR est prune"
+    assert_not_includes headers[0]["class"], "text-brand-600"
     assert_no_match(/semaine \d|week-number|S\d{2}\b/i, css_select("[data-testid=calendar-grid]").to_s)
 
     assert_includes css_select("[data-testid=day-cell-2026-08-31]").first["class"], "tn-cal-hors-mois"
     assert_equal "true", css_select("[data-testid=day-cell-2026-09-26]").first["data-weekend"]
     assert_includes css_select("[data-testid=day-cell-2026-09-26]").first["class"].split, "bg-loam-50"
-    passe = css_select("[data-testid=day-cell-2026-09-09]").first
-    assert_equal "true", passe["data-past"]
-    assert_includes passe.css("[data-testid=day-items]").first["class"], "opacity-60"
-    assert_includes passe.css("[data-testid=day-number]").first["class"], "text-loam-300"
+    past = css_select("[data-testid=day-cell-2026-09-09]").first
+    assert_equal "true", past["data-past"]
+    assert_includes past.css("[data-testid=day-items]").first["class"], "opacity-60"
+    assert_includes past.css("[data-testid=day-number]").first["class"], "text-loam-300"
     auj = css_select("[data-testid=day-cell-2026-09-22]").first
     assert_includes auj["class"], "is-today", "« Carnet de saison » : la tuile du jour, prune foncé (`.tn-cal-tuile.is-today`)"
     assert_includes auj.css("[data-testid=day-number]").first["class"], "text-white"
 
-    ajout = css_select("[data-testid=day-cell-2026-09-24] [data-testid=cal-add]").first
-    assert_equal "+ Ajouter", ajout.text.strip
-    assert_includes ajout["href"], "date=2026-09-24"
-    assert_equal "schedule_modal", ajout["data-turbo-frame"], "le même composer que le clic sur la case"
+    addition = css_select("[data-testid=day-cell-2026-09-24] [data-testid=cal-add]").first
+    assert_equal "+ Ajouter", addition.text.strip
+    assert_includes addition["href"], "date=2026-09-24"
+    assert_equal "schedule_modal", addition["data-turbo-frame"], "le même composer que le clic sur la case"
   end
 
   # ── ISC-1468 — l'agenda sans vide ───────────────────────────────────────────
@@ -594,25 +594,25 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "agenda", month: "2026-09", ancienne: 1)
     assert_response :success
-    replis = css_select("[data-testid=calendar-agenda] [data-testid=agenda-empty-run]").map { |n| n.text.squish }
-    assert_includes replis, "1 – 6 sept. · rien de prévu"
-    assert_includes replis, "7 – 8 sept. · rien de prévu"
-    assert_includes replis, "lun. 21 · rien de prévu"
-    assert_includes replis, "23 – 24 sept. · rien de prévu"
+    fallbacks = css_select("[data-testid=calendar-agenda] [data-testid=agenda-empty-run]").map { |n| n.text.squish }
+    assert_includes fallbacks, "1 – 6 sept. · rien de prévu"
+    assert_includes fallbacks, "7 – 8 sept. · rien de prévu"
+    assert_includes fallbacks, "lun. 21 · rien de prévu"
+    assert_includes fallbacks, "23 – 24 sept. · rien de prévu"
     assert_operator css_select("[data-testid=agenda-empty-run]").size, :<, 12,
       "22 lignes « Rien de prévu. » pour 14 événements, c'était le défaut"
     assert_equal "Aujourd'hui : rien de prévu.", css_select("[data-testid=agenda-today-empty]").text.strip
     assert_select "[data-testid=agenda-day-2026-09-22][aria-current=date]", 1
 
-    semaines = css_select("[data-testid=agenda-week]").map { |n| n.text.strip }
-    assert_includes semaines, "Semaine du 7 septembre"
-    assert_includes semaines, "Semaine du 31 août"
+    weeks = css_select("[data-testid=agenda-week]").map { |n| n.text.strip }
+    assert_includes weeks, "Semaine du 7 septembre"
+    assert_includes weeks, "Semaine du 31 août"
 
-    carte = css_select("[data-testid=agenda-event]").find { |c| c["title"] == "Weekly Academy" }
-    assert_includes carte["class"].split, "rounded-none", "cartes sans border-radius"
-    assert_includes carte["style"], "border-left: 3px solid #{ACADEMY}"
-    assert_includes carte.text.squish, "09:00"
-    assert_includes carte.text.squish, "Cursus 2026-2027 · organisé par #{@patron.display_name}"
+    card = css_select("[data-testid=agenda-event]").find { |c| c["title"] == "Weekly Academy" }
+    assert_includes card["class"].split, "rounded-none", "cartes sans border-radius"
+    assert_includes card["style"], "border-left: 3px solid #{ACADEMY}"
+    assert_includes card.text.squish, "09:00"
+    assert_includes card.text.squish, "Cursus 2026-2027 · organisé par #{@patron.display_name}"
     assert_includes css_select("[data-testid=agenda-day-2026-09-09]").first["class"], "opacity-60", "jour passé atténué"
     assert_not_includes css_select("[data-testid=agenda-day-2026-09-25]").first["class"], "opacity-60"
   end
@@ -631,9 +631,9 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     assert_select "[data-testid=calendar-minimonth].md\\:hidden", 1
-    jour = css_select("[data-testid=minimonth-day-2026-09-10]").first
-    assert_equal "#agenda-2026-09-10", jour["href"]
-    assert_equal 3, jour.css("[data-testid=minimonth-dot]").size
+    day = css_select("[data-testid=minimonth-day-2026-09-10]").first
+    assert_equal "#agenda-2026-09-10", day["href"]
+    assert_equal 3, day.css("[data-testid=minimonth-dot]").size
     assert_includes css_select("[data-testid=minimonth-day-2026-09-22] span").first["class"], "bg-brand-600"
     # La grille se masque sous 768 px ; l'agenda du téléphone est là.
     assert_includes css_select("[data-testid=calendar-grid]").first["class"], "hidden"
@@ -647,19 +647,19 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
   test "ISC-1470 rangée 1 puis rangée 2, dans l'ordre, libellés français" do
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     r1 = css_select("[data-testid=calendar-toolbar-1]").first.to_s
-    ordre1 = [ 'data-testid="cal-prev"', 'data-testid="cal-next"', 'data-testid="cal-month-picker"',
+    order1 = [ 'data-testid="cal-prev"', 'data-testid="cal-next"', 'data-testid="cal-month-picker"',
                'data-shortcut="today"', 'data-testid="calendar-view-toggle"', 'data-testid="calendar-new-event"' ]
-    positions = ordre1.map { |m| r1.index(m) }
-    assert positions.all?, "rangée 1 complète : #{ordre1.zip(positions).inspect}"
+    positions = order1.map { |m| r1.index(m) }
+    assert positions.all?, "rangée 1 complète : #{order1.zip(positions).inspect}"
     assert_equal positions.sort, positions, "rangée 1 dans l'ordre"
     assert_includes css_select("[data-testid=calendar-new-event]").text, "Nouvel événement"
 
     r2 = css_select("[data-testid=calendar-toolbar-2]").first
     html2 = r2.to_s
-    ordre2 = [ "Tout le collectif", "Ce qui me concerne", 'data-testid="calendar-pole-pills"',
+    order2 = [ "Tout le collectif", "Ce qui me concerne", 'data-testid="calendar-pole-pills"',
                "Voir l'agenda de…", 'placeholder="Filtrer…"', 'data-testid="calendar-projects-trigger"' ]
-    positions2 = ordre2.map { |m| html2.index(m) || html2.index(ERB::Util.html_escape(m)) }
-    assert positions2.all?, "rangée 2 complète : #{ordre2.zip(positions2).inspect}"
+    positions2 = order2.map { |m| html2.index(m) || html2.index(ERB::Util.html_escape(m)) }
+    assert positions2.all?, "rangée 2 complète : #{order2.zip(positions2).inspect}"
     assert_equal positions2.sort, positions2, "rangée 2 dans l'ordre"
     assert_match(/\d+ projets…/, r2.css("[data-testid=calendar-projects-trigger]").text)
   end

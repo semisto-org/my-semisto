@@ -13,12 +13,12 @@ namespace :transcription do
   task diagnostic: :environment do
     puts Transcription::Chain.diagnostic
     puts
-    manquants = Transcription::Chain.missing
-    if manquants.empty?
+    missing = Transcription::Chain.missing
+    if missing.empty?
       puts "CHAÎNE DISPONIBLE — une réunion déposée sera transcrite."
     else
-      puts "CHAÎNE INDISPONIBLE — #{manquants.size} élément(s) :"
-      manquants.each { |m| puts "  • #{m}" }
+      puts "CHAÎNE INDISPONIBLE — #{missing.size} élément(s) :"
+      missing.each { |m| puts "  • #{m}" }
     end
   end
 end

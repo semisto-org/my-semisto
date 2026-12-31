@@ -35,11 +35,11 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
 
     # AU-DESSUS de « Renommer ou annoter ce fichier » — la demande de Michael
     # porte sur la place, pas seulement sur la présence.
-    haut_action = page.evaluate_script(
+    action_top = page.evaluate_script(
       "document.querySelector('[data-testid=upload-transcribe]').getBoundingClientRect().top")
-    haut_edition = page.evaluate_script(
+    edition_top = page.evaluate_script(
       "document.querySelector('[data-testid=upload-edit]').getBoundingClientRect().top")
-    assert haut_action < haut_edition, "l'action se lit avant le bloc d'édition"
+    assert action_top < edition_top, "l'action se lit avant le bloc d'édition"
 
     visit upload_path(@image, ancienne: 1)
     assert_no_selector "[data-testid=upload-transcription]"
@@ -78,14 +78,14 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
     visit upload_path(@audio, ancienne: 1)
     assert_selector "[data-testid=upload-transcript-document]"
 
-    en_mobile do |largeur|
-      assert_equal 390, largeur
+    en_mobile do |width|
+      assert_equal 390, width
       assert_selector "[data-testid=upload-transcript-document]"
       assert_selector "[data-testid=upload-retranscribe]"
       assert_equal 0, page.evaluate_script("window.scrollX"),
                    "aucun défilement horizontal à 390 px"
-      debordement = page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth + 1")
-      assert debordement, "la page ne déborde pas latéralement"
+      overflow = page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth + 1")
+      assert overflow, "la page ne déborde pas latéralement"
     end
   end
 

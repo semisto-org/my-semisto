@@ -94,19 +94,19 @@ class TodosetBoard
     # ISC-598 — les tâches LIBRES, servies au bloc de tête : filtrées comme les
     # autres, accomplies sous leur propre pli.
     @loose_list = @todoset.loose_todolist
-    libres = @loose_list ? @loose_list.direct_todos.to_a : []
-    libres = libres.select { |t| todo_filter.include?(t.id) } if todo_filter
-    @loose_done  = libres.select { |t| t.recordable.completed? }
-    @loose_todos = libres - @loose_done
+    free = @loose_list ? @loose_list.direct_todos.to_a : []
+    free = free.select { |t| todo_filter.include?(t.id) } if todo_filter
+    @loose_done  = free.select { |t| t.recordable.completed? }
+    @loose_todos = free - @loose_done
     # T-i / T-j — les pastilles de chaque ligne (commentaires, « ✔ fait/total ») :
     # UN décompte groupé pour tout l'écran, jamais un COUNT par ligne. #649 — les
     # tâches d'une liste vivent sous ELLE ou sous l'un de ses GROUPES.
     # Les conteneurs (listes et leurs groupes) en UNE requête groupée, pas un
     # `todo_parent_ids` par liste : même ensemble, sans N+1 sur 60 listes.
-    ids_listes = @lists.map(&:id)
-    conteneurs = ids_listes + Recording.where(recordable_type: "TodoGroup", parent_id: ids_listes).pluck(:id)
+    ids_lists = @lists.map(&:id)
+    containers = ids_lists + Recording.where(recordable_type: "TodoGroup", parent_id: ids_lists).pluck(:id)
     todos_scope = Recording.active.where(recordable_type: "Todo",
-                                         parent_id: conteneurs + [ @loose_list&.id ].compact)
+                                         parent_id: containers + [ @loose_list&.id ].compact)
     @comment_counts = Recording.comment_counts_for(todos_scope.select(:id))
     @subtask_counts = Recording.subtask_counts_for(todos_scope.select(:id))
   end
@@ -118,22 +118,22 @@ class TodosetBoard
   # Compté en DEUX requêtes groupées et non par liste : `list_todos` traverse
   # les groupes, donc une boucle aurait posé deux requêtes PAR liste.
   def completed_list_ids_of(lists)
-    ids_listes = lists.map(&:id)
-    conteneur_vers_liste = ids_listes.index_with { |id| id }
-    Recording.where(recordable_type: "TodoGroup", parent_id: ids_listes).pluck(:id, :parent_id)
-             .each { |groupe_id, liste_id| conteneur_vers_liste[groupe_id] = liste_id }
+    ids_lists = lists.map(&:id)
+    container_to_list = ids_lists.index_with { |id| id }
+    Recording.where(recordable_type: "TodoGroup", parent_id: ids_lists).pluck(:id, :parent_id)
+             .each { |group_id, list_id| container_to_list[group_id] = list_id }
 
-    taches = Recording.active.where(recordable_type: "Todo", parent_id: conteneur_vers_liste.keys)
+    tasks = Recording.active.where(recordable_type: "Todo", parent_id: container_to_list.keys)
                       .joins("INNER JOIN todos ON todos.id = recordings.recordable_id")
                       .pluck(:parent_id, "todos.completed")
 
-    totaux = Hash.new(0)
-    faites = Hash.new(0)
-    taches.each do |parent_id, completed|
-      liste_id = conteneur_vers_liste[parent_id]
-      totaux[liste_id] += 1
-      faites[liste_id] += 1 if completed
+    totals = Hash.new(0)
+    done = Hash.new(0)
+    tasks.each do |parent_id, completed|
+      list_id = container_to_list[parent_id]
+      totals[list_id] += 1
+      done[list_id] += 1 if completed
     end
-    totaux.select { |liste_id, total| total.positive? && faites[liste_id] == total }.keys.to_set
+    totals.select { |list_id, total| total.positive? && done[list_id] == total }.keys.to_set
   end
 end

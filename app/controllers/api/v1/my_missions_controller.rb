@@ -75,9 +75,9 @@ module Api
       end
 
       def journey
-        parcours = ParcoursDuHero.new(@missions.member, impersonation: impersonation?)
-        parcours.inscrire_badges!
-        render json: { member_journey: parcours.as_json }
+        journey = ParcoursDuHero.new(@missions.member, impersonation: impersonation?)
+        journey.inscrire_badges!
+        render json: { member_journey: journey.as_json }
       end
 
       # Comme la v1 : une intention vide l'efface ; seuls les champs reçus changent.
@@ -103,8 +103,8 @@ module Api
 
         mission = ecrire.proposer(attrs, hub_id: params[:hub_id])
         if mission.errors.any?
-          champ = mission.errors.attribute_names.first
-          return render_error("invalid", :unprocessable_content, field: champ.to_s, message: mission.errors.full_messages.uniq.to_sentence)
+          field = mission.errors.attribute_names.first
+          return render_error("invalid", :unprocessable_content, field: field.to_s, message: mission.errors.full_messages.uniq.to_sentence)
         end
         render json: { id: mission.id, lien: "/app/member/missions/#{mission.id}", notice: I18n.t("missions.proposals.created") }, status: :created
       end
@@ -117,12 +117,12 @@ module Api
       # reçu (un champ absent s'efface) ; au-delà de trois chantiers, 422 et rien
       # n'est écrit. `hero_alerts` ne change que s'il est envoyé.
       def update_positioning
-        champs = params.permit(:path, :time, :duration, *HeroProfile::TEXTS, chantiers: []).to_h
-        unless champs.except("chantiers").values.all? { _1.nil? || _1.is_a?(String) }
+        fields = params.permit(:path, :time, :duration, *HeroProfile::TEXTS, chantiers: []).to_h
+        unless fields.except("chantiers").values.all? { _1.nil? || _1.is_a?(String) }
           return render_error("invalid", :unprocessable_content)
         end
-        alertes = params.key?(:hero_alerts) ? ActiveModel::Type::Boolean.new.cast(params[:hero_alerts]) == true : nil
-        unless ecrire.positionner!(champs.with_indifferent_access, hero_alerts: alertes)
+        alerts = params.key?(:hero_alerts) ? ActiveModel::Type::Boolean.new.cast(params[:hero_alerts]) == true : nil
+        unless ecrire.positionner!(fields.with_indifferent_access, hero_alerts: alerts)
           return render_error("too_many_chantiers", :unprocessable_content, field: "chantiers",
                               message: I18n.t("missions.positioning.too_many", max: HeroProfile::MAX_CHANTIERS))
         end

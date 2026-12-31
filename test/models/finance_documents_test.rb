@@ -109,9 +109,9 @@ class FinanceDocumentsTest < ActiveSupport::TestCase
   test "le contrôle TVA « sans justificatif » compte zéro pièce" do
     # Une dépense avec au moins une pièce ne doit pas être signalée.
     attach(@expense, "facture.pdf")
-    sans_piece = @hub.expenses.create!(name: "Sans pièce", amount_excl_vat_euros: "50",
+    without_record = @hub.expenses.create!(name: "Sans pièce", amount_excl_vat_euros: "50",
                                        vat_rate: "21", status: "paid")
-    manquants = [ @expense, sans_piece ].reject { |e| e.reload.documents.attached? }
-    assert_equal [ sans_piece ], manquants
+    missing = [ @expense, without_record ].reject { |e| e.reload.documents.attached? }
+    assert_equal [ without_record ], missing
   end
 end

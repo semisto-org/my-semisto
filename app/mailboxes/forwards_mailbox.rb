@@ -58,8 +58,8 @@ class ForwardsMailbox < ApplicationMailbox
   def existing_thread(root)
     return @existing_thread if defined?(@existing_thread)
 
-    fil = ForwardMessageId.thread_for(threading_references) || legacy_thread
-    @existing_thread = (fil if fil&.parent_id == root.id)
+    thread = ForwardMessageId.thread_for(threading_references) || legacy_thread
+    @existing_thread = (thread if thread&.parent_id == root.id)
   end
 
   # Les transferts d'AVANT la table : leur identifiant d'origine vit sur
@@ -86,19 +86,19 @@ class ForwardsMailbox < ApplicationMailbox
   # on ne réveille personne. Les abonnés du forward sont une issue à part
   # (périmètre « Out » de #818).
   def thread_reply(root, creator)
-    fil = existing_thread(root)
-    commentaire = Recording.compose!(
-      bucket: fil.bucket, creator: creator, parent: fil,
+    thread = existing_thread(root)
+    comment = Recording.compose!(
+      bucket: thread.bucket, creator: creator, parent: thread,
       recordable: Comment.new(kind: "inbound", from_email: Array(mail.from).first)
     )
-    commentaire.recordable.update!(body: body_html)
-    attach_files(commentaire.recordable)
+    comment.recordable.update!(body: body_html)
+    attach_files(comment.recordable)
 
-    fil.record_event!(actor: creator, action: "commented", details: { comment_id: commentaire.id })
+    thread.record_event!(actor: creator, action: "commented", details: { comment_id: comment.id })
     # L'identifiant du courrier ENTRANT rejoint le fil lui aussi : le
     # correspondant qui répondra à sa propre réponse citera celui-là.
-    ForwardMessageId.remember(fil, mail.message_id)
-    commentaire
+    ForwardMessageId.remember(thread, mail.message_id)
+    comment
   end
 
   # Pull the inbox token out of any recipient address (To/Cc/Bcc), e.g.
@@ -141,12 +141,12 @@ class ForwardsMailbox < ApplicationMailbox
   # recordable via ActiveStorage. Inline parts (e.g. embedded images) are skipped.
   # #818 — le porteur est un `InboxForward` ou un `Comment` entrant : les deux
   # ont `attachments`, et une réponse threadée ne doit pas perdre ses fichiers.
-  def attach_files(porteur)
+  def attach_files(bearer)
     mail.attachments.each do |attachment|
       next if attachment.inline?
       decoded = attachment.body.decoded
       next if decoded.bytesize > MAX_ATTACHMENT_BYTES
-      porteur.attachments.attach(
+      bearer.attachments.attach(
         io: StringIO.new(decoded),
         filename: attachment.filename.presence || "piece-jointe",
         content_type: attachment.content_type.to_s.split(";").first.presence || "application/octet-stream"

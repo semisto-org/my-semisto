@@ -11,7 +11,7 @@
 # saisie neuve sans schéma reçoit alors https://. `plant_references.url` n'a
 # pas ce contrôle au modèle (seul l'écran le protège) : à corriger à la main.
 # Une adresse en `javascript:` ou `data:` est à vider à la main, après examen.
-cibles = {
+targets = {
   "contacts.linkedin_url" => Contact.where.not(linkedin_url: [ nil, "" ]),
   "members.linkedin_url" => Member.where.not(linkedin_url: [ nil, "" ]),
   "cloud_links.url" => CloudLink.where.not(url: [ nil, "" ]),
@@ -20,13 +20,13 @@ cibles = {
 }
 
 total = 0
-cibles.each do |nom, portee|
-  colonne = nom.split(".").last
-  hors = portee.where.not("#{portee.table_name}.#{colonne} ~* ?", UrlWeb::FORMAT.source.delete_prefix("\\A").delete_suffix("\\z").then { |r| "^#{r}$" })
-  dangereux = hors.where("#{portee.table_name}.#{colonne} ~* ?", "^\\s*(javascript|data|vbscript):")
-  total += hors.count
-  puts format("%-22s %5d hors http(s), dont %d javascript:/data:/vbscript:%s", nom, hors.count, dangereux.count,
-              dangereux.any? ? " (ids : #{dangereux.limit(50).ids.join(', ')})" : "")
+targets.each do |name, reach|
+  column = name.split(".").last
+  outside = reach.where.not("#{reach.table_name}.#{column} ~* ?", UrlWeb::FORMAT.source.delete_prefix("\\A").delete_suffix("\\z").then { |r| "^#{r}$" })
+  dangerous = outside.where("#{reach.table_name}.#{column} ~* ?", "^\\s*(javascript|data|vbscript):")
+  total += outside.count
+  puts format("%-22s %5d hors http(s), dont %d javascript:/data:/vbscript:%s", name, outside.count, dangerous.count,
+              dangerous.any? ? " (ids : #{dangerous.limit(50).ids.join(', ')})" : "")
 end
 puts total.zero? ? "RAS : toutes les adresses sont http(s)." : "#{total} adresse(s) à revoir."
 
@@ -41,21 +41,21 @@ puts "Ids de contacts hors du hub (disparus ou étrangers) :"
   "training_types.trainer_ids" => [ TrainingType.where("jsonb_array_length(trainer_ids) > 0"), :trainer_ids, ->(t) { t.hub_id } ],
   "schedule_entries.facilitator_ids" => [ ScheduleEntry.where("jsonb_array_length(facilitator_ids) > 0"), :facilitator_ids,
                                           ->(e) { Recording.where(recordable_type: "ScheduleEntry", recordable_id: e.id, bucket_type: "Project").joins("INNER JOIN projects ON projects.id = recordings.bucket_id").pick("projects.hub_id") } ]
-}.each do |nom, (portee, champ, hub_de)|
-  touchees = []
-  etrangers = 0
-  portee.find_each do |ligne|
-    ids = Array(ligne[champ]).map(&:to_i)
-    hub_id = hub_de.call(ligne)
+}.each do |name, (reach, field, hub_of)|
+  touched = []
+  foreign = 0
+  reach.find_each do |row|
+    ids = Array(row[field]).map(&:to_i)
+    hub_id = hub_of.call(row)
     next if hub_id.nil?
 
-    connus = Contact.where(id: ids).pluck(:id, :hub_id).to_h
-    hors = ids.reject { |id| connus[id] == hub_id }
-    next if hors.empty?
+    known = Contact.where(id: ids).pluck(:id, :hub_id).to_h
+    outside = ids.reject { |id| known[id] == hub_id }
+    next if outside.empty?
 
-    touchees << ligne.id
-    etrangers += hors.count { |id| connus.key?(id) }
+    touched << row.id
+    foreign += outside.count { |id| known.key?(id) }
   end
-  puts format("%-34s %5d fiche(s), dont %d id(s) d'un autre hub%s", nom, touchees.size, etrangers,
-              touchees.any? ? " (ids : #{touchees.first(50).join(', ')})" : "")
+  puts format("%-34s %5d fiche(s), dont %d id(s) d'un autre hub%s", name, touched.size, foreign,
+              touched.any? ? " (ids : #{touched.first(50).join(', ')})" : "")
 end

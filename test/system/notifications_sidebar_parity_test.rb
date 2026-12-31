@@ -83,7 +83,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
   def submit_form(action_path)
     selector = "form[action='#{action_path}']"
     assert_selector selector, visible: :all, wait: ATTENTE_SERVEUR
-    parti = page.evaluate_script(<<~JS, selector)
+    gone = page.evaluate_script(<<~JS, selector)
       ((sel) => {
         const f = document.querySelector(sel)
         if (!f || !f.isConnected) return false
@@ -91,7 +91,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
         return true
       })(arguments[0])
     JS
-    assert parti, "#{selector} a disparu du document entre l'attente et la soumission " \
+    assert gone, "#{selector} a disparu du document entre l'attente et la soumission " \
                   "— le cadre Turbo l'a remplacé en vol (#915)"
   end
 
@@ -287,8 +287,8 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     begin
       wait_until { Notification.where(recipient: @user, read_at: nil).count.zero? }
     rescue Minitest::Assertion
-      restants = Notification.where(recipient: @user, read_at: nil).count
-      flunk("« tout marquer lu » n'a pas atterri : #{restants} notification(s) encore " \
+      remaining = Notification.where(recipient: @user, read_at: nil).count
+      flunk("« tout marquer lu » n'a pas atterri : #{remaining} notification(s) encore " \
             "non lue(s) après #{ATTENTE_SERVEUR} s, alors que le formulaire " \
             "#{read_all_notifications_path} a bien été soumis (garde #915 verte). " \
             "Cause inconnue — voir le commentaire ci-dessus (#1042).")
@@ -354,18 +354,18 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     assert page.evaluate_script("document.querySelector('[data-testid=notifications-sidebar]').hidden")
 
     open_sidebar
-    ouvert = page.evaluate_script(<<~JS)
+    open = page.evaluate_script(<<~JS)
       (() => {
         const el = document.querySelector('[data-testid=notifications-sidebar]')
         const s = getComputedStyle(el)
         return JSON.stringify({ hidden: el.hidden, dataOpen: el.dataset.open, transform: s.transform, opacity: s.opacity })
       })()
     JS
-    ouvert = JSON.parse(ouvert)
-    refute ouvert["hidden"], "ouverte, la sidebar ne doit plus porter `hidden`"
-    assert_equal "1", ouvert["opacity"], "ouverte, la sidebar doit être pleinement opaque"
+    open = JSON.parse(open)
+    refute open["hidden"], "ouverte, la sidebar ne doit plus porter `hidden`"
+    assert_equal "1", open["opacity"], "ouverte, la sidebar doit être pleinement opaque"
     # translateX(0) calcule en matrice identité, pas en `none` littéral.
-    assert_includes [ "none", "matrix(1, 0, 0, 1, 0, 0)" ], ouvert["transform"],
+    assert_includes [ "none", "matrix(1, 0, 0, 1, 0, 0)" ], open["transform"],
       "ouverte, la sidebar doit être translatée à sa place (transform neutre)"
 
     # Fermeture par le ✕ — passe par #closePanel (data-open="false" puis, au
@@ -375,12 +375,12 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     find("[data-testid=notifications-sidebar] header button").click
     assert_eventually(true) { page.evaluate_script("document.querySelector('[data-testid=notifications-sidebar]').hidden") }
 
-    ferme = page.evaluate_script(<<~JS)
+    closed = page.evaluate_script(<<~JS)
       (() => {
         const el = document.querySelector('[data-testid=notifications-sidebar]')
         return el.dataset.open
       })()
     JS
-    assert_equal "false", ferme, "refermée, l'attribut data-open doit rester à false (état final de la sortie)"
+    assert_equal "false", closed, "refermée, l'attribut data-open doit rester à false (état final de la sortie)"
   end
 end

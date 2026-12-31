@@ -79,10 +79,10 @@ class AdministratioTableauMouvementsTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation hub : le mouvement d'un autre hub ne s'ouvre ni ne s'édite" do
-    autre = CashAccount.caisse_for(hubs(:catalunya)).transactions.create!(date: Date.current, amount_euros: "1", direction: "in")
-    get administratio_transaction_path(autre), headers: FRAME
+    other = CashAccount.caisse_for(hubs(:catalunya)).transactions.create!(date: Date.current, amount_euros: "1", direction: "in")
+    get administratio_transaction_path(other), headers: FRAME
     assert_response :not_found
-    patch champ_administratio_transaction_path(autre), params: { field: "memo", value: "x" }, headers: STREAM
+    patch champ_administratio_transaction_path(other), params: { field: "memo", value: "x" }, headers: STREAM
     assert_response :not_found
   end
 end

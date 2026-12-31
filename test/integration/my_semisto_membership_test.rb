@@ -26,8 +26,8 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     delete "/my/logout" # session propre avant le second essai
-    sans_adhesion = Member.create!(email: "dehors@example.com", name: "De Hors", locale: "fr", portal_enabled: true)
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(sans_adhesion) }
+    without_membership = Member.create!(email: "dehors@example.com", name: "De Hors", locale: "fr", portal_enabled: true)
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(without_membership) }
     get "/my/profile"
     assert_redirected_to "/my/login" # portal_enabled ne suffit plus : le gate est l'adhésion
   end
@@ -128,10 +128,10 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "l'enrollment d'un autre membre est introuvable" do
-    autre = MemberEnrollment.create!(member: Member.create!(email: "autre@example.com", name: "Autre", locale: "fr"),
+    other = MemberEnrollment.create!(member: Member.create!(email: "autre@example.com", name: "Autre", locale: "fr"),
       hub: @hub, status: "active", joined_on: Date.current)
     sign_in_portal
-    post "/my/membership/full-member-request", params: { enrollment_id: autre.id }
+    post "/my/membership/full-member-request", params: { enrollment_id: other.id }
     assert_response :not_found
   end
 

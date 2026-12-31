@@ -19,8 +19,8 @@ class DocumentSchedulingTest < ActionDispatch::IntegrationTest
   # programmation). Le composeur v1 reste servi pour une session Academy, où cette sonde le mesure.
   test "le composeur v1 d'une session Academy offre une date et un bouton Programmer" do
     session = session_academy!(hub: @hub, user: @user)
-    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    get new_vault_document_path(coffre)
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    get new_vault_document_path(vault)
     assert_response :success
     assert_select "[data-testid='publish-at']", 1
     assert_select "[data-testid='schedule-publication']", 1
@@ -216,11 +216,11 @@ class DocumentSchedulingTest < ActionDispatch::IntegrationTest
   test "un brouillon programmé ne se publie pas si l'auteur a perdu l'accès" do
     # L'auteur est un MEMBRE ordinaire (users(:one) est admin du hub — un
     # admin garde accès à tout, la garde le laisserait passer à bon droit).
-    membre = users(:two)
+    member = users(:two)
     @project.update!(access: "invite_only")
-    @project.project_memberships.create!(user: membre)
-    draft = schedule!(publish_at: 1.minute.ago, author: membre)
-    @project.project_memberships.find_by(user: membre).destroy!
+    @project.project_memberships.create!(user: member)
+    draft = schedule!(publish_at: 1.minute.ago, author: member)
+    @project.project_memberships.find_by(user: member).destroy!
 
     assert_no_difference -> { Document.count } do
       ScheduledDraftPublishJob.perform_now

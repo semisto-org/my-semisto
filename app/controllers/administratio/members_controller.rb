@@ -38,8 +38,8 @@ class Administratio::MembersController < Administratio::BaseController
     # filtres, mêmes noms de paramètres. La structure et le membre ouvert sont ceux que le HUB connaît
     # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
     set_structure_filter
-    piece = (current_hub.member_enrollments.find_by(id: params[:piece])&.id if params[:piece].present?)
-    redirige_vers_react(structure_id: @filter_structure&.id, record: piece,
+    record = (current_hub.member_enrollments.find_by(id: params[:piece])&.id if params[:piece].present?)
+    redirige_vers_react(structure_id: @filter_structure&.id, record: record,
                         membership_type: @membership_type.presence_in(MemberEnrollment::MEMBERSHIP_TYPES),
                         fee_status: @fee_status.presence_in(MemberEnrollment::FEE_STATUSES))
   end
@@ -54,23 +54,23 @@ class Administratio::MembersController < Administratio::BaseController
   def champ
     field = params[:field].to_s
     return head :unprocessable_entity unless CHAMPS_EN_LIGNE.include?(field)
-    brut = params[:value].to_s.strip
+    raw = params[:value].to_s.strip
     message = if field == "address"
       if @enrollment.member.address.to_s.include?("\n") then t("administratio.members.tableau.adresse_fiche")
-      elsif !@enrollment.member.update(address: brut) then @enrollment.member.errors.full_messages.to_sentence
+      elsif !@enrollment.member.update(address: raw) then @enrollment.member.errors.full_messages.to_sentence
       end
     else
-      date = (brut.presence && Date.iso8601(brut) rescue :invalide)
+      date = (raw.presence && Date.iso8601(raw) rescue :invalide)
       if date == :invalide || date.nil? then t("errors.messages.invalid")
       elsif !@enrollment.update(joined_on: date) then @enrollment.errors.messages_for(:joined_on).to_sentence.presence || @enrollment.errors.full_messages.to_sentence
       end
     end
     @enrollment.reload if message
-    erreur = ({ field: field, message: "#{t("administratio.members.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
-    flux = [ turbo_stream.replace(helpers.dom_id(@enrollment, :rangee), partial: "rangee",
-                                  locals: rangee_locals(@enrollment).merge(courante: params[:courante].present?, enregistre: (field unless erreur), erreur: erreur)) ]
-    flux << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless erreur
-    render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
+    error = ({ field: field, message: "#{t("administratio.members.tableau.colonnes.#{field}")} : #{message}", valeur: params[:value] } if message)
+    stream = [ turbo_stream.replace(helpers.dom_id(@enrollment, :rangee), partial: "rangee",
+                                  locals: rangee_locals(@enrollment).merge(courante: params[:courante].present?, enregistre: (field unless error), erreur: error)) ]
+    stream << turbo_stream.update("liste-annonce", t("administratio.liste.en_ligne.enregistre")) unless error
+    render turbo_stream: stream, status: (error ? :unprocessable_entity : :ok)
   end
 
   # « Ajouter un membre » est un tiroir de l'écran React (nom, e-mail, type, date : les
@@ -189,9 +189,9 @@ class Administratio::MembersController < Administratio::BaseController
     end
     # ISC-614 — période calme : le compte se crée quand même — seul l'email se
     # tait (dans le modèle), et le flash le dit.
-    muet = user.quiet_email?
+    muted = user.quiet_email?
     redirect_to administratio_members_path,
-                notice: t("flash.administratio_members.#{muet ? 'user_created_quiet' : 'user_created'}")
+                notice: t("flash.administratio_members.#{muted ? 'user_created_quiet' : 'user_created'}")
   end
 
   # P3 — « marquer la cotisation payée » : un virement est arrivé hors Stripe. La date
@@ -275,10 +275,10 @@ class Administratio::MembersController < Administratio::BaseController
   end
 
   def garder_adresses
-    cle = if !current_membership&.admin? then "admins_seulement"
+    key = if !current_membership&.admin? then "admins_seulement"
     elsif @enrollment.member.adresses_gerees_par_la_personne? then "compte_gere_par_la_personne"
     end
-    redirect_to administratio_members_path(piece: @enrollment.id), alert: t("adresses_secondaires.flash.#{cle}") if cle
+    redirect_to administratio_members_path(piece: @enrollment.id), alert: t("adresses_secondaires.flash.#{key}") if key
   end
 
   def rangee_locals(enrollment) = { enrollment: enrollment, account: User.exists?(member_id: enrollment.member_id) }

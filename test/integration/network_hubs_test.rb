@@ -29,9 +29,9 @@ class NetworkHubsTest < ActionDispatch::IntegrationTest
 
   test "the old hubs addresses refuse a non-superadmin (plain hub admin)" do
     sign_in_plain_admin
-    [ network_root_path, network_hubs_path, new_network_hub_path, network_hub_path(@hub) ].each do |chemin|
-      get chemin
-      assert_redirected_to root_path, chemin
+    [ network_root_path, network_hubs_path, new_network_hub_path, network_hub_path(@hub) ].each do |path|
+      get path
+      assert_redirected_to root_path, path
     end
   end
 
@@ -69,16 +69,16 @@ class NetworkHubsTest < ActionDispatch::IntegrationTest
 
   test "an invalid creation names the fields at fault and leaves no partial hub" do
     sign_in_superadmin
-    ecran = { "Origin" => "http://www.example.com" }
+    screen = { "Origin" => "http://www.example.com" }
     assert_no_difference "Hub.count" do
-      post "/api/v1/hubs", as: :json, headers: ecran, params: { hub: { name: "", admin_email: "x@exemple.org" } }
+      post "/api/v1/hubs", as: :json, headers: screen, params: { hub: { name: "", admin_email: "x@exemple.org" } }
     end
     assert_response :unprocessable_content
     assert_equal "invalid", response.parsed_body.dig("error", "code")
     assert_includes response.parsed_body.dig("error", "fields"), "name"
 
     assert_no_difference "Hub.count" do
-      post "/api/v1/hubs", as: :json, headers: ecran, params: { hub: { name: "Semisto Test", admin_email: " " } }
+      post "/api/v1/hubs", as: :json, headers: screen, params: { hub: { name: "Semisto Test", admin_email: " " } }
     end
     assert_response :unprocessable_content
     assert_equal [ "admin_email" ], response.parsed_body.dig("error", "fields")
@@ -119,8 +119,8 @@ class NetworkHubsTest < ActionDispatch::IntegrationTest
 
     sign_in_superadmin
 
-    [ "/api/v1/hubs", "/api/v1/hubs/#{@hub.id}" ].each do |chemin|
-      get chemin
+    [ "/api/v1/hubs", "/api/v1/hubs/#{@hub.id}" ].each do |path|
+      get path
       assert_response :success
       assert_no_match(/SECRETRECORDINGTITLE/, response.body)
       assert_no_match(/SECRETCONTACTNAME/, response.body)

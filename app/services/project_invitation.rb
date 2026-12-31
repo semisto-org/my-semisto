@@ -27,14 +27,14 @@ class ProjectInvitation
   # n'est pas refusé par un garde ajouté après coup — il n'entre simplement
   # jamais dans le lot, parce que la requête part du hub.
   def call(user_ids:, emails:)
-    invitees = @hub.users.where(id: user_ids).to_a
+    invited = @hub.users.where(id: user_ids).to_a
     failed = []
     emails.each do |email|
       user = find_or_invite(email)
-      user ? invitees << user : failed << email
+      user ? invited << user : failed << email
     end
 
-    Result.new(added: invitees.uniq.select { |user| attach!(user) }, failed: failed)
+    Result.new(added: invited.uniq.select { |user| attach!(user) }, failed: failed)
   end
 
   private

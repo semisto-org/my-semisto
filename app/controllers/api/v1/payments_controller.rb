@@ -34,11 +34,11 @@ module Api
         # comme le formulaire « Encaisser » de la v1 (`PaymentsController#create`) :
         # pas de paiement en attente laissé derrière si le second appel échouait.
         # La transition passe par `mark_paid!`, comme le webhook Stripe.
-        recu = params[:status].to_s == "paid"
+        received = params[:status].to_s == "paid"
         return render_error("invalid_status", :unprocessable_content) unless params[:status].blank? || %w[pending paid].include?(params[:status].to_s)
         # How the money came in, for a payment already received only.
         method = params[:payment_method].presence
-        return render_error("invalid_payment_method", :unprocessable_content) if method && !(recu && Payment::ENTRY_METHODS.include?(method))
+        return render_error("invalid_payment_method", :unprocessable_content) if method && !(received && Payment::ENTRY_METHODS.include?(method))
 
         # Un paiement « en attente » est un lien de paiement de plus : la garde
         # du solde (`Participant#balance_payment_blocker`) vaut ici aussi, SOUS
@@ -46,7 +46,7 @@ module Api
         # simultanés se suivent, le second voit le lien du premier.
         payment = participant.with_lock do
           participant.payments.reset
-          if !recu && (blocker = participant.balance_payment_blocker)
+          if !received && (blocker = participant.balance_payment_blocker)
             next render_error(blocker.to_s, :unprocessable_content, message: I18n.t("academio.payments.errors.#{blocker}"))
           end
 
@@ -56,7 +56,7 @@ module Api
             amount_cents: params.require(:amount_cents),
             reference: params[:reference],
             status: "pending"
-          ).tap { |p| p.mark_paid!(payment_method: method) if recu }
+          ).tap { |p| p.mark_paid!(payment_method: method) if received }
         end
         return if performed?
 

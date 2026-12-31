@@ -51,18 +51,18 @@ module GoogleCalendar
         # agendas de fantômes barrés que personne n'a jamais vus vivants.
         next nil if @entry.cancelled? && @entry.google_event_id.blank?
 
-        corps = Payload.for(@entry)
-        existant = @entry.google_event_id.presence
-        next existant if existant && skip_unchanged && PushedDigest.same?(@entry, existant, corps)
+        body = Payload.for(@entry)
+        existing = @entry.google_event_id.presence
+        next existing if existing && skip_unchanged && PushedDigest.same?(@entry, existing, body)
 
-        identifiant = if existant
-          @client.mettre_a_jour!(existant, corps)
+        identifier = if existing
+          @client.mettre_a_jour!(existing, body)
         else
-          @client.creer!(corps)
+          @client.creer!(body)
         end
-        reussite!(identifiant)
-        PushedDigest.store!(@entry, identifiant, corps)
-        identifiant
+        reussite!(identifier)
+        PushedDigest.store!(@entry, identifier, body)
+        identifier
       end
     rescue ApiError => e
       echec!(e)
@@ -94,10 +94,10 @@ module GoogleCalendar
       return nil unless poussable?
 
       garder!
-      identifiant = @entry.google_event_id
-      return nil if identifiant.blank?
+      identifier = @entry.google_event_id
+      return nil if identifier.blank?
 
-      @client.supprimer!(identifiant)
+      @client.supprimer!(identifier)
       @entry.update_columns(google_event_id: nil, google_sync_failed_at: nil, google_sync_error: nil)
       PushedDigest.forget!(@entry)
       true
@@ -118,8 +118,8 @@ module GoogleCalendar
       raise NotConfigured unless Config.available?
     end
 
-    def reussite!(identifiant)
-      @entry.update_columns(google_event_id: identifiant,
+    def reussite!(identifier)
+      @entry.update_columns(google_event_id: identifier,
                             google_sync_failed_at: nil,
                             google_sync_error: nil)
     end
@@ -129,10 +129,10 @@ module GoogleCalendar
     # (ISC-1085). Le message est déjà caviardé à la racine du module ; il est
     # borné pour tenir dans une colonne et dans un bandeau. Le `code` part dans
     # le log, jamais à l'écran sous forme de slug anglais (ISC-1087).
-    def echec!(erreur)
-      Rails.logger.warn("[GoogleCalendar] refus de Google (code=#{erreur.code.inspect}) : #{erreur.message}")
+    def echec!(error)
+      Rails.logger.warn("[GoogleCalendar] refus de Google (code=#{error.code.inspect}) : #{error.message}")
       @entry.update_columns(google_sync_failed_at: Time.current,
-                            google_sync_error: erreur.message.to_s.truncate(250))
+                            google_sync_error: error.message.to_s.truncate(250))
     end
   end
 end

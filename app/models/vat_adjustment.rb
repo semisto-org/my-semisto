@@ -46,15 +46,15 @@ class VatAdjustment < ApplicationRecord
 
   def exercice_ouvert
     return unless year && quarter.in?(1..4)
-    annee = self.class.closed_fiscal_year(structure_id, period)
-    annee ||= self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database)) if persisted?
-    errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name) if annee
+    the_year = self.class.closed_fiscal_year(structure_id, period)
+    the_year ||= self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database)) if persisted?
+    errors.add(:base, :fiscal_year_closed, label: the_year.label, structure: the_year.structure.name) if the_year
   end
 
   def exercice_ouvert_pour_retrait
-    annee = self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database))
-    return unless annee
-    errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name)
+    year = self.class.closed_fiscal_year(structure_id_in_database, VatReturn::Quarter.new(year_in_database, quarter_in_database))
+    return unless year
+    errors.add(:base, :fiscal_year_closed, label: year.label, structure: year.structure.name)
     throw :abort
   end
 

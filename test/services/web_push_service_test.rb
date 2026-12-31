@@ -42,16 +42,16 @@ class WebPushServiceTest < ActiveSupport::TestCase
   test "drops a subscription the push service declares gone, keeps the others" do
     ENV["VAPID_PUBLIC_KEY"] = "pub"
     ENV["VAPID_PRIVATE_KEY"] = "priv"
-    vivant = @user.push_subscriptions.create!(endpoint: "https://push.example/vivant", p256dh_key: "p", auth_key: "a")
-    reponse = Struct.new(:body).new("")
+    live = @user.push_subscriptions.create!(endpoint: "https://push.example/vivant", p256dh_key: "p", auth_key: "a")
+    answer = Struct.new(:body).new("")
     impl = lambda do |**kw|
-      raise WebPush::ExpiredSubscription.new(reponse, "push.example") if kw[:endpoint] == "https://push.example/abc"
-      raise WebPush::PushServiceError.new(reponse, "push.example")
+      raise WebPush::ExpiredSubscription.new(answer, "push.example") if kw[:endpoint] == "https://push.example/abc"
+      raise WebPush::PushServiceError.new(answer, "push.example")
     end
     stub_cm(WebPush, :payload_send, impl) do
       assert_equal :sent, WebPushService.deliver(user: @user, title: "Hey", body: "Coucou")
     end
-    assert_equal [ vivant.endpoint ], @user.push_subscriptions.reload.pluck(:endpoint),
+    assert_equal [ live.endpoint ], @user.push_subscriptions.reload.pluck(:endpoint),
                  "un 410 retire l'abonnement ; une panne passagère (5xx) le garde"
   ensure
     ENV.delete("VAPID_PUBLIC_KEY")

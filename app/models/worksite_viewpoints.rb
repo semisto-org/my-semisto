@@ -120,22 +120,22 @@ class WorksiteViewpoints
   end
 
   def sql
-    lignes = @pins.map do |pin|
+    rows = @pins.map do |pin|
       ActiveRecord::Base.sanitize_sql_array([ "(?, ?, ?, ?)",
                                               pin.media.id.to_s, pin.x.to_f, pin.y.to_f,
                                               pin.media.taken_at.utc.strftime("%Y-%m-%d %H:%M:%S.%6N") ])
     end.join(", ")
-    fuseau = ActiveRecord::Base.connection.quote(Time.zone.tzinfo.name)
+    timezone = ActiveRecord::Base.connection.quote(Time.zone.tzinfo.name)
 
     <<~SQL.squish
       /* worksite_viewpoints */
-      WITH points (asset_id, x, y, taken_at) AS (VALUES #{lignes}),
+      WITH points (asset_id, x, y, taken_at) AS (VALUES #{rows}),
       cases AS (
         SELECT asset_id::text AS asset_id,
                x::float8 AS x,
                y::float8 AS y,
                taken_at::timestamp AS taken_at,
-               (((taken_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE #{fuseau}))::date AS taken_on,
+               (((taken_at::timestamp AT TIME ZONE 'UTC') AT TIME ZONE #{timezone}))::date AS taken_on,
                floor(x::float8 / #{cote_x})::int AS col,
                floor(y::float8 / #{cote_y})::int AS row
         FROM points

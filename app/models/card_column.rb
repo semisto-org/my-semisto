@@ -86,8 +86,8 @@ class CardColumn < ApplicationRecord
                columns.select { |c| c.recordable.not_now? } + columns.select { |c| c.recordable.done? }
 
     Recording.transaction do
-      if (projet = sequence.first&.bucket) && !projet.writable_by?(actor)
-        raise Project::ReadOnlyAccess, projet
+      if (project = sequence.first&.bucket) && !project.writable_by?(actor)
+        raise Project::ReadOnlyAccess, project
       end
       sequence.each_with_index { |column, position| column.update_column(:position, position) }
     end

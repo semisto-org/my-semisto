@@ -120,22 +120,22 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
   test "les surfaces boostables rendent LE MÊME bouton, dans la forme de la capture" do
     surfaces = surfaces_boostables
 
-    formes = surfaces.map do |nom, chemin, _rec|
-      get chemin, params: { ancienne: 1 }
+    shapes = surfaces.map do |name, path, _rec|
+      get path, params: { ancienne: 1 }
       assert_response :success
-      bouton = css_select("[data-testid=boost-bar] [data-testid=boost-button]").first
-      assert bouton, "#{nom} rend le bouton de la barre partagée"
-      [ nom, bouton["class"].to_s.strip ]
+      button = css_select("[data-testid=boost-bar] [data-testid=boost-button]").first
+      assert button, "#{name} rend le bouton de la barre partagée"
+      [ name, button["class"].to_s.strip ]
     end
 
-    uniques = formes.map(&:last).uniq
-    assert_equal 1, uniques.size,
-      "une seule forme pour toutes les surfaces, or : #{formes.inspect}"
+    unique = shapes.map(&:last).uniq
+    assert_equal 1, unique.size,
+      "une seule forme pour toutes les surfaces, or : #{shapes.inspect}"
 
-    forme = uniques.first
-    assert_includes forme, "bg-humus-50",  "pilule à fond crème"
-    assert_includes forme, "text-humus-700", "texte brun foncé"
-    assert_includes forme, "rounded-full", "pilule"
+    shape = unique.first
+    assert_includes shape, "bg-humus-50",  "pilule à fond crème"
+    assert_includes shape, "text-humus-700", "texte brun foncé"
+    assert_includes shape, "rounded-full", "pilule"
   end
 
   test "le bouton nomme la personne, et porte la fusée" do
@@ -143,20 +143,20 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
     message = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "M")
 
     get message_path(message)
-    bouton = css_select("[data-testid=boost-button]").first
+    button = css_select("[data-testid=boost-button]").first
     assert_equal I18n.t("ui.booster_x", name: @user.display_name.split(/[\s@]+/).first),
-                 bouton.text.strip
-    assert bouton.css("svg").any?, "l'icône fusée fait partie de la forme"
+                 button.text.strip
+    assert button.css("svg").any?, "l'icône fusée fait partie de la forme"
   end
 
   test "les testids existants sont CONSERVÉS sur toutes les surfaces unifiées" do
-    surfaces_boostables.each do |nom, chemin, rec|
+    surfaces_boostables.each do |name, path, rec|
       rec.boost!(booster: @user, content: "🙌")
-      get chemin, params: { ancienne: 1 }
+      get path, params: { ancienne: 1 }
       assert_response :success
-      assert_select "[data-testid=boost-bar]", 1, "#{nom} : boost-bar"
-      assert_select "[data-testid=boost-chip]", 1, "#{nom} : boost-chip"
-      assert_select "[data-testid=boost-remove]", 1, "#{nom} : boost-remove (mon propre boost)"
+      assert_select "[data-testid=boost-bar]", 1, "#{name} : boost-bar"
+      assert_select "[data-testid=boost-chip]", 1, "#{name} : boost-chip"
+      assert_select "[data-testid=boost-remove]", 1, "#{name} : boost-remove (mon propre boost)"
     end
   end
 
@@ -187,17 +187,17 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
       doc = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                                recordable: Document.new, title: "Guide")
       todoset = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
-      liste = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
+      list = Recording.compose!(bucket: @project, creator: @user, parent: todoset,
                                  recordable: Todolist.new, title: "Chantier")
-      tache = Recording.compose!(bucket: @project, creator: @user, parent: liste,
+      task = Recording.compose!(bucket: @project, creator: @user, parent: list,
                                  recordable: Todo.new, title: "Commander les tuteurs")
       board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
       message = Recording.compose!(bucket: @project, creator: @user, parent: board,
                                    recordable: Message.new, title: "Bienvenue")
 
       [ [ "document", document_path(doc), doc ],
-        [ "tâche", todo_path(tache), tache ],
-        [ "liste", todolist_path(liste), liste ],
+        [ "tâche", todo_path(task), task ],
+        [ "liste", todolist_path(list), list ],
         [ "message", message_path(message), message ] ]
     end
   end

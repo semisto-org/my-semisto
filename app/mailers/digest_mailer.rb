@@ -18,9 +18,9 @@ class DigestMailer < ApplicationMailer
     @digest = DailyDigest.new(user: user, day: day)
     return if @digest.empty?
 
-    toutes = @digest.unread_notifications
-    @notifications = toutes.first(DailyDigest::NOTIFICATIONS_MAX)
-    @notifications_extra = toutes.size - @notifications.size + @digest.older_unread_count
+    all = @digest.unread_notifications
+    @notifications = all.first(DailyDigest::NOTIFICATIONS_MAX)
+    @notifications_extra = all.size - @notifications.size + @digest.older_unread_count
     mail(to: user.email_address, subject: sujet)
   end
 
@@ -29,12 +29,12 @@ class DigestMailer < ApplicationMailer
   # Le sujet dit d'abord ce qui attend une réponse, puis ce qui a bougé — l'ordre
   # du mail. Sans discussion en attente, il reste celui de #803.
   def sujet
-    attend = @digest.waiting_count
-    bouge = @digest.touched_count
-    return t("mailers.digest.subject", count: bouge) if attend.zero?
+    waits = @digest.waiting_count
+    moved = @digest.touched_count
+    return t("mailers.digest.subject", count: moved) if waits.zero?
 
-    parties = [ t("mailers.digest.subject_waiting", count: attend) ]
-    parties << t("mailers.digest.subject_moved", count: bouge) if bouge.positive?
-    "#{I18n.t("app.name")} : #{parties.join(' · ')}"
+    parts = [ t("mailers.digest.subject_waiting", count: waits) ]
+    parts << t("mailers.digest.subject_moved", count: moved) if moved.positive?
+    "#{I18n.t("app.name")} : #{parts.join(' · ')}"
   end
 end

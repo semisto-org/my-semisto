@@ -30,19 +30,19 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   test "le menu du projet porte « Copier le lien », vers l'URL du projet" do
     get project_path(@project, ancienne: 1)
     assert_response :success
-    bloc = css_select("[data-testid=project-copy-link]").sole
-    assert_equal project_url(@project), bloc.css("input[data-clipboard-target=source]").sole["value"]
-    assert_equal I18n.t("ui.copy_link"), bloc.css("[data-clipboard-target=label]").sole.text.squish
+    block = css_select("[data-testid=project-copy-link]").sole
+    assert_equal project_url(@project), block.css("input[data-clipboard-target=source]").sole["value"]
+    assert_equal I18n.t("ui.copy_link"), block.css("[data-clipboard-target=label]").sole.text.squish
   end
 
   # ── Quitter ─────────────────────────────────────────────────────────────────
   test "le menu porte « Quitter ce projet », avec sa confirmation" do
     get project_path(@project, ancienne: 1)
     assert_response :success
-    bouton = css_select("[data-testid=project-leave]").sole
-    formulaire = bouton.ancestors("form").first
-    assert_equal project_project_membership_path(@project, @createur), formulaire["action"]
-    assert formulaire["data-turbo-confirm"].present?
+    button = css_select("[data-testid=project-leave]").sole
+    form = button.ancestors("form").first
+    assert_equal project_project_membership_path(@project, @createur), form["action"]
+    assert form["data-turbo-confirm"].present?
   end
 
   # Vu depuis un MEMBRE ORDINAIRE, et c'est le seul point de vue où le critère se

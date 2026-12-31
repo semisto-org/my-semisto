@@ -37,8 +37,8 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def lire(chemin)
-    get "/api/v1/my/playbook#{chemin}"
+  def lire(path)
+    get "/api/v1/my/playbook#{path}"
     assert_response :success
     json
   end
@@ -46,10 +46,10 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
   test "l'équipe lit l'accueil : chapitres, pages publiées, pages clés à lire ; ni brouillon ni lien d'écriture" do
     connecter @membre
     d = lire("")["playbook"]
-    chapitre = d["sommaire"]["chapitres"].sole
-    assert_equal "Notre gouvernance", chapitre["titre"]
-    assert_equal "/app/playbook/chapters/#{@chapitre.id}", chapitre["lien"]
-    assert_equal [ "Prise de décision", "Nos valeurs" ], chapitre["pages"].map { _1["titre"] }
+    chapter = d["sommaire"]["chapitres"].sole
+    assert_equal "Notre gouvernance", chapter["titre"]
+    assert_equal "/app/playbook/chapters/#{@chapitre.id}", chapter["lien"]
+    assert_equal [ "Prise de décision", "Nos valeurs" ], chapter["pages"].map { _1["titre"] }
     assert_equal [ "Nos valeurs" ], d["a_lire"].map { _1["titre"] }
     assert_equal "Une page clé à lire", d["a_lire_titre"]
     assert_equal false, d["gestion"]
@@ -112,9 +112,9 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert_response :created
     post "/api/v1/recordings/#{@publiee.id}/subscription", headers: ORIGINE
     assert_response :success
-    fil = lire("/pages/#{@publiee.id}")["playbook_page"]["fil"]
-    assert_match "Et le vote sans objection ?", fil["commentaires"].sole["body_html"]
-    assert fil["abonne"]
+    thread = lire("/pages/#{@publiee.id}")["playbook_page"]["fil"]
+    assert_match "Et le vote sans objection ?", thread["commentaires"].sole["body_html"]
+    assert thread["abonne"]
 
     v = lire("/pages/#{@cle.id}")["playbook_page"]
     assert_equal "Prise de décision", v["precedente"]["titre"]
@@ -136,9 +136,9 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert_equal "not_a_key_page", json.dig("error", "code")
 
     connecter @admin
-    lecteurs = lire("/pages/#{@cle.id}")["playbook_page"]["page_cle"]["lecteurs"]
-    assert_equal "Lue par une personne", lecteurs["titre"]
-    assert_equal @membre.display_name, lecteurs["noms"]
+    readers = lire("/pages/#{@cle.id}")["playbook_page"]["page_cle"]["lecteurs"]
+    assert_equal "Lue par une personne", readers["titre"]
+    assert_equal @membre.display_name, readers["noms"]
   end
 
   test "écrire exige la même origine ; en prise d'identité, « J'ai lu » est refusé" do
@@ -173,30 +173,30 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : rien d'un autre hub ; sans QG, pas de Playbook ; sans session : 401 ; sans projecto : 403" do
-    autre = hubs(:catalunya)
+    other = hubs(:catalunya)
     sign_in_as @admin
-    post switch_hub_path(autre)
+    post switch_hub_path(other)
     get "/api/v1/my/playbook"
     assert_response :not_found, "un hub sans QG n'a pas de Playbook"
 
-    autre.ensure_hq!(@admin)
-    ailleurs = PlaybookChapter.compose!(hub: autre, creator: @admin, title: "Ailleurs")
-    page_ailleurs = PlaybookPage.compose!(ailleurs, creator: @admin, title: "Page d'ailleurs", body: "<p>x</p>", status: "published")
+    other.ensure_hq!(@admin)
+    elsewhere = PlaybookChapter.compose!(hub: other, creator: @admin, title: "Ailleurs")
+    page_elsewhere = PlaybookPage.compose!(elsewhere, creator: @admin, title: "Page d'ailleurs", body: "<p>x</p>", status: "published")
 
     connecter @admin
-    get "/api/v1/my/playbook/chapters/#{ailleurs.id}"
+    get "/api/v1/my/playbook/chapters/#{elsewhere.id}"
     assert_response :not_found
-    get "/api/v1/my/playbook/pages/#{page_ailleurs.id}"
+    get "/api/v1/my/playbook/pages/#{page_elsewhere.id}"
     assert_response :not_found
-    post "/api/v1/my/playbook/pages/#{page_ailleurs.id}/read", headers: ORIGINE
+    post "/api/v1/my/playbook/pages/#{page_elsewhere.id}/read", headers: ORIGINE
     assert_response :not_found
 
     reset!
     get "/api/v1/my/playbook"
     assert_response :unauthorized
 
-    jeton = ApiToken.create!(user: @membre, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
-    get "/api/v1/my/playbook", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    token = ApiToken.create!(user: @membre, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/playbook", headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
   end

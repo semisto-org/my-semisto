@@ -96,12 +96,12 @@ class CommentGesturesTest < ApplicationSystemTestCase
   # l'écran ne bouge pas. C'est la seule preuve qui compte pour ce défaut — le
   # commentaire jeté restait rendu, et la redirection quittait la page.
   test "mettre un commentaire à la corbeille le retire en place, sans changer d'URL" do
-    autre = @todo.comment!(creator: @user, body: "<div>Celui qui reste</div>")
+    other = @todo.comment!(creator: @user, body: "<div>Celui qui reste</div>")
     visit todo_path(@todo, ancienne: 1)
     assert_selector "#comment_#{@comment.id}"
     screenshot_fullpage("782-comment-thread-before")
 
-    depart = current_path
+    departure = current_path
     # Deux commentaires au fil : on vise le ··· DE CELUI-CI, pas le premier venu.
     # #1350 — la ligne n'est plus tenue en variable : chaque geste part de son
     # propre sélecteur, donc de sa propre capture, et `js_click` porte la reprise.
@@ -111,8 +111,8 @@ class CommentGesturesTest < ApplicationSystemTestCase
     accept_confirm { find("#comment_#{@comment.id} [data-testid=comment-trash]", visible: :all).click }
 
     assert_no_selector "#comment_#{@comment.id}"
-    assert_selector "#comment_#{autre.id}", visible: :all
-    assert_equal depart, current_path, "l'écran ne bouge pas : aucune navigation"
+    assert_selector "#comment_#{other.id}", visible: :all
+    assert_equal departure, current_path, "l'écran ne bouge pas : aucune navigation"
     assert_equal "trashed", @comment.reload.status
     screenshot_fullpage("782-comment-thread-after")
   end

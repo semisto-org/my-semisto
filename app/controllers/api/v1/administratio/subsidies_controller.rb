@@ -34,15 +34,15 @@ module Api
 
         # POST /administratio/subsidies/{id}/link { revenue_ids: [], expense_ids: [] }
         def link
-          pieces(:revenue_ids).each { |piece| piece.update!(subsidy: @subsidy) }
-          pieces(:expense_ids).each { |piece| piece.update!(subsidy: @subsidy) }
+          pieces(:revenue_ids).each { |record| record.update!(subsidy: @subsidy) }
+          pieces(:expense_ids).each { |record| record.update!(subsidy: @subsidy) }
           render json: SubsidyResource.new(@subsidy.reload).serialize
         end
 
         # POST /administratio/subsidies/{id}/unlink { revenue_ids: [], expense_ids: [] }
         def unlink
-          pieces(:revenue_ids, linked: true).each { |piece| piece.update!(subsidy: nil) }
-          pieces(:expense_ids, linked: true).each { |piece| piece.update!(subsidy: nil) }
+          pieces(:revenue_ids, linked: true).each { |record| record.update!(subsidy: nil) }
+          pieces(:expense_ids, linked: true).each { |record| record.update!(subsidy: nil) }
           render json: SubsidyResource.new(@subsidy.reload).serialize
         end
 

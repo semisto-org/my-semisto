@@ -50,9 +50,9 @@ module Api
           # Le refus vient souvent d'une ligne rattachée (une adhésion qui ne
           # se retire pas sans dire pourquoi) : ses raisons, sinon celles du hub,
           # sinon le nom de ce qui retient.
-          raisons = e.record.errors.full_messages.presence || hub.errors.full_messages.presence ||
+          reasons = e.record.errors.full_messages.presence || hub.errors.full_messages.presence ||
                     [ I18n.t("network.hubs.not_destroyable", what: e.record.model_name.human) ]
-          render_error("hub_not_destroyable", :unprocessable_content, errors: raisons)
+          render_error("hub_not_destroyable", :unprocessable_content, errors: reasons)
         end
 
         private

@@ -8,11 +8,11 @@ class PlaybookPagesController < ApplicationController
   before_action :set_page_editable, only: %i[edit update deplacer]
 
   def create
-    chapitre = chapitre_editable!(params[:playbook_chapter_id])
+    chapter = chapitre_editable!(params[:playbook_chapter_id])
     attrs = page_params
-    return redirect_to new_playbook_chapter_playbook_page_path(chapitre), alert: t("playbook.flash.titre_requis") if attrs[:title].blank?
+    return redirect_to new_playbook_chapter_playbook_page_path(chapter), alert: t("playbook.flash.titre_requis") if attrs[:title].blank?
 
-    recording = PlaybookPage.compose!(chapitre, creator: Current.user, title: attrs[:title], body: attrs[:body],
+    recording = PlaybookPage.compose!(chapter, creator: Current.user, title: attrs[:title], body: attrs[:body],
                                                 status: attrs[:status].presence || "draft",
                                                 key_page: attrs[:key_page] == "1", review_on: attrs[:review_on].presence,
                                                 author_ids: auteurs_choisis(attrs))
@@ -60,10 +60,10 @@ class PlaybookPagesController < ApplicationController
   end
 
   def chapitre_editable!(id)
-    chapitre = playbook_chapter!(id)
-    raise ActiveRecord::RecordNotFound unless chapitre.recordable.editable_by?(Current.user)
+    chapter = playbook_chapter!(id)
+    raise ActiveRecord::RecordNotFound unless chapter.recordable.editable_by?(Current.user)
 
-    chapitre
+    chapter
   end
 
   def page_params

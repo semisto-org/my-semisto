@@ -36,17 +36,17 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     assert_selector "h1", wait: ATTENTE_SERVEUR
 
-    bouton = find("a[href='#{new_project_path}']", match: :first)
-    repos = style_de(bouton)
+    button = find("a[href='#{new_project_path}']", match: :first)
+    rest = style_de(button)
 
-    bouton.hover
-    survol = attendre_le_survol(bouton)
+    button.hover
+    hover = attendre_le_survol(button)
 
-    assert_equal "rgb(255, 255, 255)", repos[:color], "au repos, l'encre est blanche"
-    assert_equal "rgb(255, 255, 255)", survol[:color],
-      "AU SURVOL AUSSI — c'était le défaut : #{survol[:color]}"
-    assert_equal "none", survol[:decoration],
-      "et pas de soulignement sur un bouton plein : #{survol[:decoration]}"
+    assert_equal "rgb(255, 255, 255)", rest[:color], "au repos, l'encre est blanche"
+    assert_equal "rgb(255, 255, 255)", hover[:color],
+      "AU SURVOL AUSSI — c'était le défaut : #{hover[:color]}"
+    assert_equal "none", hover[:decoration],
+      "et pas de soulignement sur un bouton plein : #{hover[:decoration]}"
 
     screenshot_responsive("1034-nouveau-projet-survol")
   end
@@ -61,12 +61,12 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
     visit message_board_path(board, ancienne: 1)
     assert_selector "h1", wait: ATTENTE_SERVEUR
 
-    bouton = find("a[href='#{new_message_board_message_path(board)}']", match: :first)
-    bouton.hover
-    survol = attendre_le_survol(bouton)
+    button = find("a[href='#{new_message_board_message_path(board)}']", match: :first)
+    button.hover
+    hover = attendre_le_survol(button)
 
-    assert_equal "rgb(255, 255, 255)", survol[:color], "« Nouveau message » : encre blanche au survol"
-    assert_equal "none", survol[:decoration]
+    assert_equal "rgb(255, 255, 255)", hover[:color], "« Nouveau message » : encre blanche au survol"
+    assert_equal "none", hover[:decoration]
   end
 
   # Et la règle de #885 n'est pas cassée pour autant : un lien de CONTENU
@@ -77,11 +77,11 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     assert_selector "h1", wait: ATTENTE_SERVEUR
 
-    lien = find("a[href='#{project_path(@project)}']", match: :first)
-    lien.hover
-    survol = attendre_le_survol(lien, attendu_decoration: "underline")
+    link = find("a[href='#{project_path(@project)}']", match: :first)
+    link.hover
+    hover = attendre_le_survol(link, attendu_decoration: "underline")
 
-    assert_includes survol[:decoration], "underline",
+    assert_includes hover[:decoration], "underline",
       "la règle d'interface de #885 vit toujours pour les liens de contenu"
   end
 
@@ -91,13 +91,13 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
   # ── ISC-884 — l'encart de pointage ────────────────────────────────────────
 
   test "ISC-884/885 : l'encart de pointage se lit sur le fil, y compris un jour sans autre activité" do
-    autre = User.create!(email_address: "maylis-1033@terranova.test", password: "password",
+    other = User.create!(email_address: "maylis-1033@terranova.test", password: "password",
                          full_name: "Maÿlis Vanloo")
-    @hub.memberships.create!(user: autre, role: "member")
-    @project.project_memberships.create!(user: autre)
+    @hub.memberships.create!(user: other, role: "member")
+    @project.project_memberships.create!(user: other)
 
     pointer!(@user, 3.5, 3.days.ago.to_date)
-    pointer!(autre, 2.0, 3.days.ago.to_date)   # journée SANS aucun événement
+    pointer!(other, 2.0, 3.days.ago.to_date)   # journée SANS aucun événement
     pointer!(@user, 4.0, Date.current)
     evenement!("Point météo", Date.current)
 
@@ -105,8 +105,8 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
     visit activity_feed_path
     assert_selector "[data-testid=activity-pointage]", minimum: 2, wait: ATTENTE_SERVEUR
 
-    textes = all("[data-testid=activity-pointage]").map(&:text)
-    assert(textes.any? { |t| t.include?("5,5 h") }, "le total de la journée sans événement : #{textes.inspect}")
+    texts = all("[data-testid=activity-pointage]").map(&:text)
+    assert(texts.any? { |t| t.include?("5,5 h") }, "le total de la journée sans événement : #{texts.inspect}")
     assert_selector "[data-testid=activity-day-sans-evenement]",
       text: I18n.t("ui.activity_day_no_event")
 
@@ -118,59 +118,59 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
 
   private
 
-  def style_de(noeud)
-    brut = page.evaluate_script(<<~JS, noeud)
+  def style_de(node)
+    raw = page.evaluate_script(<<~JS, node)
       (() => {
         const s = getComputedStyle(arguments[0]);
         return { color: s.color, decoration: s.textDecorationLine };
       })()
     JS
-    { color: brut["color"], decoration: brut["decoration"] }
+    { color: raw["color"], decoration: raw["decoration"] }
   end
 
   # Le survol n'est pas instantané : la transition de couleur du projet dure
   # `--duration-quick`. On relit jusqu'à stabilisation plutôt que de dormir.
-  def attendre_le_survol(noeud, attendu_decoration: nil)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
-    dernier = nil
+  def attendre_le_survol(node, attendu_decoration: nil)
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    last = nil
     loop do
-      dernier = style_de(noeud)
-      return dernier if attendu_decoration.nil? || dernier[:decoration].include?(attendu_decoration)
-      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      last = style_de(node)
+      return last if attendu_decoration.nil? || last[:decoration].include?(attendu_decoration)
+      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
     end
-    dernier
+    last
   end
 
-  def attendre(lecture)
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
-    valeur = nil
+  def attendre(reading)
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    value = nil
     loop do
-      valeur = lecture.call
-      return valeur if yield(valeur)
-      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite
+      value = reading.call
+      return value if yield(value)
+      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit
     end
-    valeur
+    value
   end
 
   def assert_no_debordement!
-    deborde = page.evaluate_script(
+    overflowed = page.evaluate_script(
       "document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
     )
-    assert_not deborde, "débordement horizontal à 390 px"
+    assert_not overflowed, "débordement horizontal à 390 px"
     page.execute_script("window.scrollTo(200, 0)")
     assert_equal 0, page.evaluate_script("window.scrollX")
   end
 
-  def pointer!(user, hours, jour)
-    sheet = Timesheet.new(user: user, worked_on: jour, hours: hours, billable: true, kilometers: 0)
+  def pointer!(user, hours, day)
+    sheet = Timesheet.new(user: user, worked_on: day, hours: hours, billable: true, kilometers: 0)
     Recording.compose!(bucket: @project, creator: user, recordable: sheet,
                        title: "#{user.display_name} — #{hours} h")
   end
 
-  def evenement!(titre, quand)
+  def evenement!(title, at_time)
     board = @project.tools.find_by(kind: "message_board").root_recording
     rec = Recording.compose!(bucket: @project, creator: @user, parent: board,
-                             recordable: Message.new, title: titre)
-    Event.create!(actor: @user, bucket: @project, target: rec, action: "created", created_at: quand)
+                             recordable: Message.new, title: title)
+    Event.create!(actor: @user, bucket: @project, target: rec, action: "created", created_at: at_time)
   end
 end

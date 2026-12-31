@@ -42,8 +42,8 @@ module GoogleCalendar
     # Le corps complet d'une création ou d'une mise à jour.
     def for(entry)
       recording = entry.recording
-      fuseau = timezone(entry)
-      corps = {
+      the_timezone = timezone(entry)
+      body = {
         "summary" => recording&.title.to_s.presence || "(sans titre)",
         "description" => description(entry, recording),
         "location" => entry.location.to_s.presence,
@@ -54,8 +54,8 @@ module GoogleCalendar
         "guestsCanInviteOthers" => false,
         "status" => entry.cancelled? ? "cancelled" : "confirmed"
       }
-      corps.merge!(dates(entry, fuseau))
-      corps.compact
+      body.merge!(dates(entry, the_timezone))
+      body.compact
     end
 
     # Le corps d'une ANNULATION : on ne renvoie pas toute la fiche, seulement
@@ -69,23 +69,23 @@ module GoogleCalendar
       entry.recording&.bucket&.hub&.timezone.presence || "Europe/Brussels"
     end
 
-    def dates(entry, fuseau)
-      debut = entry.starts_at
-      return {} if debut.blank?
+    def dates(entry, timezone)
+      start = entry.starts_at
+      return {} if start.blank?
 
       if entry.all_day
-        premier = debut.in_time_zone(fuseau).to_date
-        dernier = (entry.ends_at || debut).in_time_zone(fuseau).to_date
-        dernier = premier if dernier < premier
+        first = start.in_time_zone(timezone).to_date
+        last = (entry.ends_at || start).in_time_zone(timezone).to_date
+        last = first if last < first
         # Fin EXCLUSIVE côté Google : +1 jour, toujours.
-        { "start" => { "date" => premier.to_s }, "end" => { "date" => (dernier + 1).to_s } }
+        { "start" => { "date" => first.to_s }, "end" => { "date" => (last + 1).to_s } }
       else
-        depart = debut.in_time_zone(fuseau)
-        arrivee = (entry.ends_at || debut + 1.hour).in_time_zone(fuseau)
-        arrivee = depart + 1.hour if arrivee <= depart
+        departure = start.in_time_zone(timezone)
+        arrival = (entry.ends_at || start + 1.hour).in_time_zone(timezone)
+        arrival = departure + 1.hour if arrival <= departure
         {
-          "start" => { "dateTime" => depart.iso8601, "timeZone" => fuseau },
-          "end" => { "dateTime" => arrivee.iso8601, "timeZone" => fuseau }
+          "start" => { "dateTime" => departure.iso8601, "timeZone" => timezone },
+          "end" => { "dateTime" => arrival.iso8601, "timeZone" => timezone }
         }
       end
     end
@@ -94,24 +94,24 @@ module GoogleCalendar
     # y en a un, et le PERMALIEN Terranova — pour qu'on revienne à la source
     # depuis l'agenda plutôt que d'éditer là-bas ce qui ne remontera jamais.
     def description(entry, recording)
-      morceaux = []
+      chunks = []
       notes = entry.notes.body&.to_plain_text.to_s.strip
-      morceaux << notes if notes.present?
+      chunks << notes if notes.present?
       visio = entry.meeting_url
-      morceaux << "Visio : #{visio}" if visio.present?
-      lien = permalink(recording)
-      morceaux << "Dans My Semisto : #{lien}" if lien.present?
-      morceaux.join("\n\n").presence
+      chunks << "Visio : #{visio}" if visio.present?
+      link = permalink(recording)
+      chunks << "Dans My Semisto : #{link}" if link.present?
+      chunks.join("\n\n").presence
     end
 
     def permalink(recording)
       return nil if recording.nil?
 
-      hote = ActionMailer::Base.default_url_options[:host].to_s.presence or return nil
+      host = ActionMailer::Base.default_url_options[:host].to_s.presence or return nil
       port = ActionMailer::Base.default_url_options[:port]
-      protocole = hote.start_with?("localhost") ? "http" : "https"
+      protocol = host.start_with?("localhost") ? "http" : "https"
       Rails.application.routes.url_helpers.schedule_entry_url(
-        recording, host: hote, port: port, protocol: protocole
+        recording, host: host, port: port, protocol: protocol
       )
     rescue StandardError => e
       # Un permalien est un CONFORT : il ne doit jamais empêcher l'événement de
@@ -137,29 +137,29 @@ module GoogleCalendar
       hub = entry.recording&.bucket&.hub
       return [] if hub.nil?
 
-      membres = hub.users.where(kind: "human").pluck(:id).to_set
+      members = hub.users.where(kind: "human").pluck(:id).to_set
       nova = User.nova
-      gens = (entry.organizers.to_a + entry.participants.to_a).uniq
-      createur = entry.recording&.creator&.email_address.to_s.strip.presence
-      gens.filter_map { |u|
+      people = (entry.organizers.to_a + entry.participants.to_a).uniq
+      creator = entry.recording&.creator&.email_address.to_s.strip.presence
+      people.filter_map { |u|
         next if u.blank? || u == nova || u.kind != "human"
-        next unless membres.include?(u.id)
+        next unless members.include?(u.id)
 
-        adresse = u.email_address.to_s.strip
-        next unless adresse.match?(EMAIL)
+        address = u.email_address.to_s.strip
+        next unless address.match?(EMAIL)
 
-        adresse
-      }.uniq(&:downcase).map { |adresse| invite(adresse, createur) }
+        address
+      }.uniq(&:downcase).map { |address| invite(address, creator) }
     end
 
     # LA PERSONNE QUI A CRÉÉ L'ÉVÉNEMENT (demande de la coordination Academy,
     # 2026-12-15) : elle reste invitée, pour que l'événement reste dans son
     # Google Agenda, mais déjà « a accepté » : elle n'a pas à répondre à une
     # invitation qu'elle s'est envoyée elle-même.
-    def invite(adresse, createur)
-      return { "email" => adresse } unless createur && adresse.casecmp?(createur)
+    def invite(address, creator)
+      return { "email" => address } unless creator && address.casecmp?(creator)
 
-      { "email" => adresse, "responseStatus" => "accepted" }
+      { "email" => address, "responseStatus" => "accepted" }
     end
   end
 end

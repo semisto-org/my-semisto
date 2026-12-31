@@ -100,10 +100,10 @@ class MailTasksAndFilesTest < ActionDispatch::IntegrationTest
 
   test "a file is copied to a folder of the Bibliothèque or to a project" do
     folder = Recording.compose!(bucket: @library, creator: @me, parent: @library.root_recording, recordable: Vault.new, title: "Plans")
-    places = read("/filing-places")["places"]
-    assert_includes places, { "value" => "folder:#{@library.root_recording_id}", "name" => nil, "kind" => "library" }
-    assert_includes places, { "value" => "folder:#{folder.id}", "name" => "Plans", "kind" => "library" }
-    assert_not_includes places.pluck("name"), "Fermé"
+    seats = read("/filing-places")["places"]
+    assert_includes seats, { "value" => "folder:#{@library.root_recording_id}", "name" => nil, "kind" => "library" }
+    assert_includes seats, { "value" => "folder:#{folder.id}", "name" => "Plans", "kind" => "library" }
+    assert_not_includes seats.pluck("name"), "Fermé"
     file = MailAttachment.find_by!(filename: "plan.pdf")
     [ [ "folder:#{folder.id}", folder ], [ "project:#{@garden.id}", @garden.tools.find_by(kind: "vault").root_recording ] ].each do |place, parent|
       write("/attachments/#{file.id}/file", place: place)

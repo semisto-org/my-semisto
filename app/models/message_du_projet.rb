@@ -21,12 +21,12 @@ class MessageDuProjet
 
   attr_reader :user, :projet, :hub, :message
 
-  def initialize(user, projet, hub, message_id)
+  def initialize(user, project, hub, message_id)
     @user = user
-    @projet = projet
+    @projet = project
     @hub = hub
-    @tableaux = MessagesDuProjet.new(user, projet, hub).tableaux
-    @message = Recording.where(bucket: projet, recordable_type: "Message", parent_id: @tableaux.map(&:id))
+    @tableaux = MessagesDuProjet.new(user, project, hub).tableaux
+    @message = Recording.where(bucket: project, recordable_type: "Message", parent_id: @tableaux.map(&:id))
                         .where.not(status: "trashed")
                         .includes(:creator, recordable: [ :message_category, :rich_text_body ])
                         .find(message_id)
@@ -54,10 +54,10 @@ class MessageDuProjet
   # exclus, la seconde liste réservée aux membres du projet, ou au hub pour le
   # QG). La visite en cours est déjà notée quand on arrive ici.
   def lecteurs
-    lecteurs = RecordingReaders.new(message)
+    readers = RecordingReaders.new(message)
     {
-      vus: lecteurs.vus.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
-      pas_vus: lecteurs.pas_vus.map { |u| { id: u.id, name: u.display_name } }
+      vus: readers.vus.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
+      pas_vus: readers.pas_vus.map { |u| { id: u.id, name: u.display_name } }
     }
   end
 
@@ -91,12 +91,12 @@ class MessageDuProjet
 
   def corps_du_message
     m = message.recordable
-    libelle = m.category_label.presence
+    label = m.category_label.presence
     {
       id: message.id,
       title: message.title,
       status: message.status,
-      category: libelle && { id: m.message_category&.id, label: libelle },
+      category: label && { id: m.message_category&.id, label: label },
       auteur: personne(message.creator),
       created_at: message.created_at.iso8601,
       body_html: html(m.body, "h1" => "h2"),

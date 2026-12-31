@@ -13,49 +13,49 @@ require "test_helper"
 #      run le plus lent est le seul qui se taise.
 class ParallelismeTest < ActiveSupport::TestCase
   test "PARALLEL_WORKERS prime sur tout le reste" do
-    retenu, raison = Parallelisme.decision(:number_of_processors, env: { "PARALLEL_WORKERS" => "1" })
+    retained, reason = Parallelisme.decision(:number_of_processors, env: { "PARALLEL_WORKERS" => "1" })
 
-    assert_equal 1, retenu
-    assert_equal "PARALLEL_WORKERS=1", raison
+    assert_equal 1, retained
+    assert_equal "PARALLEL_WORKERS=1", reason
   end
 
   test "PARALLEL_WORKERS prime aussi sur un nombre demandé explicitement" do
-    retenu, = Parallelisme.decision(3, env: { "PARALLEL_WORKERS" => "7" })
+    retained, = Parallelisme.decision(3, env: { "PARALLEL_WORKERS" => "7" })
 
-    assert_equal 7, retenu
+    assert_equal 7, retained
   end
 
   test "une lecture basse sous charge est relevée au plancher" do
-    retenu, raison = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, plafond: 10)
+    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, plafond: 10)
 
-    assert_equal Parallelisme::PLANCHER, retenu
-    assert_match(/plancher/, raison)
+    assert_equal Parallelisme::PLANCHER, retained
+    assert_match(/plancher/, reason)
   end
 
   test "le plancher ne dépasse jamais le matériel réel" do
-    retenu, = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, plafond: 2)
+    retained, = Parallelisme.decision(:number_of_processors, env: {}, detecte: 1, plafond: 2)
 
-    assert_equal 2, retenu, "sur une machine à 2 cœurs on ne demande pas 4 workers"
+    assert_equal 2, retained, "sur une machine à 2 cœurs on ne demande pas 4 workers"
   end
 
   test "une lecture haute est plafonnée au matériel réel" do
-    retenu, raison = Parallelisme.decision(:number_of_processors, env: {}, detecte: 16, plafond: 10)
+    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 16, plafond: 10)
 
-    assert_equal 10, retenu
-    assert_match(/plafonn/, raison)
+    assert_equal 10, retained
+    assert_match(/plafonn/, reason)
   end
 
   test "une lecture nominale passe telle quelle" do
-    retenu, raison = Parallelisme.decision(:number_of_processors, env: {}, detecte: 10, plafond: 10)
+    retained, reason = Parallelisme.decision(:number_of_processors, env: {}, detecte: 10, plafond: 10)
 
-    assert_equal 10, retenu
-    assert_equal "10 cœurs détectés", raison
+    assert_equal 10, retained
+    assert_equal "10 cœurs détectés", reason
   end
 
   test "un nombre demandé explicitement est respecté" do
-    retenu, = Parallelisme.decision(3, env: {})
+    retained, = Parallelisme.decision(3, env: {})
 
-    assert_equal 3, retenu
+    assert_equal 3, retained
   end
 
   test "le plafond matériel de cette machine est plausible" do
@@ -69,10 +69,10 @@ class ParallelismeTest < ActiveSupport::TestCase
   end
 
   test "le mode est annoncé sous le seuil de parallélisation" do
-    ligne = annonce(size: 8, parallelise: false)
+    row = annonce(size: 8, parallelise: false)
 
-    assert_match(/UN SEUL PROCESSUS \(sous le seuil/, ligne)
-    assert_match(/50 tests/, ligne)
+    assert_match(/UN SEUL PROCESSUS \(sous le seuil/, row)
+    assert_match(/50 tests/, row)
   end
 
   test "le mode est annoncé quand la suite est parallélisée" do
@@ -80,12 +80,12 @@ class ParallelismeTest < ActiveSupport::TestCase
   end
 
   test "l'annonce porte toujours le nombre de tests, la raison et son origine" do
-    [ [ 1, false ], [ 8, false ], [ 8, true ] ].each do |taille, parallelise|
-      ligne = annonce(size: taille, parallelise: parallelise)
+    [ [ 1, false ], [ 8, false ], [ 8, true ] ].each do |size, parallelise|
+      row = annonce(size: size, parallelise: parallelise)
 
-      assert_match(/\A\[banc\] 4242 tests — /, ligne)
-      assert_match(/· raison de test ·/, ligne)
-      assert_match(/réglé par test\/quelque_part\.rb:12\z/, ligne)
+      assert_match(/\A\[banc\] 4242 tests — /, row)
+      assert_match(/· raison de test ·/, row)
+      assert_match(/réglé par test\/quelque_part\.rb:12\z/, row)
     end
   end
 
@@ -98,16 +98,16 @@ class ParallelismeTest < ActiveSupport::TestCase
   APPELANTS_AUTORISES = [ "test/test_helper.rb", "test/application_system_test_case.rb" ].freeze
 
   test "seuls les deux fichiers de tête appellent parallelize" do
-    coupables = Dir[Rails.root.join("test/**/*.rb")].filter_map do |chemin|
-      relatif = chemin.delete_prefix("#{Rails.root}/")
-      next if APPELANTS_AUTORISES.include?(relatif)
-      next unless File.read(chemin).match?(/^\s*parallelize\(/)
+    offenders = Dir[Rails.root.join("test/**/*.rb")].filter_map do |path|
+      relative = path.delete_prefix("#{Rails.root}/")
+      next if APPELANTS_AUTORISES.include?(relative)
+      next unless File.read(path).match?(/^\s*parallelize\(/)
 
-      relatif
+      relative
     end
 
-    assert_empty coupables,
-      "#{coupables.join(', ')} appelle(nt) `parallelize` : ce n'est pas un réglage de classe, " \
+    assert_empty offenders,
+      "#{offenders.join(', ')} appelle(nt) `parallelize` : ce n'est pas un réglage de classe, " \
       "c'est `Minitest.parallel_executor`, une globale — le dernier fichier chargé décide pour " \
       "TOUTE la suite. Pour qu'un banc ne parte pas en parallèle, il n'y a rien à faire : les " \
       "workers de Rails sont des processus, chacun joue ses tests l'un après l'autre (#1083)."
@@ -122,13 +122,13 @@ class ParallelismeTest < ActiveSupport::TestCase
     # Construit une ligne d'annonce sans lancer de run : on renseigne les deux
     # variables que Rails calcule au démarrage, et on lit ce qui serait imprimé.
     def annonce(size:, parallelise:)
-      executeur = Parallelisme::Annonce.new(
+      runner = Parallelisme::Annonce.new(
         size: size, with: :processes, threshold: 50,
         raison: "raison de test", origine: "test/quelque_part.rb:12"
       )
-      executeur.instance_variable_set(:@tests_count, 4242)
-      executeur.instance_variable_set(:@parallelized, parallelise)
-      executeur.instance_variable_set(:@parallel_executor, Struct.new(:size).new(size)) if parallelise
-      executeur.send(:execution_info)
+      runner.instance_variable_set(:@tests_count, 4242)
+      runner.instance_variable_set(:@parallelized, parallelise)
+      runner.instance_variable_set(:@parallel_executor, Struct.new(:size).new(size)) if parallelise
+      runner.send(:execution_info)
     end
 end

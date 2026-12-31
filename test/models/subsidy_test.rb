@@ -43,20 +43,20 @@ class SubsidyTest < ActiveSupport::TestCase
   test "candidates : sans subside, de la structure, dans la période ; une autre structure refusée" do
     assert_includes @subsidy.candidate_revenues, @t1
     assert_includes @subsidy.candidate_expenses, @depense
-    hors_periode = @hub.expenses.create!(name: "2025", amount_excl_vat_cents: 100, vat_rate: "21", status: "paid",
+    outside_period = @hub.expenses.create!(name: "2025", amount_excl_vat_cents: 100, vat_rate: "21", status: "paid",
                                          invoice_date: Date.new(2025, 6, 1), structure: @structure)
-    assert_not_includes @subsidy.candidate_expenses, hors_periode
+    assert_not_includes @subsidy.candidate_expenses, outside_period
 
-    autre = @hub.structures.create!(name: "Yggdrasil")
-    piece = @hub.expenses.create!(name: "Autre", amount_excl_vat_cents: 100, vat_rate: "21", status: "paid", structure: autre)
-    assert_not piece.update(subsidy: @subsidy)
+    other = @hub.structures.create!(name: "Yggdrasil")
+    record = @hub.expenses.create!(name: "Autre", amount_excl_vat_cents: 100, vat_rate: "21", status: "paid", structure: other)
+    assert_not record.update(subsidy: @subsidy)
   end
 
   test "l'annexe : ce qui reste à recevoir à la clôture" do
     @t1.update!(subsidy: @subsidy)
-    lignes = Subsidy.annex_lines(@structure, Date.new(2026, 12, 31))
-    assert_equal 1, lignes.size
-    assert_match "4 000,00 €", lignes.first
+    rows = Subsidy.annex_lines(@structure, Date.new(2026, 12, 31))
+    assert_equal 1, rows.size
+    assert_match "4 000,00 €", rows.first
     @subsidy.update!(granted_cents: 6_000_00)
     assert_empty Subsidy.annex_lines(@structure, Date.new(2026, 12, 31))
   end

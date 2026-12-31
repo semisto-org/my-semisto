@@ -16,12 +16,12 @@ class AcademioTypeTemplateWebTest < ActionDispatch::IntegrationTest
   end
 
   test "enregistre le gabarit complet (catégories, packs, formateurs)" do
-    formatrice = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    trainer = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     patch academio_type_path(@type), params: { training_type: {
       name: "Stage d'initiation",
       default_categories: "Adulte | 120 | 30 | 12\nEnfant | 60 | 15 | 8",
       default_packs: "Week-end | 240 | 60",
-      trainer_ids: [ formatrice.id ]
+      trainer_ids: [ trainer.id ]
     } }
     assert_response :redirect
 
@@ -29,7 +29,7 @@ class AcademioTypeTemplateWebTest < ActionDispatch::IntegrationTest
     assert_equal 2, @type.default_categories.size
     assert_equal 12000, @type.default_categories.first[:price_cents]
     assert_equal 24000, @type.default_packs.first[:price_cents]
-    assert_equal [ formatrice.id ], @type.trainer_ids
+    assert_equal [ trainer.id ], @type.trainer_ids
   end
 
   test "notes du type : enregistrées en texte riche" do

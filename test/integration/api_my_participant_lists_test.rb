@@ -21,35 +21,35 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def cercle!(nom, hub: @hub, membre: @moi, access: "invite_only", kind: "circle")
-    projet = Project.create!(hub: hub, name: nom, kind: kind, creator: @moi, access: access)
-    projet.project_memberships.create!(user: membre)
-    projet.install_tool!(kind: "participant_list", name: "Participants", creator: @moi)
-    projet
+  def cercle!(name, hub: @hub, membre: @moi, access: "invite_only", kind: "circle")
+    project = Project.create!(hub: hub, name: name, kind: kind, creator: @moi, access: access)
+    project.project_memberships.create!(user: membre)
+    project.install_tool!(kind: "participant_list", name: "Participants", creator: @moi)
+    project
   end
 
-  def tarif!(liste, libelle, prix, quota: nil)
-    Recording.compose!(bucket: liste.bucket, creator: @moi, parent: liste,
-                       recordable: ParticipantCategory.new(label: libelle, price_cents: prix, quota: quota), title: libelle)
+  def tarif!(list, label, price, quota: nil)
+    Recording.compose!(bucket: list.bucket, creator: @moi, parent: list,
+                       recordable: ParticipantCategory.new(label: label, price_cents: price, quota: quota), title: label)
   end
 
-  def inscrire!(prenom, statut = "registered", liste: @liste, paye: 0)
-    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
-    tarif_id = liste.id == @liste.id ? @tarif.recordable_id : nil
+  def inscrire!(first_name, status = "registered", liste: @liste, paye: 0)
+    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
+    rate_id = liste.id == @liste.id ? @tarif.recordable_id : nil
     rec = Recording.compose!(bucket: liste.bucket, creator: @moi, parent: liste,
-                             recordable: Participant.new(contact: contact, status: statut, source: "manual", participant_category_id: tarif_id),
-                             title: prenom)
+                             recordable: Participant.new(contact: contact, status: status, source: "manual", participant_category_id: rate_id),
+                             title: first_name)
     Payment.create!(participant: rec.recordable, kind: "deposit", amount_cents: paye, status: "paid", paid_at: Time.current) if paye.positive?
     rec
   end
 
-  def lire(liste = @liste)
-    get "/api/v1/my/participant_lists/#{liste.id}"
+  def lire(list = @liste)
+    get "/api/v1/my/participant_lists/#{list.id}"
     assert_response :success
     JSON.parse(response.body).fetch("academy_session")
   end
 
-  def fiche(rec, liste = @liste) = "/api/v1/my/participant_lists/#{liste.id}/registrations/#{rec.id}"
+  def fiche(rec, list = @liste) = "/api/v1/my/participant_lists/#{list.id}/registrations/#{rec.id}"
   def corps = JSON.parse(response.body)
 
   test "la liste se lit comme la v1 : l'outil, les groupes, l'argent, les fiches dans l'écran de l'outil, rien d'une session" do
@@ -95,12 +95,12 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => @tarif.id, "libelle" => "Plein tarif" } ], f["tarifs"]
     assert_equal %w[registered confirmed waitlist cancelled], f["statuts"].map { |x| x["cle"] }
 
-    ouvert = cercle!("Cercle ouvert")
-    inscrire!("Lou", liste: ouvert.tools.find_by!(kind: "participant_list").root_recording)
+    open = cercle!("Cercle ouvert")
+    inscrire!("Lou", liste: open.tools.find_by!(kind: "participant_list").root_recording)
     delete session_path
     sign_in_as @autre
     post switch_hub_path(@hub)
-    s = lire(ouvert.tools.find_by!(kind: "participant_list").root_recording)
+    s = lire(open.tools.find_by!(kind: "participant_list").root_recording)
     assert_equal true, s["lecture"]
     assert_nil s["formulaire"], "un lecteur n'a aucun geste"
   end
@@ -130,17 +130,17 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
   test "une session Academy, un gabarit, un outil éteint : 404 (leur écran, ou la page v1)" do
     session = Project.create!(hub: @hub, name: "Session", kind: "academy", academy_status: "planned", registration_mode: "closed", creator: @moi)
     session.project_memberships.create!(user: @moi)
-    liste_session = session.tools.find_by(kind: "participant_list")&.root_recording ||
+    session_list = session.tools.find_by(kind: "participant_list")&.root_recording ||
                     session.install_tool!(kind: "participant_list", name: "Formation", creator: @moi).root_recording
-    rec_session = inscrire!("Sacha", liste: liste_session)
-    get "/api/v1/my/participant_lists/#{liste_session.id}"
+    rec_session = inscrire!("Sacha", liste: session_list)
+    get "/api/v1/my/participant_lists/#{session_list.id}"
     assert_response :not_found
-    get fiche(rec_session, liste_session)
+    get fiche(rec_session, session_list)
     assert_response :not_found
 
-    gabarit = cercle!("Gabarit")
-    gabarit.update_columns(is_template: true)
-    get "/api/v1/my/participant_lists/#{gabarit.tools.find_by!(kind: 'participant_list').root_recording.id}"
+    template = cercle!("Gabarit")
+    template.update_columns(is_template: true)
+    get "/api/v1/my/participant_lists/#{template.tools.find_by!(kind: 'participant_list').root_recording.id}"
     assert_response :not_found
 
     rec = inscrire!("Tom")
@@ -152,47 +152,47 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : la liste ou la fiche d'un autre hub, d'une autre liste : 404 ; un projet fermé : lecture seule" do
-    autre_hub = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @moi, hub: autre_hub) { |m| m.role = "admin" }
-    ailleurs = Current.set(user: @moi, hub: autre_hub) { cercle!("Cercle catalan", hub: autre_hub) }
-    liste_ailleurs = ailleurs.tools.find_by!(kind: "participant_list").root_recording
-    rec_ailleurs = inscrire!("Zoé", liste: liste_ailleurs)
-    get "/api/v1/my/participant_lists/#{liste_ailleurs.id}"
+    other_hub = hubs(:catalunya)
+    Membership.find_or_create_by!(user: @moi, hub: other_hub) { |m| m.role = "admin" }
+    elsewhere = Current.set(user: @moi, hub: other_hub) { cercle!("Cercle catalan", hub: other_hub) }
+    list_elsewhere = elsewhere.tools.find_by!(kind: "participant_list").root_recording
+    rec_elsewhere = inscrire!("Zoé", liste: list_elsewhere)
+    get "/api/v1/my/participant_lists/#{list_elsewhere.id}"
     assert_response :not_found
-    get fiche(rec_ailleurs, liste_ailleurs)
+    get fiche(rec_elsewhere, list_elsewhere)
     assert_response :not_found
 
     # Une inscription d'une AUTRE liste du même hub ne s'ouvre pas par celle-ci.
-    voisin = cercle!("Cercle voisin")
-    liste_voisin = voisin.tools.find_by!(kind: "participant_list").root_recording
-    rec_voisin = inscrire!("Vic", liste: liste_voisin)
-    get fiche(rec_voisin, @liste)
+    neighbour = cercle!("Cercle voisin")
+    neighbour_list = neighbour.tools.find_by!(kind: "participant_list").root_recording
+    rec_neighbour = inscrire!("Vic", liste: neighbour_list)
+    get fiche(rec_neighbour, @liste)
     assert_response :not_found
 
     # Un projet sur invitation dont je ne suis pas membre : tout projet actif du hub s'ouvre en lecture seule (#1170), comme en v1.
-    ferme = cercle!("Cercle fermé", membre: @autre)
-    liste_fermee = ferme.tools.find_by!(kind: "participant_list").root_recording
-    rec_ferme = inscrire!("Secret", liste: liste_fermee)
+    closed = cercle!("Cercle fermé", membre: @autre)
+    closed_list = closed.tools.find_by!(kind: "participant_list").root_recording
+    rec_closed = inscrire!("Secret", liste: closed_list)
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/participant_lists/#{liste_fermee.id}"
+    get "/api/v1/my/participant_lists/#{closed_list.id}"
     assert_response :success
     assert_equal true, corps.dig("academy_session", "lecture")
     assert_nil corps.dig("academy_session", "formulaire"), "un lecteur n'a aucun geste"
 
     # La fiche se lit aussi, sans geste : `writable: false`.
-    get fiche(rec_ferme, liste_fermee)
+    get fiche(rec_closed, closed_list)
     assert_response :success
     assert_equal false, corps.dig("registration", "writable"), "la fiche d'un lecteur n'a aucun geste"
 
     # Et rien ne s'écrit par les points d'API des gestes : refus nommé sur la fiche, 404 sur l'argent (le lecteur ne voit pas l'inscription).
     assert_no_difference -> { Payment.count } do
-      patch "/api/v1/participants/#{rec_ferme.id}", headers: ORIGINE, params: { status: "confirmed" }
+      patch "/api/v1/participants/#{rec_closed.id}", headers: ORIGINE, params: { status: "confirmed" }
       assert_response :forbidden
       assert_equal "read_only_project", corps.dig("error", "code")
-      post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec_ferme.recordable_id, amount_cents: 500, kind: "deposit", status: "paid" }
+      post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec_closed.recordable_id, amount_cents: 500, kind: "deposit", status: "paid" }
       assert_response :not_found
     end
-    assert_equal "registered", rec_ferme.recordable.reload.status, "la fiche d'un projet que je ne fais que lire ne bouge pas"
+    assert_equal "registered", rec_closed.recordable.reload.status, "la fiche d'un projet que je ne fais que lire ne bouge pas"
   end
 
   test "un jeton sans le scope projecto : 403" do
@@ -216,8 +216,8 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ rec_id ], lire["liste_attente"].map { |l| l["id"] }
 
-    ligne = lire["liste_attente"].first
-    post "/api/v1/payments", headers: ORIGINE, params: { participant_id: ligne["participant_id"], amount_cents: 10_000, kind: "deposit", status: "paid" }
+    row = lire["liste_attente"].first
+    post "/api/v1/payments", headers: ORIGINE, params: { participant_id: row["participant_id"], amount_cents: 10_000, kind: "deposit", status: "paid" }
     assert_response :created
     assert_equal 10_000, lire["liste_attente"].first.dig("paiement", "paye_cents")
   end
@@ -238,7 +238,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
 
   test "en prise d'identité, la lecture reste ouverte et les gestes d'argent sont refusés (403 impersonation_refused)" do
     rec = inscrire!("Jade", paye: 10_000)
-    paiement = rec.recordable.payments.first
+    payment = rec.recordable.payments.first
     @moi.update!(superadmin: true)
     @hub.memberships.find_or_create_by!(user: @autre) { |m| m.role = "member" }
     @projet.project_memberships.find_or_create_by!(user: @autre)
@@ -255,35 +255,35 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
       assert_response :forbidden
       assert_equal "impersonation_refused", corps.dig("error", "code")
     end
-    post "/api/v1/participants/#{rec.id}/refund_payment", headers: ORIGINE, params: { payment_id: paiement.id, amount_cents: 10_000, manual: true }
+    post "/api/v1/participants/#{rec.id}/refund_payment", headers: ORIGINE, params: { payment_id: payment.id, amount_cents: 10_000, manual: true }
     assert_response :forbidden
     assert_equal "impersonation_refused", corps.dig("error", "code")
-    assert_equal "paid", paiement.reload.status, "rien n'est remboursé au nom de quelqu'un"
-    post "/api/v1/payments/#{paiement.id}/refund", headers: ORIGINE, params: { manual: true }
+    assert_equal "paid", payment.reload.status, "rien n'est remboursé au nom de quelqu'un"
+    post "/api/v1/payments/#{payment.id}/refund", headers: ORIGINE, params: { manual: true }
     assert_response :forbidden
-    assert_equal "paid", paiement.reload.status
+    assert_equal "paid", payment.reload.status
 
     # Le périmètre du refus : la relance d'acompte et tout l'échéancier (poser, cocher, envoyer, retirer) en font partie.
     post "/api/v1/participants/#{rec.id}/remind_deposit", headers: ORIGINE
     assert_response :forbidden
     assert_equal "impersonation_refused", corps.dig("error", "code")
     plan = PaymentPlan.define!(rec.recordable, PaymentPlan.read_rows([ { label: "Solde", amount_euros: "100", due_on: 1.month.from_now.to_date.to_s } ]))
-    echeance = plan.payment_installments.first
-    post "/api/v1/participants/#{rec.recordable_id}/payment_plan/installments/#{echeance.id}/mark_paid", headers: ORIGINE
+    due_date = plan.payment_installments.first
+    post "/api/v1/participants/#{rec.recordable_id}/payment_plan/installments/#{due_date.id}/mark_paid", headers: ORIGINE
     assert_response :forbidden
     assert_equal "impersonation_refused", corps.dig("error", "code")
-    assert_nil echeance.reload.marked_paid_at, "l'échéance n'est pas cochée au nom de quelqu'un"
+    assert_nil due_date.reload.marked_paid_at, "l'échéance n'est pas cochée au nom de quelqu'un"
     # Décocher une échéance cochée à la main est le même geste d'argent : refusé, et l'échéance reste cochée.
-    autre_rec = inscrire!("Kim")
-    autre_plan = PaymentPlan.define!(autre_rec.recordable, PaymentPlan.read_rows([ { label: "Solde", amount_euros: "100", due_on: 1.month.from_now.to_date.to_s } ]))
-    echeance = autre_plan.payment_installments.first
-    echeance.mark_paid!
-    assert echeance.reload.unmarkable?
-    post "/api/v1/participants/#{autre_rec.recordable_id}/payment_plan/installments/#{echeance.id}/unmark_paid", headers: ORIGINE
+    other_rec = inscrire!("Kim")
+    other_plan = PaymentPlan.define!(other_rec.recordable, PaymentPlan.read_rows([ { label: "Solde", amount_euros: "100", due_on: 1.month.from_now.to_date.to_s } ]))
+    due_date = other_plan.payment_installments.first
+    due_date.mark_paid!
+    assert due_date.reload.unmarkable?
+    post "/api/v1/participants/#{other_rec.recordable_id}/payment_plan/installments/#{due_date.id}/unmark_paid", headers: ORIGINE
     assert_response :forbidden
     assert_equal "impersonation_refused", corps.dig("error", "code")
     assert_equal I18n.t("academio.payments.impersonation_refused"), corps.dig("error", "message")
-    assert echeance.reload.marked_paid_at, "l'échéance n'est pas décochée au nom de quelqu'un"
+    assert due_date.reload.marked_paid_at, "l'échéance n'est pas décochée au nom de quelqu'un"
     post "/api/v1/participants/#{rec.recordable_id}/payment_plan/deliver", headers: ORIGINE
     assert_response :forbidden
     assert_equal "impersonation_refused", corps.dig("error", "code")

@@ -40,13 +40,13 @@ class WelcomeQuest
       etat: "en_cours",
       faits: done_count,
       total: STEPS.size,
-      pas: STEPS.map do |pas|
+      pas: STEPS.map do |no|
         {
-          cle: pas,
-          titre: I18n.t("missions.quest.steps.#{pas}.title"),
-          aide: I18n.t("missions.quest.steps.#{pas}.hint"),
-          fait: done?(pas),
-          action: (liens[pas] && { libelle: I18n.t("missions.quest.steps.#{pas}.cta"), lien: liens[pas] })
+          cle: no,
+          titre: I18n.t("missions.quest.steps.#{no}.title"),
+          aide: I18n.t("missions.quest.steps.#{no}.hint"),
+          fait: done?(no),
+          action: (liens[no] && { libelle: I18n.t("missions.quest.steps.#{no}.cta"), lien: liens[no] })
         }
       end
     }

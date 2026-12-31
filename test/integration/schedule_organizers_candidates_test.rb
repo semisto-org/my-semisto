@@ -29,22 +29,22 @@ class ScheduleOrganizersCandidatesTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet sans membre humain propose quand même les humains du hub" do
-    candidats = @calendrier_hub.people_candidates
-    assert_includes candidats, @moi, "Michael doit pouvoir s'ajouter lui-même"
-    assert_includes candidats, @coequipiere
-    assert_not_empty candidats, "la liste n'est JAMAIS vide pour qui peut éditer"
+    candidates = @calendrier_hub.people_candidates
+    assert_includes candidates, @moi, "Michael doit pouvoir s'ajouter lui-même"
+    assert_includes candidates, @coequipiere
+    assert_not_empty candidates, "la liste n'est JAMAIS vide pour qui peut éditer"
   end
 
   test "Nova n'est jamais proposée — ni organisatrice, ni participante" do
     assert_not_includes @calendrier_hub.people_candidates, @nova
 
     # Et même dans un projet où elle est membre AUX CÔTÉS d'humains.
-    projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
-    projet.project_memberships.find_or_create_by!(user: @moi)
-    projet.project_memberships.find_or_create_by!(user: @nova)
-    assert_includes projet.members, @nova, "elle EST bien membre — on change ce qu'on propose, pas qui est membre"
-    assert_includes projet.people_candidates, @moi
-    assert_not_includes projet.people_candidates, @nova
+    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
+    project.project_memberships.find_or_create_by!(user: @moi)
+    project.project_memberships.find_or_create_by!(user: @nova)
+    assert_includes project.members, @nova, "elle EST bien membre — on change ce qu'on propose, pas qui est membre"
+    assert_includes project.people_candidates, @moi
+    assert_not_includes project.people_candidates, @nova
   end
 
   test "l'écran d'un événement de calendrier de hub propose Michael" do
@@ -56,27 +56,27 @@ class ScheduleOrganizersCandidatesTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet à membres humains garde SES membres, pas tout le hub" do
-    prive = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle",
                             creator: @moi, access: "invite_only")
-    prive.project_memberships.destroy_all
-    prive.project_memberships.find_or_create_by!(user: @moi)
-    prive.project_memberships.find_or_create_by!(user: @nova)
+    private.project_memberships.destroy_all
+    private.project_memberships.find_or_create_by!(user: @moi)
+    private.project_memberships.find_or_create_by!(user: @nova)
 
-    candidats = prive.people_candidates
-    assert_equal [ @moi ], candidats, "un projet privé ne s'ouvre pas au hub entier"
+    candidates = private.people_candidates
+    assert_equal [ @moi ], candidates, "un projet privé ne s'ouvre pas au hub entier"
   end
 
   test "l'isolation tient : un id d'un autre hub est REFUSÉ côté serveur" do
-    etranger = User.create!(email_address: "cat-876@terranova.test", full_name: "Carla Catalunya",
+    foreign = User.create!(email_address: "cat-876@terranova.test", full_name: "Carla Catalunya",
                             kind: "human", password: "password")
-    Membership.find_or_create_by!(user: etranger, hub: @autre_hub) { |m| m.role = "member" }
-    assert_not_includes @calendrier_hub.people_candidates, etranger
+    Membership.find_or_create_by!(user: foreign, hub: @autre_hub) { |m| m.role = "member" }
+    assert_not_includes @calendrier_hub.people_candidates, foreign
 
     post schedule_schedule_entries_path(@schedule),
          params: { schedule_entry: { title: "Atelier", starts_at: "2026-09-01T10:00",
-                                     organizer_ids: [ etranger.id ] } }
-    entree = ScheduleEntry.order(:created_at).last
-    assert_not_includes entree.organizers.to_a, etranger,
+                                     organizer_ids: [ foreign.id ] } }
+    entry = ScheduleEntry.order(:created_at).last
+    assert_not_includes entry.organizers.to_a, foreign,
                         "un id forgé d'un autre hub ne doit pas devenir organisateur"
   end
 
@@ -84,7 +84,7 @@ class ScheduleOrganizersCandidatesTest < ActionDispatch::IntegrationTest
     post schedule_schedule_entries_path(@schedule),
          params: { schedule_entry: { title: "Atelier", starts_at: "2026-09-01T10:00",
                                      organizer_ids: [ @nova.id ] } }
-    entree = ScheduleEntry.order(:created_at).last
-    assert_not_includes entree.organizers.to_a, @nova
+    entry = ScheduleEntry.order(:created_at).last
+    assert_not_includes entry.organizers.to_a, @nova
   end
 end

@@ -14,28 +14,28 @@ class SecuriteGardesTest < ActionDispatch::IntegrationTest
   # ── Réflexion : un paramètre d'URL ne choisit pas une classe Ruby ───────────
 
   test "un type de cible inconnu ne donne aucune classe" do
-    [ ::Plant::Comment, ::Plant::Thumb ].each do |modele|
-      assert_nil modele.target_class("User"), "#{modele} : une classe hors liste ne doit jamais sortir"
-      assert_nil modele.target_class("Kernel"), "#{modele}"
-      assert_nil modele.target_class("Plant::Species; puts 1"), "#{modele}"
-      assert_nil modele.target_class(nil), "#{modele}"
-      assert_nil modele.target_class(""), "#{modele}"
+    [ ::Plant::Comment, ::Plant::Thumb ].each do |template|
+      assert_nil template.target_class("User"), "#{template} : une classe hors liste ne doit jamais sortir"
+      assert_nil template.target_class("Kernel"), "#{template}"
+      assert_nil template.target_class("Plant::Species; puts 1"), "#{template}"
+      assert_nil template.target_class(nil), "#{template}"
+      assert_nil template.target_class(""), "#{template}"
     end
   end
 
   test "les deux types autorisés donnent leur classe" do
-    [ ::Plant::Comment, ::Plant::Thumb ].each do |modele|
-      assert_equal ::Plant::Species, modele.target_class("Plant::Species"), "#{modele}"
-      assert_equal ::Plant::Variety, modele.target_class("Plant::Variety"), "#{modele}"
+    [ ::Plant::Comment, ::Plant::Thumb ].each do |template|
+      assert_equal ::Plant::Species, template.target_class("Plant::Species"), "#{template}"
+      assert_equal ::Plant::Variety, template.target_class("Plant::Variety"), "#{template}"
     end
   end
 
   # La liste close et la table doivent rester le MÊME ensemble : deux listes
   # divergent, et c'est la plus permissive qui gagne toujours.
   test "la liste de validation et la table de classes disent le même ensemble" do
-    [ ::Plant::Comment, ::Plant::Thumb ].each do |modele|
-      assert_equal modele::TARGET_TYPES.sort, modele::TARGET_CLASSES.keys.sort, "#{modele}"
-      modele::TARGET_TYPES.each { |t| assert_not_nil modele.target_class(t), "#{modele} : #{t}" }
+    [ ::Plant::Comment, ::Plant::Thumb ].each do |template|
+      assert_equal template::TARGET_TYPES.sort, template::TARGET_CLASSES.keys.sort, "#{template}"
+      template::TARGET_TYPES.each { |t| assert_not_nil template.target_class(t), "#{template} : #{t}" }
     end
   end
 
@@ -58,27 +58,27 @@ class SecuriteGardesTest < ActionDispatch::IntegrationTest
   # ── href : une URL de fiche ne devient pas du JavaScript ────────────────────
 
   test "safe_external_url ne laisse passer que http et https" do
-    aide = ApplicationController.helpers
-    assert_equal "https://fr.wikipedia.org/wiki/Malus", aide.safe_external_url("https://fr.wikipedia.org/wiki/Malus")
-    assert_equal "http://exemple.org/a", aide.safe_external_url("http://exemple.org/a")
+    help = ApplicationController.helpers
+    assert_equal "https://fr.wikipedia.org/wiki/Malus", help.safe_external_url("https://fr.wikipedia.org/wiki/Malus")
+    assert_equal "http://exemple.org/a", help.safe_external_url("http://exemple.org/a")
 
     [ "javascript:alert(1)", "JaVaScRiPt:alert(1)", "data:text/html,<script>x</script>",
-      "vbscript:msgbox", "//exemple.org/sans-schema", "pas une url du tout", "", nil ].each do |mauvaise|
-      assert_nil aide.safe_external_url(mauvaise), "#{mauvaise.inspect} ne doit pas atterrir dans un href"
+      "vbscript:msgbox", "//exemple.org/sans-schema", "pas une url du tout", "", nil ].each do |bad|
+      assert_nil help.safe_external_url(bad), "#{bad.inspect} ne doit pas atterrir dans un href"
     end
   end
 
   # ── Redirection : on sort du site, mais seulement chez Stripe ───────────────
 
   test "seule une URL Stripe en https ouvre la redirection externe" do
-    controleur = ::Public::PaymentsController.new
+    controller = ::Public::PaymentsController.new
     ok = %w[https://checkout.stripe.com/c/pay/abc https://pay.checkout.stripe.com/x]
     ko = [ "http://checkout.stripe.com/c/pay/abc",          # pas https
            "https://checkout.stripe.com.attaquant.net/pay", # le suffixe qui piège
            "https://attaquant.net/checkout.stripe.com",
            "https://stripe.com.evil/x", "javascript:alert(1)", "", nil ]
 
-    ok.each { |u| assert controleur.send(:stripe_checkout_url?, u), "#{u} devrait passer" }
-    ko.each { |u| assert_not controleur.send(:stripe_checkout_url?, u), "#{u.inspect} ne devrait PAS passer" }
+    ok.each { |u| assert controller.send(:stripe_checkout_url?, u), "#{u} devrait passer" }
+    ko.each { |u| assert_not controller.send(:stripe_checkout_url?, u), "#{u.inspect} ne devrait PAS passer" }
   end
 end

@@ -63,16 +63,16 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
     attendre_le_canvas!
 
     assert_selector "[data-testid=rail-collapse]"
-    largeur_avant = largeur_du_plan
-    camera_avant = camera
+    width_before = largeur_du_plan
+    camera_before = camera
 
     js_click "[data-testid=rail-collapse]"
 
     assert_no_selector "[data-testid=waspa-layers]", visible: true
     assert_selector "[data-testid=rail-expand]", visible: true
-    assert_operator largeur_du_plan, :>, largeur_avant + 150,
+    assert_operator largeur_du_plan, :>, width_before + 150,
       "le rail fait 240 px, la poignée 28 : le plan doit récupérer la différence"
-    assert_equal camera_avant, camera,
+    assert_equal camera_before, camera,
       "le `viewBox` est fixe et la scène est en coordonnées monde — élargir le cadre ne déplace RIEN"
 
     attendre_la_preference! { |prefs| prefs&.dig("ui", "rail") == "collapsed" }
@@ -176,7 +176,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
     attendre_le_canvas!
 
     compter_les_ecritures!
-    mesure = page.evaluate_script(<<~JS)
+    measure = page.evaluate_script(<<~JS)
       (() => {
         document.querySelector("[data-testid=layer-eye-plants]").click()
         const avant = window.__ecrituresPrefs
@@ -185,8 +185,8 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_equal 0, mesure["avant"], "le geste attendait bien le silence — rien n'était parti"
-    assert_equal 1, mesure["apres"], "et le départ de page vide la file sur-le-champ, sans l'attendre"
+    assert_equal 0, measure["avant"], "le geste attendait bien le silence — rien n'était parti"
+    assert_equal 1, measure["apres"], "et le départ de page vide la file sur-le-champ, sans l'attendre"
     attendre_la_preference! { |prefs| prefs&.dig("waspa", "plants", "hidden") == true }
   end
 
@@ -288,8 +288,8 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
     assert_empty page.evaluate_script("window.__erreurs"), "et il ne fait pas d'erreur visible"
     assert_equal 0, @design.recordings.where(recordable_type: "SketchLayer").count,
       "aucune entrée fantôme dans la file de synchro : un œil fermé n'est pas un trait"
-    miroir = page.evaluate_script("window.localStorage.getItem('conceptio:layers:#{@design.id}')")
-    assert_includes miroir.to_s, "plants", "le miroir local garde le geste pour cet appareil"
+    mirror = page.evaluate_script("window.localStorage.getItem('conceptio:layers:#{@design.id}')")
+    assert_includes mirror.to_s, "plants", "le miroir local garde le geste pour cet appareil"
     assert_nil @user.reload.view_preference("conceptio:layers:#{@design.id}"),
       "et rien n'est arrivé au serveur — c'est bien le cas hors ligne qu'on mesure"
 
@@ -339,9 +339,9 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   # cliquer ce qu'une personne ne pourrait pas atteindre (hors écran, recouvert).
   # Rejouer le clic aurait été le mauvais remède de toute façon — ce geste est une
   # BASCULE, le rejouer rallumerait ce qu'on vient d'éteindre.
-  def masquer_le_calque!(cle)
-    js_click "[data-testid=layer-eye-#{cle}]"
-    assert_selector "[data-testid=layer-eye-#{cle}].text-loam-300"
+  def masquer_le_calque!(key)
+    js_click "[data-testid=layer-eye-#{key}]"
+    assert_selector "[data-testid=layer-eye-#{key}].text-loam-300"
   end
 
   # ── #1224 — LE COMPTEUR COMPTAIT UNE URL QUI N'EXISTE PAS ─────────────────
@@ -416,9 +416,9 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
   # Le raccourci se joue en `keydown` sur la CIBLE voulue — c'est précisément la
   # cible qui décide (le garde-fou de `onKey` lit `e.target`), donc l'envoyer
   # ailleurs ne prouverait rien.
-  def taper_crochet_sur(selecteur)
+  def taper_crochet_sur(selector)
     page.execute_script(<<~JS)
-      document.querySelector(#{selecteur.to_json})
+      document.querySelector(#{selector.to_json})
         .dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true }))
     JS
   end

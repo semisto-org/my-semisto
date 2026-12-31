@@ -45,9 +45,9 @@ class ProjetsPersonnels
   # envoyé ; un dossier vide reste envoyé. (La rangée « Dossiers » vient de `/my/folders`.)
   def dossiers
     hubs.flat_map do |hub|
-      lisibles = Project.readable_in_hub(user, hub).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
-      peuples = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
-      hub.folders.ordered.reject { |f| peuples.include?(f.id) && !lisibles.include?(f.id) }
+      readable = Project.readable_in_hub(user, hub).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
+      populated = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
+      hub.folders.ordered.reject { |f| populated.include?(f.id) && !readable.include?(f.id) }
          .map { |f| { id: f.id, hub_id: hub.id, name: f.name, icon: f.icon.presence } }
     end
   end
@@ -60,26 +60,26 @@ class ProjetsPersonnels
   # appartenances.
   def accueil
     @accueil ||= begin
-      sortie = { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] }
+      output = { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] }
       hubs.each do |hub|
-        visibles = Project.accessible_to(user, hub).active.where(is_template: false)
+        visible = Project.accessible_to(user, hub).active.where(is_template: false)
                           .with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
-        ids = visibles.map(&:id).to_set
+        ids = visible.map(&:id).to_set
         @ecrivables ||= {}
         @ecrivables[hub.id] ||= Project.accessible_to(user, hub).pluck(:id).to_set
-        qg = visibles.find(&:hq?)
-        en_avant = visibles.select { |p| p.featured? && !p.hq? }.sort_by { |p| p.name.to_s.downcase }
-        sortie[:qg].concat(construire([ qg ].compact.map { |p| [ p, hub ] }))
-        sortie[:mis_en_avant].concat(construire(en_avant.map { |p| [ p, hub ] }).sort_by { |l| en_avant.index { |p| p.id == l[:id] } })
-        actifs = Event.where(bucket_id: ids.to_a).where("created_at > ?", 24.hours.ago).distinct.pluck(:actor_id)
-        if actifs.any?
-          gens = User.where(id: actifs).limit(ACTIFS_MAX).to_a
-          sortie[:actifs] << { hub_id: hub.id, total: actifs.size, personnes: gens.map { |u| { id: u.id, name: u.display_name } } }
+        qg = visible.find(&:hq?)
+        featured = visible.select { |p| p.featured? && !p.hq? }.sort_by { |p| p.name.to_s.downcase }
+        output[:qg].concat(construire([ qg ].compact.map { |p| [ p, hub ] }))
+        output[:mis_en_avant].concat(construire(featured.map { |p| [ p, hub ] }).sort_by { |l| featured.index { |p| p.id == l[:id] } })
+        active = Event.where(bucket_id: ids.to_a).where("created_at > ?", 24.hours.ago).distinct.pluck(:actor_id)
+        if active.any?
+          people = User.where(id: active).limit(ACTIFS_MAX).to_a
+          output[:actifs] << { hub_id: hub.id, total: active.size, personnes: people.map { |u| { id: u.id, name: u.display_name } } }
         end
-        sortie[:recents].concat(recemment_visites(hub, visibles, qg, en_avant))
-        sortie[:modeles].concat(hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name, hub_id: hub.id } })
+        output[:recents].concat(recemment_visites(hub, visible, qg, featured))
+        output[:modeles].concat(hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name, hub_id: hub.id } })
       end
-      sortie
+      output
     end
   end
 
@@ -90,10 +90,10 @@ class ProjetsPersonnels
   # Les lignes d'une RELATION de projets d'un seul hub (la page d'un dossier) :
   # la même ligne que la liste, avec la même règle d'écriture (`accessible_to`).
   # La relation est celle de l'appelant, qui a déjà posé sa règle de lecture.
-  def lignes_du_hub(hub, relation)
+  def lignes_du_hub(hub, relationship)
     @ecrivables ||= {}
     @ecrivables[hub.id] ||= Project.accessible_to(user, hub).pluck(:id).to_set
-    construire(relation.with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a.map { |p| [ p, hub ] })
+    construire(relationship.with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a.map { |p| [ p, hub ] })
   end
 
   private
@@ -104,25 +104,25 @@ class ProjetsPersonnels
   # visités ; l'écran React liste déjà tous mes projets dessous, la rangée ne montre que ce qui a été visité.
   RECENTS_MAX = 10
 
-  def recemment_visites(hub, visibles, qg, en_avant)
-    exclus = ([ qg ] + en_avant).compact.map(&:id).to_set
-    ids = visibles.map(&:id)
-    etoiles = ProjectMembership.where(user: user, project_id: ids, starred: true).pluck(:project_id).to_set
-    visites = ProjectVisit.where(user: user, project_id: ids).pluck(:project_id, :visited_at).to_h
-    visibles.select { |p| visites.key?(p.id) && !etoiles.include?(p.id) && exclus.exclude?(p.id) }
-            .sort_by { |p| -visites[p.id].to_f }.first(RECENTS_MAX)
+  def recemment_visites(hub, visible, qg, featured)
+    exclus = ([ qg ] + featured).compact.map(&:id).to_set
+    ids = visible.map(&:id)
+    stars = ProjectMembership.where(user: user, project_id: ids, starred: true).pluck(:project_id).to_set
+    visits = ProjectVisit.where(user: user, project_id: ids).pluck(:project_id, :visited_at).to_h
+    visible.select { |p| visits.key?(p.id) && !stars.include?(p.id) && exclus.exclude?(p.id) }
+            .sort_by { |p| -visits[p.id].to_f }.first(RECENTS_MAX)
             .map { |p| { id: p.id, name: p.name, hub_id: hub.id } }
   end
 
-  def construire(lignes)
-    ids = lignes.map { |p, _| p.id }
+  def construire(rows)
+    ids = rows.map { |p, _| p.id }
     @appartenances = ProjectMembership.where(user: user, project_id: ids).pluck(:project_id, :starred, :created_at)
-                                      .to_h { |id, etoile, depuis| [ id, { etoile: etoile, depuis: depuis } ] }
+                                      .to_h { |id, star, from| [ id, { etoile: star, depuis: from } ] }
     @activite = Event.where(bucket_id: ids).group(:bucket_id).maximum(:created_at)
     @activite_des_autres = Event.where(bucket_id: ids).where.not(actor_id: user.id).group(:bucket_id).maximum(:created_at)
     @visites = dernieres_visites(ids)
     # Comme l'annuaire v1 : mes projets d'abord, puis la dernière activité.
-    lignes.map { |p, hub| ligne(p, hub) }
+    rows.map { |p, hub| ligne(p, hub) }
           .sort_by { |l| [ l[:member] ? 0 : 1, -Time.iso8601(l[:derniere_activite]).to_f, l[:name].downcase ] }
   end
 
@@ -139,45 +139,45 @@ class ProjetsPersonnels
   # qui n'écrivent que `RecordingVisit`).
   def dernieres_visites(ids)
     page = ProjectVisit.where(user: user, project_id: ids).pluck(:project_id, :visited_at).to_h
-    elements = RecordingVisit.where(user: user).joins(:recording).where(recordings: { bucket_id: ids })
+    items = RecordingVisit.where(user: user).joins(:recording).where(recordings: { bucket_id: ids })
                              .group("recordings.bucket_id").maximum(:visited_at)
-    page.merge(elements) { |_, a, b| [ a, b ].max }
+    page.merge(items) { |_, a, b| [ a, b ].max }
   end
 
-  def ligne(projet, hub)
-    appartenance = @appartenances[projet.id]
-    membres = projet.members.select(&:human?).sort_by { _1.display_name.to_s.downcase }
-    derniere = @activite[projet.id] || projet.updated_at
+  def ligne(project, hub)
+    belonging = @appartenances[project.id]
+    members = project.members.select(&:human?).sort_by { _1.display_name.to_s.downcase }
+    last = @activite[project.id] || project.updated_at
     {
-      id: projet.id, name: projet.name,
-      hub_id: projet.hub_id, # `readable_in_hub` est borné au hub lu : c'est toujours le mien
-      folder_id: projet.folder_id, # le dossier où il est rangé (le geste « Ranger dans… » en part)
-      kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
-      kind_key: projet.kind,
-      featured: projet.featured? && !projet.hq?,
-      ouvert: projet.access == "all_access", # le badge « Ouvert à tous » de l'annuaire
-      pole: pole(projet.pole),
-      resume: projet.description.to_plain_text.to_s.squish.truncate(RESUME_MAX).presence,
-      archived: projet.status == "archived",
-      hq: projet.hq?,
-      member: appartenance.present?,
-      starred: appartenance.present? && appartenance[:etoile],
-      read_only: !@ecrivables[hub.id].include?(projet.id),
-      membres: membres.first(VISAGES).map { |u| { id: u.id, name: u.display_name } },
-      membres_total: membres.size,
-      derniere_activite: derniere.iso8601,
-      nouveau: nouveau?(projet, appartenance)
+      id: project.id, name: project.name,
+      hub_id: project.hub_id, # `readable_in_hub` est borné au hub lu : c'est toujours le mien
+      folder_id: project.folder_id, # le dossier où il est rangé (le geste « Ranger dans… » en part)
+      kind: I18n.t("enums.project_kind.#{project.kind}", default: project.kind),
+      kind_key: project.kind,
+      featured: project.featured? && !project.hq?,
+      ouvert: project.access == "all_access", # le badge « Ouvert à tous » de l'annuaire
+      pole: pole(project.pole),
+      resume: project.description.to_plain_text.to_s.squish.truncate(RESUME_MAX).presence,
+      archived: project.status == "archived",
+      hq: project.hq?,
+      member: belonging.present?,
+      starred: belonging.present? && belonging[:etoile],
+      read_only: !@ecrivables[hub.id].include?(project.id),
+      membres: members.first(VISAGES).map { |u| { id: u.id, name: u.display_name } },
+      membres_total: members.size,
+      derniere_activite: last.iso8601,
+      nouveau: nouveau?(project, belonging)
     }
   end
 
   # Un autre que moi a agi depuis ma dernière visite. Jamais visité : depuis mon
   # arrivée dans le projet. Pas membre : pas de point, ce n'est pas mon fil.
-  def nouveau?(projet, appartenance)
-    return false unless appartenance
+  def nouveau?(project, belonging)
+    return false unless belonging
 
-    autre = @activite_des_autres[projet.id]
-    reference = @visites[projet.id] || appartenance[:depuis]
-    autre.present? && (reference.nil? || autre > reference)
+    other = @activite_des_autres[project.id]
+    reference = @visites[project.id] || belonging[:depuis]
+    other.present? && (reference.nil? || other > reference)
   end
 
   def pole(pole)

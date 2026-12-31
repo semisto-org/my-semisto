@@ -309,7 +309,7 @@ class Payment < ApplicationRecord
   # by hand without saying so, the method of an earlier Checkout attempt is
   # forgotten: the money did not come through it.
   def mark_paid!(payment_intent_id: nil, by_hand: false, payment_method: nil)
-    marque = false
+    mark = false
     with_lock do
       raise CancelledPayment if by_hand && cancelled?
       next if paid? || status == "refunded"
@@ -321,9 +321,9 @@ class Payment < ApplicationRecord
       update!(status: "paid", paid_at: Time.current,
         payment_method: payment_method || (by_hand ? nil : self.payment_method),
         stripe_payment_intent_id: payment_intent_id.presence || stripe_payment_intent_id)
-      marque = true
+      mark = true
     end
-    marque
+    mark
   end
 
   # Rembourse le paiement, INTÉGRALEMENT. Passé par Stripe, le remboursement est ÉMIS
@@ -387,11 +387,11 @@ class Payment < ApplicationRecord
     raise NotCancellable, :not_pending unless status == "pending"
     raise NotCancellable, :installment_payment if payment_installment
 
-    session_fermee = stripe_checkout_session_id
+    closed_session = stripe_checkout_session_id
     close_checkout_session_for_cancel!
     with_lock do
       raise NotCancellable, :not_pending unless status == "pending"
-      raise NotCancellable, :checkout_in_progress if stripe_checkout_session_id != session_fermee
+      raise NotCancellable, :checkout_in_progress if stripe_checkout_session_id != closed_session
 
       update!(status: "cancelled")
     end

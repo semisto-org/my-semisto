@@ -50,17 +50,17 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
     patch administratio_board_mandate_path(mandate), params: { board_mandate: { full_name: "" } }
     assert_redirected_to "/app/administration/governance?record=#{mandate.id}&structure_id=#{@structure.id}"
     assert_predicate flash[:alert], :present?, "le refus se lit sur l'écran React"
-    refus = flash[:alert]
+    refusal = flash[:alert]
 
-    html_avant = SpaController.html_path
+    html_before = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     follow_redirect!
     assert_response :success
     meta = Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')
     assert meta, "la page de l'app reçoit le refus"
-    assert_equal refus, meta["content"]
+    assert_equal refusal, meta["content"]
 
-    SpaController.html_path = html_avant
+    SpaController.html_path = html_before
 
     post confirm_ubo_administratio_governance_path(structure_id: @structure.id), params: { confirmed_on: Date.current }
     assert_equal Date.current, @structure.reload.ubo_confirmed_on

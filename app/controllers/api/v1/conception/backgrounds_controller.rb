@@ -39,8 +39,8 @@ module Api
         private
 
         def apply!(background)
-          if (pose = params[:pose]).present?
-            background.update_pose!(scale: pose[:scale], dx: pose[:dx], dy: pose[:dy], rotation: pose[:rotation])
+          if (set = params[:pose]).present?
+            background.update_pose!(scale: set[:scale], dx: set[:dx], dy: set[:dy], rotation: set[:rotation])
           elsif params[:rotation].present?
             background.rotate!(degrees: params[:rotation])
           elsif ActiveModel::Type::Boolean.new.cast(params[:reset_pose])

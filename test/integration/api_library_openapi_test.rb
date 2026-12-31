@@ -11,8 +11,8 @@ class ApiLibraryOpenapiTest < ActiveSupport::TestCase
     Rails.application.routes.routes.filter_map do |route|
       next unless route.defaults[:controller] == "api/v1/my_bibliotheque"
 
-      chemin = route.path.spec.to_s.sub("(.:format)", "").delete_prefix("/api/v1").gsub(/:(\w+)/, '{\1}')
-      [ route.verb.downcase, chemin ]
+      path = route.path.spec.to_s.sub("(.:format)", "").delete_prefix("/api/v1").gsub(/:(\w+)/, '{\1}')
+      [ route.verb.downcase, path ]
     end
   end
 
@@ -21,21 +21,21 @@ class ApiLibraryOpenapiTest < ActiveSupport::TestCase
     routes = routes_de_la_bibliotheque
     assert_operator routes.size, :>=, 20
 
-    manquantes = routes.reject { |verbe, chemin| spec.dig(chemin, verbe) }
-    assert_empty manquantes, "Routes de la Bibliothèque absentes de l'OpenAPI : #{manquantes.inspect}"
+    missing = routes.reject { |verb, path| spec.dig(path, verb) }
+    assert_empty missing, "Routes de la Bibliothèque absentes de l'OpenAPI : #{missing.inspect}"
   end
 
   test "Library URLs are in English" do
-    routes_de_la_bibliotheque.each do |_verbe, chemin|
-      assert chemin.start_with?("/my/library"), "#{chemin} : la Bibliothèque se route sous /my/library"
+    routes_de_la_bibliotheque.each do |_verb, path|
+      assert path.start_with?("/my/library"), "#{path} : la Bibliothèque se route sous /my/library"
     end
   end
 
   test "an agent finds how to create a folder and send files" do
     catalogue = Mcp::ApiCatalog.new
-    cles = catalogue.search(query: "library").map(&:key)
-    assert_includes cles, "POST /my/library/folders"
-    assert_includes cles, "POST /my/library/uploads"
+    keys = catalogue.search(query: "library").map(&:key)
+    assert_includes keys, "POST /my/library/folders"
+    assert_includes keys, "POST /my/library/uploads"
     assert_includes catalogue.search(query: "bibliotheque").map(&:key), "POST /my/library/uploads"
     assert catalogue.find("post", "/my/library/folders/12/archive")
   end

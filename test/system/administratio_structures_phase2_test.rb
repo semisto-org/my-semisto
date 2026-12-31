@@ -30,9 +30,9 @@ class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
   private
 
   # Administratif façon Stripe — la structure se choisit en tête de la barre.
-  def choisir_structure(nom)
+  def choisir_structure(name)
     find("details[data-testid=administratio-structure] summary").click
-    find("[data-testid=administratio-structure-choix]", text: nom).click
-    assert_selector "[data-testid=administratio-structure-nom]", text: nom
+    find("[data-testid=administratio-structure-choix]", text: name).click
+    assert_selector "[data-testid=administratio-structure-nom]", text: name
   end
 end

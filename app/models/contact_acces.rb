@@ -60,7 +60,7 @@ class ContactAcces
       my_semisto: my_semisto,
       compte: compte.present?,
       hub: bloc_hub,
-      lentilles: InterfaceGrant::GERABLES_DEPUIS_LE_HUB.map { |cle| { cle: cle, libelle: I18n.t("interface.#{cle}") } },
+      lentilles: InterfaceGrant::GERABLES_DEPUIS_LE_HUB.map { |key| { cle: key, libelle: I18n.t("interface.#{key}") } },
       projets: adhesion ? projets : [],
       projets_ajoutables: adhesion ? projets_ajoutables : [],
       activer: { possible: adresse_d_invitation.present?, nouveau_compte: compte.nil? },
@@ -76,18 +76,18 @@ class ContactAcces
   # le lecteur n'a que l'espace membre à ouvrir (il n'est pas superadmin) : l'écran
   # le dit, pour que personne ne prenne ce menu réduit pour le sien.
   def prise_identite
-    equipe = prise_identite_equipe_possible?
-    { possible: prise_identite_possible?, mode: equipe ? "team" : "member",
-      partielle: !equipe && adhesion.present? && prise_identite_portail_possible? }
+    team = prise_identite_equipe_possible?
+    { possible: prise_identite_possible?, mode: team ? "team" : "member",
+      partielle: !team && adhesion.present? && prise_identite_portail_possible? }
   end
 
   # `contacts/_portal_toggle` : membre de l'ASBL, à promouvoir, ou sans e-mail.
   def my_semisto
-    etat = if contact.email.blank? then "sans_email"
+    state = if contact.email.blank? then "sans_email"
     elsif membre&.asbl_member? then "membre"
     else "promouvoir"
     end
-    { etat: etat }
+    { etat: state }
   end
 
   def bloc_hub
@@ -100,7 +100,7 @@ class ContactAcces
   end
 
   def lentilles_gouvernees
-    InterfaceGrant::GERABLES_DEPUIS_LE_HUB.select { |cle| InterfaceGrant.gouverne_par(hub, compte, cle) }
+    InterfaceGrant::GERABLES_DEPUIS_LE_HUB.select { |key| InterfaceGrant.gouverne_par(hub, compte, key) }
   end
 
   def ses_projets
@@ -114,9 +114,9 @@ class ContactAcces
   def projets
     roles = ProjectMembership.where(user_id: compte.id, project_id: ses_projets.map(&:id)).pluck(:project_id, :role).to_h
     ses_projets.map do |p|
-      porteurs = p.groupes_porteurs(compte).pluck(:name)
+      holders = p.groupes_porteurs(compte).pluck(:name)
       { id: p.id, nom: p.name, url: "/app/projects/#{p.id}", archive: p.status == "archived",
-        role: roles[p.id], dernier_humain: p.last_human_member?(compte), groupes: porteurs }
+        role: roles[p.id], dernier_humain: p.last_human_member?(compte), groupes: holders }
     end
   end
 
@@ -136,7 +136,7 @@ class ContactAcces
       admin: adhesion&.admin? || false,
       projets: adhesion ? ses_projets.size : 0,
       projets_lisibles: adhesion ? Project.readable_in_hub(compte, hub).count : 0,
-      lentilles: adhesion ? lentilles_gouvernees.map { |cle| I18n.t("interface.#{cle}") } : []
+      lentilles: adhesion ? lentilles_gouvernees.map { |key| I18n.t("interface.#{key}") } : []
     }
   end
 end

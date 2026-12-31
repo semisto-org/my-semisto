@@ -27,17 +27,17 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
 
   def en_coulisse(&) = Current.set(session: nil, user: @autre, &)
 
-  def projet(nom, membre: false, hub: @hub, **attrs)
+  def projet(name, membre: false, hub: @hub, **attrs)
     en_coulisse do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: "invite_only", **attrs)
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only", **attrs)
       p.project_memberships.create!(user: @moi) if membre
       p.project_memberships.create!(user: @autre)
       [ p, p.install_tool!(kind: "todoset", name: "Tâches", creator: @autre).root_recording ]
     end
   end
 
-  def liste(titre, parent: @todoset, projet: @projet)
-    en_coulisse { Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Todolist.new, title: titre) }
+  def liste(title, parent: @todoset, projet: @projet)
+    en_coulisse { Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Todolist.new, title: title) }
   end
 
   def lire(id = @projet.id)
@@ -46,29 +46,29 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["hill_chart"]
   end
 
-  def ecrire(verbe, chemin, corps = {}, hub: @hub)
-    send(verbe, chemin, params: corps.to_json,
+  def ecrire(verb, path, body = {}, hub: @hub)
+    send(verb, path, params: body.to_json,
                         headers: { "Content-Type" => "application/json", "Origin" => ORIGINE, "X-Hub-Id" => hub.id.to_s })
   end
 
-  def chemin(suite) = "/api/v1/my/projects/#{@projet.id}/#{suite}"
+  def chemin(rest) = "/api/v1/my/projects/#{@projet.id}/#{rest}"
 
   test "la colline : listes suivies ou non, positions, couleurs, instantanés du plus récent au plus ancien" do
     en_coulisse do
       HillChartSnapshot.record!(@todoset, actor: @autre, dragged: { @printemps.id.to_s => 10 }, note: "<p>Début</p>")
       HillChartSnapshot.record!(@todoset, actor: @autre, dragged: { @printemps.id.to_s => 55 })
     end
-    colline = lire
-    assert_equal @todoset.id, colline.dig("todoset", "id")
-    assert_equal false, colline.dig("projet", "read_only")
-    assert_equal [ "Printemps", "Été" ], colline["listes"].map { _1["title"] }
-    assert_equal [ true, false ], colline["listes"].map { _1["suivie"] }
-    assert_equal 55, colline["listes"].first["position"]
-    assert_match(/\A#/, colline["listes"].first["couleur"])
-    assert_equal [ 55, 10 ], colline["instantanes"].map { _1["points"].first["position"] }
-    assert_equal "Début", Nokogiri::HTML5.fragment(colline["instantanes"].last["note_html"]).text.strip
-    assert_equal @autre.display_name, colline["instantanes"].first.dig("auteur", "name")
-    assert_includes colline["personnes"].map { _1["id"] }, @moi.id
+    hill = lire
+    assert_equal @todoset.id, hill.dig("todoset", "id")
+    assert_equal false, hill.dig("projet", "read_only")
+    assert_equal [ "Printemps", "Été" ], hill["listes"].map { _1["title"] }
+    assert_equal [ true, false ], hill["listes"].map { _1["suivie"] }
+    assert_equal 55, hill["listes"].first["position"]
+    assert_match(/\A#/, hill["listes"].first["couleur"])
+    assert_equal [ 55, 10 ], hill["instantanes"].map { _1["points"].first["position"] }
+    assert_equal "Début", Nokogiri::HTML5.fragment(hill["instantanes"].last["note_html"]).text.strip
+    assert_equal @autre.display_name, hill["instantanes"].first.dig("auteur", "name")
+    assert_includes hill["personnes"].map { _1["id"] }, @moi.id
   end
 
   test "un instantané garde fidèle une liste retirée du suivi depuis" do
@@ -76,9 +76,9 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
       HillChartSnapshot.record!(@todoset, actor: @autre, dragged: { @printemps.id.to_s => 40 })
       @printemps.recordable.untrack_on_hill!
     end
-    colline = lire
-    assert_equal [ false, false ], colline["listes"].map { _1["suivie"] }
-    assert_equal [ "Printemps" ], colline["instantanes"].first["points"].map { _1["title"] }
+    hill = lire
+    assert_equal [ false, false ], hill["listes"].map { _1["suivie"] }
+    assert_equal [ "Printemps" ], hill["instantanes"].first["points"].map { _1["title"] }
   end
 
   test "enregistrer une mise à jour : positions bornées, note, instantané daté, abonnés prévenus" do
@@ -95,14 +95,14 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
   end
 
   test "ne prévenir personne, ou des personnes précises du projet seulement" do
-    etranger = User.create!(email_address: "etranger.exemple@exemple.org", password: "password")
+    foreign = User.create!(email_address: "etranger.exemple@exemple.org", password: "password")
     assert_no_difference -> { Notification.where(recipient: @autre, kind: "hill_chart").count } do
       ecrire :post, chemin("hill_chart/updates"), { positions: {}, notify: "none" }
     end
     assert_response :created
     assert_difference -> { Notification.where(recipient: @autre, kind: "hill_chart").count }, 1 do
-      assert_no_difference -> { Notification.where(recipient: etranger, kind: "hill_chart").count } do
-        ecrire :post, chemin("hill_chart/updates"), { positions: {}, notify: "selected", notify_user_ids: [ @autre.id, etranger.id ] }
+      assert_no_difference -> { Notification.where(recipient: foreign, kind: "hill_chart").count } do
+        ecrire :post, chemin("hill_chart/updates"), { positions: {}, notify: "selected", notify_user_ids: [ @autre.id, foreign.id ] }
       end
     end
     assert_response :created
@@ -119,40 +119,40 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
   end
 
   test "suivre la liste d'un autre projet : introuvable" do
-    ailleurs, todoset = projet("Autre", membre: true)
-    l = liste("Là", parent: todoset, projet: ailleurs)
+    elsewhere, todoset = projet("Autre", membre: true)
+    l = liste("Là", parent: todoset, projet: elsewhere)
     ecrire :post, chemin("hill_chart/lists/#{l.id}/tracking")
     assert_response :not_found
     assert_not l.recordable.reload.tracked_on_hill?
   end
 
   test "un lecteur lit la colline mais n'écrit pas (403 read_only_project)" do
-    lecture, todoset = projet("Pépinière")
-    l = liste("Boutures", parent: todoset, projet: lecture)
+    reading, todoset = projet("Pépinière")
+    l = liste("Boutures", parent: todoset, projet: reading)
     en_coulisse { l.recordable.track_on_hill!(todoset) }
-    assert_equal true, lire(lecture.id).dig("projet", "read_only")
+    assert_equal true, lire(reading.id).dig("projet", "read_only")
 
-    ecrire :post, "/api/v1/my/projects/#{lecture.id}/hill_chart/updates", { positions: { l.id => 80 } }
+    ecrire :post, "/api/v1/my/projects/#{reading.id}/hill_chart/updates", { positions: { l.id => 80 } }
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
     assert_not_equal 80, l.recordable.reload.hill_position
-    ecrire :delete, "/api/v1/my/projects/#{lecture.id}/hill_chart/lists/#{l.id}/tracking"
+    ecrire :delete, "/api/v1/my/projects/#{reading.id}/hill_chart/lists/#{l.id}/tracking"
     assert_response :forbidden
     assert l.recordable.reload.tracked_on_hill?
   end
 
   test "un lecteur ne dépose pas de modèle (403 read_only_project)" do
-    lecture, = projet("Pépinière")
+    reading, = projet("Pépinière")
     m = modele
-    ecrire :post, "/api/v1/my/projects/#{lecture.id}/template_copies", { template_id: m.id }
+    ecrire :post, "/api/v1/my/projects/#{reading.id}/template_copies", { template_id: m.id }
     assert_response :forbidden
     assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
   end
 
   test "un projet d'un hub dont je ne suis pas membre, ou sans outil Tâches : introuvable" do
     memberships(:one_catalunya).delete
-    ailleurs, = projet("Ailleurs", hub: hubs(:catalunya), membre: true, access: "all_access")
-    get "/api/v1/my/projects/#{ailleurs.id}/hill_chart"
+    elsewhere, = projet("Ailleurs", hub: hubs(:catalunya), membre: true, access: "all_access")
+    get "/api/v1/my/projects/#{elsewhere.id}/hill_chart"
     assert_response :not_found
 
     @hub.disable_tool!("todoset")
@@ -185,8 +185,8 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
 
   # ── Utiliser un modèle de liste ─────────────────────────────────────────────
 
-  def modele(nom = "Plantation", hub: @hub, lignes: "Commander les plants | J-7\nPlanter | J\nRanger le matériel")
-    m = TodolistTemplate.create!(hub: hub, name: nom, creator: @autre)
+  def modele(name = "Plantation", hub: @hub, lignes: "Commander les plants | J-7\nPlanter | J\nRanger le matériel")
+    m = TodolistTemplate.create!(hub: hub, name: name, creator: @autre)
     m.replace_items_from_text!(lignes)
     m
   end
@@ -212,26 +212,26 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
       ecrire :post, chemin("template_copies"), { template_id: m.id, anchor: "2027-03-15" }
     end
     assert_response :created
-    liste = Recording.find(JSON.parse(response.body).dig("liste", "id"))
-    assert_equal @todoset.id, liste.parent_id
-    assert_equal "Plantation", liste.title
-    taches = liste.children.order(:position, :created_at)
-    assert_equal [ "Commander les plants", "Planter", "Ranger le matériel" ], taches.map(&:title)
-    assert_equal [ Date.new(2027, 3, 8), Date.new(2027, 3, 15), nil ], taches.map { _1.recordable.due_on }
+    list = Recording.find(JSON.parse(response.body).dig("liste", "id"))
+    assert_equal @todoset.id, list.parent_id
+    assert_equal "Plantation", list.title
+    tasks = list.children.order(:position, :created_at)
+    assert_equal [ "Commander les plants", "Planter", "Ranger le matériel" ], tasks.map(&:title)
+    assert_equal [ Date.new(2027, 3, 8), Date.new(2027, 3, 15), nil ], tasks.map { _1.recordable.due_on }
   end
 
   test "une date d'ancrage illisible retombe sur aujourd'hui" do
     m = modele
     ecrire :post, chemin("template_copies"), { template_id: m.id, anchor: "pas une date" }
     assert_response :created
-    liste = Recording.find(JSON.parse(response.body).dig("liste", "id"))
-    assert_equal Date.current, liste.children.order(:position, :created_at).second.recordable.due_on
+    list = Recording.find(JSON.parse(response.body).dig("liste", "id"))
+    assert_equal Date.current, list.children.order(:position, :created_at).second.recordable.due_on
   end
 
   test "un modèle d'un autre hub : introuvable, rien n'est déposé" do
-    autre = modele("Plantilla", hub: hubs(:catalunya))
+    other = modele("Plantilla", hub: hubs(:catalunya))
     assert_no_difference -> { Recording.count } do
-      ecrire :post, chemin("template_copies"), { template_id: autre.id }
+      ecrire :post, chemin("template_copies"), { template_id: other.id }
     end
     assert_response :not_found
   end
@@ -275,15 +275,15 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
 
   test "un instantané d'un autre projet, d'un autre hub ou inconnu : 404" do
     snap = instantane
-    autre_projet, = projet("Potager", membre: true)
-    lire_instantane(snap, projet_id: autre_projet.id)
+    other_project, = projet("Potager", membre: true)
+    lire_instantane(snap, projet_id: other_project.id)
     assert_response :not_found
     lire_instantane(snap, projet_id: 0)
     assert_response :not_found
     get "/api/v1/my/projects/#{@projet.id}/hill_chart/snapshots/0"
     assert_response :not_found
-    etranger, = projet("Plantilla", hub: hubs(:catalunya))
-    lire_instantane(snap, projet_id: etranger.id)
+    foreign, = projet("Plantilla", hub: hubs(:catalunya))
+    lire_instantane(snap, projet_id: foreign.id)
     assert_response :not_found
   end
 end

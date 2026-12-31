@@ -57,12 +57,12 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # constante un jour, ce test le suit sans mentir — ce qu'il refuse, c'est que
   # les deux écrans se mettent à diverger.
   test "les deux calendriers partagent le même défaut, quel qu'il soit" do
-    attendu = CalendarBands::DEFAULT_CALENDAR_VIEW
-    grille  = attendu == "calendar"
+    expected = CalendarBands::DEFAULT_CALENDAR_VIEW
+    grid  = expected == "calendar"
 
     get calendar_path(ancienne: 1)
-    assert_select "[data-testid=calendar-grid]", grille ? 1 : 0
-    assert_select "[data-testid=calendar-agenda]", grille ? 0 : 1
+    assert_select "[data-testid=calendar-grid]", grid ? 1 : 0
+    assert_select "[data-testid=calendar-agenda]", grid ? 0 : 1
   end
 
   # La liste blanche tient : une vue inconnue retombe sur le DÉFAUT, elle ne
@@ -81,8 +81,8 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-testid=view-calendar][aria-selected=true]", 1
     assert_select "[data-testid=view-agenda][aria-selected=false]", 1
-    lien = css_select("[data-testid=view-agenda]").first
-    assert_includes lien["href"].to_s, "view=agenda",
+    link = css_select("[data-testid=view-agenda]").first
+    assert_includes link["href"].to_s, "view=agenda",
       "sans ce paramètre, « Agenda » renverrait sur la grille"
   end
 
@@ -90,14 +90,14 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # ramène bien à la grille. Les deux calendriers, parce que ce sont deux vues
   # distinctes qui construisent chacune leurs `href`.
   test "depuis l'agenda, le bouton Calendrier ramène à la grille" do
-    [ [ calendar_path(view: "agenda", ancienne: 1), "calendar-grid" ] ].each do |chemin, grille|
-      get chemin
+    [ [ calendar_path(view: "agenda", ancienne: 1), "calendar-grid" ] ].each do |path, grid|
+      get path
       assert_select "[data-testid=view-agenda][aria-selected=true]", 1
-      lien = css_select("[data-testid=view-calendar]").first
-      assert_includes lien["href"].to_s, "view=calendar"
+      link = css_select("[data-testid=view-calendar]").first
+      assert_includes link["href"].to_s, "view=calendar"
 
-      get lien["href"].to_s
-      assert_select "[data-testid=#{grille}]", 1, "l'aller-retour Agenda → Calendrier doit marcher"
+      get link["href"].to_s
+      assert_select "[data-testid=#{grid}]", 1, "l'aller-retour Agenda → Calendrier doit marcher"
       assert_select "[data-testid=calendar-agenda]", 0
     end
   end
@@ -113,8 +113,8 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   test "l'agenda n'a pas de cadre" do
     get calendar_path(view: "agenda", month: @demain.strftime("%Y-%m"), ancienne: 1)
 
-    conteneur = css_select("[data-testid=calendar-agenda]").first
-    classes = conteneur["class"].to_s
+    container = css_select("[data-testid=calendar-agenda]").first
+    classes = container["class"].to_s
     assert_not_includes classes, "rounded", "leur agenda n'est pas une carte"
     assert_not_includes classes, "border", "aucune bordure périphérique"
     assert_not_includes classes, "bg-", "aucun fond propre"

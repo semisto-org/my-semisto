@@ -32,21 +32,21 @@ class EnvoiDurciTest < ActionDispatch::IntegrationTest
 
   # --- 1. Le marqueur forgé -------------------------------------------------
 
-  def forger(marqueur)
+  def forger(marker)
     post "/rails/active_storage/direct_uploads", as: :json,
          params: { blob: { filename: "faux.png", byte_size: PNG.bytesize, checksum: OpenSSL::Digest::MD5.base64digest(PNG),
-                           content_type: "image/png", metadata: { "api_upload" => marqueur, "autre" => "reste" } } }
+                           content_type: "image/png", metadata: { "api_upload" => marker, "autre" => "reste" } } }
     assert_response :success, response.body
     ActiveStorage::Blob.find_signed(json["signed_id"])
   end
 
   test "le point d'entrée natif retire le marqueur forgé : un blob de membre ne s'attache pas" do
-    membre = @autre_user.member
-    blob = forger({ "member_id" => membre.id, "hub_id" => @hub.id, "purpose" => "mission_photo" })
+    member = @autre_user.member
+    blob = forger({ "member_id" => member.id, "hub_id" => @hub.id, "purpose" => "mission_photo" })
     assert_nil blob.metadata["api_upload"]
     assert_equal "reste", blob.metadata["autre"], "les autres métadonnées passent"
     assert_raises(ApiDirectUpload::Refused) do
-      ApiDirectUpload.blob_for!(blob.signed_id, member: membre, hub: @hub, purpose: "mission_photo")
+      ApiDirectUpload.blob_for!(blob.signed_id, member: member, hub: @hub, purpose: "mission_photo")
     end
   end
 
@@ -76,18 +76,18 @@ class EnvoiDurciTest < ActionDispatch::IntegrationTest
   end
 
   test "portail : le signed_id d'une autre personne, d'un autre hub ou d'un autre usage est refusé" do
-    autre_hub = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
+    other_hub = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
     {
       "autre personne" => reserver!(user: @autre_user),
-      "autre hub" => reserver!(hub: autre_hub),
+      "autre hub" => reserver!(hub: other_hub),
       "autre usage" => reserver!(purpose: "marketplace_photo"),
       "blob étranger" => ActiveStorage::Blob.create_and_upload!(io: StringIO.new(PNG), filename: "x.png").signed_id,
       "octets absents" => reserver!(envoyer: false)
-    }.each do |cas, signed_id|
+    }.each do |item, signed_id|
       enregistrer_portail([ { image: signed_id } ])
-      assert_response :unprocessable_content, cas
-      assert_includes %w[invalid_signed_id upload_incomplete], code, cas
-      assert_empty @mission.reload.photos, cas
+      assert_response :unprocessable_content, item
+      assert_includes %w[invalid_signed_id upload_incomplete], code, item
+      assert_empty @mission.reload.photos, item
     end
   end
 
@@ -101,24 +101,24 @@ class EnvoiDurciTest < ActionDispatch::IntegrationTest
   test "portail : une photo déjà attachée à la mission reste conservable, par son signed_id comme par son id" do
     @mission.assign_rows(photos: { "a" => { "image" => Rack::Test::UploadedFile.new(file_fixture("avatar.png"), "image/png"), "caption" => "Avant" } })
     @mission.save!
-    existante = @mission.photos.sole
-    enregistrer_portail([ { image: existante.image.blob.signed_id, caption: "Gardée" } ])
+    existing = @mission.photos.sole
+    enregistrer_portail([ { image: existing.image.blob.signed_id, caption: "Gardée" } ])
     assert_response :success, response.body
-    assert_equal [ existante.id ], @mission.reload.photos.map(&:id)
-    assert_equal "Gardée", existante.reload.caption
-    assert existante.image.attached?
+    assert_equal [ existing.id ], @mission.reload.photos.map(&:id)
+    assert_equal "Gardée", existing.reload.caption
+    assert existing.image.attached?
 
-    enregistrer_portail([ { id: existante.id, caption: "Par id" }, { image: reserver!, caption: "Nouvelle" } ])
+    enregistrer_portail([ { id: existing.id, caption: "Par id" }, { image: reserver!, caption: "Nouvelle" } ])
     assert_response :success, response.body
     assert_equal [ "Par id", "Nouvelle" ], @mission.reload.photos.map(&:caption)
-    assert_equal existante.id, @mission.photos.first.id
+    assert_equal existing.id, @mission.photos.first.id
   end
 
   test "portail : la photo d'une AUTRE mission ne se réutilise pas" do
-    autre = Mission.create!(hub: @hub, title: "Autre mission", places: 1)
-    autre.assign_rows(photos: { "a" => { "image" => Rack::Test::UploadedFile.new(file_fixture("avatar.png"), "image/png") } })
-    autre.save!
-    enregistrer_portail([ { image: autre.photos.sole.image.blob.signed_id } ])
+    other = Mission.create!(hub: @hub, title: "Autre mission", places: 1)
+    other.assign_rows(photos: { "a" => { "image" => Rack::Test::UploadedFile.new(file_fixture("avatar.png"), "image/png") } })
+    other.save!
+    enregistrer_portail([ { image: other.photos.sole.image.blob.signed_id } ])
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", code
     assert_empty @mission.reload.photos
@@ -143,8 +143,8 @@ class EnvoiDurciTest < ActionDispatch::IntegrationTest
   # --- 3 bis. Côté équipe (jeton) --------------------------------------------
 
   def entetes(user)
-    jeton = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}", scopes: %w[projecto])
-    { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
   test "équipe : le signed_id d'un autre est refusé, un envoi normal accepté, la photo existante conservée" do

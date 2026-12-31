@@ -73,11 +73,11 @@ module Projects
       # le PROJET, `project_site_analysis_path(@design)`, jamais sur l'id de ce
       # recording : un contenant non persisté ne casse aucune URL.)
       recordable = klass.new
-      titre = t("conceptio.analysis.#{type.underscore}.title")
-      return Recording.new(bucket: @design, creator: Current.user, recordable: recordable, title: titre) unless
+      title = t("conceptio.analysis.#{type.underscore}.title")
+      return Recording.new(bucket: @design, creator: Current.user, recordable: recordable, title: title) unless
         @design.writable_by?(Current.user)
 
-      Recording.compose!(bucket: @design, creator: Current.user, recordable: recordable, title: titre)
+      Recording.compose!(bucket: @design, creator: Current.user, recordable: recordable, title: title)
     end
 
     def methodology_recordings

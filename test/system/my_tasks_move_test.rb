@@ -23,21 +23,21 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
     sign_in_as @user
   end
 
-  def projet!(nom)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user)
+  def projet!(name)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user)
     p.project_memberships.create!(user: @user)
     p
   end
 
-  def liste!(projet, set, titre)
-    Recording.compose!(bucket: projet, creator: @user, parent: set, recordable: Todolist.new, title: titre)
+  def liste!(project, set, title)
+    Recording.compose!(bucket: project, creator: @user, parent: set, recordable: Todolist.new, title: title)
   end
 
   # 2026-10-30 — le menu se cherche : il s'ouvre déjà déplié, la recherche prête.
-  def choisir_destination(recherche, liste)
-    find("[data-testid=task-move-search]", visible: true).fill_in(with: recherche)
-    find("[data-testid=task-move-list] button", text: liste, exact_text: true).click
-    assert_selector "[data-testid=task-move-button]", text: liste
+  def choisir_destination(search, list)
+    find("[data-testid=task-move-search]", visible: true).fill_in(with: search)
+    find("[data-testid=task-move-list] button", text: list, exact_text: true).click
+    assert_selector "[data-testid=task-move-button]", text: list
   end
 
   def ouvrir_popup
@@ -49,18 +49,18 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
 
   test "replié, le formulaire « Nouvelle tâche » ne laisse aucun blanc ; ouvert, il reprend sa place" do
     ouvrir_popup
-    hauteur = -> { page.evaluate_script("document.querySelector('#quick-task').getBoundingClientRect().height").round }
-    attendre_en_base!("le formulaire replié occupe encore de la place") { hauteur.call.zero? }
+    height = -> { page.evaluate_script("document.querySelector('#quick-task').getBoundingClientRect().height").round }
+    attendre_en_base!("le formulaire replié occupe encore de la place") { height.call.zero? }
     screenshot_desktop("1-popup-sans-blanc")
 
     find("[data-testid=quick-task-open]").click
     assert_selector "[data-testid=quick-task-title]", visible: true
-    attendre_en_base!("le formulaire ouvert n'a pas repris sa place") { hauteur.call > 80 }
+    attendre_en_base!("le formulaire ouvert n'a pas repris sa place") { height.call > 80 }
   end
 
   test "déplacer une tâche vers une liste d'un autre projet, puis ranger un rappel, sans quitter la popup" do
     ouvrir_popup
-    depart = current_path
+    departure = current_path
 
     within("[data-testid=my-task]", text: "Commander les graines") { find("[data-testid=task-move-open]").click }
     assert_selector "[data-testid=task-move-form]", visible: true
@@ -84,7 +84,7 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=my-reminder]"
     assert_selector "[data-testid=my-task]", text: "Appeler le pépiniériste"
     screenshot_desktop("5-rappel-range")
-    assert_equal depart, current_path
+    assert_equal departure, current_path
   end
 
   # 2026-10-30 (Michael) — « quand on clique sur une des icônes pour déplacer une
@@ -94,30 +94,30 @@ class MyTasksMoveSystemTest < ApplicationSystemTestCase
   test "ouvrir « Déplacer » sur une tâche du bas garde la position du panneau" do
     12.times { |i| TodoComposer.add!(@semis, creator: @user, attrs: { title: "Semer la planche #{i + 1}", assignee_ids: [ @user.id ] }) }
     ouvrir_popup
-    defile = -> { page.evaluate_script("document.querySelector('[data-testid=my-tasks-popup]').scrollTop").to_i }
-    derniere = all("[data-testid=my-task]").last
-    page.execute_script("arguments[0].scrollIntoView({ block: 'end' })", derniere)
-    avant = defile.call
-    assert_operator avant, :>, 100, "le panneau devait défiler pour atteindre la dernière tâche"
+    scrolled = -> { page.evaluate_script("document.querySelector('[data-testid=my-tasks-popup]').scrollTop").to_i }
+    last = all("[data-testid=my-task]").last
+    page.execute_script("arguments[0].scrollIntoView({ block: 'end' })", last)
+    before = scrolled.call
+    assert_operator before, :>, 100, "le panneau devait défiler pour atteindre la dernière tâche"
 
-    within(derniere) { find("[data-testid=task-move-open]").click }
+    within(last) { find("[data-testid=task-move-open]").click }
     assert_selector "[data-testid=task-move-search]", visible: true
-    attendre_en_base!("le panneau est remonté en haut") { defile.call >= avant }
-    dans_la_vue = <<~JS
+    attendre_en_base!("le panneau est remonté en haut") { scrolled.call >= before }
+    in_view = <<~JS
       (() => { const d = document.querySelector('[data-testid=my-tasks-popup]').getBoundingClientRect();
                const f = document.querySelector('[data-testid=task-move]').getBoundingClientRect();
                return f.top >= d.top && f.bottom <= d.bottom + 1 })()
     JS
-    attendre_en_base!("le formulaire « Déplacer » n'est pas dans la vue") { page.evaluate_script(dans_la_vue) }
+    attendre_en_base!("le formulaire « Déplacer » n'est pas dans la vue") { page.evaluate_script(in_view) }
   end
 
   private
 
   # Le projet ne demande que la vue large (instructions du projet).
-  def screenshot_desktop(nom)
+  def screenshot_desktop(name)
     dir = Rails.root.join("tmp", "screenshots", "mes-taches-deplacer")
     FileUtils.mkdir_p(dir)
     page.driver.browser.manage.window.resize_to(*DESKTOP)
-    page.save_screenshot(dir.join("#{nom}-desktop.png").to_s)
+    page.save_screenshot(dir.join("#{name}-desktop.png").to_s)
   end
 end

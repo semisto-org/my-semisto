@@ -29,13 +29,13 @@ class ParticipantsDockTest < ApplicationSystemTestCase
 
     # 2026-10-28 — un ONGLET ordinaire : le nom de l'outil, qui mène à l'outil.
     assert_no_selector "[data-testid=participant-list-academio-tile]"
-    tuile = find("[data-testid=project-tabs] a", text: I18n.t("ui.tool_participant_list"))
-    assert_equal participant_list_path(@training), URI(tuile[:href]).path
+    tile = find("[data-testid=project-tabs] a", text: I18n.t("ui.tool_participant_list"))
+    assert_equal participant_list_path(@training), URI(tile[:href]).path
     screenshot_responsive("dock-academy-tuile")
 
     # Suivre le lien de la tuile — navigation par `visit` (Turbo/selenium peu fiable
     # sur un lien dans un wrapper draggable, cf. academio_activities_test).
-    visit tuile[:href]
+    visit tile[:href]
     # Refonte, étape 6 — le h1 de la page Formation est le nom de la session.
     assert_selector "h1", text: @activity.name
     # 2026-10-28 — une session Academy n'a pas de fil vers le projet.

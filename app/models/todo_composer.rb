@@ -24,12 +24,12 @@ class TodoComposer
   # déjà assignées (`deja`) lèvent `NotProjectMembers`. Un assigné déjà présent
   # qui a quitté le projet reste accepté au renvoi du formulaire. Les clés
   # d'ids sont lues telles qu'elles viennent du formulaire (blancs écartés).
-  def self.borner_assignes!(bucket, *listes, deja: [])
-    demandes = listes.flat_map { |l| Array(l) }.reject(&:blank?).map(&:to_i).uniq - Array(deja).map(&:to_i)
-    return if demandes.empty?
+  def self.borner_assignes!(bucket, *lists, deja: [])
+    requests = lists.flat_map { |l| Array(l) }.reject(&:blank?).map(&:to_i).uniq - Array(deja).map(&:to_i)
+    return if requests.empty?
 
-    intrus = demandes - bucket.assignable_users.where(id: demandes).pluck(:id)
-    raise NotProjectMembers, intrus if intrus.any?
+    intruder = requests - bucket.assignable_users.where(id: requests).pluck(:id)
+    raise NotProjectMembers, intruder if intruder.any?
   end
 
   # #598/#601 — la naissance complète. `attrs` porte les clés du formulaire :
@@ -79,10 +79,10 @@ class TodoComposer
     borner_assignes!(recording.bucket, (attrs[:assignee_ids] if attrs.key?(:assignee_ids)), deja: todo.assignee_ids)
     borner_assignes!(recording.bucket, attrs[:subtask_assignee_ids]) if attrs[:subtask_titles].present?
     recording.update!(title: attrs[:title]) if attrs.key?(:title) && attrs[:title].present?
-    champs = {}
-    champs[:due_on] = attrs[:due_on].presence if attrs.key?(:due_on)
-    champs[:notes] = attrs[:notes] if attrs.key?(:notes)
-    todo.update!(champs) if champs.any?
+    fields = {}
+    fields[:due_on] = attrs[:due_on].presence if attrs.key?(:due_on)
+    fields[:notes] = attrs[:notes] if attrs.key?(:notes)
+    todo.update!(fields) if fields.any?
     todo.assignee_ids = Array(attrs[:assignee_ids]).reject(&:blank?) if attrs.key?(:assignee_ids)
     # #600 — la clé PRÉSENTE mais vide vide la liste.
     todo.completion_watcher_ids = Array(attrs[:completion_watcher_ids]) if attrs.key?(:completion_watcher_ids)
@@ -131,22 +131,22 @@ class TodoComposer
   # pied ne positionne que si la liste est déjà numérotée : poser une position
   # sur une liste de NULLs enverrait la nouvelle tâche EN TÊTE.
   def self.insertion_position(list, apres: nil, en_tete: false)
-    freres = list.children.where(recordable_type: "Todo")
+    siblings = list.children.where(recordable_type: "Todo")
     if apres.present?
-      repere = freres.active.find(apres)
-      if repere.position.nil?
+      landmark = siblings.active.find(apres)
+      if landmark.position.nil?
         list.number_todo_children!
-        repere.reload
+        landmark.reload
       end
-      pos = repere.position + 1
-      freres.where(position: pos..).update_all("position = position + 1")
+      pos = landmark.position + 1
+      siblings.where(position: pos..).update_all("position = position + 1")
       pos
     elsif en_tete.present?
       # T-l — née EN TÊTE : tout le monde recule d'un cran, la nouvelle prend 0.
-      freres.active.where(position: nil).exists? && list.number_todo_children!
-      freres.where.not(position: nil).update_all("position = position + 1")
+      siblings.active.where(position: nil).exists? && list.number_todo_children!
+      siblings.where.not(position: nil).update_all("position = position + 1")
       0
-    elsif (max = freres.maximum(:position))
+    elsif (max = siblings.maximum(:position))
       max + 1
     end
   end
@@ -156,17 +156,17 @@ class TodoComposer
   # écarter d'abord décalerait tout ce qui suit, et une tâche partirait chez
   # quelqu'un d'autre en silence. Le bornage aux membres vit sur `Assigning`.
   def self.compose_subtasks(parent, titles, creator:, assignee_ids: nil, due_ons: nil)
-    personnes = Array(assignee_ids)
+    people = Array(assignee_ids)
     dates = Array(due_ons)
-    lignes = Array(titles).each_with_index.filter_map do |brut, i|
-      titre = brut.to_s.squish
-      [ titre, personnes[i].presence, dates[i].presence ] if titre.present?
+    rows = Array(titles).each_with_index.filter_map do |raw, i|
+      title = raw.to_s.squish
+      [ title, people[i].presence, dates[i].presence ] if title.present?
     end
 
-    lignes.each_with_index do |(title, assignee_id, due_on), position|
+    rows.each_with_index do |(title, assigned_id, due_on), position|
       recording = Recording.compose!(bucket: parent.bucket, creator: creator, parent: parent,
                                      recordable: Todo.new(due_on: due_on), title: title, position: position)
-      recording.recordable.assignee_ids = [ assignee_id ] if assignee_id
+      recording.recordable.assignee_ids = [ assigned_id ] if assigned_id
     end
   end
 
@@ -183,15 +183,15 @@ class TodoComposer
       sub = scoped[id.to_s] or next
       next sub.trash! if attrs[:trash].to_s == "1"
 
-      titre = attrs[:title].to_s.squish
-      sub.update!(title: titre) if titre.present? && titre != sub.title
+      title = attrs[:title].to_s.squish
+      sub.update!(title: title) if title.present? && title != sub.title
       todo = sub.recordable
       next unless attrs.key?(:completed)
 
-      voulu = attrs[:completed].to_s == "1"
-      if voulu && !todo.completed?
+      wanted = attrs[:completed].to_s == "1"
+      if wanted && !todo.completed?
         todo.complete!(by: actor)
-      elsif !voulu && todo.completed?
+      elsif !wanted && todo.completed?
         todo.reopen!
       end
     end
@@ -204,25 +204,25 @@ class TodoComposer
     return unless attrs.key?(:recurrence)
     return if todo.instance?
 
-    regle = TodoSeries.recurrence_attributes(
+    rule = TodoSeries.recurrence_attributes(
       recurrence: attrs[:recurrence], due_on: todo.due_on,
       recurrence_until: attrs.key?(:recurrence_until) ? attrs[:recurrence_until] : todo.recurrence_until
     )
 
-    if regle[:recurrence] == "none"
+    if rule[:recurrence] == "none"
       TodoSeries.new(todo).stop! if todo.series?
       return
     end
 
-    todo.update!(**regle)
+    todo.update!(**rule)
     TodoSeries.new(todo).requeue!
   end
 
   # Un hash imbriqué venu d'un formulaire ou d'un corps JSON : ses clés sont des
   # ids, impossibles à lister dans un `permit` — seules les clés connues
   # (title, completed, trash) en sont lues ensuite.
-  def self.hash_brut(valeur)
-    valeur.respond_to?(:to_unsafe_h) ? valeur.to_unsafe_h : valeur.to_h
+  def self.hash_brut(value)
+    value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value.to_h
   end
   private_class_method :hash_brut
 end

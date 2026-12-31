@@ -30,23 +30,23 @@ module MySemisto
     end
 
     def manuscript
-      carnet = Carnet.proposed_by_member(current_member).find_by(id: params[:id])
-      return head(:not_found) unless carnet
+      notebook = Carnet.proposed_by_member(current_member).find_by(id: params[:id])
+      return head(:not_found) unless notebook
       return redirect_to(my_semisto_path("/notebooks"), alert: t("carnets.proposals.flash.manuscript_missing")) if params[:manuscript].blank?
 
-      carnet.submit_manuscript!(params[:manuscript])
-      redirect_to my_semisto_path("/notebooks") + "#proposition-#{carnet.id}", notice: t("carnets.proposals.flash.manuscript_sent")
+      notebook.submit_manuscript!(params[:manuscript])
+      redirect_to my_semisto_path("/notebooks") + "#proposition-#{notebook.id}", notice: t("carnets.proposals.flash.manuscript_sent")
     rescue Carnet::Editorial::StepRefused
       redirect_to my_semisto_path("/notebooks"), alert: t("carnets.workshop.flash.stale")
     rescue ActiveRecord::RecordInvalid
-      redirect_to my_semisto_path("/notebooks") + "#proposition-#{carnet.id}", alert: carnet.errors.full_messages.to_sentence
+      redirect_to my_semisto_path("/notebooks") + "#proposition-#{notebook.id}", alert: notebook.errors.full_messages.to_sentence
     end
 
     def destroy
-      carnet = Carnet.proposed_by_member(current_member).find_by(id: params[:id])
-      return head(:not_found) unless carnet&.withdrawable?
+      notebook = Carnet.proposed_by_member(current_member).find_by(id: params[:id])
+      return head(:not_found) unless notebook&.withdrawable?
 
-      carnet.destroy!
+      notebook.destroy!
       redirect_to my_semisto_path("/notebooks"), notice: t("carnets.proposals.flash.withdrawn")
     end
 

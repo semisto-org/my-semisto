@@ -74,31 +74,31 @@ class ProjectTest < ActiveSupport::TestCase
   # ── #995 — « activité annulée », une seule définition ───────────────────────
   test "academy_cancelled ne retient que les activités Academy annulées" do
     hub = hubs(:wallonie)
-    annulee = Project.create!(hub: hub, name: "Cursus annulé", kind: "academy",
+    cancelled = Project.create!(hub: hub, name: "Cursus annulé", kind: "academy",
                               academy_status: "cancelled", creator: users(:one))
-    vivante = Project.create!(hub: hub, name: "Cursus vivant", kind: "academy",
+    live = Project.create!(hub: hub, name: "Cursus vivant", kind: "academy",
                               academy_status: "confirmed", creator: users(:one))
     # Un projet ordinaire porte le défaut de colonne de `academy_status` : il
     # n'est jamais « annulé » au sens Academy, quoi que dise la colonne.
-    ordinaire = Project.create!(hub: hub, name: "Cercle IT", kind: "circle", creator: users(:one))
-    ordinaire.update_column(:academy_status, "cancelled")
+    ordinary = Project.create!(hub: hub, name: "Cercle IT", kind: "circle", creator: users(:one))
+    ordinary.update_column(:academy_status, "cancelled")
 
-    assert_equal [ annulee.id ], Project.academy_cancelled.where(id: [ annulee, vivante, ordinaire ]).pluck(:id)
-    assert_equal [ vivante.id, ordinaire.id ].sort,
-                 Project.not_academy_cancelled.where(id: [ annulee, vivante, ordinaire ]).pluck(:id).sort
+    assert_equal [ cancelled.id ], Project.academy_cancelled.where(id: [ cancelled, live, ordinary ]).pluck(:id)
+    assert_equal [ live.id, ordinary.id ].sort,
+                 Project.not_academy_cancelled.where(id: [ cancelled, live, ordinary ]).pluck(:id).sort
 
-    assert_predicate annulee, :academy_cancelled?
-    assert_not vivante.academy_cancelled?
-    assert_not ordinaire.reload.academy_cancelled?
+    assert_predicate cancelled, :academy_cancelled?
+    assert_not live.academy_cancelled?
+    assert_not ordinary.reload.academy_cancelled?
   end
 
   test "Recording.not_in_cancelled_activity écarte les recordings d'une activité annulée" do
     hub = hubs(:wallonie)
-    annulee = Project.create!(hub: hub, name: "Annulé", kind: "academy",
+    cancelled = Project.create!(hub: hub, name: "Annulé", kind: "academy",
                               academy_status: "cancelled", creator: users(:one))
-    vivante = Project.create!(hub: hub, name: "Vivant", kind: "academy",
+    live = Project.create!(hub: hub, name: "Vivant", kind: "academy",
                               academy_status: "confirmed", creator: users(:one))
-    ids = [ annulee, vivante ].map do |activity|
+    ids = [ cancelled, live ].map do |activity|
       schedule = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: users(:one)).root_recording
       Recording.compose!(bucket: activity, creator: users(:one), parent: schedule,
                          recordable: ScheduleEntry.new(starts_at: 3.days.from_now), title: "Séance #{activity.name}").id
@@ -108,7 +108,7 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal [ ids.last ], kept
 
     # Filtrer, jamais supprimer : l'annulation levée, le recording revient.
-    annulee.update!(academy_status: "confirmed")
+    cancelled.update!(academy_status: "confirmed")
     assert_equal ids.sort, Recording.not_in_cancelled_activity.where(id: ids).pluck(:id).sort
   end
 
@@ -125,16 +125,16 @@ class ProjectTest < ActiveSupport::TestCase
   # Michael, 2026-10-31 — qui peut-on désigner (assigner, prévenir) ?
   test "assignable_users : les membres sur invitation, tout le hub sur un projet ouvert" do
     hub = hubs(:wallonie)
-    dehors = users(:two)
-    Membership.find_or_create_by!(hub: hub, user: dehors)
+    outside = users(:two)
+    Membership.find_or_create_by!(hub: hub, user: outside)
     p = Project.create!(hub: hub, name: "Pépinière", kind: "circle", creator: users(:one))
     p.project_memberships.create!(user: users(:one))
 
     assert_includes p.assignable_users, users(:one)
-    assert_not_includes p.assignable_users, dehors
+    assert_not_includes p.assignable_users, outside
 
     p.update!(access: "all_access")
-    assert_includes p.assignable_users, dehors
+    assert_includes p.assignable_users, outside
     assert_equal hub.users.count, p.assignable_users.count
   end
 end

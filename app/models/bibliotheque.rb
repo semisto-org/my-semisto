@@ -54,16 +54,16 @@ module Bibliotheque
     return false unless library.is_a?(Library)
     return false unless membre_actif?(user, library.hub)
 
-    dossier = vault_recording
-    while dossier&.recordable_type == "Vault"
-      grants = VaultGroupGrant.where(recording_id: dossier.id).pluck(:group_id)
+    folder = vault_recording
+    while folder&.recordable_type == "Vault"
+      grants = VaultGroupGrant.where(recording_id: folder.id).pluck(:group_id)
       if grants.any?
         group_ids = GroupMembership.where(user_id: user.id, group_id: grants).limit(1)
         return false unless group_ids.exists?
       end
-      parent = dossier.parent
+      parent = folder.parent
       break if parent.nil?
-      dossier = parent
+      folder = parent
     end
     true
   end
@@ -79,21 +79,21 @@ module Bibliotheque
       return membre_actif?(user, recording.bucket.hub) && message_ouvert?(user, recording)
     end
 
-    dossier = recording.recordable_type == "Vault" ? recording : recording.parent
-    return false if dossier.nil?
+    folder = recording.recordable_type == "Vault" ? recording : recording.parent
+    return false if folder.nil?
 
-    peut_voir_dossier?(user, dossier)
+    peut_voir_dossier?(user, folder)
   end
 
   # Le recording vit-il sous la racine des dossiers (et non sous le todoset ni
   # sous le tableau de messages) ?
   def dans_les_dossiers?(recording)
-    noeud = recording
-    while noeud
-      return true if noeud.recordable_type == "Vault"
-      return false if %w[Todoset MessageBoard].include?(noeud.recordable_type)
+    node = recording
+    while node
+      return true if node.recordable_type == "Vault"
+      return false if %w[Todoset MessageBoard].include?(node.recordable_type)
 
-      noeud = noeud.parent
+      node = node.parent
     end
     false
   end
@@ -106,11 +106,11 @@ module Bibliotheque
 
   # Le message du collectif qui porte ce recording (lui-même, ou son ancêtre).
   def message_porteur(recording)
-    noeud = recording
-    while noeud
-      return noeud if noeud.recordable_type == "Message" && noeud.bucket_type == "Library"
+    node = recording
+    while node
+      return node if node.recordable_type == "Message" && node.bucket_type == "Library"
 
-      noeud = noeud.parent
+      node = node.parent
     end
     nil
   end
@@ -119,12 +119,12 @@ module Bibliotheque
     message = message_porteur(recording)
     return true if message.nil?
 
-    groupes = MessageGroupGrant.where(recording_id: message.id).pluck(:group_id)
-    return true if groupes.empty?
+    groups = MessageGroupGrant.where(recording_id: message.id).pluck(:group_id)
+    return true if groups.empty?
     return false if user.nil?
     return true if message.creator_id == user.id
 
-    GroupMembership.exists?(user_id: user.id, group_id: groupes)
+    GroupMembership.exists?(user_id: user.id, group_id: groups)
   end
 
   # Les ids des messages du collectif qu'un utilisateur ne peut PAS lire, en
@@ -132,34 +132,34 @@ module Bibliotheque
   # leur auteur. Sert aux scopes de lecture de la spine, pour que la recherche,
   # « Tout », les références et les listes ne laissent rien passer.
   def messages_fermes(user)
-    restreints = MessageGroupGrant.select(:recording_id)
-    return restreints if user.nil?
+    restricted = MessageGroupGrant.select(:recording_id)
+    return restricted if user.nil?
 
-    ouverts = MessageGroupGrant.where(group_id: GroupMembership.where(user_id: user.id).select(:group_id)).select(:recording_id)
-    mes_messages = Recording.where(creator_id: user.id, bucket_type: "Library", recordable_type: "Message").select(:id)
-    MessageGroupGrant.where.not(recording_id: ouverts).where.not(recording_id: mes_messages).select(:recording_id)
+    open = MessageGroupGrant.where(group_id: GroupMembership.where(user_id: user.id).select(:group_id)).select(:recording_id)
+    my_messages = Recording.where(creator_id: user.id, bucket_type: "Library", recordable_type: "Message").select(:id)
+    MessageGroupGrant.where.not(recording_id: open).where.not(recording_id: my_messages).select(:recording_id)
   end
 
   # Retire d'un scope de recordings de Bibliothèque les messages fermés à cette
   # personne, leurs commentaires et ce qui vit sous ces commentaires. En SQL.
   def sans_messages_fermes(scope, user)
-    fermes = messages_fermes(user)
-    sous_fermes = Recording.unscoped.where(parent_id: fermes).select(:id)
-    scope.where.not(id: fermes)
-         .where("recordings.parent_id IS NULL OR recordings.parent_id NOT IN (#{fermes.to_sql}) " \
-                "AND recordings.parent_id NOT IN (#{sous_fermes.to_sql})")
+    closed = messages_fermes(user)
+    closed_below = Recording.unscoped.where(parent_id: closed).select(:id)
+    scope.where.not(id: closed)
+         .where("recordings.parent_id IS NULL OR recordings.parent_id NOT IN (#{closed.to_sql}) " \
+                "AND recordings.parent_id NOT IN (#{closed_below.to_sql})")
   end
 
   # Qui lit un message du collectif : les membres actifs, bornés à ses groupes
   # quand il est restreint (l'auteur reste dans l'audience).
   def audience_du_message(message_recording)
     hub = message_recording.bucket.hub
-    actifs = membres_actifs(hub)
-    groupes = MessageGroupGrant.where(recording_id: message_recording.id).select(:group_id)
-    return actifs unless MessageGroupGrant.exists?(recording_id: message_recording.id)
+    active = membres_actifs(hub)
+    groups = MessageGroupGrant.where(recording_id: message_recording.id).select(:group_id)
+    return active unless MessageGroupGrant.exists?(recording_id: message_recording.id)
 
-    actifs.where(id: GroupMembership.where(group_id: groupes).select(:user_id))
-          .or(actifs.where(id: message_recording.creator_id))
+    active.where(id: GroupMembership.where(group_id: groups).select(:user_id))
+          .or(active.where(id: message_recording.creator_id))
   end
 
   def peut_ecrire?(user, recording)

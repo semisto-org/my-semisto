@@ -28,15 +28,15 @@ class PaymentsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "Encaisser en attente : sous le verrou du participant, un second lien est refusé" do
-    requetes = []
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, charge| requetes << charge[:sql] }
+    queries = []
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, charge| queries << charge[:sql] }
     post payments_path(participant_recording_id: @participant_rec.id), params: { payment: { amount_euros: "50", status: "pending", kind: "full" } }
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
 
-    verrou = requetes.index { |q| q.match?(/FROM "participants".*FOR UPDATE/m) }
-    insertion = requetes.index { |q| q.start_with?('INSERT INTO "payments"') }
-    assert verrou, "le participant doit être verrouillé"
-    assert insertion && verrou < insertion, "le verrou précède la création du lien"
+    lock = queries.index { |q| q.match?(/FROM "participants".*FOR UPDATE/m) }
+    insertion = queries.index { |q| q.start_with?('INSERT INTO "payments"') }
+    assert lock, "le participant doit être verrouillé"
+    assert insertion && lock < insertion, "le verrou précède la création du lien"
 
     assert_no_difference -> { Payment.count } do
       post payments_path(participant_recording_id: @participant_rec.id), params: { payment: { amount_euros: "50", status: "pending", kind: "full" } }

@@ -24,11 +24,11 @@ class SchemaSansFantomeTest < ActiveSupport::TestCase
     assert_operator tables.size, :>, 100, "le schéma est illisible — le test mesurerait le vide"
 
     migrations = Dir[Rails.root.join("db/migrate/*.rb")].map { |f| File.read(f) }.join("\n")
-    fantomes = tables.reject { |t| migrations.include?(t) }
+    ghosts = tables.reject { |t| migrations.include?(t) }
 
-    assert_empty fantomes, <<~MSG
-      #{fantomes.size} table(s) déclarée(s) dans db/schema.rb qu'aucune migration ne crée :
-      #{fantomes.map { |t| "  · #{t}" }.join("\n")}
+    assert_empty ghosts, <<~MSG
+      #{ghosts.size} table(s) déclarée(s) dans db/schema.rb qu'aucune migration ne crée :
+      #{ghosts.map { |t| "  · #{t}" }.join("\n")}
 
       Une base de dév portant les restes d'un essai abandonné suffit à faire
       voyager une table dans un dump. La production, elle, ne l'aura pas : elle

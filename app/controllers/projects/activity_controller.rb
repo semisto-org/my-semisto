@@ -39,8 +39,8 @@ module Projects
     # `Turbo-Frame`), il se rend toujours : une redirection y ferait un cadre vide.
     def show
       if request.headers["Turbo-Frame"].blank?
-        suite = params.permit(:period).to_h.compact_blank
-        return redirect_to [ "/app/projects/#{@project.id}/activity", suite.to_query.presence ].compact.join("?")
+        rest = params.permit(:period).to_h.compact_blank
+        return redirect_to [ "/app/projects/#{@project.id}/activity", rest.to_query.presence ].compact.join("?")
       end
 
       @digest = Reports::ActivityDigest.new(user: Current.user, hub: current_hub,

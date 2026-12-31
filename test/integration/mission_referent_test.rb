@@ -91,16 +91,16 @@ class MissionReferentTest < ActionDispatch::IntegrationTest
 
   test "l'API prévient aussi le référent, et default_referent nomme celui du hub" do
     mission = mission!
-    jeton = ApiToken.create!(user: users(:one), hub: @hub, name: "cli-referent")
-    headers = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: users(:one), hub: @hub, name: "cli-referent")
+    headers = { "Authorization" => "Bearer #{token.raw_token}" }
     patch "/api/v1/missions/#{mission.id}", params: { referent_id: @admin.id, default_referent: true }, headers: headers
     assert_response :success
     assert_equal @admin, Mission.default_referent_for(@hub.reload)
 
-    jeton2 = ApiToken.create!(user: users(:two), hub: @hub, name: "cli-cécile")
+    token2 = ApiToken.create!(user: users(:two), hub: @hub, name: "cli-cécile")
     assert_enqueued_email_with MissionMailer, :interest, args: ->(args) { args.first.mission_id == mission.id } do
       post "/api/v1/missions/#{mission.id}/interest", params: { note: "Partante" },
-                                                      headers: { "Authorization" => "Bearer #{jeton2.raw_token}" }
+                                                      headers: { "Authorization" => "Bearer #{token2.raw_token}" }
     end
     assert_response :success
   end

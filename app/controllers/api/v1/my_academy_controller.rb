@@ -13,8 +13,8 @@ module Api
       # comme en v1), les sessions à venir puis passées, leur workflow, et
       # « Cette semaine ».
       def activities
-        accueil = ::Academio::AccueilActivites.new(user: Current.user, hub: Current.hub, debut: mois_demande)
-        render json: AcademyActivitiesResource.new(accueil).serialize
+        home = ::Academio::AccueilActivites.new(user: Current.user, hub: Current.hub, debut: mois_demande)
+        render json: AcademyActivitiesResource.new(home).serialize
       end
 
       private

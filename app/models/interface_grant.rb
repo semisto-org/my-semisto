@@ -78,8 +78,8 @@ class InterfaceGrant < ApplicationRecord
     end
   end
 
-  def journaliser!(action, par)
-    Event.create!(action: action, actor: par, target: self,
+  def journaliser!(action, by)
+    Event.create!(action: action, actor: by, target: self,
                   details: { interface: interface, user_id: user_id, hub_id: hub_id, source_hub_id: source_hub_id })
   end
 

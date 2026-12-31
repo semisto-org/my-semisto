@@ -42,15 +42,15 @@ module Api
         # `kind` et `id` désignent le canal comme pour /channel_mutes,
         # `message_id` un message du fil (sa racine est retenue).
         def unfollow_thread
-          racine = fil_demande
-          ThreadUnfollow.unfollow!(Current.user, racine)
-          render json: { following: false, kind: params[:kind], id: params[:id].to_i, thread_root_id: racine.id }, status: :created
+          root = fil_demande
+          ThreadUnfollow.unfollow!(Current.user, root)
+          render json: { following: false, kind: params[:kind], id: params[:id].to_i, thread_root_id: root.id }, status: :created
         end
 
         def follow_thread
-          racine = fil_demande
-          ThreadUnfollow.follow!(Current.user, racine)
-          render json: { following: true, kind: params[:kind], id: params[:id].to_i, thread_root_id: racine.id }
+          root = fil_demande
+          ThreadUnfollow.follow!(Current.user, root)
+          render json: { following: true, kind: params[:kind], id: params[:id].to_i, thread_root_id: root.id }
         end
 
         # POST|DELETE /my/boost_notifications
@@ -163,8 +163,8 @@ module Api
         end
 
         def fil_demande
-          canal = canal_demande
-          messages = canal.is_a?(PingConversation) ? canal.ping_messages : canal.lines
+          channel = canal_demande
+          messages = channel.is_a?(PingConversation) ? channel.ping_messages : channel.lines
           messages.find(params.require(:message_id)).racine_du_fil
         end
 
@@ -187,8 +187,8 @@ module Api
         end
 
         def note_html(pad)
-          contenu = pad.body&.body
-          contenu ? ApplicationController.helpers.sanitize_action_text_content(contenu).to_s : ""
+          content = pad.body&.body
+          content ? ApplicationController.helpers.sanitize_action_text_content(content).to_s : ""
         end
       end
     end

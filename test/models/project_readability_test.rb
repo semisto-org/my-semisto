@@ -36,24 +36,24 @@ class ProjectReadabilityTest < ActiveSupport::TestCase
   # ── Ce qui S'OUVRE ──────────────────────────────────────────────────────────
 
   test "readable_in_hub rend TOUS les projets vivants du hub, membre ou pas" do
-    lisibles = Project.readable_in_hub(@membre, @hub)
-    assert_includes lisibles, @invite_only, "c'est tout le renversement : un invite_only se LIT"
-    assert_includes lisibles, @all_access
-    assert_includes lisibles, @mien
-    assert_includes lisibles, @archive, "archiver range, ça ne cache pas (#807)"
+    readable = Project.readable_in_hub(@membre, @hub)
+    assert_includes readable, @invite_only, "c'est tout le renversement : un invite_only se LIT"
+    assert_includes readable, @all_access
+    assert_includes readable, @mien
+    assert_includes readable, @archive, "archiver range, ça ne cache pas (#807)"
   end
 
   test "readable_in_hub exclut la corbeille et les gabarits" do
-    lisibles = Project.readable_in_hub(@membre, @hub)
-    assert_not_includes lisibles, @corbeille, "#807 — un projet jeté n'est visible de personne"
-    assert_not_includes lisibles, @gabarit, "un gabarit n'est pas un projet qu'on parcourt"
+    readable = Project.readable_in_hub(@membre, @hub)
+    assert_not_includes readable, @corbeille, "#807 — un projet jeté n'est visible de personne"
+    assert_not_includes readable, @gabarit, "un gabarit n'est pas un projet qu'on parcourt"
   end
 
   test "openable_by est bien l'UNION des deux portes" do
-    ouvrables = Project.openable_by(@membre, @hub).to_a
-    attendu = (Project.accessible_to(@membre, @hub).to_a + Project.readable_in_hub(@membre, @hub).to_a).uniq
-    assert_equal attendu.map(&:id).sort, ouvrables.map(&:id).sort
-    assert_includes ouvrables, @invite_only
+    working = Project.openable_by(@membre, @hub).to_a
+    expected = (Project.accessible_to(@membre, @hub).to_a + Project.readable_in_hub(@membre, @hub).to_a).uniq
+    assert_equal expected.map(&:id).sort, working.map(&:id).sort
+    assert_includes working, @invite_only
   end
 
   # ── Ce qui NE BOUGE PAS — le test de non-régression le plus important ───────
@@ -64,11 +64,11 @@ class ProjectReadabilityTest < ActiveSupport::TestCase
   # de déplacement. La forme imposée par l'ISA (décision du 2026-09-09) est un
   # SECOND SCOPE À CÔTÉ, jamais dedans.
   test "accessible_to est INCHANGÉ : un invite_only dont on n'est pas membre n'y est pas" do
-    accessibles = Project.accessible_to(@membre, @hub)
-    assert_not_includes accessibles, @invite_only, "l'ouverture en LECTURE ne touche pas la spine"
-    assert_includes accessibles, @all_access
-    assert_includes accessibles, @mien
-    assert_not_includes accessibles, @corbeille
+    accessible = Project.accessible_to(@membre, @hub)
+    assert_not_includes accessible, @invite_only, "l'ouverture en LECTURE ne touche pas la spine"
+    assert_includes accessible, @all_access
+    assert_includes accessible, @mien
+    assert_not_includes accessible, @corbeille
   end
 
   test "Recording.visible_to reste borné à accessible_to" do
@@ -114,9 +114,9 @@ class ProjectReadabilityTest < ActiveSupport::TestCase
 
   private
 
-  def creer_projet(nom, access:)
-    Project.create!(hub: @hub, name: nom, kind: "circle", creator: @admin, access: access).tap do |projet|
-      projet.project_memberships.find_or_create_by!(user: @admin)
+  def creer_projet(name, access:)
+    Project.create!(hub: @hub, name: name, kind: "circle", creator: @admin, access: access).tap do |project|
+      project.project_memberships.find_or_create_by!(user: @admin)
     end
   end
 end

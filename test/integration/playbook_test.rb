@@ -109,16 +109,16 @@ class PlaybookTest < ActionDispatch::IntegrationTest
   test "l'admin gère les chapitres et accorde un co-auteur" do
     connecter @admin
     post playbook_chapters_path, params: { playbook_chapter: { title: "L'essence de Semisto", description: "<p>Qui nous sommes</p>" } }
-    chapitre = Recording.where(recordable_type: "PlaybookChapter").order(:id).last
-    assert_redirected_to playbook_chapter_path(chapitre)
-    assert_equal 1, chapitre.recordable.position
+    chapter = Recording.where(recordable_type: "PlaybookChapter").order(:id).last
+    assert_redirected_to playbook_chapter_path(chapter)
+    assert_equal 1, chapter.recordable.position
 
-    post playbook_chapter_coauthors_path(chapitre), params: { user_id: @membre.id }
-    assert chapitre.recordable.coauthor?(@membre)
-    delete playbook_chapter_coauthor_path(chapitre, @membre.id)
-    assert_not chapitre.recordable.reload.coauthor?(@membre)
+    post playbook_chapter_coauthors_path(chapter), params: { user_id: @membre.id }
+    assert chapter.recordable.coauthor?(@membre)
+    delete playbook_chapter_coauthor_path(chapter, @membre.id)
+    assert_not chapter.recordable.reload.coauthor?(@membre)
 
-    patch deplacer_playbook_chapter_path(chapitre, sens: "haut")
+    patch deplacer_playbook_chapter_path(chapter, sens: "haut")
     assert_equal [ "L'essence de Semisto", "Notre gouvernance" ], Playbook.chapitres(@hub).map(&:title)
   end
 
@@ -136,25 +136,25 @@ class PlaybookTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/playbook/pages/#{@publiee.id}/history"
     assert_response :success
-    morceaux = JSON.parse(response.body).dig("playbook_history", "versions").sole["morceaux"]
-    assert(morceaux.any? { _1["genre"] == "ajoute" && _1["texte"].include?("éclairé") })
+    chunks = JSON.parse(response.body).dig("playbook_history", "versions").sole["morceaux"]
+    assert(chunks.any? { _1["genre"] == "ajoute" && _1["texte"].include?("éclairé") })
   end
 
   test "le diff mot à mot" do
-    morceaux = PlaybookHistorique.diff("le chat dort", "le chien dort")
+    chunks = PlaybookHistorique.diff("le chat dort", "le chien dort")
     assert_equal [ [ :egal, "le " ], [ :retire, "chat" ], [ :ajoute, "chien" ], [ :egal, " dort" ] ],
-                 morceaux.map { |m| [ m.genre, m.texte ] }
+                 chunks.map { |m| [ m.genre, m.texte ] }
   end
 
   test "une page clé demande « J'ai lu »" do
     @publiee.recordable.update!(key_page: true)
     connecter @membre
-    a_lire = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "a_lire").map { _1["titre"] } }
-    assert_equal [ "Prise de décision" ], a_lire.call
+    to_read = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "a_lire").map { _1["titre"] } }
+    assert_equal [ "Prise de décision" ], to_read.call
 
     post lu_playbook_page_path(@publiee)
     assert @publiee.recordable.read_by?(@membre)
-    assert_equal [], a_lire.call
+    assert_equal [], to_read.call
   end
 
   test "la date de révision rappelle les auteurs, une fois" do
@@ -166,10 +166,10 @@ class PlaybookTest < ActionDispatch::IntegrationTest
   end
 
   test "un autre hub ne voit pas ce Playbook" do
-    autre = hubs(:catalunya)
-    autre.ensure_hq!(@admin)
+    other = hubs(:catalunya)
+    other.ensure_hq!(@admin)
     sign_in_as @admin
-    post switch_hub_path(autre)
+    post switch_hub_path(other)
     get "/api/v1/my/playbook/pages/#{@publiee.id}"
     assert_response :not_found
     get edit_playbook_page_path(@publiee)
@@ -177,32 +177,32 @@ class PlaybookTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API suit les mêmes droits que l'écran" do
-    jeton = ApiToken.create!(user: @membre, hub: @hub, name: "test")
-    entetes = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    token = ApiToken.create!(user: @membre, hub: @hub, name: "test")
+    headers = { "Authorization" => "Bearer #{token.raw_token}" }
 
-    get "/api/v1/recordings", headers: entetes, params: { type: "PlaybookPage" }
-    titres = JSON.parse(response.body)["recordings"].map { |r| r["title"] }
-    assert_includes titres, "Prise de décision"
-    assert_not_includes titres, "Rôles en chantier"
+    get "/api/v1/recordings", headers: headers, params: { type: "PlaybookPage" }
+    titles = JSON.parse(response.body)["recordings"].map { |r| r["title"] }
+    assert_includes titles, "Prise de décision"
+    assert_not_includes titles, "Rôles en chantier"
 
-    get "/api/v1/recordings/#{@brouillon.id}", headers: entetes
+    get "/api/v1/recordings/#{@brouillon.id}", headers: headers
     assert_response :forbidden
 
-    post "/api/v1/recordings", headers: entetes,
+    post "/api/v1/recordings", headers: headers,
          params: { type: "PlaybookPage", parent_id: @chapitre.id, title: "Pirate" }
     assert_response :forbidden
-    patch "/api/v1/recordings/#{@publiee.id}", headers: entetes, params: { title: "Pirate" }
+    patch "/api/v1/recordings/#{@publiee.id}", headers: headers, params: { title: "Pirate" }
     assert_response :forbidden
 
     @chapitre.recordable.coauthorships.create!(user: @membre)
-    post "/api/v1/recordings", headers: entetes,
+    post "/api/v1/recordings", headers: headers,
          params: { type: "PlaybookPage", parent_id: @chapitre.id, title: "Le pôle Nursery", body: "<p>Plants</p>", status: "published" }
     assert_response :created
-    corps = JSON.parse(response.body)["recording"]
-    assert_equal "published", corps.dig("playbook_page", "status")
-    assert_equal [ @membre.id ], corps.dig("playbook_page", "authors").map { |a| a["id"] }
+    body = JSON.parse(response.body)["recording"]
+    assert_equal "published", body.dig("playbook_page", "status")
+    assert_equal [ @membre.id ], body.dig("playbook_page", "authors").map { |a| a["id"] }
 
-    patch "/api/v1/recordings/#{@publiee.id}", headers: entetes, params: { body: "<p>Autrement</p>" }
+    patch "/api/v1/recordings/#{@publiee.id}", headers: headers, params: { body: "<p>Autrement</p>" }
     assert_response :success
     assert_equal 1, @publiee.recordable.versions.count
   end
@@ -220,9 +220,9 @@ class PlaybookTest < ActionDispatch::IntegrationTest
                                       '<p>Voir <a href="https://vimeo.com/123456789">cette vidéo</a> aussi.</p>')
     connecter @membre
     get "/api/v1/my/playbook/pages/#{@publiee.id}"
-    corps = Nokogiri::HTML5.fragment(JSON.parse(response.body).dig("playbook_page", "corps_html"))
-    assert corps.at_css("iframe[src='https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']")
-    assert_nil corps.at_css("iframe[src*=vimeo]")
-    assert corps.at_css("a[href='https://vimeo.com/123456789']")
+    body = Nokogiri::HTML5.fragment(JSON.parse(response.body).dig("playbook_page", "corps_html"))
+    assert body.at_css("iframe[src='https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']")
+    assert_nil body.at_css("iframe[src*=vimeo]")
+    assert body.at_css("a[href='https://vimeo.com/123456789']")
   end
 end

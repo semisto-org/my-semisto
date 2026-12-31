@@ -86,16 +86,16 @@ module Api
         c = categorie
         attrs = params.permit(:label, :kind, :enabled).to_h
         outcome = c.modify!(attrs)
-        cle = attrs.key?("enabled") && !attrs.key?("label") ? (c.enabled? ? "restored" : "archived") : "updated"
-        render json: { message: vue.message_categorie(outcome, cle) }
+        key = attrs.key?("enabled") && !attrs.key?("label") ? (c.enabled? ? "restored" : "archived") : "updated"
+        render json: { message: vue.message_categorie(outcome, key) }
       rescue ActiveRecord::RecordInvalid => e
         refus(e.record)
       end
 
       def supprimer_categorie
         c = categorie
-        remplacante = current_hub.finance_categories.find(params[:replace_with]) if params[:replace_with].present?
-        outcome = c.remove!(replacement: remplacante)
+        replacement = current_hub.finance_categories.find(params[:replace_with]) if params[:replace_with].present?
+        outcome = c.remove!(replacement: replacement)
         render json: { resultat: outcome.result.to_s, message: vue.message_categorie(outcome, outcome.result.to_s) }
       rescue ActiveRecord::RecordInvalid => e
         refus(e.record)
@@ -105,13 +105,13 @@ module Api
         c = categorie
         direction = params[:direction].to_s
         return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif_reglages.categories.sens_inconnu") ]) unless DIRECTIONS.include?(direction)
-        bouge = c.move!(direction)
-        cle = bouge ? "deplacee_#{direction}" : "au_bout"
-        render json: { deplace: bouge, message: I18n.t("administratif_reglages.categories.#{cle}", label: c.label) }
+        moved = c.move!(direction)
+        key = moved ? "deplacee_#{direction}" : "au_bout"
+        render json: { deplace: moved, message: I18n.t("administratif_reglages.categories.#{key}", label: c.label) }
       end
 
       def rattacher_libelle
-        cible = current_hub.finance_categories.find(params.require(:into))
+        target = current_hub.finance_categories.find(params.require(:into))
         source = params.require(:from).to_s.strip
         # Seul un libellé HORS LISTE se rattache : un libellé automatique reste
         # celui de son module, et une catégorie de la liste se supprime avec
@@ -119,8 +119,8 @@ module Api
         if FinanceCategory.system_label?(source) || current_hub.finance_categories.where("LOWER(TRIM(label)) = ?", source.downcase).exists?
           return render_error("invalid", :unprocessable_content, messages: [ I18n.t("administratif_reglages.categories.pas_hors_liste", label: source) ])
         end
-        outcome = FinanceCategory.reassign_pieces!(current_hub, from: source, to: cible.label)
-        render json: { message: vue.message_categorie(outcome, "merged", label: cible.label) }
+        outcome = FinanceCategory.reassign_pieces!(current_hub, from: source, to: target.label)
+        render json: { message: vue.message_categorie(outcome, "merged", label: target.label) }
       end
 
       # ── Import CODA ──────────────────────────────────────────────────────
@@ -134,17 +134,17 @@ module Api
       end
 
       def coda_apercu
-        compte, texte = extrait
-        return unless compte
+        account, text = extrait
+        return unless account
 
-        render json: { apercu: vue.apercu(CodaImport.plan(compte, texte), compte) }
+        render json: { apercu: vue.apercu(CodaImport.plan(account, text), account) }
       end
 
       def coda_importer
-        compte, texte = extrait
-        return unless compte
+        account, text = extrait
+        return unless account
 
-        import = CodaImport.import!(cash_account: compte, text: texte, filename: params[:filename].to_s, user: Current.user)
+        import = CodaImport.import!(cash_account: account, text: text, filename: params[:filename].to_s, user: Current.user)
         render json: { import_id: import.id, message: I18n.t("administratio.coda_imports.created", count: import.created_count) }, status: :created
       end
 
@@ -177,17 +177,17 @@ module Api
 
       # Le compte bancaire du hub et le texte de l'extrait, ou la réponse d'erreur.
       def extrait
-        compte = vue.comptes_bancaires(current_hub).find(params.require(:cash_account_id))
-        texte = params[:content].to_s
-        if texte.blank?
+        account = vue.comptes_bancaires(current_hub).find(params.require(:cash_account_id))
+        text = params[:content].to_s
+        if text.blank?
           render_error("no_file", :unprocessable_content, messages: [ I18n.t("administratio.coda_imports.err.no_file") ])
           return nil
         end
-        if texte.bytesize > CODA_MAX
+        if text.bytesize > CODA_MAX
           render_error("too_large", :unprocessable_content, messages: [ "Ce fichier est trop lourd pour un extrait CODA (2 Mo au plus)." ])
           return nil
         end
-        [ compte, CodaImport.text_from(texte) ]
+        [ account, CodaImport.text_from(text) ]
       end
 
       def refus(record)

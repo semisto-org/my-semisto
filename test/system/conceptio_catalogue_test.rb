@@ -48,8 +48,8 @@ class ConceptioCatalogueTest < ApplicationSystemTestCase
     assert_equal project_conception_editor_path(@design), URI.parse(current_url).path,
       "on n'a jamais quitté l'écran de l'éditeur"
 
-    espece = Plant::Species.find_by!(latin_name: "Diospyros kaki")
-    assert_equal "Diospyros", espece.genus.latin_name
+    species = Plant::Species.find_by!(latin_name: "Diospyros kaki")
+    assert_equal "Diospyros", species.genus.latin_name
     assert_equal 1, @design.recordings.active.where(recordable_type: "PaletteItem").count
   end
 
@@ -59,7 +59,7 @@ class ConceptioCatalogueTest < ApplicationSystemTestCase
   # banc est là pour ça — l'intégration ne voit pas ce que le navigateur fait
   # d'une réponse.
   test "un nom latin déjà pris laisse la modale ouverte et propose la fiche existante" do
-    espece = Plant::Species.create!(latin_name: "Zanthoxylum simulans", common_names_fr: "Poivrier de Sichuan",
+    species = Plant::Species.create!(latin_name: "Zanthoxylum simulans", common_names_fr: "Poivrier de Sichuan",
                                     plant_type: "shrub")
     sign_in_as @user
     visit project_conception_editor_path(@design, tab: "palette")
@@ -79,6 +79,6 @@ class ConceptioCatalogueTest < ApplicationSystemTestCase
     find("[data-testid=catalogue-duplicate-add]").click
     assert_selector "[data-testid=palette-table]", text: "Zanthoxylum simulans"
     item = @design.recordings.active.where(recordable_type: "PaletteItem").sole.recordable
-    assert_equal espece.id, item.species_id
+    assert_equal species.id, item.species_id
   end
 end

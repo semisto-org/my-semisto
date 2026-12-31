@@ -28,10 +28,10 @@ class DesignLifecycleTest < ActiveSupport::TestCase
   test "the phase template copies the template todolist named after the phase — idempotent and additive (D3)" do
     template = Project.create!(hub: @hub, name: "Gabarit design", kind: "design", creator: @user, is_template: true)
     todoset = template.install_tool!(kind: "todoset", creator: @user).root_recording
-    liste = Recording.compose!(bucket: template, creator: @user, parent: todoset,
+    list = Recording.compose!(bucket: template, creator: @user, parent: todoset,
                                recordable: Todolist.new, title: "Offre")
-    Recording.compose!(bucket: template, creator: @user, parent: liste, recordable: Todo.new, title: "Chiffrer la palette", position: 0)
-    Recording.compose!(bucket: template, creator: @user, parent: liste, recordable: Todo.new, title: "Rédiger l'offre", position: 1)
+    Recording.compose!(bucket: template, creator: @user, parent: list, recordable: Todo.new, title: "Chiffrer la palette", position: 0)
+    Recording.compose!(bucket: template, creator: @user, parent: list, recordable: Todo.new, title: "Rédiger l'offre", position: 1)
 
     assert @design.apply_design_phase_template!("offer", creator: @user)
     copied = @design.recordings.active.where(recordable_type: "Todolist").find_by(title: "Offre")

@@ -21,11 +21,11 @@ module Api
       before_action :require_screen!
 
       def destroy
-        prise_du_portail = member_session? && @current_api_token.impersonation? && cookies.signed[:impersonation_id].blank?
+        portal_takeover = member_session? && @current_api_token.impersonation? && cookies.signed[:impersonation_id].blank?
         sign_out_member
         # Quitter une prise d'identité du portail rend l'admin à SA session
         # d'équipe, intacte, et le ramène à la liste d'où il est parti.
-        return render json: { redirect: "/app/network/impersonations" } if prise_du_portail
+        return render json: { redirect: "/app/network/impersonations" } if portal_takeover
 
         unless cookies.signed[:impersonation_id].present?
           Current.session&.destroy

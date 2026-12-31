@@ -99,8 +99,8 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
     compose(Message.new, "Secret catalan", parent: foreign_board, at: 0.minutes.ago, bucket: foreign)
 
     # Quatre écrans, c'est quatre portes : on les éprouve TOUTES.
-    ecrans.each do |chemin|
-      get chemin
+    ecrans.each do |path|
+      get path
       assert_response :success
       assert_no_match "Secret catalan", response.body
     end
@@ -118,8 +118,8 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
       compose(Message.new, "Donnée confidentielle", parent: locked_board, at: 0.minutes.ago, bucket: locked)
     end
 
-    ecrans.each do |chemin|
-      get chemin
+    ecrans.each do |path|
+      get path
       assert_response :success
       assert_no_match "Donnée confidentielle", response.body
     end

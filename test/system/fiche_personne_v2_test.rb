@@ -40,11 +40,11 @@ class FichePersonneV2Test < ApplicationSystemTestCase
   test "le nom ouvre la fiche ; Échap la ferme et rend le focus ; pas de débordement à 1280, 390 et 320 px" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    [ 1280, 390, 320 ].each do |largeur|
-      en_mobile(largeur: largeur, hauteur: 900) do
+    [ 1280, 390, 320 ].each do |width|
+      en_mobile(largeur: width, hauteur: 900) do
         visit "/app/projects/#{@projet.id}/people"
-        nom = find("[data-testid=person-name]", text: "Camille", wait: ATTENTE_SERVEUR)
-        nom.click
+        name = find("[data-testid=person-name]", text: "Camille", wait: ATTENTE_SERVEUR)
+        name.click
         within("[data-testid=person-card]", wait: ATTENTE_SERVEUR) do
           assert_text "Camille Fichier-Longuenom"
           assert_text "Membre"
@@ -52,11 +52,11 @@ class FichePersonneV2Test < ApplicationSystemTestCase
           assert_selector "[data-testid=person-card-away]", text: "En formation"
           assert_button "Envoyer un message"
         end
-        etat = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
-        assert_not deborde?, "la fiche ouverte fait déborder la page à #{largeur} px (#{etat})"
-        bord = page.evaluate_script("document.querySelector('[data-testid=person-card]').getBoundingClientRect().right")
-        assert_operator bord, :<=, largeur, "la fiche sort de l'écran à #{largeur} px"
-        screenshot_fullpage "fiche-personne-#{largeur}"
+        state = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
+        assert_not deborde?, "la fiche ouverte fait déborder la page à #{width} px (#{state})"
+        edge = page.evaluate_script("document.querySelector('[data-testid=person-card]').getBoundingClientRect().right")
+        assert_operator edge, :<=, width, "la fiche sort de l'écran à #{width} px"
+        screenshot_fullpage "fiche-personne-#{width}"
         page.driver.browser.action.send_keys(:escape).perform # au titre de la fiche, qui a le focus
         assert_no_selector "[data-testid=person-card]", wait: ATTENTE_SERVEUR
         assert focus_sur_le_nom?, "le focus n'est pas revenu au nom"
@@ -71,16 +71,16 @@ class FichePersonneV2Test < ApplicationSystemTestCase
       visit "/app/projects/#{@projet.id}/people"
       # La liste entière d'abord : un nom saisi pendant qu'elle se compose peut être remplacé sous le clic.
       assert_selector "[data-testid=person-name]", count: 10, wait: ATTENTE_SERVEUR
-      hauteur = page.evaluate_script("document.querySelector('[data-testid=person-name]').getBoundingClientRect().height")
-      assert_operator hauteur, :>=, 44, "le nom n'est pas une cible de 44 px (#{hauteur})"
+      height = page.evaluate_script("document.querySelector('[data-testid=person-name]').getBoundingClientRect().height")
+      assert_operator height, :>=, 44, "le nom n'est pas une cible de 44 px (#{height})"
       sur_le_noeud_vivant!("amener la dernière personne au milieu de l'écran") do
         page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", find("[data-testid=person-name]", text: "Zoé7"))
       end
       assert_operator page.evaluate_script("window.scrollY"), :>, 0, "la page n'a pas défilé"
       js_click("[data-testid=person-name]", text: "Zoé7")
       assert_selector "[data-testid=person-card]", text: @dernier.full_name, wait: ATTENTE_SERVEUR
-      etat = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
-      assert_not deborde?, "la fiche ouverte fait déborder la page défilée à 320 px (#{etat})"
+      state = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
+      assert_not deborde?, "la fiche ouverte fait déborder la page défilée à 320 px (#{state})"
       screenshot_fullpage "fiche-personne-320-defilee"
     end
   end

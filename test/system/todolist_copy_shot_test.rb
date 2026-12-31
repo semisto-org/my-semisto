@@ -12,13 +12,13 @@ class TodolistCopyShotTest < ApplicationSystemTestCase
     @todoset = @project.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     @liste = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                                 recordable: Todolist.new, title: "Préparation du terrain")
-    [ "Commander les plants", "Décompacter la bande nord", "Poser le paillage" ].each do |titre|
+    [ "Commander les plants", "Décompacter la bande nord", "Poser le paillage" ].each do |title|
       Recording.compose!(bucket: @project, creator: @user, parent: @liste,
-                         recordable: Todo.new, title: titre)
+                         recordable: Todo.new, title: title)
     end
-    autre = Project.create!(hub: @hub, name: "Rucher", kind: "circle", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    autre.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
+    other = Project.create!(hub: @hub, name: "Rucher", kind: "circle", creator: @user)
+    other.project_memberships.create!(user: @user)
+    other.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
   end
 
   test "le menu d'en-tête et la carte de copie d'une liste" do

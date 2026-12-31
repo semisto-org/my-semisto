@@ -93,7 +93,7 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la pastille par pôle reste le DÉFAUT : un projet neuf n'a pas d'image" do
-    neuf = Project.create!(hub: @hub, name: "Prairie", kind: "circle", creator: @user)
-    assert_not neuf.icon.attached?
+    new = Project.create!(hub: @hub, name: "Prairie", kind: "circle", creator: @user)
+    assert_not new.icon.attached?
   end
 end

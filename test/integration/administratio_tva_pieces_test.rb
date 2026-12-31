@@ -29,8 +29,8 @@ class AdministratioTvaPiecesTest < ActionDispatch::IntegrationTest
                             payment_method: "bank_transfer", date: Date.new(2026, 8, 10), structure: @structure }.merge(attrs))
   end
 
-  def champ(kind, piece, field, value, **extra)
-    patch administratio_tva_piece_champ_path(@ctx.merge(kind: kind, id: piece.id)), params: { field: field, value: value, **extra }, headers: STREAM
+  def champ(kind, record, field, value, **extra)
+    patch administratio_tva_piece_champ_path(@ctx.merge(kind: kind, id: record.id)), params: { field: field, value: value, **extra }, headers: STREAM
   end
 
   # 2026-10-22 — facture Technologue : une pièce belge sans TVA, autoliquidée.
@@ -124,9 +124,9 @@ class AdministratioTvaPiecesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal 10_000, ex.reload.amount_excl_vat_cents
 
-    autre = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "10", vat_rate: "21",
+    other = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "10", vat_rate: "21",
                                               structure: structures(:catalunya_default))
-    champ("expense", autre, "category", "X")
+    champ("expense", other, "category", "X")
     assert_response :not_found
   end
 end

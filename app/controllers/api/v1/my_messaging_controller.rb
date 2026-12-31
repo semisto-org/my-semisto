@@ -52,48 +52,48 @@ module Api
       # `signed_id` n'attache rien. Un message part avec ses fichiers seuls.
       def ecrire_salon
         recording = salon_demande
-        fichiers, note = pieces_demandees
-        return render_error("body_required", :unprocessable_content) if corps_vide? && fichiers.empty? && note.nil?
+        files, note = pieces_demandees
+        return render_error("body_required", :unprocessable_content) if corps_vide? && files.empty? && note.nil?
 
         # Répondre en citant : la ligne citée est cherchée DANS ce salon, comme
         # en v1 (`CampfireLinesController#create`) ; un id d'ailleurs ne cite rien.
-        lignes = recording.recordable.lines
-        cite = lignes.find_by(id: params[:reply_to_id].presence)
+        rows = recording.recordable.lines
+        cite = rows.find_by(id: params[:reply_to_id].presence)
         # #1444, répondre dans un fil : la racine est cherchée DANS ce salon
         # (un id d'ailleurs est un 404, comme en v1).
-        racine = lignes.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
+        root = rows.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
         # Une ligne ne porte qu'UN fichier, comme en v1 : le premier part avec
         # le texte et la note, chacun des suivants devient sa propre ligne.
-        ligne = lignes.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
-        ligne.voice_note.attach(note) if note
-        ligne.attachment.attach(fichiers.first) if fichiers.any?
+        row = rows.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(root))
+        row.voice_note.attach(note) if note
+        row.attachment.attach(files.first) if files.any?
         CampfireLine.transaction do
-          ligne.save!
-          fichiers.drop(1).each do |blob|
-            suivante = lignes.new(creator: Current.user, **dans_le_fil(racine), suite_d_envoi: true)
-            suivante.attachment.attach(blob)
-            suivante.save!
+          row.save!
+          files.drop(1).each do |blob|
+            following = rows.new(creator: Current.user, **dans_le_fil(root), suite_d_envoi: true)
+            following.attachment.attach(blob)
+            following.save!
           end
         end
         marquer_salon_lu(recording)
-        ThreadRead.marquer!(user: Current.user, root: ligne.racine_du_fil) if racine
-        render json: { message: vue.message(ligne) }, status: :created
+        ThreadRead.marquer!(user: Current.user, root: row.racine_du_fil) if root
+        render json: { message: vue.message(row) }, status: :created
       end
 
       def ecrire_ping
         conversation = conversation_demandee
-        fichiers, note = pieces_demandees
-        return render_error("body_required", :unprocessable_content) if corps_vide? && fichiers.empty? && note.nil?
+        files, note = pieces_demandees
+        return render_error("body_required", :unprocessable_content) if corps_vide? && files.empty? && note.nil?
 
         messages = conversation.ping_messages
         cite = messages.find_by(id: params[:reply_to_id].presence)
-        racine = messages.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
-        message = messages.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(racine))
-        message.files.attach(fichiers) if fichiers.any?
+        root = messages.find(params[:thread_parent_id]) if params[:thread_parent_id].present?
+        message = messages.new(creator: Current.user, **corps, reply_to: cite, **dans_le_fil(root))
+        message.files.attach(files) if files.any?
         message.voice_note.attach(note) if note
         message.save!
         conversation.mark_read_for(Current.user)
-        ThreadRead.marquer!(user: Current.user, root: message.racine_du_fil) if racine
+        ThreadRead.marquer!(user: Current.user, root: message.racine_du_fil) if root
         render json: { message: vue.message(message) }, status: :created
       end
 
@@ -121,12 +121,12 @@ module Api
       # (`pings/_composer`) : `User.pingable_by` (admin : tout le hub ; sinon
       # celles de mes projets, les admins et Nova). `q` filtre par le nom.
       def personnes
-        portee = User.pingable_by(Current.user, Current.hub)
+        reach = User.pingable_by(Current.user, Current.hub)
         if params[:q].present?
           # Accents et casse ignorés, comme le filtre de l'écran : « elodie » trouve Élodie.
-          portee = portee.where(*Recording.ilike_unaccent(User::NOM_COMPLET_SQL, params[:q]))
+          reach = reach.where(*Recording.ilike_unaccent(User::NOM_COMPLET_SQL, params[:q]))
         end
-        render json: { personnes: portee.limit(PERSONNES_MAX).map { |u| { id: u.id, name: u.full_name, en_ligne: u.en_ligne? } } }
+        render json: { personnes: reach.limit(PERSONNES_MAX).map { |u| { id: u.id, name: u.full_name, en_ligne: u.en_ligne? } } }
       end
 
       # Ouvrir un message direct avec une ou plusieurs personnes (`PingsController#create`) :
@@ -137,10 +137,10 @@ module Api
         ids = Array(params[:user_ids]).map(&:to_i).reject(&:zero?).uniq - [ Current.user.id ]
         return render_error("pick_someone", :unprocessable_content) if ids.empty?
 
-        autres = User.pingable_by(Current.user, Current.hub).where(id: ids).to_a
-        return render_error("users_not_pingable", :forbidden) if autres.size != ids.size
+        other = User.pingable_by(Current.user, Current.hub).where(id: ids).to_a
+        return render_error("users_not_pingable", :forbidden) if other.size != ids.size
 
-        conversation = PingConversation.one_on_one(hub: Current.hub, users: [ Current.user, *autres ])
+        conversation = PingConversation.one_on_one(hub: Current.hub, users: [ Current.user, *other ])
         conversation.update!(name: params[:name].to_s.strip.first(80)) if params[:name].present?
         render json: { conversation: { lieu: "direct", id: conversation.id } }, status: :created
       end
@@ -232,23 +232,23 @@ module Api
         recording = visible_recordings.where(recordable_type: "Campfire").where.not(status: "trashed").find(params[:id])
         raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
 
-        membres = recording.bucket.members.where(kind: "human").to_a.sort_by { I18n.transliterate(_1.full_name.to_s).downcase }
-        en_ligne = Current.hub.users.en_ligne.where(id: membres.map(&:id)).pluck(:id).to_set
-        render json: { membres: membres.map { |u| { id: u.id, name: u.full_name, en_ligne: en_ligne.include?(u.id), moi: u.id == Current.user.id } } }
+        members = recording.bucket.members.where(kind: "human").to_a.sort_by { I18n.transliterate(_1.full_name.to_s).downcase }
+        online = Current.hub.users.en_ligne.where(id: members.map(&:id)).pluck(:id).to_set
+        render json: { membres: members.map { |u| { id: u.id, name: u.full_name, en_ligne: online.include?(u.id), moi: u.id == Current.user.id } } }
       end
 
       def mentionnables_ping
-        personnes = conversation_demandee.participants
-        render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: personnes).items.map { mentionnable(_1) } }
+        people = conversation_demandee.participants
+        render json: { mentionnables: Mentions::PieceDeChat.new(hub: Current.hub, personnes: people).items.map { mentionnable(_1) } }
       end
 
       # « … écrit » (`MessagerieController#ecrit`, même règle : `Messagerie::Ecrit`) :
       # les abonnés du salon, les participants de la conversation, au plus une
       # fois toutes les trois secondes. Rien n'est enregistré.
       def ecrit_salon
-        salon = salon_demande
-        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "canal", id: salon.id,
-                                    destinataires: User.where(id: salon.subscriptions.select(:user_id)))
+        channel = salon_demande
+        Messagerie::Ecrit.signaler!(auteur: Current.user, hub: Current.hub, lieu: "canal", id: channel.id,
+                                    destinataires: User.where(id: channel.subscriptions.select(:user_id)))
         head :no_content
       end
 
@@ -270,16 +270,16 @@ module Api
       def creer_salon
         return render_error("tool_disabled", :forbidden) unless Tool.hub_offers?("campfire", Current.hub)
 
-        projet = projets_pour_canal_scope.find_by(id: params[:project_id])
-        nom = params[:name].to_s.strip
-        return render_error("project_required", :unprocessable_content) if projet.nil?
-        return render_error("name_required", :unprocessable_content) if nom.blank?
+        project = projets_pour_canal_scope.find_by(id: params[:project_id])
+        name = params[:name].to_s.strip
+        return render_error("project_required", :unprocessable_content) if project.nil?
+        return render_error("name_required", :unprocessable_content) if name.blank?
 
         # Un canal ajouté à un chat éteint le rallume ; un projet sans salon
         # ne reçoit pas « Général » en plus (v1, à l'identique).
-        projet.enable_chat!(creator: Current.user) if projet.salons.any? && !projet.chat_enabled?
-        outil = projet.install_tool!(kind: "campfire", name: nom.first(80), creator: Current.user)
-        render json: { conversation: { lieu: "canal", id: outil.root_recording.id } }, status: :created
+        project.enable_chat!(creator: Current.user) if project.salons.any? && !project.chat_enabled?
+        tool = project.install_tool!(kind: "campfire", name: name.first(80), creator: Current.user)
+        render json: { conversation: { lieu: "canal", id: tool.root_recording.id } }, status: :created
       end
 
       # Renommer un canal : la règle de `tools#update` en v1 (membre du projet
@@ -288,11 +288,11 @@ module Api
         recording = salon_demande
         return render_error("forbidden", :forbidden) unless vue.canal_renommable?(recording)
 
-        nom = params[:name].to_s.strip
-        return render_error("name_required", :unprocessable_content) if nom.blank?
+        name = params[:name].to_s.strip
+        return render_error("name_required", :unprocessable_content) if name.blank?
 
-        outil = recording.tool_instance
-        return render_invalid(ActiveRecord::RecordInvalid.new(outil)) unless outil.update_instance({ name: nom.first(80) })
+        tool = recording.tool_instance
+        return render_invalid(ActiveRecord::RecordInvalid.new(tool)) unless tool.update_instance({ name: name.first(80) })
 
         head :no_content
       end
@@ -331,8 +331,8 @@ module Api
       def corps
         return { body: "" } if corps_vide?
 
-        riche = params[:rich_body].to_s
-        riche.present? ? { rich_body: riche } : { body: params[:body].to_s.strip }
+        rich = params[:rich_body].to_s
+        rich.present? ? { rich_body: rich } : { body: params[:body].to_s.strip }
       end
 
       # Les `signed_id` reçus, résolus en blobs à moi dans ce hub. Un refus
@@ -341,30 +341,30 @@ module Api
         ids = Array(params[:files]).compact_blank
         raise ApiDirectUpload::Refused, "too_many_files" if ids.size > FICHIERS_MAX
 
-        fichiers = ids.map { |id| ApiDirectUpload.blob_for!(id, user: Current.user, hub: current_hub) }
+        files = ids.map { |id| ApiDirectUpload.blob_for!(id, user: Current.user, hub: current_hub) }
         note = params[:voice_note].presence && ApiDirectUpload.blob_for!(params[:voice_note], user: Current.user, hub: current_hub)
         raise ApiDirectUpload::Refused, "voice_note_too_large" if note && note.byte_size > NOTE_MAX
-        raise ApiDirectUpload::Refused, "too_large_total" if fichiers.sum(&:byte_size) > TOTAL_MAX
-        [ fichiers, note ]
+        raise ApiDirectUpload::Refused, "too_large_total" if files.sum(&:byte_size) > TOTAL_MAX
+        [ files, note ]
       end
 
-      def piece_refusee(erreur)
-        render_error(erreur.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES, max_files: FICHIERS_MAX,
+      def piece_refusee(error)
+        render_error(error.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES, max_files: FICHIERS_MAX,
                                                                  max_total_bytes: TOTAL_MAX, max_voice_note_bytes: NOTE_MAX)
       end
 
       def corps_vide?
-        riche = params[:rich_body].to_s
-        return ActionText::Content.new(riche).to_plain_text.strip.blank? if riche.present?
+        rich = params[:rich_body].to_s
+        return ActionText::Content.new(rich).to_plain_text.strip.blank? if rich.present?
 
         params[:body].to_s.strip.blank?
       end
 
       # « Envoyer aussi dans le canal » est coché sauf refus explicite, comme en v1.
-      def dans_le_fil(racine)
-        return {} unless racine
+      def dans_le_fil(root)
+        return {} unless root
 
-        { thread_parent: racine, also_in_channel: ActiveModel::Type::Boolean.new.cast(params[:also_in_channel]) != false }
+        { thread_parent: root, also_in_channel: ActiveModel::Type::Boolean.new.cast(params[:also_in_channel]) != false }
       end
 
       def mentionnable(item)

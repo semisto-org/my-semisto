@@ -53,11 +53,11 @@ module Api
         conversation = my_conversations.where(archived_at: nil).find(params[:id])
         reply_to = conversation.ping_messages.find_by(id: params[:reply_to_id].presence)
         # #1444 — répondre dans un fil : la racine est cherchée DANS la conversation.
-        racine = conversation.ping_messages.find_by(id: params[:thread_parent_id].presence)
-        return render_error("thread_parent_not_found", :unprocessable_content) if params[:thread_parent_id].present? && racine.nil?
+        root = conversation.ping_messages.find_by(id: params[:thread_parent_id].presence)
+        return render_error("thread_parent_not_found", :unprocessable_content) if params[:thread_parent_id].present? && root.nil?
 
         message = conversation.ping_messages.create!(creator: Current.user, body: params.require(:body),
-                                                     reply_to_id: reply_to&.id, thread_parent: racine,
+                                                     reply_to_id: reply_to&.id, thread_parent: root,
                                                      also_in_channel: params.fetch(:also_in_channel, true).to_s != "false")
         render json: { message: { id: message.id, body: message.body, reply_to_id: message.reply_to_id,
                                   thread_parent_id: message.thread_parent_id, also_in_channel: message.also_in_channel,

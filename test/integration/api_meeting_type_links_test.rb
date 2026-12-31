@@ -18,10 +18,10 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/meeting_types", headers: @membre
     assert_response :success
-    liens = json["meeting_types"].first["links"]
-    assert_equal %w[Dossier Projet], liens.map { |l| l["label"] }
-    assert_equal [ false, true ], liens.map { |l| l["internal"] }
-    assert_equal %w[id label url position internal].sort, liens.first.keys.sort
+    links = json["meeting_types"].first["links"]
+    assert_equal %w[Dossier Projet], links.map { |l| l["label"] }
+    assert_equal [ false, true ], links.map { |l| l["internal"] }
+    assert_equal %w[id label url position internal].sort, links.first.keys.sort
 
     get "/api/v1/meeting_types/#{@type.id}", headers: @membre
     assert_equal %w[Dossier Projet], json.dig("meeting_type", "links").map { |l| l["label"] }
@@ -31,12 +31,12 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     post "/api/v1/meeting_types/#{@type.id}/links", headers: @admin,
          params: { link: { label: "Dossier", url: "https://drive.google.com/x" } }, as: :json
     assert_response :created
-    premier = json.dig("link", "id")
+    first = json.dig("link", "id")
     post "/api/v1/meeting_types/#{@type.id}/links", headers: @admin, params: { label: "Projet", url: "/projects/1" }, as: :json
     assert_response :created
     second = json.dig("link", "id")
 
-    patch "/api/v1/meeting_types/#{@type.id}/links/#{premier}", headers: @admin, params: { link: { label: "Drive" } }, as: :json
+    patch "/api/v1/meeting_types/#{@type.id}/links/#{first}", headers: @admin, params: { link: { label: "Drive" } }, as: :json
     assert_response :success
     assert_equal "Drive", json.dig("link", "label")
 
@@ -48,7 +48,7 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     patch "/api/v1/meeting_types/#{@type.id}/links/#{second}/move", headers: @admin, params: { direction: "up" }, as: :json
     assert_not json["moved"], "déjà en tête"
 
-    delete "/api/v1/meeting_types/#{@type.id}/links/#{premier}", headers: @admin
+    delete "/api/v1/meeting_types/#{@type.id}/links/#{first}", headers: @admin
     assert_response :no_content
     assert_equal [ second ], @type.links.reload.map(&:id)
   end
@@ -68,10 +68,10 @@ class ApiMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   end
 
   test "un type d'un autre hub est un 404" do
-    etranger = hubs(:catalunya).meeting_types.create!(name: "Mañana")
-    post "/api/v1/meeting_types/#{etranger.id}/links", headers: @admin, params: { link: { label: "X", url: "/x" } }, as: :json
+    foreign = hubs(:catalunya).meeting_types.create!(name: "Mañana")
+    post "/api/v1/meeting_types/#{foreign.id}/links", headers: @admin, params: { link: { label: "X", url: "/x" } }, as: :json
     assert_response :not_found
-    assert_equal 0, etranger.links.count
+    assert_equal 0, foreign.links.count
   end
 
   test "l'OpenAPI servi documente la lecture et l'écriture" do

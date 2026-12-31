@@ -102,18 +102,18 @@ class AdministratioEditionEnLigneTest < ActionDispatch::IntegrationTest
 
   test "dépense : le fournisseur choisi devient aussi son nom affiché" do
     ex = depense(supplier: "Ancien nom")
-    fournisseur = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Delbard")
-    patch champ_administratio_expense_path(ex), params: { field: "supplier_contact_id", value: fournisseur.id }, headers: STREAM
+    supplier = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Delbard")
+    patch champ_administratio_expense_path(ex), params: { field: "supplier_contact_id", value: supplier.id }, headers: STREAM
     assert_response :success
     ex.reload
-    assert_equal [ fournisseur, "Pépinière Delbard" ], [ ex.supplier_contact, ex.supplier ]
+    assert_equal [ supplier, "Pépinière Delbard" ], [ ex.supplier_contact, ex.supplier ]
     assert_select "[data-testid=expense-supplier-name]", text: "Pépinière Delbard"
   end
 
   test "le contact d'un autre hub est introuvable ; exercice clôturé : le client est verrouillé" do
     rev = recette(date: Date.new(2025, 6, 1))
-    etranger = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: etranger.id }, headers: STREAM
+    foreign = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
+    patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: foreign.id }, headers: STREAM
     assert_response :not_found
     assert_nil rev.reload.contact_id
 

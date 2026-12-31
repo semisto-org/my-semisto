@@ -23,17 +23,17 @@ class TodolistTemplateItem < ApplicationRecord
   # reste intact tant que ce qui la suit n'est pas un décalage valide.
   SYNTAXE_DECALAGE = /\A[Jj]\s*([+-]\s*\d+)?\z/
 
-  def self.parse_line(ligne)
-    texte = ligne.to_s.strip
-    return nil if texte.blank?
+  def self.parse_line(row)
+    text = row.to_s.strip
+    return nil if text.blank?
 
-    avant, separateur, apres = texte.rpartition("|")
-    return { title: texte, due_offset_days: nil } if separateur.empty?
+    before, separator, after = text.rpartition("|")
+    return { title: text, due_offset_days: nil } if separator.empty?
 
-    capture = SYNTAXE_DECALAGE.match(apres.strip)
-    return { title: texte, due_offset_days: nil } unless capture && avant.strip.present?
+    capture = SYNTAXE_DECALAGE.match(after.strip)
+    return { title: text, due_offset_days: nil } unless capture && before.strip.present?
 
-    { title: avant.strip, due_offset_days: capture[1].to_s.delete(" ").to_i }
+    { title: before.strip, due_offset_days: capture[1].to_s.delete(" ").to_i }
   end
 
   # L'inverse : ce que le champ de saisie doit ré-afficher. Sans lui, rouvrir un

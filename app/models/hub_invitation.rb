@@ -28,17 +28,17 @@ class HubInvitation
   # `lignes` : une liste de { first_name, last_name, name, email_address }. Une
   # ligne sans e-mail est ignorée. Un compte qui existe déjà (autre hub) est
   # simplement AJOUTÉ au hub, sans e-mail d'invitation : il a déjà un mot de passe.
-  def inviter!(lignes)
-    invites, ajoutes = [], []
+  def inviter!(rows)
+    guests, added = [], []
 
-    Array(lignes).each do |ligne|
-      email = ligne[:email_address].to_s.strip.downcase
+    Array(rows).each do |row|
+      email = row[:email_address].to_s.strip.downcase
       next if email.blank?
 
       # 2026-10-21 — une adresse secondaire retrouve la personne, pas un doublon.
       user = User.find_by_any_email(email) || User.new(email_address: email)
       if user.new_record?
-        assign_name(user, ligne)
+        assign_name(user, row)
         user.password = SecureRandom.hex(16) # posé plus tard via le lien d'invitation
         # 4.4 — un nouvel invité NAÎT dans la langue de son hub (default_locale,
         # éditable aux paramètres du hub) ; il la change ensuite dans /account.
@@ -52,14 +52,14 @@ class HubInvitation
         # vivant et rattrape qui en a besoin. La garde est INCHANGÉE — seul le
         # contenu du message l'est.
         InvitationMailer.invite(user, hub, by, note).deliver_later unless user.quiet_email?
-        invites << user
+        guests << user
       else
-        ajoutes << user
+        added << user
       end
       hub.memberships.find_or_create_by!(user: user) { |m| m.role = role }
     end
 
-    Resultat.new(invites: invites, ajoutes: ajoutes)
+    Resultat.new(invites: guests, ajoutes: added)
   end
 
   # Les personnes désignées par `ids`, BORNÉES AU HUB : un `user_ids` forgé ne
@@ -94,12 +94,12 @@ class HubInvitation
   # exactement comme la reprise de la migration. Inviter quelqu'un est un geste
   # qu'on fait vite ; y ajouter une friction pour gagner une colonne serait
   # payer le confort de la base avec le temps de celui qui invite.
-  def assign_name(user, ligne)
-    prenom, nom = ligne[:first_name].presence, ligne[:last_name].presence
-    if prenom || nom
-      user.first_name, user.last_name = prenom, nom
+  def assign_name(user, row)
+    first_name, name = row[:first_name].presence, row[:last_name].presence
+    if first_name || name
+      user.first_name, user.last_name = first_name, name
     else
-      user.full_name = ligne[:name]
+      user.full_name = row[:name]
     end
   end
 end

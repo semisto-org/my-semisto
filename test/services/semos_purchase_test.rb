@@ -23,17 +23,17 @@ class SemosPurchaseTest < ActiveSupport::TestCase
   def buy(outlet, quantity = 1, member: @member) = Semos::Purchase.buy!(member: member, outlet: outlet, quantity: quantity)
 
   test "acheter crédite le portefeuille du pôle et émet un bon en attente" do
-    bon = buy(@plant, 2)
+    voucher = buy(@plant, 2)
 
-    assert bon.pending?
-    assert_match(/\A[A-Z2-9]{6}\z/, bon.code)
-    assert_equal 200, bon.amount_cents
+    assert voucher.pending?
+    assert_match(/\A[A-Z2-9]{6}\z/, voucher.code)
+    assert_equal 200, voucher.amount_cents
     assert_equal 2_500 - 200, @wallet.balance_cents
     pole_wallet = SemosAccount.for_pole!(@nursery)
     assert_equal 200, pole_wallet.balance_cents
-    assert_equal "purchase", bon.entry.kind
-    assert_equal bon, bon.entry.source
-    assert_equal "2 × Godet · Pépinière-école · bon #{bon.code}", bon.entry.memo
+    assert_equal "purchase", voucher.entry.kind
+    assert_equal voucher, voucher.entry.source
+    assert_equal "2 × Godet · Pépinière-école · bon #{voucher.code}", voucher.entry.memo
     assert Semos::Ledger.verify_chain.ok?
   end
 
@@ -90,14 +90,14 @@ class SemosPurchaseTest < ActiveSupport::TestCase
 
   test "annuler un bon non remis contre-passe l'achat et rend le stock ; un bon remis ne s'annule pas" do
     admin = users(:one)
-    bon = buy(@day, 2)
-    Semos::Purchase.cancel!(bon, actor: admin)
+    voucher = buy(@day, 2)
+    Semos::Purchase.cancel!(voucher, actor: admin)
 
-    assert bon.reload.cancelled?
-    assert_equal admin, bon.cancelled_by
+    assert voucher.reload.cancelled?
+    assert_equal admin, voucher.cancelled_by
     assert_equal 3, @day.reload.stock
     assert_equal 2_500, @wallet.balance_cents
-    assert bon.entry.reversed?
+    assert voucher.entry.reversed?
     assert_equal 0, @day.units_taken_by(@member)
 
     other = buy(@day)
@@ -109,21 +109,21 @@ class SemosPurchaseTest < ActiveSupport::TestCase
 
   test "un bon de visite crée un code promo à usage unique par unité, valable pour tout le type d'activité" do
     user = users(:one)
-    visite = @hub.training_types.create!(name: "Visite de jardin-forêt")
-    autre_type = @hub.training_types.create!(name: "Taille fruitière")
+    visit = @hub.training_types.create!(name: "Visite de jardin-forêt")
+    other_type = @hub.training_types.create!(name: "Taille fruitière")
     outlet = @hub.semos_outlets.create!(pole: @academy, title: "Bon visite", price_cents: 200,
-                                        training_type: visite, promo_amount_cents: 2_000)
-    bon = buy(outlet, 2)
+                                        training_type: visit, promo_amount_cents: 2_000)
+    voucher = buy(outlet, 2)
 
-    codes = bon.promo_codes.order(:id)
-    assert_equal [ "SEMOS-#{bon.code}-1", "SEMOS-#{bon.code}-2" ], codes.map(&:code)
+    codes = voucher.promo_codes.order(:id)
+    assert_equal [ "SEMOS-#{voucher.code}-1", "SEMOS-#{voucher.code}-2" ], codes.map(&:code)
     assert codes.all? { _1.discount_kind == "amount" && _1.amount_cents == 2_000 && _1.max_uses == 1 && _1.active? }
-    assert_equal visite, codes.first.training_type
+    assert_equal visit, codes.first.training_type
 
-    session = Project.create!(hub: @hub, name: "Visite d'octobre", kind: "academy", creator: user, training_type: visite)
-    ailleurs = Project.create!(hub: @hub, name: "Taille", kind: "academy", creator: user, training_type: autre_type)
+    session = Project.create!(hub: @hub, name: "Visite d'octobre", kind: "academy", creator: user, training_type: visit)
+    elsewhere = Project.create!(hub: @hub, name: "Taille", kind: "academy", creator: user, training_type: other_type)
     assert_equal codes.first, codes.first.check!(session)
-    assert_equal :not_for_activity, assert_raises(PromoCode::Refused) { codes.first.check!(ailleurs) }.reason
+    assert_equal :not_for_activity, assert_raises(PromoCode::Refused) { codes.first.check!(elsewhere) }.reason
 
     # Un code a servi : le bon ne s'annule plus.
     list = session.install_tool!(kind: "participant_list", name: "Participants", creator: user).root_recording
@@ -131,18 +131,18 @@ class SemosPurchaseTest < ActiveSupport::TestCase
     Recording.compose!(bucket: session, creator: user, parent: list,
       recordable: Participant.new(contact: contact, status: "registered", promo_code: codes.first, discount_cents: 2_000))
     assert codes.first.exhausted?
-    error = assert_raises(Semos::Purchase::Refused) { Semos::Purchase.cancel!(bon, actor: user) }
+    error = assert_raises(Semos::Purchase::Refused) { Semos::Purchase.cancel!(voucher, actor: user) }
     assert_equal I18n.t("semos.purchase.errors.promo_used"), error.message
   end
 
   test "un bon de visite annulé désactive ses codes ; un débouché sans activité n'en crée pas" do
-    visite = @hub.training_types.create!(name: "Visite de jardin-forêt")
+    visit = @hub.training_types.create!(name: "Visite de jardin-forêt")
     outlet = @hub.semos_outlets.create!(pole: @academy, title: "Bon visite", price_cents: 200,
-                                        training_type: visite, promo_amount_cents: 2_000)
-    bon = buy(outlet)
-    assert_equal [ "SEMOS-#{bon.code}" ], bon.promo_codes.map(&:code)
-    Semos::Purchase.cancel!(bon, actor: users(:one))
-    assert_not bon.promo_codes.first.reload.active?
+                                        training_type: visit, promo_amount_cents: 2_000)
+    voucher = buy(outlet)
+    assert_equal [ "SEMOS-#{voucher.code}" ], voucher.promo_codes.map(&:code)
+    Semos::Purchase.cancel!(voucher, actor: users(:one))
+    assert_not voucher.promo_codes.first.reload.active?
 
     assert_no_difference -> { PromoCode.count } do
       buy(@plant)

@@ -22,9 +22,9 @@ module Api
         end
 
         def convert
-          piece = @invoice.convert!(Current.user)
+          record = @invoice.convert!(Current.user)
           resource = @invoice.cost? ? ExpenseResource : RevenueResource
-          render json: resource.new(piece).serialize, status: :created
+          render json: resource.new(record).serialize, status: :created
         rescue BillitInvoice::AlreadyProcessed
           render_error("already_processed", :unprocessable_content)
         rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved => e
@@ -32,17 +32,17 @@ module Api
         end
 
         def attach
-          piece = if @invoice.cost?
+          record = if @invoice.cost?
             current_hub.expenses.find_by(id: params[:expense_id])
           else
             current_hub.revenues.find_by(id: params[:revenue_id])
           end
-          unless piece
+          unless record
             message = @invoice.cost? ? "dépense introuvable dans ce hub" : "recette introuvable dans ce hub"
             return render_error("not_found", :not_found, messages: [ message ])
           end
 
-          @invoice.attach_to!(piece, Current.user)
+          @invoice.attach_to!(record, Current.user)
           render json: BillitInvoiceResource.new(@invoice.reload).serialize
         rescue BillitInvoice::AlreadyProcessed
           render_error("already_processed", :unprocessable_content)

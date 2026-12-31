@@ -20,8 +20,8 @@ class NovaBrainFollowUpTest < ActiveSupport::TestCase
   end
 
   def intro_of(captured)
-    contenu = captured[:body][:messages].first[:content]
-    contenu.is_a?(String) ? contenu : contenu.find { |b| b[:type] == "text" }[:text]
+    content = captured[:body][:messages].first[:content]
+    content.is_a?(String) ? content : content.find { |b| b[:type] == "text" }[:text]
   end
 
   test "adressée : l'intro dit de répondre au message qui la mentionne" do

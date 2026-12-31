@@ -28,21 +28,21 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
     # `@hub` en mémoire ne sait rien de ce que la requête vient d'écrire : c'est
     # l'objet du TEST, pas celui du serveur. Dans l'app, chaque requête charge un
     # hub frais.
-    projet = Project.create!(hub: @hub.reload, name: "Nouveau", kind: "circle", creator: @user)
-    outil = projet.install_tool!(kind: "message_board", creator: @user)
+    project = Project.create!(hub: @hub.reload, name: "Nouveau", kind: "circle", creator: @user)
+    tool = project.install_tool!(kind: "message_board", creator: @user)
 
-    assert_equal "Annonces", outil.root_recording.title
+    assert_equal "Annonces", tool.root_recording.title
   end
 
   # LA règle de leur écran. Renommer une intention n'a pas à réécrire l'histoire.
   test "un projet déjà créé garde le nom qu'il avait" do
-    ancien = Project.create!(hub: @hub, name: "Ancien", kind: "circle", creator: @user)
-    outil = ancien.install_tool!(kind: "message_board", creator: @user)
-    nom_dorigine = outil.root_recording.title
+    former = Project.create!(hub: @hub, name: "Ancien", kind: "circle", creator: @user)
+    tool = former.install_tool!(kind: "message_board", creator: @user)
+    dorigine_name = tool.root_recording.title
 
     patch hub_settings_tools_path, params: { kind: "message_board", name: "Annonces" }
 
-    assert_equal nom_dorigine, outil.root_recording.reload.title,
+    assert_equal dorigine_name, tool.root_recording.reload.title,
       "« Changes won't affect existing projects » — c'est écrit sur leur écran"
   end
 
@@ -71,9 +71,9 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
     @hub.rename_tool!("message_board", "Annonces")
 
     cat = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle", creator: @user)
-    outil = cat.install_tool!(kind: "message_board", creator: @user)
+    tool = cat.install_tool!(kind: "message_board", creator: @user)
 
-    assert_equal hubs(:catalunya).default_tool_name_for("message_board"), outil.root_recording.title,
+    assert_equal hubs(:catalunya).default_tool_name_for("message_board"), tool.root_recording.title,
       "le nom d'un hub ne déborde pas sur un autre"
   end
 
@@ -86,8 +86,8 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
 
   test "Adminland mène à l'écran" do
     get hub_settings_root_path(ancienne: 1)
-    assert_select "[data-testid=hub-settings-tools-link]", 1 do |noeuds|
-      assert_equal "/app/hub/settings/tools", noeuds.first["href"]
+    assert_select "[data-testid=hub-settings-tools-link]", 1 do |nodes|
+      assert_equal "/app/hub/settings/tools", nodes.first["href"]
     end
   end
 
@@ -128,19 +128,19 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "la bascule posée par la v1 change l'état que l'écran lit, et le retour le rétablit" do
-    etat = lambda do
+    state = lambda do
       get "/api/v1/my/hub/settings/tools"
       JSON.parse(response.body)["hub_reglages_outils"]["outils"].find { |o| o["cle"] == "card_table" }["actif"]
     end
-    assert etat.call, "card_table est actif par défaut"
+    assert state.call, "card_table est actif par défaut"
 
     patch hub_settings_toggle_tool_path("card_table"), params: { enabled: "0" }
     assert_redirected_to hub_settings_tools_path
     assert @hub.reload.tool_disabled?("card_table")
-    assert_equal false, etat.call
+    assert_equal false, state.call
 
     patch hub_settings_toggle_tool_path("card_table"), params: { enabled: "1" }
     assert_not @hub.reload.tool_disabled?("card_table")
-    assert etat.call
+    assert state.call
   end
 end

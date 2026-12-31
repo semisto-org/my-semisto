@@ -36,8 +36,8 @@ class TodoTitleEditTest < ApplicationSystemTestCase
     visit todo_path(@todo, ancienne: 1)
     find("[data-testid=todo-title]").click
 
-    champ = find("[data-testid=todo-title-field]")
-    champ.fill_in with: "Trier les graines de courges"
+    field = find("[data-testid=todo-title-field]")
+    field.fill_in with: "Trier les graines de courges"
     find("[data-testid=todo-title-submit]").click
 
     assert_selector "[data-testid=todo-title]", text: "Trier les graines de courges"

@@ -29,8 +29,8 @@ class UnreadBallTest < ApplicationSystemTestCase
     @conversation.ping_messages.destroy_all
   end
 
-  def pinguer!(nombre = 3)
-    nombre.times { |i| @conversation.ping_messages.create!(creator: @deux, body: "Message #{i}") }
+  def pinguer!(number = 3)
+    number.times { |i| @conversation.ping_messages.create!(creator: @deux, body: "Message #{i}") }
   end
 
   # `scrollWidth` de la barre ET du document : une boule qui dépasserait la
@@ -38,15 +38,15 @@ class UnreadBallTest < ApplicationSystemTestCase
   # que rend `evaluate_script`, et un `nil` comparé à un `nil` passerait pour une
   # mesure identique.
   def debordements
-    mesures = page.evaluate_script(<<~JS)
+    measures = page.evaluate_script(<<~JS)
       (() => {
         const barre = document.querySelector('footer.tn-my-bar')
         return { barre: barre.scrollWidth, document: document.documentElement.scrollWidth }
       })()
     JS
-    assert_kind_of Integer, mesures["barre"], "la My Bar n'a pas été mesurée"
-    assert_kind_of Integer, mesures["document"]
-    mesures
+    assert_kind_of Integer, measures["barre"], "la My Bar n'a pas été mesurée"
+    assert_kind_of Integer, measures["document"]
+    measures
   end
 
   test "un ping allume la boule sans rechargement, une lecture ailleurs l'éteint" do
@@ -78,10 +78,10 @@ class UnreadBallTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     assert_selector "[data-testid=my-bar-pings]"
 
-    en_mobile do |largeur|
-      assert_equal 390, largeur, "prémisse : la page est bien composée à 390 px"
+    en_mobile do |width|
+      assert_equal 390, width, "prémisse : la page est bien composée à 390 px"
       assert_no_selector "[data-testid=my-bar-pings-badge]"
-      avant = debordements
+      before = debordements
 
       pinguer! 3
       assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
@@ -90,10 +90,10 @@ class UnreadBallTest < ApplicationSystemTestCase
       # lanceur allumé reste gardé par `topbar_news_pill_mobile_test`.
       assert_no_selector "[data-testid=notif-launcher-dot]"
 
-      apres = debordements
-      assert_equal avant["barre"], apres["barre"],
+      after = debordements
+      assert_equal before["barre"], after["barre"],
         "la boule a élargi la My Bar — elle doit rester dans la boîte de son bouton"
-      assert_equal avant["document"], apres["document"],
+      assert_equal before["document"], after["document"],
         "la boule a élargi le document"
     end
   end

@@ -14,9 +14,9 @@ module HubSettings
     end
 
     def update
-      valeur = GoogleCalendarSync.store!(current_hub, params.dig(:hub, :google_calendar_sync))
+      value = GoogleCalendarSync.store!(current_hub, params.dig(:hub, :google_calendar_sync))
       redirect_to hub_settings_google_calendar_path,
-                  notice: t(valeur ? "google_calendar.reglage_active" : "google_calendar.reglage_desactive")
+                  notice: t(value ? "google_calendar.reglage_active" : "google_calendar.reglage_desactive")
     end
   end
 end

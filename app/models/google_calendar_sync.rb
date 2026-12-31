@@ -38,9 +38,9 @@ class GoogleCalendarSync
     # jsonb est partagé avec les autres réglages du hub (écran d'accueil,
     # politique de devis, calques WalOnMap) — l'écraser les emporterait.
     def store!(hub, enabled)
-      valeur = ActiveModel::Type::Boolean.new.cast(enabled) ? true : false
-      hub.update!(settings: (hub.settings || {}).merge(KEY => { "enabled" => valeur }))
-      valeur
+      value = ActiveModel::Type::Boolean.new.cast(enabled) ? true : false
+      hub.update!(settings: (hub.settings || {}).merge(KEY => { "enabled" => value }))
+      value
     end
 
     # L'ÉTAT D'UN ÉVÉNEMENT, en un mot — lu par la fiche, par l'API et par les
@@ -70,10 +70,10 @@ class GoogleCalendarSync
     # L'adresse de l'événement dans Google, pour le lien « Dans Google Agenda ».
     # Construite et non stockée : c'est une fonction de l'identifiant.
     def event_url(entry)
-      identifiant = entry&.google_event_id
-      return nil if identifiant.blank?
+      identifier = entry&.google_event_id
+      return nil if identifier.blank?
 
-      "https://calendar.google.com/calendar/u/0/r/eventedit/#{ERB::Util.url_encode(identifiant)}"
+      "https://calendar.google.com/calendar/u/0/r/eventedit/#{ERB::Util.url_encode(identifier)}"
     end
   end
 end

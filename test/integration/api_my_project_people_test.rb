@@ -35,8 +35,8 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["project_people"]
   end
 
-  def ecrire(verbe, chemin, params = {})
-    send(verbe, "/api/v1#{chemin}", params: params, headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s), as: :json)
+  def ecrire(verb, path, params = {})
+    send(verb, "/api/v1#{path}", params: params, headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s), as: :json)
   end
 
   def admin_du_hub! = memberships(:one_wallonie).update_column(:role, "admin")
@@ -44,15 +44,15 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
   test "la liste : rôle dans le projet, créateur, moi ; ni Nova ni personne d'ailleurs" do
     r = lire
     assert_response :success
-    noms = r["membres"].map { _1["id"] }
-    assert_includes noms, @autre.id
-    assert_includes noms, @moi.id
-    autre = r["membres"].find { _1["id"] == @autre.id }
-    assert_equal "admin", autre["role"]
-    assert autre["createur"]
-    moi = r["membres"].find { _1["id"] == @moi.id }
-    assert_equal "member", moi["role"]
-    assert moi["moi"]
+    names = r["membres"].map { _1["id"] }
+    assert_includes names, @autre.id
+    assert_includes names, @moi.id
+    other = r["membres"].find { _1["id"] == @autre.id }
+    assert_equal "admin", other["role"]
+    assert other["createur"]
+    me = r["membres"].find { _1["id"] == @moi.id }
+    assert_equal "member", me["role"]
+    assert me["moi"]
     assert(r["membres"].none? { User.find(_1["id"]).kind == "ai" })
   end
 
@@ -81,18 +81,18 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
   end
 
   test "qui lit un projet sur invitation sans en être ne peut rien ajouter" do
-    ferme = Current.set(user: @autre, hub: @hub) do
+    closed = Current.set(user: @autre, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @autre, access: "invite_only")
       p.project_memberships.find_or_create_by!(user: @autre)
       p
     end
-    r = lire(ferme)
+    r = lire(closed)
     assert_response :success
     assert_not r["peut_ajouter"]
     assert_empty r["candidats"]
-    ecrire(:post, "/projects/#{ferme.id}/people", user_id: @moi.id)
+    ecrire(:post, "/projects/#{closed.id}/people", user_id: @moi.id)
     assert_response :not_found
-    assert_not ferme.reload.members.include?(@moi)
+    assert_not closed.reload.members.include?(@moi)
   end
 
   test "l'admin du hub invite par e-mail, change un rôle, retire quelqu'un" do
@@ -132,9 +132,9 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     assert_equal "owner", lire["membres"].find { _1["id"] == @autre.id }["retrait"]
 
     sign_in_as @autre
-    proprietaire = lire["membres"].find { _1["id"] == @autre.id }
-    assert proprietaire["createur"]
-    assert_nil proprietaire["retrait"], "il·elle se retire soi-même, comme en v1"
+    owner = lire["membres"].find { _1["id"] == @autre.id }
+    assert owner["createur"]
+    assert_nil owner["retrait"], "il·elle se retire soi-même, comme en v1"
   end
 
   test "l'admin du hub est dit à part du rôle dans le projet" do
@@ -142,8 +142,8 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     admin = r["membres"].find { _1["id"] == @moi.id }
     assert_equal [ "member", false ], [ admin["role"], admin["admin_hub"] ]
     admin_du_hub!
-    moi = lire["membres"].find { _1["id"] == @moi.id }
-    assert_equal [ "member", true ], [ moi["role"], moi["admin_hub"] ]
+    me = lire["membres"].find { _1["id"] == @moi.id }
+    assert_equal [ "member", true ], [ me["role"], me["admin_hub"] ]
   end
 
   test "mes notifications pour ce projet : lues, puis coupées par le geste de l'API" do
@@ -155,12 +155,12 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
 
   test "un accès porté par un groupe lié se nomme" do
     admin_du_hub!
-    groupe = @hub.groups.create!(name: "Équipe verger")
-    GroupMembership.create!(group: groupe, user: @candidate)
-    ProjectGroup.create!(project: @projet, group: groupe)
-    membre = lire["membres"].find { _1["id"] == @candidate.id }
-    assert_equal [ { "id" => groupe.id, "name" => "Équipe verger" } ], membre["groupes"]
-    assert_equal "carried_by_groups", membre["retrait"]
+    group = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: group, user: @candidate)
+    ProjectGroup.create!(project: @projet, group: group)
+    member = lire["membres"].find { _1["id"] == @candidate.id }
+    assert_equal [ { "id" => group.id, "name" => "Équipe verger" } ], member["groupes"]
+    assert_equal "carried_by_groups", member["retrait"]
   end
 
   test "l'adresse e-mail de chaque membre est donnée (donnée de la v1)" do
@@ -170,52 +170,52 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
   end
 
   test "sortir une personne d'un groupe : admin du hub seul ; le groupe porteur se lit puis la sortie se relit" do
-    groupe = @hub.groups.create!(name: "Équipe verger")
-    GroupMembership.create!(group: groupe, user: @candidate)
-    ProjectGroup.lier!(project: @projet, group: groupe)
+    group = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: group, user: @candidate)
+    ProjectGroup.lier!(project: @projet, group: group)
 
-    ecrire(:delete, "/hub_settings/groups/#{groupe.id}/members/#{@candidate.id}")
+    ecrire(:delete, "/hub_settings/groups/#{group.id}/members/#{@candidate.id}")
     assert_response :forbidden
-    assert GroupMembership.exists?(group: groupe, user: @candidate)
+    assert GroupMembership.exists?(group: group, user: @candidate)
 
     admin_du_hub!
-    assert_equal [ groupe.id ], lire["membres"].find { _1["id"] == @candidate.id }["groupes"].map { _1["id"] }
-    ecrire(:delete, "/hub_settings/groups/#{groupe.id}/members/#{@candidate.id}")
+    assert_equal [ group.id ], lire["membres"].find { _1["id"] == @candidate.id }["groupes"].map { _1["id"] }
+    ecrire(:delete, "/hub_settings/groups/#{group.id}/members/#{@candidate.id}")
     assert_response :no_content
-    assert_not GroupMembership.exists?(group: groupe, user: @candidate)
+    assert_not GroupMembership.exists?(group: group, user: @candidate)
     assert_not_includes lire["membres"].map { _1["id"] }, @candidate.id
   end
 
   test "sortir du groupe la seule personne qui porte le projet : 422 member_protected, dite avec ses messages" do
     admin_du_hub!
-    seul = Current.set(user: @autre, hub: @hub) do
+    single = Current.set(user: @autre, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Seul", kind: "circle", creator: @autre, access: "invite_only")
       p
     end
-    groupe = @hub.groups.create!(name: "Porteurs")
-    GroupMembership.create!(group: groupe, user: @candidate)
-    ProjectGroup.lier!(project: seul, group: groupe)
-    seul.project_memberships.where.not(user_id: @candidate.id).delete_all
-    ecrire(:delete, "/hub_settings/groups/#{groupe.id}/members/#{@candidate.id}")
+    group = @hub.groups.create!(name: "Porteurs")
+    GroupMembership.create!(group: group, user: @candidate)
+    ProjectGroup.lier!(project: single, group: group)
+    single.project_memberships.where.not(user_id: @candidate.id).delete_all
+    ecrire(:delete, "/hub_settings/groups/#{group.id}/members/#{@candidate.id}")
     assert_response :unprocessable_content
     assert_equal "member_protected", JSON.parse(response.body).dig("error", "code")
     assert JSON.parse(response.body).dig("error", "messages").present?
   end
 
   test "les groupes du hub ne comptent ni n'aperçoivent une personne sortie du hub" do
-    groupe = @hub.groups.create!(name: "Équipe verger")
-    GroupMembership.create!(group: groupe, user: @candidate)
-    sorti = User.create!(email_address: "sorti@exemple.org", password: "password", first_name: "Sam", last_name: "Sorti")
-    GroupMembership.create!(group: groupe, user: sorti)
+    group = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: group, user: @candidate)
+    exited = User.create!(email_address: "sorti@exemple.org", password: "password", first_name: "Sam", last_name: "Sorti")
+    GroupMembership.create!(group: group, user: exited)
     g = lire["groupes_du_hub"].find { _1["name"] == "Équipe verger" }
     assert_equal 1, g["membres"]
     assert_equal [ "Camille Candidate" ], g["apercu"]
   end
 
   test "un projet d'un autre hub : 404 ; sans session : 401" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
     memberships(:one_catalunya).delete
-    lire(ailleurs)
+    lire(elsewhere)
     assert_response :not_found
     sign_out
     lire
@@ -237,33 +237,33 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
 
   test "les groupes du hub : liés ou non, combien de personnes sont là par eux, rien d'un autre hub" do
     admin_du_hub!
-    lie = @hub.groups.create!(name: "Équipe verger")
-    GroupMembership.create!(group: lie, user: @candidate)
-    libre = @hub.groups.create!(name: "Cercle design")
-    GroupMembership.create!(group: libre, user: @admin)
+    linked = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: linked, user: @candidate)
+    free = @hub.groups.create!(name: "Cercle design")
+    GroupMembership.create!(group: free, user: @admin)
     hubs(:catalunya).groups.create!(name: "Cercle étranger")
-    ProjectGroup.lier!(project: @projet, group: lie)
+    ProjectGroup.lier!(project: @projet, group: linked)
 
     r = lire
     assert_equal true, r["peut_gerer_groupes"]
-    noms = r["groupes_du_hub"].map { _1["name"] }
-    assert_equal [ "Cercle design", "Équipe verger" ], noms
+    names = r["groupes_du_hub"].map { _1["name"] }
+    assert_equal [ "Cercle design", "Équipe verger" ], names
     g = r["groupes_du_hub"].find { _1["name"] == "Équipe verger" }
     assert_equal [ true, 1, 1, [ "Camille Candidate" ] ], [ g["lie"], g["membres"], g["derives_ici"], g["apercu"] ]
     assert_equal false, r["groupes_du_hub"].find { _1["name"] == "Cercle design" }["lie"]
   end
 
   test "lier et délier un groupe par l'API : admin du hub seulement" do
-    groupe = @hub.groups.create!(name: "Équipe verger")
-    GroupMembership.create!(group: groupe, user: @candidate)
+    group = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: group, user: @candidate)
     assert_equal false, lire["peut_gerer_groupes"]
-    ecrire(:post, "/projects/#{@projet.id}/groups", group_id: groupe.id)
+    ecrire(:post, "/projects/#{@projet.id}/groups", group_id: group.id)
     assert_response :forbidden
     admin_du_hub!
-    ecrire(:post, "/projects/#{@projet.id}/groups", group_id: groupe.id)
+    ecrire(:post, "/projects/#{@projet.id}/groups", group_id: group.id)
     assert_response :created
     assert_includes @projet.reload.member_ids, @candidate.id
-    ecrire(:delete, "/projects/#{@projet.id}/groups/#{groupe.id}")
+    ecrire(:delete, "/projects/#{@projet.id}/groups/#{group.id}")
     assert_response :no_content
     assert_not_includes @projet.reload.member_ids, @candidate.id
   end
@@ -313,18 +313,18 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "hq_access_fixed", JSON.parse(response.body)["error"]["code"]
     assert_equal "all_access", qg.reload.access
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
     memberships(:one_catalunya).delete
-    ecrire(:patch, "/my/projects/#{ailleurs.id}/people/access", access: "all_access")
+    ecrire(:patch, "/my/projects/#{elsewhere.id}/people/access", access: "all_access")
     assert_response :not_found
   end
 
   test "PATCH people/access est un geste de l'écran : un jeton Bearer est refusé" do
     admin_du_hub!
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "admin")
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "admin")
     sign_out
     patch "/api/v1/my/projects/#{@projet.id}/people/access", params: { access: "all_access" }, as: :json,
-          headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+          headers: { "Authorization" => "Bearer #{token.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "screen_only", JSON.parse(response.body)["error"]["code"]
     assert_equal "invite_only", @projet.reload.access
@@ -334,8 +334,8 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "/projects/#{@projet.id}/people"
     assert_redirected_to "/app/projects/#{@projet.id}/people"
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
-    get "/projects/#{ailleurs.id}/people"
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
+    get "/projects/#{elsewhere.id}/people"
     assert_response :not_found
   end
 end

@@ -18,17 +18,17 @@ class CorbeilleDuProjet
   attr_reader :user, :projet
 
   def self.trouver(user, id)
-    projet = AccueilDuProjet.trouver(user, id)
-    return nil unless projet && !projet.trashed?
+    project = AccueilDuProjet.trouver(user, id)
+    return nil unless project && !project.trashed?
 
-    hub_admin = Membership.exists?(user_id: user.id, hub_id: projet.hub_id, role: "admin")
-    ouvert = projet.access == "all_access" || projet.members.include?(user) || hub_admin
-    ouvert ? new(user, projet) : nil
+    hub_admin = Membership.exists?(user_id: user.id, hub_id: project.hub_id, role: "admin")
+    open = project.access == "all_access" || project.members.include?(user) || hub_admin
+    open ? new(user, project) : nil
   end
 
-  def initialize(user, projet)
+  def initialize(user, project)
     @user = user
-    @projet = projet
+    @projet = project
   end
 
   def projet_json
@@ -36,13 +36,13 @@ class CorbeilleDuProjet
   end
 
   def corbeille
-    lignes = projet.recordings.where(status: "trashed").preload(:recordable, :parent)
+    rows = projet.recordings.where(status: "trashed").preload(:recordable, :parent)
                    .order(trashed_at: :desc, id: :desc).limit(LIMITE + 1).to_a
     {
       projet: projet_json,
       retention_jours: TrashPurgeJob::RETENTION.in_days.to_i,
-      tronque: lignes.size > LIMITE,
-      elements: lignes.first(LIMITE).map do |r|
+      tronque: rows.size > LIMITE,
+      elements: rows.first(LIMITE).map do |r|
         { id: r.id, title: titre_jete(r), kind: genre_jete(r), trashed_at: r.trashed_at&.iso8601,
           kept: r.purge_kept_reason }
       end
@@ -50,21 +50,21 @@ class CorbeilleDuProjet
   end
 
   def archives
-    lignes = projet.recordings.where(status: "archived").preload(:recordable, :parent)
+    rows = projet.recordings.where(status: "archived").preload(:recordable, :parent)
                    .order(archived_at: :desc, id: :asc).limit(LIMITE + 1).to_a
     {
       projet: projet_json,
-      tronque: lignes.size > LIMITE,
-      elements: lignes.first(LIMITE).map do |r|
+      tronque: rows.size > LIMITE,
+      elements: rows.first(LIMITE).map do |r|
         # Un élément parti EN BLOC avec son parent (une carte avec sa colonne) est
         # rendu avec lui : seul le parent porte « Restaurer » (ISC-363).
-        avec_parent = r.parent && r.parent.status == "archived" && r.parent.archived_at == r.archived_at
+        with_parent = r.parent && r.parent.status == "archived" && r.parent.archived_at == r.archived_at
         {
           id: r.id,
           title: r.title.presence || r.recordable_type,
           kind: genre(r),
           archived_at: r.archived_at&.iso8601,
-          avec_parent: avec_parent ? (r.parent.title.presence || r.parent.recordable_type) : nil
+          avec_parent: with_parent ? (r.parent.title.presence || r.parent.recordable_type) : nil
         }
       end
     }
@@ -80,14 +80,14 @@ class CorbeilleDuProjet
   def titre_jete(recording)
     return recording.title.presence || recording.recordable_type unless recording.recordable_type == "Comment"
 
-    extrait = recording.recordable.body.to_plain_text.squish.truncate(ApplicationHelper::COMMENT_EXCERPT)
-    extrait.presence || I18n.t("ui.corbeille_commentaire")
+    excerpt = recording.recordable.body.to_plain_text.squish.truncate(ApplicationHelper::COMMENT_EXCERPT)
+    excerpt.presence || I18n.t("ui.corbeille_commentaire")
   end
 
   def genre_jete(recording)
     return genre(recording) unless recording.recordable_type == "Comment"
 
-    porteur = recording.parent&.title.presence
-    porteur ? I18n.t("ui.corbeille_commentaire_sur", porteur: porteur) : I18n.t("ui.corbeille_commentaire")
+    bearer = recording.parent&.title.presence
+    bearer ? I18n.t("ui.corbeille_commentaire_sur", porteur: bearer) : I18n.t("ui.corbeille_commentaire")
   end
 end

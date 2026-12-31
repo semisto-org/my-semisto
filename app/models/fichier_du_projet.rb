@@ -16,20 +16,20 @@ class FichierDuProjet
 
   attr_reader :user, :projet, :hub, :fichier
 
-  def initialize(user, projet, hub, upload_id)
+  def initialize(user, project, hub, upload_id)
     @user = user
-    @projet = projet
+    @projet = project
     @hub = hub
-    @fichier = Recording.where(bucket: projet, recordable_type: "Upload").where.not(status: "trashed")
+    @fichier = Recording.where(bucket: project, recordable_type: "Upload").where.not(status: "trashed")
                         .includes(:creator, recordable: [ :rich_text_notes, { file_attachment: :blob } ]).find(upload_id)
-    raise ActiveRecord::RecordNotFound unless CoffresDuProjet.new(projet, hub).rattache?(@fichier)
+    raise ActiveRecord::RecordNotFound unless CoffresDuProjet.new(project, hub).rattache?(@fichier)
   end
 
   def as_json(*)
     writable = projet.writable_by?(user)
     upload = fichier.recordable
     blob = upload.file.attached? ? upload.file.blob : nil
-    precedent, suivant = voisins
+    previous, following = voisins
     {
       projet: {
         id: projet.id, name: projet.name, hub_id: projet.hub_id,
@@ -48,7 +48,7 @@ class FichierDuProjet
         transcribable: upload.transcribable_media?
       },
       versions: versions,
-      voisins: { precedent: voisin(precedent), suivant: voisin(suivant) },
+      voisins: { precedent: voisin(previous), suivant: voisin(following) },
       **fil(fichier, user),
       edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (source_html_avec_pieces(upload.notes) if notes_editable?) } : nil)
     }
@@ -66,11 +66,11 @@ class FichierDuProjet
   def fichier_signe(blob)
     charge = FileDownload.payload(blob)
     options = ActiveStorage::Current.url_options
-    apercu = if options.present?
+    preview = if options.present?
                Rails.application.routes.url_helpers.rails_blob_url(blob, expires_at: Time.zone.parse(charge[:expires_at]),
                                                                          disposition: "inline", **options)
     end
-    charge.merge(preview_url: apercu)
+    charge.merge(preview_url: preview)
   end
 
   # « Voir toutes les versions » : les fichiers remplacés, le plus récent
@@ -90,11 +90,11 @@ class FichierDuProjet
   # #970 : les fichiers voisins du même dossier, dans l'ordre de la v1
   # (`VaultOrdering`) ; la flèche s'arrête au bord du dossier.
   def voisins
-    freres = VaultOrdering.apply(dossier.children.active.where(recordable_type: "Upload")).to_a
-    rang = freres.index { |r| r.id == fichier.id }
-    return [ nil, nil ] unless rang
+    siblings = VaultOrdering.apply(dossier.children.active.where(recordable_type: "Upload")).to_a
+    rank = siblings.index { |r| r.id == fichier.id }
+    return [ nil, nil ] unless rank
 
-    [ (freres[rang - 1] if rang.positive?), freres[rang + 1] ]
+    [ (siblings[rank - 1] if rank.positive?), siblings[rank + 1] ]
   end
 
   def voisin(r) = r && { id: r.id, title: r.title }

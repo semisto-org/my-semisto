@@ -8,19 +8,19 @@ class AcademySessionTachesResource
     def call(page, user:, lecture:)
       activity = page.activity
       list = page.list
-      taches = TachesDuProjet.new(user, activity).as_json
-      offert = Tool.hub_offers?("todoset", activity.hub)
-      installe = activity.tools.exists?(kind: "todoset")
+      tasks = TachesDuProjet.new(user, activity).as_json
+      offered = Tool.hub_offers?("todoset", activity.hub)
+      installed = activity.tools.exists?(kind: "todoset")
       {
         academy_session_tasks: {
           id: list.id,
           entete: { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),
                     reglages: "/app/academy/sessions/#{list.id}/settings" },
-          can_write: !lecture && offert,
-          can_enable: !lecture && offert && !installe,
+          can_write: !lecture && offered,
+          can_enable: !lecture && offered && !installed,
           personnes: lecture ? [] : personnes(activity).map { |u| { id: u.id, nom: u.full_name } },
-          outil_url: ("/app/projects/#{activity.id}/tasks" if taches[:todoset]),
-          **taches
+          outil_url: ("/app/projects/#{activity.id}/tasks" if tasks[:todoset]),
+          **tasks
         }
       }
     end

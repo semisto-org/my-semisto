@@ -89,8 +89,8 @@ module Mailboxes
         @conversation.lock!
         twin = @mailbox.conversations.where.not(id: @conversation.id).lock.find_by(gmail_thread_id: @thread_id)
         @conversation.absorb!(twin) if twin
-        places = @transfer.carried.select { |_, id| ids.include?(id) }.to_a.uniq(&:last).to_h
-        mine.each { |gmail_id, row| places[gmail_id] ? row.update!(mailbox: @mailbox, gmail_id: places[gmail_id]) : row.destroy! }
+        seats = @transfer.carried.select { |_, id| ids.include?(id) }.to_a.uniq(&:last).to_h
+        mine.each { |gmail_id, row| seats[gmail_id] ? row.update!(mailbox: @mailbox, gmail_id: seats[gmail_id]) : row.destroy! }
         MailInvitation.follow!(@conversation.messages.select(:id), @mailbox)
         @conversation.update!(gmail_thread_id: @thread_id, in_inbox: arrived.any?(&:in_inbox?), filed_in_gmail: false)
         @transfer.update!(status: "done")

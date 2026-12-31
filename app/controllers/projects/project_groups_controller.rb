@@ -26,12 +26,12 @@ module Projects
     end
 
     def destroy
-      lien = @project.project_groups.find_by!(group_id: params[:id])
-      nom = lien.group.name
-      if lien.destroy
-        redirect_to project_people_path(@project), notice: t("flash.project_groups.unlinked", name: nom)
+      link = @project.project_groups.find_by!(group_id: params[:id])
+      name = link.group.name
+      if link.destroy
+        redirect_to project_people_path(@project), notice: t("flash.project_groups.unlinked", name: name)
       else
-        redirect_to project_people_path(@project), alert: lien.errors.full_messages.to_sentence
+        redirect_to project_people_path(@project), alert: link.errors.full_messages.to_sentence
       end
     end
 

@@ -11,14 +11,14 @@ module Administratio::EcranV2
   private
 
   # La coquille (barre, structures, exercices) d'un écran de la lentille.
-  def cadre(structure, annee)
-    ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee).cadre
+  def cadre(structure, year)
+    ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: year).cadre
   end
 
   # Les notes se saisissent en texte simple dans le tiroir : un paragraphe
   # par bloc, les retours à la ligne gardés.
-  def texte_en_html(texte)
-    texte.to_s.strip.split(/\n{2,}/).map { |bloc| "<p>#{ERB::Util.html_escape(bloc).gsub("\n", "<br>")}</p>" }.join
+  def texte_en_html(text)
+    text.to_s.strip.split(/\n{2,}/).map { |block| "<p>#{ERB::Util.html_escape(block).gsub("\n", "<br>")}</p>" }.join
   end
 
   # Les notes d'une pièce : `notes_html` (l'éditeur riche de l'écran) l'emporte sur
@@ -41,8 +41,8 @@ module Administratio::EcranV2
   # 422 : `fiscal_year_closed` pour une pièce d'un exercice clôturé, sinon
   # `invalid` ; les messages, et pour une cellule le champ et son message.
   def refus_piece(record, field: nil)
-    verrou = (record.errors.details[:base].map { |d| d[:error] } & self.class::VERROUS_EXERCICE).any?
-    code = verrou ? "fiscal_year_closed" : "invalid"
+    lock = (record.errors.details[:base].map { |d| d[:error] } & self.class::VERROUS_EXERCICE).any?
+    code = lock ? "fiscal_year_closed" : "invalid"
     messages = field ? [ ::Administratio::ChampDePiece.message(record, field) ] : record.errors.full_messages
     render_error(code, :unprocessable_content, messages: messages, field: field, champs: record.errors.to_hash.transform_keys(&:to_s))
   end
@@ -53,17 +53,17 @@ module Administratio::EcranV2
   # écarté, né d'une pièce en espèces, ou de mauvais sens : `sens` est « out »
   # pour une dépense, « in » pour une recette). Rend `[mouvement, refuse]` :
   # `refuse` vaut true quand la réponse 422 est déjà rendue.
-  def mouvement_a_preremplir(sens)
+  def mouvement_a_preremplir(direction)
     return [ nil, false ] if params[:from_transaction].blank?
-    mouvement = current_hub.transactions.find_by(id: params[:from_transaction])
-    return [ nil, false ] unless mouvement
+    transaction = current_hub.transactions.find_by(id: params[:from_transaction])
+    return [ nil, false ] unless transaction
     code =
-      if mouvement.cash_generated? then "cash_piece_movement"
-      elsif mouvement.reconciled? then "movement_reconciled"
-      elsif mouvement.status == "ignored" then "movement_ignored"
-      elsif mouvement.direction != sens then "direction_mismatch"
+      if transaction.cash_generated? then "cash_piece_movement"
+      elsif transaction.reconciled? then "movement_reconciled"
+      elsif transaction.status == "ignored" then "movement_ignored"
+      elsif transaction.direction != direction then "direction_mismatch"
       end
-    return [ mouvement, false ] unless code
+    return [ transaction, false ] unless code
     render_error(code, :unprocessable_content)
     [ nil, true ]
   end
@@ -78,26 +78,26 @@ module Administratio::EcranV2
   # cours. Un choix fait ici est retenu de même (cookie de session), pour que
   # v1 et v2 restent sur le même exercice.
   def exercice_demande
-    memoire = request.session[::Administratio::Exercice::SESSION]
-    memoire = memoire.is_a?(Hash) ? memoire[current_hub.id.to_s] : nil
-    choix = params[:fiscal_year].presence
-    if choix && (choix == ::Administratio::Exercice::TOUS || annee_valide(choix))
-      retenir(choix) if @current_api_token.is_a?(SessionApiToken)
-      memoire = choix
+    memory = request.session[::Administratio::Exercice::SESSION]
+    memory = memory.is_a?(Hash) ? memory[current_hub.id.to_s] : nil
+    choice = params[:fiscal_year].presence
+    if choice && (choice == ::Administratio::Exercice::TOUS || annee_valide(choice))
+      retenir(choice) if @current_api_token.is_a?(SessionApiToken)
+      memory = choice
     end
-    return nil if [ ::Administratio::Exercice::TOUS, ::Administratio::Exercice::FORMER_TOUS ].include?(memoire)
-    annee_valide(memoire) || Date.current.year
+    return nil if [ ::Administratio::Exercice::TOUS, ::Administratio::Exercice::FORMER_TOUS ].include?(memory)
+    annee_valide(memory) || Date.current.year
   end
 
-  def retenir(choix)
-    memoire = request.session[::Administratio::Exercice::SESSION]
-    memoire = memoire.is_a?(Hash) ? memoire.dup : {}
-    memoire[current_hub.id.to_s] = choix.to_s
-    request.session[::Administratio::Exercice::SESSION] = memoire
+  def retenir(choice)
+    memory = request.session[::Administratio::Exercice::SESSION]
+    memory = memory.is_a?(Hash) ? memory.dup : {}
+    memory[current_hub.id.to_s] = choice.to_s
+    request.session[::Administratio::Exercice::SESSION] = memory
   end
 
-  def annee_valide(valeur)
-    a = valeur.to_s.to_i
+  def annee_valide(value)
+    a = value.to_s.to_i
     a if a.between?(2000, 2100)
   end
 end

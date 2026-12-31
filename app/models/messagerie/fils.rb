@@ -32,32 +32,32 @@ class Messagerie::Fils
 
   private
 
-  def fils_de(modele, colonne, conteneurs)
-    return [] if conteneurs.empty? || @user.nil?
+  def fils_de(template, column, containers)
+    return [] if containers.empty? || @user.nil?
 
-    table = modele.table_name
-    dans = modele.where(colonne => conteneurs)
-    repondu = dans.where(creator_id: @user.id).where.not(thread_parent_id: nil).select(:thread_parent_id)
-    cites = dans.where(id: Mention.where(mentionable_type: modele.name, mentioned_user_id: @user.id).select(:mentionable_id))
-    racines = dans.where(thread_parent_id: nil).where("#{table}.thread_replies_count > 0")
-                  .where("#{table}.creator_id = :moi OR #{table}.id IN (#{repondu.to_sql}) OR #{table}.id IN (#{cites.select(:id).to_sql}) " \
+    table = template.table_name
+    within = template.where(column => containers)
+    answered = within.where(creator_id: @user.id).where.not(thread_parent_id: nil).select(:thread_parent_id)
+    cites = within.where(id: Mention.where(mentionable_type: template.name, mentioned_user_id: @user.id).select(:mentionable_id))
+    roots = within.where(thread_parent_id: nil).where("#{table}.thread_replies_count > 0")
+                  .where("#{table}.creator_id = :moi OR #{table}.id IN (#{answered.to_sql}) OR #{table}.id IN (#{cites.select(:id).to_sql}) " \
                          "OR #{table}.id IN (#{cites.where.not(thread_parent_id: nil).select(:thread_parent_id).to_sql})", moi: @user.id)
                   .order(last_thread_reply_at: :desc).limit(LIMITE)
-                  .where.not(id: ThreadUnfollow.where(user_id: @user.id, root_type: modele.name).select(:root_id))
+                  .where.not(id: ThreadUnfollow.where(user_id: @user.id, root_type: template.name).select(:root_id))
                   .includes(:creator, thread_replies: :creator).to_a
-    return [] if racines.empty?
+    return [] if roots.empty?
 
-    lectures = ThreadRead.where(user: @user, root_type: modele.name, root_id: racines.map(&:id)).pluck(:root_id, :read_at).to_h
-    racines.map do |racine|
-      Fil.new(racine: racine, lieu: lieu_de(racine), non_lus: non_lus_de(racine, lectures[racine.id]))
+    readings = ThreadRead.where(user: @user, root_type: template.name, root_id: roots.map(&:id)).pluck(:root_id, :read_at).to_h
+    roots.map do |root|
+      Fil.new(racine: root, lieu: lieu_de(root), non_lus: non_lus_de(root, readings[root.id]))
     end
   end
 
-  def non_lus_de(racine, lu_le)
-    miennes = racine.thread_replies.select { |r| r.creator_id == @user.id }.map(&:created_at)
-    seuil = [ lu_le, miennes.max ].compact.max
-    racine.thread_replies.count { |r| r.creator_id != @user.id && (seuil.nil? || r.created_at > seuil) }
+  def non_lus_de(root, read_at)
+    mine = root.thread_replies.select { |r| r.creator_id == @user.id }.map(&:created_at)
+    threshold = [ read_at, mine.max ].compact.max
+    root.thread_replies.count { |r| r.creator_id != @user.id && (threshold.nil? || r.created_at > threshold) }
   end
 
-  def lieu_de(racine) = racine.is_a?(CampfireLine) ? racine.campfire_id : racine.ping_conversation_id
+  def lieu_de(root) = root.is_a?(CampfireLine) ? root.campfire_id : root.ping_conversation_id
 end

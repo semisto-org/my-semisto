@@ -22,10 +22,10 @@ class TodolistTemplate < ApplicationRecord
   # (#811) ; ce remplacement, lui, vit ici pour que l'écran des Réglages et
   # l'API (`PATCH /api/v1/hub_settings/todolist_templates/{id}`) l'écrivent de
   # la même façon.
-  def replace_items_from_text!(texte)
+  def replace_items_from_text!(text)
     items.destroy_all
-    texte.to_s.split("\n").filter_map { |ligne| TodolistTemplateItem.parse_line(ligne) }
-         .each_with_index { |champs, i| items.create!(**champs, position: i) }
+    text.to_s.split("\n").filter_map { |row| TodolistTemplateItem.parse_line(row) }
+         .each_with_index { |fields, i| items.create!(**fields, position: i) }
   end
 
   # Dépose le modèle dans un todoset : une liste, puis ses tâches DANS L'ORDRE.
@@ -46,22 +46,22 @@ class TodolistTemplate < ApplicationRecord
   def instantiate!(todoset:, actor:, anchor: nil)
     raise ArgumentError, "todoset requis" unless todoset&.recordable.is_a?(Todoset)
 
-    ancrage = anchor || Date.current
+    anchoring = anchor || Date.current
 
     transaction do
-      liste = Recording.compose!(bucket: todoset.bucket, creator: actor, parent: todoset,
+      list = Recording.compose!(bucket: todoset.bucket, creator: actor, parent: todoset,
                                  recordable: Todolist.new, title: name)
-      liste.recordable.description = description if description.present?
-      liste.recordable.save!
-      liste.record_event!(actor: actor, action: "created")
+      list.recordable.description = description if description.present?
+      list.recordable.save!
+      list.record_event!(actor: actor, action: "created")
 
       items.each do |item|
-        tache = Recording.compose!(bucket: todoset.bucket, creator: actor, parent: liste,
-                                   recordable: Todo.new(due_on: item.due_on_from(ancrage)), title: item.title)
-        tache.recordable.update!(notes: item.notes) if item.notes.present?
+        task = Recording.compose!(bucket: todoset.bucket, creator: actor, parent: list,
+                                   recordable: Todo.new(due_on: item.due_on_from(anchoring)), title: item.title)
+        task.recordable.update!(notes: item.notes) if item.notes.present?
       end
 
-      liste
+      list
     end
   end
 end

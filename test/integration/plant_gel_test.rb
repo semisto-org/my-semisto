@@ -23,9 +23,9 @@ class PlantGelTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/plant/species/#{@species.id}", params: { species: { latin_name: "Asimina autre" } }, headers: @auth, as: :json
     assert_response :forbidden
-    erreur = JSON.parse(response.body)["error"]
-    assert_equal "catalogue_gele", erreur["code"]
-    assert_equal Plant::Gel::DESIGNER_URL, erreur["designer_url"]
+    error = JSON.parse(response.body)["error"]
+    assert_equal "catalogue_gele", error["code"]
+    assert_equal Plant::Gel::DESIGNER_URL, error["designer_url"]
     assert_equal "Asimina triloba", @species.reload.latin_name
 
     post "/api/v1/plant/species", params: { species: { latin_name: "Nova specia" } }, headers: @auth, as: :json
@@ -56,8 +56,8 @@ class PlantGelTest < ActionDispatch::IntegrationTest
   end
 
   test "la base du portail porte le même bandeau" do
-    membre = members(:one_member)
-    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
+    member = members(:one_member)
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
     get "/my/database"
     assert_response :success
     assert_select "[data-testid=planto-gel]"

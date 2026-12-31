@@ -62,14 +62,14 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
 
   test "le Remplissage compte les mêmes places : 3 prises, 2 en attente d'acompte" do
     travel_to(AUJOURDHUI)
-    comptes = Academio::SeatCounts.by_activity([ @activity.id ])[@activity.id]
-    assert_equal [ 3, 2 ], [ comptes.taken, comptes.awaiting ]
+    accounts = Academio::SeatCounts.by_activity([ @activity.id ])[@activity.id]
+    assert_equal [ 3, 2 ], [ accounts.taken, accounts.awaiting ]
   end
 
   test "une réservation de moins de 24 h réduit les places libres" do
     travel_to(AUJOURDHUI)
-    fraiche = inscrire("Zoé", "Pressée")
-    fraiche.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
+    fresh = inscrire("Zoé", "Pressée")
+    fresh.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
 
     assert_equal 4, @cat.reload.spots_left
   end
@@ -137,8 +137,8 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
 
   test "une inscription de moins de 24 h garde sa place pendant qu'elle paie" do
     travel_to(AUJOURDHUI)
-    fraiche = inscrire("Zoé", "Pressée")
-    fraiche.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
+    fresh = inscrire("Zoé", "Pressée")
+    fresh.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
 
     assert_equal 4, @cat.reload.spots_left, "la réservation courte tient"
     assert_equal 4, @cat.occupied_spots

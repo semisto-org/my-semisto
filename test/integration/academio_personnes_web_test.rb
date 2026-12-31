@@ -21,20 +21,20 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
 
     # Léa : inscrite à Focus (90 € dus, 30 payés), ancienne participante avec un retour.
     focus_list = @focus.training_root
-    adulte = Recording.compose!(bucket: @focus, creator: @user, parent: focus_list,
+    adult = Recording.compose!(bucket: @focus, creator: @user, parent: focus_list,
                                 recordable: ParticipantCategory.new(label: "Adulte", price_cents: 9000)).recordable
-    inscription = Recording.compose!(bucket: @focus, creator: @user, parent: focus_list,
-                                     recordable: Participant.new(contact: @lea, participant_category: adulte, status: "registered", source: "manual"),
+    registration = Recording.compose!(bucket: @focus, creator: @user, parent: focus_list,
+                                     recordable: Participant.new(contact: @lea, participant_category: adult, status: "registered", source: "manual"),
                                      title: @lea.display_name).recordable
-    inscription.payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
-    @inscription = inscription
+    registration.payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
+    @inscription = registration
     Recording.compose!(bucket: @ancienne, creator: @user, parent: @ancienne.training_root,
                        recordable: Participant.new(contact: @lea, status: "confirmed", source: "manual"), title: @lea.display_name)
     schedule = @ancienne.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    seance = Recording.compose!(bucket: @ancienne, creator: @user, parent: schedule,
+    class_session = Recording.compose!(bucket: @ancienne, creator: @user, parent: schedule,
                                 recordable: ScheduleEntry.new(starts_at: 200.days.ago), title: "Jour 1")
-    Recording.compose!(bucket: @ancienne, creator: @user, parent: seance,
-                       recordable: SessionFeedback.new(schedule_entry: seance.recordable, rating: 5, contact: @lea), title: "Retour")
+    Recording.compose!(bucket: @ancienne, creator: @user, parent: class_session,
+                       recordable: SessionFeedback.new(schedule_entry: class_session.recordable, rating: 5, contact: @lea), title: "Retour")
   end
 
   # 2026-10-28 (Michael) — « comment j'ajoute des personnes à l'annuaire de

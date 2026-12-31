@@ -27,11 +27,11 @@ module Api
         # ferait fuiter le contenu cité à qui n'y a pas accès.
         reply_to = campfire_recording.recordable.lines.find_by(id: params[:reply_to_id].presence)
         # #1444 — répondre dans un fil : la racine est cherchée DANS ce salon.
-        racine = campfire_recording.recordable.lines.find_by(id: params[:thread_parent_id].presence)
-        return render_error("thread_parent_not_found", :unprocessable_content) if params[:thread_parent_id].present? && racine.nil?
+        root = campfire_recording.recordable.lines.find_by(id: params[:thread_parent_id].presence)
+        return render_error("thread_parent_not_found", :unprocessable_content) if params[:thread_parent_id].present? && root.nil?
 
         line = campfire_recording.recordable.lines.create!(creator: Current.user, body: body, reply_to: reply_to,
-                                                           thread_parent: racine,
+                                                           thread_parent: root,
                                                            also_in_channel: params.fetch(:also_in_channel, true).to_s != "false")
         render json: { line: serialize(line) }, status: :created
       end

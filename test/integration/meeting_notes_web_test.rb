@@ -68,8 +68,8 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1047→1049 (#1162) — IMPORTER SES NOTES DEPUIS WORD ─────────────────
 
-  def docx(nom = "notes-reunion-word.docx", type: WordImport::CONTENT_TYPE)
-    Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files", nom), type)
+  def docx(name = "notes-reunion-word.docx", type: WordImport::CONTENT_TYPE)
+    Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files", name), type)
   end
 
   test "l'import crée ma note, diffuse comme l'autosave, et renvoie l'éditeur rempli" do
@@ -85,8 +85,8 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     note = @entry.meeting_notes.find_by!(user: @un)
-    attendu = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
-    assert_equal attendu, note.body.body.to_html
+    expected = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
+    assert_equal expected, note.body.body.to_html
 
     # La réponse remplace MON wrapper (l'éditeur se remplit, la modale se ferme
     # avec lui) et accuse réception, avertissement compris.
@@ -104,30 +104,30 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx, mode: "append" },
          headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
-    corps = note.reload.body.body.to_html
-    assert corps.start_with?("<p>Déjà écrit à la main.</p><h2>Réunion du 8 septembre</h2>"),
-           "l'ajout devait suivre l'existant sans trou : #{corps[0, 120]}"
+    body = note.reload.body.body.to_html
+    assert body.start_with?("<p>Déjà écrit à la main.</p><h2>Réunion du 8 septembre</h2>"),
+           "l'ajout devait suivre l'existant sans trou : #{body[0, 120]}"
 
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx, mode: "replace" },
          headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
-    attendu = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
-    assert_equal attendu, note.reload.body.body.to_html
+    expected = Rails.root.join("test/fixtures/files/notes-reunion-word.expected.html").read
+    assert_equal expected, note.reload.body.body.to_html
     assert_equal 1, @entry.meeting_notes.where(user: @un).count
   end
 
   test "chaque refus répond DANS la modale et ne touche pas à la note" do
     connecte(@un)
     note = note_de(@un, "<p>Intacte.</p>")
-    avant = note.body.body.to_html
+    before = note.body.body.to_html
 
-    refus = [
+    refusal = [
       [ "Choisis un fichier Word (.docx).", {} ],
       [ "Enregistrer sous", { file: docx("notes-reunion.html", type: "text/html") } ],
       [ "pas pu être lu", { file: docx("notes-reunion.html") } ]
     ]
 
-    refus.each do |message, params|
+    refusal.each do |message, params|
       assert_no_difference -> { MeetingNote.count } do
         post import_schedule_entry_meeting_note_path(@recording), params: params,
              headers: { "Accept" => "text/vnd.turbo-stream.html" }
@@ -137,7 +137,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
       assert_match message, response.body
       # La zone remplacée est celle de la modale, PAS l'éditeur.
       assert_no_match(/meeting-note-editor/, response.body)
-      assert_equal avant, note.reload.body.body.to_html
+      assert_equal before, note.reload.body.body.to_html
     end
   end
 
@@ -145,7 +145,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     connecte(@un)
     # La taille est stubbée plutôt que commiter 10 Mo de fixture : c'est la
     # RÈGLE qu'on teste, et elle vit dans `WordImport.taille`.
-    stub_singleton(WordImport, :taille, ->(_fichier) { WordImport::MAX_BYTES + 1 }) do
+    stub_singleton(WordImport, :taille, ->(_file) { WordImport::MAX_BYTES + 1 }) do
       post import_schedule_entry_meeting_note_path(@recording), params: { file: docx },
            headers: { "Accept" => "text/vnd.turbo-stream.html" }
     end
@@ -171,28 +171,28 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
   # (`MeetingNote` inclut `ProjectWriteGuarded`) — 403, jamais 404. Ce qui n'a
   # pas bougé : un événement d'un AUTRE hub reste invisible (ISC-4).
   test "qui ne peut pas écrire l'événement n'importe rien (403)" do
-    etranger = User.create!(email_address: "ailleurs-import@example.com", password: "password",
+    foreign = User.create!(email_address: "ailleurs-import@example.com", password: "password",
                             full_name: "Ailleurs Import")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
     @project.update!(access: "invite_only")
 
-    connecte(etranger)
+    connecte(foreign)
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx }
     assert_response :forbidden
     assert_equal 0, MeetingNote.count
   end
 
   test "un import n'écrit JAMAIS que la note de celui qui importe" do
-    celle_de_deux = note_de(@deux, "<p>La note de deux, intacte.</p>")
+    two_one = note_de(@deux, "<p>La note de deux, intacte.</p>")
 
     connecte(@un)
     post import_schedule_entry_meeting_note_path(@recording), params: { file: docx },
          headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
 
-    assert_equal "<p>La note de deux, intacte.</p>", celle_de_deux.reload.body.body.to_html
+    assert_equal "<p>La note de deux, intacte.</p>", two_one.reload.body.body.to_html
     assert_equal 2, @entry.meeting_notes.count
-    mienne = @entry.meeting_notes.find_by!(user: @un)
-    assert_includes mienne.body.body.to_html, "<h2>Réunion du 8 septembre</h2>"
+    mine = @entry.meeting_notes.find_by!(user: @un)
+    assert_includes mine.body.body.to_html, "<h2>Réunion du 8 septembre</h2>"
   end
 end

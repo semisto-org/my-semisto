@@ -36,17 +36,17 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     evenement("Comite de pilotage", @jour.to_time.change(hour: 14))
   end
 
-  def projet(nom)
-    p = Project.create!(hub: @hub, name: nom, kind: "circle", access: "all_access", creator: @patron)
+  def projet(name)
+    p = Project.create!(hub: @hub, name: name, kind: "circle", access: "all_access", creator: @patron)
     p.install_tool!(kind: "schedule", name: "Calendrier", creator: @patron)
     p
   end
 
-  def evenement(titre, debut, participants: [])
+  def evenement(title, start, participants: [])
     rec = Recording.compose!(bucket: @collectif, creator: @patron,
                              parent: @collectif.tools.find_by(kind: "schedule").root_recording,
-                             recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 1.hour),
-                             title: titre)
+                             recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 1.hour),
+                             title: title)
     participants.each { |u| rec.recordable.participants << u }
     rec
   end
@@ -55,11 +55,11 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # PEINTES du titre, s'il a été coupé, et ce que le même texte mesurerait sur
   # UNE seule ligne. La dernière mesure est ce qui distingue « ça tient sur une
   # ligne, tant mieux » de « ça ne tenait pas, et la deuxième ligne l'a sauvé ».
-  def lignes_du_titre(titre)
+  def lignes_du_titre(title)
     page.evaluate_script(<<~JS)
       (() => {
         const puce = [...document.querySelectorAll("[data-testid=cal-event]")]
-          .find((n) => n.getAttribute("title")?.includes(#{titre.to_json}))
+          .find((n) => n.getAttribute("title")?.includes(#{title.to_json}))
         const t = puce.querySelector("[data-testid=cal-event-title]")
         const interligne = parseFloat(getComputedStyle(t).lineHeight)
         // Le même texte, à plat : combien mesurerait-il sans retour à la ligne ?
@@ -131,8 +131,8 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
 
     # 900 px de haut, comme `calendar_887_test` : une grille de calendrier n'a de
     # sens que si le mois tient dans la vue.
-    en_mobile(hauteur: 900) do |largeur|
-      assert_equal 390, largeur, "l'émulation CDP a bien pris"
+    en_mobile(hauteur: 900) do |width|
+      assert_equal 390, width, "l'émulation CDP a bien pris"
       # #1379 (ISC-1469) — sous 768 px la grille laisse la place au mini-mois
       # et à l'agenda : les trois événements s'y lisent en CARTES, visages
       # compris, et c'est ce rendu-là qui ne doit pas déborder.
@@ -156,7 +156,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
-    mesures = page.evaluate_script(<<~JS)
+    measures = page.evaluate_script(<<~JS)
       (() => {
         const canal = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
         const lum = (rgb) => {
@@ -197,15 +197,15 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
       })()
     JS
 
-    assert_operator mesures["contrasteAutrui"], :>=, 4.5,
-      "« pas la mienne » n'est pas « désactivée » : elle se lit (#{mesures.inspect})"
+    assert_operator measures["contrasteAutrui"], :>=, 4.5,
+      "« pas la mienne » n'est pas « désactivée » : elle se lit (#{measures.inspect})"
     # Atténuée, tout de même : son encre est plus CLAIRE que celle d'un
     # événement qui me concerne — c'est ce qui fait le tri d'un coup d'œil.
-    assert_operator mesures["autrui"]["luminance"], :>, mesures["mienne"]["luminance"],
-      "l'encre d'autrui reste plus claire que la mienne (#{mesures.inspect})"
-    assert_not_equal mesures["autrui"]["encre"], mesures["mienne"]["encre"]
-    assert_operator mesures["contrasteMienne"], :>=, 4.5,
-      "et la mienne aussi, évidemment (#{mesures.inspect})"
+    assert_operator measures["autrui"]["luminance"], :>, measures["mienne"]["luminance"],
+      "l'encre d'autrui reste plus claire que la mienne (#{measures.inspect})"
+    assert_not_equal measures["autrui"]["encre"], measures["mienne"]["encre"]
+    assert_operator measures["contrasteMienne"], :>=, 4.5,
+      "et la mienne aussi, évidemment (#{measures.inspect})"
   end
 
   # ── ISC-1407 / 1411 / 1412 — ce que l'écran montre, peint ───────────────────
@@ -232,18 +232,18 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
     JS
 
     # ISC-1411 — les deux flèches côte à côte, à gauche, et rien entre elles.
-    geometrie = page.evaluate_script(<<~JS)
+    geometry = page.evaluate_script(<<~JS)
       (() => {
         const r = (s) => document.querySelector(s).getBoundingClientRect()
         return { prev: r("[data-testid=cal-prev]"), next: r("[data-testid=cal-next]"),
                  titre: r("[data-testid=cal-month-picker]") }
       })()
     JS
-    assert_operator geometrie["next"]["left"], :>=, geometrie["prev"]["right"] - 1,
+    assert_operator geometry["next"]["left"], :>=, geometry["prev"]["right"] - 1,
       "« suivant » est à droite de « précédent »"
-    assert_operator geometrie["next"]["right"], :<=, geometrie["titre"]["left"] + 1,
+    assert_operator geometry["next"]["right"], :<=, geometry["titre"]["left"] + 1,
       "les deux flèches sont AVANT le titre du mois — le curseur ne traverse plus la barre"
-    assert_operator geometrie["next"]["left"] - geometrie["prev"]["right"], :<, 16,
+    assert_operator geometry["next"]["left"] - geometry["prev"]["right"], :<, 16,
       "elles se touchent presque : c'est tout l'objet du critère"
   end
 end

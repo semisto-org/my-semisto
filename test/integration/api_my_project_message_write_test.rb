@@ -27,18 +27,18 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres: [ @moi ], createur: @autre)
+  def projet(name, membres: [ @moi ], createur: @autre)
     Current.set(user: createur, hub: @hub) do
-      p = Project.create!(hub: @hub, name: nom, kind: "circle", creator: createur, access: "invite_only")
+      p = Project.create!(hub: @hub, name: name, kind: "circle", creator: createur, access: "invite_only")
       ([ createur ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @tableau = p.install_tool!(kind: "message_board", creator: createur).root_recording
       p
     end
   end
 
-  def poster(projet, titre, corps: "<p>Rendez-vous samedi au verger.</p>", auteur: @autre)
-    Current.set(user: auteur, hub: projet.hub) do
-      Message.post!(@tableau, creator: auteur, title: titre, body: corps, notify: "none")
+  def poster(project, title, corps: "<p>Rendez-vous samedi au verger.</p>", auteur: @autre)
+    Current.set(user: auteur, hub: project.hub) do
+      Message.post!(@tableau, creator: auteur, title: title, body: corps, notify: "none")
     end
   end
 
@@ -65,16 +65,16 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   test "publier : catégorie posée, seules les personnes choisies sont prévenues" do
     p = projet("Verger")
     MessageCategory.seed_defaults!(p)
-    categorie = MessageCategory.where(bucket: p).ordered.second
+    category = MessageCategory.where(bucket: p).ordered.second
     assert_difference -> { Notification.where(kind: "message").count }, 1 do
-      post base(p), params: { title: "Taille d'hiver", body: "<p>Samedi, <strong>9 h</strong>.</p>", category_id: categorie.id,
+      post base(p), params: { title: "Taille d'hiver", body: "<p>Samedi, <strong>9 h</strong>.</p>", category_id: category.id,
                               notify: "selected", notify_user_ids: [ @autre.id ] }, headers: ORIGINE, as: :json
     end
     assert_response :created
     r = Recording.find(JSON.parse(response.body).dig("message", "id"))
     assert_equal "Taille d'hiver", r.title
     assert_equal @tableau.id, r.parent_id
-    assert_equal categorie, r.recordable.message_category
+    assert_equal category, r.recordable.message_category
     assert_includes r.recordable.body.to_s, "<strong>9 h</strong>"
     assert_equal @autre, Notification.where(kind: "message").last.recipient
     assert r.subscribed?(@moi)
@@ -87,14 +87,14 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   test "enregistrer le brouillon et programmer : le tableau et la catégorie sont retenus" do
     p = projet("Verger")
     MessageCategory.seed_defaults!(p)
-    categorie = MessageCategory.where(bucket: p).ordered.first
+    category = MessageCategory.where(bucket: p).ordered.first
     assert_difference -> { @moi.drafts.count }, 1 do
-      post base(p), params: { commit_action: "draft", title: "À relire", body: "<p>Premier jet</p>", category_id: categorie.id, notify: "none" },
+      post base(p), params: { commit_action: "draft", title: "À relire", body: "<p>Premier jet</p>", category_id: category.id, notify: "none" },
                     headers: ORIGINE, as: :json
     end
     assert_response :created
     d = @moi.drafts.order(:id).last
-    assert_equal [ "message", @tableau.id, categorie.id, "none", nil ], [ d.kind, d.message_board_recording_id, d.message_category_id, d.notify_mode, d.publish_at ]
+    assert_equal [ "message", @tableau.id, category.id, "none", nil ], [ d.kind, d.message_board_recording_id, d.message_category_id, d.notify_mode, d.publish_at ]
 
     post base(p), params: { commit_action: "draft", title: "Vide", body: "<p> </p>" }, headers: ORIGINE, as: :json
     assert_equal "body_required", erreur
@@ -125,16 +125,16 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     page = JSON.parse((get("#{base(p)}/#{m.id}") && response.body))["project_message"]
     assert page.dig("edit", "body_editable")
     assert_includes page.dig("edit", "body_source_html"), "Rendez-vous samedi"
-    categorie = MessageCategory.where(bucket: p).ordered.first
-    assert_includes page.dig("edit", "categories").map { _1["id"] }, categorie.id
+    category = MessageCategory.where(bucket: p).ordered.first
+    assert_includes page.dig("edit", "categories").map { _1["id"] }, category.id
 
-    patch "#{base(p)}/#{m.id}", params: { title: "Corrigé", body: "<p>Dimanche plutôt.</p>", category_id: categorie.id },
+    patch "#{base(p)}/#{m.id}", params: { title: "Corrigé", body: "<p>Dimanche plutôt.</p>", category_id: category.id },
                                 headers: ORIGINE, as: :json
     assert_response :success
-    corps = JSON.parse(response.body)["project_message"]
-    assert_equal "Corrigé", corps.dig("message", "title")
-    assert_equal categorie.id, corps.dig("message", "category", "id")
-    assert_includes corps.dig("message", "body_html"), "Dimanche plutôt."
+    body = JSON.parse(response.body)["project_message"]
+    assert_equal "Corrigé", body.dig("message", "title")
+    assert_equal category.id, body.dig("message", "category", "id")
+    assert_includes body.dig("message", "body_html"), "Dimanche plutôt."
 
     patch "#{base(p)}/#{m.id}", params: { category_id: "" }, headers: ORIGINE, as: :json
     assert_nil m.recordable.reload.message_category
@@ -142,12 +142,12 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     patch "#{base(p)}/#{m.id}", params: { title: "" }, headers: ORIGINE, as: :json
     assert_equal "title_required", erreur
 
-    autre = poster(p, "Pas à moi")
-    assert_nil JSON.parse((get("#{base(p)}/#{autre.id}") && response.body)).dig("project_message", "edit")
-    patch "#{base(p)}/#{autre.id}", params: { title: "Piraté" }, headers: ORIGINE, as: :json
+    other = poster(p, "Pas à moi")
+    assert_nil JSON.parse((get("#{base(p)}/#{other.id}") && response.body)).dig("project_message", "edit")
+    patch "#{base(p)}/#{other.id}", params: { title: "Piraté" }, headers: ORIGINE, as: :json
     assert_response :forbidden
     assert_equal "not_editable", erreur
-    assert_equal "Pas à moi", autre.reload.title
+    assert_equal "Pas à moi", other.reload.title
   end
 
   def envoi(user: @moi, hub: @hub, nom: "carte.txt", octets: "carte du verger")
@@ -203,14 +203,14 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", erreur
 
     # Un fichier réservé mais jamais envoyé.
-    vide = ApiDirectUpload.reserve!(user: @moi, hub: @hub, filename: "x.txt", byte_size: 3, checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
-    patch "#{base(p)}/#{m.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{vide.signed_id}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    empty = ApiDirectUpload.reserve!(user: @moi, hub: @hub, filename: "x.txt", byte_size: 3, checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{empty.signed_id}"></action-text-attachment>) }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "upload_incomplete", erreur
 
     # Le sgid d'un fichier qui n'est pas dans CE corps est écarté sans bruit.
-    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
-    patch "#{base(p)}/#{m.id}", params: { body: %(<p>ok</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    foreign = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>ok</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
     assert_response :success
     assert_equal [], pieces(m)
     assert_includes m.recordable.reload.body.to_s, "ok"
@@ -220,18 +220,18 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
     m = poster(p, "Le plan")
-    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
-    sgid = etranger.attachable_sgid
-    contournements = {
+    foreign = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    sgid = foreign.attachable_sgid
+    workarounds = {
       "figure data-trix-attachment" => %(<p>a</p><figure data-trix-attachment='{"sgid":"#{sgid}","contentType":"image/png"}'></figure>),
       "balise en majuscules" => %(<p>b</p><ACTION-TEXT-ATTACHMENT sgid="#{sgid}"></ACTION-TEXT-ATTACHMENT>),
       "url javascript" => %(<p>c</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>)
     }
-    contournements.each do |cas, corps|
-      patch "#{base(p)}/#{m.id}", params: { body: corps }, headers: ORIGINE, as: :json
-      assert_response :success, cas
-      assert_equal 0, m.reload.recordable.body.body.attachments.size, "#{cas} : aucune pièce attachée"
-      assert_not_includes m.recordable.body.to_s, "secret.png", cas
+    workarounds.each do |item, body|
+      patch "#{base(p)}/#{m.id}", params: { body: body }, headers: ORIGINE, as: :json
+      assert_response :success, item
+      assert_equal 0, m.reload.recordable.body.body.attachments.size, "#{item} : aucune pièce attachée"
+      assert_not_includes m.recordable.body.to_s, "secret.png", item
     end
   end
 
@@ -245,11 +245,11 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_equal "Le plan", Nokogiri::HTML5.fragment(source).at_css("action-text-attachment")["caption"]
     patch "#{base(p)}/#{m.id}", params: { body: %(<action-text-attachment sgid="#{blob.attachable_sgid}" caption="Le plan" url="javascript:alert(1)" content="&lt;b&gt;x&lt;/b&gt;"></action-text-attachment>) }, headers: ORIGINE, as: :json
     assert_response :success
-    piece = m.recordable.reload.body.body.attachments.first
-    assert_equal "plan.png", piece.attachable.filename.to_s
-    assert_equal "Le plan", piece.node["caption"]
-    assert_nil piece.node["url"]
-    assert_nil piece.node["content"]
+    record = m.recordable.reload.body.body.attachments.first
+    assert_equal "plan.png", record.attachable.filename.to_s
+    assert_equal "Le plan", record.node["caption"]
+    assert_nil record.node["url"]
+    assert_nil record.node["content"]
   end
 
   FILET = %(<action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
@@ -269,10 +269,10 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
 
     patch "#{base(p)}/#{m.id}", params: { body: edit["body_source_html"].sub("Avant", "Après") }, headers: ORIGINE, as: :json
     assert_response :success
-    corps = m.recordable.reload.body.body
-    assert_includes corps.to_html, "Après"
-    assert_equal 1, corps.attachments.size
-    assert_equal "application/vnd.actiontext.horizontal-divider", corps.attachments.first.node["content-type"]
+    body = m.recordable.reload.body.body
+    assert_includes body.to_html, "Après"
+    assert_equal 1, body.attachments.size
+    assert_equal "application/vnd.actiontext.horizontal-divider", body.attachments.first.node["content-type"]
   end
 
   test "un contenu sans sgid inventé par l'appelant n'est jamais gardé, seul celui que le corps portait déjà l'est" do
@@ -288,8 +288,8 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
     m = poster(p, "Sans intrus")
-    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
-    patch "#{base(p)}/#{m.id}", params: { body: %(<p>ok</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    foreign = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>ok</p><action-text-attachment sgid="#{foreign.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
     assert_response :success
     assert_equal [], pieces(m)
   end
@@ -321,14 +321,14 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
       "image distante sans type image" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png" content-type="image"></action-text-attachment>),
       "image distante sans type" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png"></action-text-attachment>),
       "img relative" => %(<p>Avant</p><img src="pomme.png">)
-    }.each do |cas, html|
-      m = poster(p, "Pièce #{cas}")
+    }.each do |item, html|
+      m = poster(p, "Pièce #{item}")
       ActionText::RichText.where(record: m.recordable).update_all(body: html)
       get "#{base(p)}/#{m.id}"
-      assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable"), cas
+      assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable"), item
       patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
-      assert_response :unprocessable_content, cas
-      assert_equal "body_not_editable", erreur, cas
+      assert_response :unprocessable_content, item
+      assert_equal "body_not_editable", erreur, item
     end
   end
 
@@ -354,11 +354,11 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     p = projet("Verger")
     a = poster(p, "À ranger")
     t = poster(p, "À jeter")
-    entetes = ORIGINE.merge("X-Hub-Id" => p.hub_id.to_s)
-    post "/api/v1/recordings/#{a.id}/archive", headers: entetes
+    headers = ORIGINE.merge("X-Hub-Id" => p.hub_id.to_s)
+    post "/api/v1/recordings/#{a.id}/archive", headers: headers
     assert_response :success
     assert_equal "archived", a.reload.status
-    delete "/api/v1/recordings/#{t.id}", headers: entetes
+    delete "/api/v1/recordings/#{t.id}", headers: headers
     assert_response :success
     assert_equal "trashed", t.reload.status
     get "#{base(p)}/#{t.id}"
@@ -383,9 +383,9 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet d'un hub dont je ne suis pas membre : 404 ; sans session : 401" do
-    ailleurs = hubs(:catalunya)
-    p = Current.set(user: @autre, hub: ailleurs) do
-      Project.create!(hub: ailleurs, name: "Ailleurs", kind: "circle", creator: @autre, access: "all_access")
+    elsewhere = hubs(:catalunya)
+    p = Current.set(user: @autre, hub: elsewhere) do
+      Project.create!(hub: elsewhere, name: "Ailleurs", kind: "circle", creator: @autre, access: "all_access")
     end
     memberships(:one_catalunya).delete
     get "#{base(p)}/new"
@@ -400,8 +400,8 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
 
   # ── La note vocale du corps (v1 `shared/_voice_recorder`) ────────────────────
 
-  def note_vocale(nom = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @moi, hub: @hub)
-    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+  def note_vocale(name = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: name, byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
     blob.upload(StringIO.new(octets))
     blob.signed_id
@@ -416,15 +416,15 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     get "#{base(p)}/#{r.id}"
     assert_not_nil JSON.parse(response.body).dig("project_message", "message", "note_vocale")
 
-    ancienne = r.recordable.voice_note.blob.id
+    former = r.recordable.voice_note.blob.id
     patch "#{base(p)}/#{r.id}", params: { voice_note: note_vocale("autre.webm", octets: "OggS autre") }, headers: ORIGINE, as: :json
     assert_response :success
-    assert_not_equal ancienne, r.recordable.reload.voice_note.blob.id, "une nouvelle note remplace l'ancienne"
+    assert_not_equal former, r.recordable.reload.voice_note.blob.id, "une nouvelle note remplace l'ancienne"
 
     patch "#{base(p)}/#{r.id}", params: { title: "Parlé encore" }, headers: ORIGINE, as: :json
     assert r.recordable.reload.voice_note.attached?, "sans clé de note, elle ne bouge pas"
 
-    blob_retire = r.recordable.reload.voice_note.blob
+    blob_removed = r.recordable.reload.voice_note.blob
     # Retirer la note se fait dans la transaction de la correction : le blob se purge APRÈS elle
     # (`purge_later`), pas dedans (une transaction annulée ne détruirait pas un fichier).
     assert_enqueued_with(job: ActiveStorage::PurgeJob) do
@@ -432,7 +432,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_not r.recordable.reload.voice_note.attached?
-    assert ActiveStorage::Blob.exists?(blob_retire.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
+    assert ActiveStorage::Blob.exists?(blob_removed.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
     assert_nil JSON.parse(response.body).dig("project_message", "message", "note_vocale")
   end
 
@@ -452,9 +452,9 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
       assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
     end
 
-    gros = note_vocale
-    ActiveStorage::Blob.find_signed(gros).update_columns(byte_size: 26.megabytes)
-    post base(p), params: { title: "Trop gros", body: "<p>x</p>", voice_note: gros }, headers: ORIGINE, as: :json
+    big = note_vocale
+    ActiveStorage::Blob.find_signed(big).update_columns(byte_size: 26.megabytes)
+    post base(p), params: { title: "Trop gros", body: "<p>x</p>", voice_note: big }, headers: ORIGINE, as: :json
     assert_equal "voice_note_too_large", erreur
 
     %w[draft schedule].each do |action|
@@ -469,10 +469,10 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
     p = projet("Verger")
     pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
-    faux = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+    no = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
 
     assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
-      post base(p), params: { title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: faux.call }, headers: ORIGINE, as: :json
+      post base(p), params: { title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: no.call }, headers: ORIGINE, as: :json
     end
     assert_response :unprocessable_content
     assert_equal "invalid_voice_note", erreur
@@ -482,7 +482,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_response :created
     m = Recording.find(JSON.parse(response.body).dig("message", "id"))
     assert_no_difference -> { Recording.count } do
-      patch "#{base(p)}/#{m.id}", params: { body: "<p>Après.</p>", voice_note: faux.call }, headers: ORIGINE, as: :json
+      patch "#{base(p)}/#{m.id}", params: { body: "<p>Après.</p>", voice_note: no.call }, headers: ORIGINE, as: :json
     end
     assert_response :unprocessable_content
     assert_equal "invalid_voice_note", erreur

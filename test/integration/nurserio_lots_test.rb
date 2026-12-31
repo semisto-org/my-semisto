@@ -31,9 +31,9 @@ class NurserioLotsTest < ActionDispatch::IntegrationTest
       } }
     end
     assert_redirected_to nurserio_lots_path
-    lot = Nursery::StockBatch.order(:id).last
-    assert_equal 950, lot.price_cents
-    assert_equal @site.id, lot.site_id
+    batch = Nursery::StockBatch.order(:id).last
+    assert_equal 950, batch.price_cents
+    assert_equal @site.id, batch.site_id
   end
 
   test "un lot en production sans date ni étiquette est refusé" do
@@ -56,17 +56,17 @@ class NurserioLotsTest < ActionDispatch::IntegrationTest
   end
 
   test "modifier un lot" do
-    lot = create_batch(hub: @hub, site: @site, species: @species, available: 5)
-    patch nurserio_lot_path(lot), params: { stock_batch: { available_quantity: 12, site_id: @site.id } }
+    batch = create_batch(hub: @hub, site: @site, species: @species, available: 5)
+    patch nurserio_lot_path(batch), params: { stock_batch: { available_quantity: 12, site_id: @site.id } }
     assert_redirected_to nurserio_lots_path
-    assert_equal 12, lot.reload.available_quantity
+    assert_equal 12, batch.reload.available_quantity
   end
 
   test "changer le statut d'un lot" do
-    lot = create_batch(hub: @hub, site: @site, species: @species, available: 5, status: "available")
-    patch status_nurserio_lot_path(lot), params: { status: "sold_out" }
+    batch = create_batch(hub: @hub, site: @site, species: @species, available: 5, status: "available")
+    patch status_nurserio_lot_path(batch), params: { status: "sold_out" }
     assert_redirected_to nurserio_lots_path
-    assert_equal "sold_out", lot.reload.status
+    assert_equal "sold_out", batch.reload.status
   end
 
   test "isolation hub : lot d'un autre hub → 404" do

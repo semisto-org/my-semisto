@@ -15,10 +15,10 @@ module Api
       # `::Academio::LocationsController#edit` : le décompte de la confirmation
       # de suppression est le sien (les sessions actives du hub qui s'y tiennent).
       def show
-        lieu = Current.hub.training_locations.find(params[:id])
-        rattachees = Current.hub.projects.active
-                            .where(kind: "academy", is_template: false, training_location_id: lieu.id).count
-        render json: AcademyLieuResource.new(Fiche.new(lieu, Current.hub.training_types.order(:name).to_a, rattachees)).serialize
+        venue = Current.hub.training_locations.find(params[:id])
+        attached = Current.hub.projects.active
+                            .where(kind: "academy", is_template: false, training_location_id: venue.id).count
+        render json: AcademyLieuResource.new(Fiche.new(venue, Current.hub.training_types.order(:name).to_a, attached)).serialize
       end
     end
   end

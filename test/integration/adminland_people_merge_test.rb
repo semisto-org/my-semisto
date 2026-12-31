@@ -18,20 +18,20 @@ class AdminlandPeopleMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran montre le récapitulatif chiffré et l'avertissement définitif" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
-    board = projet.install_tool!(kind: "message_board", creator: @admin).root_recording
-    Recording.compose!(bucket: projet, creator: @absorbed, parent: board,
+    project = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
+    board = project.install_tool!(kind: "message_board", creator: @admin).root_recording
+    Recording.compose!(bucket: project, creator: @absorbed, parent: board,
                        recordable: Message.new, title: "Un message")
 
     get adminland_new_people_merge_path(survivor_id: @survivor.id, absorbed_id: @absorbed.id, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=merge-step2]"
-    assert_select "[data-testid=merge-counts]" do |noeuds|
-      assert_match "1 enregistrement", noeuds.first.text
+    assert_select "[data-testid=merge-counts]" do |nodes|
+      assert_match "1 enregistrement", nodes.first.text
     end
     assert_select "[data-testid=merge-definitive]"
-    assert_select "[data-testid=merge-alias-note]" do |noeuds|
-      assert_match @absorbed.email_address, noeuds.first.text
+    assert_select "[data-testid=merge-alias-note]" do |nodes|
+      assert_match @absorbed.email_address, nodes.first.text
     end
     assert_select "[data-testid=merge-submit]"
   end

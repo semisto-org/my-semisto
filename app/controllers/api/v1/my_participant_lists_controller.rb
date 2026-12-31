@@ -14,9 +14,9 @@ module Api
     class MyParticipantListsController < TrainingToolController
       def show
         list = outil_list!
-        lecture = !list.bucket.writable_by?(Current.user)
+        reading = !list.bucket.writable_by?(Current.user)
         page = ::Academio::PageSession.new(list)
-        render json: AcademySessionResource.new(page, params: { lecture: lecture, base_url: request.base_url }).serialize
+        render json: AcademySessionResource.new(page, params: { lecture: reading, base_url: request.base_url }).serialize
       end
 
       def registration
@@ -30,8 +30,8 @@ module Api
 
       def outil_list!
         list = openable_recordings.where(recordable_type: "ParticipantList").find(params[:id])
-        projet = list.bucket
-        raise ActiveRecord::RecordNotFound unless projet.is_a?(Project) && !projet.academy? && !projet.is_template?
+        project = list.bucket
+        raise ActiveRecord::RecordNotFound unless project.is_a?(Project) && !project.academy? && !project.is_template?
         raise ActiveRecord::RecordNotFound unless LienV2.outil_affiche?(list)
 
         list

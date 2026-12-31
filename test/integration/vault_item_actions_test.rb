@@ -68,9 +68,9 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
 
   test "un non-membre d'un projet invite_only ne peut pas renommer" do
     @projet.update!(access: "invite_only")
-    autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    sign_in_as autre
+    other = users(:two)
+    Membership.find_or_create_by!(user: other, hub: @hub) { |m| m.role = "member" }
+    sign_in_as other
     post switch_hub_path(@hub)
 
     # #1170 — le refus vient du MODÈLE (`Project::ReadOnlyAccess`) et sort en 403 :
@@ -84,8 +84,8 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   test "le ••• d'une ligne porte les gestes de la spine, pas seulement quatre" do
     # Un SECOND projet, sinon « Déplacer » et « Copier » n'ont nulle part où
     # aller et le partiel les masque — à raison.
-    autre = Project.create!(hub: @hub, name: "Cursus 2027", kind: "circle", creator: @user, access: "all_access")
-    autre.project_memberships.find_or_create_by!(user: @user)
+    other = Project.create!(hub: @hub, name: "Cursus 2027", kind: "circle", creator: @user, access: "all_access")
+    other.project_memberships.find_or_create_by!(user: @user)
     # Un DOCUMENT en plus : « Copier » n'est offert qu'aux types duplicables
     # (`Recording::COPYABLE_TYPES` — Message, Document, Card), pas à un fichier.
     Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
@@ -126,36 +126,36 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   # Le critère « pas de logique dupliquée » : la couleur unitaire emprunte le
   # MÊME endpoint que la barre de sélection, avec un lot d'un seul élément.
   test "la couleur d'un dossier passe par le chemin des gestes groupés" do
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
     post bulk_vault_items_path(vault_id: @vault.id),
-         params: { ids: [ dossier.id ], bulk_action: "color", color: "green" }
+         params: { ids: [ folder.id ], bulk_action: "color", color: "green" }
     assert_redirected_to vault_path(@vault)
-    assert_equal "green", dossier.reload.recordable.color
+    assert_equal "green", folder.reload.recordable.color
 
     post bulk_vault_items_path(vault_id: @vault.id),
-         params: { ids: [ dossier.id ], bulk_action: "color", color: "" }
-    assert_nil dossier.reload.recordable.color, "la pastille barrée retire la couleur"
+         params: { ids: [ folder.id ], bulk_action: "color", color: "" }
+    assert_nil folder.reload.recordable.color, "la pastille barrée retire la couleur"
   end
 
   test "le formulaire de couleur d'une ligne vise bien le chemin groupé" do
-    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
+    folder = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
     get vault_path(@vault, ancienne: 1)
     assert_response :success
-    formulaire = css_select("[data-testid=item-colors] form").first
-    assert_equal bulk_vault_items_path(vault_id: @vault.id), formulaire["action"]
-    assert_equal dossier.id.to_s, formulaire.css("input[name='ids[]']").first["value"]
-    assert_equal "color", formulaire.css("input[name=bulk_action]").first["value"]
+    form = css_select("[data-testid=item-colors] form").first
+    assert_equal bulk_vault_items_path(vault_id: @vault.id), form["action"]
+    assert_equal folder.id.to_s, form.css("input[name='ids[]']").first["value"]
+    assert_equal "color", form.css("input[name=bulk_action]").first["value"]
   end
 
   test "la corbeille de ligne garde sa confirmation" do
     get vault_path(@vault, ancienne: 1)
     assert_response :success
-    formulaire = css_select("[data-testid=spine-trash]").first&.ancestors("form")&.first
-    assert formulaire, "le geste de corbeille est là"
-    assert formulaire["data-turbo-confirm"].present?, "et il confirme (règle Michael 2026-08-05)"
+    form = css_select("[data-testid=spine-trash]").first&.ancestors("form")&.first
+    assert form, "le geste de corbeille est là"
+    assert form["data-turbo-confirm"].present?, "et il confirme (règle Michael 2026-08-05)"
   end
 end

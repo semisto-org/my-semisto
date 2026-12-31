@@ -41,26 +41,26 @@ namespace :calendar do
       next
     end
 
-    cible = hub.hq_project
-    entrees = ->(p) { p ? p.recordings.where(recordable_type: "ScheduleEntry").count : 0 }
-    puts "[calendar:move_to_hq] hub=#{hub.slug} source=« #{source.name} » (#{entrees.call(source)} événements) " \
-         "cible=« #{cible&.name || "QG (à créer)"} » (#{entrees.call(cible)} événements)"
+    target = hub.hq_project
+    entries = ->(p) { p ? p.recordings.where(recordable_type: "ScheduleEntry").count : 0 }
+    puts "[calendar:move_to_hq] hub=#{hub.slug} source=« #{source.name} » (#{entries.call(source)} événements) " \
+         "cible=« #{target&.name || "QG (à créer)"} » (#{entries.call(target)} événements)"
 
     if ENV["DRY_RUN"].present?
       puts "[calendar:move_to_hq] DRY_RUN — rien n'a été touché."
       next
     end
 
-    resultat = Calendar::HqConsolidation.new(hub: hub, source_name: source_name,
+    result = Calendar::HqConsolidation.new(hub: hub, source_name: source_name,
                                              trash_source: ENV["TRASH"] != "0").call
-    if resultat.nil?
+    if result.nil?
       puts "[calendar:move_to_hq] source introuvable — rien à faire."
       next
     end
 
-    puts "[calendar:move_to_hq] AVANT  source=#{resultat.avant_source}  QG=#{resultat.avant_cible}"
-    puts "[calendar:move_to_hq] APRÈS  source=#{resultat.restants}  QG=#{resultat.apres_cible}  " \
-         "(déplacés : #{resultat.deplaces})"
-    puts "[calendar:move_to_hq] source mise à la corbeille : #{resultat.corbeille ? "oui" : "non"}"
+    puts "[calendar:move_to_hq] AVANT  source=#{result.avant_source}  QG=#{result.avant_cible}"
+    puts "[calendar:move_to_hq] APRÈS  source=#{result.restants}  QG=#{result.apres_cible}  " \
+         "(déplacés : #{result.deplaces})"
+    puts "[calendar:move_to_hq] source mise à la corbeille : #{result.corbeille ? "oui" : "non"}"
   end
 end

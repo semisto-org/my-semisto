@@ -46,25 +46,25 @@ class TranscriptionSlicingTest < ActiveSupport::TestCase
   end
 
   test "chaque coupe tombe au MILIEU d'un silence — le plus long de la fenêtre, jamais un mot" do
-    coupes = plan.map { |t| t["end"] }[0..-2]
+    cut = plan.map { |t| t["end"] }[0..-2]
 
-    assert_equal 906.0, coupes[0], "le silence de deux secondes (905–907) bat celui de 0,6 s pourtant plus proche"
-    assert_in_delta 1801.55, coupes[1], 0.001
-    assert_equal 3660.5, coupes[3], "un silence à la limite de la fenêtre compte"
-    assert_equal 4500.5, coupes[4], "le milieu tombe exactement à cible − fenêtre : inclus"
-    assert_equal 5395.5, coupes[5]
+    assert_equal 906.0, cut[0], "le silence de deux secondes (905–907) bat celui de 0,6 s pourtant plus proche"
+    assert_in_delta 1801.55, cut[1], 0.001
+    assert_equal 3660.5, cut[3], "un silence à la limite de la fenêtre compte"
+    assert_equal 4500.5, cut[4], "le milieu tombe exactement à cible − fenêtre : inclus"
+    assert_equal 5395.5, cut[5]
   end
 
   test "sans silence dans la fenêtre, la coupe tombe sur la cible plutôt que hors borne" do
-    coupes = plan.map { |t| t["end"] }
+    cut = plan.map { |t| t["end"] }
     # 1801,55 + 900 = 2701,55 ; les silences les plus proches sont à 2600 et 2800, hors fenêtre.
-    assert_in_delta 2701.55, coupes[2], 0.001
+    assert_in_delta 2701.55, cut[2], 0.001
   end
 
   test "le reste après la dernière coupe devient la dernière tranche telle quelle" do
-    derniere = plan.last
-    assert_equal 5395.5, derniere["start"]
-    assert_in_delta 359.5, derniere["end"] - derniere["start"], 0.001, "six minutes de queue, pas une tranche de plus"
+    last = plan.last
+    assert_equal 5395.5, last["start"]
+    assert_in_delta 359.5, last["end"] - last["start"], 0.001, "six minutes de queue, pas une tranche de plus"
   end
 
   test "un fichier plus court que cible + fenêtre fait UNE tranche, du début à la fin" do

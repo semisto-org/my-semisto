@@ -42,11 +42,11 @@ class NovaSkills
   REPOS_TTL = 10.minutes
 
   def self.load(hub)
-    morceaux = base_blob(hub) + repos_blob(hub)
-    return "" if morceaux.empty?
+    chunks = base_blob(hub) + repos_blob(hub)
+    return "" if chunks.empty?
 
-    corps = assembler(morceaux)
-    corps.present? ? "\n\n# Compétences chargées (skills)\n#{corps}" : ""
+    body = assembler(chunks)
+    body.present? ? "\n\n# Compétences chargées (skills)\n#{body}" : ""
   rescue
     ""
   end
@@ -55,10 +55,10 @@ class NovaSkills
 
   def self.base_blob(hub)
     skills = NovaSkill.for_hub(hub)
-    empreinte = skills.maximum(:updated_at)&.to_f
-    return [] if empreinte.nil?
+    fingerprint = skills.maximum(:updated_at)&.to_f
+    return [] if fingerprint.nil?
 
-    Rails.cache.fetch([ "nova_skills", "base", hub&.id, empreinte, skills.count ]) do
+    Rails.cache.fetch([ "nova_skills", "base", hub&.id, fingerprint, skills.count ]) do
       skills.includes(:rich_text_body).map { |s| rendre(s) }.compact
     end
   end
@@ -67,22 +67,22 @@ class NovaSkills
   # texte brut. Le format est celui d'un skill de dépôt : les deux sources se
   # lisent pareil, et Nova n'a pas à savoir d'où vient ce qu'elle lit.
   def self.rendre(skill)
-    corps = skill.corps
-    return nil if corps.blank?
+    body = skill.corps
+    return nil if body.blank?
 
-    lignes = [ "## #{skill.title}" ]
-    lignes << "_Quand l'utiliser : #{skill.usage}_" if skill.usage.present?
-    lignes << corps
-    lignes.join("\n")
+    rows = [ "## #{skill.title}" ]
+    rows << "_Quand l'utiliser : #{skill.usage}_" if skill.usage.present?
+    rows << body
+    rows.join("\n")
   end
 
   # ── Les dépôts ─────────────────────────────────────────────────────────────
 
   def self.repos_blob(hub)
-    repos = NovaSkillRepo.for_hub(hub).to_a
-    return [] if repos.empty?
+    rest = NovaSkillRepo.for_hub(hub).to_a
+    return [] if rest.empty?
 
-    repos.filter_map do |r|
+    rest.filter_map do |r|
       Rails.cache.fetch([ "nova_skills", "repo", r.id, r.updated_at.to_f ], expires_in: REPOS_TTL) { skills_for(r) }
     end
   end
@@ -92,23 +92,23 @@ class NovaSkills
   # On ajoute un morceau ENTIER ou pas du tout. Couper au caractère près
   # donnerait un savoir qui s'arrête au milieu d'une phrase — pire qu'un savoir
   # absent, parce qu'on le croirait complet.
-  def self.assembler(morceaux)
-    retenus = []
+  def self.assembler(chunks)
+    retained = []
     total = 0
-    tronque = false
+    truncated = false
 
-    morceaux.each do |m|
-      cout = m.length + (retenus.empty? ? 0 : 2) # le "\n\n" de jonction
-      if total + cout > MAX_BLOB
-        tronque = true
+    chunks.each do |m|
+      cost = m.length + (retained.empty? ? 0 : 2) # le "\n\n" de jonction
+      if total + cost > MAX_BLOB
+        truncated = true
         next
       end
-      retenus << m
-      total += cout
+      retained << m
+      total += cost
     end
 
-    retenus << TRONQUE if tronque
-    retenus.join("\n\n")
+    retained << TRONQUE if truncated
+    retained.join("\n\n")
   end
 
   # ── GitHub (inchangé, seulement déplacé sous le cache) ─────────────────────

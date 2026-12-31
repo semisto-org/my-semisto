@@ -12,23 +12,23 @@ class GalerieDuChatTest < ActiveSupport::TestCase
   end
 
   test "un salon : ses images, réponses de fil comprises, de la plus ancienne à la plus récente" do
-    salon = salon_de("Verger")
-    lignes = salon.lines
-    racine = lignes.create!(creator: @user, body: "Haie", attachment: fichier("haie.png", "image/png"), created_at: 3.days.ago)
-    lignes.create!(creator: @user, body: "Offre", attachment: fichier("offre.pdf", "application/pdf"), created_at: 2.days.ago)
-    lignes.create!(creator: @user, body: "Réponse", thread_parent: racine, attachment: fichier("mare.jpg", "image/jpeg"), created_at: 1.day.ago)
+    channel = salon_de("Verger")
+    rows = channel.lines
+    root = rows.create!(creator: @user, body: "Haie", attachment: fichier("haie.png", "image/png"), created_at: 3.days.ago)
+    rows.create!(creator: @user, body: "Offre", attachment: fichier("offre.pdf", "application/pdf"), created_at: 2.days.ago)
+    rows.create!(creator: @user, body: "Réponse", thread_parent: root, attachment: fichier("mare.jpg", "image/jpeg"), created_at: 1.day.ago)
     salon_de("Ailleurs").lines.create!(creator: @user, body: "Pas ici", attachment: fichier("ailleurs.png", "image/png"))
 
-    assert_equal %w[haie.png mare.jpg], GalerieDuChat.pour(salon).map { |a| a.filename.to_s }
+    assert_equal %w[haie.png mare.jpg], GalerieDuChat.pour(channel).map { |a| a.filename.to_s }
   end
 
   test "la borne garde les plus récentes" do
-    salon = salon_de("Verger")
-    %w[a b c].each_with_index do |nom, i|
-      salon.lines.create!(creator: @user, body: nom, attachment: fichier("#{nom}.png", "image/png"), created_at: (3 - i).days.ago)
+    channel = salon_de("Verger")
+    %w[a b c].each_with_index do |name, i|
+      channel.lines.create!(creator: @user, body: name, attachment: fichier("#{name}.png", "image/png"), created_at: (3 - i).days.ago)
     end
 
-    assert_equal %w[b.png c.png], GalerieDuChat.pour(salon, limite: 2).map { |a| a.filename.to_s }
+    assert_equal %w[b.png c.png], GalerieDuChat.pour(channel, limite: 2).map { |a| a.filename.to_s }
   end
 
   test "un message direct : les images de ses messages" do
@@ -40,14 +40,14 @@ class GalerieDuChatTest < ActiveSupport::TestCase
   end
 
   private
-    def salon_de(nom)
-      projet = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user)
-      projet.project_memberships.find_or_create_by!(user: @user)
-      outil = projet.tools.find_by(kind: "campfire") || projet.install_tool!(kind: "campfire", name: "Chat", creator: @user)
-      outil.root_recording.recordable
+    def salon_de(name)
+      project = Project.create!(hub: @hub, name: name, kind: "circle", creator: @user)
+      project.project_memberships.find_or_create_by!(user: @user)
+      tool = project.tools.find_by(kind: "campfire") || project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+      tool.root_recording.recordable
     end
 
-    def fichier(nom, type)
-      { io: StringIO.new("contenu #{nom}"), filename: nom, content_type: type, identify: false }
+    def fichier(name, type)
+      { io: StringIO.new("contenu #{name}"), filename: name, content_type: type, identify: false }
     end
 end

@@ -50,13 +50,13 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   # ── ISC-1206/1207 — les deux calques demandés entrent au catalogue ─────────
 
   test "cadastre et zones inondées 2021 entrent au catalogue à leur place d'empilement" do
-    cles = WalOnMapLayers::CATALOGUE.map(&:key)
+    keys = WalOnMapLayers::CATALOGUE.map(&:key)
 
-    assert_equal "cadastre", cles[cles.index("picc") + 1],
+    assert_equal "cadastre", keys[keys.index("picc") + 1],
       "un tracé de lignes se pose juste après le PICC, au-dessus des aplats thématiques"
-    assert_operator cles.index("cadastre"), :<, cles.index("topo"),
+    assert_operator keys.index("cadastre"), :<, keys.index("topo"),
       "et sous les courbes de niveau, qui restent au-dessus de tout"
-    assert_equal "flood_2021", cles[cles.index("flood") + 1],
+    assert_equal "flood_2021", keys[keys.index("flood") + 1],
       "l'aléa et l'événement réel se lisent l'un contre l'autre"
 
     assert_equal "Plan parcellaire cadastral", WalOnMapLayers.find("cadastre").label
@@ -69,14 +69,14 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
 
   test "les deux nouveaux calques portent leur service exact ET le dpi qui les fait dessiner" do
     cadastre = WalOnMapClient.image_url("cadastre", xmin: 190_000, ymin: 107_500, xmax: 190_400, ymax: 107_725)
-    inondees = WalOnMapClient.image_url("flood_2021", xmin: 251_500, ymin: 141_200, xmax: 251_560, ymax: 141_234)
+    flooded = WalOnMapClient.image_url("flood_2021", xmin: 251_500, ymin: 141_200, xmax: 251_560, ymax: 141_234)
 
     assert_includes cadastre, "/PLAN_REGLEMENT/CADMAP_PARCELLES/MapServer/export"
-    assert_includes inondees, "/EAU/ZONES_INONDEES/MapServer/export"
+    assert_includes flooded, "/EAU/ZONES_INONDEES/MapServer/export"
     # Mesuré le 2026-09-10 sur une scène de jardin de 60 m : 96 dpi → 0 pixel
     # dessiné, 192 dpi → 52 % de pixels dessinés. Quatre des sept sous-couches
     # des zones inondées portent `maxScale: 250` et disparaissent en dessous.
-    assert_includes inondees, "dpi=192",
+    assert_includes flooded, "dpi=192",
       "sans dpi, les zones inondées rendent une image VIDE à l'échelle d'un jardin"
     assert_includes cadastre, "dpi=192",
       "sans dpi, les traits et les numéros de parcelle sont illisibles une fois remis dans le viewport"
@@ -89,10 +89,10 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
 
     WalOnMapLayers.backfill_stored!(%w[cadastre flood_2021])
 
-    regle = WalOnMapLayers.stored(@hub.reload)
-    assert_equal 0, regle["cadastre"]
-    assert_equal 0, regle["flood_2021"]
-    assert_equal({ "ortho" => 100, "soils" => 45, "topo" => 100 }, regle.except("cadastre", "flood_2021"),
+    rule = WalOnMapLayers.stored(@hub.reload)
+    assert_equal 0, rule["cadastre"]
+    assert_equal 0, rule["flood_2021"]
+    assert_equal({ "ortho" => 100, "soils" => 45, "topo" => 100 }, rule.except("cadastre", "flood_2021"),
                  "les neuf opacités du hub ne bougent pas d'un point")
   end
 
@@ -177,10 +177,10 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
     assert_select "[data-sketch-layer=\"#{@croquis.id}\"][style*=\"display:none\"]"
     assert_select "[data-testid=\"sketch-eye-#{@croquis.id}\"].text-loam-300"
 
-    rangees = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
-    assert_equal %w[sketch], rangees.keys,
+    rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
+    assert_equal %w[sketch], rows.keys,
       "une seule clé de préférences pour tout l'éditeur — pas une par famille de calques"
-    assert_equal @croquis.id.to_s, rangees.dig("sketch", "active")
+    assert_equal @croquis.id.to_s, rows.dig("sketch", "active")
   end
 
   test "les trois familles cohabitent dans une seule préférence" do
@@ -190,9 +190,9 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
     masquer!(geo: { "soils" => { "v" => 0 } })
     masquer!(sketch: { "eyes" => { @croquis.id.to_s => 0 } })
 
-    rangees = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
-    assert_equal %w[geo sketch waspa], rangees.keys.sort
-    assert_equal true, rangees.dig("waspa", "plants", "hidden"),
+    rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
+    assert_equal %w[geo sketch waspa], rows.keys.sort
+    assert_equal true, rows.dig("waspa", "plants", "hidden"),
       "un delta n'efface pas les deux autres familles : la fusion est en profondeur"
   end
 
@@ -242,10 +242,10 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "un non-membre sans grant reçoit 404" do
-    etranger = User.create!(email_address: "etranger-calques@exemple.be", password: "password",
+    foreign = User.create!(email_address: "etranger-calques@exemple.be", password: "password",
                             full_name: "Édouard Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
-    connecter(etranger)
+    Membership.create!(user: foreign, hub: @hub, role: "member")
+    connecter(foreign)
 
     masquer!(waspa: { "plants" => { "hidden" => true } })
 
@@ -261,35 +261,35 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
              geo: { "soils" => { "v" => 540 }, "licorne" => { "v" => 50 } },
              sketch: { "color" => "javascript:alert(1)", "size" => 9_000, "eyes" => { "moi" => 0 } })
 
-    rangees = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
-    assert_equal({ "soils" => { "v" => 100 } }, rangees["geo"],
+    rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
+    assert_equal({ "soils" => { "v" => 100 } }, rows["geo"],
                  "le catalogue fait foi pour les clés, 0..100 pour les valeurs")
-    assert_nil rangees["waspa"], "aucun calque WASPA nommé « chimeres »"
-    assert_nil rangees["sketch"], "ni couleur hors palette, ni taille inventée, ni id qui n'en est pas un"
+    assert_nil rows["waspa"], "aucun calque WASPA nommé « chimeres »"
+    assert_nil rows["sketch"], "ni couleur hors palette, ni taille inventée, ni id qui n'en est pas un"
   end
 
   test "deux écritures concurrentes ne se perdent pas l'une l'autre" do
     # `update_column` fait un lire-modifier-écrire : sans le verrou de ligne de
     # `merge_view_preference!`, la seconde écriture effacerait la première.
-    cle = "conceptio:layers:#{@design.id}"
-    @designer.merge_view_preference!(cle, { "waspa" => { "plants" => { "hidden" => true } } })
-    @designer.merge_view_preference!(cle, { "geo" => { "soils" => { "v" => 0 } } })
+    key = "conceptio:layers:#{@design.id}"
+    @designer.merge_view_preference!(key, { "waspa" => { "plants" => { "hidden" => true } } })
+    @designer.merge_view_preference!(key, { "geo" => { "soils" => { "v" => 0 } } })
 
-    rangees = @designer.reload.view_preference(cle)
-    assert_equal true, rangees.dig("waspa", "plants", "hidden")
-    assert_equal 0, rangees.dig("geo", "soils", "v")
+    rows = @designer.reload.view_preference(key)
+    assert_equal true, rows.dig("waspa", "plants", "hidden")
+    assert_equal 0, rows.dig("geo", "soils", "v")
   end
 
   test "une préférence de design ne déborde pas sur un autre design" do
     connecter(@designer)
     masquer!(waspa: { "plants" => { "hidden" => true } })
 
-    autre_design = Project.create!(hub: @hub, name: "Les Griants", kind: "design",
+    other_design = Project.create!(hub: @hub, name: "Les Griants", kind: "design",
                                    creator: @designer, access: "all_access")
-    autre_concept = autre_design.install_tool!(kind: "plan", creator: @designer).root_recording
-    autre_concept.recordable.update!(width_m: 40, height_m: 22.5, calibration: { "px_per_m" => 40 })
+    other_concept = other_design.install_tool!(kind: "plan", creator: @designer).root_recording
+    other_concept.recordable.update!(width_m: 40, height_m: 22.5, calibration: { "px_per_m" => 40 })
 
-    get project_conception_editor_path(autre_design)
+    get project_conception_editor_path(other_design)
     assert_select '[data-layer="plants"][style*="display:none"]', count: 0,
       message: "la clé porte son design : `conceptio:layers:<design_id>`"
   end
@@ -358,10 +358,10 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
 
     masquer!(ui: { "rail" => "collapsed" })
 
-    rangees = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
-    assert_equal %w[ui waspa], rangees.keys.sort
-    assert_equal({ "rail" => "collapsed" }, rangees["ui"])
-    assert_equal true, rangees.dig("waspa", "plants", "hidden"),
+    rows = @designer.reload.view_preference("conceptio:layers:#{@design.id}")
+    assert_equal %w[ui waspa], rows.keys.sort
+    assert_equal({ "rail" => "collapsed" }, rows["ui"])
+    assert_equal true, rows.dig("waspa", "plants", "hidden"),
       "un delta sur le rail n'efface pas ce que la personne avait masqué"
   end
 
@@ -369,12 +369,12 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
     connecter(@designer)
     masquer!(ui: { "rail" => "collapsed" })
 
-    autre_design = Project.create!(hub: @hub, name: "Wallin", kind: "design",
+    other_design = Project.create!(hub: @hub, name: "Wallin", kind: "design",
                                    creator: @designer, access: "all_access")
-    autre_concept = autre_design.install_tool!(kind: "plan", creator: @designer).root_recording
-    autre_concept.recordable.update!(width_m: 40, height_m: 22.5, calibration: { "px_per_m" => 40 })
+    other_concept = other_design.install_tool!(kind: "plan", creator: @designer).root_recording
+    other_concept.recordable.update!(width_m: 40, height_m: 22.5, calibration: { "px_per_m" => 40 })
 
-    get project_conception_editor_path(autre_design)
+    get project_conception_editor_path(other_design)
     assert_equal ConceptioHelper::RAIL_ASIDE_OPEN, rail_aside["class"],
       "la clé porte son design : replier à Beauvechain ne replie pas Wallin"
   end
@@ -410,12 +410,12 @@ class ConceptioLayerPreferencesTest < ActionDispatch::IntegrationTest
   # #1322 (`ui`) et #1325 (`backgrounds`) ont ajouté chacune la sienne dans deux PR
   # qui ne se voyaient pas, et c'est cette assertion qui a attrapé la fusion.
   test "l'état servi au client porte les cinq familles" do
-    servi = ConceptioLayerPreferences.new({ "ui" => { "rail" => "collapsed" } }).to_json_state
+    served = ConceptioLayerPreferences.new({ "ui" => { "rail" => "collapsed" } }).to_json_state
 
-    assert_equal %w[backgrounds geo sketch ui waspa], servi.keys.sort
-    assert_equal ConceptioLayerPreferences::SECTIONS.sort, servi.keys.sort,
+    assert_equal %w[backgrounds geo sketch ui waspa], served.keys.sort
+    assert_equal ConceptioLayerPreferences::SECTIONS.sort, served.keys.sort,
                  "le JSON servi et le catalogue des sections ne peuvent pas diverger"
-    assert_equal({ "rail" => "collapsed" }, servi["ui"],
+    assert_equal({ "rail" => "collapsed" }, served["ui"],
                  "le miroir hors-ligne doit pouvoir rejouer `ui.rail` comme il rejoue `waspa`")
   end
 

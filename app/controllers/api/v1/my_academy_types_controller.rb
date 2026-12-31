@@ -22,8 +22,8 @@ module Api
       # Le formulaire de création, pré-rempli comme l'écran v1 `new` : la
       # première couleur que le hub n'a pas encore prise, sinon la dernière.
       def new
-        prises = Current.hub.training_types.pluck(:color)
-        type = Current.hub.training_types.new(color: (TrainingType::COLORS - prises).first || TrainingType::COLORS.last)
+        taken = Current.hub.training_types.pluck(:color)
+        type = Current.hub.training_types.new(color: (TrainingType::COLORS - taken).first || TrainingType::COLORS.last)
         render json: AcademyTypeNouveauResource.new(Nouveau.new(type, Contact.animateurs_proposables(Current.hub, []).to_a)).serialize
       end
 
@@ -39,8 +39,8 @@ module Api
       # sessions que la personne peut ouvrir, ses prochaines séances.
       def sessions
         type = find_type
-        accueil = ::Academio::AccueilActivites.new(user: Current.user, hub: Current.hub, type: type)
-        render json: AcademyTypeSessionsResource.new(PageSessions.new(type, accueil, type.workflow_steps.count)).serialize
+        home = ::Academio::AccueilActivites.new(user: Current.user, hub: Current.hub, type: type)
+        render json: AcademyTypeSessionsResource.new(PageSessions.new(type, home, type.workflow_steps.count)).serialize
       end
 
       # Le modèle de coûts du type (v1 `Academio::TypeCostModelsController`, le
@@ -63,19 +63,19 @@ module Api
       # ouvrir (la définition de l'accueil v1), comptées par type.
       def catalogue
         types = Current.hub.training_types.order(:name).to_a
-        a_venir = hub_academy_projects.where.not(academy_status: %w[done cancelled])
+        upcoming = hub_academy_projects.where.not(academy_status: %w[done cancelled])
                                       .where(training_type_id: types.map(&:id))
                                       .group(:training_type_id).count
-        etapes = WorkflowStep.where(training_type_id: types.map(&:id)).group(:training_type_id).count
-        Catalogue.new(types, a_venir, etapes)
+        steps = WorkflowStep.where(training_type_id: types.map(&:id)).group(:training_type_id).count
+        Catalogue.new(types, upcoming, steps)
       end
 
       # Le décompte de la confirmation de suppression est celui de l'écran v1 :
       # les sessions actives du hub qui portent ce type (elles le perdront).
       def fiche(type)
-        rattachees = Current.hub.projects.active
+        attached = Current.hub.projects.active
                             .where(kind: "academy", is_template: false, training_type_id: type.id).count
-        Fiche.new(type, rattachees, Contact.animateurs_proposables(Current.hub, type.trainer_ids).to_a,
+        Fiche.new(type, attached, Contact.animateurs_proposables(Current.hub, type.trainer_ids).to_a,
                   type.workflow_steps.count)
       end
     end

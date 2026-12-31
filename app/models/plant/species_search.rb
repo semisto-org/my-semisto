@@ -81,10 +81,10 @@ module Plant
         # que des valeurs) : il est donc vérifié contre les colonnes réelles puis
         # cité, comme dans `Plant::Vocabulary.jsonb_values_sql`. Les variantes,
         # elles, restent liées — c'est la partie qui vient de l'utilisateur.
-        nom = column.to_s
-        raise ArgumentError, "colonne inconnue : #{nom}" unless ::Plant::Species.column_names.include?(nom)
+        name = column.to_s
+        raise ArgumentError, "colonne inconnue : #{name}" unless ::Plant::Species.column_names.include?(name)
 
-        cite = ::Plant::Species.connection.quote_column_name(nom)
+        cite = ::Plant::Species.connection.quote_column_name(name)
         scope.where("#{cite} ?| array[:variants]", variants: variants)
       else
         scope.where(column => variants)

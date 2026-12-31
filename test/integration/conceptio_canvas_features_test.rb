@@ -70,11 +70,11 @@ class ConceptioCanvasFeaturesTest < ActionDispatch::IntegrationTest
     post conception_canvas_features_path, params: {
       concept_id: @scene.id, canvas_feature: { kind: "water", points: [ [ 0.1, 0.1 ], [ 0.3, 0.1 ], [ 0.3, 0.3 ] ].to_json }
     }
-    mare = Recording.where(recordable_type: "CanvasFeature").order(:id).last
+    pond = Recording.where(recordable_type: "CanvasFeature").order(:id).last
 
-    patch conception_canvas_feature_path(mare), params: { canvas_feature: { name: "Mare permanente" } }
+    patch conception_canvas_feature_path(pond), params: { canvas_feature: { name: "Mare permanente" } }
 
-    assert_equal "Mare permanente", mare.reload.recordable.reload.name
+    assert_equal "Mare permanente", pond.reload.recordable.reload.name
     get project_conception_editor_path(@design)
     assert_select "[data-feature-label]", text: "Mare permanente"
   end
@@ -110,9 +110,9 @@ class ConceptioCanvasFeaturesTest < ActionDispatch::IntegrationTest
   # #1059 (ISC-949/950) — CE TEST A CHANGÉ DE VERDICT, PAS D'INTENTION : le
   # panneau d'un élément se CONSULTE sur un chantier coordonné, il ne s'écrit pas.
   test "an element of a coordinated design is read, never edited" do
-    ailleurs = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
-    scene = Recording.compose!(bucket: ailleurs, creator: users(:two), recordable: Concept.new, title: "Concept")
-    feature = Recording.compose!(bucket: ailleurs, creator: users(:two), parent: scene,
+    elsewhere = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
+    scene = Recording.compose!(bucket: elsewhere, creator: users(:two), recordable: Concept.new, title: "Concept")
+    feature = Recording.compose!(bucket: elsewhere, creator: users(:two), parent: scene,
                                  recordable: CanvasFeature.new(kind: "animal", geometry: { "points" => [ [ 0.2, 0.2 ] ] }),
                                  title: "Faune")
     Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
@@ -141,15 +141,15 @@ class ConceptioCanvasFeaturesTest < ActionDispatch::IntegrationTest
   # partout**. C'est la question 1 de la règle écrite en tête de
   # `ConceptionEditorRole`.
   test "an element of another design is a 404 without membership nor grant" do
-    ailleurs = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
-    scene = Recording.compose!(bucket: ailleurs, creator: users(:two), recordable: Concept.new, title: "Concept")
-    feature = Recording.compose!(bucket: ailleurs, creator: users(:two), parent: scene,
+    elsewhere = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: users(:two), access: "invite_only")
+    scene = Recording.compose!(bucket: elsewhere, creator: users(:two), recordable: Concept.new, title: "Concept")
+    feature = Recording.compose!(bucket: elsewhere, creator: users(:two), parent: scene,
                                  recordable: CanvasFeature.new(kind: "animal", geometry: { "points" => [ [ 0.2, 0.2 ] ] }),
                                  title: "Faune")
-    etranger = User.create!(email_address: "etranger.feature@terranova.test", password: "password", full_name: "Éric Étranger")
-    Membership.create!(user: etranger, hub: @hub, role: "member")
+    foreign = User.create!(email_address: "etranger.feature@terranova.test", password: "password", full_name: "Éric Étranger")
+    Membership.create!(user: foreign, hub: @hub, role: "member")
 
-    sign_in_as etranger
+    sign_in_as foreign
     post switch_hub_path(@hub)
     get conception_canvas_feature_path(feature)
     assert_response :not_found

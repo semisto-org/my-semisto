@@ -39,9 +39,9 @@ class SubtaskComposer
   # Doctrine calme (ISC-44) : un assigné qui suit aussi le parent ne reçoit PAS
   # les deux, et l'auteur ne se notifie jamais.
   def self.notify_added(parent, subtask, actor)
-    assignees = subtask.recordable.assignees.to_a
+    assigned = subtask.recordable.assignees.to_a
     parent.notify!(kind: "subtask_added", actor: actor,
-                   recipients: parent.subscriptions.map(&:user) - assignees - [ actor ])
+                   recipients: parent.subscriptions.map(&:user) - assigned - [ actor ])
   end
   private_class_method :notify_added
 end

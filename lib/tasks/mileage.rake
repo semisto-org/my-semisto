@@ -153,24 +153,24 @@ namespace :mileage do
   task :reprise_notion, %i[hub_slug] => :environment do |_t, args|
     hub = Hub.find_by!(slug: args[:hub_slug].presence || "semisto-wallonie")
     rows = JSON.parse(File.read(ENV["FICHIER"].presence || Rails.root.join("db/reprises/notion_frais_km.json")))
-    ecrire = ENV["CONFIRM"] == "oui-importer"
-    puts "[mileage:reprise_notion] hub=#{hub.slug} notes=#{rows.size} #{ecrire ? 'ÉCRITURE' : 'APERÇU (CONFIRM=oui-importer pour écrire)'}"
+    write = ENV["CONFIRM"] == "oui-importer"
+    puts "[mileage:reprise_notion] hub=#{hub.slug} notes=#{rows.size} #{write ? 'ÉCRITURE' : 'APERÇU (CONFIRM=oui-importer pour écrire)'}"
 
-    bilan = Hash.new(0)
+    summary = Hash.new(0)
     ActiveRecord::Base.transaction do
       rows.each do |row|
         claim = MileageNotionImport.reprise!(hub, row)
-        bilan[claim.previously_new_record? ? :creees : :mises_a_jour] += 1
-        bilan[:reliees] += 1 if claim.expense_id
+        summary[claim.previously_new_record? ? :creees : :mises_a_jour] += 1
+        summary[:reliees] += 1 if claim.expense_id
         puts format("  KM-%-3d %-28s %8s km  %10s  %s", claim.sequence_number, claim.requester_name.truncate(28),
                     claim.kilometers_label, format("%.2f €", claim.amount_euros),
                     claim.expense_id ? "dépense ##{claim.expense_id}" : "sans dépense (#{claim.status})")
       end
-      raise ActiveRecord::Rollback unless ecrire
+      raise ActiveRecord::Rollback unless write
     end
 
-    puts "[mileage:reprise_notion] créées=#{bilan[:creees]} mises à jour=#{bilan[:mises_a_jour]} " \
-         "reliées à une dépense=#{bilan[:reliees]}#{ecrire ? '' : ' — aperçu annulé, rien n’est écrit'}"
+    puts "[mileage:reprise_notion] créées=#{summary[:creees]} mises à jour=#{summary[:mises_a_jour]} " \
+         "reliées à une dépense=#{summary[:reliees]}#{write ? '' : ' — aperçu annulé, rien n’est écrit'}"
   end
 end
 
@@ -182,7 +182,7 @@ module MileageNotionImport
     user = row["requester_email"].present? ? find_user(hub, row["requester_email"]) : nil
     raise ArgumentError, "KM-#{row['sequence_number']} : aucun membre du hub pour #{row['requester_email']}" if row["requester_email"].present? && user.nil?
 
-    cree_le = Time.zone.parse(row.fetch("created_at"))
+    created = Time.zone.parse(row.fetch("created_at"))
     claim.assign_attributes(
       user: user,
       external_requester_name: user ? nil : row["external_requester_name"],
@@ -194,9 +194,9 @@ module MileageNotionImport
       # Une note déjà payée (son virement rapproché) ne redescend jamais au rejeu.
       status: claim.paid? ? "paid" : row.fetch("status")
     )
-    claim.decided_at ||= cree_le unless claim.submitted?
-    claim.paid_on ||= cree_le.to_date if claim.paid?
-    claim.created_at = cree_le if claim.new_record?
+    claim.decided_at ||= created unless claim.submitted?
+    claim.paid_on ||= created.to_date if claim.paid?
+    claim.created_at = created if claim.new_record?
     claim.expense ||= hub.expenses.find(row["expense_id"]) if row["expense_id"]
     claim.save!
     if claim.expense && claim.expense.total_incl_vat_cents != claim.amount_cents

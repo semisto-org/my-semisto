@@ -22,8 +22,8 @@ class MemberApiToken
 
   # `/app`, `/app/member/missions` → true ; `/app/projects` → false.
   def self.ecran?(path)
-    premier = path.to_s.delete_prefix("/app").split("/").reject(&:blank?).first
-    premier.nil? || ECRANS.include?(premier)
+    first = path.to_s.delete_prefix("/app").split("/").reject(&:blank?).first
+    first.nil? || ECRANS.include?(first)
   end
 
   attr_reader :member

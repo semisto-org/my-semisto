@@ -26,7 +26,7 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
       { "speaker" => "SPEAKER_00", "text" => "D'accord, on le met dans les actions." } ]
   end
 
-  def deposer(lignes = macwhisper) = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: lignes)
+  def deposer(rows = macwhisper) = MeetingTranscript.deposer_json!(entry: @entry, by: @un, contenu: rows)
 
   # ── Ce que la méthode rend ──────────────────────────────────────────────────
 
@@ -37,8 +37,8 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
   test "un transcript prêt rend une réplique par ligne, au format « Nom : texte »" do
     deposer
 
-    texte = @entry.reload.transcript_text
-    assert_equal <<~ATTENDU.strip, texte
+    text = @entry.reload.transcript_text
+    assert_equal <<~ATTENDU.strip, text
       SPEAKER_00 : On attaque la parcelle sud.
       SPEAKER_01 : Le goutte-à-goutte revient à 2 400 € posé.
       SPEAKER_00 : D'accord, on le met dans les actions.
@@ -49,10 +49,10 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
     transcript = deposer
     transcript.speakers.find_by(label: "SPEAKER_00").attribuer!(@deux.id)
 
-    texte = @entry.reload.transcript_text
-    assert_includes texte, "#{@deux.display_name} : On attaque la parcelle sud."
-    assert_includes texte, "SPEAKER_01 : Le goutte-à-goutte revient à 2 400 € posé."
-    refute_includes texte, "SPEAKER_00", "la voix attribuée ne garde plus son étiquette"
+    text = @entry.reload.transcript_text
+    assert_includes text, "#{@deux.display_name} : On attaque la parcelle sud."
+    assert_includes text, "SPEAKER_01 : Le goutte-à-goutte revient à 2 400 € posé."
+    refute_includes text, "SPEAKER_00", "la voix attribuée ne garde plus son étiquette"
   end
 
   # ── Ce qu'elle refuse de rendre ─────────────────────────────────────────────
@@ -61,13 +61,13 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
   # dangereux. Un transcript vide se tairait tout seul ; un transcript à moitié
   # rempli, lui, donnerait à Nova une réunion tronquée qu'elle croirait entière.
 
-  %w[pending processing failed unavailable].each do |etat|
-    test "un transcript `#{etat}` ne donne aucune matière, même s'il porte déjà des lignes" do
+  %w[pending processing failed unavailable].each do |state|
+    test "un transcript `#{state}` ne donne aucune matière, même s'il porte déjà des lignes" do
       transcript = deposer
-      transcript.update!(status: etat)
+      transcript.update!(status: state)
 
       assert_nil @entry.reload.transcript_text,
-        "un transcript #{etat} n'a pas de lignes utilisables, et une matière à moitié remplie ment"
+        "un transcript #{state} n'a pas de lignes utilisables, et une matière à moitié remplie ment"
       assert_not MeetingMaterial.new(@entry).transcript?
     end
   end
@@ -75,19 +75,19 @@ class ScheduleEntryTranscriptTextTest < ActiveSupport::TestCase
   # ── Le garde-fou de longueur ────────────────────────────────────────────────
 
   test "au-delà de 200 000 caractères, la coupe est AU MILIEU : le déroulé et les décisions survivent" do
-    reprise = "Le goutte-à-goutte de la parcelle sud revient à 2 400 € posé, hors raccordement. " * 2
-    lignes = [ { "speaker" => "Michael", "text" => "PREMIÈRE réplique de la réunion." } ]
-    1_500.times { lignes << { "speaker" => "Michael", "text" => reprise } }
-    lignes << { "speaker" => "Michael", "text" => "DERNIÈRE réplique de la réunion." }
-    deposer(lignes)
+    resumption = "Le goutte-à-goutte de la parcelle sud revient à 2 400 € posé, hors raccordement. " * 2
+    rows = [ { "speaker" => "Michael", "text" => "PREMIÈRE réplique de la réunion." } ]
+    1_500.times { rows << { "speaker" => "Michael", "text" => resumption } }
+    rows << { "speaker" => "Michael", "text" => "DERNIÈRE réplique de la réunion." }
+    deposer(rows)
 
-    texte = @entry.reload.transcript_text
-    assert_operator texte.length, :<=,
+    text = @entry.reload.transcript_text
+    assert_operator text.length, :<=,
       MeetingTranscript::MAX_TEXT_LENGTH + MeetingTranscript::TRUNCATION_MARKER.length + 2
-    assert_includes texte, MeetingTranscript::TRUNCATION_MARKER
-    assert texte.start_with?("Michael : PREMIÈRE réplique de la réunion."),
+    assert_includes text, MeetingTranscript::TRUNCATION_MARKER
+    assert text.start_with?("Michael : PREMIÈRE réplique de la réunion."),
       "le début de la réunion — le déroulé — est gardé"
-    assert texte.end_with?("Michael : DERNIÈRE réplique de la réunion."),
+    assert text.end_with?("Michael : DERNIÈRE réplique de la réunion."),
       "la fin de la réunion — les décisions et les engagements — est gardée"
   end
 

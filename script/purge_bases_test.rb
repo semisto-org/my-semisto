@@ -32,49 +32,49 @@
 # considère comme TERMINÉS, avec le motif de chaque décision — À SEC, sans
 # jamais rien retirer : ce script est la porte manuelle, et retirer un
 # répertoire de travail n'est pas un geste qu'on découvre dans un `puts`.
-connexion = BasesDeTest::Connexion.ouvrir(BasesDeTest.configuration_serveur)
+connection = BasesDeTest::Connexion.ouvrir(BasesDeTest.configuration_serveur)
 
-ligne_espace = BasesDeTest.alerte_espace
-puts "#{ligne_espace}\n\n" if ligne_espace
+space_row = BasesDeTest.alerte_espace
+puts "#{space_row}\n\n" if space_row
 
-racines = BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s)
-proteges = BasesDeTest.proteges(racines: racines)
-maintenant = Time.now
-jours = BasesDeTest.jours_de_grace
-passe = BasesDeTest::Passe.new(racine: Rails.root.to_s, connexion: connexion, maintenant: maintenant, jours: jours)
-inventaire = passe.inventorier(connexion)
-orphelines = BasesDeTest.orphelines(noms: inventaire.keys, proteges: proteges)
-_mures, jeunes = passe.separer_par_age(orphelines, inventaire)
+roots = BasesDeTest.racines_vivantes(racine_courante: Rails.root.to_s)
+protected = BasesDeTest.proteges(racines: roots)
+now = Time.now
+days = BasesDeTest.jours_de_grace
+past = BasesDeTest::Passe.new(racine: Rails.root.to_s, connexion: connection, maintenant: now, jours: days)
+inventory = past.inventorier(connection)
+orphaned = BasesDeTest.orphelines(noms: inventory.keys, proteges: protected)
+_mature, young = past.separer_par_age(orphaned, inventory)
 
-puts "#{inventaire.size} bases de test, #{proteges.size} répertoires vivants, #{orphelines.size} orphelines"
+puts "#{inventory.size} bases de test, #{protected.size} répertoires vivants, #{orphaned.size} orphelines"
 
-rapport_wt = BasesDeTest::Worktrees.ramasser(depot: Rails.root.to_s, maintenant: maintenant, sec: true)
-if rapport_wt.abandon
-  puts "\nWORKTREES : jugement impossible — #{rapport_wt.abandon}"
+wt_ratio = BasesDeTest::Worktrees.ramasser(depot: Rails.root.to_s, maintenant: now, sec: true)
+if wt_ratio.abandon
+  puts "\nWORKTREES : jugement impossible — #{wt_ratio.abandon}"
 else
-  termines = rapport_wt.candidats
-  puts "\nWORKTREES (#{rapport_wt.examines} examinés) — #{termines.size} que le ramassage automatique considère comme TERMINÉS :"
-  termines.each { |v| puts "  · #{v.chemin} [#{v.branche}] — #{v.motif}" }
-  puts "  (aucun)" if termines.empty?
+  finished = wt_ratio.candidats
+  puts "\nWORKTREES (#{wt_ratio.examines} examinés) — #{finished.size} que le ramassage automatique considère comme TERMINÉS :"
+  finished.each { |v| puts "  · #{v.chemin} [#{v.branche}] — #{v.motif}" }
+  puts "  (aucun)" if finished.empty?
   puts "  Ces worktrees protègent encore leurs bases tant qu'ils existent ; la passe automatique les retire, ce script non."
 end
 
 puts "\nPROTÉGÉES (répertoires de travail existants) :"
-proteges.sort.each { |p| puts "  · #{p}" }
+protected.sort.each { |p| puts "  · #{p}" }
 
-taille = 0
-unless orphelines.empty?
-  taille = orphelines.sum do |nom|
-    connexion.lignes("select pg_database_size(#{connexion.echapper(nom)})").flatten.first.to_i
+size = 0
+unless orphaned.empty?
+  size = orphaned.sum do |name|
+    connection.lignes("select pg_database_size(#{connection.echapper(name)})").flatten.first.to_i
   end
 end
-lisible = BasesDeTest::Rapport.new(octets: taille).octets_lisibles
+readable = BasesDeTest::Rapport.new(octets: size).octets_lisibles
 
-puts "\nORPHELINES (#{lisible}) :"
-orphelines.each do |o|
-  age = inventaire[o] ? "#{((maintenant - inventaire[o]) / 86_400).floor} j" : "âge inconnu"
-  marque = jeunes.include?(o) ? "  ← le ramassage automatique l'épargne (fenêtre #{jours} j)" : ""
-  puts "  · #{o} (#{age})#{marque}"
+puts "\nORPHELINES (#{readable}) :"
+orphaned.each do |o|
+  age = inventory[o] ? "#{((now - inventory[o]) / 86_400).floor} j" : "âge inconnu"
+  mark = young.include?(o) ? "  ← le ramassage automatique l'épargne (fenêtre #{days} j)" : ""
+  puts "  · #{o} (#{age})#{mark}"
 end
 
 if ENV["CONFIRM"] != "oui-supprimer"
@@ -82,17 +82,17 @@ if ENV["CONFIRM"] != "oui-supprimer"
   exit
 end
 
-supprimees = 0
-orphelines.each do |d|
+deleted = 0
+orphaned.each do |d|
   next unless d.start_with?(BasesDeTest::PREFIXE)
 
   begin
-    connexion.executer(%(DROP DATABASE IF EXISTS "#{d}"))
-    supprimees += 1
+    connection.executer(%(DROP DATABASE IF EXISTS "#{d}"))
+    deleted += 1
     puts "supprimée : #{d}"
   rescue StandardError => e
     puts "REFUSÉE : #{d} — #{e.message.lines.first.to_s.strip}"
   end
 end
-puts "\n#{supprimees} bases supprimées, #{lisible} libérés."
-connexion.fermer
+puts "\n#{deleted} bases supprimées, #{readable} libérés."
+connection.fermer

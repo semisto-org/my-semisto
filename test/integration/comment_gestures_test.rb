@@ -42,14 +42,14 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "un commentaire d'un autre HUB n'est pas trouvé" do
-    autre_hub = hubs(:catalunya)
+    other_hub = hubs(:catalunya)
     pau = User.create!(email_address: "pau-comm@example.cat", password: "password", full_name: "Pau")
-    Membership.create!(user: pau, hub: autre_hub, role: "member")
-    projet_cat = Project.create!(hub: autre_hub, name: "Cat", kind: "circle", creator: pau)
-    set_cat = projet_cat.install_tool!(kind: "todoset", name: "Feina", creator: pau).root_recording
-    liste_cat = Recording.compose!(bucket: projet_cat, creator: pau, parent: set_cat,
+    Membership.create!(user: pau, hub: other_hub, role: "member")
+    cat_project = Project.create!(hub: other_hub, name: "Cat", kind: "circle", creator: pau)
+    set_cat = cat_project.install_tool!(kind: "todoset", name: "Feina", creator: pau).root_recording
+    cat_list = Recording.compose!(bucket: cat_project, creator: pau, parent: set_cat,
                                    recordable: Todolist.new, title: "Llista")
-    comm_cat = liste_cat.comment!(creator: pau, body: "<div>Fora</div>")
+    comm_cat = cat_list.comment!(creator: pau, body: "<div>Fora</div>")
     patch comment_path(comm_cat), params: { comment: { body: "<div>Nope</div>" } }
     assert_response :not_found
   end
@@ -79,9 +79,9 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   test "prévenus : les cités du commentaire et les abonnés du porteur, jamais l'auteur" do
     solo = Recording.compose!(bucket: @project, creator: @user, parent: @list,
                               recordable: Todo.new, title: "Sans abonné")
-    commentaire = solo.comment!(creator: @user, body: "<div>Seul</div>")
+    comment = solo.comment!(creator: @user, body: "<div>Seul</div>")
     # `comment!` abonne son auteur — et l'auteur ne se prévient pas lui-même.
-    assert_empty commentaire.comment_notified_users
+    assert_empty comment.comment_notified_users
 
     cite = solo.comment!(creator: @user, body: "<div>Coucou</div>", mentioned: [ @autre ])
     assert_equal [ @autre ], cite.comment_notified_users
@@ -101,10 +101,10 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
     assert_equal @user, boost.booster
 
     # Le boost d'un autre ne se retire pas.
-    autre_boost = @comment.boost!(booster: @autre, content: "👏")
-    delete boost_path(autre_boost)
+    other_boost = @comment.boost!(booster: @autre, content: "👏")
+    delete boost_path(other_boost)
     assert_response :forbidden
-    assert Boost.exists?(autre_boost.id)
+    assert Boost.exists?(other_boost.id)
 
     # Le sien, si.
     delete boost_path(boost)
@@ -185,16 +185,16 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     message = Recording.compose!(bucket: @project, creator: @user, parent: board,
                                  recordable: Message.new, title: "Bonjour")
-    sur_message = message.comment!(creator: @user, body: "<div>Sur le message</div>")
-    patch trash_recording_path(sur_message)
-    assert_redirected_to message_path(message, anchor: "comment_#{sur_message.id}")
+    on_message = message.comment!(creator: @user, body: "<div>Sur le message</div>")
+    patch trash_recording_path(on_message)
+    assert_redirected_to message_path(message, anchor: "comment_#{on_message.id}")
 
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     doc = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                              recordable: Document.new, title: "Note")
-    sur_doc = doc.comment!(creator: @user, body: "<div>Sur le doc</div>")
-    patch trash_recording_path(sur_doc)
-    assert_redirected_to document_path(doc, anchor: "comment_#{sur_doc.id}")
+    on_doc = doc.comment!(creator: @user, body: "<div>Sur le doc</div>")
+    patch trash_recording_path(on_doc)
+    assert_redirected_to document_path(doc, anchor: "comment_#{on_doc.id}")
   end
 
   test "après le geste, la page du porteur ne rend plus le corps du commentaire" do
@@ -226,10 +226,10 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
     @comment.trash!
     get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :success
-    ligne = JSON.parse(response.body)["project_trash"]["elements"].sole
-    assert_match(/Première version/, ligne["title"])
-    assert_match(/Commentaire sur/, ligne["kind"])
-    assert_no_match(/\AComment\z/, ligne["kind"])
+    row = JSON.parse(response.body)["project_trash"]["elements"].sole
+    assert_match(/Première version/, row["title"])
+    assert_match(/Commentaire sur/, row["kind"])
+    assert_no_match(/\AComment\z/, row["kind"])
   end
 
   test "restaurer depuis la corbeille remet le commentaire dans le fil" do

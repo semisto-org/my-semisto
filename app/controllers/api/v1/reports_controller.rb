@@ -59,15 +59,15 @@ module Api
       # peux lire (`Project.readable_in_hub`), là où l'écran v1 nomme tous les
       # projets actifs du hub. L'écran Hill Chart (« Hilltop View ») reste en v1.
       def overview
-        projets = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).to_a
-        heures = Hash.new(0.0)
+        projects = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).to_a
+        hours = Hash.new(0.0)
         Recording.visible_to(Current.user, Current.hub).hors_demo
                  .where(recordable_type: "Timesheet").preload(:recordable).each do |r|
-          heures[r.bucket_id] += r.recordable.hours.to_f
+          hours[r.bucket_id] += r.recordable.hours.to_f
         end
         render json: {
-          total_hours: heures.values.sum.round(2),
-          projects: projets.map { |p| { id: p.id, name: p.name, hours: heures[p.id].round(2) } }
+          total_hours: hours.values.sum.round(2),
+          projects: projects.map { |p| { id: p.id, name: p.name, hours: hours[p.id].round(2) } }
         }
       end
 
@@ -154,24 +154,24 @@ module Api
       # mis à jour depuis y figurent, avec leurs listes suivies. Vu avec MES
       # droits (`Recording.visible_to`) et sur les projets que je peux lire.
       def hilltop
-        visibles = Recording.visible_to(Current.user, Current.hub).active
-        recentes = visibles.where(recordable_type: "HillChartSnapshot", created_at: HILLTOP_WINDOW.ago..)
+        visible = Recording.visible_to(Current.user, Current.hub).active
+        recent = visible.where(recordable_type: "HillChartSnapshot", created_at: HILLTOP_WINDOW.ago..)
                            .group(:bucket_id).maximum(:created_at)
-        projets = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).select { |p| recentes.key?(p.id) }
-        todosets = visibles.where(recordable_type: "Todoset", bucket_id: projets.map(&:id)).order(:id).to_a.uniq(&:bucket_id).index_by(&:bucket_id)
-        listes = visibles.where(recordable_type: "Todolist", parent_id: todosets.values.map(&:id))
+        projects = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).select { |p| recent.key?(p.id) }
+        todosets = visible.where(recordable_type: "Todoset", bucket_id: projects.map(&:id)).order(:id).to_a.uniq(&:bucket_id).index_by(&:bucket_id)
+        lists = visible.where(recordable_type: "Todolist", parent_id: todosets.values.map(&:id))
                          .includes(:recordable).order(:position, :created_at).to_a.group_by(&:parent_id)
-        cartes = projets.filter_map do |projet|
-          todoset = todosets[projet.id] or next
-          suivies = (listes[todoset.id] || []).select { |l| l.recordable.tracked_on_hill? }
-          next if suivies.empty?
+        cards = projects.filter_map do |project|
+          todoset = todosets[project.id] or next
+          followed = (lists[todoset.id] || []).select { |l| l.recordable.tracked_on_hill? }
+          next if followed.empty?
           {
-            project: { id: projet.id, name: projet.name }, todoset_id: todoset.id,
-            updated_at: recentes[projet.id].iso8601,
-            lists: suivies.map { |l| { id: l.id, title: l.title, position: l.recordable.hill_position.to_i, color: l.recordable.hill_color_or_default } }
+            project: { id: project.id, name: project.name }, todoset_id: todoset.id,
+            updated_at: recent[project.id].iso8601,
+            lists: followed.map { |l| { id: l.id, title: l.title, position: l.recordable.hill_position.to_i, color: l.recordable.hill_color_or_default } }
           }
         end
-        render json: { window_days: HILLTOP_WINDOW.in_days.to_i, cards: cartes }
+        render json: { window_days: HILLTOP_WINDOW.in_days.to_i, cards: cards }
       end
 
       private
@@ -180,9 +180,9 @@ module Api
 
       # Années réellement mouvementées, l'année courante toujours offerte (v1 `finance_years`).
       def finance_years
-        annees = Current.hub.expenses.distinct.pluck(Arel.sql("EXTRACT(YEAR FROM invoice_date)::int")) +
+        years = Current.hub.expenses.distinct.pluck(Arel.sql("EXTRACT(YEAR FROM invoice_date)::int")) +
                  Current.hub.revenues.distinct.pluck(Arel.sql("EXTRACT(YEAR FROM date)::int"))
-        (annees.compact + [ Date.current.year ]).uniq.sort.reverse
+        (years.compact + [ Date.current.year ]).uniq.sort.reverse
       end
 
       AUTRES_PROJETS = "Autres projets".freeze
@@ -192,12 +192,12 @@ module Api
       # Les autres s'agrègent sous une seule ligne « Autres projets » : les totaux
       # du rapport ne changent pas, seule la ventilation se tait.
       def finance_by_project_json(lines)
-        lisibles = Project.readable_in_hub(Current.user, Current.hub).where(id: lines.map(&:project_id)).pluck(:id).to_set
-        visibles, autres = lines.partition { |l| lisibles.include?(l.project_id) }
-        json = visibles.map { |l| finance_line_json(l) }
-        if autres.any?
+        readable = Project.readable_in_hub(Current.user, Current.hub).where(id: lines.map(&:project_id)).pluck(:id).to_set
+        visible, other = lines.partition { |l| readable.include?(l.project_id) }
+        json = visible.map { |l| finance_line_json(l) }
+        if other.any?
           json << finance_line_json(Reports::FinanceQuery::Line.new(
-            label: AUTRES_PROJETS, expenses_cents: autres.sum { |l| l.expenses_cents.to_i }, revenues_cents: autres.sum { |l| l.revenues_cents.to_i }
+            label: AUTRES_PROJETS, expenses_cents: other.sum { |l| l.expenses_cents.to_i }, revenues_cents: other.sum { |l| l.revenues_cents.to_i }
           ))
         end
         json

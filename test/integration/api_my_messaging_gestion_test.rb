@@ -33,23 +33,23 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
 
   def json = JSON.parse(response.body)
 
-  def personne(nom, hub: @hub)
-    u = User.create!(email_address: "#{nom}-gestion@exemple.org", password: "motdepasse-123", first_name: nom.capitalize, last_name: "Exemple")
+  def personne(name, hub: @hub)
+    u = User.create!(email_address: "#{name}-gestion@exemple.org", password: "motdepasse-123", first_name: name.capitalize, last_name: "Exemple")
     Membership.create!(user: u, hub: hub, role: "member")
     u
   end
 
-  def ecrire(verbe, chemin, **params) = send(verbe, chemin, params:, headers: ORIGINE, as: :json)
+  def ecrire(verb, path, **params) = send(verb, path, params:, headers: ORIGINE, as: :json)
 
   test "les personnes à qui écrire : celles de mes projets, pas un inconnu du hub ni quelqu'un d'un autre hub" do
-    ailleurs = personne("lointain", hub: hubs(:catalunya))
+    elsewhere = personne("lointain", hub: hubs(:catalunya))
     @proche.update_column(:last_seen_at, 1.minute.ago)
     get "/api/v1/my/messaging/people"
     assert_response :success
     ids = json["personnes"].map { _1["id"] }
     assert_includes ids, @proche.id
     assert_not_includes ids, @inconnu.id
-    assert_not_includes ids, ailleurs.id
+    assert_not_includes ids, elsewhere.id
     assert_not_includes ids, @moi.id
     assert json["personnes"].find { _1["id"] == @proche.id }["en_ligne"]
 
@@ -83,9 +83,9 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "pick_someone", json.dig("error", "code")
 
-    autre = personne("autre")
-    @projet.project_memberships.create!(user: autre)
-    ecrire(:post, "/api/v1/my/messaging/pings", user_ids: [ @proche.id, autre.id ], name: "Équipe verger")
+    other = personne("autre")
+    @projet.project_memberships.create!(user: other)
+    ecrire(:post, "/api/v1/my/messaging/pings", user_ids: [ @proche.id, other.id ], name: "Équipe verger")
     assert_response :created
     get "/api/v1/my/messaging/pings/#{json.dig("conversation", "id")}"
     assert_equal "Équipe verger", json.dig("conversation", "nom")
@@ -93,40 +93,40 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
   end
 
   test "renommer, ajouter, quitter : seulement dans mes conversations ; quittée, elle répond 404" do
-    a_moi = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
-    pas_a_moi = PingConversation.one_on_one(hub: @hub, users: [ @proche, @inconnu ])
+    at_me = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
+    not_mine = PingConversation.one_on_one(hub: @hub, users: [ @proche, @inconnu ])
 
-    ecrire(:patch, "/api/v1/pings/#{pas_a_moi.id}/name", name: "Volé")
+    ecrire(:patch, "/api/v1/pings/#{not_mine.id}/name", name: "Volé")
     assert_response :not_found
-    ecrire(:post, "/api/v1/pings/#{pas_a_moi.id}/members", user_id: @proche.id)
+    ecrire(:post, "/api/v1/pings/#{not_mine.id}/members", user_id: @proche.id)
     assert_response :not_found
-    assert_equal [ @proche, @inconnu ].map(&:id).sort, pas_a_moi.participants.map(&:id).sort
+    assert_equal [ @proche, @inconnu ].map(&:id).sort, not_mine.participants.map(&:id).sort
 
-    ecrire(:post, "/api/v1/pings/#{a_moi.id}/members", user_id: @inconnu.id)
+    ecrire(:post, "/api/v1/pings/#{at_me.id}/members", user_id: @inconnu.id)
     assert_response :forbidden
-    autre = personne("autre")
-    @projet.project_memberships.create!(user: autre)
-    ecrire(:post, "/api/v1/pings/#{a_moi.id}/members", user_id: autre.id)
+    other = personne("autre")
+    @projet.project_memberships.create!(user: other)
+    ecrire(:post, "/api/v1/pings/#{at_me.id}/members", user_id: other.id)
     assert_response :success
-    ecrire(:patch, "/api/v1/pings/#{a_moi.id}/name", name: "Trio")
-    get "/api/v1/my/messaging/pings/#{a_moi.id}"
+    ecrire(:patch, "/api/v1/pings/#{at_me.id}/name", name: "Trio")
+    get "/api/v1/my/messaging/pings/#{at_me.id}"
     assert_equal "Trio", json.dig("conversation", "nom")
-    assert_equal [ @proche.id, autre.id ].sort, json.dig("conversation", "participants").map { _1["id"] }.sort
+    assert_equal [ @proche.id, other.id ].sort, json.dig("conversation", "participants").map { _1["id"] }.sort
 
-    ecrire(:delete, "/api/v1/pings/#{a_moi.id}/membership")
+    ecrire(:delete, "/api/v1/pings/#{at_me.id}/membership")
     assert_response :no_content
-    get "/api/v1/my/messaging/pings/#{a_moi.id}"
+    get "/api/v1/my/messaging/pings/#{at_me.id}"
     assert_response :not_found
-    ecrire(:post, "/api/v1/my/messaging/pings/#{a_moi.id}/messages", rich_body: "<p>Encore là ?</p>")
+    ecrire(:post, "/api/v1/my/messaging/pings/#{at_me.id}/messages", rich_body: "<p>Encore là ?</p>")
     assert_response :not_found
     get "/api/v1/my/messaging"
-    assert_not_includes json.dig("messagerie", "directs").map { _1["id"] }, a_moi.id
+    assert_not_includes json.dig("messagerie", "directs").map { _1["id"] }, at_me.id
   end
 
   test "ajouter quelqu'un sans le nommer est refusé, et personne n'entre dans la conversation" do
-    a_moi = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
-    assert_no_difference -> { a_moi.reload.participants.count } do
-      ecrire(:post, "/api/v1/pings/#{a_moi.id}/members", user_id: "")
+    at_me = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
+    assert_no_difference -> { at_me.reload.participants.count } do
+      ecrire(:post, "/api/v1/pings/#{at_me.id}/members", user_id: "")
     end
     assert_includes [ 400, 403, 404, 422 ], response.status
   end
@@ -134,14 +134,14 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
   test "isolation des hubs : ma conversation d'un autre hub ne s'ouvre ni ne se gère depuis celui-ci" do
     catalunya = hubs(:catalunya)
     Membership.create!(user: @moi, hub: catalunya, role: "member")
-    ailleurs = PingConversation.one_on_one(hub: catalunya, users: [ @moi, personne("catalan", hub: catalunya) ])
-    get "/api/v1/my/messaging/pings/#{ailleurs.id}"
+    elsewhere = PingConversation.one_on_one(hub: catalunya, users: [ @moi, personne("catalan", hub: catalunya) ])
+    get "/api/v1/my/messaging/pings/#{elsewhere.id}"
     assert_response :not_found
-    ecrire(:post, "/api/v1/my/messaging/pings/#{ailleurs.id}/mute")
+    ecrire(:post, "/api/v1/my/messaging/pings/#{elsewhere.id}/mute")
     assert_response :not_found
-    ecrire(:patch, "/api/v1/pings/#{ailleurs.id}/name", name: "Ici")
+    ecrire(:patch, "/api/v1/pings/#{elsewhere.id}/name", name: "Ici")
     assert_response :not_found
-    assert_nil ailleurs.reload.name
+    assert_nil elsewhere.reload.name
   end
 
   test "les favoris : un canal ou un message direct monte dans « Favoris » et quitte sa place ; 404 ailleurs" do
@@ -179,16 +179,16 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
     assert_includes json.dig("messagerie", "directs").map { _1["id"] }, direct.id
 
     # Ce que je ne lis pas ne se met pas en favori.
-    pas_a_moi = PingConversation.one_on_one(hub: @hub, users: [ @proche, @inconnu ])
-    ecrire(:post, "/api/v1/my/messaging/pings/#{pas_a_moi.id}/favorite")
+    not_mine = PingConversation.one_on_one(hub: @hub, users: [ @proche, @inconnu ])
+    ecrire(:post, "/api/v1/my/messaging/pings/#{not_mine.id}/favorite")
     assert_response :not_found
     catalunya = hubs(:catalunya)
-    ailleurs = Current.set(user: @proche, hub: catalunya) do
+    elsewhere = Current.set(user: @proche, hub: catalunya) do
       p = Project.create!(hub: catalunya, name: "Lointain", kind: "circle", creator: @proche, access: "all_access")
       p.project_memberships.create!(user: @proche)
       p.install_tool!(kind: "campfire", name: "Chat", creator: @proche).root_recording
     end
-    ecrire(:post, "/api/v1/my/messaging/channels/#{ailleurs.id}/favorite")
+    ecrire(:post, "/api/v1/my/messaging/channels/#{elsewhere.id}/favorite")
     assert_response :not_found
     assert_equal 0, ChannelFavorite.where(user: @moi).count
   end
@@ -206,28 +206,28 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
 
     # Un salon d'un autre hub, ou à la corbeille, ne se lit pas : pas de sourdine.
     catalunya = hubs(:catalunya)
-    ailleurs = Current.set(user: @proche, hub: catalunya) do
+    elsewhere = Current.set(user: @proche, hub: catalunya) do
       p = Project.create!(hub: catalunya, name: "Lointain", kind: "circle", creator: @proche, access: "all_access")
       p.project_memberships.create!(user: @proche)
       p.install_tool!(kind: "campfire", name: "Chat", creator: @proche).root_recording
     end
-    ecrire(:post, "/api/v1/my/messaging/channels/#{ailleurs.id}/mute")
+    ecrire(:post, "/api/v1/my/messaging/channels/#{elsewhere.id}/mute")
     assert_response :not_found
-    corbeille = Current.set(user: @proche, hub: @hub) { @projet.install_tool!(kind: "campfire", name: "Ancien", creator: @proche).root_recording }
-    corbeille.update_columns(status: "trashed")
-    ecrire(:post, "/api/v1/my/messaging/channels/#{corbeille.id}/mute")
+    trash = Current.set(user: @proche, hub: @hub) { @projet.install_tool!(kind: "campfire", name: "Ancien", creator: @proche).root_recording }
+    trash.update_columns(status: "trashed")
+    ecrire(:post, "/api/v1/my/messaging/channels/#{trash.id}/mute")
     assert_response :not_found
-    pas_a_moi = PingConversation.one_on_one(hub: @hub, users: [ @proche, @inconnu ])
-    ecrire(:post, "/api/v1/my/messaging/pings/#{pas_a_moi.id}/mute")
+    not_mine = PingConversation.one_on_one(hub: @hub, users: [ @proche, @inconnu ])
+    ecrire(:post, "/api/v1/my/messaging/pings/#{not_mine.id}/mute")
     assert_response :not_found
     assert_equal 0, ChannelMute.where(user: @moi).count
   end
 
   test "la présence : le battement me marque en ligne et ne dit rien de quelqu'un d'un autre hub" do
-    ailleurs = personne("lointain", hub: hubs(:catalunya))
-    [ @proche, ailleurs ].each { _1.update_column(:last_seen_at, 1.minute.ago) }
+    elsewhere = personne("lointain", hub: hubs(:catalunya))
+    [ @proche, elsewhere ].each { _1.update_column(:last_seen_at, 1.minute.ago) }
     @inconnu.update_column(:last_seen_at, 10.minutes.ago)
-    ecrire(:post, "/api/v1/my/messaging/presence", ids: [ @proche.id, ailleurs.id, @inconnu.id ])
+    ecrire(:post, "/api/v1/my/messaging/presence", ids: [ @proche.id, elsewhere.id, @inconnu.id ])
     assert_response :success
     assert_equal [ @proche.id ], json["en_ligne"]
     assert @moi.reload.en_ligne?
@@ -239,15 +239,15 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
   end
 
   test "une conversation archivée ne se renomme plus, ne s'agrandit plus" do
-    archivee = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
-    archivee.archive!
-    autre = personne("autre")
-    @projet.project_memberships.create!(user: autre)
-    ecrire(:patch, "/api/v1/pings/#{archivee.id}/name", name: "Ressuscitée")
+    archived = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
+    archived.archive!
+    other = personne("autre")
+    @projet.project_memberships.create!(user: other)
+    ecrire(:patch, "/api/v1/pings/#{archived.id}/name", name: "Ressuscitée")
     assert_response :not_found
-    ecrire(:post, "/api/v1/pings/#{archivee.id}/members", user_id: autre.id)
+    ecrire(:post, "/api/v1/pings/#{archived.id}/members", user_id: other.id)
     assert_response :not_found
-    assert_nil archivee.reload.name
-    assert_equal 2, archivee.participants.count
+    assert_nil archived.reload.name
+    assert_equal 2, archived.participants.count
   end
 end

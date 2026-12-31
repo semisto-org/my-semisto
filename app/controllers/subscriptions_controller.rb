@@ -14,10 +14,10 @@ class SubscriptionsController < ApplicationController
     # #1170 (ISC-1072) — s'abonner écrit sur le projet : `Subscription` inclut
     # `ProjectWriteGuarded`, le refus est un 403 et non un 404.
     recording = openable_recordings.find(params[:recording_id])
-    cible = resolve_target(recording)
-    return head :forbidden unless cible
+    target = resolve_target(recording)
+    return head :forbidden unless target
 
-    recording.toggle_subscription!(cible)
+    recording.toggle_subscription!(target)
     redirect_back fallback_location: root_path
   end
 
@@ -28,12 +28,12 @@ class SubscriptionsController < ApplicationController
   # `create` : retirer quelqu'un du fil est le pendant exact de l'y ajouter.
   def destroy
     recording = openable_recordings.find(params[:id])
-    cible = resolve_target(recording)
-    return head :forbidden unless cible
+    target = resolve_target(recording)
+    return head :forbidden unless target
     # Meeting circle (participants ∪ organizers) stays notified of comments.
-    return head :forbidden if recording.always_notified?(cible)
+    return head :forbidden if recording.always_notified?(target)
 
-    recording.subscriptions.where(user: cible).destroy_all
+    recording.subscriptions.where(user: target).destroy_all
     return redirect_back(fallback_location: root_path) if params[:user_id].present?
 
     # ISC-1353 (#1274) — « Stop notifications » depuis le ••• d'une ligne de la

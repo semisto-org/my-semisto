@@ -44,64 +44,64 @@ class CarnetsMembre
   def proposition_du_membre(id) = Carnet.proposed_by_member(member).find_by(id: id)
 
   def as_json(*)
-    carnets = Carnet.visible_to(member).recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
-    propositions = Carnet.proposed_by_member(member).drafts.limit(20).to_a
-    atelier = CarnetTeamMember.workshop_hub_ids(member)
+    notebooks = Carnet.visible_to(member).recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
+    proposals = Carnet.proposed_by_member(member).drafts.limit(20).to_a
+    workshop = CarnetTeamMember.workshop_hub_ids(member)
     {
       # « Gérer les carnets » : un admin d'un de ses hubs, hors prise d'identité.
       gerer: !impersonation? && @user&.memberships&.where(role: "admin")&.exists? == true,
-      atelier: atelier.any? ? Carnet.where(hub_id: atelier).in_stage(Carnet::Editorial::REVIEW_STAGES + Carnet::Editorial::DESIGN_STAGES).count : nil,
+      atelier: workshop.any? ? Carnet.where(hub_id: workshop).in_stage(Carnet::Editorial::REVIEW_STAGES + Carnet::Editorial::DESIGN_STAGES).count : nil,
       demandes_ouvertes: CarnetRequest.visible_to(member).unresolved.count,
       hubs: hubs_json,
-      carnets: carnets.map { carte(_1) },
-      propositions: propositions.map { proposition(_1) }
+      carnets: notebooks.map { carte(_1) },
+      propositions: proposals.map { proposition(_1) }
     }
   end
 
   # La liseuse : le carnet, l'adresse du PDF, et le pied « Remercier ».
-  def liseuse(carnet)
-    carte(carnet).merge(document_url: "/my/notebooks/#{carnet.id}/read", merci: merci(carnet))
+  def liseuse(notebook)
+    carte(notebook).merge(document_url: "/my/notebooks/#{notebook.id}/read", merci: merci(notebook))
   end
 
   # Chaque ouverture de la liseuse compte une lecture, pas en prise d'identité.
-  def lire!(carnet)
-    carnet.record_read!(member) unless impersonation?
+  def lire!(notebook)
+    notebook.record_read!(member) unless impersonation?
   end
 
   private
 
-  def carte(carnet)
+  def carte(notebook)
     {
-      id: carnet.id,
-      titre: carnet.title,
-      auteurs: carnet.authors.any? ? I18n.t("carnets.by", names: carnet.author_names.to_sentence) : nil,
-      en_ligne: I18n.t("carnets.portal.published_on", date: I18n.l(carnet.published_at.to_date, format: :long)),
-      description_html: ActionController::Base.helpers.sanitize(carnet.description&.body&.to_html.to_s),
-      couverture: carnet.cover_available? ? "/my/notebooks/#{carnet.id}/cover" : nil
+      id: notebook.id,
+      titre: notebook.title,
+      auteurs: notebook.authors.any? ? I18n.t("carnets.by", names: notebook.author_names.to_sentence) : nil,
+      en_ligne: I18n.t("carnets.portal.published_on", date: I18n.l(notebook.published_at.to_date, format: :long)),
+      description_html: ActionController::Base.helpers.sanitize(notebook.description&.body&.to_html.to_s),
+      couverture: notebook.cover_available? ? "/my/notebooks/#{notebook.id}/cover" : nil
     }
   end
 
-  def proposition(carnet)
-    note = carnet.declined? ? carnet.decline_note : carnet.review_note
+  def proposition(notebook)
+    note = notebook.declined? ? notebook.decline_note : notebook.review_note
     {
-      id: carnet.id,
-      titre: carnet.title,
-      etape: carnet.stage,
-      etat: I18n.t("carnets.proposals.state.#{carnet.stage}",
-                   date: I18n.l((carnet.stage_changed_at || carnet.created_at).to_date, format: :long), version: carnet.manuscript_version),
-      etapes: ATTEINTE[carnet.stage] && ETAPES.map { I18n.t("carnets.proposals.steps.#{_1}") },
-      atteinte: ATTEINTE[carnet.stage],
+      id: notebook.id,
+      titre: notebook.title,
+      etape: notebook.stage,
+      etat: I18n.t("carnets.proposals.state.#{notebook.stage}",
+                   date: I18n.l((notebook.stage_changed_at || notebook.created_at).to_date, format: :long), version: notebook.manuscript_version),
+      etapes: ATTEINTE[notebook.stage] && ETAPES.map { I18n.t("carnets.proposals.steps.#{_1}") },
+      atteinte: ATTEINTE[notebook.stage],
       mot: note.presence,
       # Les gestes de l'auteur (vue `_proposal`) : retirer tant que ce n'est pas
       # parti en mise en forme, (r)envoyer son document une fois le sujet validé.
-      retirer: carnet.withdrawable?,
-      envoi: carnet.accepts_manuscript? ? envoi(carnet) : nil
+      retirer: notebook.withdrawable?,
+      envoi: notebook.accepts_manuscript? ? envoi(notebook) : nil
     }
   end
 
-  def envoi(carnet)
+  def envoi(notebook)
     {
-      bouton: I18n.t(carnet.manuscript_version.zero? ? "carnets.proposals.send_manuscript" : "carnets.proposals.send_new_version"),
+      bouton: I18n.t(notebook.manuscript_version.zero? ? "carnets.proposals.send_manuscript" : "carnets.proposals.send_new_version"),
       aide: I18n.t("carnets.proposals.manuscript_hint"),
       accept: Carnet::Editorial::MANUSCRIPT_ACCEPT
     }
@@ -110,29 +110,29 @@ class CarnetsMembre
   # Ce que dit le pied de la liseuse, comme `set_thanks` et la vue v1.
   #   etat : sans_auteur (rien à montrer : je suis le seul auteur, ou personne),
   #          fait, sans_portefeuille, indisponible, ouvert.
-  def merci(carnet)
-    autres = carnet.authors.reject { _1.id == member.id }
+  def merci(notebook)
+    other = notebook.authors.reject { _1.id == member.id }
     # Comme la v1 (`unless @thank_authors.nil?`) : sans co-auteur à remercier, pas de pied du tout, compteur compris.
-    return { etat: "sans_auteur", compte: nil } if autres.empty?
+    return { etat: "sans_auteur", compte: nil } if other.empty?
 
-    nombre = carnet.thanks.count
-    compte = nombre.positive? ? I18n.t("carnets.thanks.count", count: nombre) : nil
+    number = notebook.thanks.count
+    account = number.positive? ? I18n.t("carnets.thanks.count", count: number) : nil
 
-    prenoms = ->(membres) { membres.map { CarnetThank.first_name(_1) }.to_sentence }
-    fait = carnet.thanks.find_by(member: member)
-    montant = Semos.amount(CarnetThank::AMOUNT_CENTS)
-    base = { compte: compte }
-    if fait
-      base.merge(etat: "fait", texte: I18n.t("carnets.thanks.done", names: prenoms.(autres), amount: Semos.amount(fait.amount_cents)))
+    first_names = ->(members) { members.map { CarnetThank.first_name(_1) }.to_sentence }
+    done = notebook.thanks.find_by(member: member)
+    amount = Semos.amount(CarnetThank::AMOUNT_CENTS)
+    base = { compte: account }
+    if done
+      base.merge(etat: "fait", texte: I18n.t("carnets.thanks.done", names: first_names.(other), amount: Semos.amount(done.amount_cents)))
     elsif !SemosAccount.wallet_of(member)&.active?
-      base.merge(etat: "sans_portefeuille", texte: I18n.t("carnets.thanks.no_wallet", names: prenoms.(autres)),
+      base.merge(etat: "sans_portefeuille", texte: I18n.t("carnets.thanks.no_wallet", names: first_names.(other)),
                  portefeuille: I18n.t("carnets.thanks.open_wallet"))
-    elsif (destinataires = CarnetThank.recipients(carnet, member)).empty?
+    elsif (recipients = CarnetThank.recipients(notebook, member)).empty?
       base.merge(etat: "indisponible", texte: I18n.t("carnets.thanks.unavailable"))
     else
-      noms = prenoms.(destinataires)
-      base.merge(etat: "ouvert", invite: I18n.t("carnets.thanks.prompt"), bouton: I18n.t("carnets.thanks.button", names: noms),
-                 confirmer: I18n.t("carnets.thanks.confirm", names: noms, amount: montant), aide: I18n.t("carnets.thanks.hint", amount: montant))
+      names = first_names.(recipients)
+      base.merge(etat: "ouvert", invite: I18n.t("carnets.thanks.prompt"), bouton: I18n.t("carnets.thanks.button", names: names),
+                 confirmer: I18n.t("carnets.thanks.confirm", names: names, amount: amount), aide: I18n.t("carnets.thanks.hint", amount: amount))
     end
   end
 end

@@ -45,15 +45,15 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     InterfaceGrant.create!(user: @user, interface: "conceptio", hub: @hub)
     pole = Pole.create!(hub: @hub, canonical_key: "design_lab", label: "Design Lab")
-    espece = Plant::Species.create!(latin_name: "Ribes nigrum", plant_type: "shrub")
+    species = Plant::Species.create!(latin_name: "Ribes nigrum", plant_type: "shrub")
 
-    @chantiers = DECOR.each_with_index.map do |(nom, phase, surface, porteur, etape), i|
-      design = Project.create!(hub: @hub, name: nom, kind: "design", creator: @user,
+    @chantiers = DECOR.each_with_index.map do |(name, phase, surface, bearer, step), i|
+      design = Project.create!(hub: @hub, name: name, kind: "design", creator: @user,
                                access: "all_access", design_phase: phase, design_area_m2: surface,
-                               design_next_step: etape, pole: pole)
-      prenom, famille = porteur.split(" ", 2)
-      design.project_holders.create!(contact: Contact.create!(hub: @hub, first_name: prenom, last_name: famille))
-      garnir!(design, espece, i)
+                               design_next_step: step, pole: pole)
+      first_name, family = bearer.split(" ", 2)
+      design.project_holders.create!(contact: Contact.create!(hub: @hub, first_name: first_name, last_name: family))
+      garnir!(design, species, i)
       design
     end
   end
@@ -61,15 +61,15 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # Espèces, part cataloguée, prévu, composé et heures — les cinq chiffres de la
   # ligne. Ils varient d'une ligne à l'autre : une colonne qui répète le même
   # nombre ne dit rien de ce qu'on cherche à lire en la descendant.
-  def garnir!(design, espece, i)
+  def garnir!(design, species, i)
     concept = design.install_tool!(kind: "plan", creator: @user).root_recording
     concept.recordable.update!(width_m: 40, height_m: 25)
 
     items = (1 + i % 5).times.map do |n|
-      rattachee = n.even? # une part seulement est rattachée au catalogue
+      attached = n.even? # une part seulement est rattachée au catalogue
       Recording.compose!(bucket: design, creator: @user, title: "Specimen #{n}",
                          recordable: PaletteItem.new(name: "Specimen #{n}", strata: "shrub",
-                                                     species_id: (espece.id if rattachee),
+                                                     species_id: (species.id if attached),
                                                      quantity: 7 * (n + 1) + i))
     end
     patch = Recording.compose!(bucket: design, creator: @user, parent: concept, title: "Verger",
@@ -81,12 +81,12 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   end
 
   test "ISC-954 : la prochaine étape s'écrit depuis une ligne du tableau et survit au rechargement" do
-    cible = @chantiers.min_by(&:name) # le tableau est alphabétique
+    target = @chantiers.min_by(&:name) # le tableau est alphabétique
     sign_in_as @user
     visit conceptio_designs_path
 
     assert_selector "[data-testid=designs-table] [data-testid=design-row]", count: 10
-    assert_equal cible.name, premiere_ligne.find("[data-testid=design-row-link]").text
+    assert_equal target.name, premiere_ligne.find("[data-testid=design-row-link]").text
 
     # #1350 — la ligne n'est plus tenue en variable d'un geste à l'autre : chaque
     # geste refait `first(…)` DANS son bloc de reprise.
@@ -94,13 +94,13 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
     # qu'on s'apprête à écrire, tout ce qui suit serait vrai sans le geste (#1362).
     refute_equal ETAPE_ECRITE, premiere_ligne.find("[data-testid=next-step-input]").value,
       "le décor porte déjà la valeur écrite : le banc redeviendrait tautologique"
-    refute_equal ETAPE_ECRITE, cible.design_next_step
+    refute_equal ETAPE_ECRITE, target.design_next_step
 
     saisir_prochaine_etape! ETAPE_ECRITE
     js_submit_dans "[data-testid=next-step-save]"
 
     attendre_en_base!("la prochaine étape n'a pas atterri") do
-      cible.reload.design_next_step == ETAPE_ECRITE
+      target.reload.design_next_step == ETAPE_ECRITE
     end
     visit conceptio_designs_path
     assert_equal ETAPE_ECRITE,
@@ -116,7 +116,7 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
       assert_selector "[data-testid=designs-table]"
 
-      releve = page.evaluate_script(<<~JS)
+      statement = page.evaluate_script(<<~JS)
         (() => {
           const table = document.querySelector('[data-testid=designs-table]')
           const boite = table.parentElement
@@ -134,14 +134,14 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
         })()
       JS
 
-      assert_equal 0, releve["documentScrollX"],
+      assert_equal 0, statement["documentScrollX"],
         "le document ne doit pas défiler horizontalement — c'est le conteneur du tableau qui défile"
-      assert_operator releve["documentLargeur"], :<=, releve["viewport"] + 1,
+      assert_operator statement["documentLargeur"], :<=, statement["viewport"] + 1,
         "le tableau pousse le document : le conteneur ne le contient pas"
-      assert_equal "auto", releve["boiteOverflowX"], "le conteneur doit pouvoir défiler à 390 px"
-      assert releve["boiteDefile"],
+      assert_equal "auto", statement["boiteOverflowX"], "le conteneur doit pouvoir défiler à 390 px"
+      assert statement["boiteDefile"],
         "à 390 px les neuf colonnes ne tiennent pas : le conteneur doit vraiment avoir de quoi défiler"
-      assert_operator releve["nomLisible"], :>, 80,
+      assert_operator statement["nomLisible"], :>, 80,
         "la colonne du nom doit rester lisible — un nom écrasé à quelques pixels ne se lit pas"
     end
   end
@@ -151,16 +151,16 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
     visit conceptio_designs_path
     assert_selector "[data-testid=design-row]", count: 10
 
-    dossier = Rails.root.join("tmp/screenshots")
-    FileUtils.mkdir_p(dossier)
+    folder = Rails.root.join("tmp/screenshots")
+    FileUtils.mkdir_p(folder)
     page.driver.browser.manage.window.resize_to(1440, 1100)
     assert_selector "[data-testid=designs-table]"
-    puts "SHOT desktop: #{page.save_screenshot(dossier.join('1060-projets-tableau-1440.png').to_s)}"
+    puts "SHOT desktop: #{page.save_screenshot(folder.join('1060-projets-tableau-1440.png').to_s)}"
 
     en_mobile do |viewport|
       assert_equal 390, viewport
       assert_selector "[data-testid=designs-table]"
-      puts "SHOT mobile: #{page.save_screenshot(dossier.join('1060-projets-tableau-390.png').to_s)}"
+      puts "SHOT mobile: #{page.save_screenshot(folder.join('1060-projets-tableau-390.png').to_s)}"
     end
   end
 
@@ -173,11 +173,11 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # `js_fill` du socle passe par `find_field` et cherche dans la PAGE ; ici le
   # champ n'a que son testid, et dix lignes le portent. Le geste reste écrit ici,
   # mais sous la reprise PARTAGÉE, `find` compris.
-  def saisir_prochaine_etape!(texte)
+  def saisir_prochaine_etape!(text)
     sur_le_noeud_vivant!("prochaine étape de la première ligne") do
       page.execute_script(
         "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', {bubbles: true}))",
-        premiere_ligne.find("[data-testid=next-step-input]").native, texte
+        premiere_ligne.find("[data-testid=next-step-input]").native, text
       )
     end
   end
@@ -185,9 +185,9 @@ class ConceptioDesignsTableSystemTest < ApplicationSystemTestCase
   # `js_submit` du socle cherche le bouton dans la PAGE ; ici il faut celui de
   # CETTE ligne — dix formulaires portent le même testid. Un seul geste à effet
   # sous l'enveloppe (ISC-1433).
-  def js_submit_dans(selecteur)
-    sur_le_noeud_vivant!("js_submit #{selecteur} dans la première ligne") do
-      el = premiere_ligne.find(selecteur, visible: :all)
+  def js_submit_dans(selector)
+    sur_le_noeud_vivant!("js_submit #{selector} dans la première ligne") do
+      el = premiere_ligne.find(selector, visible: :all)
       page.execute_script("arguments[0].form.requestSubmit(arguments[0])", el.native)
     end
   end

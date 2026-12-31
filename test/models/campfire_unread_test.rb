@@ -27,10 +27,10 @@ class CampfireUnreadTest < ActiveSupport::TestCase
 
   # ── Le décor ───────────────────────────────────────────────────────────────
 
-  def projet(nom = "Chantier", hub: @hub, membres: [ :moi, :autre ], entre_le: nil)
-    p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre)
-    { moi: @moi, autre: @autre }.each do |cle, user|
-      next unless membres.include?(cle)
+  def projet(name = "Chantier", hub: @hub, membres: [ :moi, :autre ], entre_le: nil)
+    p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre)
+    { moi: @moi, autre: @autre }.each do |key, user|
+      next unless membres.include?(key)
 
       pm = p.project_memberships.create!(user: user)
       pm.update_column(:created_at, entre_le) if entre_le && user == @moi
@@ -53,13 +53,13 @@ class CampfireUnreadTest < ActiveSupport::TestCase
   # de l'application.
   def compte_requetes
     n = 0
-    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+    subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
       n += 1 unless charge[:name] == "SCHEMA" || charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
     end
     yield
     n
   ensure
-    ActiveSupport::Notifications.unsubscribe(abonnement)
+    ActiveSupport::Notifications.unsubscribe(subscription)
   end
 
   # ── ISC-1320 — le marqueur ─────────────────────────────────────────────────
@@ -98,11 +98,11 @@ class CampfireUnreadTest < ActiveSupport::TestCase
 
   test "supprimer la personne emporte ses marqueurs" do
     s = salon(projet)
-    invite = User.create!(full_name: "Passant", email_address: "passant@example.org", password: "secret1234")
-    CampfireRead.touch_read(user: invite, campfire: s)
+    guest = User.create!(full_name: "Passant", email_address: "passant@example.org", password: "secret1234")
+    CampfireRead.touch_read(user: guest, campfire: s)
 
     assert_difference -> { CampfireRead.count }, -1 do
-      invite.destroy!
+      guest.destroy!
     end
   end
 
@@ -182,22 +182,22 @@ class CampfireUnreadTest < ActiveSupport::TestCase
     ligne(c, corps: "vieux", le: 5.days.ago) # c : jamais ouvert, ligne AVANT mon entrée
     3.times { ligne(c) }             # c : 3 depuis mon entrée
 
-    comptes = nil
-    requetes = compte_requetes { comptes = Campfire.unread_line_counts_for(@moi, [ a, b, c ]) }
+    accounts = nil
+    queries = compte_requetes { accounts = Campfire.unread_line_counts_for(@moi, [ a, b, c ]) }
 
-    assert_equal({ a.id => 2, c.id => 3 }, comptes)
-    assert_equal 1, requetes, "un seul GROUP BY, quel que soit le nombre de salons"
+    assert_equal({ a.id => 2, c.id => 3 }, accounts)
+    assert_equal 1, queries, "un seul GROUP BY, quel que soit le nombre de salons"
   end
 
   # ── ISC-1322 — quels salons comptent pour moi ──────────────────────────────
 
   test "seuls les salons des projets dont je suis MEMBRE comptent" do
-    mien = salon(projet("Le mien", entre_le: 2.days.ago))
-    autre = salon(projet("Pas le mien", membres: [ :autre ]))
+    mine = salon(projet("Le mien", entre_le: 2.days.ago))
+    other = salon(projet("Pas le mien", membres: [ :autre ]))
 
     ids = Campfire.ids_for_member(@moi, @hub)
-    assert_includes ids, mien.id
-    assert_not_includes ids, autre.id
+    assert_includes ids, mine.id
+    assert_not_includes ids, other.id
   end
 
   test "un Chat ÉTEINT au projet ne compte pas" do
@@ -261,10 +261,10 @@ class CampfireUnreadTest < ActiveSupport::TestCase
     p = projet(entre_le: 2.days.ago)
     s = salon(p)
     2.times { ligne(s) }
-    outils = p.tools.includes(:root_recording).to_a
-    outil_chat = outils.find { |t| t.kind == "campfire" }
+    tools = p.tools.includes(:root_recording).to_a
+    chat_tool = tools.find { |t| t.kind == "campfire" }
 
-    assert_equal({ outil_chat.id => 2 }, Campfire.unread_counts_by_tool_for(@moi, outils),
+    assert_equal({ chat_tool.id => 2 }, Campfire.unread_counts_by_tool_for(@moi, tools),
       "les outils sans salon, et les salons à zéro, ne portent pas d'entrée")
   end
 end

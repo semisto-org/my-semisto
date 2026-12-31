@@ -78,9 +78,9 @@ class CheckinAskJobTest < ActiveSupport::TestCase
 
     CheckinAskJob.perform_now
 
-    demande = Notification.where(kind: "checkin", recipient: @other)
-    assert_equal 1, demande.count
-    assert demande.first.unread?, "elle attend la levée du silence, non lue"
+    request = Notification.where(kind: "checkin", recipient: @other)
+    assert_equal 1, request.count
+    assert request.first.unread?, "elle attend la levée du silence, non lue"
     assert_equal 1, Notification.where(kind: "checkin", recipient: @creator).count
   end
 
@@ -235,8 +235,8 @@ class CheckinAskJobTest < ActiveSupport::TestCase
     question = make_question(frequency: "daily")
     @outil.update!(enabled: false)
 
-    10.times do |jour|
-      travel_to Time.zone.local(2026, 8, 6 + jour, 9, 0)
+    10.times do |day|
+      travel_to Time.zone.local(2026, 8, 6 + day, 9, 0)
       CheckinAskJob.perform_now
     end
     assert_equal 0, Notification.where(kind: "checkin").count, "outil éteint : rien pendant dix jours"

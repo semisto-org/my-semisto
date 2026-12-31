@@ -24,18 +24,18 @@ module PiecesRichesSures
     before_validation :ecarter_les_pieces_douteuses, prepend: true
   end
 
-  def self.piece_sure?(noeud)
-    sgid = noeud["sgid"].to_s
+  def self.piece_sure?(node)
+    sgid = node["sgid"].to_s
     return true if sgid.present? && GlobalID::Locator.locate_signed(sgid, for: ActionText::Attachable::LOCATOR_NAME)
 
-    url = noeud["url"].to_s.strip
+    url = node["url"].to_s.strip
     return url.match?(ADRESSE_SURE) if url.present?
 
     # Une pièce de contenu ne doit pas en cacher une autre : son `content` est
     # rendu à son tour, et une pièce piégée imbriquée échapperait au tri.
-    contenu = noeud["content"].to_s
-    type = noeud["content-type"].to_s
-    (type.include?("html") || type.match?(CorpsRicheAvecPieces::TYPE_CONTENU)) && contenu.present? && !contenu.match?(/action-text-attachment/i)
+    content = node["content"].to_s
+    type = node["content-type"].to_s
+    (type.include?("html") || type.match?(CorpsRicheAvecPieces::TYPE_CONTENU)) && content.present? && !content.match?(/action-text-attachment/i)
   rescue StandardError
     false
   end
@@ -45,18 +45,18 @@ module PiecesRichesSures
   def ecarter_les_pieces_douteuses
     # `has_rich_text :rich_body` (messagerie), `:body` (messages et documents de
     # projet), `:content` (cartes) ou `:notes` (liens cloud).
-    nom = %i[rich_text_rich_body rich_text_body rich_text_content rich_text_notes].find { self.class.reflect_on_association(_1) }
-    riche = nom && association(nom).target
-    return unless riche.is_a?(ActionText::RichText) && riche.will_save_change_to_body?
+    name = %i[rich_text_rich_body rich_text_body rich_text_content rich_text_notes].find { self.class.reflect_on_association(_1) }
+    rich = name && association(name).target
+    return unless rich.is_a?(ActionText::RichText) && rich.will_save_change_to_body?
 
-    html = riche.body.to_html
+    html = rich.body.to_html
     return unless html.include?("action-text-attachment")
 
     fragment = Nokogiri::HTML5.fragment(html)
-    douteuses = fragment.css("action-text-attachment").reject { PiecesRichesSures.piece_sure?(_1) }
-    return if douteuses.empty?
+    doubtful = fragment.css("action-text-attachment").reject { PiecesRichesSures.piece_sure?(_1) }
+    return if doubtful.empty?
 
-    douteuses.each(&:remove)
-    riche.body = fragment.to_html
+    doubtful.each(&:remove)
+    rich.body = fragment.to_html
   end
 end

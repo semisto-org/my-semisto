@@ -65,33 +65,33 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   def declares_toolbar?(type) = view_sources_for(type).any? { |src| src.include?("perma_toolbar") }
 
   test "tout recordable à page dédiée est classé : barre montée, ou dette avec sa raison" do
-    orphelins = EverythingHelper::DEEP_LINKED_TYPES.keys - (WITH_TOOLBAR + PENDING.keys)
+    orphaned = EverythingHelper::DEEP_LINKED_TYPES.keys - (WITH_TOOLBAR + PENDING.keys)
 
-    assert_empty orphelins,
-      "recordables non classés : #{orphelins.join(', ')} — dis si leur page porte la barre " \
+    assert_empty orphaned,
+      "recordables non classés : #{orphaned.join(', ')} — dis si leur page porte la barre " \
       "permanente (WITH_TOOLBAR) ou pourquoi pas encore (PENDING)."
   end
 
   test "les écrans déclarés équipés le sont vraiment" do
-    manquants = WITH_TOOLBAR.reject { |type| declares_toolbar?(type) }
+    missing = WITH_TOOLBAR.reject { |type| declares_toolbar?(type) }
 
-    assert_empty manquants,
-      "déclarés équipés mais leur vue n'appelle pas `perma_toolbar` : #{manquants.join(', ')}"
+    assert_empty missing,
+      "déclarés équipés mais leur vue n'appelle pas `perma_toolbar` : #{missing.join(', ')}"
   end
 
   test "une dette réglée sort de la liste des dettes" do
     # Filet inverse : sans lui, la liste des dettes devient du décor — on monte
     # la barre sur un écran et son entrée « à faire » y reste pour toujours.
-    migres = PENDING.keys.select { |type| declares_toolbar?(type) }
+    migrated = PENDING.keys.select { |type| declares_toolbar?(type) }
 
-    assert_empty migres,
-      "ces écrans portent désormais la barre : reclasse-les en WITH_TOOLBAR (#{migres.join(', ')})"
+    assert_empty migrated,
+      "ces écrans portent désormais la barre : reclasse-les en WITH_TOOLBAR (#{migrated.join(', ')})"
   end
 
   test "chaque dette porte une raison écrite" do
-    muettes = PENDING.reject { |_type, reason| reason.to_s.strip.length > 10 }
-    assert_empty muettes.keys,
-      "une dette sans raison est un oubli déguisé : #{muettes.keys.join(', ')}"
+    muted = PENDING.reject { |_type, reason| reason.to_s.strip.length > 10 }
+    assert_empty muted.keys,
+      "une dette sans raison est un oubli déguisé : #{muted.keys.join(', ')}"
   end
 
   # ── Deuxième axe : les écrans qui ne sont PAS des recordables ─────────────
@@ -113,24 +113,24 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   ].freeze
 
   test "chaque écran d'Adminland enfant porte la barre permanente" do
-    sans_barre = ADMINLAND_CHILDREN.reject do |vue|
-      Rails.root.join("app/views", "#{vue}.html.erb").read.include?("perma_toolbar")
+    without_bar = ADMINLAND_CHILDREN.reject do |view|
+      Rails.root.join("app/views", "#{view}.html.erb").read.include?("perma_toolbar")
     end
 
-    assert_empty sans_barre,
-      "ces écrans ont un parent mais pas la barre : #{sans_barre.join(', ')} — " \
+    assert_empty without_bar,
+      "ces écrans ont un parent mais pas la barre : #{without_bar.join(', ')} — " \
       "un lien de retour posé dans le contenu s'en va au premier défilement"
   end
 
   # Et le filet : plus aucun « ← » de retour écrit à la main dans ces écrans.
   # C'est la forme que prenait la dette, et elle reviendrait sans ça.
   test "aucun retour bricolé dans le contenu d'un écran d'Adminland" do
-    fautifs = ADMINLAND_CHILDREN.select do |vue|
-      Rails.root.join("app/views", "#{vue}.html.erb").read.match?(/link_to\s+"←/)
+    faulty = ADMINLAND_CHILDREN.select do |view|
+      Rails.root.join("app/views", "#{view}.html.erb").read.match?(/link_to\s+"←/)
     end
 
-    assert_empty fautifs,
-      "retour écrit à la main au lieu de la barre : #{fautifs.join(', ')}"
+    assert_empty faulty,
+      "retour écrit à la main au lieu de la barre : #{faulty.join(', ')}"
   end
 
   # La barre se rend vraiment, et remonte bien à son parent — qui est désormais
@@ -144,13 +144,13 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
 
     # La corbeille, la réassignation et les modèles mènent à leur écran React : on ne prouve la barre que
     # sur les écrans descendus encore servis par la v1 (le gabarit et la barre sont ceux de tous).
-    [ hub_settings_finance_categories_path(ancienne: 1) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
+    [ hub_settings_finance_categories_path(ancienne: 1) ].each do |path|
+      get path
+      assert_response :success, path
 
-      assert_select "[data-testid=perma-toolbar]", 1, "#{chemin} : pas de barre permanente"
+      assert_select "[data-testid=perma-toolbar]", 1, "#{path} : pas de barre permanente"
       assert_select "[data-testid=perma-crumbs] a[href=?]", hub_settings_root_path, 1,
-        "#{chemin} : la barre ne remonte pas aux Paramètres du hub"
+        "#{path} : la barre ne remonte pas aux Paramètres du hub"
     end
   end
 end

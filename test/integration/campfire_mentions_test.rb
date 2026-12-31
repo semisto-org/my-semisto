@@ -36,8 +36,8 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
 
   test "une @mention crée la mention et notifie IMMÉDIATEMENT — kind mention, jamais l'auteur" do
     assert_difference -> { notifs(@citee, "mention").count }, 1 do
-      ligne = poste("@#{@citee.composed_name} tu peux regarder le four ?")
-      assert_equal [ @citee.id ], ligne.mentions.pluck(:mentioned_user_id)
+      row = poste("@#{@citee.composed_name} tu peux regarder le four ?")
+      assert_equal [ @citee.id ], row.mentions.pluck(:mentioned_user_id)
     end
     notification = notifs(@citee, "mention").last
     assert_equal @auteur, notification.actor
@@ -46,21 +46,21 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'extraction est bornée aux membres du PROJET — citer quelqu'un du dehors ne crée rien" do
-    ligne = poste("@#{@dehors.composed_name} viens voir")
-    assert_empty ligne.mentions
+    row = poste("@#{@dehors.composed_name} viens voir")
+    assert_empty row.mentions
     assert_empty notifs(@dehors, "mention")
   end
 
   test "le prénom suffit, et « @Marie » ne matche pas « @Mariette »" do
-    prenom = @citee.composed_name.split.first
-    ligne = poste("@#{prenom} dispo ?")
-    assert_equal [ @citee.id ], ligne.mentions.pluck(:mentioned_user_id)
+    first_name = @citee.composed_name.split.first
+    row = poste("@#{first_name} dispo ?")
+    assert_equal [ @citee.id ], row.mentions.pluck(:mentioned_user_id)
 
-    mariette = User.create!(email_address: "mariette@terranova.test", full_name: "#{prenom}tte Longuet",
+    mariette = User.create!(email_address: "mariette@terranova.test", full_name: "#{first_name}tte Longuet",
                             kind: "human", password: "password")
     @project.project_memberships.create!(user: mariette)
-    ligne2 = poste("@#{prenom} seulement")
-    assert_not_includes ligne2.mentions.pluck(:mentioned_user_id), mariette.id
+    row2 = poste("@#{first_name} seulement")
+    assert_not_includes row2.mentions.pluck(:mentioned_user_id), mariette.id
   end
 
   test "le mentionné sort du batch « chat » coalescé de la même ligne — une seule voix, la dirigée" do
@@ -86,15 +86,15 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'édition resynchronise — retirer la citation retire la mention" do
-    ligne = poste("@#{@citee.composed_name} premier jet")
-    assert_equal 1, ligne.mentions.count
-    ligne.update!(body: "plus personne de cité")
-    assert_empty ligne.mentions.reload
+    row = poste("@#{@citee.composed_name} premier jet")
+    assert_equal 1, row.mentions.count
+    row.update!(body: "plus personne de cité")
+    assert_empty row.mentions.reload
   end
 
   test "une ligne RICHE est scannée sur son texte plat" do
-    ligne = @campfire.lines.create!(creator: @auteur, rich_body: "<div>Vu avec @#{@citee.composed_name} ce matin</div>")
-    assert_equal [ @citee.id ], ligne.mentions.reload.pluck(:mentioned_user_id)
+    row = @campfire.lines.create!(creator: @auteur, rich_body: "<div>Vu avec @#{@citee.composed_name} ce matin</div>")
+    assert_equal [ @citee.id ], row.mentions.reload.pluck(:mentioned_user_id)
   end
 
   test "Nova @mentionnée garde son invocation — aucune régression du summon" do
@@ -108,58 +108,58 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
   # --- #798 : la @mention d'un GROUPE notifie le groupe ------------------------
 
   test "#798 — @groupe notifie les membres du groupe présents dans le salon" do
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    [ @citee, @dehors ].each { |u| groupe.group_memberships.create!(user: u) }
+    group = Group.create!(hub: @hub, name: "Jardin-forêt")
+    [ @citee, @dehors ].each { |u| group.group_memberships.create!(user: u) }
 
     # `@dehors` est dans le groupe mais PAS dans le projet du salon : il n'est
     # pas cité. Citer un groupe ne fait entrer personne — il prévient ceux de ses
     # membres qui pouvaient déjà voir la conversation.
     assert_difference -> { notifs(@citee, "mention").count }, 1 do
-      ligne = poste("@jardin-foret on se retrouve à 14 h ?")
-      assert_equal [ @citee.id ], ligne.mentions.pluck(:mentioned_user_id)
+      row = poste("@jardin-foret on se retrouve à 14 h ?")
+      assert_equal [ @citee.id ], row.mentions.pluck(:mentioned_user_id)
     end
     assert_equal 0, notifs(@dehors, "mention").count,
       "un membre du groupe hors du projet ne reçoit rien — le salon ne s'ouvre pas"
   end
 
   test "#798 — citée personnellement ET via son groupe : une seule notification" do
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    groupe.group_memberships.create!(user: @citee)
+    group = Group.create!(hub: @hub, name: "Jardin-forêt")
+    group.group_memberships.create!(user: @citee)
 
     assert_difference -> { notifs(@citee, "mention").count }, 1 do
-      ligne = poste("@#{@citee.composed_name} et tout le @jardin-foret : rendez-vous à 14 h")
-      assert_equal [ @citee.id ], ligne.mentions.pluck(:mentioned_user_id),
+      row = poste("@#{@citee.composed_name} et tout le @jardin-foret : rendez-vous à 14 h")
+      assert_equal [ @citee.id ], row.mentions.pluck(:mentioned_user_id),
         "une personne citée deux fois reste UNE personne citée"
-      assert_equal 1, ligne.mentions.count
+      assert_equal 1, row.mentions.count
     end
   end
 
   test "#798 — l'auteur ne se cite pas lui-même en citant son propre groupe" do
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    [ @auteur, @citee ].each { |u| groupe.group_memberships.create!(user: u) }
+    group = Group.create!(hub: @hub, name: "Jardin-forêt")
+    [ @auteur, @citee ].each { |u| group.group_memberships.create!(user: u) }
 
-    ligne = poste("@jardin-foret coucou")
-    assert_equal [ @citee.id ], ligne.mentions.pluck(:mentioned_user_id)
+    row = poste("@jardin-foret coucou")
+    assert_equal [ @citee.id ], row.mentions.pluck(:mentioned_user_id)
     assert_equal 0, notifs(@auteur, "mention").count
   end
 
   test "#798 — un groupe d'un AUTRE hub n'est pas résolu" do
-    autre_hub = hubs(:catalunya)
-    intrus = Group.create!(hub: autre_hub, name: "Jardin-forêt")
-    intrus.group_memberships.create!(user: @citee)
+    other_hub = hubs(:catalunya)
+    intruder = Group.create!(hub: other_hub, name: "Jardin-forêt")
+    intruder.group_memberships.create!(user: @citee)
 
-    ligne = poste("@jardin-foret vous êtes là ?")
-    assert_empty ligne.mentions, "l'isolation de hub vaut aussi pour les groupes cités"
+    row = poste("@jardin-foret vous êtes là ?")
+    assert_empty row.mentions, "l'isolation de hub vaut aussi pour les groupes cités"
   end
 
   test "#798 — retirer le @groupe du corps retire les mentions qu'il portait" do
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    groupe.group_memberships.create!(user: @citee)
+    group = Group.create!(hub: @hub, name: "Jardin-forêt")
+    group.group_memberships.create!(user: @citee)
 
-    ligne = poste("@jardin-foret rendez-vous à 14 h")
-    assert_equal 1, ligne.mentions.count
+    row = poste("@jardin-foret rendez-vous à 14 h")
+    assert_equal 1, row.mentions.count
 
-    ligne.update!(body: "finalement rendez-vous demain")
-    assert_empty ligne.mentions.reload, "le corps est la source de vérité, groupes compris"
+    row.update!(body: "finalement rendez-vous demain")
+    assert_empty row.mentions.reload, "le corps est la source de vérité, groupes compris"
   end
 end

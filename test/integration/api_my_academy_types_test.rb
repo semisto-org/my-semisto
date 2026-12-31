@@ -21,17 +21,17 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def session!(nom, type: @type, statut: "planned", membre: true)
-    projet = Project.create!(hub: @hub, name: nom, kind: "academy", academy_status: statut, registration_mode: "closed",
+  def session!(name, type: @type, statut: "planned", membre: true)
+    project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: statut, registration_mode: "closed",
                              creator: @moi, access: "invite_only", training_type: type)
-    projet.project_memberships.create!(user: membre ? @moi : users(:two))
-    projet
+    project.project_memberships.create!(user: membre ? @moi : users(:two))
+    project
   end
 
-  def lire(chemin, cle)
-    get chemin
+  def lire(path, key)
+    get path
     assert_response :success
-    JSON.parse(response.body).fetch(cle)
+    JSON.parse(response.body).fetch(key)
   end
 
   def auth_for(user, scopes)
@@ -47,19 +47,19 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
 
     c = lire("/api/v1/my/academy/types", "academy_types")
     assert_equal %w[Greffe Taille], c["types"].map { |t| t["nom"] }
-    taille = c["types"].last
-    assert_equal "#EF4444", taille["couleur"]
-    assert_equal "Rouge", taille["couleur_nom"]
-    assert_equal "Tailler les fruitiers", taille["description"], "le HTML importé est retiré, comme en v1"
-    assert_equal({ "libelle" => "Participation", "prix_cents" => 9500, "acompte_cents" => 3000 }, taille["prix_base"])
-    assert_equal "2 tarifs · 1 pack", taille["resume"]
-    assert_equal 1, taille["a_venir"], "ni faites ni annulées"
-    assert_equal 1, taille["etapes"]
-    assert_equal "/app/academy/types/#{@type.id}", taille["url"]
-    assert_equal "/app/academy/types/#{@type.id}/workflow", taille["url_workflow"]
-    greffe = c["types"].first
-    assert_nil greffe["prix_base"]
-    assert_equal "Gabarit vide", greffe["resume"]
+    size = c["types"].last
+    assert_equal "#EF4444", size["couleur"]
+    assert_equal "Rouge", size["couleur_nom"]
+    assert_equal "Tailler les fruitiers", size["description"], "le HTML importé est retiré, comme en v1"
+    assert_equal({ "libelle" => "Participation", "prix_cents" => 9500, "acompte_cents" => 3000 }, size["prix_base"])
+    assert_equal "2 tarifs · 1 pack", size["resume"]
+    assert_equal 1, size["a_venir"], "ni faites ni annulées"
+    assert_equal 1, size["etapes"]
+    assert_equal "/app/academy/types/#{@type.id}", size["url"]
+    assert_equal "/app/academy/types/#{@type.id}/workflow", size["url_workflow"]
+    registry = c["types"].first
+    assert_nil registry["prix_base"]
+    assert_equal "Gabarit vide", registry["resume"]
     assert_equal "/app/academy/types/new", c.dig("actions", "ajouter_type")
     assert_equal "/app/academy/types", c["sous_onglets"].find { |o| o["cle"] == "types" }["url"]
   end
@@ -67,8 +67,8 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   test "à venir ne compte que les sessions que je peux ouvrir (simple membre du hub)" do
     session!("Session fermée", membre: false)
     memberships(:one_wallonie).update_column(:role, "member")
-    taille = lire("/api/v1/my/academy/types", "academy_types")["types"].find { |t| t["id"] == @type.id }
-    assert_equal 0, taille["a_venir"]
+    size = lire("/api/v1/my/academy/types", "academy_types")["types"].find { |t| t["id"] == @type.id }
+    assert_equal 0, size["a_venir"]
   end
 
   test "la fiche : le gabarit complet, les tarifs, les packs, les emails, le modèle de coûts, le prix de la suppression" do
@@ -106,19 +106,19 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
 
     w = lire("/api/v1/my/academy/types/#{@type.id}/workflow", "academy_workflow")
     assert_equal %w[prepare publish before during after close], w["phases"].map { |p| p["cle"] }
-    avant = w["phases"].find { |p| p["cle"] == "before" }
-    assert_equal "Avant", avant["libelle"]
-    etape = avant["etapes"].sole
-    assert_equal "Infos pratiques", etape["titre"]
-    assert_equal "J-7 · 9h", etape["moment"]
-    assert_equal "7 jours avant la 1re journée, à 9h", etape["moment_phrase"]
+    before = w["phases"].find { |p| p["cle"] == "before" }
+    assert_equal "Avant", before["libelle"]
+    the_step = before["etapes"].sole
+    assert_equal "Infos pratiques", the_step["titre"]
+    assert_equal "J-7 · 9h", the_step["moment"]
+    assert_equal "7 jours avant la 1re journée, à 9h", the_step["moment_phrase"]
     assert_equal [ { "id" => step.actions.first.id, "genre" => "email", "genre_libelle" => "Email", "titre" => "Infos" } ],
-                 etape["actions"].map { |a| a.slice("id", "genre", "genre_libelle", "titre") }
-    assert_not etape.key?("url_v1"), "plus de renvoi vers l'éditeur v1"
-    solde = avant["deja_en_place"].find { |e| e["cle"] == "balance" }
-    assert_equal false, solde["actif"]
-    rappel = avant["deja_en_place"].find { |e| e["cle"] == "reminder" }
-    assert rappel["remplace"], "l'email du workflow aux participant·es remplace le rappel J-7"
+                 the_step["actions"].map { |a| a.slice("id", "genre", "genre_libelle", "titre") }
+    assert_not the_step.key?("url_v1"), "plus de renvoi vers l'éditeur v1"
+    balance = before["deja_en_place"].find { |e| e["cle"] == "balance" }
+    assert_equal false, balance["actif"]
+    reminder = before["deja_en_place"].find { |e| e["cle"] == "reminder" }
+    assert reminder["remplace"], "l'email du workflow aux participant·es remplace le rappel J-7"
   end
 
   test "l'écran écrit par l'API existante : tarifs en lignes, formateurs vidés, emails, couleur" do
@@ -141,23 +141,23 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   # Les règles que prouvait la page v1 `academio/types#edit` (aujourd'hui redirigée vers cette fiche) :
   # ce que l'écran écrit, il le relit tel quel.
   test "le gabarit complet s'enregistre et se relit : catégories, packs, formateur·rices, prix en centimes" do
-    formatrice = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Exemple", email: "iris@exemple.org")
+    trainer = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Exemple", email: "iris@exemple.org")
     patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: {
       name: "Stage d'initiation", default_categories: "Adulte | 120 | 30 | 12\nEnfant | 60 | 15 | 8",
-      default_packs: "Week-end | 240 | 60", trainer_ids: [ formatrice.id ]
+      default_packs: "Week-end | 240 | 60", trainer_ids: [ trainer.id ]
     }
     assert_response :success
     @type.reload
     assert_equal 2, @type.default_categories.size
     assert_equal 12_000, @type.default_categories.first[:price_cents]
     assert_equal 24_000, @type.default_packs.first[:price_cents]
-    assert_equal [ formatrice.id ], @type.trainer_ids
+    assert_equal [ trainer.id ], @type.trainer_ids
 
     f = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")
     assert_equal [ 12_000, 6000 ], f["tarifs"].map { |t| t["prix_cents"] }
     assert_equal [ 8, 12 ].sort, f["tarifs"].filter_map { |t| t["places"] }.sort
     assert_equal [ { "nom" => "Week-end", "prix_cents" => 24_000, "acompte_cents" => 6000 } ], f["packs"]
-    assert_equal [ formatrice.id ], f["formateurs"]
+    assert_equal [ trainer.id ], f["formateurs"]
   end
 
   test "les quatre emails automatiques du type se règlent un par un et se relisent" do
@@ -169,8 +169,8 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_not @type.email_enabled?("reminder")
     assert @type.email_enabled?("balance")
     assert_not @type.email_enabled?("feedback")
-    actifs = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["emails"].to_h { |e| [ e["cle"], e["actif"] ] }
-    assert_equal({ "confirmation" => true, "reminder" => false, "balance" => true, "feedback" => false }, actifs.slice(*%w[confirmation reminder balance feedback]))
+    active = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["emails"].to_h { |e| [ e["cle"], e["actif"] ] }
+    assert_equal({ "confirmation" => true, "reminder" => false, "balance" => true, "feedback" => false }, active.slice(*%w[confirmation reminder balance feedback]))
   end
 
   test "la question libre de l'inscription se normalise (espaces) et se relit, obligatoire ou non" do
@@ -189,9 +189,9 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal "https://semisto.org/greffe", @type.reload.website_url
     assert_equal "https://semisto.org/greffe", lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["site_web"]
 
-    [ "javascript:alert(1)", "semisto.org" ].each do |refusee|
-      patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { website_url: refusee }
-      assert_response :unprocessable_content, refusee
+    [ "javascript:alert(1)", "semisto.org" ].each do |refused|
+      patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { website_url: refused }
+      assert_response :unprocessable_content, refused
       assert_equal "https://semisto.org/greffe", @type.reload.website_url
     end
   end
@@ -204,10 +204,10 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   end
 
   test "ajouter un type : le formulaire vide de l'écran v1 new, la première couleur libre, les formateur·rices du hub" do
-    ici = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org")
-    ici.ranger_dans_academy!
-    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pau", last_name: "Exemple", email: "pau@exemple.org")
-    ailleurs.ranger_dans_academy!
+    here = @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Exemple", email: "fanny@exemple.org")
+    here.ranger_dans_academy!
+    elsewhere = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Pau", last_name: "Exemple", email: "pau@exemple.org")
+    elsewhere.ranger_dans_academy!
 
     n = lire("/api/v1/my/academy/types/new", "academy_type_nouveau")
     # Le hub a déjà le rouge et le vert : la première couleur libre de la palette.
@@ -218,7 +218,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_empty n["packs"]
     assert_empty n["formateurs"]
     assert_equal "/app/academy/types/:id/sessions", n.dig("liens", "activite"), "où la v1 mène après la création, en v2"
-    assert_equal [ ici.id ], n["formateurs_proposables"].map { |c| c["id"] }, "rien d'un autre hub"
+    assert_equal [ here.id ], n["formateurs_proposables"].map { |c| c["id"] }, "rien d'un autre hub"
     assert_equal TrainingType::EMAIL_KINDS, n["emails"].map { |e| e["cle"] }
     assert n["emails"].all? { |e| e["actif"] }, "comme en v1, tous les emails sont actifs par défaut"
 
@@ -235,19 +235,19 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
       }
     end
     assert_response :created
-    cree = @hub.training_types.find(JSON.parse(response.body).dig("type", "id"))
-    assert_equal "Taille douce", cree.name
-    assert_equal [ 9000 ], cree.default_categories.map { |c| c[:price_cents] }
-    assert cree.experience
-    assert_not cree.email_enabled?("feedback")
+    created = @hub.training_types.find(JSON.parse(response.body).dig("type", "id"))
+    assert_equal "Taille douce", created.name
+    assert_equal [ 9000 ], created.default_categories.map { |c| c[:price_cents] }
+    assert created.experience
+    assert_not created.email_enabled?("feedback")
   end
 
   test "sans le grant academio dans ce hub : 403 partout, rien ne sort" do
     InterfaceGrant.where(user: @moi, hub: @hub, interface: "academio").delete_all
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    [ "/api/v1/my/academy/types", "/api/v1/my/academy/types/new", "/api/v1/my/academy/types/#{@type.id}", "/api/v1/my/academy/types/#{@type.id}/workflow" ].each do |chemin|
-      get chemin
-      assert_response :forbidden, chemin
+    [ "/api/v1/my/academy/types", "/api/v1/my/academy/types/new", "/api/v1/my/academy/types/#{@type.id}", "/api/v1/my/academy/types/#{@type.id}/workflow" ].each do |path|
+      get path
+      assert_response :forbidden, path
       assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
       assert_not_includes response.body, "Taille"
     end
@@ -271,16 +271,16 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
   test "isolation : un type d'un autre hub n'existe pas (404), ni dans le catalogue" do
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
     InterfaceGrant.find_or_create_by!(user: @moi, hub: hubs(:catalunya), interface: "academio") { |g| g.granted_by = @moi }
-    ailleurs = hubs(:catalunya).training_types.create!(name: "Poda catalana", color: "#3B82F6")
+    elsewhere = hubs(:catalunya).training_types.create!(name: "Poda catalana", color: "#3B82F6")
 
     lire("/api/v1/my/academy/types", "academy_types")
     assert_not_includes response.body, "Poda catalana"
-    get "/api/v1/my/academy/types/#{ailleurs.id}"
+    get "/api/v1/my/academy/types/#{elsewhere.id}"
     assert_response :not_found
-    get "/api/v1/my/academy/types/#{ailleurs.id}/workflow"
+    get "/api/v1/my/academy/types/#{elsewhere.id}/workflow"
     assert_response :not_found
-    patch "/api/v1/academio/types/#{ailleurs.id}", headers: ORIGINE, as: :json, params: { name: "Volé" }
+    patch "/api/v1/academio/types/#{elsewhere.id}", headers: ORIGINE, as: :json, params: { name: "Volé" }
     assert_response :not_found
-    assert_equal "Poda catalana", ailleurs.reload.name
+    assert_equal "Poda catalana", elsewhere.reload.name
   end
 end

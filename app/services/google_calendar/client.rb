@@ -26,19 +26,19 @@ module GoogleCalendar
 
     # Créer l'événement. Retourne son identifiant Google.
     def creer!(payload)
-      evenement = appel { @transport.post_json(url_evenements, payload, bearer: access_token) }
-      identifiant = evenement["id"].presence
-      raise ApiError, "Google n'a pas renvoyé d'identifiant d'événement" if identifiant.nil?
+      event = appel { @transport.post_json(url_evenements, payload, bearer: access_token) }
+      identifier = event["id"].presence
+      raise ApiError, "Google n'a pas renvoyé d'identifiant d'événement" if identifier.nil?
 
-      identifiant
+      identifier
     end
 
     # Mettre à jour l'événement. PATCH et non PUT : on n'envoie que ce qu'on
     # sait, et on n'efface pas ce que Google tient de son côté (pièces jointes
     # d'un invité, rappels personnels). Retourne l'identifiant, qui ne bouge pas.
-    def mettre_a_jour!(identifiant, payload)
-      evenement = appel { @transport.patch_json(url_evenement(identifiant), payload, bearer: access_token) }
-      evenement["id"].presence || identifiant
+    def mettre_a_jour!(identifier, payload)
+      event = appel { @transport.patch_json(url_evenement(identifier), payload, bearer: access_token) }
+      event["id"].presence || identifier
     end
 
     # Supprimer l'événement. `notFound` / `deleted` n'est PAS une erreur : la
@@ -47,8 +47,8 @@ module GoogleCalendar
     #
     # `notify: false` (le ménage des orphelins) supprime sans écrire aux invités :
     # retirer un doublon ne mérite pas un e-mail « événement annulé » à chacun.
-    def supprimer!(identifiant, notify: true)
-      appel { @transport.delete(url_evenement(identifiant, notify: notify), bearer: access_token) }
+    def supprimer!(identifier, notify: true)
+      appel { @transport.delete(url_evenement(identifier, notify: notify), bearer: access_token) }
       true
     rescue ApiError => e
       return true if %w[notFound deleted NOT_FOUND].include?(e.code.to_s)
@@ -77,8 +77,8 @@ module GoogleCalendar
 
     def url_evenements = "#{Config.events_url}?sendUpdates=all"
 
-    def url_evenement(identifiant, notify: true)
-      "#{Config.events_url}/#{CGI.escape(identifiant.to_s)}?sendUpdates=#{notify ? "all" : "none"}"
+    def url_evenement(identifier, notify: true)
+      "#{Config.events_url}/#{CGI.escape(identifier.to_s)}?sendUpdates=#{notify ? "all" : "none"}"
     end
 
     # Le tronc commun des trois gestes : un refus au moment de l'écriture peut
@@ -97,22 +97,22 @@ module GoogleCalendar
     # heure ne fait qu'UN échange.
     def access_token
       GoogleMeet::TokenCache.fetch(Config.fingerprint) do
-        reponse = @transport.post_form(Config.token_url,
+        answer = @transport.post_form(Config.token_url,
                                        "grant_type" => REFRESH_GRANT,
                                        "client_id" => Config.client_id,
                                        "client_secret" => Config.client_secret,
                                        "refresh_token" => Config.refresh_token)
-        jeton = reponse["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
-        duree = reponse["expires_in"].to_i
-        [ jeton, duree.positive? ? duree : DEFAULT_TTL ]
+        token = answer["access_token"].presence or raise ApiError, "Google n'a pas renvoyé de jeton d'accès"
+        duration = answer["expires_in"].to_i
+        [ token, duration.positive? ? duration : DEFAULT_TTL ]
       end
     end
 
     # Les refus qu'on rencontre EN VRAI, traduits en geste à refaire plutôt
     # qu'en slug anglais. Le détail de Google reste accolé — il est utile au
     # diagnostic — et il est caviardé à la racine (`GoogleCalendar::Error`).
-    def traduire(erreur)
-      explication = case erreur.code
+    def traduire(error)
+      explanation = case error.code
       when "invalid_grant"
         "le jeton de rafraîchissement Google n'est plus valable : révoqué, expiré, " \
         "ou consentement retiré. Il faut en refaire un (Plans/GoogleMeet.md, § « Refaire le jeton »)"
@@ -130,9 +130,9 @@ module GoogleCalendar
       when "rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded", "RESOURCE_EXHAUSTED"
         "le quota Google est atteint pour l'instant, la synchronisation se rejouera d'elle-même"
       end
-      return erreur if explication.nil?
+      return error if explanation.nil?
 
-      ApiError.new("#{explication} · Google dit : #{erreur.message}", code: erreur.code)
+      ApiError.new("#{explanation} · Google dit : #{error.message}", code: error.code)
     end
   end
 end

@@ -24,28 +24,28 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
     @prive = Project.create!(hub: @hub, name: "Projet secret", kind: "circle", creator: users(:two), access: "invite_only")
   end
 
-  def publish_message(titre, at: Time.current, bucket: @project, parent: @board)
-    r = Recording.compose!(bucket: bucket, creator: @user, parent: parent, title: titre, recordable: Message.new(body: "Corps de #{titre}"))
+  def publish_message(title, at: Time.current, bucket: @project, parent: @board)
+    r = Recording.compose!(bucket: bucket, creator: @user, parent: parent, title: title, recordable: Message.new(body: "Corps de #{title}"))
     r.update_columns(created_at: at)
     r
   end
 
-  def todo(titre, completed_at: nil)
-    Recording.compose!(bucket: @project, creator: @user, parent: @list, title: titre,
+  def todo(title, completed_at: nil)
+    Recording.compose!(bucket: @project, creator: @user, parent: @list, title: title,
                        recordable: Todo.new(completed: completed_at.present?, completed_at: completed_at,
                                             completer: (@user if completed_at)))
   end
 
-  def evenement(titre, starts_at:, cancelled: false)
+  def evenement(title, starts_at:, cancelled: false)
     entry = ScheduleEntry.new(starts_at: starts_at, ends_at: starts_at + 1.hour,
                               cancelled_at: (Time.current if cancelled))
-    Recording.compose!(bucket: @project, creator: @user, parent: @schedule, title: titre, recordable: entry)
+    Recording.compose!(bucket: @project, creator: @user, parent: @schedule, title: title, recordable: entry)
     entry
   end
 
-  def pointer(heures, worked_on:, user: @user)
+  def pointer(hours, worked_on:, user: @user)
     Recording.compose!(bucket: @project, creator: user, parent: nil, title: "Pointage",
-                       recordable: Timesheet.new(user: user, hours: heures, worked_on: worked_on, billable: false))
+                       recordable: Timesheet.new(user: user, hours: hours, worked_on: worked_on, billable: false))
   end
 
   test "l'adresse v1 de l'Activité redirige vers l'essentiel React, période et filtres gardés" do

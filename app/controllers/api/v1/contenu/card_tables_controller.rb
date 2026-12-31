@@ -63,9 +63,9 @@ module Api
         # POST /card_columns/{id}/cards — `subtasks: [{ title, due_on, assignee_ids }]`.
         def create_card
           column = recording_of!("CardColumn", params[:card_column_id])
-          contenu = params[:content].nil? ? nil : CorpsRicheAvecPieces.resoudre(params[:content].to_s, user: Current.user, hub: Current.hub)
+          content = params[:content].nil? ? nil : CorpsRicheAvecPieces.resoudre(params[:content].to_s, user: Current.user, hub: Current.hub)
           card = Card.post!(column, creator: Current.user, title: params.require(:title), due_on: params[:due_on],
-                                    content: contenu, assignee_ids: params[:assignee_ids],
+                                    content: content, assignee_ids: params[:assignee_ids],
                                     subtasks: subtask_rows)
           render_recording(card, status: :created)
         rescue ApiDirectUpload::Refused => e
@@ -79,13 +79,13 @@ module Api
         # qui n'est pas celui de la personne dans ce hub.
         def update_card
           card = recording_of!("Card", params[:id])
-          champs = present_keys(:title, :due_on, :content, :assignee_ids)
-          exiger_corps_relisible!("body_not_editable", "content", champs.key?(:content), card.recordable.content)
-          if champs.key?(:content)
-            champs[:content] = CorpsRicheAvecPieces.resoudre(champs[:content], user: Current.user, hub: Current.hub,
+          fields = present_keys(:title, :due_on, :content, :assignee_ids)
+          exiger_corps_relisible!("body_not_editable", "content", fields.key?(:content), card.recordable.content)
+          if fields.key?(:content)
+            fields[:content] = CorpsRicheAvecPieces.resoudre(fields[:content], user: Current.user, hub: Current.hub,
                                                                                existants: CorpsRicheAvecPieces.sgids_de(card.recordable.content))
           end
-          card.recordable.revise!(champs)
+          card.recordable.revise!(fields)
           render_recording(card.reload)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "content")

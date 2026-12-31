@@ -24,19 +24,19 @@ module PermaToolbarHelper
   #                 passer : la racine (`recording.tool_instance`) suffit.
   def perma_toolbar(crumbs: [], recording: nil, management: nil, actions: nil, menu: nil,
                     link_url: nil, menu_items: nil, left: nil, project: nil, tab_tool: nil)
-    barre = render("shared/perma_toolbar",
+    bar = render("shared/perma_toolbar",
       crumbs: crumbs, recording: recording, management: management, actions: actions,
       menu: menu, link_url: link_url, menu_items: menu_items, left: left, project: project)
-    content_for :perma_toolbar, barre + project_tabs_header(tab_tool || recording&.tool_instance)
+    content_for :perma_toolbar, bar + project_tabs_header(tab_tool || recording&.tool_instance)
   end
 
   # Les onglets du projet en tête de la page d'un de ses outils. Pas sur un
   # projet Academy (une session a son propre espace, sans page de projet).
   def project_tabs_header(tool)
-    projet = tool&.project
-    return "".html_safe unless projet && !projet.academy?
+    project = tool&.project
+    return "".html_safe unless project && !project.academy?
 
-    render("projects/header", project: projet, current: tool, read_only: lecture_seule?(projet))
+    render("projects/header", project: project, current: tool, read_only: lecture_seule?(project))
   end
 
   # Le fil d'ancêtres d'un recording : projet › outil › … , comme chez eux, où la

@@ -19,11 +19,11 @@ class Administratio::SubsidesVue
   end
 
   def as_json(*)
-    accordes = subsides.select(&:granted?)
+    granted = subsides.select(&:granted?)
     {
       sous_titre: I18n.t("administratio.subsidies.subtitle", structure: structure.name),
       en_cours: {
-        granted_cents: accordes.sum(&:granted_cents), received_cents: accordes.sum(&:received_cents), to_receive_cents: accordes.sum(&:to_receive_cents)
+        granted_cents: granted.sum(&:granted_cents), received_cents: granted.sum(&:received_cents), to_receive_cents: granted.sum(&:to_receive_cents)
       },
       colonnes: Administratio::DepensesVue.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
       lignes: subsides.map { |s| self.class.ligne(s) },
@@ -50,7 +50,7 @@ class Administratio::SubsidesVue
   # celles qu'on peut y relier (`Subsidy#candidate_revenues`, `#candidate_expenses`).
   def self.fiche(s)
     tranches = s.revenues.order(Arel.sql("COALESCE(date, created_at::date)")).to_a
-    depenses = s.expenses.order(Arel.sql("COALESCE(invoice_date, created_at::date)")).to_a
+    expenses = s.expenses.order(Arel.sql("COALESCE(invoice_date, created_at::date)")).to_a
     ligne(s).merge(
       structure: { id: s.structure.id, nom: s.structure.name },
       funder_id: s.funder_id, funder_name: s.funder_name.presence, project_id: s.project_id, pole_id: s.pole_id,
@@ -58,7 +58,7 @@ class Administratio::SubsidesVue
       period_starts_on: s.period_starts_on&.iso8601, period_ends_on: s.period_ends_on&.iso8601, reported_on: s.reported_on&.iso8601,
       notes: s.notes.presence,
       installments: tranches.map { |r| tranche(r) },
-      expenses: depenses.map { |e| depense(e) },
+      expenses: expenses.map { |e| depense(e) },
       candidats: { installments: s.candidate_revenues.map { |r| tranche(r) }, expenses: s.candidate_expenses.map { |e| depense(e) } }
     )
   end
@@ -75,12 +75,12 @@ class Administratio::SubsidesVue
 
   # L'échéance du rapport de justification (v1 `_report`) : done, late, soon, later, ou nil.
   def self.rapport(s)
-    etat = s.report_state or return nil
-    { etat: etat.to_s, libelle: I18n.t("administratio.subsidies.report.#{etat}",
+    state = s.report_state or return nil
+    { etat: state.to_s, libelle: I18n.t("administratio.subsidies.report.#{state}",
                                       due: (I18n.l(s.report_due_on) if s.report_due_on), done: (I18n.l(s.reported_on) if s.reported_on)) }
   end
 
-  def self.statut(cle) = I18n.t("administratio.subsidies.statuses.#{cle}")
+  def self.statut(key) = I18n.t("administratio.subsidies.statuses.#{key}")
 
   private
 
@@ -94,5 +94,5 @@ class Administratio::SubsidesVue
     }
   end
 
-  def t(cle, **args) = I18n.t("administratio.subsidies.#{cle}", **args)
+  def t(key, **args) = I18n.t("administratio.subsidies.#{key}", **args)
 end

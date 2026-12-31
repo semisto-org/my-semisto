@@ -27,18 +27,18 @@ class PlaybookChaptersController < ApplicationController
   end
 
   def update
-    chapitre = playbook_chapter!(params[:id])
+    chapter = playbook_chapter!(params[:id])
     attrs = params.require(:playbook_chapter).permit(:title, :description)
-    chapitre.update!(title: attrs[:title]) if attrs[:title].present?
-    chapitre.recordable.update!(description: attrs[:description]) if attrs.key?(:description)
-    chapitre.record_event!(actor: Current.user, action: "updated")
-    redirect_to playbook_chapter_path(chapitre), notice: t("playbook.flash.chapitre_modifie")
+    chapter.update!(title: attrs[:title]) if attrs[:title].present?
+    chapter.recordable.update!(description: attrs[:description]) if attrs.key?(:description)
+    chapter.record_event!(actor: Current.user, action: "updated")
+    redirect_to playbook_chapter_path(chapter), notice: t("playbook.flash.chapitre_modifie")
   end
 
   # Monter ou descendre un chapitre d'un cran.
   def deplacer
-    chapitre = playbook_chapter!(params[:id])
-    PlaybookOrdre.deplacer!(Playbook.chapitres(current_hub).to_a, chapitre, params[:sens])
+    chapter = playbook_chapter!(params[:id])
+    PlaybookOrdre.deplacer!(Playbook.chapitres(current_hub).to_a, chapter, params[:sens])
     redirect_back fallback_location: playbook_path
   end
 end

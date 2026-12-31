@@ -34,9 +34,9 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
     @tache = tache("Commander le grillage")
   end
 
-  def tache(titre)
+  def tache(title)
     Recording.compose!(bucket: @project, creator: @user, parent: @liste,
-                       recordable: Todo.new, title: titre)
+                       recordable: Todo.new, title: title)
   end
 
   def entetes(id) = { "Turbo-Frame" => "todo_line_#{id}", "Accept" => "text/vnd.turbo-stream.html, text/html" }
@@ -57,10 +57,10 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
 
   test "la profondeur est bornée à un cran : on ne range pas sous une sous-tâche" do
     @tache.nest_under_todo!(@hote, actor: @user)
-    troisieme = tache("Tendre le fil")
+    third = tache("Tendre le fil")
 
-    assert_raises(ArgumentError) { troisieme.nest_under_todo!(@tache.reload, actor: @user) }
-    assert_equal @liste.id, troisieme.reload.parent_id
+    assert_raises(ArgumentError) { third.nest_under_todo!(@tache.reload, actor: @user) }
+    assert_equal @liste.id, third.reload.parent_id
   end
 
   test "une tâche QUI PORTE des sous-tâches ne s'imbrique pas" do
@@ -71,10 +71,10 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
   end
 
   test "une série ne s'imbrique pas — c'est un planning, pas du travail" do
-    serie = tache("Arroser")
-    serie.recordable.update!(due_on: Date.current, recurrence: "weekly", recurrence_role: "series")
+    series = tache("Arroser")
+    series.recordable.update!(due_on: Date.current, recurrence: "weekly", recurrence_role: "series")
 
-    assert_raises(ArgumentError) { serie.nest_under_todo!(@hote, actor: @user) }
+    assert_raises(ArgumentError) { series.nest_under_todo!(@hote, actor: @user) }
   end
 
   test "une occurrence ne s'imbrique pas — elle appartient à sa série" do
@@ -115,15 +115,15 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
   # projets en emmenant le bucket. C'est donc la frontière INTER-HUBS qu'on tient
   # ici — celle qu'aucun rôle ne franchit.
   test "l'isolation inter-hubs tient : la tâche d'un autre hub n'accueille rien" do
-    autre_hub = hubs(:catalunya)
-    autre = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle", creator: users(:two))
-    set = autre.install_tool!(kind: "todoset", name: "To-dos", creator: users(:two)).root_recording
-    liste = Recording.compose!(bucket: autre, creator: users(:two), parent: set,
+    other_hub = hubs(:catalunya)
+    other = Project.create!(hub: other_hub, name: "Ailleurs", kind: "circle", creator: users(:two))
+    set = other.install_tool!(kind: "todoset", name: "To-dos", creator: users(:two)).root_recording
+    list = Recording.compose!(bucket: other, creator: users(:two), parent: set,
                                recordable: Todolist.new, title: "Privée")
-    etrangere = Recording.compose!(bucket: autre, creator: users(:two), parent: liste,
+    foreign = Recording.compose!(bucket: other, creator: users(:two), parent: list,
                                    recordable: Todo.new, title: "Pas la tienne")
 
-    patch nest_todo_path(@tache), params: { host_id: etrangere.id }
+    patch nest_todo_path(@tache), params: { host_id: foreign.id }
 
     assert_response :not_found
     assert_equal @liste.id, @tache.reload.parent_id
@@ -153,18 +153,18 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
   # ── L'écran ne ment pas ─────────────────────────────────────────────────────
 
   test "les lignes disent ce que le modèle décidera — accueil et imbricabilité" do
-    porteuse = tache("Porte déjà des sous-tâches")
-    post todo_subtasks_path(porteuse), params: { todo: { title: "Une" } }
+    bearer = tache("Porte déjà des sous-tâches")
+    post todo_subtasks_path(bearer), params: { todo: { title: "Une" } }
 
     get todoset_path(@set, ancienne: 1)
 
-    ligne = css_select("li[data-todo-drag-id='#{@tache.id}']").first
-    assert_equal "true", ligne["data-todo-host"]
-    assert_equal "true", ligne["data-todo-nestable"]
+    row = css_select("li[data-todo-drag-id='#{@tache.id}']").first
+    assert_equal "true", row["data-todo-host"]
+    assert_equal "true", row["data-todo-nestable"]
 
-    avec_enfants = css_select("li[data-todo-drag-id='#{porteuse.id}']").first
-    assert_equal "true", avec_enfants["data-todo-host"], "elle peut accueillir"
-    assert_equal "false", avec_enfants["data-todo-nestable"], "mais elle ne s'imbrique pas"
+    with_children = css_select("li[data-todo-drag-id='#{bearer.id}']").first
+    assert_equal "true", with_children["data-todo-host"], "elle peut accueillir"
+    assert_equal "false", with_children["data-todo-nestable"], "mais elle ne s'imbrique pas"
   end
 
   # Au doigt, le drag HTML5 n'existe pas : un geste réservé à la souris n'est pas

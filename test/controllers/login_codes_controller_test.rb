@@ -13,8 +13,8 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   def demander_et_lire_email(email = @user.email_address)
     perform_enqueued_jobs { post login_code_path, params: { email_address: email } }
     mail = ActionMailer::Base.deliveries.last
-    texte = mail.text_part.body.decoded
-    [ texte[/token=([\w-]{40,})/, 1], texte[/^(\d{6})$/, 1] ]
+    text = mail.text_part.body.decoded
+    [ text[/token=([\w-]{40,})/, 1], text[/^(\d{6})$/, 1] ]
   end
 
   # 2026-12-16 (Michael) — le code par email est la voie par défaut ; le mot
@@ -39,14 +39,14 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1555 — compte connu, inconnu ou IA : même redirection, même page ; seul le connu reçoit un email" do
-    reponses = [ @user.email_address, "personne@example.com", User.nova.email_address ].map do |email|
+    answers = [ @user.email_address, "personne@example.com", User.nova.email_address ].map do |email|
       perform_enqueued_jobs { post login_code_path, params: { email_address: email } }
-      redirection = response.location
+      redirect = response.location
       follow_redirect!
-      [ redirection, css_select("[data-testid=login-code-sent]").text.gsub(email, "EMAIL").squish ]
+      [ redirect, css_select("[data-testid=login-code-sent]").text.gsub(email, "EMAIL").squish ]
     end
 
-    assert_equal 1, reponses.uniq.size, "les trois réponses doivent être indiscernables : #{reponses.inspect}"
+    assert_equal 1, answers.uniq.size, "les trois réponses doivent être indiscernables : #{answers.inspect}"
     assert_equal [ @user.email_address ], ActionMailer::Base.deliveries.flat_map(&:to)
   end
 
@@ -72,52 +72,52 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   test "ISC-1556 — l'email porte le lien ET le code, en texte comme en HTML" do
     perform_enqueued_jobs { post login_code_path, params: { email_address: @user.email_address } }
     mail = ActionMailer::Base.deliveries.last
-    texte = mail.text_part.body.decoded
+    text = mail.text_part.body.decoded
     html = mail.html_part.body.decoded
-    code = texte[/^(\d{6})$/, 1]
-    lien = texte[%r{https?://\S+/login_code\?token=[\w-]{40,}}]
+    code = text[/^(\d{6})$/, 1]
+    link = text[%r{https?://\S+/login_code\?token=[\w-]{40,}}]
 
-    assert code, "code à 6 chiffres absent du texte : #{texte}"
-    assert lien, "lien absent du texte : #{texte}"
+    assert code, "code à 6 chiffres absent du texte : #{text}"
+    assert link, "lien absent du texte : #{text}"
     assert_includes html, code
-    assert_includes html, lien
+    assert_includes html, link
     assert_includes mail.subject, code
-    assert_includes texte, "2\u00a0heures"
+    assert_includes text, "2\u00a0heures"
   end
 
   test "ISC-1557 — le GET du lien ne consomme rien : un scanner peut le suivre autant qu'il veut" do
-    lien, = demander_et_lire_email
+    link, = demander_et_lire_email
 
     3.times do
-      get login_code_path(token: lien)
+      get login_code_path(token: link)
       assert_response :success
-      assert_select "form[action=?][method=post] input[type=hidden][name=token][value=?]", redeem_login_code_path, lien
+      assert_select "form[action=?][method=post] input[type=hidden][name=token][value=?]", redeem_login_code_path, link
       assert_select "form[action=?][method=post] button", redeem_login_code_path, text: "Me connecter"
     end
     assert_nil cookies[:session_id].presence, "un GET ne connecte jamais"
     assert_nil LoginCode.last.consumed_at
 
-    post redeem_login_code_path, params: { token: lien }
+    post redeem_login_code_path, params: { token: link }
     assert_redirected_to accueil_path
     assert cookies[:session_id].present?
   end
 
   test "ISC-1558 — le lien ne sert qu'une fois ; le second passage dit qu'il est mort" do
-    lien, = demander_et_lire_email
-    post redeem_login_code_path, params: { token: lien }
+    link, = demander_et_lire_email
+    post redeem_login_code_path, params: { token: link }
     assert_redirected_to accueil_path
 
     delete session_path
-    post redeem_login_code_path, params: { token: lien }
+    post redeem_login_code_path, params: { token: link }
     assert_redirected_to new_login_code_path
-    get login_code_path(token: lien)
+    get login_code_path(token: link)
     assert_select "h1", text: "Ce lien ne marche plus"
   end
 
   test "ISC-1559 — un lien vieux de plus de 2 heures est mort" do
-    lien, = demander_et_lire_email
+    link, = demander_et_lire_email
     travel 121.minutes do
-      post redeem_login_code_path, params: { token: lien }
+      post redeem_login_code_path, params: { token: link }
       assert_redirected_to new_login_code_path
       assert_nil cookies[:session_id].presence
     end
@@ -146,10 +146,10 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
 
   test "ISC-1560 — cinq mauvais codes, et le bon ne passe plus" do
     _, code = demander_et_lire_email
-    faux = code == "000000" ? "111111" : "000000"
+    no = code == "000000" ? "111111" : "000000"
 
     LoginCode::MAX_ATTEMPTS.times do
-      post code_login_code_path, params: { code: faux }
+      post code_login_code_path, params: { code: no }
       assert_redirected_to code_login_code_path
     end
     post code_login_code_path, params: { code: code }
@@ -181,8 +181,8 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
 
   test "ISC-1562 — après le lien ouvert dans le même navigateur, on revient là où l'on allait" do
     get hub_settings_people_path
-    lien, = demander_et_lire_email
-    post redeem_login_code_path, params: { token: lien }
+    link, = demander_et_lire_email
+    post redeem_login_code_path, params: { token: link }
     assert_redirected_to hub_settings_people_url
   end
 
@@ -192,8 +192,8 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
     get new_login_code_path
     assert_select "input[name=email_address][value=?]", @user.email_address
     get new_login_code_path(email_address: "")
-    assert_select "input[name=email_address]" do |champs|
-      assert_equal "", champs.first["value"].to_s
+    assert_select "input[name=email_address]" do |fields|
+      assert_equal "", fields.first["value"].to_s
     end
   end
 
@@ -202,13 +202,13 @@ class LoginCodesControllerTest < ActionDispatch::IntegrationTest
   # `filtered_path` le masque (`:token` est dans `filter_parameters`).
   test "ISC-1557 — le jeton du lien n'apparaît pas dans le chemin journalisé" do
     perform_enqueued_jobs { post login_code_path, params: { email_address: @user.email_address } }
-    texte = ActionMailer::Base.deliveries.last.text_part.body.decoded
-    url = texte[%r{https?://\S+/login_code\S*}]
-    jeton = url[/[\w-]{40,}/]
+    text = ActionMailer::Base.deliveries.last.text_part.body.decoded
+    url = text[%r{https?://\S+/login_code\S*}]
+    token = url[/[\w-]{40,}/]
 
     get URI(url).request_uri
     assert_response :success
-    assert_not_includes request.filtered_path, jeton
+    assert_not_includes request.filtered_path, token
     assert_includes request.filtered_path, "[FILTERED]"
   end
 

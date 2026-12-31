@@ -16,40 +16,40 @@ module UrlWeb
   FORMAT = %r{\Ahttps?://[^\s/?#]+[^\s]*\z}i
   SCHEMA = /\A[a-z][a-z0-9+.-]*:/i
 
-  def self.normaliser(valeur)
-    valeur = valeur.to_s.strip
-    return valeur if valeur.empty? || valeur.match?(SCHEMA)
+  def self.normaliser(value)
+    value = value.to_s.strip
+    return value if value.empty? || value.match?(SCHEMA)
 
-    "https://#{valeur.delete_prefix('//')}"
+    "https://#{value.delete_prefix('//')}"
   end
 
   # Pour une reprise de données : l'adresse normalisée si elle est web, sinon
   # nil (un texte libre ne fait pas échouer toute la ligne importée).
-  def self.importable(valeur) = sure(normaliser(valeur))
+  def self.importable(value) = sure(normaliser(value))
 
   # L'adresse si on peut en faire un lien, sinon nil.
-  def self.sure(valeur)
-    valeur = valeur.to_s.strip
-    valeur if valeur.match?(FORMAT)
+  def self.sure(value)
+    value = value.to_s.strip
+    value if value.match?(FORMAT)
   end
 
   class_methods do
-    def url_web(*attributs)
-      attributs.each do |attribut|
-        normalizes attribut, with: ->(valeur) { UrlWeb.normaliser(valeur) }
+    def url_web(*attributes)
+      attributes.each do |attribute|
+        normalizes attribute, with: ->(value) { UrlWeb.normaliser(value) }
         # Un formulaire renvoie la valeur ancienne telle quelle : la
         # normalisation la ferait passer pour une saisie neuve, et une ligne
         # ancienne en texte libre bloquerait l'enregistrement de toute la fiche.
         # Renvoyée telle quelle, elle reste telle quelle, et n'est pas contrôlée.
         before_validation do
-          if will_save_change_to_attribute?(attribut)
-            ancienne = attribute_in_database(attribut)
+          if will_save_change_to_attribute?(attribute)
+            former = attribute_in_database(attribute)
             # (Réassigner l'ancienne valeur la renormaliserait : on marque
             # seulement le champ inchangé, il n'est ni écrit ni contrôlé.)
-            clear_attribute_change(attribut) if ancienne.present? && UrlWeb.normaliser(ancienne) == self[attribut]
+            clear_attribute_change(attribute) if former.present? && UrlWeb.normaliser(former) == self[attribute]
           end
         end
-        validates attribut, format: { with: FORMAT }, allow_blank: true, if: :"will_save_change_to_#{attribut}?"
+        validates attribute, format: { with: FORMAT }, allow_blank: true, if: :"will_save_change_to_#{attribute}?"
       end
     end
   end

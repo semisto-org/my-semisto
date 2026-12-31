@@ -163,9 +163,9 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     @pack = composer(TrainingPack.new(name: "Pack duo", price_cents: 35_000, deposit_cents: 0), "Pack duo")
     @pack.recordable.training_pack_items.create!(participant_category: @categorie.recordable, quantity: 2)
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin")
-    inscrit = composer(Participant.new(contact: contact, status: "registered", source: "manual"), contact.display_name)
+    registered = composer(Participant.new(contact: contact, status: "registered", source: "manual"), contact.display_name)
     # Un échéancier posé : son éditeur se replie alors dans un panneau.
-    PaymentPlan.create!(participant: inscrit.recordable)
+    PaymentPlan.create!(participant: registered.recordable)
 
     # ── Semisto Experience : un type coché, sans quoi l'écran des dates n'offre
     # pas son formulaire (il dit où cocher le type).
@@ -179,9 +179,9 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # Un outil Participants sur ce projet ordinaire : sa page reste en v1 (celle d'une
     # formation est en React), avec une inscrite et son échéancier.
     @liste_cercle = @projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    inscrite = Recording.compose!(bucket: @projet, creator: @user, parent: @liste_cercle, title: "Léa Martin",
+    the_registered = Recording.compose!(bucket: @projet, creator: @user, parent: @liste_cercle, title: "Léa Martin",
                                   recordable: Participant.new(contact: contact, status: "registered", source: "manual"))
-    PaymentPlan.create!(participant: inscrite.recordable)
+    PaymentPlan.create!(participant: the_registered.recordable)
     @todoset = @projet.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     agenda = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     @evenement = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
@@ -196,8 +196,8 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # Sans cet écran-là, quatre des sept panneaux neufs n'auraient jamais été
     # mesurés et le cliquet des déclencheurs mentirait.
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    precedente = evenement_de_reunion!("Semisto Day — été", 40.days.ago, type)
-    precedente.update!(meeting_started_at: 40.days.ago, meeting_ended_at: 40.days.ago + 2.hours,
+    previous = evenement_de_reunion!("Semisto Day — été", 40.days.ago, type)
+    previous.update!(meeting_started_at: 40.days.ago, meeting_ended_at: 40.days.ago + 2.hours,
                        minutes: "<p>Le devis d'irrigation est signé.</p>")
     @termine = evenement_de_reunion!("Semisto Day — automne", 2.days.ago, type)
     @termine.update!(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 3.hours,
@@ -211,13 +211,13 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
                                                  worked_on: @termine.group_timesheet_day))
   end
 
-  def evenement_de_reunion!(titre, quand, type)
+  def evenement_de_reunion!(title, at_time, type)
     agenda = @projet.tools.find_by(kind: "schedule")&.root_recording ||
              @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     entry = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
-                               recordable: ScheduleEntry.new(starts_at: quand, ends_at: quand + 3.hours,
+                               recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 3.hours,
                                                              meeting_type: type),
-                               title: titre).recordable
+                               title: title).recordable
     entry.designate_organizers!([ @user.id ])
     entry
   end
@@ -229,14 +229,14 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # Les COMMENTAIRES ERB sont retirés avant de compter : plusieurs vues citent
     # le sélecteur dans une note d'explication, et `todosets/show` a fait rougir ce
     # cliquet pour une phrase, pas pour un panneau.
-    racine = Rails.root
-    sans_commentaires = lambda { |chemin| File.read(chemin).gsub(/<%#.*?%>/m, "") }
-    fichiers = Dir.glob(racine.join("app/views/**/*.erb")).select do |f|
-      sans_commentaires.call(f).include?('data-disclosure-target="panel"')
-    end.map { |f| Pathname.new(f).relative_path_from(racine).to_s }.sort
-    assert_equal FICHIERS_A_PANNEAU.sort, fichiers,
+    root = Rails.root
+    without_comments = lambda { |path| File.read(path).gsub(/<%#.*?%>/m, "") }
+    files = Dir.glob(root.join("app/views/**/*.erb")).select do |f|
+      without_comments.call(f).include?('data-disclosure-target="panel"')
+    end.map { |f| Pathname.new(f).relative_path_from(root).to_s }.sort
+    assert_equal FICHIERS_A_PANNEAU.sort, files,
                  "un panneau `disclosure` est apparu (ou a disparu) : ajoute son écran au balayage ci-dessous"
-    total = fichiers.sum { |f| sans_commentaires.call(racine.join(f)).scan('data-disclosure-target="panel"').size }
+    total = files.sum { |f| without_comments.call(root.join(f)).scan('data-disclosure-target="panel"').size }
     assert_equal NOMBRE_DE_PANNEAUX, total
 
     sign_in_as @user
@@ -246,7 +246,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # de se rendre ferait tomber le compte de son écran, et le banc le dirait —
     # sans quoi « tous les panneaux vus sont directs » se satisferait d'une page
     # vide.
-    ecrans = [
+    screens = [
       # 2026-10-07 — le tarif a quitté la page de la formation : un prix de base se
       # règle dans les Réglages, où « Autres tarifs » garde son formulaire replié.
       # Le même jour, les packs l'ont suivi : ils se règlent sous le prix.
@@ -260,36 +260,36 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       [ "my_tasks#index — ajout rapide", my_tasks_path(ancienne: 1), 1 ]
     ]
 
-    vus = []
-    ecrans.each do |nom, chemin, attendus|
-      visit chemin
+    seen = []
+    screens.each do |name, path, expected|
+      visit path
       assert_selector "[data-controller~=disclosure]", visible: :all, minimum: 1
-      releve = page.evaluate_script(RELEVE)
-      panneaux = releve["panneaux"]
-      assert_equal attendus, panneaux.size,
-                   "#{nom} — nombre de disclosures inattendu : #{panneaux.map { |d| d['nom'] }.inspect}"
-      panneaux.each do |d|
-        assert d["panneau"], "#{nom} — un disclosure sans panneau : #{d.inspect}"
+      statement = page.evaluate_script(RELEVE)
+      panels = statement["panneaux"]
+      assert_equal expected, panels.size,
+                   "#{name} — nombre de disclosures inattendu : #{panels.map { |d| d['nom'] }.inspect}"
+      panels.each do |d|
+        assert d["panneau"], "#{name} — un disclosure sans panneau : #{d.inspect}"
         assert d["direct"],
-               "#{nom} — le panneau de #{d['nom'].inspect} n'est PAS enfant direct de son disclosure " \
+               "#{name} — le panneau de #{d['nom'].inspect} n'est PAS enfant direct de son disclosure " \
                "(parent : #{d['parent']}). Le `>` de motion/panneaux.css ne le fermerait plus."
         assert d["interneDirect"] != false,
-               "#{nom} — un `.tn-acc-panel-inner` de #{d['nom'].inspect} n'est pas enfant direct de son panneau"
+               "#{name} — un `.tn-acc-panel-inner` de #{d['nom'].inspect} n'est pas enfant direct de son panneau"
       end
-      vus.concat(releve["declencheurs"])
+      seen.concat(statement["declencheurs"])
     end
 
-    assert_empty DECLENCHEURS - vus.uniq,
-                 "le balayage n'a pas rencontré tous les déclencheurs attendus (vus : #{vus.uniq.sort.inspect})"
+    assert_empty DECLENCHEURS - seen.uniq,
+                 "le balayage n'a pas rencontré tous les déclencheurs attendus (vus : #{seen.uniq.sort.inspect})"
   end
 
   private
 
-  def composer(recordable, titre)
-    Recording.compose!(bucket: @activity, creator: @user, parent: @list, recordable: recordable, title: titre)
+  def composer(recordable, title)
+    Recording.compose!(bucket: @activity, creator: @user, parent: @list, recordable: recordable, title: title)
   end
 
-  def ouverture(selecteur)
-    page.evaluate_script("document.querySelector(#{selecteur.to_json}).getAttribute('data-disclosure-open-value')")
+  def ouverture(selector)
+    page.evaluate_script("document.querySelector(#{selector.to_json}).getAttribute('data-disclosure-open-value')")
   end
 end

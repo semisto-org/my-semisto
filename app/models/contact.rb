@@ -210,11 +210,11 @@ class Contact < ApplicationRecord
     raise ArgumentError, "un contact a besoin d'un nom" if nom.blank?
 
     email = email.to_s.strip.presence
-    trouve = par_email(hub, email) || par_nom_affiche(hub, nom)
-    return trouve if trouve
+    found = par_email(hub, email) || par_nom_affiche(hub, nom)
+    return found if found
 
-    prenom, nom_famille = nom.split(" ", 2)
-    hub.contacts.create!(kind: "person", first_name: prenom, last_name: nom_famille, email: email)
+    first_name, family_name = nom.split(" ", 2)
+    hub.contacts.create!(kind: "person", first_name: first_name, last_name: family_name, email: email)
   end
 
   # Le nom affiché d'une PERSONNE, côté SQL : « prénom nom » recomposé comme
@@ -243,10 +243,10 @@ class Contact < ApplicationRecord
   # finances, porteur du projet) : deux recherches divergentes, ce sont deux
   # listes différentes pour la même frappe.
   scope :recherche, ->(query) {
-    motif = "%#{sanitize_sql_like(query.to_s.strip)}%"
+    reason = "%#{sanitize_sql_like(query.to_s.strip)}%"
     where("contacts.organisation_name ILIKE :p OR contacts.first_name ILIKE :p " \
           "OR contacts.last_name ILIKE :p OR contacts.email ILIKE :p " \
-          "OR EXISTS (SELECT 1 FROM contact_emails ce WHERE ce.contact_id = contacts.id AND ce.email ILIKE :p)", p: motif)
+          "OR EXISTS (SELECT 1 FROM contact_emails ce WHERE ce.contact_id = contacts.id AND ce.email ILIKE :p)", p: reason)
   }
 
   # Retour terrain du 2026-10-06 (Michael, pour Mohammad) — « une recherche
@@ -278,8 +278,8 @@ class Contact < ApplicationRecord
                WHERE cl.person_contact_id = contacts.id AND unaccent(COALESCE(o.organisation_name, '')) ILIKE unaccent(:p))
   SQL
   scope :recherche_complete, ->(query) {
-    chiffres = chiffres_de_telephone(query)
-    where(RECHERCHE_COMPLETE_SQL, p: "%#{sanitize_sql_like(query.to_s.strip)}%", chiffres: chiffres, c: "%#{chiffres}%")
+    figures = chiffres_de_telephone(query)
+    where(RECHERCHE_COMPLETE_SQL, p: "%#{sanitize_sql_like(query.to_s.strip)}%", chiffres: figures, c: "%#{figures}%")
   }
 
   # 2026-10-08 (Michael) — retrouver quelqu'un par son numéro, quelle que soit la
@@ -292,16 +292,16 @@ class Contact < ApplicationRecord
   INDICATIFS_PAYS = /\A(?:352|32|33|31|49|41)/
 
   def self.chiffres_de_telephone(query)
-    texte = query.to_s.strip
-    return "" unless texte.match?(%r{\A[\d\s+().\/-]+\z})
+    text = query.to_s.strip
+    return "" unless text.match?(%r{\A[\d\s+().\/-]+\z})
 
-    chiffres = texte.gsub(/\D/, "")
-    return "" if chiffres.length < 4
+    figures = text.gsub(/\D/, "")
+    return "" if figures.length < 4
 
-    international = texte.start_with?("+") || chiffres.start_with?("00")
-    chiffres = chiffres.delete_prefix("00")
-    chiffres = chiffres.sub(INDICATIFS_PAYS, "") if international
-    chiffres.sub(/\A0+/, "")
+    international = text.start_with?("+") || figures.start_with?("00")
+    figures = figures.delete_prefix("00")
+    figures = figures.sub(INDICATIFS_PAYS, "") if international
+    figures.sub(/\A0+/, "")
   end
 
   # L'annuaire d'Academy (2026-10-06) : les contacts que l'étiquette « academy »
@@ -312,17 +312,17 @@ class Contact < ApplicationRecord
   # parmi les Formateur·rices, avant même qu'une session le nomme.
   FACILITATOR_TAG = "formateur·rice".freeze
 
-  scope :etiquetes, ->(nom) {
-    where(id: ContactTag.joins(:tag).where("LOWER(tags.name) = ?", nom.to_s.downcase).select(:contact_id))
+  scope :etiquetes, ->(name) {
+    where(id: ContactTag.joins(:tag).where("LOWER(tags.name) = ?", name.to_s.downcase).select(:contact_id))
   }
 
   # Les ANIMATEURS d'une formation sont des contacts (2026-10-07, Michael) : un
   # formateur extérieur n'a pas de compte Terranova. On propose l'annuaire
   # Academy — les personnes étiquetées « academy » — plus ceux déjà choisis, pour
   # ne jamais masquer un animateur posé avant qu'on l'étiquette.
-  def self.animateurs_proposables(hub, deja_choisis = [])
+  def self.animateurs_proposables(hub, already_chosen = [])
     hub.contacts.where(id: hub.contacts.people.etiquetes(ACADEMY_TAG).select(:id))
-       .or(hub.contacts.where(id: Array(deja_choisis)))
+       .or(hub.contacts.where(id: Array(already_chosen)))
        .tries_par_nom_affiche
   end
 
@@ -347,8 +347,8 @@ class Contact < ApplicationRecord
 
   # L'adresse principale de la fiche, ou l'une des autres (`ContactEmail`).
   scope :portant_l_adresse, ->(email) {
-    adresse = email.to_s.strip.downcase
-    where("LOWER(contacts.email) = ?", adresse).or(where(id: ContactEmail.where(email: adresse).select(:contact_id)))
+    address = email.to_s.strip.downcase
+    where("LOWER(contacts.email) = ?", address).or(where(id: ContactEmail.where(email: address).select(:contact_id)))
   }
 
   # La personne du hub qui porte cette adresse — sur sa fiche, ou comme adresse
@@ -377,8 +377,8 @@ class Contact < ApplicationRecord
       hub.contacts.people.where("LOWER(contacts.email) IN (?)", member.all_emails).first
   end
 
-  def self.par_nom_affiche(hub, nom)
-    hub.contacts.people.where("#{NOM_AFFICHE_SQL} = ?", nom.downcase).first
+  def self.par_nom_affiche(hub, name)
+    hub.contacts.people.where("#{NOM_AFFICHE_SQL} = ?", name.downcase).first
   end
   private_class_method :par_nom_affiche
 
@@ -418,11 +418,11 @@ class Contact < ApplicationRecord
   # l'enregistrement et inchangée après. Rien n'est écrit quand rien n'a bougé.
   # Au modèle depuis la parité interface ↔ API (l'écran et l'API l'appellent).
   def record_update_event!(actor:, source:)
-    champs = saved_changes.keys - %w[created_at updated_at]
-    return if champs.empty?
+    fields = saved_changes.keys - %w[created_at updated_at]
+    return if fields.empty?
 
     recording_for_spine&.record_event!(actor: actor, action: "updated",
-                                       details: { "fields" => champs, "source" => source })
+                                       details: { "fields" => fields, "source" => source })
   end
 
   # #1016 — l'autre contact du hub, DE MÊME TYPE, qui porte déjà cet e-mail (nil
@@ -436,10 +436,10 @@ class Contact < ApplicationRecord
   # refuse explicitement d'unir deux `kind` différents (`Contact#merge_into!`,
   # `Legacy::ContactImporter`). Une unicité tous types confondus casserait cet
   # invariant-là pour en poser un autre.
-  def email_twin_in_hub(adresse = email)
-    return nil if adresse.blank? || hub_id.blank?
+  def email_twin_in_hub(address = email)
+    return nil if address.blank? || hub_id.blank?
 
-    scope = Contact.where(hub_id: hub_id, kind: kind).portant_l_adresse(adresse)
+    scope = Contact.where(hub_id: hub_id, kind: kind).portant_l_adresse(address)
     scope = scope.where.not(id: id) if persisted?
     scope.first
   end
@@ -491,13 +491,13 @@ class Contact < ApplicationRecord
   # Rails vide le cache de la connexion : rejouer UNE fois le geste entier suffit.
   # Le bloc doit recharger ce qu'il touche (il repart d'une base intacte).
   def self.transaction_rejouable
-    deja_rejouee = false
+    already_replayed = false
     begin
       transaction { yield }
     rescue ActiveRecord::PreparedStatementCacheExpired
-      raise if deja_rejouee
+      raise if already_replayed
 
-      deja_rejouee = true
+      already_replayed = true
       retry
     end
   end
@@ -532,18 +532,18 @@ class Contact < ApplicationRecord
       reassign_listes_ids!(other)
       reassign_relationship!(other)
       take_logo!(other)
-      coordonnees = coordonnees_a_reprendre(other)
-      member_repris = other.member_id if member_id.nil?
-      notes_reprises = [ other.notes&.body&.to_html.presence, coordonnees_perdues(other, coordonnees) ].compact.join("<br>")
+      coordinates = coordonnees_a_reprendre(other)
+      member_resumed = other.member_id if member_id.nil?
+      resumption_notes = [ other.notes&.body&.to_html.presence, coordonnees_perdues(other, coordinates) ].compact.join("<br>")
 
       other.destroy!
 
       # Après la destruction : l'e-mail et le lien membre sont uniques par hub,
       # le perdant les portait encore.
-      assign_attributes(coordonnees)
-      self.member_id = member_repris if member_repris
+      assign_attributes(coordinates)
+      self.member_id = member_resumed if member_resumed
       save! if changed?
-      reprendre_les_notes!(notes_reprises)
+      reprendre_les_notes!(resumption_notes)
 
       record_merge_event!(actor: actor, merged: merged_snapshot)
     end
@@ -627,15 +627,15 @@ class Contact < ApplicationRecord
     return unless mine
 
     Recording.where(parent_id: theirs.id).update_all(parent_id: mine.id, bucket_id: mine.bucket_id)
-    deja = mine.subscriptions.pluck(:user_id)
-    theirs.subscriptions.where.not(user_id: deja).update_all(subscribable_id: mine.id)
+    already = mine.subscriptions.pluck(:user_id)
+    theirs.subscriptions.where.not(user_id: already).update_all(subscribable_id: mine.id)
     # Les boosts, les favoris (un par personne) et les renvois qui pointaient
     # vers la fiche absorbée la suivent aussi.
     theirs.boosts.update_all(boostable_id: mine.id)
-    deja = mine.bookmarks.pluck(:user_id)
-    theirs.bookmarks.where.not(user_id: deja).update_all(bookmarkable_id: mine.id)
-    deja = mine.incoming_references.pluck(:source_recording_id) + [ mine.id ]
-    theirs.incoming_references.where.not(source_recording_id: deja).update_all(target_recording_id: mine.id)
+    already = mine.bookmarks.pluck(:user_id)
+    theirs.bookmarks.where.not(user_id: already).update_all(bookmarkable_id: mine.id)
+    already = mine.incoming_references.pluck(:source_recording_id) + [ mine.id ]
+    theirs.incoming_references.where.not(source_recording_id: already).update_all(target_recording_id: mine.id)
     other.association(:recording).reset
   end
 
@@ -645,7 +645,7 @@ class Contact < ApplicationRecord
   # Sans ça, la fiche gardée perdait ces rôles en silence. Tout se lit dans le
   # hub du contact ; une séance n'a pas de hub, on y arrive par son projet.
   def reassign_listes_ids!(other)
-    seances = ScheduleEntry.joins("INNER JOIN recordings ON recordings.recordable_type = 'ScheduleEntry' " \
+    class_sessions = ScheduleEntry.joins("INNER JOIN recordings ON recordings.recordable_type = 'ScheduleEntry' " \
                                   "AND recordings.recordable_id = schedule_entries.id " \
                                   "AND recordings.bucket_type = 'Project' " \
                                   "INNER JOIN projects ON projects.id = recordings.bucket_id")
@@ -655,14 +655,14 @@ class Contact < ApplicationRecord
     [
       [ Project.where(hub_id: hub_id).where("projects.access_contact_ids @> ?::jsonb OR projects.access_contact_ids @> ?::jsonb", n, t), "access_contact_ids" ],
       [ Project.where(hub_id: hub_id).where("projects.facilitator_ids @> ?::jsonb OR projects.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
-      [ seances.where("schedule_entries.facilitator_ids @> ?::jsonb OR schedule_entries.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
+      [ class_sessions.where("schedule_entries.facilitator_ids @> ?::jsonb OR schedule_entries.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
       [ SessionProgramItem.where(project_id: Project.where(hub_id: hub_id).select(:id))
                           .where("session_program_items.facilitator_ids @> ?::jsonb OR session_program_items.facilitator_ids @> ?::jsonb", n, t), "facilitator_ids" ],
       [ TrainingType.where(hub_id: hub_id).where("training_types.trainer_ids @> ?::jsonb OR training_types.trainer_ids @> ?::jsonb", n, t), "trainer_ids" ]
-    ].each do |cites, colonne|
-      cites.klass.where(id: cites.select(:id)).find_each do |ligne|
-        ids = Array(ligne[colonne]).map { |v| v.to_i == other.id ? id : v.to_i }.uniq
-        ligne.update_columns(colonne => ids)
+    ].each do |cites, column|
+      cites.klass.where(id: cites.select(:id)).find_each do |row|
+        ids = Array(row[column]).map { |v| v.to_i == other.id ? id : v.to_i }.uniq
+        row.update_columns(column => ids)
       end
     end
   end
@@ -685,8 +685,8 @@ class Contact < ApplicationRecord
   # Un avis par séance et par contact : celui du perdant ne passe que si le
   # gagnant n'en a pas laissé sur la même séance.
   def reassign_session_feedbacks!(other)
-    deja = SessionFeedback.where(contact_id: id).pluck(:schedule_entry_id)
-    SessionFeedback.where(contact_id: other.id, schedule_entry_id: deja).update_all(contact_id: nil)
+    already = SessionFeedback.where(contact_id: id).pluck(:schedule_entry_id)
+    SessionFeedback.where(contact_id: other.id, schedule_entry_id: already).update_all(contact_id: nil)
     SessionFeedback.where(contact_id: other.id).update_all(contact_id: id)
   end
 
@@ -696,9 +696,9 @@ class Contact < ApplicationRecord
                      street postal_code city country].freeze
 
   def coordonnees_a_reprendre(other)
-    CHAMPS_REPRIS.select { |champ| self[champ].blank? && other[champ].present? }
-                 .reject { |champ| champ == "linkedin_url" && linkedin_hors_web?(other) }
-                 .index_with { |champ| other[champ] }
+    CHAMPS_REPRIS.select { |field| self[field].blank? && other[field].present? }
+                 .reject { |field| field == "linkedin_url" && linkedin_hors_web?(other) }
+                 .index_with { |field| other[field] }
   end
 
   # Durcissement (UrlWeb) : un LinkedIn ancien qui n'est pas une adresse web
@@ -709,25 +709,25 @@ class Contact < ApplicationRecord
 
   # Une adresse ou un téléphone DIFFÉRENTS de ceux qu'on garde ne se perdent
   # pas : ils passent dans les notes, d'où on les retrouve par la recherche.
-  def coordonnees_perdues(other, coordonnees)
-    lignes = { "email" => "Autre adresse", "phone" => "Autre téléphone" }.filter_map do |champ, libelle|
-      valeur = other[champ].to_s.strip
-      next if valeur.blank? || coordonnees.key?(champ) || valeur.casecmp?(self[champ].to_s.strip)
+  def coordonnees_perdues(other, coordinates)
+    rows = { "email" => "Autre adresse", "phone" => "Autre téléphone" }.filter_map do |field, label|
+      value = other[field].to_s.strip
+      next if value.blank? || coordinates.key?(field) || value.casecmp?(self[field].to_s.strip)
 
-      "#{libelle} (fiche fusionnée) : #{ERB::Util.html_escape(valeur)}"
+      "#{label} (fiche fusionnée) : #{ERB::Util.html_escape(value)}"
     end
     if other.member_id && member_id && other.member_id != member_id
-      lignes << "Autre membre (fiche fusionnée) : #{ERB::Util.html_escape(other.member&.name.presence || "##{other.member_id}")}"
+      rows << "Autre membre (fiche fusionnée) : #{ERB::Util.html_escape(other.member&.name.presence || "##{other.member_id}")}"
     end
-    lignes << "LinkedIn (fiche fusionnée) : #{ERB::Util.html_escape(other.linkedin_url.to_s.strip)}" if linkedin_hors_web?(other)
-    lignes.any? ? "<p>#{lignes.join('<br>')}</p>" : nil
+    rows << "LinkedIn (fiche fusionnée) : #{ERB::Util.html_escape(other.linkedin_url.to_s.strip)}" if linkedin_hors_web?(other)
+    rows.any? ? "<p>#{rows.join('<br>')}</p>" : nil
   end
 
-  def reprendre_les_notes!(leurs)
-    return if leurs.blank? || ActionText::Content.new(leurs).to_plain_text.strip.empty?
+  def reprendre_les_notes!(their)
+    return if their.blank? || ActionText::Content.new(their).to_plain_text.strip.empty?
 
-    nos = notes&.body
-    self.notes = nos.present? && nos.to_plain_text.strip.present? ? "#{nos.to_html}<br>#{leurs}" : leurs
+    our = notes&.body
+    self.notes = our.present? && our.to_plain_text.strip.present? ? "#{our.to_html}<br>#{their}" : their
     save!
   end
 
@@ -809,8 +809,8 @@ class Contact < ApplicationRecord
 
   # Ses autres adresses, sauf celles que le gagnant porte déjà.
   def reassign_other_emails!(loser)
-    deja = other_emails.pluck(:email) + [ email.to_s.strip.downcase ]
-    loser.other_emails.where(email: deja).delete_all
+    already = other_emails.pluck(:email) + [ email.to_s.strip.downcase ]
+    loser.other_emails.where(email: already).delete_all
     loser.other_emails.update_all(contact_id: id)
     loser.other_emails.reset
   end

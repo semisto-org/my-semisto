@@ -40,8 +40,8 @@ module Projects
     def champs_autorises = ConceptionWriteAccess.writable_fields(coordination_only?(@design.id))
 
     def ensure_champs_autorises!
-      refuses = params.require(:project).keys - champs_autorises
-      return true if refuses.empty?
+      refused = params.require(:project).keys - champs_autorises
+      return true if refused.empty?
 
       refuser_ecriture!("conceptio.editor.roles.coordination_read_only")
     end

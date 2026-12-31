@@ -43,17 +43,17 @@ module ScheduleEntries
     # La liste nominative de ce qui manque part dans le LOG, pas à l'écran :
     # elle sert au diagnostic, et une personne devant sa fiche n'a rien à faire
     # d'un nom de variable d'environnement.
-    def pas_configure(erreur)
-      Rails.logger.warn("[GoogleCalendar] non configuré : #{erreur.missing.join(' · ')}")
+    def pas_configure(error)
+      Rails.logger.warn("[GoogleCalendar] non configuré : #{error.missing.join(' · ')}")
       renvoyer(alert: t("google_calendar.erreur_non_configure"))
     end
 
     # Google a répondu, mais mal. Son message est LISIBLE et dit QUOI REFAIRE —
     # et il ne peut pas porter un secret : le caviardage est posé à la racine de
     # `GoogleCalendar::Error`.
-    def google_refuse(erreur)
-      Rails.logger.warn("[GoogleCalendar] refus de Google : #{erreur.message}")
-      renvoyer(alert: t("google_calendar.erreur_google", detail: erreur.message))
+    def google_refuse(error)
+      Rails.logger.warn("[GoogleCalendar] refus de Google : #{error.message}")
+      renvoyer(alert: t("google_calendar.erreur_google", detail: error.message))
     end
   end
 end

@@ -42,22 +42,22 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   }.freeze
 
   test "J-8 : rien ; J-7 : l'appel part ; re-runs : plus rien" do
-    INSTANTS.each do |libelle, litteral|
-      instant = Time.zone.parse(litteral)
+    INSTANTS.each do |label, literal|
+      instant = Time.zone.parse(literal)
       travel_to instant do
-        recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Semisto Day #{libelle}")
+        recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Semisto Day #{label}")
 
         MeetingTopicsCallJob.perform_now(now: instant - 1.day)
-        assert_equal 0, appels(@participant, recording), "#{libelle} : à huit jours, il est trop tôt"
+        assert_equal 0, appels(@participant, recording), "#{label} : à huit jours, il est trop tôt"
 
         MeetingTopicsCallJob.perform_now(now: instant)
-        assert_equal 1, appels(@participant, recording), "#{libelle} : à sept jours, l'appel part"
+        assert_equal 1, appels(@participant, recording), "#{label} : à sept jours, l'appel part"
         assert_not_nil recording.recordable.reload.topics_called_at
 
         MeetingTopicsCallJob.perform_now(now: instant)
         MeetingTopicsCallJob.perform_now(now: instant + 1.day)
         assert_equal 1, appels(@participant, recording),
-          "#{libelle} : le job tourne tous les matins — sans marqueur, il inviterait sept fois"
+          "#{label} : le job tourne tous les matins — sans marqueur, il inviterait sept fois"
       end
     end
   end
@@ -108,16 +108,16 @@ class MeetingTopicsCallJobTest < ActiveSupport::TestCase
   test "Michael, 2026-11-27 — un type qui n'a pas allumé l'appel n'appelle personne, et l'allumer appelle encore" do
     instant = Time.zone.parse("2026-03-02 08:00")
     travel_to instant do
-      eteint = @hub.meeting_types.create!(name: "Coordination Academy")
-      assert_not eteint.topics_call_enabled, "éteint par défaut"
-      recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Coordination Academy", type: eteint)
+      off = @hub.meeting_types.create!(name: "Coordination Academy")
+      assert_not off.topics_call_enabled, "éteint par défaut"
+      recording = reunion(starts_at: (instant + 7.days).change(hour: 10), titre: "Coordination Academy", type: off)
 
       MeetingTopicsCallJob.perform_now(now: instant)
       assert_equal 0, appels(@participant, recording), "« trop de notifications » : rien sans le choix du type"
       assert_nil recording.recordable.reload.topics_called_at,
         "pas de marqueur posé : allumer le type plus tard doit encore appeler"
 
-      eteint.update!(topics_call_enabled: true)
+      off.update!(topics_call_enabled: true)
       MeetingTopicsCallJob.perform_now(now: instant + 1.day)
       assert_equal 1, appels(@participant, recording)
     end

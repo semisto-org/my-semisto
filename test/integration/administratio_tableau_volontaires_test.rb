@@ -16,8 +16,8 @@ class AdministratioTableauVolontairesTest < ActionDispatch::IntegrationTest
     @structure = Structure.default_for(@hub)
   end
 
-  def forfait(nom, montant, jour)
-    @hub.volunteer_allowances.create!(structure: @structure, volunteer_name: nom, on: Date.new(@year, 3, jour), days: 1, amount_cents: montant)
+  def forfait(name, amount, day)
+    @hub.volunteer_allowances.create!(structure: @structure, volunteer_name: name, on: Date.new(@year, 3, day), days: 1, amount_cents: amount)
   end
 
   # L'écran est en React : la liste, ses totaux et le tiroir d'une personne se prouvent par
@@ -27,9 +27,9 @@ class AdministratioTableauVolontairesTest < ActionDispatch::IntegrationTest
     forfait("Luc Exemple", 30_00, 1)
     forfait("Luc Exemple", 20_00, 2)
     forfait("Zoé Exemple", 25_00, 3)
-    liste = VolontariatAnnuel.new(@hub, @year)
-    assert_equal 2, liste.rows.size
-    assert_equal 75_00, liste.total_cents
+    list = VolontariatAnnuel.new(@hub, @year)
+    assert_equal 2, list.rows.size
+    assert_equal 75_00, list.total_cents
     get administratio_volunteers_path
     assert_redirected_to "/app/administration/volunteers?fiscal_year=#{@year}"
 

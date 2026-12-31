@@ -41,10 +41,10 @@ class CalendarPolishScreensTest < ApplicationSystemTestCase
     @schedule = @projects["Cursus 2026-2027"][:schedule]
   end
 
-  def wait_for_stimulus(identifier, timeout: ATTENTE_SERVEUR)
+  def wait_for_stimulus(identify, timeout: ATTENTE_SERVEUR)
     deadline = Time.now + timeout
-    script = "!!(window.Stimulus && document.querySelector('[data-controller~=\"#{identifier}\"]') && " \
-             "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-controller~=\"#{identifier}\"]'), '#{identifier}'))"
+    script = "!!(window.Stimulus && document.querySelector('[data-controller~=\"#{identify}\"]') && " \
+             "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-controller~=\"#{identify}\"]'), '#{identify}'))"
     until page.evaluate_script(script)
       return false if Time.now > deadline
       sleep 0.1
@@ -64,7 +64,7 @@ class CalendarPolishScreensTest < ApplicationSystemTestCase
     cur = @projects["Cursus 2026-2027"][:schedule]
     des = @projects["Jardin-forêt Gembloux"][:schedule]
     pep = @projects["Pépinière-école"][:schedule]
-    vie = @projects["Vie du collectif"][:schedule]
+    life = @projects["Vie du collectif"][:schedule]
 
     add(cur, title: "Cours — Sols vivants & compagnonnage", starts_at: m.change(day: 3, hour: 9, min: 30), ends_at: m.change(day: 3, hour: 17), location: "Les 4 Sources", participants: @members)
     add(cur, title: "Visite de jardin-forêt", starts_at: m.change(day: 12, hour: 14), ends_at: m.change(day: 12, hour: 16, min: 30), participants: @members.first(2))
@@ -75,10 +75,10 @@ class CalendarPolishScreensTest < ApplicationSystemTestCase
     add(pep, title: "Semis de printemps", starts_at: m.change(day: 8, hour: 8, min: 30), ends_at: m.change(day: 8, hour: 12))
     add(pep, title: "Bouturage", starts_at: m.change(day: 12, hour: 16))
     add(pep, title: "Marché aux plantes", starts_at: m.change(day: 26), ends_at: m.change(day: 27), all_day: true)
-    add(vie, title: "Réunion du collectif", starts_at: m.change(day: 6, hour: 20), participants: @members)
-    add(vie, title: "Four à bois — pain", starts_at: m.change(day: 15, hour: 17))
-    add(vie, title: "Accueil groupe scolaire", starts_at: m.change(day: 19, hour: 9), ends_at: m.change(day: 19, hour: 16), participants: @members.first(2))
-    add(vie, title: "Assemblée générale", starts_at: m.change(day: 12, hour: 18, min: 30), participants: @members)
+    add(life, title: "Réunion du collectif", starts_at: m.change(day: 6, hour: 20), participants: @members)
+    add(life, title: "Four à bois — pain", starts_at: m.change(day: 15, hour: 17))
+    add(life, title: "Accueil groupe scolaire", starts_at: m.change(day: 19, hour: 9), ends_at: m.change(day: 19, hour: 16), participants: @members.first(2))
+    add(life, title: "Assemblée générale", starts_at: m.change(day: 12, hour: 18, min: 30), participants: @members)
 
     sign_in_as @user
     tag = ENV.fetch("SHOT_TAG", "after")

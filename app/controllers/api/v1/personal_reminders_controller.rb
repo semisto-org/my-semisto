@@ -9,13 +9,13 @@ module Api
 
       # `status` : open (défaut) · completed · all.
       def index
-        rappels = mine
-        rappels = case params[:status]
-        when "completed" then rappels.completed.order(completed_at: :desc)
-        when "all" then rappels.ordered
-        else rappels.open.ordered
+        reminders = mine
+        reminders = case params[:status]
+        when "completed" then reminders.completed.order(completed_at: :desc)
+        when "all" then reminders.ordered
+        else reminders.open.ordered
         end
-        render json: PersonalReminderResource.new(rappels).serialize
+        render json: PersonalReminderResource.new(reminders).serialize
       end
 
       def show
@@ -23,16 +23,16 @@ module Api
       end
 
       def create
-        rappel = mine.create!(reminder_params.except(:completed))
-        render json: PersonalReminderResource.new(rappel).serialize, status: :created
+        reminder = mine.create!(reminder_params.except(:completed))
+        render json: PersonalReminderResource.new(reminder).serialize, status: :created
       end
 
       # Par clé présente ; `completed` (booléen) coche ou décoche.
       def update
         attrs = reminder_params
         if attrs.key?(:completed)
-          voulu = ActiveModel::Type::Boolean.new.cast(attrs.delete(:completed)) || false
-          attrs[:completed_at] = voulu ? (@reminder.completed_at || Time.current) : nil
+          wanted = ActiveModel::Type::Boolean.new.cast(attrs.delete(:completed)) || false
+          attrs[:completed_at] = wanted ? (@reminder.completed_at || Time.current) : nil
         end
         @reminder.update!(attrs)
         render json: PersonalReminderResource.new(@reminder).serialize

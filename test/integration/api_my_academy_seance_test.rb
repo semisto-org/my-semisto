@@ -19,24 +19,24 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def session!(nom, hub: @hub, membre: @moi)
-    projet = Project.create!(hub: hub, name: nom, kind: "academy", academy_status: "planned", registration_mode: "closed",
+  def session!(name, hub: @hub, membre: @moi)
+    project = Project.create!(hub: hub, name: name, kind: "academy", academy_status: "planned", registration_mode: "closed",
                              creator: @moi, access: "invite_only", max_participants: 12)
-    projet.project_memberships.create!(user: membre)
-    projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if projet.tools.find_by(kind: "participant_list").nil?
-    projet
+    project.project_memberships.create!(user: membre)
+    project.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if project.tools.find_by(kind: "participant_list").nil?
+    project
   end
 
-  def calendrier(projet = @session) = projet.tools.find_by(kind: "schedule")&.root_recording ||
-                                      projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+  def calendrier(project = @session) = project.tools.find_by(kind: "schedule")&.root_recording ||
+                                      project.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
 
-  def seance!(titre, debut, projet: @session, **attrs)
+  def seance!(title, start, projet: @session, **attrs)
     Recording.compose!(bucket: projet, creator: @moi, parent: calendrier(projet),
-                       recordable: ScheduleEntry.new(starts_at: debut, ends_at: debut + 2.hours, **attrs), title: titre)
+                       recordable: ScheduleEntry.new(starts_at: start, ends_at: start + 2.hours, **attrs), title: title)
   end
 
-  def lire(chemin, headers: {})
-    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{chemin}", headers: headers
+  def lire(path, headers: {})
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{path}", headers: headers
     assert_response :success
     JSON.parse(response.body).fetch("academy_seance")
   end
@@ -85,60 +85,60 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
 
   test "un hébergement et des repas avec une vidéo ou un cadre intégré s'éditent : bloc gardé intact, balise brute du client retirée" do
     video = %(<video src="https://exemple.org/v.mp4"></video>)
-    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
+    frame = %(<iframe src="https://exemple.org/carte"></iframe>)
     rec = seance!("Jour 1", Time.zone.local(2027, 3, 15, 9, 0))
     rec.recordable.update!(accommodation_info: "<p>Gîte</p>", meals_info: "<p>Buffet</p>")
     ActionText::RichText.where(record: rec.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte</p>#{video}))
-    ActionText::RichText.where(record: rec.recordable, name: "meals_info").update_all(body: %(<p>Buffet</p>#{cadre}))
+    ActionText::RichText.where(record: rec.recordable, name: "meals_info").update_all(body: %(<p>Buffet</p>#{frame}))
 
-    champs = lire(rec.id)["champs"]
-    assert_equal [ true, true ], champs.values_at("hebergement_editable", "repas_editable")
-    assert_includes champs["hebergement"], "<bloc-garde"
-    assert_not_includes champs["hebergement"], "<video"
-    assert_includes champs["repas"], %(genre="cadre")
-    assert_not_includes champs["repas"], "<iframe"
+    fields = lire(rec.id)["champs"]
+    assert_equal [ true, true ], fields.values_at("hebergement_editable", "repas_editable")
+    assert_includes fields["hebergement"], "<bloc-garde"
+    assert_not_includes fields["hebergement"], "<video"
+    assert_includes fields["repas"], %(genre="cadre")
+    assert_not_includes fields["repas"], "<iframe"
 
     patch "/api/v1/recordings/#{rec.id}/schedule_entry", headers: ORIGINE, as: :json,
-          params: { schedule_entry: { accommodation_info: champs["hebergement"].sub("Gîte", "Gîte revu"), meals_info: %(<p>Neuf</p>#{cadre}#{cadre}<iframe src="https://exemple.org/etranger"></iframe>) } }
+          params: { schedule_entry: { accommodation_info: fields["hebergement"].sub("Gîte", "Gîte revu"), meals_info: %(<p>Neuf</p>#{frame}#{frame}<iframe src="https://exemple.org/etranger"></iframe>) } }
     assert_response :success
-    entree = rec.recordable.reload
-    assert_includes entree.accommodation_info.body.to_html, "Gîte revu"
-    assert_includes entree.accommodation_info.body.to_html, video, "la vidéo stockée revient telle quelle"
-    assert_equal 1, entree.meals_info.body.to_html.scan(cadre).size, "le cadre stocké reste, une seule fois"
-    assert_not_includes entree.meals_info.body.to_html, "etranger", "un cadre brut venu d'ailleurs n'est jamais écrit"
-    assert_includes entree.meals_info.body.to_html, "Neuf"
+    entry = rec.recordable.reload
+    assert_includes entry.accommodation_info.body.to_html, "Gîte revu"
+    assert_includes entry.accommodation_info.body.to_html, video, "la vidéo stockée revient telle quelle"
+    assert_equal 1, entry.meals_info.body.to_html.scan(frame).size, "le cadre stocké reste, une seule fois"
+    assert_not_includes entry.meals_info.body.to_html, "etranger", "un cadre brut venu d'ailleurs n'est jamais écrit"
+    assert_includes entry.meals_info.body.to_html, "Neuf"
   end
 
   # Portée « toutes » : l'écran a chargé l'OCCURRENCE, la série est ce qu'on réécrit. Le texte
   # servi (et ses blocs) est celui de l'occurrence ; on résout contre l'inventaire réuni des deux.
   test "série, portée « toutes » : le bloc gardé de l'occurrence affichée et celui de la série reviennent, sans doublon ni bloc étranger" do
     video = %(<video src="https://exemple.org/v.mp4"></video>)
-    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
-    etranger = %(<iframe src="https://exemple.org/etranger"></iframe>)
-    serie = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
-    occ = seance!("Lundi 22", Time.zone.local(2027, 3, 22, 9, 0), recurrence_role: "instance", series_id: serie.recordable.id)
-    [ serie, occ ].each { |r| r.recordable.update!(accommodation_info: "<p>Gîte</p>") }
-    ActionText::RichText.where(record: serie.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte série</p>#{cadre}))
+    frame = %(<iframe src="https://exemple.org/carte"></iframe>)
+    foreign = %(<iframe src="https://exemple.org/etranger"></iframe>)
+    series = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
+    occ = seance!("Lundi 22", Time.zone.local(2027, 3, 22, 9, 0), recurrence_role: "instance", series_id: series.recordable.id)
+    [ series, occ ].each { |r| r.recordable.update!(accommodation_info: "<p>Gîte</p>") }
+    ActionText::RichText.where(record: series.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte série</p>#{frame}))
     ActionText::RichText.where(record: occ.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte lundi</p>#{video}))
 
-    champs = lire(occ.id)["champs"]
-    assert_includes champs["hebergement"], %(genre="video"), "l'écran sert le texte de l'occurrence"
-    assert_not_includes champs["hebergement"], %(genre="cadre")
+    fields = lire(occ.id)["champs"]
+    assert_includes fields["hebergement"], %(genre="video"), "l'écran sert le texte de l'occurrence"
+    assert_not_includes fields["hebergement"], %(genre="cadre")
 
     patch "/api/v1/recordings/#{occ.id}/schedule_entry", headers: ORIGINE, as: :json,
-          params: { recurring_scope: "all", schedule_entry: { accommodation_info: champs["hebergement"].sub("Gîte lundi", "Gîte revu") + champs["hebergement"].scan(/<bloc-garde[^>]*><\/bloc-garde>/).first + etranger } }
+          params: { recurring_scope: "all", schedule_entry: { accommodation_info: fields["hebergement"].sub("Gîte lundi", "Gîte revu") + fields["hebergement"].scan(/<bloc-garde[^>]*><\/bloc-garde>/).first + foreign } }
     assert_response :success
-    texte = serie.recordable.reload.accommodation_info.body.to_html
-    assert_includes texte, "Gîte revu"
-    assert_equal 1, texte.scan(video).size, "le bloc de l'occurrence affichée est gardé, une seule fois"
-    assert_not_includes texte, "etranger", "un bloc brut venu d'ailleurs est retiré"
+    text = series.recordable.reload.accommodation_info.body.to_html
+    assert_includes text, "Gîte revu"
+    assert_equal 1, text.scan(video).size, "le bloc de l'occurrence affichée est gardé, une seule fois"
+    assert_not_includes text, "etranger", "un bloc brut venu d'ailleurs est retiré"
   end
 
   test "série, portée « toutes » : le 422 de non-relisibilité se juge sur le texte servi à l'écran, celui de l'occurrence" do
-    serie = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
-    occ = seance!("Lundi 22", Time.zone.local(2027, 3, 22, 9, 0), recurrence_role: "instance", series_id: serie.recordable.id)
-    [ serie, occ ].each { |r| r.recordable.update!(accommodation_info: "<p>Avant</p>") }
-    ActionText::RichText.where(record: serie.recordable, name: "accommodation_info").update_all(body: %(<p>Série propre</p>))
+    series = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
+    occ = seance!("Lundi 22", Time.zone.local(2027, 3, 22, 9, 0), recurrence_role: "instance", series_id: series.recordable.id)
+    [ series, occ ].each { |r| r.recordable.update!(accommodation_info: "<p>Avant</p>") }
+    ActionText::RichText.where(record: series.recordable, name: "accommodation_info").update_all(body: %(<p>Série propre</p>))
     ActionText::RichText.where(record: occ.recordable, name: "accommodation_info").update_all(body: %(<p>Avant</p><img src="pomme.png">))
     assert_equal false, lire(occ.id).dig("champs", "hebergement_editable")
 
@@ -146,7 +146,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
           params: { recurring_scope: "all", schedule_entry: { accommodation_info: "<p>Écrasé</p>" } }
     assert_response :unprocessable_content
     assert_equal "accommodation_info_not_editable", JSON.parse(response.body).dig("error", "code")
-    assert_includes serie.recordable.reload.accommodation_info.body.to_html, "Série propre"
+    assert_includes series.recordable.reload.accommodation_info.body.to_html, "Série propre"
   end
 
   test "un hébergement que l'éditeur ne sait pas relire reste en lecture : 422 accommodation_info_not_editable" do
@@ -169,27 +169,27 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
   end
 
   test "une séance d'une autre session, à la corbeille, ou d'un autre hub : 404" do
-    ailleurs = session!("Greffe")
-    autre = seance!("Ailleurs", 2.days.from_now, projet: ailleurs)
-    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{autre.id}"
+    elsewhere = session!("Greffe")
+    other = seance!("Ailleurs", 2.days.from_now, projet: elsewhere)
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{other.id}"
     assert_response :not_found
 
-    jetee = seance!("Jetée", 2.days.from_now)
-    jetee.trash!
-    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{jetee.id}"
+    discarded = seance!("Jetée", 2.days.from_now)
+    discarded.trash!
+    get "/api/v1/my/academy/sessions/#{@liste.id}/classes/#{discarded.id}"
     assert_response :not_found
 
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
-    loin = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda", hub: hubs(:catalunya)) }
-    get "/api/v1/my/academy/sessions/#{loin.training_root.id}/classes/new"
+    far = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda", hub: hubs(:catalunya)) }
+    get "/api/v1/my/academy/sessions/#{far.training_root.id}/classes/new"
     assert_response :not_found
   end
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
-    fermee = session!("Session secrète", membre: @autre)
-    rec = seance!("Séance secrète", 2.days.from_now, projet: fermee)
+    closed = session!("Session secrète", membre: @autre)
+    rec = seance!("Séance secrète", 2.days.from_now, projet: closed)
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/classes/#{rec.id}"
+    get "/api/v1/my/academy/sessions/#{closed.training_root.id}/classes/#{rec.id}"
     assert_response :not_found
     assert_not_includes response.body, "secrète"
   end

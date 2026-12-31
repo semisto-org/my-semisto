@@ -97,24 +97,24 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     assert_equal 0, SemosRedemption.count
 
     post "/my/marketplace/semisto/#{@day.id}/buy", params: { quantity: 1, confirm: "1" }
-    bon = SemosRedemption.last
-    assert_redirected_to "/my/marketplace/semisto/#{@day.id}#bon-#{bon.code}"
+    voucher = SemosRedemption.last
+    assert_redirected_to "/my/marketplace/semisto/#{@day.id}#bon-#{voucher.code}"
     follow_redirect!
-    assert_body "C'est fait. Ton bon #{bon.code} t'attend ci-dessous\u00A0: présente-le à Academy."
-    assert_select "[data-testid=semos-redemption-code]", text: bon.code
+    assert_body "C'est fait. Ton bon #{voucher.code} t'attend ci-dessous\u00A0: présente-le à Academy."
+    assert_select "[data-testid=semos-redemption-code]", text: voucher.code
     assert_equal 200, wallet.balance_cents
     assert_equal 2, @day.reload.stock
 
     get "/my/marketplace?filter=semisto"
-    assert_select "[data-testid=semos-redemption-code]", text: bon.code
+    assert_select "[data-testid=semos-redemption-code]", text: voucher.code
   end
 
   test "l'ancienne adresse d'achat achète toujours (un formulaire resté ouvert)" do
     wallet = activate!
     sign_in_portal
     post "/my/semos/spend/#{@day.id}", params: { quantity: 1, confirm: "1" }
-    bon = SemosRedemption.last
-    assert_redirected_to "/my/marketplace/semisto/#{@day.id}#bon-#{bon.code}"
+    voucher = SemosRedemption.last
+    assert_redirected_to "/my/marketplace/semisto/#{@day.id}#bon-#{voucher.code}"
     assert_equal 200, wallet.balance_cents
   end
 
@@ -177,9 +177,9 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     assert_equal 5, @hub.semos_outlets.count
     assert @hub.semos_outlets.none?(&:active?)
     get "/api/v1/my/hub/settings/semos-outlets"
-    posees = JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"].flat_map { |c| c["outlets"] }
-    assert_equal 5, posees.size
-    assert posees.none? { |o| o["active"] }, "posés fermés : l'admin ouvre chacun"
+    set = JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"].flat_map { |c| c["outlets"] }
+    assert_equal 5, set.size
+    assert set.none? { |o| o["active"] }, "posés fermés : l'admin ouvre chacun"
 
     post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @academy.id, title: "Visite d'Ottignies", price: "2,5", stock: "", active: "1" } }
     visit_outlet = @hub.semos_outlets.find_by(title: "Visite d'Ottignies")
@@ -191,16 +191,16 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
   end
 
   test "un bon de visite : l'admin choisit l'activité et le montant, le membre reçoit son code promo" do
-    visite = @hub.training_types.create!(name: "Visite de jardin-forêt")
+    visit = @hub.training_types.create!(name: "Visite de jardin-forêt")
     sign_in_as @admin
     post switch_hub_path(@hub)
     get "/api/v1/my/hub/settings/semos-outlets"
     assert_includes JSON.parse(response.body)["hub_reglages_semos_outlets"]["training_types"].map { |t| t["name"] }, "Visite de jardin-forêt",
                     "l'admin peut choisir l'activité du bon"
     post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @academy.id, title: "Bon visite", price: "2",
-                                                                  training_type_id: visite.id, promo_amount: "20,50", active: "1" } }
+                                                                  training_type_id: visit.id, promo_amount: "20,50", active: "1" } }
     outlet = @hub.semos_outlets.find_by(title: "Bon visite")
-    assert_equal [ visite.id, 2_050 ], outlet.values_at(:training_type_id, :promo_amount_cents)
+    assert_equal [ visit.id, 2_050 ], outlet.values_at(:training_type_id, :promo_amount_cents)
     patch "/hub_settings/semos_outlets/#{outlet.id}", params: { semos_outlet: { promo_amount: "20" } }
     assert_equal 2_000, outlet.reload.promo_amount_cents
 
@@ -209,16 +209,16 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     get "/my/marketplace/semisto/#{outlet.id}"
     assert_select "[data-testid=semos-outlet-promo]", text: /code promo de 20,00 €, à usage unique, pour t'inscrire à Visite de jardin-forêt/
     post "/my/marketplace/semisto/#{outlet.id}/buy", params: { quantity: 1, confirm: "1" }
-    bon = SemosRedemption.last
+    voucher = SemosRedemption.last
     follow_redirect!
-    assert_body "C'est fait. Ton code promo SEMOS-#{bon.code} t'attend ci-dessous\u00A0: saisis-le en t'inscrivant à Visite de jardin-forêt."
-    assert_select "[data-testid=semos-redemption-promo]", text: /SEMOS-#{bon.code}/
+    assert_body "C'est fait. Ton code promo SEMOS-#{voucher.code} t'attend ci-dessous\u00A0: saisis-le en t'inscrivant à Visite de jardin-forêt."
+    assert_select "[data-testid=semos-redemption-promo]", text: /SEMOS-#{voucher.code}/
     assert_select "[data-testid=semos-redemption-promo]", text: /20,00 € de réduction/
   end
 
   test "l'admin remet un bon, en annule un autre (Semos rendus) ; un simple membre n'entre pas" do
     wallet = activate!
-    bon = Semos::Purchase.buy!(member: @member, outlet: @day, quantity: 1)
+    voucher = Semos::Purchase.buy!(member: @member, outlet: @day, quantity: 1)
     other = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 2)
     sign_in_as @admin
     post switch_hub_path(@hub)
@@ -227,9 +227,9 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/hub/settings/semos-outlets"
     assert_equal 2, JSON.parse(response.body)["hub_reglages_semos_outlets"]["pending"].size, "deux bons à remettre"
 
-    patch "/hub_settings/semos_outlets/vouchers/#{bon.id}/honor"
-    assert bon.reload.honored?
-    assert_equal @admin, bon.honored_by
+    patch "/hub_settings/semos_outlets/vouchers/#{voucher.id}/honor"
+    assert voucher.reload.honored?
+    assert_equal @admin, voucher.honored_by
     patch "/hub_settings/semos_outlets/vouchers/#{other.id}/cancel"
     assert other.reload.cancelled?
     assert_equal 200, wallet.balance_cents # 5 − 3, les 2 du godet rendus
@@ -268,20 +268,20 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
 
   test "API : les bons se lisent, se remettent et s'annulent ; deux fois, c'est refusé" do
     activate!
-    bon = Semos::Purchase.buy!(member: @member, outlet: @day, quantity: 1)
+    voucher = Semos::Purchase.buy!(member: @member, outlet: @day, quantity: 1)
     get "/api/v1/hub_settings/semos_redemptions", headers: bearer(@admin), params: { status: "pending" }
-    assert_equal [ bon.code ], json["semos_redemptions"].map { _1["code"] }
+    assert_equal [ voucher.code ], json["semos_redemptions"].map { _1["code"] }
 
-    patch "/api/v1/hub_settings/semos_redemptions/#{bon.id}/cancel", headers: bearer(@admin)
+    patch "/api/v1/hub_settings/semos_redemptions/#{voucher.id}/cancel", headers: bearer(@admin)
     assert_response :success
     assert_equal "cancelled", json.dig("semos_redemption", "status")
-    patch "/api/v1/hub_settings/semos_redemptions/#{bon.id}/honor", headers: bearer(@admin)
+    patch "/api/v1/hub_settings/semos_redemptions/#{voucher.id}/honor", headers: bearer(@admin)
     assert_response :unprocessable_content
     assert_equal "not_pending", json.dig("error", "code")
 
     get "/api/v1/openapi", headers: bearer(@admin)
-    %w[/hub_settings/semos_outlets /hub_settings/semos_redemptions/{id}/cancel].each do |chemin|
-      assert json["paths"].key?(chemin), "#{chemin} absent de l'OpenAPI servi"
+    %w[/hub_settings/semos_outlets /hub_settings/semos_redemptions/{id}/cancel].each do |path|
+      assert json["paths"].key?(path), "#{path} absent de l'OpenAPI servi"
     end
   end
 end

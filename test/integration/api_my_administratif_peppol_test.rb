@@ -39,14 +39,14 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["administratif_peppol"]
   end
 
-  def fiche(facture = @facture, params = {})
-    get "/api/v1/my/administration/peppol/#{facture.id}", params: params
+  def fiche(invoice = @facture, params = {})
+    get "/api/v1/my/administration/peppol/#{invoice.id}", params: params
     assert_response :success
     JSON.parse(response.body)["facture"]
   end
 
-  def geste(facture, nom, params = {})
-    post "/api/v1/my/administration/peppol/#{facture.id}/#{nom}", params: params, as: :json, headers: ORIGINE
+  def geste(invoice, name, params = {})
+    post "/api/v1/my/administration/peppol/#{invoice.id}/#{name}", params: params, as: :json, headers: ORIGINE
     JSON.parse(response.body)
   end
 
@@ -60,18 +60,18 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     assert_equal "peppol_a_traiter", p["colonnes"]["table"]
     assert_equal %w[fournisseur], p["colonnes"]["requises"]
     assert_equal "Fournisseur", p["colonnes"]["libelles"]["fournisseur"]
-    ligne = p["lignes"].sole
+    row = p["lignes"].sole
     assert_equal [ @facture.id, "2026-09-24", "Pépinière Exemple SRL", "F-0042", 1399, true ],
-                 ligne.values_at("id", "date", "fournisseur", "numero", "ttc_cents", "pdf")
-    assert_equal "Payée le 25/09/2026", ligne["paiement"]["libelle"]
+                 row.values_at("id", "date", "fournisseur", "numero", "ttc_cents", "pdf")
+    assert_equal "Payée le 25/09/2026", row["paiement"]["libelle"]
     assert_equal [ 1, false, 1399 ], [ p["total"], p["tronque"], p["totaux"]["ttc_cents"] ]
-    entree = p["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "peppol_invoices" }
-    assert_match %r{\A/app/administration/peppol\?}, entree["url"]
-    assert_equal 1, entree["badge"]
+    entry = p["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "peppol_invoices" }
+    assert_match %r{\A/app/administration/peppol\?}, entry["url"]
+    assert_equal 1, entry["badge"]
   end
 
   test "la fiche : ce que la facture dit, la dépense du relevé proposée en tête, la recherche d'une autre" do
-    autre = @hub.expenses.create!(name: "Téléphonie du trimestre", amount_excl_vat_cents: 5_000, vat_rate: "exempt",
+    other = @hub.expenses.create!(name: "Téléphonie du trimestre", amount_excl_vat_cents: 5_000, vat_rate: "exempt",
                                   invoice_date: Date.new(2026, 9, 1), expense_type: "services_and_goods")
     connecter
     f = fiche
@@ -90,27 +90,27 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     assert_equal({ "q" => nil, "resultats" => [] }, f["recherche"])
 
     r = fiche(@facture, q: "Téléphonie")["recherche"]
-    assert_equal [ autre.id ], r["resultats"].map { _1["id"] }
+    assert_equal [ other.id ], r["resultats"].map { _1["id"] }
   end
 
   test "rattacher : la dépense reçoit le PDF, la TVA et le fournisseur ; la facture passe aux traitées" do
     connecter
-    corps = nil
+    body = nil
     assert_no_difference -> { @hub.expenses.count } do
-      corps = geste(@facture, "attach", expense_id: @banque.id)
+      body = geste(@facture, "attach", expense_id: @banque.id)
     end
     assert_response :success
-    assert_equal "attached", corps["facture"]["statut"]["cle"]
-    assert_equal @banque.id, corps["depense"]["id"]
-    assert_match "rattachée", corps["message"]
+    assert_equal "attached", body["facture"]["statut"]["cle"]
+    assert_equal @banque.id, body["depense"]["id"]
+    assert_match "rattachée", body["message"]
     @banque.reload
     assert_equal [ %w[F-0042.pdf], "21", 243 ], [ @banque.documents.map { _1.filename.to_s }, @banque.vat_rate, @banque.vat_cents ]
     assert_equal "Pépinière Exemple SRL", @banque.supplier_contact.organisation_name
 
     p = lire(vue: "traitees")
     assert_equal({ "a_traiter" => 0, "traitees" => 1 }, p["compteurs"])
-    ligne = p["lignes"].sole
-    assert_equal [ "Rattachée", @banque.id, false ], [ ligne["statut"]["libelle"], ligne["depense"]["id"], ligne["remettre"] ]
+    row = p["lignes"].sole
+    assert_equal [ "Rattachée", @banque.id, false ], [ row["statut"]["libelle"], row["depense"]["id"], row["remettre"] ]
     assert_equal "peppol_traitees", p["colonnes"]["table"]
 
     geste(@facture, "attach", expense_id: @banque.id)
@@ -120,21 +120,21 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
 
   test "créer la dépense : aux montants de la facture, avec son PDF, et le lien vers sa fiche" do
     connecter
-    corps = geste(@facture, "create")
+    body = geste(@facture, "create")
     assert_response :created
     expense = @hub.expenses.find_by!(billit_order_id: "doc_A1")
     assert_equal [ 1399, true ], [ expense.total_incl_vat_cents, expense.documents.attached? ]
-    assert_equal expense.id, corps["depense"]["id"]
-    assert_equal "converted", corps["facture"]["statut"]["cle"]
-    assert_equal expense.id, corps["facture"]["traitement"]["depense"]["id"]
+    assert_equal expense.id, body["depense"]["id"]
+    assert_equal "converted", body["facture"]["statut"]["cle"]
+    assert_equal expense.id, body["facture"]["traitement"]["depense"]["id"]
   end
 
   test "écarter puis remettre à traiter" do
     connecter
-    corps = geste(@facture, "dismiss")
+    body = geste(@facture, "dismiss")
     assert_response :success
     assert @facture.reload.ignored?
-    assert_equal({ "creer" => false, "rattacher" => false, "ecarter" => false, "remettre" => true }, corps["facture"]["gestes"])
+    assert_equal({ "creer" => false, "rattacher" => false, "ecarter" => false, "remettre" => true }, body["facture"]["gestes"])
     assert_equal true, lire(vue: "traitees")["lignes"].sole["remettre"]
 
     geste(@facture, "restore")
@@ -167,22 +167,22 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : facture ou dépense d'un autre hub, facture de vente, introuvables" do
-    autre_hub = hubs(:catalunya)
-    etrangere = autre_hub.billit_invoices.create!(billit_order_id: "doc_X", direction: "cost", total_incl_vat_cents: 100)
-    vente = @hub.billit_invoices.create!(billit_order_id: "vente-2", direction: "income", total_incl_vat_cents: 100)
-    depense_ailleurs = autre_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_cents: 1399, vat_rate: "exempt",
+    other_hub = hubs(:catalunya)
+    foreign = other_hub.billit_invoices.create!(billit_order_id: "doc_X", direction: "cost", total_incl_vat_cents: 100)
+    sale = @hub.billit_invoices.create!(billit_order_id: "vente-2", direction: "income", total_incl_vat_cents: 100)
+    expense_elsewhere = other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_cents: 1399, vat_rate: "exempt",
                                                   invoice_date: Date.new(2026, 9, 25), expense_type: "services_and_goods")
     connecter
-    [ etrangere, vente ].each do |f|
+    [ foreign, sale ].each do |f|
       get "/api/v1/my/administration/peppol/#{f.id}"
       assert_response :not_found
       geste(f, "dismiss")
       assert_response :not_found
     end
-    geste(@facture, "attach", expense_id: depense_ailleurs.id)
+    geste(@facture, "attach", expense_id: expense_elsewhere.id)
     assert_response :not_found
     assert @facture.reload.pending?
-    assert_not_includes lire["lignes"].map { _1["id"] }, etrangere.id
+    assert_not_includes lire["lignes"].map { _1["id"] }, foreign.id
   end
 
   test "sans la lentille : 403 ; écrire exige la même origine" do
@@ -205,7 +205,7 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "recommand_not_configured", JSON.parse(response.body).dig("error", "code")
 
-    releve = lambda do |http|
+    statement = lambda do |http|
       client = RecommandClient.new(api_key: "k", api_secret: "s", company_id: "c_42", http: http)
       stub_singleton(RecommandConfig, :configured?, -> { true }) do
         stub_singleton(SalesInvoiceDelivery, :company_id_for, ->(_s) { "c_42" }) do
@@ -215,13 +215,13 @@ class ApiMyAdministratifPeppolTest < ActionDispatch::IntegrationTest
         end
       end
     end
-    releve.call(->(*) { raise SocketError, "getaddrinfo" })
+    statement.call(->(*) { raise SocketError, "getaddrinfo" })
     assert_response :bad_gateway
     assert_equal "recommand_unreachable", JSON.parse(response.body).dig("error", "code")
 
-    releve.call(->(*) { [ 200, { "documents" => [] }.to_json ] })
+    statement.call(->(*) { [ 200, { "documents" => [] }.to_json ] })
     assert_response :success
-    corps = JSON.parse(response.body)["releve"]
-    assert_equal [ 0, 0, 1, "Aucune nouvelle facture reçue." ], corps.values_at("recuperees", "erreurs", "a_traiter", "message")
+    body = JSON.parse(response.body)["releve"]
+    assert_equal [ 0, 0, 1, "Aucune nouvelle facture reçue." ], body.values_at("recuperees", "erreurs", "a_traiter", "message")
   end
 end

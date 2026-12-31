@@ -27,9 +27,9 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
   test "un membre non admin : 403 sur chaque lecture et chaque geste" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    %w[projects templates list-templates].each do |ecran|
-      get "#{BASE}/#{ecran}"
-      assert_response :forbidden, ecran
+    %w[projects templates list-templates].each do |screen|
+      get "#{BASE}/#{screen}"
+      assert_response :forbidden, screen
     end
     post "/api/v1/hub_settings/projects/#{@ouvert.id}/archive", headers: MEME_ORIGINE
     assert_response :forbidden
@@ -38,30 +38,30 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
 
   test "la navigation mène aux écrans v2 des projets et des modèles" do
     get "#{BASE}/projects"
-    entrees = corps["hub_reglages_projets"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
-    assert_equal "/app/hub/settings/projects", entrees["projets"]
-    assert_equal "/app/hub/settings/templates", entrees["modeles"]
-    assert_equal "/app/hub/settings/list-templates", entrees["modeles_listes"]
+    entries = corps["hub_reglages_projets"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/hub/settings/projects", entries["projets"]
+    assert_equal "/app/hub/settings/templates", entries["modeles"]
+    assert_equal "/app/hub/settings/list-templates", entries["modeles_listes"]
   end
 
   test "Projets : ouverts, sur invitation, archivés ; jamais un modèle ni un autre hub" do
-    ailleurs = @autre_hub.projects.create!(name: "Ailleurs", kind: "circle", creator: @admin, status: "active")
+    elsewhere = @autre_hub.projects.create!(name: "Ailleurs", kind: "circle", creator: @admin, status: "active")
     get "#{BASE}/projects"
     assert_response :success
     p = corps["hub_reglages_projets"]
-    ouverts = p["ouverts"].map { |x| x["id"] }
+    open = p["ouverts"].map { |x| x["id"] }
     invitation = p["invitation"].map { |x| x["id"] }
     archives = p["archives"].map { |x| x["id"] }
-    assert_includes ouverts, @ouvert.id
+    assert_includes open, @ouvert.id
     assert_includes invitation, @invite.id
     assert_includes archives, @archive.id
-    tous = ouverts + invitation + archives
-    assert_not_includes tous, @modele.id
-    assert_not_includes tous, ailleurs.id
-    ligne = p["ouverts"].find { |x| x["id"] == @ouvert.id }
-    assert_equal [ @admin.display_name ], ligne["membres"].map { |m| m["nom"] }
-    assert ligne["archivable"]
-    assert_equal "/app/projects/#{@ouvert.id}/settings", ligne["reglages_url"]
+    all = open + invitation + archives
+    assert_not_includes all, @modele.id
+    assert_not_includes all, elsewhere.id
+    row = p["ouverts"].find { |x| x["id"] == @ouvert.id }
+    assert_equal [ @admin.display_name ], row["membres"].map { |m| m["nom"] }
+    assert row["archivable"]
+    assert_equal "/app/projects/#{@ouvert.id}/settings", row["reglages_url"]
   end
 
   test "Projets : un réglage en un geste, l'accès, archiver puis désarchiver" do
@@ -93,16 +93,16 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
   end
 
   test "Projets : un projet d'un autre hub, ou un modèle, ne s'écrit pas d'ici" do
-    ailleurs = @autre_hub.projects.create!(name: "Ailleurs", kind: "circle", creator: @admin, status: "active", access: "invite_only")
-    patch "/api/v1/hub_settings/projects/#{ailleurs.id}", params: { access: "all_access" }, headers: MEME_ORIGINE
+    elsewhere = @autre_hub.projects.create!(name: "Ailleurs", kind: "circle", creator: @admin, status: "active", access: "invite_only")
+    patch "/api/v1/hub_settings/projects/#{elsewhere.id}", params: { access: "all_access" }, headers: MEME_ORIGINE
     assert_response :not_found
-    assert_equal "invite_only", ailleurs.reload.access
-    post "/api/v1/hub_settings/projects/#{ailleurs.id}/archive", headers: MEME_ORIGINE
+    assert_equal "invite_only", elsewhere.reload.access
+    post "/api/v1/hub_settings/projects/#{elsewhere.id}/archive", headers: MEME_ORIGINE
     assert_response :not_found
-    ailleurs.update!(status: "archived")
-    post "/api/v1/hub_settings/projects/#{ailleurs.id}/unarchive", headers: MEME_ORIGINE
+    elsewhere.update!(status: "archived")
+    post "/api/v1/hub_settings/projects/#{elsewhere.id}/unarchive", headers: MEME_ORIGINE
     assert_response :not_found
-    assert_equal "archived", ailleurs.reload.status
+    assert_equal "archived", elsewhere.reload.status
     post "/api/v1/hub_settings/projects/#{@modele.id}/archive", headers: MEME_ORIGINE
     assert_response :not_found
   end
@@ -120,10 +120,10 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_equal "trashed", @modele.reload.status
 
-    etranger = Project.create_template!(hub: @autre_hub, name: "Ailleurs", creator: @admin)
-    delete "/api/v1/hub_settings/templates/#{etranger.id}", headers: MEME_ORIGINE
+    foreign = Project.create_template!(hub: @autre_hub, name: "Ailleurs", creator: @admin)
+    delete "/api/v1/hub_settings/templates/#{foreign.id}", headers: MEME_ORIGINE
     assert_response :not_found
-    assert_equal "active", etranger.reload.status
+    assert_equal "active", foreign.reload.status
     delete "/api/v1/hub_settings/templates/#{@ouvert.id}", headers: MEME_ORIGINE
     assert_response :not_found
     assert_equal "active", @ouvert.reload.status
@@ -135,19 +135,19 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
     @autre_hub.todolist_templates.create!(name: "Ailleurs", creator: @admin)
     get "#{BASE}/list-templates"
     assert_response :success
-    modeles = corps["hub_reglages_modeles_listes"]["modeles"]
-    assert_equal [ "Plantation" ], modeles.map { |x| x["nom"] }
-    assert_equal 2, modeles.first["taches"]
-    assert_equal "Commander les plants | J-7\nPlanter | J", modeles.first["lignes"]
+    templates = corps["hub_reglages_modeles_listes"]["modeles"]
+    assert_equal [ "Plantation" ], templates.map { |x| x["nom"] }
+    assert_equal 2, templates.first["taches"]
+    assert_equal "Commander les plants | J-7\nPlanter | J", templates.first["lignes"]
   end
 
   test "les liens des projets mènent aux pages React : réglages du projet et type de réunion, jamais la v1" do
     type = @hub.meeting_types.create!(name: "Comité (essai)")
     get "#{BASE}/projects"
     assert_response :success
-    lignes = corps.dig("hub_reglages_projets", "ouverts") + corps.dig("hub_reglages_projets", "invitation")
-    assert_equal "/app/projects/#{@ouvert.id}/settings", lignes.find { |x| x["id"] == @ouvert.id }["reglages_url"]
-    assert_equal "/app/projects/#{@invite.id}", lignes.find { |x| x["id"] == @invite.id }["page"]
+    rows = corps.dig("hub_reglages_projets", "ouverts") + corps.dig("hub_reglages_projets", "invitation")
+    assert_equal "/app/projects/#{@ouvert.id}/settings", rows.find { |x| x["id"] == @ouvert.id }["reglages_url"]
+    assert_equal "/app/projects/#{@invite.id}", rows.find { |x| x["id"] == @invite.id }["page"]
 
     get "#{BASE}/meeting-types"
     assert_response :success

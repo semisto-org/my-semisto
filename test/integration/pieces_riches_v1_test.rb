@@ -45,12 +45,12 @@ class PiecesRichesV1Test < ActionDispatch::IntegrationTest
   end
 
   test "messages#update et documents#update trient aussi les pièces douteuses" do
-    douteux = %(<p>x</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>) +
+    doubtful = %(<p>x</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>) +
               %(<figure data-trix-attachment='{"sgid":"bidon"}'></figure><action-text-attachment sgid="faux"></action-text-attachment>)
-    patch message_path(@message), params: { message: { body: douteux } }
+    patch message_path(@message), params: { message: { body: doubtful } }
     assert_response :redirect
     assert_equal 0, @message.reload.recordable.body.body.attachments.size
-    patch document_path(@document), params: { document: { body: douteux } }
+    patch document_path(@document), params: { document: { body: doubtful } }
     assert_response :redirect
     assert_equal 0, @document.reload.recordable.body.body.attachments.size
     assert_not_includes @document.recordable.body.to_s, "javascript:"

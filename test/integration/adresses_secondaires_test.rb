@@ -97,8 +97,8 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: hub)
     Membership.find_by!(user: @user, hub: hub).update!(role: "admin")
     enrollment = MemberEnrollment.enroll!(hub: hub, email: "sans.compte@exemple.org", name: "Sans Compte", membership_type: "adherent")
-    membre = enrollment.member
-    assert_nil User.find_by(member_id: membre.id)
+    member = enrollment.member
+    assert_nil User.find_by(member_id: member.id)
 
     # La page des adresses est la section « Adresses e-mail » du tiroir de la fiche (écran React).
     get edit_emails_administratio_member_path(enrollment)
@@ -107,15 +107,15 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
       post add_email_administratio_member_path(enrollment), params: { member_email: { email: "sans.compte.perso@exemple.org" } }
     end
     assert_redirected_to edit_emails_administratio_member_path(enrollment)
-    me = membre.secondary_emails.sole
+    me = member.secondary_emails.sole
     assert_includes ActionMailer::Base.deliveries.map(&:to), [ "sans.compte.perso@exemple.org" ]
 
     patch primary_email_administratio_member_path(enrollment, email_id: me.id)
-    assert_equal "sans.compte@exemple.org", membre.reload.email, "non confirmée : on ne la rend pas principale"
+    assert_equal "sans.compte@exemple.org", member.reload.email, "non confirmée : on ne la rend pas principale"
 
     me.confirm!
     patch primary_email_administratio_member_path(enrollment, email_id: me.id)
-    assert_equal "sans.compte.perso@exemple.org", membre.reload.email
+    assert_equal "sans.compte.perso@exemple.org", member.reload.email
 
     # La liste est l'écran React : « + 1 autre adresse » vient de l'API de la liste.
     get "/api/v1/my/administration/members"
@@ -155,21 +155,21 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: hub)
     Membership.find_by!(user: @user, hub: hub).update!(role: "admin")
     enrollment = MemberEnrollment.enroll!(hub: hub, email: "future.victime@exemple.org", name: "Future Victime", membership_type: "adherent")
-    attaquant = "attaquant.boite@exemple.org"
+    attacker = "attaquant.boite@exemple.org"
 
-    post add_email_administratio_member_path(enrollment), params: { member_email: { email: attaquant } }
+    post add_email_administratio_member_path(enrollment), params: { member_email: { email: attacker } }
     enrollment.member.secondary_emails.sole.confirm!
-    assert_equal enrollment.member, Member.find_by_any_email(attaquant), "le décor : la secondaire est confirmée"
+    assert_equal enrollment.member, Member.find_by_any_email(attacker), "le décor : la secondaire est confirmée"
 
     perform_enqueued_jobs { post create_user_account_administratio_member_path(enrollment) }
-    victime = User.find_by!(member_id: enrollment.member_id)
+    victim = User.find_by!(member_id: enrollment.member_id)
     assert_empty enrollment.member.reload.secondary_emails
-    assert_nil User.find_by_any_email(attaquant)
-    assert_equal victime, User.find_by_any_email("future.victime@exemple.org")
+    assert_nil User.find_by_any_email(attacker)
+    assert_equal victim, User.find_by_any_email("future.victime@exemple.org")
 
     delete session_path
     ActionMailer::Base.deliveries.clear
-    perform_enqueued_jobs { post passwords_path, params: { email_address: attaquant } }
+    perform_enqueued_jobs { post passwords_path, params: { email_address: attacker } }
     assert_empty ActionMailer::Base.deliveries, "aucun lien de réinitialisation ne part"
   end
 

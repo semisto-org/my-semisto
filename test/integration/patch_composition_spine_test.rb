@@ -39,14 +39,14 @@ class PatchCompositionSpineTest < ActionDispatch::IntegrationTest
   end
 
   test "an item from another project is refused at the spine" do
-    autre = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user)
-    autre.project_memberships.create!(user: @user)
-    etranger = Recording.compose!(bucket: autre, creator: @user,
+    other = Project.create!(hub: @hub, name: "Autre jardin", kind: "design", creator: @user)
+    other.project_memberships.create!(user: @user)
+    foreign = Recording.compose!(bucket: other, creator: @user,
                                   recordable: PaletteItem.new(strata: "shrub", name: "Sureau"),
                                   title: "Sureau").recordable
 
     assert_no_difference -> { PatchItem.count } do
-      create_line(etranger.id)
+      create_line(foreign.id)
     end
     assert_response :unprocessable_content
   end

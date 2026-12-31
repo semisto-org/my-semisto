@@ -47,8 +47,8 @@ module MySemistoHomeHelper
   end
 
   # Où mène chaque strate : ce qui la fait pousser.
-  def my_semisto_home_strate_path(strate)
-    case strate.key
+  def my_semisto_home_strate_path(layer)
+    case layer.key
     when :canopee then my_semisto_academy_trainer? ? my_semisto_path("/trainer") : my_semisto_path("/notebooks")
     when :arbustes then my_semisto_path("/missions")
     # 2026-11-04 — les herbacées s'ouvrent sur l'herbier : un tampon par activité vécue.
@@ -57,14 +57,14 @@ module MySemistoHomeHelper
     end
   end
 
-  def my_semisto_home_strate_detail(strate)
-    base = "my_semisto.home.strates.#{strate.key}"
-    return t("#{base}.next") if strate.detail_key == :next
-    return t("#{base}.count", count: strate.count) unless strate.key == :arbustes
+  def my_semisto_home_strate_detail(layer)
+    base = "my_semisto.home.strates.#{layer.key}"
+    return t("#{base}.next") if layer.detail_key == :next
+    return t("#{base}.count", count: layer.count) unless layer.key == :arbustes
 
     parts = []
-    parts << t("#{base}.missions", count: strate.detail_args[:missions]) if strate.detail_args[:missions].positive?
-    parts << t("#{base}.listings", count: strate.detail_args[:listings]) if strate.detail_args[:listings].positive?
+    parts << t("#{base}.missions", count: layer.detail_args[:missions]) if layer.detail_args[:missions].positive?
+    parts << t("#{base}.listings", count: layer.detail_args[:listings]) if layer.detail_args[:listings].positive?
     parts.join(" · ")
   end
 

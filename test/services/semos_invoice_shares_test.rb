@@ -157,10 +157,10 @@ class SemosInvoiceSharesTest < ActiveSupport::TestCase
     other = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Desmet", email: "paul@example.org")
     ProjectHolder.create!(project: @design, contact: other)
     recette(project: @design)
-    claire = client_wallet
+    light = client_wallet
     paul = Semos::Wallet.activate!(other.reload.member, accepted_version: SemosCharter::VERSION)
     run!
-    assert_equal [ 875, 875 ], [ claire.balance_cents, paul.balance_cents ] # 5 + 3,75 chacun
+    assert_equal [ 875, 875 ], [ light.balance_cents, paul.balance_cents ] # 5 + 3,75 chacun
   end
 
   test "une recette d'un autre projet que le chantier de design ne donne pas de part client" do

@@ -19,52 +19,52 @@ class I18nLocalesDoublonsTest < ActiveSupport::TestCase
   # Descend l'arbre Psych et renvoie une ligne de rapport par clé dupliquée,
   # nommant le fichier, la clé et les DEUX lignes — sans ça, la garde ne sert à
   # rien le jour où elle rougit sur un fichier de cette taille.
-  def doublons_de_cles(chemin)
-    document = YAML.parse_file(chemin)
+  def doublons_de_cles(path)
+    document = YAML.parse_file(path)
     return [] if document.nil? # fichier vide
 
-    rapports = []
+    reports = []
     visiter_mappings(document) do |mapping|
-      vues = {}
-      mapping.children.each_slice(2) do |cle, _valeur|
-        nom = cle.respond_to?(:value) ? cle.value : cle.to_s
-        ligne = cle.start_line + 1 # Psych compte à partir de 0
-        if vues.key?(nom)
-          rapports << "#{chemin_court(chemin)} : clé « #{nom} » dupliquée dans la même map — " \
-                      "l. #{vues[nom]} et l. #{ligne} (la dernière gagne, la première est perdue)"
+      views = {}
+      mapping.children.each_slice(2) do |key, _value|
+        name = key.respond_to?(:value) ? key.value : key.to_s
+        row = key.start_line + 1 # Psych compte à partir de 0
+        if views.key?(name)
+          reports << "#{chemin_court(path)} : clé « #{name} » dupliquée dans la même map — " \
+                      "l. #{views[name]} et l. #{row} (la dernière gagne, la première est perdue)"
         else
-          vues[nom] = ligne
+          views[name] = row
         end
       end
     end
-    rapports
+    reports
   end
 
   # Les fichiers du dépôt se nomment relativement à la racine (comme
   # `I18nHardcodedLintTest`) ; un YAML de fixture hors du dépôt garde son chemin
   # absolu, qui est alors la seule façon de le désigner.
-  def chemin_court(chemin)
-    chemin = chemin.to_s
-    racine = "#{Rails.root}/"
-    chemin.start_with?(racine) ? chemin.delete_prefix(racine) : chemin
+  def chemin_court(path)
+    path = path.to_s
+    root = "#{Rails.root}/"
+    path.start_with?(root) ? path.delete_prefix(root) : path
   end
 
-  def visiter_mappings(noeud, &bloc)
-    bloc.call(noeud) if noeud.is_a?(Psych::Nodes::Mapping)
-    noeud.children&.each { |enfant| visiter_mappings(enfant, &bloc) }
+  def visiter_mappings(node, &block)
+    block.call(node) if node.is_a?(Psych::Nodes::Mapping)
+    node.children&.each { |child| visiter_mappings(child, &block) }
   end
 
   test "aucun fichier de config/locales ne porte de clé dupliquée dans une même map" do
-    fichiers = Dir.glob(Rails.root.join("config/locales/**/*.yml")).sort
-    assert_operator fichiers.size, :>=, 2, "le scan doit voir les fichiers de locales"
+    files = Dir.glob(Rails.root.join("config/locales/**/*.yml")).sort
+    assert_operator files.size, :>=, 2, "le scan doit voir les fichiers de locales"
 
-    rapports = fichiers.flat_map { |f| doublons_de_cles(f) }
+    reports = files.flat_map { |f| doublons_de_cles(f) }
 
-    assert_empty rapports, <<~MSG
-      #{rapports.size} clé(s) dupliquée(s) dans config/locales/ — YAML les avale en
+    assert_empty reports, <<~MSG
+      #{reports.size} clé(s) dupliquée(s) dans config/locales/ — YAML les avale en
       silence (la dernière gagne) et tout ce que porte la première est perdu.
       Fusionne les deux maps plutôt que de les laisser cohabiter :
-      #{rapports.join("\n")}
+      #{reports.join("\n")}
     MSG
   end
 
@@ -87,14 +87,14 @@ class I18nLocalesDoublonsTest < ActiveSupport::TestCase
       YAML
       f.flush
 
-      rapports = doublons_de_cles(f.path)
+      reports = doublons_de_cles(f.path)
 
-      assert_equal 1, rapports.size, "un seul doublon attendu, obtenu : #{rapports.inspect}"
-      rapport = rapports.first
-      assert_includes rapport, f.path, "le rapport doit nommer le fichier"
-      assert_includes rapport, "« errors »", "le rapport doit nommer la clé"
-      assert_includes rapport, "l. 3", "le rapport doit nommer la ligne de la première occurrence"
-      assert_includes rapport, "l. 8", "le rapport doit nommer la ligne de la seconde occurrence"
+      assert_equal 1, reports.size, "un seul doublon attendu, obtenu : #{reports.inspect}"
+      report = reports.first
+      assert_includes report, f.path, "le rapport doit nommer le fichier"
+      assert_includes report, "« errors »", "le rapport doit nommer la clé"
+      assert_includes report, "l. 3", "le rapport doit nommer la ligne de la première occurrence"
+      assert_includes report, "l. 8", "le rapport doit nommer la ligne de la seconde occurrence"
     end
   end
 
@@ -112,12 +112,12 @@ class I18nLocalesDoublonsTest < ActiveSupport::TestCase
   # La fusion ne doit rien avoir perdu de l'AUTRE bloc au passage : les onze
   # modèles cohabitent sous une seule clé `errors:`.
   test "la fusion des deux blocs errors n'a perdu aucun modèle" do
-    modeles = I18n.t("activerecord.errors.models", locale: :fr).keys
+    templates = I18n.t("activerecord.errors.models", locale: :fr).keys
 
     %i[
       meeting_transcript_speaker contact expense quote_line revenue hub patch
       phase_transition canvas_feature user
-    ].each { |m| assert_includes modeles, m }
-    assert_includes modeles, :"nursery/cart_item"
+    ].each { |m| assert_includes templates, m }
+    assert_includes templates, :"nursery/cart_item"
   end
 end

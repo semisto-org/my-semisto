@@ -14,9 +14,9 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def index
-        dans_le_hub_du_projet do |projet, hub|
-          vue = MessagesDuProjet.new(Current.user, projet, hub, tableau_id: params[:board], q: params[:q], tri: params[:sort])
-          render json: { project_messages: vue.as_json }
+        dans_le_hub_du_projet do |project, hub|
+          view = MessagesDuProjet.new(Current.user, project, hub, tableau_id: params[:board], q: params[:q], tri: params[:sort])
+          render json: { project_messages: view.as_json }
         rescue MessagesDuProjet::TableauInconnu
           render_not_found
         end
@@ -25,16 +25,16 @@ module Api
       # La page d'un message (`MessageDuProjet`), par la même porte que l'onglet :
       # un message hors des tableaux visibles du projet, ou à la corbeille, 404.
       def show
-        dans_le_hub_du_projet do |projet, hub|
-          vue = MessageDuProjet.new(Current.user, projet, hub, params[:id])
-          noter_la_visite(vue.message)
-          render json: { project_message: vue.as_json }
+        dans_le_hub_du_projet do |project, hub|
+          view = MessageDuProjet.new(Current.user, project, hub, params[:id])
+          noter_la_visite(view.message)
+          render json: { project_message: view.as_json }
         end
       rescue ActiveRecord::RecordNotFound
         # Un message rangé depuis dans les Discussions du collectif : l'ancien lien
         # dit où il est (l'écran y mène), pour qui peut l'y lire.
-        deplace = message_range_dans_le_collectif
-        return render_error("moved_to_hub_messages", :not_found, hub_message_id: deplace.id) if deplace
+        moved = message_range_dans_le_collectif
+        return render_error("moved_to_hub_messages", :not_found, hub_message_id: moved.id) if moved
 
         render_not_found
       end
@@ -43,8 +43,8 @@ module Api
       # les abonnés que « prévenir » touchera et les personnes à choisir. Un
       # projet en lecture seule répond 403 `read_only_project`, comme l'écriture.
       def new
-        dans_le_hub_du_projet do |projet, hub|
-          composer = MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id])
+        dans_le_hub_du_projet do |project, hub|
+          composer = MessageComposer.new(Current.user, project, hub, board_id: params[:board_id])
           json = composer.as_json
           # `draft_id` : rouvrir MON brouillon de ce tableau (`RepriseDeBrouillon`).
           draft = brouillon_repris(hub, "message", composer.board)
@@ -60,8 +60,8 @@ module Api
       # que l'écran : `Message.post!` (catégorie gardée, « qui est prévenu »,
       # nouvelle du mois) et le brouillon qui retient tableau, catégorie et choix.
       def create
-        dans_le_hub_du_projet do |projet, hub|
-          composer = MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id])
+        dans_le_hub_du_projet do |project, hub|
+          composer = MessageComposer.new(Current.user, project, hub, board_id: params[:board_id])
           draft = brouillon_repris(hub, "message", composer.board)
           next reprendre_brouillon(draft, hub, publie: :message, destination: composer.board) if draft
 
@@ -101,14 +101,14 @@ module Api
       # (`Message#editable_by?`, l'auteur ou un admin du hub), puis `revise!`.
       # Seules les clés présentes bougent.
       def update
-        dans_le_hub_du_projet do |projet, hub|
-          vue = MessageDuProjet.new(Current.user, projet, hub, params[:id])
-          message = vue.message
+        dans_le_hub_du_projet do |project, hub|
+          view = MessageDuProjet.new(Current.user, project, hub, params[:id])
+          message = view.message
           next render_error("not_editable", :forbidden) unless message.recordable.editable_by?(Current.user)
           next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].blank?
           # Un corps dont une pièce n'est pas un fichier (un contenu de l'éditeur
           # v1) ne se réécrit que dans la v1 : refusé, comme l'écran.
-          next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !vue.body_editable?
+          next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !view.body_editable?
 
           note = note_vocale_demandee(hub)
           attrs = params.permit(:title, :body, :category_id).to_h
@@ -130,7 +130,7 @@ module Api
               end
             end
           end
-          render json: { project_message: MessageDuProjet.new(Current.user, projet, hub, message.id).as_json }
+          render json: { project_message: MessageDuProjet.new(Current.user, project, hub, message.id).as_json }
         rescue Message::CategoryReserved
           render_error("category_reserved", :forbidden)
         rescue NoteVocaleDuCorps::Refusee => e
@@ -145,8 +145,8 @@ module Api
       # Épingler / désépingler (`messages#pin`). Le plafond de dix par tableau
       # est une validation du modèle : on le dit en 422 `pin_cap`.
       def pin
-        dans_le_hub_du_projet do |projet, hub|
-          message = MessageDuProjet.new(Current.user, projet, hub, params[:id]).message
+        dans_le_hub_du_projet do |project, hub|
+          message = MessageDuProjet.new(Current.user, project, hub, params[:id]).message
           message.recordable.pin!(actor: Current.user) unless message.recordable.pinned?
           head :no_content
         rescue ActiveRecord::RecordInvalid
@@ -155,8 +155,8 @@ module Api
       end
 
       def unpin
-        dans_le_hub_du_projet do |projet, hub|
-          message = MessageDuProjet.new(Current.user, projet, hub, params[:id]).message
+        dans_le_hub_du_projet do |project, hub|
+          message = MessageDuProjet.new(Current.user, project, hub, params[:id]).message
           message.recordable.unpin! if message.recordable.pinned?
           head :no_content
         end
@@ -219,15 +219,15 @@ module Api
       end
 
       def dans_le_hub_du_projet
-        projet = Project.find(params[:project_id])
-        hub = Current.user.memberships.find_by(hub_id: projet.hub_id)&.hub
+        project = Project.find(params[:project_id])
+        hub = Current.user.memberships.find_by(hub_id: project.hub_id)&.hub
         raise ActiveRecord::RecordNotFound unless hub
 
         Current.set(hub: hub) do
           # Le scope se juge dans le hub du PROJET, pas seulement dans celui du jeton.
           next render_error("insufficient_scope", :forbidden, required: "projecto") unless @current_api_token.scope?(:projecto, hub)
 
-          yield Project.openable_by(Current.user, hub).where(is_template: false).find(projet.id), hub
+          yield Project.openable_by(Current.user, hub).where(is_template: false).find(project.id), hub
         end
       end
     end

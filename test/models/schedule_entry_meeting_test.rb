@@ -48,9 +48,9 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
 
   test "démarrer deux fois est illégal" do
     @entry.start_meeting!(@organisateur)
-    premier = @entry.meeting_started_at
+    first = @entry.meeting_started_at
     assert_raises(ScheduleEntry::MeetingStateError) { @entry.start_meeting!(@organisateur) }
-    assert_equal premier, @entry.reload.meeting_started_at
+    assert_equal first, @entry.reload.meeting_started_at
   end
 
   test "terminer sans avoir démarré est illégal, terminer deux fois aussi" do
@@ -73,13 +73,13 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
     @entry.assign_meeting_type!(name: "Semisto Day")
     assert_equal type, @entry.reload.meeting_type
 
-    autre = compose_entry("Semisto Day — hiver", 90.days.from_now).tap { |e| e.assign_meeting_type!(name: "semisto day") }
-    assert_equal type, autre.reload.meeting_type, "« semisto day » ne doit pas scinder la lignée des « Semisto Day »"
+    other = compose_entry("Semisto Day — hiver", 90.days.from_now).tap { |e| e.assign_meeting_type!(name: "semisto day") }
+    assert_equal type, other.reload.meeting_type, "« semisto day » ne doit pas scinder la lignée des « Semisto Day »"
   end
 
   test "un id de type d'un AUTRE hub ne pose rien — l'isolation est au modèle" do
-    intrus = hubs(:catalunya).meeting_types.create!(name: "Semisto Day")
-    @entry.assign_meeting_type!(id: intrus.id)
+    intruder = hubs(:catalunya).meeting_types.create!(name: "Semisto Day")
+    @entry.assign_meeting_type!(id: intruder.id)
     assert_nil @entry.reload.meeting_type_id
   end
 
@@ -94,45 +94,45 @@ class ScheduleEntryMeetingTest < ActiveSupport::TestCase
 
   test "précédente et suivante du même type, par starts_at" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    ete = compose_entry("Semisto Day — été", 90.days.ago)
-    hiver = compose_entry("Semisto Day — hiver", 90.days.from_now)
-    sans_rapport = compose_entry("Chantier", 1.day.ago)
-    [ @entry, ete, hiver ].each { |e| e.update!(meeting_type: type) }
+    summer = compose_entry("Semisto Day — été", 90.days.ago)
+    winter = compose_entry("Semisto Day — hiver", 90.days.from_now)
+    without_report = compose_entry("Chantier", 1.day.ago)
+    [ @entry, summer, winter ].each { |e| e.update!(meeting_type: type) }
 
-    assert_equal ete, @entry.previous_meeting(@participant)
-    assert_equal hiver, @entry.next_meeting(@participant)
-    assert_equal @entry, ete.next_meeting(@participant)
-    assert_nil hiver.next_meeting(@participant)
-    assert_nil sans_rapport.previous_meeting(@participant), "sans type, pas de voisines"
+    assert_equal summer, @entry.previous_meeting(@participant)
+    assert_equal winter, @entry.next_meeting(@participant)
+    assert_equal @entry, summer.next_meeting(@participant)
+    assert_nil winter.next_meeting(@participant)
+    assert_nil without_report.previous_meeting(@participant), "sans type, pas de voisines"
   end
 
   test "les voisines respectent les accès du LECTEUR — un projet fermé ne fuit pas" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
     @entry.update!(meeting_type: type)
 
-    prive = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
+    private = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
                             creator: @organisateur, access: "invite_only")
-    agenda_prive = prive.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
-    cachee = Recording.compose!(bucket: prive, creator: @organisateur, parent: agenda_prive,
+    agenda_private = private.install_tool!(kind: "schedule", name: "Agenda", creator: @organisateur).root_recording
+    hidden = Recording.compose!(bucket: private, creator: @organisateur, parent: agenda_private,
                                 recordable: ScheduleEntry.new(starts_at: 30.days.from_now),
                                 title: "Semisto Day — comité").recordable
-    cachee.update!(meeting_type: type)
+    hidden.update!(meeting_type: type)
 
     # users(:two) n'est pas membre du projet fermé : l'édition n'existe pas pour lui.
     assert_nil @entry.next_meeting(@participant)
     # users(:one), admin du hub, la voit.
-    assert_equal cachee, @entry.next_meeting(@organisateur)
+    assert_equal hidden, @entry.next_meeting(@organisateur)
   end
 
   test "les instances d'une série récurrente héritent du type — la lignée ne se rompt pas" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
-    serie = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
+    series = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
                                recordable: ScheduleEntry.new(starts_at: 1.day.from_now, meeting_type: type,
                                                              recurrence: "monthly", recurrence_role: "series"),
                                title: "Semisto Day").recordable
-    RecurrenceExpander.expand!(serie, until_date: 3.months.from_now.to_date)
+    RecurrenceExpander.expand!(series, until_date: 3.months.from_now.to_date)
 
-    instances = serie.series_instances
+    instances = series.series_instances
     assert instances.any?, "la série doit avoir matérialisé des occurrences"
     assert instances.all? { |i| i.meeting_type_id == type.id }
   end

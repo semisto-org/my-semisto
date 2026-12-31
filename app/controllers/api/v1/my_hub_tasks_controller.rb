@@ -21,9 +21,9 @@ module Api
 
       # GET /my/hub_tasks/todoset
       def show
-        taches = TachesDuProjet.new(Current.user, library, q: params[:q])
-        noter_la_visite(taches.todoset)
-        render json: { project_todoset: taches.as_json }
+        tasks = TachesDuProjet.new(Current.user, library, q: params[:q])
+        noter_la_visite(tasks.todoset)
+        render json: { project_todoset: tasks.as_json }
       end
 
       # PATCH /my/hub_tasks/todoset { listes_terminees_affichees } : le choix
@@ -31,13 +31,13 @@ module Api
       def update
         return render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused")) if impersonating?
 
-        valeur = params[:listes_terminees_affichees]
-        return render_error("invalid_value", :unprocessable_content, field: "listes_terminees_affichees") unless [ true, false, "true", "false", "1", "0" ].include?(valeur)
+        value = params[:listes_terminees_affichees]
+        return render_error("invalid_value", :unprocessable_content, field: "listes_terminees_affichees") unless [ true, false, "true", "false", "1", "0" ].include?(value)
 
         todoset = library.ensure_todoset!(Current.user)
-        affichees = [ true, "true", "1" ].include?(valeur)
-        Current.user.remember_view_preference!("todoset:#{todoset.id}:completed_lists", affichees ? "1" : "0")
-        render json: { project_todoset: { id: todoset.id, listes_terminees_affichees: affichees } }
+        shown = [ true, "true", "1" ].include?(value)
+        Current.user.remember_view_preference!("todoset:#{todoset.id}:completed_lists", shown ? "1" : "0")
+        render json: { project_todoset: { id: todoset.id, listes_terminees_affichees: shown } }
       end
 
       # GET /my/hub_tasks/todolists/:id
@@ -62,9 +62,9 @@ module Api
       # listes de la section d'abord, puis celles des projets où j'écris.
       def destinations
         page = ProjectTodoPage.new(Current.user, library, current_hub, params[:id])
-        listes = TodoDestinations.new(Current.user, current_hub)
-        render json: { destinations: { move: TodoDestinations.serialize(listes.lists(exclude: page.todo.parent_id)),
-                                       copy: TodoDestinations.serialize(listes.lists) } }
+        lists = TodoDestinations.new(Current.user, current_hub)
+        render json: { destinations: { move: TodoDestinations.serialize(lists.lists(exclude: page.todo.parent_id)),
+                                       copy: TodoDestinations.serialize(lists.lists) } }
       rescue ActiveRecord::RecordNotFound
         render_not_found
       end

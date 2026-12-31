@@ -26,9 +26,9 @@ module Api
       def update
         ids = Array(params.require(:signed_ids)).compact_blank.map(&:to_s).uniq
         blobs = ids.map { |id| ApiDirectUpload.blob_for!(id, user: Current.user, hub: Current.hub) }
-        jeu = deck || item.build_slide_deck(uploaded_by: Current.user)
-        jeu.replace!(blobs: blobs, page_count: params[:page_count], by: Current.user)
-        render json: { slides: serialize(jeu.reload) }
+        set = deck || item.build_slide_deck(uploaded_by: Current.user)
+        set.replace!(blobs: blobs, page_count: params[:page_count], by: Current.user)
+        render json: { slides: serialize(set.reload) }
       end
 
       def destroy

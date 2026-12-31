@@ -19,11 +19,11 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
                               creator: @user, access: "all_access")
     @design.project_memberships.create!(user: @user)
 
-    membre = Member.create!(email: "porteuse@example.com", name: "Camille Dupont", locale: "fr",
+    member = Member.create!(email: "porteuse@example.com", name: "Camille Dupont", locale: "fr",
                             last_seen_at: Time.zone.local(2026, 9, 3, 9, 0))
     @contact = @hub.contacts.create!(kind: "person", first_name: "Camille", last_name: "Dupont",
                                      email: "camille.dupont@example.com", phone: "0470 11 22 33",
-                                     region: "Namur", member: membre)
+                                     region: "Namur", member: member)
     @holder = ProjectHolder.create!(project: @design, contact: @contact, primary: true, position: 0)
 
     # Un second porteur SANS compte ni coordonnées : c'est lui qui prouve que
@@ -91,11 +91,11 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
     @contact.update!(email: "camille.dupont-de-beauvechain-en-condroz@une-organisation-tres-longue.example.com")
     ouvrir_la_conception!
 
-    en_mobile do |largeur|
-      assert_equal 390, largeur, "l'émulation n'a pas pris : la mesure ne vaudrait rien"
+    en_mobile do |width|
+      assert_equal 390, width, "l'émulation n'a pas pris : la mesure ne vaudrait rien"
       assert_selector "[data-testid=holder-cards]"
 
-      releve = page.evaluate_script(<<~JS)
+      statement = page.evaluate_script(<<~JS)
         (() => {
           const bloc = document.querySelector('[data-testid=holders]')
           return {
@@ -106,9 +106,9 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
           }
         })()
       JS
-      assert_operator releve["blocScroll"], :<=, releve["blocClient"] + 1,
-                      "le bloc des porteurs déborde de #{releve["blocScroll"] - releve["blocClient"]} px à 390 px"
-      assert_operator releve["docScroll"], :<=, releve["viewport"] + 1,
+      assert_operator statement["blocScroll"], :<=, statement["blocClient"] + 1,
+                      "le bloc des porteurs déborde de #{statement["blocScroll"] - statement["blocClient"]} px à 390 px"
+      assert_operator statement["docScroll"], :<=, statement["viewport"] + 1,
                       "les cartes poussent le document à 390 px"
 
       page.execute_script("document.querySelector('[data-testid=holders]').scrollIntoView({block: 'center'})")
@@ -116,7 +116,7 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
 
       js_click("[data-testid=holder-open-#{@holder.id}]")
       assert_selector "dialog[data-testid=holder-contact-modal][open]"
-      modale = page.evaluate_script(<<~JS)
+      modal = page.evaluate_script(<<~JS)
         (() => {
           const r = document.querySelector('dialog[data-testid=holder-contact-modal]').getBoundingClientRect()
           return { gauche: Math.floor(r.left), droite: Math.ceil(r.right),
@@ -124,9 +124,9 @@ class ConceptionHolderCardsTest < ApplicationSystemTestCase
                    docScroll: Math.ceil(document.documentElement.scrollWidth) }
         })()
       JS
-      assert_operator modale["gauche"], :>=, 0, "la modale sort à gauche de l'écran"
-      assert_operator modale["droite"], :<=, modale["viewport"] + 1, "la modale sort à droite de l'écran"
-      assert_operator modale["docScroll"], :<=, modale["viewport"] + 1, "la modale pousse le document"
+      assert_operator modal["gauche"], :>=, 0, "la modale sort à gauche de l'écran"
+      assert_operator modal["droite"], :<=, modal["viewport"] + 1, "la modale sort à droite de l'écran"
+      assert_operator modal["docScroll"], :<=, modal["viewport"] + 1, "la modale pousse le document"
 
       page.save_screenshot(Rails.root.join("tmp", "screenshots", "1179-fiche-390.png").to_s)
     end

@@ -38,27 +38,27 @@ module Api
       # L'accueil : indicateurs, argent en suspens, « À traiter », échéances,
       # pièces récentes, et la coquille (barre, structures, exercices).
       def accueil
-        vue = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee,
+        view = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee,
                                               annee: exercice_demande, periode_cle: params[:period])
-        render json: { administratif_accueil: vue.as_json }
+        render json: { administratif_accueil: view.as_json }
       end
 
       # Les dépenses : la liste filtrée (paramètres de l'écran v1), ses comptes,
       # ses totaux, les colonnes de la personne, et la coquille.
       def depenses
-        annee = exercice_demande
+        year = exercice_demande
         structure = structure_demandee
-        liste = ::Administratio::DepensesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee, params: params)
-        render json: { administratif_depenses: cadre(structure, annee).merge(liste.as_json) }
+        list = ::Administratio::DepensesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: year, params: params)
+        render json: { administratif_depenses: cadre(structure, year).merge(list.as_json) }
       end
 
       # Les frais kilométriques : les notes que la personne voit sur l'exercice,
       # les onglets de statut, les colonnes de la personne, et la coquille. La
       # fiche et les gestes passent par /administratio/mileage_claims (#72).
       def frais_km
-        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
-        liste = ::Administratio::FraisKmVue.new(hub: current_hub, user: Current.user, periode: accueil.exercice_periode, params: params)
-        render json: { administratif_frais_km: accueil.cadre.merge(liste.as_json) }
+        home = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        list = ::Administratio::FraisKmVue.new(hub: current_hub, user: Current.user, periode: home.exercice_periode, params: params)
+        render json: { administratif_frais_km: home.cadre.merge(list.as_json) }
       end
 
       # La fiche d'une dépense de ce hub (404 sinon), pour le tiroir.
@@ -71,10 +71,10 @@ module Api
       # totaux, les colonnes de la personne, et la coquille. La période est
       # l'exercice choisi (celui de la structure s'il a le sien).
       def fournisseurs
-        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
-        liste = ::Administratio::FournisseursVue.new(hub: current_hub, user: Current.user, structure: accueil.structure,
-                                                    periode: accueil.exercice_periode, params: params)
-        render json: { administratif_fournisseurs: accueil.cadre.merge(liste.as_json) }
+        home = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        list = ::Administratio::FournisseursVue.new(hub: current_hub, user: Current.user, structure: home.structure,
+                                                    periode: home.exercice_periode, params: params)
+        render json: { administratif_fournisseurs: home.cadre.merge(list.as_json) }
       end
 
       # La fiche d'un fournisseur pour le tiroir : un contact du hub (404 sinon)…
@@ -84,10 +84,10 @@ module Api
 
       # …ou un nom tapé ; un nom qui désigne un seul contact rend sa fiche.
       def fournisseur_par_nom
-        nom = params[:name].to_s.squish
-        return render_error("name_required", :unprocessable_content) if nom.blank?
-        contact = AdministratioFournisseur.contact_au_nom(current_hub, nom)
-        contact ? fiche_fournisseur(contact: contact) : fiche_fournisseur(nom: nom)
+        name = params[:name].to_s.squish
+        return render_error("name_required", :unprocessable_content) if name.blank?
+        contact = AdministratioFournisseur.contact_au_nom(current_hub, name)
+        contact ? fiche_fournisseur(contact: contact) : fiche_fournisseur(nom: name)
       end
 
       # Modifier la fiche de facturation d'un contact du hub (404 sinon), comme
@@ -115,9 +115,9 @@ module Api
         source = current_hub.expenses.find(params[:duplicate]) if params[:duplicate].present?
         # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
         # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
-        mouvement, refuse = mouvement_a_preremplir("out") unless expense || source
+        transaction, refuse = mouvement_a_preremplir("out") unless expense || source
         return if refuse
-        render json: { formulaire: ::Administratio::DepenseFormulaire.new(hub: current_hub, expense: expense, source: source, transaction: mouvement).as_json }
+        render json: { formulaire: ::Administratio::DepenseFormulaire.new(hub: current_hub, expense: expense, source: source, transaction: transaction).as_json }
       end
 
       # Nouvelle dépense, ou copie d'une autre : les champs du formulaire v1
@@ -184,9 +184,9 @@ module Api
       # la suppression passent par `/administratio/transactions`.
       def caisse
         structure = structure_demandee || ::Structure.default_for(current_hub)
-        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: exercice_demande)
-        vue = ::Administratio::CaisseVue.new(hub: current_hub, user: Current.user, structure: structure, periode: accueil.exercice_periode)
-        render json: { administratif_caisse: accueil.cadre.merge(vue.as_json) }
+        home = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: exercice_demande)
+        view = ::Administratio::CaisseVue.new(hub: current_hub, user: Current.user, structure: structure, periode: home.exercice_periode)
+        render json: { administratif_caisse: home.cadre.merge(view.as_json) }
       end
 
       # Les colonnes d'un tableau, choisies par personne (comme
@@ -195,14 +195,14 @@ module Api
       def colonnes
         table = params[:table].to_s
         return render_error("not_found", :not_found) unless ::Administratio::TableColumns::TABLES.key?(table)
-        colonnes =
+        columns =
           if request.delete?
             ::Administratio::TableColumns.reset!(Current.user, table)
             ::Administratio::TableColumns.new(table)
           else
             ::Administratio::TableColumns.save!(Current.user, table, order: Array(params[:order]).map(&:to_s), hidden: Array(params[:hidden]).map(&:to_s))
           end
-        render json: { colonnes: ::Administratio::DepensesVue.colonnes_json(colonnes, table) }
+        render json: { colonnes: ::Administratio::DepensesVue.colonnes_json(columns, table) }
       end
 
       private
@@ -239,9 +239,9 @@ module Api
       end
 
       def fiche_fournisseur(contact: nil, nom: nil)
-        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
-        f = AdministratioFournisseur.new(current_hub, contact: contact, nom: nom, structure: accueil.structure,
-                                         annee: accueil.annee, periode: accueil.exercice_periode)
+        home = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        f = AdministratioFournisseur.new(current_hub, contact: contact, nom: nom, structure: home.structure,
+                                         annee: home.annee, periode: home.exercice_periode)
         render json: { fournisseur: ::Administratio::FournisseurFiche.new(f).as_json }
       end
     end

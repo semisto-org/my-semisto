@@ -117,9 +117,9 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   end
 
   test "a redirect param leaving the app falls back to the portal home" do
-    [ "//evil.example", "/\\evil.example" ].each do |retour|
-      get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@member), redirect: retour }
-      assert_redirected_to "/my", retour
+    [ "//evil.example", "/\\evil.example" ].each do |back|
+      get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@member), redirect: back }
+      assert_redirected_to "/my", back
     end
   end
 
@@ -230,13 +230,13 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "portal logout also closes the app session of this browser" do
     sign_in_as users(:one)  # cookie app
     sign_in_portal          # cookie portail
-    sessions_avant = Session.count
+    sessions_before = Session.count
 
     delete "/my/logout"
     assert_redirected_to "/my/login"
     assert cookies[:my_semisto_session].blank?
     assert cookies["session_id"].blank?, "la session de l'app se ferme avec"
-    assert_equal sessions_avant - 1, Session.count
+    assert_equal sessions_before - 1, Session.count
 
     get "/my"
     assert_redirected_to "/my/login"

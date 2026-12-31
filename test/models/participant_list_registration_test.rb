@@ -38,13 +38,13 @@ class ParticipantListRegistrationTest < ActiveSupport::TestCase
   end
 
   test "sans séance, le dernier jour de la fiche ferme aussi" do
-    passee = activite!(ends_on: Date.current - 1)
-    assert_predicate passee, :academy_sessions_past?
-    assert_not liste_de(passee).registration_open?
+    past = activite!(ends_on: Date.current - 1)
+    assert_predicate past, :academy_sessions_past?
+    assert_not liste_de(past).registration_open?
 
-    aujourdhui = activite!(ends_on: Date.current)
-    assert_not aujourdhui.academy_sessions_past?
-    assert_predicate liste_de(aujourdhui), :registration_open?
+    today = activite!(ends_on: Date.current)
+    assert_not today.academy_sessions_past?
+    assert_predicate liste_de(today), :registration_open?
   end
 
   test "le mode fermé prime sur des séances à venir" do
@@ -66,13 +66,13 @@ class ParticipantListRegistrationTest < ActiveSupport::TestCase
                     registration_mode: "open", academy_status: "planned", creator: @user, **attrs)
   end
 
-  def liste_de(projet)
-    projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording.recordable
+  def liste_de(project)
+    project.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording.recordable
   end
 
-  def seance!(debut, fin = debut)
+  def seance!(start, finish = start)
     Recording.compose!(bucket: @activity, creator: @user,
-                       recordable: ScheduleEntry.new(starts_at: debut.in_time_zone.change(hour: 9),
-                                                     ends_at: fin.in_time_zone.change(hour: 17)))
+                       recordable: ScheduleEntry.new(starts_at: start.in_time_zone.change(hour: 9),
+                                                     ends_at: finish.in_time_zone.change(hour: 17)))
   end
 end

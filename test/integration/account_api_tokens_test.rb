@@ -154,9 +154,9 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/hub/settings/api_tokens"
     assert_response :success
-    ligne = response.parsed_body["hub_api_tokens"]["tokens"].find { |t| t["id"] == token.id }
-    assert_equal "du membre", ligne["name"]
-    assert_equal @member.full_name, ligne["owner"], "l'admin voit QUI détient le jeton" # #1063 : Adminland : nom complet
+    row = response.parsed_body["hub_api_tokens"]["tokens"].find { |t| t["id"] == token.id }
+    assert_equal "du membre", row["name"]
+    assert_equal @member.full_name, row["owner"], "l'admin voit QUI détient le jeton" # #1063 : Adminland : nom complet
 
     delete revoke_hub_settings_api_token_path(token)
     assert_not_nil token.reload.revoked_at

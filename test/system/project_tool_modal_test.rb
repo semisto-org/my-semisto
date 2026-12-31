@@ -49,7 +49,7 @@ class ProjectToolModalTest < ApplicationSystemTestCase
     assert_current_path %r{\A/app/projects/#{@project.id}\z}, wait: ATTENTE_SERVEUR
     visit project_path(@project, ancienne: 1)
     assert_selector "[data-testid=project-tabs] a[data-testid=project-tab-activity][aria-current=page]"
-    onglets = all("[data-testid=project-tabs] a").map { |a| a["data-testid"] }
-    assert_equal [ "project-tab-activity", "project-tab-#{@todos.id}", "project-tab-#{@board.id}" ], onglets
+    tabs = all("[data-testid=project-tabs] a").map { |a| a["data-testid"] }
+    assert_equal [ "project-tab-activity", "project-tab-#{@todos.id}", "project-tab-#{@board.id}" ], tabs
   end
 end

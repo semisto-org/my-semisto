@@ -74,8 +74,8 @@ module AdministratioBarreHelper
            %w[finance_categories])
   end
 
-  def administratio_barre_active?(entree)
-    entree.controleurs.include?(controller_name)
+  def administratio_barre_active?(entry)
+    entry.controleurs.include?(controller_name)
   end
 
   # La structure que l'écran regarde : celle qu'il a choisie (`@filter_structure`,
@@ -85,8 +85,8 @@ module AdministratioBarreHelper
   end
 
   def administratio_barre_structure
-    choisie = @filter_structure || (@structure if @structure.is_a?(Structure))
-    choisie || administratio_barre_structures.find { |s| s.id.to_s == params[:structure_id].to_s }
+    chosen = @filter_structure || (@structure if @structure.is_a?(Structure))
+    chosen || administratio_barre_structures.find { |s| s.id.to_s == params[:structure_id].to_s }
   end
 
   # L'écran lit-il la structure ? Les écrans qui l'ignorent le disent.
@@ -107,15 +107,15 @@ module AdministratioBarreHelper
 
   # 2026-10-22 — le même écran, un autre exercice. Les filtres de période de
   # l'écran (trimestre, mois, année) tombent : ils appartenaient à l'ancien.
-  def administratio_barre_vers_exercice(annee)
+  def administratio_barre_vers_exercice(year)
     url_for(request.query_parameters.except("page", "exercice", "quarter", "period", "month", "annee", "year", "piece", "tx")
-                   .merge(exercice: annee || Administratio::Exercice::TOUS))
+                   .merge(exercice: year || Administratio::Exercice::TOUS))
   end
 
   private
 
-  def entree(key, chemin, icone, controleurs, badge = nil)
-    Entree.new(key, chemin, icone, controleurs, badge)
+  def entree(key, path, icon, controllers, badge = nil)
+    Entree.new(key, path, icon, controllers, badge)
   end
 
   # PR 2 — les compteurs des badges, en UNE requête (sous-requêtes scalaires) :
@@ -127,16 +127,16 @@ module AdministratioBarreHelper
     @administratio_compteurs ||= begin
       hub = Current.hub
       if hub && Current.user
-        periode = respond_to?(:exercice_periode) ? exercice_periode(marquer: false) : nil
+        period = respond_to?(:exercice_periode) ? exercice_periode(marquer: false) : nil
         km = MileageClaim.visible_to(Current.user, hub).where(status: "submitted")
-        km = km.where(created_at: periode.first.beginning_of_day..periode.last.end_of_day) if periode
-        requetes = {
-          rapprocher: periode ? hub.transactions.to_reconcile.where(date: periode) : hub.transactions.to_reconcile,
-          a_payer: hub.expenses.where(status: "ready_for_payment").for_period(periode),
+        km = km.where(created_at: period.first.beginning_of_day..period.last.end_of_day) if period
+        queries = {
+          rapprocher: period ? hub.transactions.to_reconcile.where(date: period) : hub.transactions.to_reconcile,
+          a_payer: hub.expenses.where(status: "ready_for_payment").for_period(period),
           km_a_valider: km,
           peppol_a_traiter: hub.billit_invoices.cost.pending
         }
-        sql = "SELECT " + requetes.map { |cle, rel| "(#{rel.unscope(:order).select("COUNT(*)").to_sql}) AS #{cle}" }.join(", ")
+        sql = "SELECT " + queries.map { |key, rel| "(#{rel.unscope(:order).select("COUNT(*)").to_sql}) AS #{key}" }.join(", ")
         ActiveRecord::Base.connection.select_one(sql).to_h.transform_keys(&:to_sym).transform_values(&:to_i)
       else
         {}
@@ -144,8 +144,8 @@ module AdministratioBarreHelper
     end
   end
 
-  def administratio_badge(cle)
-    n = administratio_compteurs[cle].to_i
+  def administratio_badge(key)
+    n = administratio_compteurs[key].to_i
     n.positive? ? n : nil
   end
 end

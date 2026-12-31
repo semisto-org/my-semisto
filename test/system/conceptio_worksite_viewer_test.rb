@@ -25,9 +25,9 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   # Le client de sonde : aucun banc n'a d'instance Immich. Il HÉRITE du vrai —
   # `album_web_url` et `web_url` restent ceux du produit.
   class ClientDeSonde < ImmichClient
-    def initialize(medias)
+    def initialize(media)
       super(url: "https://photos.test", api_key: "cle-de-sonde")
-      @medias = medias
+      @medias = media
     end
 
     def configured? = true
@@ -138,20 +138,20 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
   # tant que le panneau n'est pas visible, et on ne le rejoue QUE dans ce cas
   # (un second clic sur un menu ouvert le refermerait).
   def ouvrir_le_menu!
-    limite = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
+    limit = Process.clock_gettime(Process::CLOCK_MONOTONIC) + ATTENTE_SERVEUR
     loop do
-      depasse = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) > limite }
+      exceeded = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) > limit }
       begin
         js_click "[data-testid=perma-toolbar] [data-testid=overflow-trigger]"
       rescue *VOLATILES => e
         # Le nœud trouvé a été remplacé entre le `find` et le clic — la barre
         # permanente est re-rendue à chaque visite, et le geste précédent en
         # déclenche une. Motif et liste d'erreurs de `cliquer_volatil!`.
-        raise e if depasse.call
+        raise e if exceeded.call
         next
       end
       return if has_selector?("[data-testid=overflow-panel]", wait: 1)
-      flunk("le ··· de la page ne s'ouvre pas") if depasse.call
+      flunk("le ··· de la page ne s'ouvre pas") if exceeded.call
     end
   end
 
@@ -161,17 +161,17 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
     assert_selector "[data-testid=worksite-viewer][open]", visible: :all, wait: ATTENTE_SERVEUR
   end
 
-  def assert_centree(contexte)
-    mesure = ecart_au_centre
-    assert mesure, "#{contexte} : la visionneuse n'est pas ouverte"
-    assert mesure["w"].positive? && mesure["h"].positive?,
-           "#{contexte} : boîte de #{mesure['w']}×#{mesure['h']} — rien à centrer"
-    detail = "boîte #{mesure['w']}×#{mesure['h']} posée en (#{mesure['left']}, #{mesure['top']}) " \
-             "dans un viewport #{mesure['vw']}×#{mesure['vh']}"
-    assert mesure["dx"].abs <= 2,
-           "#{contexte} : décalage horizontal de #{mesure['dx'].round(1)} px — #{detail}"
-    assert mesure["dy"].abs <= 2,
-           "#{contexte} : décalage vertical de #{mesure['dy'].round(1)} px — #{detail}"
+  def assert_centree(context)
+    measure = ecart_au_centre
+    assert measure, "#{context} : la visionneuse n'est pas ouverte"
+    assert measure["w"].positive? && measure["h"].positive?,
+           "#{context} : boîte de #{measure['w']}×#{measure['h']} — rien à centrer"
+    detail = "boîte #{measure['w']}×#{measure['h']} posée en (#{measure['left']}, #{measure['top']}) " \
+             "dans un viewport #{measure['vw']}×#{measure['vh']}"
+    assert measure["dx"].abs <= 2,
+           "#{context} : décalage horizontal de #{measure['dx'].round(1)} px — #{detail}"
+    assert measure["dy"].abs <= 2,
+           "#{context} : décalage vertical de #{measure['dy'].round(1)} px — #{detail}"
   end
 
   test "la visionneuse s'ouvre CENTRÉE en 1440 px et en 390 px" do
@@ -208,21 +208,21 @@ class ConceptioWorksiteViewerTest < ApplicationSystemTestCase
       visit project_worksite_photos_path(@design)
       ouvrir_la_visionneuse!
 
-      etat = ->(sel) { page.evaluate_script("getComputedStyle(document.querySelector('#{sel}')).display") }
-      assert_equal "none", etat.call("[data-testid=worksite-viewer] video"),
+      state = ->(sel) { page.evaluate_script("getComputedStyle(document.querySelector('#{sel}')).display") }
+      assert_equal "none", state.call("[data-testid=worksite-viewer] video"),
                    "sur une photo, le lecteur vidéo ne doit pas occuper la scène"
 
       js_click "[data-testid=viewer-next]"
       assert_selector "[data-testid=viewer-video]", visible: :all, wait: ATTENTE_SERVEUR
-      assert_equal "none", etat.call("[data-testid=worksite-viewer] img"),
+      assert_equal "none", state.call("[data-testid=worksite-viewer] img"),
                    "sur une vidéo, l'image fixe cède la place"
       source = page.evaluate_script("document.querySelector('[data-testid=viewer-video]').getAttribute('src')")
       assert_includes source.to_s, "/video/asset-2",
                       "le lecteur doit pointer le relais d'octets, sinon il s'ouvre vide"
 
       # ISC-929 — le lien de légende suit le média affiché, et vise l'ASSET.
-      lien = page.evaluate_script("document.querySelector('[data-testid=viewer-immich-link]').href")
-      assert_equal "https://photos.test/photos/asset-2", lien
+      link = page.evaluate_script("document.querySelector('[data-testid=viewer-immich-link]').href")
+      assert_equal "https://photos.test/photos/asset-2", link
     end
   end
 

@@ -16,27 +16,27 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def session!(nom, jours: [], statut: "planned", membre: true, type: @type, places: nil, journee: false)
-    projet = Project.create!(hub: @hub, name: nom, kind: "academy", academy_status: statut, registration_mode: "closed",
+  def session!(name, jours: [], statut: "planned", membre: true, type: @type, places: nil, journee: false)
+    project = Project.create!(hub: @hub, name: name, kind: "academy", academy_status: statut, registration_mode: "closed",
                              creator: @moi, access: "invite_only", training_type: type, max_participants: places.to_i)
-    projet.project_memberships.create!(user: membre ? @moi : @autre)
+    project.project_memberships.create!(user: membre ? @moi : @autre)
     unless jours.empty?
-      calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-      jours.each_with_index do |jour, i|
-        entree = journee ? ScheduleEntry.new(starts_at: jour.in_time_zone, all_day: true)
-                         : ScheduleEntry.new(starts_at: jour.in_time_zone.change(hour: 9), ends_at: jour.in_time_zone.change(hour: 17))
-        Recording.compose!(bucket: projet, creator: @moi, parent: calendrier, recordable: entree, title: "Jour #{i + 1}")
+      calendar = project.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+      jours.each_with_index do |day, i|
+        entry = journee ? ScheduleEntry.new(starts_at: day.in_time_zone, all_day: true)
+                         : ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9), ends_at: day.in_time_zone.change(hour: 17))
+        Recording.compose!(bucket: project, creator: @moi, parent: calendar, recordable: entry, title: "Jour #{i + 1}")
       end
     end
-    projet
+    project
   end
 
-  def inscrire!(projet, statut)
-    liste = projet.tools.find_by(kind: "participant_list")&.root_recording ||
-            projet.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+  def inscrire!(project, status)
+    list = project.tools.find_by(kind: "participant_list")&.root_recording ||
+            project.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
     contact = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Exemple", email: "alice#{SecureRandom.hex(3)}@exemple.org")
-    Recording.compose!(bucket: projet, creator: @moi, parent: liste,
-                       recordable: Participant.new(contact: contact, status: statut, source: "manual"), title: "Alice")
+    Recording.compose!(bucket: project, creator: @moi, parent: list,
+                       recordable: Participant.new(contact: contact, status: status, source: "manual"), title: "Alice")
   end
 
   def lire(type = @type)
@@ -91,24 +91,24 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "ses sessions seulement : à venir par date, passées (faites ou annulées) à part, inscrits et places" do
-    tard = session!("Taille de printemps", jours: [ Date.current + 60 ], places: 12)
-    tot = session!("Taille d'hiver", jours: [ Date.current + 10 ])
-    faite = session!("Taille d'automne", jours: [ Date.current - 40 ], statut: "done")
-    annulee = session!("Taille annulée", jours: [ Date.current + 5 ], statut: "cancelled")
+    late = session!("Taille de printemps", jours: [ Date.current + 60 ], places: 12)
+    early = session!("Taille d'hiver", jours: [ Date.current + 10 ])
+    done = session!("Taille d'automne", jours: [ Date.current - 40 ], statut: "done")
+    cancelled = session!("Taille annulée", jours: [ Date.current + 5 ], statut: "cancelled")
     session!("Greffe de mars", jours: [ Date.current + 3 ], type: @greffe)
-    sans = session!("Sans séance")
-    inscrire!(tard, "registered")
-    inscrire!(tard, "confirmed")
-    inscrire!(tard, "cancelled")
+    without = session!("Sans séance")
+    inscrire!(late, "registered")
+    inscrire!(late, "confirmed")
+    inscrire!(late, "cancelled")
 
     p = lire
-    assert_equal [ tot.id, tard.id, sans.id ], p["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
+    assert_equal [ early.id, late.id, without.id ], p["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
     assert_nil p["a_venir"].last["du"], "« date à fixer » : pas de date"
-    assert_equal [ annulee.id, faite.id ].sort, p["passees"].map { |s| s["id"] }.sort
-    printemps = p["a_venir"].find { |s| s["id"] == tard.id }
-    assert_equal [ 2, 12 ], printemps.values_at("inscrits", "capacite")
-    assert_equal({ "id" => @type.id, "nom" => "Taille" }, printemps["type"])
-    assert p["passees"].find { |s| s["id"] == annulee.id }["annulee"]
+    assert_equal [ cancelled.id, done.id ].sort, p["passees"].map { |s| s["id"] }.sort
+    spring = p["a_venir"].find { |s| s["id"] == late.id }
+    assert_equal [ 2, 12 ], spring.values_at("inscrits", "capacite")
+    assert_equal({ "id" => @type.id, "nom" => "Taille" }, spring["type"])
+    assert p["passees"].find { |s| s["id"] == cancelled.id }["annulee"]
   end
 
   test "seulement les sessions que je peux ouvrir, comme la v1 (simple membre du hub)" do
@@ -120,22 +120,22 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "les prochaines séances : cinq au plus, par date, ni passées ni d'une session annulée, ni d'un autre type" do
-    longue = session!("Taille longue", jours: (1..6).map { |i| Date.current + (i * 7) })
+    long = session!("Taille longue", jours: (1..6).map { |i| Date.current + (i * 7) })
     session!("Taille passée", jours: [ Date.current - 3 ], statut: "done")
     session!("Taille annulée", jours: [ Date.current + 1 ], statut: "cancelled")
     session!("Greffe", jours: [ Date.current + 2 ], type: @greffe)
-    journee = session!("Taille d'un jour", jours: [ Date.current + 8 ], journee: true)
+    day = session!("Taille d'un jour", jours: [ Date.current + 8 ], journee: true)
 
-    seances = lire["prochaines_seances"]
-    assert_equal 5, seances.size
-    assert_equal [ "Taille longue", "Taille d'un jour", "Taille longue", "Taille longue", "Taille longue" ], seances.map { |s| s["session"] }
-    premiere = seances.first
-    assert_equal "Jour 1", premiere["titre"]
-    assert_equal false, premiere["journee"]
-    assert_equal (Date.current + 7).in_time_zone.change(hour: 9).iso8601, premiere["debut"]
-    assert_equal true, seances.second["journee"]
-    assert_equal AcademyActivitiesResource.lien_session(longue), premiere["url"]
-    assert_equal AcademyActivitiesResource.lien_session(journee), seances.second["url"]
+    class_sessions = lire["prochaines_seances"]
+    assert_equal 5, class_sessions.size
+    assert_equal [ "Taille longue", "Taille d'un jour", "Taille longue", "Taille longue", "Taille longue" ], class_sessions.map { |s| s["session"] }
+    first = class_sessions.first
+    assert_equal "Jour 1", first["titre"]
+    assert_equal false, first["journee"]
+    assert_equal (Date.current + 7).in_time_zone.change(hour: 9).iso8601, first["debut"]
+    assert_equal true, class_sessions.second["journee"]
+    assert_equal AcademyActivitiesResource.lien_session(long), first["url"]
+    assert_equal AcademyActivitiesResource.lien_session(day), class_sessions.second["url"]
   end
 
   test "sans le grant academio dans ce hub : 403" do
@@ -153,8 +153,8 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
   end
 
   test "isolation : un type d'un autre hub n'existe pas (404)" do
-    ailleurs = hubs(:catalunya).training_types.create!(name: "Taille ailleurs", color: "#3B82F6")
-    get "/api/v1/my/academy/types/#{ailleurs.id}/sessions"
+    elsewhere = hubs(:catalunya).training_types.create!(name: "Taille ailleurs", color: "#3B82F6")
+    get "/api/v1/my/academy/types/#{elsewhere.id}/sessions"
     assert_response :not_found
   end
 end

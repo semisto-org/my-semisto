@@ -142,10 +142,10 @@ class MarketplaceDuMembre
   # du membre (`MySemisto::MarketplaceController#load_semisto_wallet`).
   def semos
     wallet = SemosAccount.wallet_of(member)
-    bons = member.semos_redemptions.includes(:promo_codes, outlet: %i[pole training_type]).recent_first.limit(SemosOutletScreen::VOUCHERS_LIMIT)
+    vouchers = member.semos_redemptions.includes(:promo_codes, outlet: %i[pole training_type]).recent_first.limit(SemosOutletScreen::VOUCHERS_LIMIT)
     {
       wallet: wallet && { status: wallet.status, balance_cents: wallet.balance_cents, spendable_cents: [ wallet.balance_cents - wallet.floor_cents.to_i, 0 ].max },
-      vouchers: bons.map { SemosOutletScreen.voucher_json(_1) }
+      vouchers: vouchers.map { SemosOutletScreen.voucher_json(_1) }
     }
   end
 

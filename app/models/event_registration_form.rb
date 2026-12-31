@@ -45,8 +45,8 @@ class EventRegistrationForm < ApplicationRecord
   end
 
   def event_over?(now = Time.current)
-    fin = schedule_entry.ends_at || schedule_entry.starts_at
-    fin.present? && fin < now
+    finish = schedule_entry.ends_at || schedule_entry.starts_at
+    finish.present? && finish < now
   end
 
   def closed_reason(now = Time.current)
@@ -67,14 +67,14 @@ class EventRegistrationForm < ApplicationRecord
   # Remplace la liste des champs depuis l'éditeur. Chaque entrée garde son `id`
   # (ou en reçoit un neuf) ; l'ordre est celui de `position`.
   def assign_fields(raw)
-    entrees = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
-    liste = entrees.values.sort_by { |f| f["position"].to_i }
+    entries = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
+    list = entries.values.sort_by { |f| f["position"].to_i }
     # Un id déjà pris dans la même liste en reçoit un neuf : deux champs qui
     # partageraient un id mêleraient leurs réponses.
-    vus = Set.new
-    self.fields = liste.filter_map { |f| normalize_field(f) }.each do |champ|
-      champ["id"] = self.class.new_field_id while vus.include?(champ["id"])
-      vus << champ["id"]
+    seen = Set.new
+    self.fields = list.filter_map { |f| normalize_field(f) }.each do |field|
+      field["id"] = self.class.new_field_id while seen.include?(field["id"])
+      seen << field["id"]
     end
   end
 

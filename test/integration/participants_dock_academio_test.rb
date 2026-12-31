@@ -21,7 +21,7 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     list = project.participant_list_root(creator: @user)
     inscrire(project, list, "Léa", "Martin")
-    seance = planifier_seance(project, "Week-end 1", 4.days.from_now)
+    class_session = planifier_seance(project, "Week-end 1", 4.days.from_now)
 
     get project_path(project, ancienne: 1)
     assert_response :success
@@ -35,7 +35,7 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", participant_list_path(list), text: I18n.t("ui.tool_participant_list")
 
     # 2026-10-28 — la tuile et son aperçu sont devenus un ONGLET du projet.
-    assert seance
+    assert class_session
   end
 
   test "dock d'un projet non-academy : l'outil Participants reste affiché inline" do
@@ -65,10 +65,10 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
                        title: contact.display_name)
   end
 
-  def planifier_seance(project, titre, at)
+  def planifier_seance(project, title, at)
     schedule = project.install_tool!(kind: "schedule", creator: @user).root_recording
     Recording.compose!(bucket: project, creator: @user, parent: schedule,
                        recordable: ScheduleEntry.new(starts_at: at.change(hour: 9), ends_at: at.change(hour: 17)),
-                       title: titre)
+                       title: title)
   end
 end

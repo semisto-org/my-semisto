@@ -484,8 +484,8 @@ module RedirectionReact
     # inscriptions, des tarifs ou des packs (`donnees`), son écran `/app/projects/:projet/participants/:liste`, où `?collect=`
     # ouvre « Encaisser » sur une ligne (la page d'une formation, elle, mène à `/app/academy/sessions/:id` hors de cette table).
     "participant_lists#show" => ->(p, id) do
-      projet = "#{PROJETS}/#{p["project"].to_i}"
-      p["donnees"].present? ? avec("#{projet}/participants/#{id}", p, "collect") : projet
+      project = "#{PROJETS}/#{p["project"].to_i}"
+      p["donnees"].present? ? avec("#{project}/participants/#{id}", p, "collect") : project
     end,
     "hub_settings/dashboard#index" => ->(_p, _id) { REGLAGES_SIMPLES },
     "hub_settings/trash#index" => ->(_p, _id) { "#{REGLAGES}/trash" },
@@ -659,12 +659,12 @@ module RedirectionReact
     # défaut quand aucune n'est demandée, l'année d'un exercice) : il PRIME sur les
     # paramètres de la requête ; nil dit « la garde n'a rien retenu » : le paramètre de
     # la requête (une structure d'un autre hub, une personne hors liste) tombe.
-    def chemin(cle, params = {}, id: nil, **retenus)
+    def chemin(key, params = {}, id: nil, **retained)
       params = (params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h).stringify_keys
       params = LegacyPathRedirect.current_params(params)
-      LegacyPathRedirect.current_params(retenus.stringify_keys)
+      LegacyPathRedirect.current_params(retained.stringify_keys)
                         .each { |name, value| value.nil? ? params.delete(name) : params[name] = value.to_s }
-      ENTREES.fetch(cle).call(params, id&.to_i)
+      ENTREES.fetch(key).call(params, id&.to_i)
     end
 
     # Le Rapprochement React d'après les paramètres de la page v1 (`vue`, `account`, `direction`, `month`, `q`, `page`,
@@ -679,21 +679,21 @@ module RedirectionReact
     # Un coffre « Docs & fichiers » : `sort` (le tri de la v1, jamais le défaut) devient `tri`, `type` (dossiers, documents,
     # fichiers, liens cloud) devient `type` en français, `file_type` (l'extension) devient `fichier`.
     def coffre(base, params)
-      tri = params["sort"].presence_in(%w[name recent manual])
+      sort = params["sort"].presence_in(%w[name recent manual])
       type = { "folders" => "folders", "documents" => "documents", "uploads" => "files", "cloud_links" => "links" }[params["type"]]
-      avec(base, params.merge("sort" => tri, "type" => type), "sort", "type", "extension" => "file_type")
+      avec(base, params.merge("sort" => sort, "type" => type), "sort", "type", "extension" => "file_type")
     end
 
     # Ajoute au chemin les paramètres demandés quand la requête les porte : un nom
     # (même nom des deux côtés) ou « nom React » => « nom v1 ». Seules les valeurs
     # simples passent (jamais un tableau ni un hash forgé), jamais une valeur vide.
-    def avec(base, params, *memes, **renommes)
-      cles = memes.to_h { |k| [ k, k ] }.merge(renommes.transform_keys(&:to_s))
-      requete = cles.filter_map do |react, v1|
-        valeur = params[v1]
-        [ react, valeur.to_s ] if valeur.is_a?(String) && valeur.present?
+    def avec(base, params, *same, **renamed)
+      keys = same.to_h { |k| [ k, k ] }.merge(renamed.transform_keys(&:to_s))
+      query = keys.filter_map do |react, v1|
+        value = params[v1]
+        [ react, value.to_s ] if value.is_a?(String) && value.present?
       end
-      requete.empty? ? base : "#{base}?#{requete.to_h.to_query}"
+      query.empty? ? base : "#{base}?#{query.to_h.to_query}"
     end
   end
 end

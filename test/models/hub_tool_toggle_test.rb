@@ -62,17 +62,17 @@ class HubToolToggleTest < ActiveSupport::TestCase
   # hérite sans savoir qu'un hub a éteint quoi que ce soit.
   test "Tool.visible exclut le type éteint du hub, et de lui seul" do
     user = users(:one)
-    ici = Project.create!(hub: @hub, name: "Ici", kind: "circle", creator: user)
-    ailleurs = Project.create!(hub: @autre, name: "Ailleurs", kind: "circle", creator: user)
-    outil_ici = ici.install_tool!(kind: "card_table", creator: user)
-    outil_ailleurs = ailleurs.install_tool!(kind: "card_table", creator: user)
+    here = Project.create!(hub: @hub, name: "Ici", kind: "circle", creator: user)
+    elsewhere = Project.create!(hub: @autre, name: "Ailleurs", kind: "circle", creator: user)
+    tool_here = here.install_tool!(kind: "card_table", creator: user)
+    tool_elsewhere = elsewhere.install_tool!(kind: "card_table", creator: user)
 
     @hub.disable_tool!("card_table")
 
-    assert_not_includes ici.tools.visible(@hub.reload), outil_ici
-    assert_includes ailleurs.tools.visible(@autre), outil_ailleurs
-    assert_not outil_ici.shown?(@hub), "`shown?` est la même règle, à l'instance"
-    assert outil_ailleurs.shown?(@autre)
+    assert_not_includes here.tools.visible(@hub.reload), tool_here
+    assert_includes elsewhere.tools.visible(@autre), tool_elsewhere
+    assert_not tool_here.shown?(@hub), "`shown?` est la même règle, à l'instance"
+    assert tool_elsewhere.shown?(@autre)
   end
 
   # Le masquage PRODUIT reste au-dessus du réglage de hub : un type non
@@ -84,16 +84,16 @@ class HubToolToggleTest < ActiveSupport::TestCase
 
   test "le compteur d'usage ne compte que les projets vivants" do
     user = users(:one)
-    avant = @hub.projects_using_tool_counts.fetch("card_table", 0)
+    before = @hub.projects_using_tool_counts.fetch("card_table", 0)
 
-    vivant = Project.create!(hub: @hub, name: "Vivant", kind: "circle", creator: user)
-    vivant.install_tool!(kind: "card_table", creator: user)
-    gabarit = Project.create!(hub: @hub, name: "Gabarit", kind: "circle", creator: user, is_template: true)
-    gabarit.install_tool!(kind: "card_table", creator: user)
-    corbeille = Project.create!(hub: @hub, name: "Jeté", kind: "circle", creator: user, status: "trashed")
-    corbeille.install_tool!(kind: "card_table", creator: user)
+    live = Project.create!(hub: @hub, name: "Vivant", kind: "circle", creator: user)
+    live.install_tool!(kind: "card_table", creator: user)
+    template = Project.create!(hub: @hub, name: "Gabarit", kind: "circle", creator: user, is_template: true)
+    template.install_tool!(kind: "card_table", creator: user)
+    trash = Project.create!(hub: @hub, name: "Jeté", kind: "circle", creator: user, status: "trashed")
+    trash.install_tool!(kind: "card_table", creator: user)
 
-    assert_equal avant + 1, @hub.projects_using_tool_counts.fetch("card_table", 0),
+    assert_equal before + 1, @hub.projects_using_tool_counts.fetch("card_table", 0),
       "un gabarit et un projet à la corbeille ne sont pas des projets qu'on ouvre"
   end
 end

@@ -29,9 +29,9 @@ class MessagesDuProjet
 
   # `q` : le « Filtrer… » de la v1, un filtre de VUE (le titre ET le corps, accents ignorés) ; `tri` : l'un des trois
   # tris de `MessageBoardTri` (le plus récent sinon). Les épinglés restent en tête, filtrés comme le reste.
-  def initialize(user, projet, hub, tableau_id: nil, q: nil, tri: nil)
+  def initialize(user, project, hub, tableau_id: nil, q: nil, tri: nil)
     @user = user
-    @projet = projet
+    @projet = project
     @hub = hub
     @q = q.is_a?(String) ? q.strip.presence : nil
     @tri = MessageBoardTri.normaliser(tri)
@@ -114,30 +114,30 @@ class MessagesDuProjet
     # Passé en sous-requête plutôt qu'en jointure, sinon le `DISTINCT` de `search` se disputerait avec le tri
     # « dernier commentaire », qui trie sur une expression absente du SELECT (comme la v1).
     base = base.where(id: Recording.search(@q).select(:id)) if @q
-    lignes = MessageBoardTri.trier(base, @tri).includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
-    ids = lignes.map(&:id)
-    commentaires = Recording.where(parent_id: ids, recordable_type: "Comment").active.group(:parent_id).count
-    lus = Read.where(user: user, recording_id: ids).pluck(:recording_id).to_set
-    epingles, autres = lignes.partition { |r| r.recordable.pinned? }
-    (epingles.sort_by { |r| r.recordable.pinned_at } + autres)
-      .map { |r| ligne(r, commentaires[r.id].to_i, lus.include?(r.id)) }
+    rows = MessageBoardTri.trier(base, @tri).includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
+    ids = rows.map(&:id)
+    comments = Recording.where(parent_id: ids, recordable_type: "Comment").active.group(:parent_id).count
+    read = Read.where(user: user, recording_id: ids).pluck(:recording_id).to_set
+    pinned, other = rows.partition { |r| r.recordable.pinned? }
+    (pinned.sort_by { |r| r.recordable.pinned_at } + other)
+      .map { |r| ligne(r, comments[r.id].to_i, read.include?(r.id)) }
   end
 
-  def ligne(recording, commentaires, lu)
+  def ligne(recording, comments, read)
     message = recording.recordable
-    categorie = message.message_category
+    category = message.message_category
     # Un message d'avant le référentiel garde sa valeur libre (`category_label`).
-    libelle = message.category_label.presence
+    label = message.category_label.presence
     {
       id: recording.id,
       title: recording.title,
-      category: libelle && { id: categorie&.id, label: libelle },
+      category: label && { id: category&.id, label: label },
       auteur: recording.creator && { id: recording.creator.id, name: recording.creator.display_name },
       created_at: recording.created_at.iso8601,
       extrait: message.body.to_plain_text.to_s.squish.truncate(EXTRAIT_MAX).presence,
-      commentaires: commentaires,
+      commentaires: comments,
       epingle: message.pinned?,
-      lu: lu
+      lu: read
     }
   end
 end

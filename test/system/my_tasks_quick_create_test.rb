@@ -13,9 +13,9 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
     @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user)
     schedule = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     type = @hub.meeting_types.create!(name: "Cercle Pépinière")
-    quand = 3.days.from_now.change(hour: 14)
+    at_time = 3.days.from_now.change(hour: 14)
     @reunion = Recording.compose!(bucket: @projet, creator: @user, parent: schedule,
-      recordable: ScheduleEntry.new(starts_at: quand, ends_at: quand + 2.hours, meeting_type: type),
+      recordable: ScheduleEntry.new(starts_at: at_time, ends_at: at_time + 2.hours, meeting_type: type),
       title: "Cercle Pépinière de novembre").recordable
     @reunion.designate_organizers!([ @user.id ])
     sign_in_as @user
@@ -30,7 +30,7 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
 
   test "créer une tâche de projet, un point de réunion et un rappel sans quitter la popup" do
     ouvrir_popup
-    depart = current_path
+    departure = current_path
 
     find("[data-testid=quick-task-open]").click
     assert_selector "[data-testid=quick-task-title]", visible: true
@@ -45,7 +45,7 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
     find("[data-testid=quick-task-submit]").click
     assert_selector "[data-testid=quick-task-done]", text: "Tâche ajoutée à « Verger nord »"
     assert_selector "[data-testid=my-task]", text: "Commander les tuteurs"
-    assert_equal depart, current_path
+    assert_equal departure, current_path
 
     # Pour une réunion : l'échéance disparaît, la liste des réunions apparaît.
     find("label", text: "Pour une réunion").click
@@ -64,16 +64,16 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
     find("[data-testid=quick-task-submit]").click
     assert_selector "[data-testid=my-reminder]", text: "Rappeler le notaire"
     screenshot_desktop("3-rappel-dans-mes-taches")
-    assert_equal depart, current_path
+    assert_equal departure, current_path
   end
 
   private
 
   # Le projet ne demande que la vue large (instructions du projet).
-  def screenshot_desktop(nom)
+  def screenshot_desktop(name)
     dir = Rails.root.join("tmp", "screenshots", "mes-taches-creation")
     FileUtils.mkdir_p(dir)
     page.driver.browser.manage.window.resize_to(*DESKTOP)
-    page.save_screenshot(dir.join("#{nom}-desktop.png").to_s)
+    page.save_screenshot(dir.join("#{name}-desktop.png").to_s)
   end
 end

@@ -19,51 +19,51 @@
 SEUIL_ECRASANT = 0.7
 
 ActiveRecord::Base.while_preventing_writes do
-  mois  = (Date.parse("#{ENV['MOIS']}-01") rescue Date.current.beginning_of_month)
-  plage = mois.beginning_of_month.beginning_of_day..mois.end_of_month.end_of_day
-  libelle = ->(kind) { I18n.t("enums.project_kind.#{kind}", locale: :fr, default: kind.to_s) }
+  month  = (Date.parse("#{ENV['MOIS']}-01") rescue Date.current.beginning_of_month)
+  range = month.beginning_of_month.beginning_of_day..month.end_of_month.end_of_day
+  label = ->(kind) { I18n.t("enums.project_kind.#{kind}", locale: :fr, default: kind.to_s) }
 
   puts "Relevé des pôles — projets à calendrier (outil Calendrier visible), hors corbeille et gabarits"
-  puts "Événements comptés sur #{I18n.l(mois, format: '%B %Y', locale: :fr)} (non annulés, à la date de début)"
+  puts "Événements comptés sur #{I18n.l(month, format: '%B %Y', locale: :fr)} (non annulés, à la date de début)"
   puts
 
-  alertes = []
+  alerts = []
   Hub.order(:id).each do |hub|
-    projets = Project.where(hub: hub, is_template: false).where.not(status: "trashed").with_calendar.to_a
-    next if projets.empty?
+    projects = Project.where(hub: hub, is_template: false).where.not(status: "trashed").with_calendar.to_a
+    next if projects.empty?
 
-    evenements = Recording.where(recordable_type: "ScheduleEntry", bucket_id: projets.map(&:id))
+    events = Recording.where(recordable_type: "ScheduleEntry", bucket_id: projects.map(&:id))
                           .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
-                          .where(se: { starts_at: plage, cancelled_at: nil })
-    evenements = evenements.active if evenements.respond_to?(:active)
-    par_projet = evenements.group(:bucket_id).count
+                          .where(se: { starts_at: range, cancelled_at: nil })
+    events = events.active if events.respond_to?(:active)
+    by_project = events.group(:bucket_id).count
 
-    puts "## #{hub.name} (hub #{hub.id}) — #{projets.size} projets à calendrier"
+    puts "## #{hub.name} (hub #{hub.id}) — #{projects.size} projets à calendrier"
     puts format("   %-18s %-8s %9s %9s %6s  %s", "pôle (kind)", "couleur", "projets", "archivés", "évts", "part")
-    total = projets.size
-    projets.group_by(&:kind).sort_by { |_, ps| -ps.size }.each do |kind, ps|
+    total = projects.size
+    projects.group_by(&:kind).sort_by { |_, ps| -ps.size }.each do |kind, ps|
       part = ps.size.fdiv(total)
-      nb_evts = ps.sum { |p| par_projet.fetch(p.id, 0) }
+      events_count = ps.sum { |p| by_project.fetch(p.id, 0) }
       puts format("   %-18s %-8s %9d %9d %6d  %5.1f %%",
-                  "#{libelle.call(kind)} (#{kind})", ApplicationController.helpers.pole_hex(kind),
-                  ps.size, ps.count(&:archived?), nb_evts, part * 100)
+                  "#{label.call(kind)} (#{kind})", ApplicationController.helpers.pole_hex(kind),
+                  ps.size, ps.count(&:archived?), events_count, part * 100)
       if total >= 5 && part >= SEUIL_ECRASANT
-        alertes << "#{hub.name} : « #{libelle.call(kind)} » porte #{ps.size}/#{total} projets à calendrier (#{(part * 100).round} %)"
+        alerts << "#{hub.name} : « #{label.call(kind)} » porte #{ps.size}/#{total} projets à calendrier (#{(part * 100).round} %)"
       end
     end
 
-    actifs = projets.reject(&:archived?).select { |p| par_projet[p.id].to_i.positive? }
-                    .sort_by { |p| -par_projet[p.id] }.first(15)
-    if actifs.any?
+    active = projects.reject(&:archived?).select { |p| by_project[p.id].to_i.positive? }
+                    .sort_by { |p| -by_project[p.id] }.first(15)
+    if active.any?
       puts "   Projets actifs qui ont des événements ce mois-là :"
-      actifs.each { |p| puts format("     · %-40s %-18s %3d évts", p.name.truncate(40), libelle.call(p.kind), par_projet[p.id]) }
+      active.each { |p| puts format("     · %-40s %-18s %3d évts", p.name.truncate(40), label.call(p.kind), by_project[p.id]) }
     end
     puts
   end
 
-  if alertes.any?
+  if alerts.any?
     puts "⚠ UN PÔLE ÉCRASE LES AUTRES :"
-    alertes.each { |a| puts "  · #{a}" }
+    alerts.each { |a| puts "  · #{a}" }
     puts "  → le calendrier sortira presque d'une seule couleur tant que les `kind` ne sont pas corrigés dans l'app."
   else
     puts "Aucun pôle n'écrase les autres (seuil #{(SEUIL_ECRASANT * 100).round} %)."

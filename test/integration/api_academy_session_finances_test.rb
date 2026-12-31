@@ -20,10 +20,10 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
                                 access: "invite_only", starts_on: Date.new(2026, 11, 14))
     [ @admin, @member ].each { |u| @activity.project_memberships.create!(user: u) }
     @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
-    tarif = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
+    rate = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
                                recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 60_000), title: "Plein tarif").recordable
-    @ada = inscrire!("Ada", tarif, paid: 60_000)
-    @bruno = inscrire!("Bruno", tarif, paid: 20_000)
+    @ada = inscrire!("Ada", rate, paid: 60_000)
+    @bruno = inscrire!("Bruno", rate, paid: 20_000)
     @hub.revenues.create!(name: "Subside régional", amount_excl_vat_euros: "100", vat_rate: "0", payment_method: "bank_transfer",
                           status: "received", received_at: Date.new(2026, 11, 2), project: @activity)
     other = Project.create!(hub: @hub, name: "Autre formation", kind: "academy", creator: @admin, access: "all_access")
@@ -33,10 +33,10 @@ class ApiAcademySessionFinancesTest < ActionDispatch::IntegrationTest
     # encaissé 800, autres recettes 100, dépenses 200 → net 700 : 350 au pot commun, 350 au pot Academy.
   end
 
-  def inscrire!(prenom, tarif, paid:)
-    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
+  def inscrire!(first_name, rate, paid:)
+    contact = @hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     rec = Recording.compose!(bucket: @activity, creator: @admin, parent: @list,
-                             recordable: Participant.new(contact: contact, status: "confirmed", source: "manual", participant_category: tarif), title: prenom)
+                             recordable: Participant.new(contact: contact, status: "confirmed", source: "manual", participant_category: rate), title: first_name)
     rec.recordable.payments.create!(amount_cents: paid, status: "paid", kind: "full", paid_at: Time.zone.local(2026, 11, 1, 10))
     rec
   end

@@ -93,13 +93,13 @@ class ConceptioRolesTest < ActionDispatch::IntegrationTest
   end
 
   test "the reader role is per design" do
-    autre = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: @user, access: "all_access")
-    autre_scene = Recording.compose!(bucket: autre, creator: @user, recordable: Concept.new, title: "Concept")
-    Tool.create!(project: autre, kind: "plan", root_recording: autre_scene, position: 99)
+    other = Project.create!(hub: @hub, name: "Autre design", kind: "design", creator: @user, access: "all_access")
+    other_scene = Recording.compose!(bucket: other, creator: @user, recordable: Concept.new, title: "Concept")
+    Tool.create!(project: other, kind: "plan", root_recording: other_scene, position: 99)
     become_reader
 
     assert_difference -> { Patch.count }, 1 do
-      post conception_patches_path, params: { concept_id: autre_scene.id, patch: { vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ].to_json } }
+      post conception_patches_path, params: { concept_id: other_scene.id, patch: { vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ].to_json } }
     end
   end
 end

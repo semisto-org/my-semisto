@@ -49,14 +49,14 @@ class ShortcutFocusComposerTest < ApplicationSystemTestCase
 
     # `activeElement` DANS l'éditeur du formulaire de commentaire — Lexxy place le
     # focus sur le contenteditable qu'il enveloppe, d'où le `contains`.
-    focus_dans_le_composeur = page.evaluate_script(<<~JS)
+    focus_in_composer = page.evaluate_script(<<~JS)
       (() => {
         const editeur = document.querySelector("[data-testid=comment-form] lexxy-editor")
         const actif = document.activeElement
         return !!editeur && !!actif && (editeur === actif || editeur.contains(actif))
       })()
     JS
-    assert focus_dans_le_composeur,
+    assert focus_in_composer,
       "⇧C doit poser le focus dans le composeur de commentaire — le sélecteur ciblait `trix-editor`, mort depuis Lexxy"
 
     screenshot_fullpage("800-shift-c-focus-composer")

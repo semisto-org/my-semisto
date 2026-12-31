@@ -19,9 +19,9 @@ class ScheduleEntryOrganizerTest < ActiveSupport::TestCase
 
   test "une personne n'organise qu'une fois le même événement" do
     @entry.organizers << @user
-    doublon = ScheduleEntryOrganizer.new(schedule_entry: @entry, user: @user)
-    assert_not doublon.valid?
-    assert_includes doublon.errors.attribute_names, :user_id
+    duplicate = ScheduleEntryOrganizer.new(schedule_entry: @entry, user: @user)
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors.attribute_names, :user_id
   end
 
   test "organiser et participer sont deux listes INDÉPENDANTES" do
@@ -73,8 +73,8 @@ class ScheduleEntryOrganizerTest < ActiveSupport::TestCase
   test "un désigné à MOINS de 5 jours du début est marqué rappelé d'office" do
     @entry.update!(starts_at: 3.days.from_now)
     @entry.designate_organizers!([ @user.id ])
-    lien = ScheduleEntryOrganizer.find_by(schedule_entry: @entry, user: @user)
-    assert_not_nil lien.reminded_at, "sa désignation vient de le prévenir — le rappel J-5 n'a plus rien à dire"
+    link = ScheduleEntryOrganizer.find_by(schedule_entry: @entry, user: @user)
+    assert_not_nil link.reminded_at, "sa désignation vient de le prévenir — le rappel J-5 n'a plus rien à dire"
   end
 
   test "un désigné à PLUS de 5 jours du début attend son rappel" do

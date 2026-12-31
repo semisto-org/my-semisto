@@ -17,34 +17,34 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def session!(nom, hub: @hub, membre: @moi, kind: "academy", access: "invite_only")
-    projet = Project.create!(hub: hub, name: nom, kind: kind, academy_status: "planned",
+  def session!(name, hub: @hub, membre: @moi, kind: "academy", access: "invite_only")
+    project = Project.create!(hub: hub, name: name, kind: kind, academy_status: "planned",
                              registration_mode: "closed", creator: @moi, access: access, max_participants: 8)
-    projet.project_memberships.create!(user: membre)
-    projet.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if projet.tools.find_by(kind: "participant_list").nil?
-    projet
+    project.project_memberships.create!(user: membre)
+    project.install_tool!(kind: "participant_list", name: "Formation", creator: @moi) if project.tools.find_by(kind: "participant_list").nil?
+    project
   end
 
-  def tarif!(liste, libelle, prix, acompte: nil, quota: nil)
-    Recording.compose!(bucket: liste.bucket, creator: @moi, parent: liste,
-                       recordable: ParticipantCategory.new(label: libelle, price_cents: prix, deposit_cents: acompte.to_i, quota: quota), title: libelle)
+  def tarif!(list, label, price, acompte: nil, quota: nil)
+    Recording.compose!(bucket: list.bucket, creator: @moi, parent: list,
+                       recordable: ParticipantCategory.new(label: label, price_cents: price, deposit_cents: acompte.to_i, quota: quota), title: label)
   end
 
-  def inscrire!(prenom, statut, paye: 0, tarif: @base, liste: @liste, il_y_a: 0, **attrs)
-    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
+  def inscrire!(first_name, status, paye: 0, tarif: @base, liste: @liste, il_y_a: 0, **attrs)
+    contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: first_name, last_name: "Exemple", email: "#{first_name.downcase}@exemple.org")
     rec = Recording.compose!(bucket: liste.bucket, creator: @moi, parent: liste,
-                             recordable: Participant.new(contact: contact, status: statut, source: "manual",
+                             recordable: Participant.new(contact: contact, status: status, source: "manual",
                                                          participant_category_id: tarif.recordable_id, **attrs),
-                             title: prenom)
+                             title: first_name)
     rec.recordable.update_columns(created_at: il_y_a.days.ago) if il_y_a.positive?
     Payment.create!(participant: rec.recordable, kind: "deposit", amount_cents: paye, status: "paid", paid_at: Time.current) if paye.positive?
     rec
   end
 
-  def seance!(debut, fin = debut)
+  def seance!(start, finish = start)
     Recording.compose!(bucket: @session, creator: @moi,
-                       recordable: ScheduleEntry.new(starts_at: debut.in_time_zone.change(hour: 9),
-                                                     ends_at: fin.in_time_zone.change(hour: 17)))
+                       recordable: ScheduleEntry.new(starts_at: start.in_time_zone.change(hour: 9),
+                                                     ends_at: finish.in_time_zone.change(hour: 17)))
   end
 
   def lire(id = @liste.id, headers: {})
@@ -72,8 +72,8 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal [ emile.id ], s["annulees"].map { |l| l["id"] }
     assert_equal 30, s["jours_a_traiter"]
 
-    etats = (s["inscriptions"] + s["a_traiter"] + s["annulees"]).to_h { |l| [ l["id"], l.dig("paiement", "etat") ] }
-    assert_equal({ alice.id => "settled", bruno.id => "partial", carla.id => "unpaid", emile.id => "refund_due" }, etats)
+    states = (s["inscriptions"] + s["a_traiter"] + s["annulees"]).to_h { |l| [ l["id"], l.dig("paiement", "etat") ] }
+    assert_equal({ alice.id => "settled", bruno.id => "partial", carla.id => "unpaid", emile.id => "refund_due" }, states)
     assert_equal "Alice EXEMPLE", s["inscriptions"].first["nom"], "le nom comme la v1 (`display_name`)"
     assert_equal "Acompte reçu", s["inscriptions"].last.dig("paiement", "libelle")
     assert_equal 40, s["a_traiter"].first.dig("paiement", "attente_jours")
@@ -117,8 +117,8 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     fatou.recordable.update!(source: "form")
     assert lire["inscriptions"].first["photo_refused"]
 
-    enfant = tarif!(@liste, "Enfant", 5_000)
-    inscrire!("Gaston", "registered", tarif: enfant)
+    child = tarif!(@liste, "Enfant", 5_000)
+    inscrire!("Gaston", "registered", tarif: child)
     assert_equal [ "Participation", "Enfant" ], lire["inscriptions"].map { |x| x["tarif"] }
   end
 
@@ -127,8 +127,8 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_equal "Concevoir sa forêt comestible", s.dig("session", "nom")
     assert_equal "preparing", s.dig("session", "parcours", "cle")
     assert_equal false, s["lecture"]
-    cles = s["onglets"].map { |o| o["cle"] }
-    assert_equal %w[overview program inscrits tasks workflow attendance feedbacks documents emails budget finances], cles
+    keys = s["onglets"].map { |o| o["cle"] }
+    assert_equal %w[overview program inscrits tasks workflow attendance feedbacks documents emails budget finances], keys
     assert_equal "/app/academy/sessions/#{@liste.id}", s["onglets"][2]["url"]
     assert_equal "/app/academy/sessions/#{@liste.id}/overview", s["onglets"][0]["url"], "Aperçu est en v2"
     assert_equal "/app/academy/sessions/#{@liste.id}/attendance", s["onglets"][5]["url"], "Présences est en v2 (A3)"
@@ -138,11 +138,11 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   test "l'en-tête mène aux salons actifs de la session, dans la Messagerie" do
     @session.tools.where(kind: "campfire").find_each { |t| t.update!(enabled: false) }
-    actif = @session.install_tool!(kind: "campfire", name: "Groupe des participant·es", creator: @moi)
+    active = @session.install_tool!(kind: "campfire", name: "Groupe des participant·es", creator: @moi)
     @session.install_tool!(kind: "campfire", name: "Coulisses", creator: @moi).update!(enabled: false)
 
-    salons = lire.dig("session", "salons")
-    assert_equal [ { "nom" => "Groupe des participant·es", "url" => "/app/messaging/channel/#{actif.root_recording.id}" } ], salons
+    channels = lire.dig("session", "salons")
+    assert_equal [ { "nom" => "Groupe des participant·es", "url" => "/app/messaging/channel/#{active.root_recording.id}" } ], channels
   end
 
   test "inscriptions ouvertes : le lien public et son aperçu" do
@@ -186,22 +186,22 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   end
 
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
-    fermee = session!("Session fermée", membre: @autre)
-    inscrire!("Secret", "confirmed", liste: fermee.training_root, tarif: tarif!(fermee.training_root, "Adulte", 10_000))
+    closed = session!("Session fermée", membre: @autre)
+    inscrire!("Secret", "confirmed", liste: closed.training_root, tarif: tarif!(closed.training_root, "Adulte", 10_000))
     memberships(:one_wallonie).update_column(:role, "member")
-    get "/api/v1/my/academy/sessions/#{fermee.training_root.id}"
+    get "/api/v1/my/academy/sessions/#{closed.training_root.id}"
     assert_response :not_found
     assert_not_includes response.body, "Secret"
   end
 
   test "isolation : la liste d'un autre hub et un outil Participants hors Academy sortent en 404" do
     Membership.find_or_create_by!(user: @moi, hub: hubs(:catalunya)) { |m| m.role = "admin" }
-    ailleurs = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
-    get "/api/v1/my/academy/sessions/#{ailleurs.training_root.id}"
+    elsewhere = Current.set(user: @moi, hub: hubs(:catalunya)) { session!("Poda catalana", hub: hubs(:catalunya)) }
+    get "/api/v1/my/academy/sessions/#{elsewhere.training_root.id}"
     assert_response :not_found
 
-    cercle = session!("Cercle", kind: "circle")
-    get "/api/v1/my/academy/sessions/#{cercle.tools.find_by(kind: "participant_list").root_recording.id}"
+    circle = session!("Cercle", kind: "circle")
+    get "/api/v1/my/academy/sessions/#{circle.tools.find_by(kind: "participant_list").root_recording.id}"
     assert_response :not_found
   end
 
@@ -219,33 +219,33 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   # 2026-12-24 : une icône selon le mode de paiement, avant comme après l'argent reçu.
   test "la ligne dit comment l'argent est arrivé, ou le moyen choisi au formulaire tant que rien n'est reçu" do
-    attendu = inscrire!("Laure", "registered", form_data: { "payment_method" => "transfer" })
-    en_ligne = inscrire!("Marc", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
-    en_ligne.recordable.payments.sole.update!(stripe_payment_intent_id: "pi_test")
-    a_la_main = inscrire!("Nora", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
-    especes = inscrire!("Omar", "registered", paye: 30_000)
-    especes.recordable.payments.sole.update!(payment_method: "cash")
-    rien = inscrire!("Paul", "registered")
+    expected = inscrire!("Laure", "registered", form_data: { "payment_method" => "transfer" })
+    online = inscrire!("Marc", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
+    online.recordable.payments.sole.update!(stripe_payment_intent_id: "pi_test")
+    by_hand = inscrire!("Nora", "registered", paye: 30_000, form_data: { "payment_method" => "card" })
+    species = inscrire!("Omar", "registered", paye: 30_000)
+    species.recordable.payments.sole.update!(payment_method: "cash")
+    nothing = inscrire!("Paul", "registered")
 
-    methode = lire["inscriptions"].to_h { |l| [ l["id"], l.dig("paiement", "method") ] }
-    assert_equal({ "key" => "transfer", "label" => "Virement", "received_on" => nil }, methode[attendu.id])
-    assert_equal({ "key" => "card", "label" => "Carte", "received_on" => Date.current.iso8601 }, methode[en_ligne.id])
-    assert_equal "other", methode[a_la_main.id]["key"], "saisi à la main avant la colonne : on ne sait pas"
-    assert_equal "Espèces", methode[especes.id]["label"]
-    assert_nil methode[rien.id]
+    method = lire["inscriptions"].to_h { |l| [ l["id"], l.dig("paiement", "method") ] }
+    assert_equal({ "key" => "transfer", "label" => "Virement", "received_on" => nil }, method[expected.id])
+    assert_equal({ "key" => "card", "label" => "Carte", "received_on" => Date.current.iso8601 }, method[online.id])
+    assert_equal "other", method[by_hand.id]["key"], "saisi à la main avant la colonne : on ne sait pas"
+    assert_equal "Espèces", method[species.id]["label"]
+    assert_nil method[nothing.id]
   end
 
   test "encaisser dit comment l'argent est arrivé ; un moyen inconnu, ou sur un paiement en attente, est refusé" do
     rec = inscrire!("Quentin", "registered")
-    envoi = { participant_id: rec.recordable_id, amount_cents: 12_000, kind: "deposit", status: "paid" }
-    post "/api/v1/payments", headers: ORIGINE, params: envoi.merge(payment_method: "cash")
+    sending = { participant_id: rec.recordable_id, amount_cents: 12_000, kind: "deposit", status: "paid" }
+    post "/api/v1/payments", headers: ORIGINE, params: sending.merge(payment_method: "cash")
     assert_response :created
     assert_equal "cash", JSON.parse(response.body).dig("payment", "payment_method")
     assert_equal "cash", rec.recordable.payments.sole.payment_method
 
     assert_no_difference -> { Payment.count } do
-      [ { payment_method: "cheque" }, { payment_method: "gift_voucher" }, { payment_method: "cash", status: "pending" } ].each do |faux|
-        post "/api/v1/payments", headers: ORIGINE, params: envoi.merge(faux)
+      [ { payment_method: "cheque" }, { payment_method: "gift_voucher" }, { payment_method: "cash", status: "pending" } ].each do |no|
+        post "/api/v1/payments", headers: ORIGINE, params: sending.merge(no)
         assert_response :unprocessable_content
         assert_equal "invalid_payment_method", JSON.parse(response.body).dig("error", "code")
       end
@@ -266,8 +266,8 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
          params: { first_name: "Hugo", last_name: "Exemple", email: "hugo@exemple.org", participant_category_id: @base.id, status: "registered" }
     assert_response :created
     rec_id = JSON.parse(response.body).dig("participant", "recording_id")
-    ligne = lire["inscriptions"].find { |l| l["id"] == rec_id }
-    assert_equal "registered", ligne["statut"]
+    row = lire["inscriptions"].find { |l| l["id"] == rec_id }
+    assert_equal "registered", row["statut"]
 
     patch "/api/v1/participants/#{rec_id}", headers: ORIGINE, params: { status: "waitlist" }
     assert_response :success
@@ -280,23 +280,23 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
 
   test "encaisser : le paiement enregistré puis marqué payé, comme « Encaisser » en v1" do
     rec = inscrire!("Ines", "registered")
-    ligne = lire["inscriptions"].first
-    post "/api/v1/payments", headers: ORIGINE, params: { participant_id: ligne["participant_id"], amount_cents: 10_000, kind: "deposit" }
+    row = lire["inscriptions"].first
+    post "/api/v1/payments", headers: ORIGINE, params: { participant_id: row["participant_id"], amount_cents: 10_000, kind: "deposit" }
     assert_response :created
-    paiement = JSON.parse(response.body).dig("payment", "id")
-    post "/api/v1/payments/#{paiement}/mark_paid", headers: ORIGINE
+    payment = JSON.parse(response.body).dig("payment", "id")
+    post "/api/v1/payments/#{payment}/mark_paid", headers: ORIGINE
     assert_response :success
-    apres = lire["inscriptions"].find { |l| l["id"] == rec.id }
-    assert_equal [ "partial", 10_000 ], apres["paiement"].values_at("etat", "paye_cents")
+    after = lire["inscriptions"].find { |l| l["id"] == rec.id }
+    assert_equal [ "partial", 10_000 ], after["paiement"].values_at("etat", "paye_cents")
   end
 
   test "encaisser en un geste : status paid enregistre et marque payé ensemble ; un autre statut est refusé" do
     rec = inscrire!("Iris", "registered")
     post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec.recordable_id, amount_cents: 12_000, kind: "deposit", status: "paid" }
     assert_response :created
-    corps = JSON.parse(response.body)["payment"]
-    assert_equal [ "paid", 12_000 ], corps.values_at("status", "amount_cents")
-    assert_not_nil corps["paid_at"]
+    body = JSON.parse(response.body)["payment"]
+    assert_equal [ "paid", 12_000 ], body.values_at("status", "amount_cents")
+    assert_not_nil body["paid_at"]
     assert_equal 12_000, lire["inscriptions"].find { |l| l["id"] == rec.id }.dig("paiement", "paye_cents")
 
     assert_no_difference -> { Payment.count } do
@@ -318,30 +318,30 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   end
 
   test "le tarif d'une inscription est un tarif de SA session, à la création comme à la modification" do
-    autre = session!("Autre session")
-    tarif_ailleurs = tarif!(autre.training_root, "Tarif d'ailleurs", 5_000)
+    other = session!("Autre session")
+    rate_elsewhere = tarif!(other.training_root, "Tarif d'ailleurs", 5_000)
     post "/api/v1/participant_lists/#{@liste.id}/participants", headers: ORIGINE,
-         params: { first_name: "Lou", last_name: "Exemple", email: "lou@exemple.org", participant_category_id: tarif_ailleurs.id }
+         params: { first_name: "Lou", last_name: "Exemple", email: "lou@exemple.org", participant_category_id: rate_elsewhere.id }
     assert_response :unprocessable_content
     assert_nil Participant.joins(:contact).find_by(contacts: { email: "lou@exemple.org" })
 
     rec = inscrire!("Max", "registered")
-    patch "/api/v1/participants/#{rec.id}", headers: ORIGINE, params: { participant_category_id: tarif_ailleurs.id }
+    patch "/api/v1/participants/#{rec.id}", headers: ORIGINE, params: { participant_category_id: rate_elsewhere.id }
     assert_response :unprocessable_content
     assert_equal @base.recordable_id, rec.recordable.reload.participant_category_id
 
-    deuxieme = tarif!(@liste, "Réduit", 20_000)
-    patch "/api/v1/participants/#{rec.id}", headers: ORIGINE, params: { participant_category_id: deuxieme.id }
+    second = tarif!(@liste, "Réduit", 20_000)
+    patch "/api/v1/participants/#{rec.id}", headers: ORIGINE, params: { participant_category_id: second.id }
     assert_response :success
-    assert_equal deuxieme.recordable_id, rec.recordable.reload.participant_category_id
+    assert_equal second.recordable_id, rec.recordable.reload.participant_category_id
   end
 
   test "relancer l'acompte depuis la ligne : une fois par jour, et rien quand il n'y a rien à relancer" do
     rec = inscrire!("Nina", "registered")
     rec.recordable.payments.create!(amount_cents: 10_000, kind: "deposit", status: "pending")
-    ligne = lire["a_traiter"].find { |l| l["id"] == rec.id } || lire["inscriptions"].find { |l| l["id"] == rec.id }
-    assert_not_nil ligne.dig("paiement", "attente_jours"), "la ligne attend l'acompte : l'écran offre la relance"
-    assert_not ligne.key?("encaisser_v1"), "the payment plan is edited in v2 now"
+    row = lire["a_traiter"].find { |l| l["id"] == rec.id } || lire["inscriptions"].find { |l| l["id"] == rec.id }
+    assert_not_nil row.dig("paiement", "attente_jours"), "la ligne attend l'acompte : l'écran offre la relance"
+    assert_not row.key?("encaisser_v1"), "the payment plan is edited in v2 now"
 
     post "/api/v1/participants/#{rec.id}/remind_deposit", headers: ORIGINE
     assert_response :success
@@ -350,8 +350,8 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     assert_response :conflict
     assert_equal "deposit_reminder_already_today", JSON.parse(response.body).dig("error", "code")
 
-    payee = inscrire!("Olga", "confirmed", paye: 30_000)
-    post "/api/v1/participants/#{payee.id}/remind_deposit", headers: ORIGINE
+    paid = inscrire!("Olga", "confirmed", paye: 30_000)
+    post "/api/v1/participants/#{paid.id}/remind_deposit", headers: ORIGINE
     assert_response :unprocessable_content
     assert_equal "nothing_to_remind", JSON.parse(response.body).dig("error", "code")
   end
@@ -359,11 +359,11 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   test "marquer une échéance payée depuis la ligne" do
     rec = inscrire!("Jules", "registered")
     plan = PaymentPlan.create!(participant: rec.recordable)
-    acompte = plan.payment_installments.create!(label: "Acompte", due_on: Date.current, amount_cents: 10_000)
+    deposit = plan.payment_installments.create!(label: "Acompte", due_on: Date.current, amount_cents: 10_000)
     plan.payment_installments.create!(label: "Solde", due_on: Date.current + 30, amount_cents: 20_000)
     assert_equal [ false, false ], lire["inscriptions"].first.dig("echeancier", "echeances").map { |e| e["payee"] }
 
-    post "/api/v1/participants/#{rec.id}/payment_plan/installments/#{acompte.id}/mark_paid", headers: ORIGINE
+    post "/api/v1/participants/#{rec.id}/payment_plan/installments/#{deposit.id}/mark_paid", headers: ORIGINE
     assert_response :success
     l = lire["inscriptions"].first
     assert_equal [ true, false ], l.dig("echeancier", "echeances").map { |e| e["payee"] }
@@ -371,10 +371,10 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
   end
 
   test "les gestes suivent la garde v1 : une session d'un autre projet fermé reste hors d'atteinte" do
-    fermee = session!("Session fermée", membre: @autre)
-    secret = inscrire!("Secret", "registered", liste: fermee.training_root, tarif: tarif!(fermee.training_root, "Tarif", 10_000))
+    closed = session!("Session fermée", membre: @autre)
+    secret = inscrire!("Secret", "registered", liste: closed.training_root, tarif: tarif!(closed.training_root, "Tarif", 10_000))
     memberships(:one_wallonie).update_column(:role, "member")
-    post "/api/v1/participant_lists/#{fermee.training_root.id}/participants", headers: ORIGINE, params: { first_name: "X", last_name: "Y", email: "x@exemple.org" }
+    post "/api/v1/participant_lists/#{closed.training_root.id}/participants", headers: ORIGINE, params: { first_name: "X", last_name: "Y", email: "x@exemple.org" }
     assert_response :not_found
     patch "/api/v1/participants/#{secret.id}", headers: ORIGINE, params: { status: "cancelled" }
     assert_response :not_found

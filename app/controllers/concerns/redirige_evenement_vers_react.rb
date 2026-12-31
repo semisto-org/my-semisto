@@ -10,10 +10,10 @@ module RedirigeEvenementVersReact
 
   private
 
-  def redirige_evenement_vers_react(recording, **retenus)
+  def redirige_evenement_vers_react(recording, **retained)
     return false if turbo_frame_request?
     return false unless Recording.visible_to(Current.user, current_hub).where(status: %w[active archived]).exists?(recording.id)
 
-    redirige_vers_react(id: recording.id, hub: current_hub.id, **retenus)
+    redirige_vers_react(id: recording.id, hub: current_hub.id, **retained)
   end
 end

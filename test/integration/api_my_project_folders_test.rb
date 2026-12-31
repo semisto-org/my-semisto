@@ -23,18 +23,18 @@ class ApiMyProjectFoldersTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
   end
 
-  def projet(nom, membres: [ @moi ], hub: @hub)
+  def projet(name, membres: [ @moi ], hub: @hub)
     Current.set(user: @autre, hub: hub) do
-      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @autre, access: "invite_only")
       ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
       @coffre = p.install_tool!(kind: "vault", creator: @autre).root_recording
       p
     end
   end
 
-  def dossier(projet, titre, parent: @coffre)
-    Current.set(user: @autre, hub: projet.hub) do
-      Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Vault.new, title: titre)
+  def dossier(project, title, parent: @coffre)
+    Current.set(user: @autre, hub: project.hub) do
+      Recording.compose!(bucket: project, creator: @autre, parent: parent, recordable: Vault.new, title: title)
     end
   end
 
@@ -47,8 +47,8 @@ class ApiMyProjectFoldersTest < ActionDispatch::IntegrationTest
     plans = dossier(p, "Plans")
     post base(p), params: { vault_id: plans.id, title: "  Relevés  " }, headers: ORIGINE, as: :json
     assert_response :created
-    cree = Recording.find(corps.dig("folder", "id"))
-    assert_equal [ "Vault", plans.id, "Relevés" ], [ cree.recordable_type, cree.parent_id, cree.title ]
+    created = Recording.find(corps.dig("folder", "id"))
+    assert_equal [ "Vault", plans.id, "Relevés" ], [ created.recordable_type, created.parent_id, created.title ]
 
     post base(p), params: { title: "À la racine" }, headers: ORIGINE, as: :json
     assert_equal @coffre.id, Recording.find(corps.dig("folder", "id")).parent_id
@@ -74,26 +74,26 @@ class ApiMyProjectFoldersTest < ActionDispatch::IntegrationTest
     p = projet("Verger")
     plans = dossier(p, "Plans")
     photos = dossier(p, "Photos")
-    anciens = dossier(p, "Anciens", parent: plans)
-    loin = dossier(p, "Loin", parent: photos)
+    former = dossier(p, "Anciens", parent: plans)
+    far = dossier(p, "Loin", parent: photos)
 
     get "#{base(p)}/#{plans.id}/destinations"
     assert_equal [ "Photos" ], corps["destinations"].map { _1["title"] }
-    get "#{base(p)}/#{anciens.id}/destinations"
+    get "#{base(p)}/#{former.id}/destinations"
     assert_equal [ [ @coffre.id, true ] ], corps["destinations"].map { [ _1["id"], _1["plus_haut"] ] }
 
-    patch "#{base(p)}/#{plans.id}/move", params: { target_id: loin.id }, headers: ORIGINE, as: :json
+    patch "#{base(p)}/#{plans.id}/move", params: { target_id: far.id }, headers: ORIGINE, as: :json
     assert_equal "invalid_destination", erreur
-    patch "#{base(p)}/#{plans.id}/move", params: { target_id: anciens.id }, headers: ORIGINE, as: :json
+    patch "#{base(p)}/#{plans.id}/move", params: { target_id: former.id }, headers: ORIGINE, as: :json
     assert_equal "invalid_destination", erreur
     assert_equal @coffre.id, plans.reload.parent_id
 
     patch "#{base(p)}/#{plans.id}/move", params: { target_id: photos.id }, headers: ORIGINE, as: :json
     assert_response :success
     assert_equal photos.id, plans.reload.parent_id
-    patch "#{base(p)}/#{anciens.id}/move", params: { target_id: photos.id }, headers: ORIGINE, as: :json
+    patch "#{base(p)}/#{former.id}/move", params: { target_id: photos.id }, headers: ORIGINE, as: :json
     assert_response :success
-    assert_equal photos.id, anciens.reload.parent_id
+    assert_equal photos.id, former.reload.parent_id
 
     get "#{base(p)}/#{@coffre.id}/destinations"
     assert_equal "root_folder", erreur
@@ -102,13 +102,13 @@ class ApiMyProjectFoldersTest < ActionDispatch::IntegrationTest
   test "un dossier d'un autre projet : 404" do
     p = projet("Verger")
     dossier(p, "Plans")
-    autre = projet("Ailleurs")
-    ailleurs = dossier(autre, "Ailleurs")
-    post base(p), params: { vault_id: ailleurs.id, title: "Intrus" }, headers: ORIGINE, as: :json
+    other = projet("Ailleurs")
+    elsewhere = dossier(other, "Ailleurs")
+    post base(p), params: { vault_id: elsewhere.id, title: "Intrus" }, headers: ORIGINE, as: :json
     assert_response :not_found
-    patch "#{base(p)}/#{ailleurs.id}", params: { title: "Piraté" }, headers: ORIGINE, as: :json
+    patch "#{base(p)}/#{elsewhere.id}", params: { title: "Piraté" }, headers: ORIGINE, as: :json
     assert_response :not_found
-    assert_equal "Ailleurs", ailleurs.reload.title
+    assert_equal "Ailleurs", elsewhere.reload.title
   end
 
   test "un lecteur ne crée, ne renomme ni ne déplace : 403 read_only_project" do

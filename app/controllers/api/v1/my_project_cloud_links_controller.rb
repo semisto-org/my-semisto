@@ -29,8 +29,8 @@ module Api
       def create
         in_project_hub do |project, hub|
           composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
-          if (refus = link_field_error)
-            next render_error(refus[0], :unprocessable_content, field: refus[1])
+          if (refusal = link_field_error)
+            next render_error(refusal[0], :unprocessable_content, field: refusal[1])
           end
 
           recording = CloudLink.post!(composer.vault, creator: Current.user, url: UrlWeb.normaliser(params[:url]), service: service_param,
@@ -65,8 +65,8 @@ module Api
         in_project_hub do |project, hub|
           page = LienCloudDuProjet.new(Current.user, project, hub, params[:id])
           next render_read_only_project unless project.writable_by?(Current.user)
-          if (refus = link_field_error(partial: true))
-            next render_error(refus[0], :unprocessable_content, field: refus[1])
+          if (refusal = link_field_error(partial: true))
+            next render_error(refusal[0], :unprocessable_content, field: refusal[1])
           end
           next render_error("notes_not_editable", :unprocessable_content) if params.key?(:notes) && !page.notes_editable?
 
