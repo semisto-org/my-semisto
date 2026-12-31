@@ -37,9 +37,9 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
       const colonnes = [...document.querySelector("[data-testid=project-settings-columns]").children]
         .map((c) => c.getBoundingClientRect())
       return {
-        bas: r.bottom, barre: barre.top, haut_ecran: window.innerHeight,
+        bas: r.bottom, bar: barre.top, haut_ecran: window.innerHeight,
         defile: panneau.scrollHeight > panneau.clientHeight + 1,
-        colonnes: colonnes.map((c) => ({ x: Math.round(c.left), y: Math.round(c.top) }))
+        columns: colonnes.map((c) => ({ x: Math.round(c.left), y: Math.round(c.top) }))
       }
     })()
   JS

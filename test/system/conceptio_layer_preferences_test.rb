@@ -181,7 +181,7 @@ class ConceptioLayerPreferencesTest < ApplicationSystemTestCase
         document.querySelector("[data-testid=layer-eye-plants]").click()
         const avant = window.__ecrituresPrefs
         window.dispatchEvent(new Event("pagehide"))
-        return { avant: avant, apres: window.__ecrituresPrefs }
+        return { before: avant, after: window.__ecrituresPrefs }
       })()
     JS
 

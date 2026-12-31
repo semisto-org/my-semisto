@@ -96,8 +96,8 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
       (() => {
         const puce = (t) => document.querySelector(`[data-testid=cal-event][title*="${t}"]`)
         const lire = (n) => ({
-          fond: getComputedStyle(n).backgroundColor,
-          encre: getComputedStyle(n.querySelector("[data-testid=cal-event-title]")).color
+          background: getComputedStyle(n).backgroundColor,
+          ink: getComputedStyle(n.querySelector("[data-testid=cal-event-title]")).color
         })
         return { mienne: lire(puce("Weekly Academy")), autrui: lire(puce("Comite de pilotage")) }
       })()

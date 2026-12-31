@@ -147,9 +147,9 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
             // s'assombrirait pendant que l'en-tête resterait allumé. Un voile
             // qui couvre « la page sauf le haut de la page » n'est pas ce que
             // l'ISC demande, et seul ce point-ci le dit.
-            entete: [ 4, Math.round(entete.top + entete.height / 2) ],
+            header: [ 4, Math.round(entete.top + entete.height / 2) ],
             // Un point de BARRE : son fond, à droite de la dernière icône.
-            barre: [ window.innerWidth - 6, Math.round(barre.top + barre.height / 2) ],
+            bar: [ window.innerWidth - 6, Math.round(barre.top + barre.height / 2) ],
             // Le centre du pad et celui d'une icône de la barre — pour ISC-943.
             pad: [ Math.round(panneau.left + panneau.width / 2), Math.round(panneau.top + panneau.height / 2) ]
           }
@@ -172,12 +172,12 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
 
       closed = point_colors(points.slice("page", "header", "bar"))
 
-      puts "MESURE #{width} — " + %w[page entete barre].map { |n|
+      puts "MESURE #{width} — " + %w[page header bar].map { |n|
         "#{n} #{closed[n].inspect}→#{open[n].inspect}"
       }.join(" · ")
 
       # ── ISC-942, moitié 1 : la page ET l'en-tête s'assombrissent VRAIMENT. ───
-      %w[page entete].each do |name|
+      %w[page header].each do |name|
         drop = 1.0 - (luminance(open[name]) / luminance(closed[name]))
         assert drop >= MINIMAL_DROP,
           "à #{width} px, « #{name} » ne s'assombrit pas : #{closed[name].inspect} → #{open[name].inspect} " \

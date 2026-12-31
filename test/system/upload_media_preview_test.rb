@@ -133,9 +133,9 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
           const taux = Array.from(document.querySelectorAll('[data-testid^="playback-rate-"]'))
           const style = getComputedStyle(apercu)
           return {
-            limite: document.documentElement.clientWidth,
+            limit: document.documentElement.clientWidth,
             apercuDeborde: apercu.scrollWidth > apercu.clientWidth,
-            contenu: Math.round(apercu.clientWidth -
+            content: Math.round(apercu.clientWidth -
                                 parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)),
             gauche: Math.round(lecteur.getBoundingClientRect().left),
             droite: Math.round(lecteur.getBoundingClientRect().right),

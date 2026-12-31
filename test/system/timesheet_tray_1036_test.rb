@@ -163,11 +163,11 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
         temoin.className = 'select-sm';
         document.body.append(temoin);
         const t = getComputedStyle(temoin);
-        const attendu = { pr: t.paddingRight, pos: t.backgroundPosition, taille: t.backgroundSize };
+        const attendu = { pr: t.paddingRight, pos: t.backgroundPosition, size: t.backgroundSize };
         temoin.remove();
 
-        return { svg: b.querySelectorAll('svg').length, fond: s.backgroundImage !== 'none',
-                 pr: s.paddingRight, pos: s.backgroundPosition, taille: s.backgroundSize,
+        return { svg: b.querySelectorAll('svg').length, background: s.backgroundImage !== 'none',
+                 pr: s.paddingRight, pos: s.backgroundPosition, size: s.backgroundSize,
                  attendu: attendu };
       })()
     JS

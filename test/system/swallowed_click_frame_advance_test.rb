@@ -100,7 +100,7 @@ class SwallowedClickFrameAdvanceTest < ApplicationSystemTestCase
       page.evaluate_script("window.visitesObservees").any? { |url| url.to_s.include?("genus_id=") }
     end
 
-    assert_equal 0, page.evaluate_script("window.Turbo.session.gardeDeVisiteDeFrame.sautees"),
+    assert_equal 0, page.evaluate_script("window.Turbo.session.frameVisitGuard.skipped"),
                  "le garde a sauté une visite différée alors qu'aucune navigation ne lui disputait la place"
   end
 end

@@ -48,7 +48,7 @@ class TodosetFeedback1035SystemTest < ApplicationSystemTestCase
       const b = bloc.getBoundingClientRect()
       const p = plan.getBoundingClientRect()
       const c = courbe.getBoundingClientRect()
-      return { bloc: b.width, voie: p.width, courbe: c.width,
+      return { block: b.width, voie: p.width, courbe: c.width,
                sur_bloc: c.width / b.width, sur_voie: c.width / p.width,
                debordement: document.documentElement.scrollWidth - document.documentElement.clientWidth }
     })()

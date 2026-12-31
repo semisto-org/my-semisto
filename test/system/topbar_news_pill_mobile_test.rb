@@ -48,8 +48,8 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
         const p = pastille.getBoundingClientRect(), t = titre.getBoundingClientRect()
         return {
           viewport: window.innerWidth,
-          pastille: { gauche: Math.round(p.left), droite: Math.round(p.right), largeur: Math.round(p.width) },
-          titre: { gauche: Math.round(t.left), droite: Math.round(t.right) },
+          badge: { gauche: Math.round(p.left), droite: Math.round(p.right), largeur: Math.round(p.width) },
+          title: { gauche: Math.round(t.left), droite: Math.round(t.right) },
           recouvrement: Math.round(Math.max(0, Math.min(p.right, t.right) - Math.max(p.left, t.left)))
         }
       })(arguments[0])

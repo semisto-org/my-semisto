@@ -65,7 +65,7 @@ class FloatingPanelsTest < ApplicationSystemTestCase
         const el = document.elementFromPoint(x, y)
         recu[points[i][0]] = {
           dedans: !!el && panneau.contains(el),
-          quoi: el ? (el.getAttribute('data-testid') || (el.tagName.toLowerCase() + '.' + String(el.className || '').split(' ')[0])) : 'rien',
+          what: el ? (el.getAttribute('data-testid') || (el.tagName.toLowerCase() + '.' + String(el.className || '').split(' ')[0])) : 'rien',
           x: x, y: y
         }
       }
@@ -77,7 +77,7 @@ class FloatingPanelsTest < ApplicationSystemTestCase
         declencheurHaut: Math.round(d.top), declencheurBas: Math.round(d.bottom),
         coupeOverflow: getComputedStyle(coupe).overflowY,
         position: getComputedStyle(panneau).position,
-        vue: { largeur: document.documentElement.clientWidth, hauteur: document.documentElement.clientHeight },
+        view: { largeur: document.documentElement.clientWidth, hauteur: document.documentElement.clientHeight },
         recu: recu
       }
     })(arguments[0], arguments[1])
@@ -278,7 +278,7 @@ class FloatingPanelsTest < ApplicationSystemTestCase
           enLigne: panneau.getAttribute('style') || '',
           position: getComputedStyle(panneau).position,
           haut: Math.round(r.top), bas: Math.round(r.bottom),
-          vue: document.documentElement.clientHeight
+          view: document.documentElement.clientHeight
         }
       })(arguments[0])
     JS

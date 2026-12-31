@@ -116,7 +116,7 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
         return {
           section: getComputedStyle(section).backgroundColor,
           item: getComputedStyle(item).backgroundColor,
-          panneau: getComputedStyle(document.querySelector("[data-testid=notifications-sidebar]")).backgroundColor
+          panel: getComputedStyle(document.querySelector("[data-testid=notifications-sidebar]")).backgroundColor
         }
       })()
     JS

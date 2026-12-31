@@ -69,7 +69,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
         const surUneLigne = sonde.getBoundingClientRect().width
         sonde.remove()
         return {
-          lignes: Math.round(t.clientHeight / interligne),
+          rows: Math.round(t.clientHeight / interligne),
           interligne,
           coupe: t.scrollHeight > t.clientHeight + 1,
           largeurTitre: t.getBoundingClientRect().width,
@@ -182,7 +182,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
         const lire = (n) => {
           const titre = n.querySelector("[data-testid=cal-event-title]")
           return {
-            encre: getComputedStyle(titre).color,
+            ink: getComputedStyle(titre).color,
             fond: fondPeint(n),
             luminance: lum(getComputedStyle(titre).color)
           }
@@ -191,8 +191,8 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
         const mienne = lire(puce("true"))
         return {
           autrui, mienne,
-          contrasteAutrui: contraste(autrui.encre, autrui.fond),
-          contrasteMienne: contraste(mienne.encre, mienne.fond)
+          contrasteAutrui: contraste(autrui.ink, autrui.fond),
+          contrasteMienne: contraste(mienne.ink, mienne.fond)
         }
       })()
     JS
@@ -236,7 +236,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
       (() => {
         const r = (s) => document.querySelector(s).getBoundingClientRect()
         return { prev: r("[data-testid=cal-prev]"), next: r("[data-testid=cal-next]"),
-                 titre: r("[data-testid=cal-month-picker]") }
+                 title: r("[data-testid=cal-month-picker]") }
       })()
     JS
     assert_operator geometry["next"]["left"], :>=, geometry["prev"]["right"] - 1,

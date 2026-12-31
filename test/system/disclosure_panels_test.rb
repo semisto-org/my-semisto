@@ -133,7 +133,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
           : []
         return {
           nom: (el.dataset.testid || '') + '/' + String(el.className).slice(0, 24),
-          panneau: !!panneau,
+          panel: !!panneau,
           direct: panneau ? panneau.parentElement === el : false,
           parent: panneau ? panneau.parentElement.tagName + '.' + String(panneau.parentElement.className).slice(0, 40) : null,
           interneDirect: accordeon
